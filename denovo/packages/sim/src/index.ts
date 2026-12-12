@@ -341,6 +341,10 @@ export {
   type Modes,
   type OfficeLimits,
   type OfficeOrder,
+  type OfficeActionOrder,
+  type HeadOfficeGrowth,
+  type HeadOfficeOrder,
+  HEAD_OFFICE_GROWTH,
   type PlayerDecisions,
   type PlayerSettings,
   type SecuritiesPolicy,
@@ -437,7 +441,7 @@ export { buildMediaModel, mediaPrices, type MediaModel } from './markets/media';
 export { attractionEffect, complaintsAt, createSatisfactionState, crossSellEffect, decidedFeeEffects, loanAppeal, loanRetention, loanRetentionEffect, measureSatisfaction, retentionEffect, runEffect, satisfactionStateProblem, satisfactionView, scoreMap, segmentSatisfaction, sensitivityEffect, shockSatisfaction, shockSatisfactionBy, stepOtherBanks, stepSatisfaction, targetFrom, type SatisfactionInputs, type SatisfactionState, type SatisfactionView, type SegmentSatisfaction } from './game/satisfaction';
 export { agingCost, agingHazard, conversionCost, createTechnologyState, openTechnologyMonth, pullThroughByProduct, technologyEffects, technologyStateProblem, technologyView, tierOf, upgradeCost, upgradesMonth, type TechnologyEffects, type TechnologyState, type TechnologyView } from './game/technology';
 export { averageShortfall, booksShort, clearIncidentHits, controlsFigure, createIncidentsState, errorFactor, expectedBaseLoss, growthFactor, incidentFindingOdds, incidentOdds, incidentsStateProblem, incidentsView, monthlyOdds, recordIncidentsMonth, sizeFactor, staffingFigure, stepIncidents, type Incident, type IncidentDraws, type IncidentOdds, type IncidentsState, type IncidentsView } from './game/incidents';
-export { boardFees, backOfficeQualities, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficePeople, inHousePeople, officeYear, operationsMonth, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
+export { boardFees, backOfficeQualities, backOfficeQuality, COST_PARTS, createOperationsState, crowding, headOfficeOutlay, headOfficePeople, inHousePeople, officeRent, officeRunning, officeYear, operationsMonth, platformsPerAccount, operationsStaff, operationsStateProblem, operationsView, outsourcedFee, spaceIndex, type CostPart, type OperationsState, type OperationsView } from './game/operations';
 export { defaultLoanTerms } from './game/decisions';
 export { cohortCpr, cprOf, prepaySpeeds, turnoverMultiple } from './bank/prepayment';
 export { drawCommitments, undrawnByProduct } from './credit/draws';
@@ -516,7 +520,8 @@ export { BANK, buildMarketModel, CHANNEL, countyNamed, CREDIT_UNION, HOLDER_KIND
 export { addCounty, countyBranchHeld, countyLocalLoans, createGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull, guestLending, guestLoanPull, type GuestTerms, LMK, LOAN_MARKET, officeWeight, projectGuest, type Guest, type GuestPull } from './markets/guest';
 export { buildFranchiseModel, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights, reconcileFranchise, type FranchiseModel } from './game/franchise';
 export { countyOfficeWeights, scoutCounty, surveyDepositRange, surveyDepositRates, type RateRange, type DepositVisitor, type LoanVisitor } from './markets/clearing';
-export { advanceOffices, branchesAllowed, countyLabel, networkView, officeCosts, officeLimits, officeQuote, type NetworkCounty, type NetworkView, type OfficeQuote } from './game/network';
+export { advanceOffices, branchEconomics, branchesAllowed, buyerIn, closingLoss, compareTenures, countyLabel, depositMargin, depositPremium, needsApproval, networkView, officeCosts, officeLimits, officeQuote, transferRate, type BreakEven, type NetworkCounty, type NetworkView, type OfficeQuote, type OfficeRow, type TenureQuote } from './game/network';
+export { ASSET_KINDS, atmSites, buySoftware, capitalize as capitalizePremises, conditionOf, constructionIndex, createPremisesState, depreciationIn, HEAD_OFFICE, netBook, officeCounts, officeOutlay, platformSoftware, premisesStateProblem, retireSoftware, syncGuest, takesDeposits, tendOffices, tenuresOf, upgradeSoftware, type AssetKind, type FixedAsset, type Office, type OfficeCounts, type PastOffice, type PremisesMonth, type PremisesState, type PremisesWork } from './game/premises';
 export { createDepositClearing, createLoanClearing, nationalSegmentRates, segmentLineWeights, segmentRates, type DepositClearing, type LoanClearing } from './markets/clearing';
 export { bankMarketDeposits, createMarketState, followBanks, marketFailures, marketStateProblem, MARKET_TOLERANCE, type MarketState } from './markets/state';
 export { countyDeposits, countyLoans, marketsTable, marketTotals, type CountyDeposits, type CountyLoans, type DepositHolder, type MarketRow, type MarketTotals } from './markets/selectors';

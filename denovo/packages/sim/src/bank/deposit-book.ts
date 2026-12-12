@@ -19,7 +19,7 @@
 import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { apportion, cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { createLadderGrid, ladderTotals, matureLadders, placeOnLadder, type LadderGrid } from '../kernels/ladder-grid';
+import { createLadderGrid, ladderTotals, matureLadders, placeOnLadder, withdrawFromLadder, type LadderGrid } from '../kernels/ladder-grid';
 import { accrueOnAverage } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 
@@ -447,6 +447,57 @@ export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: L
   });
   lines.push(net >= 0 ? debit(catalog.roles.cash, cents(net)) : credit(catalog.roles.cash, cents(-net)));
   post(catalog.chart, ledger, { period, phase: 'clearing', source: 'deposits.flows', lines });
+}
+
+/**
+ * Hands a share of each kind of depositor's money to another bank, as a branch is sold with its
+ * deposits (13 §7.3): `shares` by segment of `catalog.depositSegments`, the share of what the kind
+ * holds in every product that goes, certificates among it (each of their months alike); the money
+ * that came for the rate, and balances on a rate for new money, go in proportion. Posts nothing:
+ * returns by product the cents taken out, for the caller to post against its cash.
+ */
+export function takeDepositShare(catalog: Catalog, book: DepositBook, shares: ArrayLike<number>): Float64Array {
+  const S = catalog.depositSegments.length;
+  const { segmentBalance: held, rateBalance: forRate } = book;
+  const out = new Float64Array(catalog.deposits.length);
+  const parts = new Array<number>(S).fill(0);
+  catalog.deposits.forEach((_, i) => {
+    const row = i * S;
+    const before = book.balance[i] as number;
+    if (!(before > 0)) return;
+    let wanted = 0;
+    for (let s = 0; s < S; s++) {
+      const share = Math.min(1, Math.max(0, (shares[s] as number | undefined) ?? 0));
+      parts[s] = Math.min(held[row + s] as number, roundHalfAway((held[row + s] as number) * share));
+      wanted += parts[s] as number;
+    }
+    if (wanted <= 0) return;
+    const ladder = catalog.ladderOf[i] as number;
+    // A certificate goes whole with its months still to run, each month alike; the cents rounding leaves over come from the month that holds most.
+    if (ladder >= 0) {
+      const grid = book.ladder;
+      const diff = wanted - withdrawFromLadder(grid, 0, ladder, wanted / before);
+      if (diff !== 0) {
+        const start = grid.offsets[ladder] as number;
+        let most = start;
+        for (let at = start; at < start + (grid.months[ladder] as number); at++) if ((grid.balance[at] as number) > (grid.balance[most] as number)) most = at;
+        grid.balance[most] = (grid.balance[most] as number) - diff;
+      }
+    }
+    const taken = wanted;
+    for (let s = 0; s < S; s++) {
+      const has = held[row + s] as number;
+      const go = parts[s] as number;
+      if (go <= 0) continue;
+      forRate[row + s] = Math.min(has - go, (forRate[row + s] as number) - roundHalfAway((forRate[row + s] as number) * (go / has)));
+      held[row + s] = has - go;
+    }
+    const promoted = book.promoBalance[i] as number;
+    if (promoted > 0) book.promoBalance[i] = promoted - Math.min(promoted, roundHalfAway(promoted * (taken / before)));
+    book.balance[i] = before - taken;
+    out[i] = taken;
+  });
+  return out;
 }
 
 /**

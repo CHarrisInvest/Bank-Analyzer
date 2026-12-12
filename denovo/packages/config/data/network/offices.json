@@ -1,17 +1,64 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kinds": {
     "branch": {
-      "name": "Leased full-service branch",
-      "leadMonths": 6,
-      "oneTime": 1000000
+      "name": "Full-service branch",
+      "tenures": {
+        "lease": { "leadMonths": 6, "fitOut": 1000000 },
+        "buy": { "leadMonths": 6, "fitOut": 700000, "property": 1800000, "landShare": 0.3 },
+        "build": { "leadMonths": 12, "fitOut": 700000, "property": 3300000, "landShare": 0.25 }
+      },
+      "staffShare": 1
     },
     "lpo": {
       "name": "Loan production office",
-      "leadMonths": 2,
-      "oneTime": 125000
+      "tenures": {
+        "lease": { "leadMonths": 2, "fitOut": 125000 }
+      },
+      "staffShare": 0
+    },
+    "inStore": {
+      "name": "In-store branch",
+      "tenures": {
+        "lease": { "leadMonths": 3, "fitOut": 350000 }
+      },
+      "staffShare": 0.5
+    },
+    "limited": {
+      "name": "Drive-through or limited-service office",
+      "tenures": {
+        "lease": { "leadMonths": 4, "fitOut": 500000 },
+        "build": { "leadMonths": 9, "fitOut": 300000, "property": 1200000, "landShare": 0.4 }
+      },
+      "staffShare": 0.5
+    },
+    "atm": {
+      "name": "ATM site",
+      "tenures": {
+        "lease": { "leadMonths": 1, "fitOut": 80000 }
+      },
+      "staffShare": 0
     }
   },
+  "construction": { "exponent": 0.3, "lowest": 0.8, "highest": 1.35 },
+  "lives": { "building": 468, "fitOut": 120, "software": 60 },
+  "leaseMonths": 120,
+  "ownedCarrying": 0.015,
+  "modular": { "monthly": 9000 },
+  "closing": { "noticeMonths": 3, "leaseBuyout": 0.5, "saleValue": 0.9, "depositLoss": 0.25, "nearby": 0.4, "digital": 0.15 },
+  "sale": { "base": 0.02, "perPolicyRate": 1, "lowest": 0.02, "highest": 0.08, "certificateShare": 0.25 },
+  "relocation": { "depositLoss": 0.03 },
+  "remodel": { "months": 3, "costShare": 0.4 },
+  "conversion": { "months": 4, "costShare": 0.8 },
+  "condition": { "fromYears": 10, "perYear": 0.02, "lowest": 0.85 },
+  "atmWeight": 0.1,
+  "transferPricing": {
+    "termMonths": { "nib": 36, "ib_transaction": 24, "savings": 24, "mmda": 12, "time": 12 },
+    "midCycle": { "nib": 0.019, "ib_transaction": 0.014, "savings": 0.009, "mmda": 0.007, "time": 0.0015 },
+    "referenceMix": { "nib": 0.25, "ib_transaction": 0.12, "savings": 0.18, "mmda": 0.15, "time": 0.3 },
+    "feeYield": 0.0025
+  },
+  "comparison": { "horizonYears": 20, "discountRate": 0.08, "priceGrowth": 0.03 },
   "oneTimeLine": "premises",
   "branchApplication": {
     "lowestCategory": "adequatelyCapitalized"
@@ -22,5 +69,6 @@
     "nationalCharterShare": 0.7,
     "line": "professional"
   },
-  "maxUnderWay": 12
+  "maxUnderWay": 12,
+  "source": "13_costs_staffing_operations.md §7 and appendix B §9.2: the one-time costs are the middle of the spec's ranges at the nation's costs (a branch leased and fitted out $0.5 to $1.5 million, an existing building bought and fitted out $1.5 to $4.0 million, one built $2.5 to $6.0 million, an in-store branch $0.2 to $0.5 million, a loan production office $50,000 to $200,000, an ATM site $40,000 to $120,000) and their months inside its lead times; a fit-out moves with a county's cost of building, its price parity for housing to the power 0.3 (building costs vary across the country by about a quarter either way, rents by twice that), a property's price with its price of space. 13 §7.3: 90 days' notice, 10% to 30% of a closed branch's deposits lost (25%, a tenth where another office stands in the county, less with better digital banking), a core deposit premium of 2% to 8% moving with rates. Judgment figures, set once: the drive-through's costs (the spec names none), what an in-store or limited office keeps of a branch's people (half), the lives (a building 39 years, a fit-out ten, software five), a lease of ten years renewed, a building's taxes and upkeep at 1.5% of its price a year, the modular building a built first branch opens in, the lease bought out at half the rent still owed, a building sold at 90% of its cost moved by prices, a relocated branch keeping 97% of its deposits, a remodel at 40% of a fit-out, a loan production office converted for 80% of a branch's fit-out, an office's appeal holding ten years and then falling 2% a year to 85%, an ATM site a tenth of a branch to customers. The branch's economics: deposits credited at the Treasury yield of a term for each kind (three years for checking without interest, two for interest checking and savings, one for money market accounts, a certificate's own term), the margins over that a kind earns at the middle of a rate cycle, a community bank's mix of deposits and its fees, a quarter point of its deposits, set so that a leased full-service branch in a county at the nation's price of space breaks even at $40 to $70 million of deposits (13 §7.2); build, buy and lease compared over 20 years at 8%."
 }

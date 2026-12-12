@@ -64,7 +64,14 @@
     "hedgeOci": "9517",
     "hedgesUndesignated": "7170",
     "civilMoneyPenalties": "8385",
-    "operationalLosses": "8395"
+    "operationalLosses": "8395",
+    "premisesCost": "1510",
+    "accumulatedDepreciation": "1520",
+    "depreciationExpense": "8210",
+    "softwareCost": "1530",
+    "accumulatedAmortization": "1540",
+    "amortizationExpense": "8310",
+    "premisesGains": "7180"
   },
   "accounts": [
     { "code": "1", "name": "Assets", "class": "asset" },
@@ -133,6 +140,8 @@
     { "code": "15", "name": "Premises and equipment, net" },
     { "code": "1510", "name": "Premises and equipment, cost", "callReport": { "line": "RC 6", "mdrm": ["RCON2145"] }, "y9c": { "line": "HC 6" } },
     { "code": "1520", "name": "Accumulated depreciation", "callReport": { "line": "RC 6", "mdrm": ["RCON2145"] }, "y9c": { "line": "HC 6" } },
+    { "code": "1530", "name": "Software capitalized, cost", "callReport": { "line": "RC 6", "mdrm": ["RCON2145"] }, "y9c": { "line": "HC 6" } },
+    { "code": "1540", "name": "Accumulated amortization of software", "callReport": { "line": "RC 6", "mdrm": ["RCON2145"] }, "y9c": { "line": "HC 6" } },
     { "code": "1710", "name": "Other real estate owned", "callReport": { "line": "RC 7", "detail": "RC-M 3", "mdrm": ["RCON2150"] }, "y9c": { "line": "HC 7", "detail": "HC-M 13" } },
     { "code": "16", "name": "Other assets" },
     { "code": "1610", "name": "Accrued interest receivable", "callReport": { "line": "RC 11", "detail": "RC-F 1" }, "y9c": { "line": "HC 11", "detail": "HC-F 1" } },
@@ -235,6 +244,7 @@
     { "code": "7150", "name": "Rent from other real estate owned", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
     { "code": "7160", "name": "Fees for servicing loans for other banks", "callReport": { "line": "RI 5.f", "mdrm": ["RIADB492"] }, "y9c": { "line": "HI 5.f" } },
     { "code": "7170", "name": "Gains and losses on hedges no longer accounted for as hedges", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
+    { "code": "7180", "name": "Net gains and losses on sales of premises and branches", "callReport": { "line": "RI 5.k" }, "y9c": { "line": "HI 5.k" } },
     { "code": "7190", "name": "Other noninterest income", "callReport": { "line": "RI 5.l", "detail": "RI-E 1" }, "y9c": { "line": "HI 5.l" } },
 
     { "code": "75", "name": "Securities gains and losses", "class": "securitiesGains" },

@@ -30,7 +30,11 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel fo
                   # line each year on each platform's tier, age and any conversion and the upgrades and what they do
                   # (--tiers platform:tier,... and --upgrades by id set them), --incidents for a line each year on the
                   # year's operational losses, each kind of incident's odds and those met, and what examiners read of
-                  # staffing and the back office, --program and --dispose for the
+                  # staffing and the back office, --network for a line each year on the offices, each one's
+                  # contribution after transfer pricing and break-even and the books of the premises, --open
+                  # (kind:county@month[:tenure]), --office (action:id@month[:tenure]: close, sell, relocate,
+                  # remodel, convert), --first-branch (lease, buy, build), --head-office (lease, hold) and --hq
+                  # (tenure:seats@month) to set them, --program and --dispose for the
                   # modification program and how property taken is sold, --sell for the share of
                   # mortgages made to be sold, --apply for government lending approvals, --partners
                   # for lending partners, --buy for parts of other banks' loans, --patch for any

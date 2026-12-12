@@ -95,9 +95,9 @@ export function craProducts(catalog: Catalog): Uint8Array {
   return Uint8Array.from(catalog.loans, (product) => (counted.has(product.id) ? CRA_COUNTED : consumer.has(product.id) ? CRA_CONSUMER : 0));
 }
 
-/** The counties of the assessment area, by their place among the bank's counties: its home county and those with a branch. */
+/** The counties of the assessment area, by their place among the bank's counties: its home county and those with a branch (in a store or limited among them). */
 function inArea(state: GameState, guest: Guest, k: number): boolean {
-  return (guest.branches[k] as number) > 0 || guest.counties[k] === state.setup.homeCounty;
+  return (guest.branches[k] as number) + (guest.limited[k] as number) > 0 || guest.counties[k] === state.setup.homeCounty;
 }
 
 /** What the area's households would give: the share of them in low- and moderate-income geographies, each county weighed by its households. */

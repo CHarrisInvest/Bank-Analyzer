@@ -297,7 +297,7 @@ export function plannedSpend(config: MarketingConfig, decided: Pick<PlayerDecisi
 /** The counties of the bank's focus, ascending: those it has an office open in, those named beside them (a county it is entering among them, ahead of its office), and any a line is pinned to. */
 function focusOf(guest: Guest | null, decided: Pick<PlayerDecisions, 'marketing'>, pinned: readonly { readonly county: number }[]): number[] {
   if (!guest) return [];
-  const open = guest.counties.filter((_, k) => (guest.branches[k] as number) > 0 || (guest.loanOffices[k] as number) > 0);
+  const open = guest.counties.filter((_, k) => (guest.branches[k] as number) > 0 || (guest.loanOffices[k] as number) > 0 || (guest.limited[k] as number) > 0);
   return [...new Set([...open, ...decided.marketing.focus, ...pinned.map((entry) => entry.county)])].sort((a, b) => a - b);
 }
 
@@ -306,8 +306,8 @@ function reachOf(config: MarketingConfig, parts: MarketingParts, guest: Guest | 
   const households = parts.media ? (parts.media.households[county] as number) : 0;
   const k = guest ? guest.counties.indexOf(county) : -1;
   const entrant = parts.catalog.config.marketDynamics.entrant;
-  const weight = k >= 0 && guest ? officeWeight(entrant, guest.branches[k] as number, guest.loanOffices[k] as number) : 0;
-  return { households: Math.min(households, config.reach.householdsPerOffice * (weight > 0 ? weight : 1)), offices: weight > 0, branches: k >= 0 && guest !== null && (guest.branches[k] as number) > 0 };
+  const weight = k >= 0 && guest ? officeWeight(entrant, guest.branches[k] as number, (guest.loanOffices[k] as number) + (guest.limited[k] as number)) : 0;
+  return { households: Math.min(households, config.reach.householdsPerOffice * (weight > 0 ? weight : 1)), offices: weight > 0, branches: k >= 0 && guest !== null && (guest.branches[k] as number) + (guest.limited[k] as number) > 0 };
 }
 
 /** The bank's awareness in a county (05 §4.3): its county's, its media market's at the spillover, and the nation's, as independent chances of being known; and what its offices alone would have made of it. */
@@ -544,7 +544,7 @@ export function openingPrices(parts: MarketingParts, state: GameState): void {
   const banks = state.industry;
   const guest = state.franchise;
   if (!media || !banks || !guest) return;
-  const focus = guest.counties.filter((_, k) => (guest.branches[k] as number) > 0 || (guest.loanOffices[k] as number) > 0).sort((a, b) => a - b);
+  const focus = guest.counties.filter((_, k) => (guest.branches[k] as number) > 0 || (guest.loanOffices[k] as number) > 0 || (guest.limited[k] as number) > 0).sort((a, b) => a - b);
   const priced = new Float64Array(focus.length * C);
   const none = new Float64Array(C);
   focus.forEach((county, f) => mediaPrices(catalog.config.marketing, media, county, (b) => marketingBudget(banks, b), none, 1, priced, f * C));
@@ -727,7 +727,7 @@ function stepBrand(parts: MarketingParts, state: GameState, work: MarketingMonth
     const entrant = catalog.config.marketDynamics.entrant;
     mkt.brandCounties.forEach((county, i) => {
       const k = guest.counties.indexOf(county);
-      const weight = k >= 0 ? officeWeight(entrant, guest.branches[k] as number, guest.loanOffices[k] as number) : 0;
+      const weight = k >= 0 ? officeWeight(entrant, guest.branches[k] as number, (guest.loanOffices[k] as number) + (guest.limited[k] as number)) : 0;
       const presence = Math.min(brand.presenceMost, brand.perOffice * weight);
       // Presence channels spent in the county, for each of its households.
       const f = work.focus.indexOf(county);
@@ -784,7 +784,7 @@ function measureOverlay(parts: MarketingParts, state: GameState, work: Marketing
   let lowModerate = 0;
   if (guest)
     guest.counties.forEach((county, k) => {
-      if (!((guest.branches[k] as number) > 0)) return;
+      if (!((guest.branches[k] as number) + (guest.limited[k] as number) > 0)) return;
       const weight = countyHouseholds(incomeAreas, county);
       households += weight;
       lowModerate += weight * countyLowModerate(areas, incomeAreas, county);

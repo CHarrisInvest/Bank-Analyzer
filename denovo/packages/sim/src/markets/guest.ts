@@ -10,7 +10,7 @@
  * month that was cleared, so that a projection, which carries no other banks, can be played
  * against the same market held still.
  */
-import type { MarketDynamicsConfig } from '@denovo/config';
+import type { MarketDynamicsConfig, OfficeKind, Tenure } from '@denovo/config';
 import type { CountyMarketing } from './clearing';
 import { exp, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -28,14 +28,21 @@ export interface Guest {
   /** By county: full-service branches, and loan production offices. */
   branches: number[];
   loanOffices: number[];
+  /** By county: in-store and limited-service offices, which take deposits at a counter with less room (`limitedOfficeWeight`). */
+  limited: number[];
+  /** By county: what its offices that take deposits are worth to customers as they age, against new (1), weighed by their weight (`game/premises.ts`). */
+  condition: number[];
   /**
    * Offices the bank has decided to open and that are not open yet, in the order decided: where,
    * which kind, the month it was decided and the month it opens. A county it is entering is among
    * `counties` from the day it decides, with no office there until one opens. A branch's
    * `approved` is the month the regulator approved it, -1 while its application is pending; a loan
-   * production office needs no approval and has it from the month it is started.
+   * production office needs no approval and has it from the month it is started. `id` is the
+   * office's own once open (`game/premises.ts`); `tenure` how its space is had; `replaces` the
+   * office it takes the place of as it opens (one moved, or a loan production office converted to
+   * a branch), -1 where none.
    */
-  opening: { county: number; kind: 'branch' | 'lpo'; started: number; opens: number; approved: number }[];
+  opening: { id: number; county: number; kind: OfficeKind; tenure: Tenure; started: number; opens: number; approved: number; replaces: number }[];
   /** County × deposit segment: deposits held, dollars. Derived from the bank's books at each month end. */
   deposits: number[];
   /** County × loan market: loans held, dollars. Derived from the bank's books at each month end. */
@@ -78,7 +85,7 @@ export interface Guest {
 }
 
 export function createGuest(homeCounty: number, segments: number, loanMarkets: number): Guest {
-  const guest: Guest = { counties: [], branches: [], loanOffices: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, surveyRange: {}, surveyAhead: [], followLag: { kinds: {}, segments: [] }, depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], depositLostRate: [], depositGainedRate: [], lending: [] };
+  const guest: Guest = { counties: [], branches: [], loanOffices: [], limited: [], condition: [], opening: [], deposits: [], loans: [], perceivedRate: new Array<number>(segments).fill(0), survey: {}, surveyRange: {}, surveyAhead: [], followLag: { kinds: {}, segments: [] }, depositMarket: [], loanMarket: [], depositLost: [], depositGained: [], depositLostRate: [], depositGainedRate: [], lending: [] };
   addCounty(guest, homeCounty, segments, loanMarkets);
   guest.branches[0] = 1;
   return guest;
@@ -93,6 +100,8 @@ export function addCounty(guest: Guest, county: number, segments: number, loanMa
   guest.counties.splice(at, 0, county);
   guest.branches.splice(at, 0, 0);
   guest.loanOffices.splice(at, 0, 0);
+  guest.limited.splice(at, 0, 0);
+  guest.condition.splice(at, 0, 1);
   const zeros = (count: number) => new Array<number>(count).fill(0);
   guest.deposits.splice(at * segments, 0, ...zeros(segments));
   guest.depositLost.splice(at * segments, 0, ...zeros(segments));
@@ -107,6 +116,16 @@ export function addCounty(guest: Guest, county: number, segments: number, loanMa
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** A county's offices that take deposits, at the weight convenience gives them and as they have aged: what the bank's standing in its deposit markets reads. */
+export function depositOffices(guest: Guest, k: number, limitedWeight: number): number {
+  return ((guest.branches[k] as number) + limitedWeight * (guest.limited[k] as number)) * (guest.condition[k] as number);
+}
+
+/** The same for its loan markets: a loan production office at its weight too. */
+export function lendingOffices(guest: Guest, k: number, entrant: { readonly limitedOfficeWeight: number; readonly loanOfficeWeight: number }): number {
+  return ((guest.branches[k] as number) + entrant.loanOfficeWeight * (guest.loanOffices[k] as number) + entrant.limitedOfficeWeight * (guest.limited[k] as number)) * (guest.condition[k] as number);
+}
 
 /** What an office network is worth against others: offices to a power below one, so that a tenth branch adds less than the first. */
 export function officeWeight(entrant: MarketDynamicsConfig['entrant'], full: number, limited: number): number {
@@ -191,7 +210,7 @@ export function countyLocalLoans(guest: Guest, k: number, postures: readonly (nu
  * across them all is held to what one office can carry. `county` is what the bank's marketing does
  * there: the money the customers it won bring, dollars, and what its brand multiplies its pull by.
  */
-export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string, market: ArrayLike<number>, at: number, balance: number, rate: number, branches: number, countyHeld: number, terms?: GuestTerms, county?: { readonly bring: number; readonly pull: number }): GuestPull {
+export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string, market: ArrayLike<number>, at: number, balance: number, rate: number, branches: number, countyHeld: number, terms?: GuestTerms, county?: { readonly bring: number; readonly pull: number }, leaving = 0): GuestPull {
   const d = dynamics.deposits;
   const setting = d.segments[segment];
   if (!setting) throw new RangeError(`markets/dynamics.json has no entry for the deposit segment ${segment}`);
@@ -201,8 +220,12 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   // How far below the market its customers find it, once its bankers have matched what they may.
   const below = Math.max(0, -z) * (terms ? 1 - terms.matched : 1) * (terms?.sensitivity ?? 1);
   const forRate = terms ? balance * terms.rateShare : 0;
-  const lostRate = forRate * Math.min(d.maxAttritionPerMonth, (d.rateMoney.churnPerYear / MONTHS_PER_YEAR) * exp(d.rateMoney.attritionSensitivity * below));
-  const lost = (balance - forRate) * Math.min(d.maxAttritionPerMonth, (setting.churnPerYear / MONTHS_PER_YEAR) * (terms ? terms.attrition : 1) * exp(setting.attritionSensitivity * below)) + lostRate;
+  const leftRate = forRate * Math.min(d.maxAttritionPerMonth, (d.rateMoney.churnPerYear / MONTHS_PER_YEAR) * exp(d.rateMoney.attritionSensitivity * below));
+  const left = (balance - forRate) * Math.min(d.maxAttritionPerMonth, (setting.churnPerYear / MONTHS_PER_YEAR) * (terms ? terms.attrition : 1) * exp(setting.attritionSensitivity * below)) + leftRate;
+  // The customers of an office it closed leave with the month's others, the money that came for the rate among them in its share.
+  const closed = leaving > 0 ? Math.min(leaving, Math.max(0, balance - left)) : 0;
+  const lostRate = closed > 0 ? leftRate + closed * (terms ? terms.rateShare : 0) : leftRate;
+  const lost = closed > 0 ? left + closed : left;
   // An office is worth its share of what the county's branches hold, however few customers the bank has yet.
   const own = officeWeight(dynamics.entrant, branches, 0);
   const others = market[at + DM.presence] as number;
@@ -236,15 +259,15 @@ export function guestDepositGain(market: ArrayLike<number>, at: number, balance:
 /**
  * The bank's pull on a county's new lending in one loan market. `posture` is how many
  * dispersions of loan rates its pricing sits above the market's; `offices` its branches plus
- * its loan production offices at their weight. `countyLocal` is what local banks hold across
+ * its loan production offices and limited offices at their weights, as they have aged (`lendingOffices`). `countyLocal` is what local banks hold across
  * the loan markets the bank lends in, to which the ceiling on a new office's standing applies.
  * What the bank's lenders can close bounds what closes, not what borrowers ask: what they cannot
  * close waits and goes elsewhere (`bank/loan-book.ts`, `advancePipeline`), and the bank hires for
  * it (`game/staffing.ts`).
  */
-export function guestLoanPull(dynamics: MarketDynamicsConfig, market: ArrayLike<number>, at: number, stock: number, posture: number, branches: number, loanOffices: number, countyLocal: number, bring = 0, appeal = 1): number {
+export function guestLoanPull(dynamics: MarketDynamicsConfig, market: ArrayLike<number>, at: number, stock: number, posture: number, offices: number, countyLocal: number, bring = 0, appeal = 1): number {
   const d = dynamics.loans;
-  const own = officeWeight(dynamics.entrant, branches + dynamics.entrant.loanOfficeWeight * loanOffices, 0);
+  const own = officeWeight(dynamics.entrant, offices, 0);
   const others = market[at + LMK.presence] as number;
   const share = own > 0 ? dynamics.entrant.standingShare * (own / (others + own)) : 0;
   const floor = share * (market[at + LMK.localStock] as number) * carried(share * countyLocal, dynamics.entrant.maxStanding.loansPerOffice * own);
@@ -276,7 +299,7 @@ export function guestLending(market: ArrayLike<number>, at: number, stock: numbe
  * where its growth is held; `loanAppeal` what its customers' satisfaction multiplies its pull on
  * each loan market's borrowers by; `marketing` what its marketing does in each county.
  */
-export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], terms?: readonly GuestTerms[], room = Number.POSITIVE_INFINITY, loanBring?: ArrayLike<number>, loanAppeal?: ArrayLike<number>, marketing?: CountyMarketing): void {
+export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly string[], loanMarkets: number, guest: Guest, rates: ArrayLike<number>, postures: readonly (number | null)[], terms?: readonly GuestTerms[], room = Number.POSITIVE_INFINITY, loanBring?: ArrayLike<number>, loanAppeal?: ArrayLike<number>, marketing?: CountyMarketing, leaving?: ArrayLike<number>): void {
   const loansHeld = loanBring ? marketLoans(guest, loanMarkets) : null;
   // What it may still take of the month's new money, dollars, where its growth is held.
   let left = room;
@@ -287,7 +310,7 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
     for (let s = 0; s < S; s++) {
       const at = (k * S + s) * DEPOSIT_MARKET.length;
       const balance = guest.deposits[k * S + s] as number;
-      const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, terms?.[s], marketing ? { bring: marketing.deposits[k * S + s] as number, pull: marketing.pull[k] as number } : undefined);
+      const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, depositOffices(guest, k, dynamics.entrant.limitedOfficeWeight), countyHeld, terms?.[s], marketing ? { bring: marketing.deposits[k * S + s] as number, pull: marketing.pull[k] as number } : undefined, leaving ? (leaving[k * S + s] as number) : 0);
       guest.depositLost[k * S + s] = own.lost;
       guest.depositLostRate[k * S + s] = own.lostRate;
       const drawn = guestDepositGain(guest.depositMarket, at, balance, own);
@@ -307,7 +330,7 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
       const stock = guest.loans[k * loanMarkets + m] as number;
       const bring = (loanBring && loansHeld ? countyBring(guest, loanMarkets, loansHeld, loanBring, k, m) : 0) + (marketing ? (marketing.loans[k * loanMarkets + m] as number) : 0);
       const appeal = (loanAppeal ? (loanAppeal[m] as number) : 1) * (marketing ? (marketing.pull[k] as number) : 1);
-      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, countyLocal, bring, appeal));
+      guest.lending[k * loanMarkets + m] = posture === null || posture === undefined ? 0 : guestLending(guest.loanMarket, at, stock, guestLoanPull(dynamics, guest.loanMarket, at, stock, posture, lendingOffices(guest, k, dynamics.entrant), countyLocal, bring, appeal));
       const grown = 1 + (guest.loanMarket[at + LMK.growth] as number) / MONTHS_PER_YEAR;
       for (const field of [LMK.demand, LMK.pulls, LMK.stock, LMK.localStock]) guest.loanMarket[at + field] = (guest.loanMarket[at + field] as number) * grown;
     }
@@ -328,6 +351,6 @@ export function countyBring(guest: Guest, loanMarkets: number, held: ArrayLike<n
   const total = held[m] as number;
   if (total > 0) return (wanted * (guest.loans[k * loanMarkets + m] as number)) / total;
   let offices = 0;
-  guest.counties.forEach((_, j) => (offices += (guest.branches[j] as number) + (guest.loanOffices[j] as number)));
-  return offices > 0 ? (wanted * ((guest.branches[k] as number) + (guest.loanOffices[k] as number))) / offices : 0;
+  guest.counties.forEach((_, j) => (offices += (guest.branches[j] as number) + (guest.loanOffices[j] as number) + (guest.limited[j] as number)));
+  return offices > 0 ? (wanted * ((guest.branches[k] as number) + (guest.loanOffices[k] as number) + (guest.limited[k] as number))) / offices : 0;
 }

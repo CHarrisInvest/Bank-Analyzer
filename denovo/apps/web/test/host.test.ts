@@ -1,4 +1,4 @@
-import { applicationsConfig, newGameConfig, operationsConfig } from '@denovo/config';
+import { applicationsConfig, newGameConfig, officesConfig, operationsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
 import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
@@ -53,14 +53,15 @@ describe('engine host', () => {
     const { shell, revision } = host.newGame(request());
     expect(shell).toMatchObject({ bankName: 'Kestrel Bank', charter: 'stateNonmember', charterNumber: 25017, countyName: 'Pulaski County', homeState: 'AR', businessModel: 'consumer', status: 'active', monthsPlayed: 0 });
     expect(shell.month).toEqual({ period: 0, year: 2026, monthOfYear: 7 });
-    expect(shell.cash).toBe(28_500_000);
+    // The first branch's fit-out is bought before opening and capitalized: cash, not equity (Phase 7 stage 7).
+    expect(shell.cash).toBe(28_500_000 - officesConfig.kinds.branch.tenures.lease.fitOut);
     expect(shell.equity).toBe(28_500_000);
     expect(shell.leverageRatio).toBeNull();
     expect(shell.lastMonth).toBeNull();
     expect(revision).toBe(1);
     const home = host.home();
     expect(home.history).toEqual([]);
-    expect(home.opening).toEqual({ totalAssets: 28_500_000, cash: 28_500_000, equity: 28_500_000, capitalRaised: 30_000_000, preOpeningCosts: 1_500_000 });
+    expect(home.opening).toEqual({ totalAssets: 28_500_000, cash: 28_500_000 - officesConfig.kinds.branch.tenures.lease.fitOut, equity: 28_500_000, capitalRaised: 30_000_000, preOpeningCosts: 1_500_000 });
   });
 
   it('refuses to answer when no game is open', () => {
@@ -737,11 +738,11 @@ describe('the bank’s offices, through the host', () => {
     const host = among();
     host.newGame(founded);
     expect(host.submitDecisions({ offices: [{ county: MAPLE, kind: 'lpo' }] }).result.ok).toBe(true);
-    expect(host.network()?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV' }]);
+    expect(host.network()?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', tenure: 'lease' }]);
     host.advance({ target: { months: 1 }, stopOn: [] });
     const underWay = host.network();
     expect(underWay?.queued).toEqual([]);
-    expect(underWay?.opening).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', started: 0, opens: 2, approved: 0, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
+    expect(underWay?.opening).toEqual([{ id: 1, county: MAPLE, kind: 'lpo', tenure: 'lease', label: 'Maple, NV', started: 0, opens: 2, approved: 0, replaces: null, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
     // The county is the bank's from the day it decides, with no office in it yet.
     expect(underWay?.counties.map((entry) => [entry.label, entry.branches, entry.loanOffices])).toEqual([['Larch, CA', 1, 0], ['Maple, NV', 0, 0]]);
     host.advance({ target: { months: 2 }, stopOn: [] });

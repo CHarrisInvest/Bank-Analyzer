@@ -7,9 +7,10 @@
  * their fees and their odds of an incident rising unless refreshed; and the system upgrades a bank
  * can buy, each live some months after it is ordered.
  *
- * A conversion, a refresh and an upgrade cost once as they are ordered, and an upgrade a yearly fee
- * from then; both are paid with the month's other costs (`operations.ts`), the one-time costs
- * expensed until the facilities stage builds the books of premises and equipment (Phase 7 stage 7).
+ * A conversion, a refresh and an upgrade cost once as they are ordered: software, paid for then,
+ * capitalized and amortized from the month it is live, and written off if it is stopped or dropped
+ * (`premises.ts`); an upgrade costs a yearly fee from then, paid with the month's other costs
+ * (`operations.ts`).
  * What the platforms cost by tier is `costs/operations.json`'s; what they do, `costs/technology.json`'s.
  */
 import { PLATFORM_TIERS, PLATFORMS, STAFFED_FUNCTIONS, type Platform, type PlatformTier, type TechnologyConfig } from '@denovo/config';
@@ -18,6 +19,7 @@ import { totalAssets } from '../bank/measures';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { priceLevel } from './compliance';
 import type { PlayerDecisions } from './decisions';
+import { buySoftware, platformSoftware, retireSoftware, upgradeSoftware } from './premises';
 import { depositAccountCount, familiesLentIn } from './staffing';
 import type { Alert, GameState } from './state';
 
@@ -41,7 +43,7 @@ export interface TechnologyState {
   /** By upgrade of the config: the month it is live, -1 where it is not ordered; and 1 once it is live. */
   upgrades: Int32Array;
   live: Uint8Array;
-  /** What the month's conversions, refreshes and upgrades ordered cost once, cents: paid with the month's costs. */
+  /** What the month's conversions, refreshes and upgrades ordered cost once, cents: software, capitalized and amortized from the month it is live (`premises.ts`). */
   due: number;
 }
 
@@ -232,6 +234,8 @@ export function openTechnologyMonth(catalog: Catalog, state: GameState, decided:
   tech.due = 0;
   PLATFORMS.forEach((platform, p) => {
     if ((tech.converting[p] as number) >= 0 && (tech.ready[p] as number) <= month) {
+      // The platform's software before this conversion or refresh is replaced by it.
+      retireSoftware(catalog, state, platformSoftware(p), month, 'before');
       tech.tiers[p] = tech.converting[p] as number;
       tech.ages[p] = 0;
       tech.told[p] = 0;
@@ -263,17 +267,24 @@ export function openTechnologyMonth(catalog: Catalog, state: GameState, decided:
     const going = tech.converting[p] as number;
     const refresh = decided.platformRefresh.includes(p);
     if (wanted !== (tech.tiers[p] as number) && wanted !== going) {
+      // One already converting to another tier is turned to this one: what it cost is written off.
+      if (going >= 0) retireSoftware(catalog, state, platformSoftware(p), month, 'inProgress');
       tech.converting[p] = wanted;
       tech.ready[p] = month + conversionMonths(config, platform, false);
-      tech.due += Math.round(conversionCost(catalog, state, decided, platform, month) * CENTS);
+      const cost = Math.round(conversionCost(catalog, state, decided, platform, month) * CENTS);
+      tech.due += cost;
+      buySoftware(catalog, state, platformSoftware(p), cost, month, tech.ready[p] as number);
     } else if (wanted === (tech.tiers[p] as number) && going >= 0 && going !== wanted) {
-      // Set back to the tier in force: the conversion stops, what it cost spent.
+      // Set back to the tier in force: the conversion stops, what it cost written off.
+      retireSoftware(catalog, state, platformSoftware(p), month, 'inProgress');
       tech.converting[p] = -1;
       tech.ready[p] = -1;
     } else if (refresh && going < 0) {
       tech.converting[p] = tech.tiers[p] as number;
       tech.ready[p] = month + conversionMonths(config, platform, true);
-      tech.due += Math.round(conversionCost(catalog, state, decided, platform, month) * config.conversion.refresh.costShare * CENTS);
+      const cost = Math.round(conversionCost(catalog, state, decided, platform, month) * config.conversion.refresh.costShare * CENTS);
+      tech.due += cost;
+      buySoftware(catalog, state, platformSoftware(p), cost, month, tech.ready[p] as number);
     }
   });
   config.upgrades.forEach((upgrade, u) => {
@@ -281,8 +292,12 @@ export function openTechnologyMonth(catalog: Catalog, state: GameState, decided:
     const at = tech.upgrades[u] as number;
     if (ordered && at < 0) {
       tech.upgrades[u] = month + upgrade.months;
-      tech.due += Math.round(upgradeCost(catalog, u, assets, month).oneTime * CENTS);
+      const cost = Math.round(upgradeCost(catalog, u, assets, month).oneTime * CENTS);
+      tech.due += cost;
+      buySoftware(catalog, state, upgradeSoftware(u), cost, month, tech.upgrades[u] as number);
     } else if (!ordered && at >= 0) {
+      // Dropped: what is left of it in the books is written off.
+      retireSoftware(catalog, state, upgradeSoftware(u), month, 'all');
       tech.upgrades[u] = -1;
       tech.live[u] = 0;
     }

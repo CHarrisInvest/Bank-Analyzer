@@ -71,13 +71,13 @@ await play(2);
 
 await page.goto(`${base}#/play/network/offices`);
 await page.getByRole('heading', { name: 'Network' }).waitFor();
-await page.getByText('Fit-out and opening, spent at once').waitFor();
+await page.getByText('Fit-out, paid at once and depreciated').waitFor();
 await shot('network-opening');
 
 // A branch in the largest county on the list, and a loan production office in the next.
 const rows = page.getByRole('grid', { name: 'Counties' }).getByRole('row');
 await rows.nth(1).click();
-await page.getByText('Fit-out and opening, spent at once').waitFor();
+await page.getByText('Fit-out, paid at once and depreciated').waitFor();
 await page.getByRole('button', { name: 'Add to this month’s list' }).click();
 await rows.nth(2).click();
 await page.getByRole('radio', { name: 'Loan production office' }).click();

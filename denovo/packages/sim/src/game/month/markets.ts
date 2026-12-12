@@ -14,6 +14,7 @@ import type { IndustryCreditEnv } from '../../industry/credit';
 import { type PlayerDecisions } from '../decisions';
 import { type Rng } from '../../core/rng';
 import { projectGuest, type Guest } from '../../markets/guest';
+import { leavingByPosition } from '../premises';
 import type { FranchiseModel } from '../franchise';
 import { followPolicyRate, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
 import { GROWTH_AT } from '../../regional/state';
@@ -88,7 +89,8 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (!state.industry || !state.markets || !markets || !depositClearing) return;
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.deposits * regional.count, (GROWTH_AT.deposits + 1) * regional.count) : null;
         // A bank whose growth is held takes no more new money than its room leaves (the regulatory calendar set the month's hold).
-        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise), ...(work.hold.room !== null ? { room: Math.max(0, work.hold.room) / CENTS } : {}), ...(work.marketing.county ? { county: work.marketing.county } : {}) } : undefined;
+        const leaving = leavingByPosition(state.franchise, work.premises, franchise?.segments.length ?? 0);
+        const visitor = state.franchise && franchise ? { guest: state.franchise, ...guestOffer(state, state.franchise, franchise), ...(work.hold.room !== null ? { room: Math.max(0, work.hold.room) / CENTS } : {}), ...(work.marketing.county ? { county: work.marketing.county } : {}), ...(leaving ? { leaving } : {}), ...(work.premises.sold.length > 0 ? { sold: work.premises.sold } : {}) } : undefined;
         // Banks being run on lose the month's share of their deposits in every county before the rest is cleared (08 §8).
         const banks = state.industry;
         const running = industryMonth?.runs;
@@ -119,7 +121,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           followPolicyRate(catalog, franchise, state.franchise, work.policyMove);
           const offer = guestOffer(state, state.franchise, franchise);
           const postures = franchisePostures(catalog, franchise, lending);
-          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf), work.marketing.county ?? undefined);
+          projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf), work.marketing.county ?? undefined, leavingByPosition(state.franchise, work.premises, franchise.segments.length));
         }
         franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
         // What is left of the room once the new money is taken is what the bank may borrow and raise.

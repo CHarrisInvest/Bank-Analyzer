@@ -3,6 +3,7 @@
  * ask of a game (a month, a run of months, a forecast, a save, the screens' read models). The
  * month's own steps are in `month/`, an area to a file; a setting is declared in `decisions/`.
  */
+import type { OfficeKind } from '@denovo/config';
 import { type PolicySignals } from '../agents/assemble';
 import { policySignals } from './policy';
 import { cashBalance, checkBank } from '../bank/bank';
@@ -56,7 +57,7 @@ import { createIndustryMarketing, peerMarketing } from '../industry/marketing';
 import { marketingView, openingPrices, type MarketingParts, type MarketingView } from './marketing';
 import { totalAssets } from '../bank/measures';
 import { DEPOSIT_MARKET } from '../markets/guest';
-import { officeLimits } from './network';
+import { networkView, officeLimits, officeQuote, type NetworkView, type OfficeQuote } from './network';
 import { buildFranchiseModel, segmentLags } from './franchise';
 import { buildMarketModel, type MarketModel } from '../markets/model';
 import { marketFailures } from '../markets/state';
@@ -194,6 +195,10 @@ export interface Engine {
   marketing(state: GameState): MarketingView;
   /** Operations > Technology and systems: each platform's tier, age and any conversion, the upgrades ordered and live, and what they do (13 §4). */
   technology(state: GameState): TechnologyView;
+  /** Network: each office, how it is had and what it earns and costs after transfer pricing, the offices under way and gone, and the books of the bank's premises (05 §9, 13 §7); null for a bank that is not in the county markets. */
+  network(state: GameState): NetworkView | null;
+  /** The planner: what opening an office of a kind in a county would take, each way of having it compared, and where a branch would break even (13 §7.1, §7.2); null for a bank that is not in the county markets. */
+  officeQuote(state: GameState, county: number, kind: OfficeKind): OfficeQuote | null;
   /** Operations > Incidents: the base operational losses, each kind of incident's odds and those met, and what examiners read of staffing and the back office (13 §9). */
   incidents(state: GameState): IncidentsView;
   /** Lending > Workouts and OREO: loans in foreclosure and on modified terms, the property the bank holds, and how each is worked out. */
@@ -381,7 +386,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     if (copy.franchise && markets && industry && state.markets && state.industry) {
       // What the survey of its counties will be once each branch under way, or queued, has opened: taken before the queued counties are added.
       const month = state.meta.monthIndex;
-      copy.franchise.surveyAhead = surveysAhead(markets, industry, state.markets, state.industry, copy.franchise, [...copy.franchise.opening, ...state.settings.offices.map((order) => ({ county: order.county, kind: order.kind, opens: month + config.offices.kinds[order.kind].leadMonths }))]);
+      copy.franchise.surveyAhead = surveysAhead(markets, industry, state.markets, state.industry, copy.franchise, [...copy.franchise.opening, ...state.settings.offices.map((order) => ({ county: order.county, kind: order.kind, opens: month + (config.offices.kinds[order.kind].tenures[order.tenure ?? 'lease'] ?? config.offices.kinds[order.kind].tenures.lease).leadMonths }))]);
       // What cuts have left the banks of its counties to unwind, which the projection goes on unwinding as they would.
       if (franchise) {
         const kinds = surveyLags(markets, industry, state.markets, state.industry, copy.franchise, depositAnchors(industry, state.industry, state.industry.policyRate));
@@ -493,6 +498,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return marketingView(marketingParts, state, { value: kinds.map((kind) => kind.valueEach), margin: kinds.map((kind) => kind.marginEach) }, industry ? peerMarketing(industry, totalAssets(catalog, state.bank.ledger.balances) / 100) : null);
     },
     technology: (state) => technologyView(catalog, state),
+    network: (state) => networkView(catalog, markets, state),
+    officeQuote: (state, county, kind) => (markets && state.franchise ? officeQuote(catalog, markets, state, county, kind) : null),
     incidents: (state) => incidentsView(catalog, state),
     materialLoans: (state) => materialLoansView(catalog, calendar, markets, state, sellersFor(state.setup.homeState)),
     workouts: (state) => workoutsView(catalog, calendar, markets, processes, franchise, state),

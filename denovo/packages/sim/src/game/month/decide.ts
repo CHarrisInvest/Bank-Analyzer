@@ -7,6 +7,7 @@ import { APPLICATION_DRAWS, decideApplications, fileMonthApplications, type Appl
 import type { Alert, GameState } from '../state';
 import { assembleDecisions, diffDecisions, settleSettings } from '../decisions';
 import { advanceOffices } from '../network';
+import { emptyPremisesMonth, tendOffices } from '../premises';
 import { restrictionsOf } from '../enforcement';
 import { type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -99,8 +100,12 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // What was asked of partners: offers accepted, programs changed and ended (07 §14).
         stepPartnerActions(catalog, state.programs, next.partnerActions, ctx.month, state.changes);
         state.programs.participations.month = { diligence: 0, declined: 0 };
-        // Offices: those whose day has come open, and those decided for this month are started.
-        if (markets) advanceOffices(catalog, markets, state, next.offices, ctx.month, state.changes);
+        // Offices: remodels done and leases renewed; those whose notice has run close, those whose day has come open, and what is decided for this month is done.
+        work.premises.leaving = [];
+        work.premises.sold = [];
+        state.premises.month = emptyPremisesMonth();
+        tendOffices(catalog, state, ctx.month);
+        if (markets) advanceOffices(catalog, markets, state, next, ctx.month, state.changes, work.premises);
         state.bank.cblrElected = next.cblrElected;
         work.funding = null;
       },

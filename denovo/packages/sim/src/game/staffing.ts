@@ -18,10 +18,10 @@ import { totalAssets } from '../bank/measures';
 import { log, pow } from '../core/dmath';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
-import type { Guest } from '../markets/guest';
 import type { MarketAssets, MarketModel } from '../markets/model';
 import type { PlayerDecisions } from './decisions';
 import type { GameState } from './state';
+import { officeCounts } from './premises';
 import { technologyEffects } from './technology';
 
 const CENTS = 100;
@@ -119,10 +119,10 @@ export function depositAccountCount(catalog: Catalog, state: Pick<GameState, 'ba
   return accounts;
 }
 
-/** The bank's branches and loan production offices; a bank outside the county markets has its one office. */
-function offices(guest: Guest | null): { branches: number; loanOffices: number } {
-  if (!guest) return { branches: 1, loanOffices: 0 };
-  return { branches: guest.branches.reduce((sum, count) => sum + count, 0), loanOffices: guest.loanOffices.reduce((sum, count) => sum + count, 0) };
+/** The bank's branches, an in-store or limited office at its share of a branch's people, and its loan production offices (`premises.ts`). */
+function offices(catalog: Catalog, state: GameState): { branches: number; loanOffices: number } {
+  const counts = officeCounts(catalog, state);
+  return { branches: counts.staffed, loanOffices: counts.loanOffices };
 }
 
 /** Prices against the bank's opening: consumer prices now over those it opened at; 1 where the economy is frozen. */
@@ -142,7 +142,7 @@ export function staffVolumes(catalog: Catalog, state: GameState, decided: Pick<P
     const f = catalog.loanFamily[i] as number;
     loans[f] = (loans[f] as number) + (byProduct[i] as number) / CENTS / prices;
   }
-  return { assets: totalAssets(catalog, balances) / CENTS / prices, loans, depositAccounts: depositAccountCount(catalog, state, prices), ...offices(state.franchise), lendsIn: familiesLentIn(catalog, decided) };
+  return { assets: totalAssets(catalog, balances) / CENTS / prices, loans, depositAccounts: depositAccountCount(catalog, state, prices), ...offices(catalog, state), lendsIn: familiesLentIn(catalog, decided) };
 }
 
 /** What each function's work calls for, by `STAFFED_FUNCTIONS`, given the lenders it has: `ofOthers` reads every other function's people, lenders among them. */
@@ -239,7 +239,7 @@ export function wageIndexes(config: StaffingConfig, markets: MarketModel | null,
   let weight = 0;
   let sum = 0;
   guest.counties.forEach((county, k) => {
-    const count = (guest.branches[k] as number) + (guest.loanOffices[k] as number);
+    const count = (guest.branches[k] as number) + (guest.loanOffices[k] as number) + (guest.limited[k] as number);
     if (count > 0) {
       weight += count;
       sum += count * countyWageIndex(config, assets, county);

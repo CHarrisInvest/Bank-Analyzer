@@ -2,7 +2,7 @@
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
  * single player bank; the economy, markets and industry join in later phases.
  */
-import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type EconomicVolatility, type LiquidityLimit, type ManagementStyle, type PcaCategory } from '@denovo/config';
+import { BUSINESS_MODELS, CHARTERS, ECONOMIC_VOLATILITIES, TENURES, type BusinessModel, type Charter, type ControlMode, type DecisionArea, type EconomicVolatility, type LiquidityLimit, type ManagementStyle, type PcaCategory, type Tenure } from '@denovo/config';
 import type { MacroInitialState } from '@denovo/data-schema';
 import { capitalize, createPlayerBank, type PlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
@@ -42,6 +42,8 @@ import { createSatisfactionState, type SatisfactionState } from './satisfaction'
 import { createMarketingState, type MarketingState } from './marketing';
 import { createTechnologyState, type TechnologyState } from './technology';
 import { createIncidentsState, type IncidentsState } from './incidents';
+import { addOffice, capitalize as capitalizePremises, createPremisesState, officeOutlay, type PremisesState } from './premises';
+import { cents } from '../core/money';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
@@ -87,6 +89,8 @@ export interface NewGameSetup {
   readonly charterNumber?: number;
   /** Sets the products the bank opens with. Left out, every product in the catalog is offered. */
   readonly businessModel?: BusinessModel;
+  /** How the first branch, the main office, is had (21 §6): leased and fitted out, an existing building bought, or built (the bank opening in a modular building beside the site until it is done). Left out, as `player/new-game.json` has it. */
+  readonly firstBranch?: Tenure;
 }
 
 /** What was fixed when the bank was founded. */
@@ -103,6 +107,8 @@ export interface FoundingRecord {
   /** Null when the game was started without one (headless runs): every product offered. */
   businessModel: BusinessModel | null;
   volatility: EconomicVolatility;
+  /** How the first branch was had. */
+  firstBranch: Tenure;
 }
 
 export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending', 'technologyLive', 'platformAging', 'operationalIncident'] as const;
@@ -291,6 +297,8 @@ export interface GameState {
   technology: TechnologyState;
   /** Operational losses and incidents (13 §9): the month's losses, the year's, the incidents met and what examiners read of staffing. */
   incidents: IncidentsState;
+  /** Premises (13 §6, §7): the bank's offices one by one, how each is had, and the books of its land, buildings, fit-outs and software. */
+  premises: PremisesState;
 }
 
 /**
@@ -334,14 +342,23 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   if (setup.businessModel !== undefined && !BUSINESS_MODELS.includes(setup.businessModel)) throw new RangeError(`unknown business model "${String(setup.businessModel)}"`);
   const charterNumber = setup.charterNumber ?? 0;
   if (!Number.isInteger(charterNumber) || charterNumber < 0) throw new RangeError(`the charter number must be a whole number, got ${charterNumber}`);
+  const homeCounty = setup.homeCounty ?? null;
+  // The first branch, the main office, had as the new game chose: what is bought for it is capitalized at opening; one built is done some months on.
+  const firstBranch = setup.firstBranch ?? catalog.config.newGame.firstBranch;
+  if (!TENURES.includes(firstBranch) || !catalog.config.offices.kinds.branch.tenures[firstBranch]) throw new RangeError(`a first branch cannot be had as "${String(firstBranch)}"`);
+  const premises = createPremisesState();
+  const outlay = officeOutlay(catalog, markets?.assets ?? null, homeCounty, 'branch', firstBranch, 0);
+  if (!outlay) throw new RangeError(`a first branch cannot be had as "${firstBranch}"`);
+  const built = firstBranch === 'build' ? outlay.leadMonths : 0;
+  const main = addOffice(catalog, premises, { id: premises.nextId++, county: homeCounty ?? -1, kind: 'branch', tenure: firstBranch === 'lease' ? 'lease' : 'own', opened: 0, main: true, modularUntil: built > 0 ? built : -1 }, 0);
+  const premisesCost = capitalizePremises(catalog.config.offices, premises, main.id, outlay, 0, built, firstBranch === 'lease' ? catalog.config.offices.leaseMonths : 0);
   const bank = createPlayerBank(catalog, setup.bankName);
-  capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts });
+  capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts, premises: cents(premisesCost) });
   // Its depositors' holdings are as the markets were measured, at the policy rate the game starts with: money moves between kinds of account as rates move from there.
   bank.deposits.shiftReference = rates.fedFunds;
   // What a card purchase and its fees come to rises with consumer prices from the day the bank opens.
   if (macro) bank.fees.priceReference = macro.values[catalog.macro.layout.at.consumerPriceIndex] as number;
   const banks = industry ? createIndustryState(industry, rates, macro ? pastRatesOf(catalog.macro, macro) : undefined) : null;
-  const homeCounty = setup.homeCounty ?? null;
   if (homeCounty !== null && markets && (!Number.isInteger(homeCounty) || homeCounty < 0 || homeCounty >= markets.counties)) throw new RangeError(`the home county must be one of the ${markets.counties} counties, got ${homeCounty}`);
   const held = banks && industry && markets ? createMarketState(markets, industry, banks) : null;
   // A bank in the county markets opens knowing what the banks of its home county pay.
@@ -363,6 +380,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
       charterNumber,
       businessModel: setup.businessModel ?? null,
       volatility,
+      firstBranch,
     },
     rates,
     bank,
@@ -397,6 +415,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     marketing: createMarketingState(),
     technology: createTechnologyState(catalog.config.technology),
     incidents: createIncidentsState(),
+    premises,
     // The engine's new game approves the plan from the game's projection.
     plan: null,
   };

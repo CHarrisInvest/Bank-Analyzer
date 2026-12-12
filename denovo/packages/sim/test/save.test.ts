@@ -399,17 +399,20 @@ describe('journal retention', () => {
 // is priced at its tier and age, the bank loses a base rate to what it runs on every month and meets incidents drawn at their odds, a
 // new account holds them, and examiners read a function held short and the back office; the state gained `technology` and `incidents`
 // and the settings the platforms' tiers, the upgrades and the platforms to refresh.
+// Re-pinned 2026-12-12 with branches and facilities (docs/spec/24, Phase 7 stage 7): results changed. The first branch's fit-out is
+// bought at opening and depreciated, the head office's capitalized, software capitalized and amortized; the state gained `premises`,
+// the guest its limited offices and their condition, and the settings what is done with offices and the head office.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"12a9eb5e84ec8cf5"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"9ce51b48aa4b858e"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"351e84d16b3349bf"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"2ce1d7c8f6a59662"`);
   });
 });
 

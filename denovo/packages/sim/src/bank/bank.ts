@@ -76,6 +76,8 @@ export interface Capitalization {
   readonly surplus: Cents;
   /** Organizing and pre-opening costs already spent, cents. */
   readonly preOpeningCosts: Cents;
+  /** The first branch's premises bought before opening (its fit-out, a building), cents: capitalized, not spent. */
+  readonly premises?: Cents;
 }
 
 /**
@@ -96,6 +98,7 @@ export function capitalize(catalog: Catalog, bank: PlayerBank, capital: Capitali
     source: 'opening.preOpeningCosts',
     lines: [debit(roles.preOpeningCosts, capital.preOpeningCosts), credit(roles.cash, capital.preOpeningCosts)],
   });
+  if (capital.premises && capital.premises > 0) post(chart, bank.ledger, { period: OPENING_PERIOD, phase: 'opening', source: 'opening.premises', lines: [debit(roles.premisesCost, capital.premises), credit(roles.cash, capital.premises)] });
   closePeriod(chart, bank.ledger);
   bank.cashBegin = cashBalance(catalog, bank);
   openTaxYear(catalog, bank);

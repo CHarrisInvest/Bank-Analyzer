@@ -234,7 +234,7 @@ describe('what customers bring, in a county', () => {
     faced[LMK.localStock] = 400e6;
     faced[LMK.presence] = 3;
     faced[LMK.turnover] = 1.2;
-    const asked = (posture: number, bring: number) => guestLending(faced, 0, 10e6, guestLoanPull(dynamics, faced, 0, 10e6, posture, 1, 0, 400e6, bring));
+    const asked = (posture: number, bring: number) => guestLending(faced, 0, 10e6, guestLoanPull(dynamics, faced, 0, 10e6, posture, 1, 400e6, bring));
     expect(asked(0, 100_000) - asked(0, 0)).toBeCloseTo(100_000, 0);
     // Priced a dispersion over the market, fewer of them take it.
     const over = asked(1, 100_000) - asked(1, 0);

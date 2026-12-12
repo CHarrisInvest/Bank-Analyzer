@@ -26,7 +26,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { marketingFactors } from '../industry/marketing';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
-import { addCounty, countyBring, DEPOSIT_MARKET, DM, guestDepositPull, guestLoanPull, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
+import { addCounty, countyBring, DEPOSIT_MARKET, depositOffices, DM, guestDepositPull, guestLoanPull, lendingOffices, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
 import type { LoanDemand } from './loan-demand';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
@@ -389,6 +389,10 @@ export interface DepositVisitor {
   readonly room?: number;
   /** What its marketing does in each of its counties (`game/marketing.ts`): money its new customers bring, dollars, county × segment, and what its brand multiplies its pull by, by county. Nothing when left out. */
   readonly county?: CountyMarketing;
+  /** County × segment, by its position among its counties: money that leaves it this month beyond the usual, dollars (the customers of an office it closed), to the county's other holders by their pull. */
+  readonly leaving?: ArrayLike<number>;
+  /** Branches it sold this month (`game/premises.ts`): the county (among all of the data's), the bank that bought it, and by segment the deposits it took over, dollars, taken from the visitor's balances already and added here to the buyer's in the county. */
+  readonly sold?: readonly { readonly county: number; readonly bank: number; readonly amounts: ArrayLike<number> }[];
 }
 
 /** What the bank's marketing does in each of its counties, by position among them. */
@@ -651,6 +655,14 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     bankSegments(state, channelBefore, before);
     // Runs come out first: what each bank's deposit lines moved by is measured from before them.
     if (runs) takeRuns(state, banks, runs);
+    // A branch the visitor sold: its deposits are the buyer's now, in its holding in the county, so that its lines hear of them.
+    for (const sale of visitor?.sold ?? []) {
+      for (let h = model.countyStart[sale.county] as number; h < (model.countyStart[sale.county + 1] as number); h++) {
+        if ((model.holderKind[h] as number) !== BANK || (state.owner[model.holderOwner[h] as number] as number) !== sale.bank) continue;
+        for (let s = 0; s < S; s++) state.deposits[h * S + s] = (state.deposits[h * S + s] as number) + Math.max(0, sale.amounts[s] as number);
+        break;
+      }
+    }
     const satisfied = standingFactors(satisfaction, marketing, industry, banks, satisfiedKeep, satisfiedDraw, marketed);
 
     // A channel has moved as the banks behind it have, and grows as they mean to, by their shares of it.
@@ -770,7 +782,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           faced[at + DM.growth] = growth;
           ownBalance = guest.deposits[k * S + s] as number;
           const marketed = visitor?.county;
-          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, guest.branches[k] as number, countyHeld, visitor?.terms?.[s], marketed ? { bring: marketed.deposits[k * S + s] as number, pull: marketed.pull[k] as number } : undefined);
+          own = guestDepositPull(dynamics, segments[s] as string, faced, at, ownBalance, guest.perceivedRate[s] as number, depositOffices(guest, k, dynamics.entrant.limitedOfficeWeight), countyHeld, visitor?.terms?.[s], marketed ? { bring: marketed.deposits[k * S + s] as number, pull: marketed.pull[k] as number } : undefined, visitor?.leaving ? (visitor.leaving[k * S + s] as number) : 0);
           moving += own.lost;
           pulls += own.pull;
           staying += ownBalance - own.lost;
@@ -1083,7 +1095,7 @@ export function createLoanClearing(dynamics: MarketDynamicsConfig, model: Market
             const ownStock = guest.loans[k * M + m] as number;
             const marketed = visitor.county;
             const brought = (guestHeld && visitor.bring ? countyBring(guest, M, guestHeld, visitor.bring, k, m) : 0) + (marketed ? (marketed.loans[k * M + m] as number) : 0);
-            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, guest.branches[k] as number, guest.loanOffices[k] as number, guestLocal[k] as number, brought, (visitor.appeal ? (visitor.appeal[m] as number) : 1) * (marketed ? (marketed.pull[k] as number) : 1));
+            ownPull = guestLoanPull(dynamics, faced, at, ownStock, posture, lendingOffices(guest, k, dynamics.entrant), guestLocal[k] as number, brought, (visitor.appeal ? (visitor.appeal[m] as number) : 1) * (marketed ? (marketed.pull[k] as number) : 1));
             demand += ownStock * others;
             stock += ownStock;
             pulls += ownPull;

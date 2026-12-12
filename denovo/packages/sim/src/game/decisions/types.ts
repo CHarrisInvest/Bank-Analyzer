@@ -8,7 +8,7 @@
  * patch, and its lines in `defaults`, `patch`, `decide` and `changes`. A new set is a new file,
  * named in `index.ts`. Either raises `SAVE_VERSION`.
  */
-import type { ApplicationKind, BusinessModel, Charter, ControlMode, DecisionArea, ManagementStyle } from '@denovo/config';
+import type { ApplicationKind, BusinessModel, Charter, ControlMode, DecisionArea, ManagementStyle, OfficeKind } from '@denovo/config';
 import type { Automation, PolicySignals } from '../../agents/assemble';
 import type { SurveyRange } from '../../agents/deposit-policy';
 import type { FundingCalls, FundingSignals } from '../../agents/funding-policy';
@@ -48,6 +48,8 @@ export interface OfficeLimits {
   readonly restricted?: boolean;
   /** Counties where a branch was refused too lately to apply for another. */
   readonly branchesWaiting?: readonly number[];
+  /** The bank's offices: each one's id, kind, whether it is the main office, whether something is under way at it (a notice, a remodel, a move or a conversion), and whether a bank in its county would buy it. */
+  readonly offices?: readonly { readonly id: number; readonly kind: OfficeKind; readonly main: boolean; readonly busy: boolean; readonly buyer: boolean }[];
 }
 
 /** What a patch is checked against beyond the settings: where the bank's approvals, partners and offers stand. Without it, nothing that depends on them can be changed. */

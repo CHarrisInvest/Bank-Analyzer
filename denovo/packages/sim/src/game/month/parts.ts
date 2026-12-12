@@ -12,6 +12,7 @@ import type { IndustryResolution } from '../../industry/resolution';
 import type { IndustryMarketing } from '../../industry/marketing';
 import type { MediaModel } from '../../markets/media';
 import { createMarketingMonth, type MarketingMonth } from '../marketing';
+import { createPremisesWork, type PremisesWork } from '../premises';
 import type { BankConfig, Catalog } from '../../bank/catalog';
 import { NO_CYCLE, type CycleEffects } from '../../bank/cycle';
 import { createDepositPlan, createLoanPlan, type DepositPlan, type LoanPlan } from '../../bank/demand';
@@ -128,6 +129,8 @@ export interface MonthWork {
   satisfied: SegmentSatisfaction | null;
   /** The month's marketing (`game/marketing.ts`): what is spent and where, the customers it wins and what they bring, set as the markets are sized. */
   readonly marketing: MarketingMonth;
+  /** What the month's office actions hand the markets (`game/premises.ts`): the customers of offices closed or moved who leave, and the deposits of branches sold, to their buyers. Set as decisions are locked. */
+  readonly premises: PremisesWork;
 }
 
 export function createMonthWork(parts: EngineParts): MonthWork {
@@ -165,6 +168,7 @@ export function createMonthWork(parts: EngineParts): MonthWork {
     fees: null,
     satisfied: null,
     marketing: createMarketingMonth(),
+    premises: createPremisesWork(),
   };
 }
 

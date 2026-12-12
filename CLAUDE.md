@@ -527,6 +527,19 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    - Examiners read two figures of the player's bank alone (`staffing`, `controls`), set null for the other banks: a new metric
      of management that the other banks cannot be measured on is null in `industry/supervision.ts`, so the problem banks at the
      start stay as they are.
+   - The bank's offices are records in `state.premises` (`game/premises.ts`), each with an id (the main office 0, the rest numbered
+     as they are decided); a county's counts on the guest (`branches`, `limited`, `loanOffices`) and what its offices are worth as
+     they age (`condition`) are read from them by `syncGuest`, never set by hand in a game. What reads a county's standing weighs its
+     offices with `depositOffices` and `lendingOffices` (`markets/guest.ts`). A branch application approves any office of `BRANCH_KINDS`.
+   - What the bank buys is capitalized, not expensed: an office's fit-out and building as it is committed to (1510), software as a
+     conversion or an upgrade is ordered (1530), each depreciated from the month it is in service (`depreciationIn`). A test of what
+     an office costs in the month reads `premises.month.spent` or the balance of 1510, not the expense lines; a new game opens with
+     its first branch's fit-out out of its cash (`firstBranch`).
+   - What closing, moving or selling an office does to the markets goes through `MonthWork.premises`: a closed office's customers leave
+     in the clearing (`DepositVisitor.leaving`, `projectGuest`'s `leaving`), a sold branch's deposits are added to its buyer's holding
+     inside `clear` after `before` is measured (`DepositVisitor.sold`). Nothing of it is kept in the state.
+   - Income accounts close into retained earnings at the month's end: a test of a month's gain (a deposit premium) reads the closed
+     period's `activity`, not the balance.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the
