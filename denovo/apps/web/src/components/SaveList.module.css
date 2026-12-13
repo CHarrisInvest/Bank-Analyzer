@@ -48,3 +48,9 @@
 .actions button + button {
   margin-left: var(--space-3);
 }
+
+/* Leave room for the actions beside a long named save. */
+.table td:nth-child(3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -28,6 +28,7 @@ const RECAP_ROWS: readonly { readonly label: string; readonly pick: (p: RecapPoi
 export function Shell() {
   const shell = useGame((s) => s.shell);
   const advancing = useGame((s) => s.advancing);
+  const switching = useGame((s) => s.switching);
   const recap = useGame((s) => s.recap);
   const recapUnread = useGame((s) => s.recapUnread);
   const founding = useGame((s) => s.founding);
@@ -50,7 +51,7 @@ export function Shell() {
   const requestAdvance = useCallback(
     (request: AdvanceRequest) => {
       const now = useGame.getState();
-      if (!now.shell || now.shell.status !== 'active' || now.advancing) return;
+      if (!now.shell || now.shell.status !== 'active' || now.advancing || now.switching) return;
       if (now.pendingDraft) setHeld(request);
       else void advance(request);
     },
@@ -129,7 +130,7 @@ export function Shell() {
           <span className={styles.status} role="status" title={status || undefined}>
             {status}
           </span>
-          {autosave === 'failed' ? (
+          {autosave === 'failed' || autosave === 'deleted' ? (
             <a href="#/play/settings/saves" className={cx(styles.autosave, styles.autosaveFailed)} role="status">
               Not saved. Keep a save file
             </a>
@@ -141,12 +142,12 @@ export function Shell() {
             <CountBadge count={shell.changes.length} label={`${counted(shell.changes.length, 'change', 'changes')} last month`} className={cx(styles.count)} />
           </Button>
           <div className={styles.continue}>
-            <Button variant="primary" disabled={!active || advancing} onClick={() => requestAdvance(ONE_MONTH)} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
+            <Button variant="primary" disabled={!active || advancing || switching} onClick={() => requestAdvance(ONE_MONTH)} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
               Continue
             </Button>
             <Menu
               align="end"
-              trigger={<Button variant="primary" disabled={!active || advancing} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
+              trigger={<Button variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
             >
               <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: ['redAlert'] })}>Play to the quarter end</MenuItem>
               <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: ['redAlert'] })}>Play 12 months</MenuItem>

@@ -160,9 +160,13 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 ## 7. Persistence
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
-  month, settings, checksum) + typed array blobs, compressed with fflate (deflate level 6).
-- Autosave after each month (rolling 3 slots) plus named manual slots; optional "single save"
-  (ironman) setting.
+  month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
+- Autosave applied decisions and completed turns (rolling 3 distinct points per game), plus
+  named manual slots. Rapid turns may share a checkpoint. An unapplied draft stays on its
+  screen. “Saved” means the displayed revision has a committed local slot. Keep the current
+  game before switching or require explicit discard. An import starts an independent game.
+  IndexedDB indexes list metadata separately in the same transaction as the file. See
+  P75.1.1–P75.1.4. Optional single-save mode (ironman) remains a design goal.
 - Event log older than 24 months is paged into a separate IndexedDB store keyed by game ID.
 - Export/import `.denovo` files for moving between devices (until accounts exist).
 - Migrations: `packages/data-schema/migrations/*` transform old save versions forward; a save

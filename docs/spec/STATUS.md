@@ -9,8 +9,8 @@ The one page a new session reads to pick the work up. It is updated in every sta
 `de-novo` into `main` in [#399](https://github.com/CHarrisInvest/Bank-Analyzer/pull/399) (`5873b5ec`).
 The deployment workflow includes the unlisted game at `/game/de-novo/` under W14. Launch is a separate decision.
 
-**Phase 7.5 planning is proposed for the next session.** Start on `de-novo` with the [development assessment](27_development_assessment.md)
-and [independent validation](28_assessment_validation.md). See [Next](#next) for scope and approval status.
+**Phase 7.5 is authorized (P75.P1).** The [ten-stage plan](24_design_decisions_and_realism_notes.md#2026-12-13--phase-75-plan--stabilization-and-financial-integrity)
+governs. Stage 1 is implemented and locally verified. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -29,6 +29,12 @@ one pass for each phase.
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
 | 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; all eleven stages merged, #388 to #398) |
+
+**Phase 7.5 stage 1 (C1, M2).** Applied changes autosave by game and revision. A failed
+checkpoint blocks replacement. Settings offers retry, export and explicit discard. IndexedDB
+version 2 adds a metadata index. Engine saves stay at 55. See P75.1.1–P75.1.4 and the stage log.
+Linux `pnpm verify` passed all 12 steps with 1,667 unit tests, 52 browser tests and all eight
+calibrations. The ten-year hash is unchanged (`f45c599913f8170e`).
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -215,33 +221,27 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Proposed Phase 7.5 — Stabilization and financial integrity.** Prepare a plan for owner review before
-implementation. The owner approved recording the assessment and validation. The proposed phase, its stages,
-changes to the financial rules and any parameter adjustments still require approval. Phase 8 remains the next
-phase in [the approved roadmap](23_roadmap.md).
+**Phase 7.5 stage 2 only, in a fresh session — C2, forecast failure detection and scenario consistency.**
+Start at the latest `de-novo`. Check the Stage 1 commit's De Novo checks on GitHub. Read `CLAUDE.md`,
+this status, the plan and decisions (P75, separate from marketing's 7.5.x), 03 and the C2 cases in
+[27](27_development_assessment.md) and [28](28_assessment_validation.md). The owner has authorized all ten
+stages. No new plan approval is needed. Bring material financial assumptions, conflicts, gameplay
+choices and significant new scope to the owner.
 
-Use the following order as a starting point. Keep the finding IDs from the assessment. Existing decision IDs
-`7.5.x` belong to Phase 7's marketing stage.
-
-1. C1 — Preserve applied decisions across import, reload, new games and failed writes.
-2. C2 — Count final-month failures in previews and the forecast range.
-3. H1 — Reconcile period definitions, recoveries, average balances and tax-equivalent margin.
-4. H3 — Reconcile the tax table, state apportionment and specification before changing rates.
-5. H2 — Measure deposit volumes separately from repricing.
-6. H5 — Assess long-run profitability and credit behavior across seeds.
-7. Profile forecast timing and regression risk against the existing budgets.
-8. Reconcile documentation and propose acceptance checks.
-
-For each stage identify affected systems, dependencies, risks, owner choices, tests, save compatibility and
-determinism implications. Sort M1–M7 between this proposal and later work. Keep H4 (parent and bank accounting,
-settlement timing and consolidation) as a prerequisite for Phase 8 planning. Use the phase process in
-`CLAUDE.md` §§8.2 and 8.10 once the owner chooses to proceed.
+First pin the failure at the actual preview horizon (OAK-7, COSTLY, $26.9M vs $27M in 27) and
+the one-month fan case. Trace `along`, `fan`, `impactBetween`, the web hosts, decision guidance,
+forecast and office previews. Cover first, middle and last months, both paths failing, no survivors,
+live state isolation and stale answers. Keep all W13 performance checks. Stage 1 changed no
+forecast calculations. Stop after stage 2. H4 remains a Phase 8 prerequisite.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The default game earned $0.07M in the quarter to June 2029 and
 ended ten years at $383.5M of assets. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
+
+The Phase 7.5 plan brings examination of the earlier deposit, profitability and credit
+observations below into stages 5–7. Phase 12 still owns final calibration.
 
 - Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
 - Phase 11: a department head's recommendations of what always asks through the inbox (a branch that falls short, a core outgrown), a single
@@ -286,7 +286,8 @@ ended ten years at $383.5M of assets. See the items marked Phase 8 below and `CL
 
 ## Waiting on the owner
 
-**Planning.** Review the proposed stabilization work under [Next](#next) before authorizing implementation.
+**Phase 7.5.** No pending Stage 1 choices. P75.1.1–P75.1.4 are recorded for reconsideration.
+Stage 4 must resolve the conflicting tax specifications before adopting a rule.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -682,6 +683,9 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
+- **Phase 7.5 screenshots (W12, after stage 9).** Stage 1 changes save status, lists, recovery
+  messages and the route back to saves from the title or founding flow. Linux inspection cannot
+  refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,

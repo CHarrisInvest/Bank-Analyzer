@@ -1,6 +1,6 @@
 import { Button, Dialog, Field, Panel, TextField } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { SaveList } from '../components/SaveList';
 import { LOAD_PROBLEMS, monthName } from '../labels';
 import type { SaveInfo } from '../persist/db';
@@ -20,8 +20,8 @@ export function downloadBytes(fileName: string, bytes: Uint8Array): void {
 }
 
 export function SavesScreen() {
+  const gameId = useGame((s) => s.gameId);
   const shell = useGame((s) => s.shell);
-  const revision = useGame((s) => s.revision);
   const autosave = useGame((s) => s.autosave);
   const { save, open, importFile, exportFile, close } = useGame.getState();
   const { saves, failed, refresh, remove } = useSaves();
@@ -35,8 +35,6 @@ export function SavesScreen() {
   const fileInput = useRef<HTMLInputElement>(null);
   const savesList = useRef<HTMLDivElement>(null);
 
-  // An autosave is written after each month: keep the list in step.
-  useEffect(refresh, [refresh, revision, autosave]);
   if (!shell) return null;
 
   const saveNamed = async () => {
@@ -44,16 +42,16 @@ export function SavesScreen() {
     const ok = await save('manual', label);
     setMessage(ok ? `Saved as "${label}".` : 'The game could not be saved. The browser may be out of storage or in private browsing.');
     if (ok) setName('');
-    refresh();
   };
   /** One load at a time, with any failure put into words. */
   const guarded = async (run: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
+    setMessage(null);
     try {
       await run();
     } catch (error) {
-      setMessage(`That could not be done. ${error instanceof Error ? error.message : ''}`.trim());
+      setMessage(error instanceof Error ? error.message : 'That could not be done.');
     } finally {
       setBusy(false);
       refresh();
@@ -77,15 +75,11 @@ export function SavesScreen() {
       const { bytes, fileName } = await exportFile();
       downloadBytes(fileName, bytes);
     });
-  const leave = async () => {
-    await close();
-    await navigate({ to: '/' });
-  };
-  const saveAndLeave = async () => {
-    // Leaving closes the game, so it only happens once the game is known to be kept.
-    if (await save('auto')) await leave();
-    else setLeaveFailed(true);
-  };
+  const leave = (discard: boolean) =>
+    guarded(async () => {
+      if (await close(discard)) await navigate({ to: '/' });
+      else setLeaveFailed(true);
+    });
   const closeLeaving = () => {
     setLeaving(false);
     setLeaveFailed(false);
@@ -95,10 +89,10 @@ export function SavesScreen() {
     <div className={styles.page}>
       <Panel title="Save this game">
         <div className={styles.saveRow}>
-          <Field label="Name for the save" hint="The game saves itself after every month you play. The three most recent autosaves are kept.">
+          <Field label="Name for the save" hint="Applied changes and months save automatically. Wait for Saved before closing. The last three autosaves are kept.">
             {(control) => <TextField {...control} className="full-width" value={name} maxLength={60} placeholder={monthName(shell.month)} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <Button variant="primary" onClick={() => void saveNamed()}>
+          <Button variant="primary" disabled={busy} onClick={() => void guarded(saveNamed)}>
             Save game
           </Button>
         </div>
@@ -108,14 +102,19 @@ export function SavesScreen() {
       </Panel>
 
       <Panel title="Saved games" flush>
-        {failed || autosave === 'failed' ? (
-          <p className={styles.padded} role="status">
-            This browser is not letting the game store saves: it may be out of storage or in private browsing. Download a save file below to keep the game.
-          </p>
+        {failed || autosave === 'failed' || autosave === 'deleted' ? (
+          <div className={styles.padded}>
+            <p role="status">{autosave === 'deleted' ? 'You deleted the save for the current position.' : 'Browser storage may be full or unavailable.'} Download a save file below to keep the game.</p>
+            <div className={styles.buttons}>
+              <Button disabled={busy} onClick={() => void guarded(async () => {
+                if (!(await save('auto'))) setMessage('Autosave failed. Download a save file to keep your changes.');
+              })}>Retry autosave</Button>
+            </div>
+          </div>
         ) : null}
         {failed ? null : saves && saves.length > 0 ? (
           <div className="focus-target" ref={savesList} tabIndex={-1}>
-            <SaveList saves={saves} onOpen={(s) => void load(s)} onDelete={setToDelete} busy={busy} />
+            <SaveList saves={saves} currentGame={gameId} onOpen={(s) => void load(s)} onDelete={setToDelete} busy={busy} />
           </div>
         ) : (
           <p className={styles.padded}>{saves ? 'No saved games yet.' : 'Reading saved games'}</p>
@@ -149,7 +148,7 @@ export function SavesScreen() {
       <Panel title="Leave this game">
         <p className={styles.muted}>The game is saved first. It can be loaded again from the title screen.</p>
         <div className={styles.buttons}>
-          <Button onClick={() => setLeaving(true)}>Return to the title screen</Button>
+          <Button disabled={busy} onClick={() => setLeaving(true)}>Return to the title screen</Button>
         </div>
       </Panel>
 
@@ -157,7 +156,7 @@ export function SavesScreen() {
         open={toDelete !== null}
         onOpenChange={(isOpen) => (isOpen ? undefined : setToDelete(null))}
         title="Delete this save"
-        description={toDelete ? `${toDelete.bankName}, ${toDelete.kind === 'auto' ? 'autosave' : toDelete.name}. This cannot be undone.` : ''}
+        description={toDelete ? `${toDelete.bankName}, ${toDelete.kind === 'auto' ? 'autosave' : toDelete.name} #${toDelete.id}. This cannot be undone.` : ''}
         width="narrow"
         footer={
           <>
@@ -185,7 +184,7 @@ export function SavesScreen() {
           leaveFailed ? (
             <>
               <Button onClick={closeLeaving}>Stay in the game</Button>
-              <Button onClick={() => void leave()}>Leave without saving</Button>
+              <Button disabled={busy} onClick={() => void leave(true)}>Leave without saving</Button>
               <Button variant="primary" onClick={() => void download()}>
                 Download a save file
               </Button>
@@ -193,7 +192,7 @@ export function SavesScreen() {
           ) : (
             <>
               <Button onClick={closeLeaving}>Stay in the game</Button>
-              <Button variant="primary" onClick={() => void saveAndLeave()}>
+              <Button variant="primary" disabled={busy} onClick={() => void leave(false)}>
                 Save and leave
               </Button>
             </>

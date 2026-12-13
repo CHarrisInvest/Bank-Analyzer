@@ -133,6 +133,11 @@ it by `../.claude/settings.json`; `../CLAUDE.md` §9 has the rest.
 The game reads its data from `apps/web/public/data/`, which `pnpm data:build` writes and which is
 committed. Without it the game opens and says which file it could not read. The engine runs in
 a Web Worker; saves are kept in the browser (IndexedDB) and can be downloaded as `.denovo` files.
+Applied decisions and completed turns autosave. Wait for **Saved** before closing the tab.
+Settings keeps the last three distinct autosaves per game and all named saves. Opening a file
+starts a separate game. If storage fails, retry in Settings or download a file before leaving.
+A draft stays out of saves until you apply it.
+
 The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
 
 `pnpm e2e` builds the game with the accounting invariants switched on and drives it in a browser

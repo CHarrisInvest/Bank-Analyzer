@@ -10,7 +10,7 @@ Establish comparable financial measures before changing economic parameters. Int
 consolidation before capital markets in Phase 8.
 
 [Independent validation](28_assessment_validation.md) confirmed the findings at this revision. This edition
-incorporates its corrections and preserves the original measurements. See [STATUS](STATUS.md#next) for the proposed planning
+incorporates its corrections and preserves the original measurements. See [STATUS](STATUS.md#next) for the current
 handoff. The [roadmap](23_roadmap.md) and [owner decisions](OWNER_DECISIONS.md) remain in force.
 The assessment authorizes no implementation, balancing change or new acceptance threshold.
 

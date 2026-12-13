@@ -907,3 +907,20 @@ moves every game in the county markets a little) and 7.11.4 (a bank scripted to 
 | 7.11.5 | **A branch's break-even is checked on the supplied data** beside the unit test on the invented data: the planner's figure for a leased full-service branch at mid-cycle margins, in dollars of the start, at each year's end, held within 13 §7.2's $40 to $70 million in a county at the median price of space by households (Virginia Beach, VA, at the nation's price: $44.8M to $48.7M) and shown in the bank's own (San Benito, CA, at 1.76 times: $53.1M to $57.5M) | The unit test alone | `costs/operations.json`, `check.breakEven`; `bin/operations.ts` |
 | 7.11.6 | **Phase 7's acceptance check is a step of the chain**: `pnpm verify` runs `pnpm sim:calibrate --layer operations --markets` beside the other calibrations (about 90 seconds), replaying the ten-year game (the same hash) and the two games beside it. The criteria standing unit tests already hold stay there: twice the budget brings fewer than twice the customers, a media market's prices rise by each channel's congestion exponent, satisfaction closes 4.4% and 7.2% of its gap, a shock lands at once, the thresholds are told | Checked once, at this stage | `tools/verify.ts` |
 | 7.11.7 | Left for later: the deposit draw that carries a growing bank past its capital (5.13.4, Phase 12) and capital raised (Phase 8); a credit card's cost to win once cards are a target of their own (Phase 9's card businesses); the committed screenshots, retaken on the owner's machine | — | The log, "Phase 7 stage 11"; `STATUS.md` |
+
+## Phase 7.5 plan
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| P75.P1 | Owner, 2026-12-13. Stabilization and financial integrity authorized in ten stages. One fresh session per stage, starting with the plan and C1 together. Ask on material financial assumptions, spec conflicts, gameplay choices and significant new scope. H4 gates Phase 8. | A separate plan approval or proceeding straight to corporate finance | 23, log "Phase 7.5 plan", STATUS, W5 |
+
+## Phase 7.5 stage 1 — Save integrity, persistence and recovery
+
+Log, 2026-12-13. Taken by default as recommended, for the owner to reconsider.
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| P75.1.1 | Apply and completed turns invalidate the saved slot immediately. Share the existing 400 ms delay and one autosave writer. Only a matching game and worker revision can confirm storage. Leave drafts and rejected changes out. | Write synchronously on every edit or wait for month end | Web `state/game.ts`, `engine/host.ts` |
+| P75.1.2 | Hold new commands while switching, finish pending ones and require a durable checkpoint. Keep a failed game switch on the current bank with retry and export. Explicit discard stays in the return-to-title dialog. Give an import its own game and local save numbers. | Prompt for discard at every switch or share the imported game's slots | Web game store, Saves, Title, NewGame and SaveList |
+| P75.1.3 | When Continue follows an applied decision still awaiting storage, try the checkpoint before playing. Recover a stopped month from the selected slot or latest autosave. Keep file-only play available if storage fails. Start pending writes on backgrounding and warn while unprotected on unload where supported. | Block all play without storage or risk rolling back an applied decision even with storage available | Web game store, Shell |
+| P75.1.4 | Index metadata once on IndexedDB upgrade, preserve existing IDs and payloads, and change both stores atomically. Rotate by insertion order, replacing repeated hashes. The engine file stays at version 55. | Materialize every file on each list or rotation, or rebuild the database | Web `persist/db.ts`, `state/use-saves.ts` |

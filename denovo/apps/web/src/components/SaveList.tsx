@@ -2,7 +2,7 @@ import { Button, Seal, formatMonth } from '@denovo/ui';
 import type { SaveInfo } from '../persist/db';
 import styles from './SaveList.module.css';
 
-const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' });
 
 function size(bytes: number): string {
   return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -13,10 +13,11 @@ export interface SaveListProps {
   readonly onOpen: (save: SaveInfo) => void;
   readonly onDelete: (save: SaveInfo) => void;
   readonly busy?: boolean;
+  readonly currentGame?: string | null;
 }
 
 /** Saved games, newest first. */
-export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
+export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveListProps) {
   return (
     <table className={styles.table}>
       <thead>
@@ -36,6 +37,10 @@ export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
       <tbody>
         {saves.map((save) => {
           const month = formatMonth({ year: save.year, month: save.monthOfYear });
+          // Imported files can have exactly the same bank, month and time as the original.
+          const label = save.kind === 'auto' ? 'Autosave' : save.name || 'Named save';
+          const here = save.gameId === currentGame ? ' · This game' : '';
+          const point = `${label} #${save.id}${here}`;
           return (
             <tr key={save.id}>
               <th scope="row">
@@ -45,14 +50,14 @@ export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
                 </span>
               </th>
               <td>{save.status === 'failed' ? `Closed, ${month}` : month}</td>
-              <td>{save.kind === 'auto' ? 'Autosave' : save.name || 'Named save'}</td>
+              <td>{point}</td>
               <td>{when.format(new Date(save.savedAt))}</td>
               <td className={styles.num}>{size(save.size)}</td>
               <td className={styles.actions}>
-                <Button onClick={() => onOpen(save)} disabled={busy} aria-label={`Load ${save.bankName}, ${month}, ${save.kind === 'auto' ? 'autosave' : save.name}`}>
+                <Button onClick={() => onOpen(save)} disabled={busy} aria-label={`Load ${save.bankName}, ${month}, ${save.kind === 'auto' ? 'autosave' : label} #${save.id}${here}`}>
                   Load
                 </Button>
-                <Button variant="quiet" onClick={() => onDelete(save)} disabled={busy} aria-label={`Delete the save of ${save.bankName}, ${month}`}>
+                <Button variant="quiet" onClick={() => onDelete(save)} disabled={busy} aria-label={`Delete the save of ${save.bankName}, ${month}, ${point}`}>
                   Delete
                 </Button>
               </td>

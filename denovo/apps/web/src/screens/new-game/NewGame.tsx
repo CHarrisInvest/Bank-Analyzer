@@ -749,6 +749,7 @@ function Flow({ data }: { readonly data: GameData }) {
             {failure ? (
               <p className={styles.error} role="alert">
                 {failure}
+                {useGame.getState().shell ? <Button onClick={() => void navigate({ to: '/play/settings/saves' })}>Return to the current game and saves</Button> : null}
               </p>
             ) : null}
           </div>

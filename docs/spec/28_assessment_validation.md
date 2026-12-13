@@ -8,8 +8,8 @@ The main corrections concern which transitions lose decisions, what caused the m
 the status of two financial definitions and the margin for forecast performance.
 
 This record summarizes that validation, which changed no project files. The assessment incorporates the
-corrections. [STATUS.md](STATUS.md#next) lists the proposed planning work. Recommendations and candidate tests
-remain subject to review. The existing roadmap, acceptance criteria and owner decisions still govern.
+corrections. [STATUS.md](STATUS.md#next) tracks the authorized Phase 7.5 plan. This record describes the reviewed revision.
+The existing roadmap, acceptance criteria and owner decisions still govern.
 
 ## Critical defects
 

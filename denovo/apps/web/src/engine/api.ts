@@ -130,6 +130,8 @@ export interface Snapshot {
 }
 
 export interface SavedGame {
+  /** The host revision captured with these bytes. Local to the worker, never part of the file. */
+  readonly revision: number;
   readonly bytes: Uint8Array;
   readonly bankName: string;
   readonly monthIndex: number;

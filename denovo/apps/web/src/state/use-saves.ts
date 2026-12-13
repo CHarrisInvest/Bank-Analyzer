@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deleteSave, listSaves, type SaveInfo } from '../persist/db';
+import { useGame } from './game';
+import { listSaves, type SaveInfo } from '../persist/db';
 
 /** The saves in this browser. `null` while reading; `failed` when the browser will not store any. */
 export function useSaves(): { saves: readonly SaveInfo[] | null; failed: boolean; refresh: () => void; remove: (id: number) => Promise<void> } {
@@ -17,10 +18,16 @@ export function useSaves(): { saves: readonly SaveInfo[] | null; failed: boolean
       },
     );
   }, []);
-  useEffect(refresh, [refresh]);
+  // Back navigation can reach the title while the active game is still saving.
+  const savedId = useGame((s) => s.savedId);
+  useEffect(refresh, [refresh, savedId]);
   const remove = useCallback(
     async (id: number) => {
-      await deleteSave(id);
+      try {
+        await useGame.getState().removeSave(id);
+      } catch {
+        useGame.getState().report('The save could not be deleted. Check browser storage and try again.');
+      }
       refresh();
     },
     [refresh],

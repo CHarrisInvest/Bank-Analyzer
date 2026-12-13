@@ -8365,3 +8365,78 @@ as the workflow runs them, then the game's three steps as written; the output se
 
 **What is left.** The two merges are the owner's (`STATUS.md`). Once the game is live, a deploy that changes saved state refuses the saves of the
 build before, since there are no migrations before the beta (W9). Launching it means removing the tag and its test and linking it from the site.
+
+### 2026-12-13 — Phase 7.5 plan — Stabilization and financial integrity
+
+The owner authorized the whole phase and the ten stages below (P75.P1). Each new session on
+`de-novo` takes the next stage on request, following `CLAUDE.md` §8, and stops after its report.
+Use P75.stage.decision here and in OWNER_DECISIONS (7.5.x is marketing). Read 27 with 28 for
+reproductions, limits and starting figures. They are evidence, not new targets.
+
+| Stage, in order | Depends on | Work and evidence for closing the stage |
+|---|---|---|
+| 1. C1 saves and recovery | 01 §7, W9 | Tie Saved to a committed game and revision. Keep Manual 4.50% through reload, new game, ordinary load and the August import in 28. Keep the file independent. Test drafts, refused/cancelled imports, delayed and failed writes, rapid months, retry, export and explicit discard. Keep three rolling points and named saves. Address metadata reads (M2). |
+| 2. C2 forecasts | 1, 03 | Use the failure record in projections, fan, both decision previews and branch plans. Test first, intermediate and final month (including 12), both paths closing, empty bands, survival counts, timing, reason and live state isolation. Check stale answers (M3). |
+| 3. H1 reports | 2, 06, 20 §2 | Share period selectors (M5). Reconcile gross, recoveries, net, average balances, tax-equivalent margin and efficiency across accounts, peers, supervision and displays. Test 1/6/12/13 months, rapid growth, zero bases and gains. Establish earnings bridge inputs (M6). |
+| 4. H3 tax | 3, 17, Phase 1 log | Resolve 19.5% vs 21%, deposit vs combined weights and exemptions with the owner before adopting a rule. Test CA/WY entry and exit, unassigned balances, YTD loss after payment, municipal income, allowance release, OCI and capital. Recheck profit milestone and bridge. |
+| 5. H2 deposits | 3–4, 05, 08 | Separate player and aggregate betas from volume. Pair 25/50/100 bp experiments across county types with fixed competitors, presence and marketing. Report share, mix, retention, cost, idle assets, leverage and failure. Hold conservation and both replays. |
+| 6. H5 profitability | 3–5, 22 | Attribute margins and returns to mix, pricing, funding and costs across matched strategies, seeds and cycles. Report high ROA years separately from failed gates. Check capital paths, failures and the default profit quarter. |
+| 7. H5 credit | 3, 6, 07 | Compare matched player and industry vintages, transitions, cures, recoveries, losses and reserves by segment. Explain small-bank arrears and low-loss stress outliers separately. Recheck severe stress, credit and profitability. |
+| 8. Performance and maintenance | 1–7, 01 §8 | M1 verify gameplay rules, data and ordered IDs including equal-size reorders and wording-only edits, show compatibility and keep export (W9). M2 profile 3/10/30 full saves. M3 measure cold/warm end-to-end median and p95 including map, save contention and 50 paths, test worker failure and retry. M4 profile history at 10/30/50 years, preserve replay and statements (multi-entity after Phase 8). M5 remove proven duplication. M7 make correctness checks repeatable on shipped data with pinned runs and per-layer results. |
+| 9. Interface and explanations | 2–8, 19, 26 | Screens pass (W11). Explain early ratios, periods and automation. Reconcile preview earnings (M6) for fees, sales, deferred tax and offsets, disclose scenario limits. Check keyboard and guidance, table overflow at 1280/1440, themes and densities. Keep Phase 11 automation there. |
+| 10. Acceptance and handoff | 1–9, 22 | Rerun both critical reproductions, financial ties and deterministic reloads across stress and year-end. Review 30 seeds × 20 years, strategy evidence and remaining misses. Run strict acceptance, tour both themes, reconcile docs and record W12 and H4 readiness. M7 record revision, data, runtime, hardware, seed, hash, mean month, medians and every miss. |
+
+Each stage first pins confirmed defects, keeps ledger and market invariants, units, RNG streams
+and order, tests deterministic continuation and records any intentional hash or save change
+(W9, no pre-beta migrations). Keep economic assumptions fixed until there is evidence and an
+owner decision on material assumptions, conflicting specs, gameplay choices or scope expansion.
+Use fixtures and calibration harnesses within §8.3. Run the full chain, W13 comparisons where
+applicable, and check GitHub on each commit. No relaxed budgets. Stage 10 uses
+`pnpm verify --acceptance` (15 timing samples). Fixes to existing screens accompany their
+defect where needed for safety. No new screens before stage 9.
+
+H4 gates Phase 8. Agree approvals, cash source, settlement and effective close before any parent
+transaction. The corporate tick currently follows capital and failure checks. Require independent
+bank and parent balances, consolidated eliminations, dividends and payout limits, downstream
+funding, fees, dilution, double leverage, a too-late rescue and unchanged standalone replay before
+valuation and markets depend on them. No parent implementation in 7.5.
+
+### 2026-12-13 — Phase 7.5 stage 1 — Save integrity, persistence and recovery
+
+**C1.** Before the fix, Chromium reopened the August game on Policy after an import, reload
+or new bank, and a storage failure still let July replace August. With a delayed write in the
+store test, the earlier month could report Saved after a new decision, or a bank could be
+replaced without the decision reaching storage.
+
+- An accepted decision or turn clears the local slot in the same update that shows the new
+  revision. The worker identifies the revision it serialized. A single autosave writer confirms
+  that game and revision only after commit. Rapid changes share the existing delay. Drafts
+  and refused decisions change neither the revision nor the file.
+- Switching drains accepted commands and outstanding writes and saves any remaining changes.
+  A failed checkpoint keeps the current game open. Retry, export or explicitly leave without
+  saving. Imports get their own identity. Local slot numbers and “This game” distinguish
+  copies even within one second. A slot rotated out during loading gets saved again.
+- Continue waits for an outstanding applied decision's checkpoint before risking a partial
+  month. This can add one save's latency after Apply. An interrupted month recovers the
+  selected point or the newest autosave. File-only play remains possible if storage fails.
+- **M2.** IndexedDB version 2 builds a metadata table from existing files one by one. Listing
+  and rotation read that index. Both tables change in one transaction. Retain three distinct
+  autosaves per game in insertion order, plus named saves. No change to the engine file
+  (version 55), state, economics, hashes, seeds or runtime dependencies.
+- **Limits.** Backgrounding starts pending writes. The browser can warn about leaving before
+  commit but cannot promise a write on forced exit. Wait for Saved or keep an export. There
+  is no cross-tab editing lock. M1 and full-size M2 profiling remain with stage 8. W12
+  references remain on Windows. Decisions P75.1.1–P75.1.4 taken as recommended.
+
+**Measured** on Linux, AMD EPYC 9V74, Node 24.22.3 and pnpm 12.26.0, from `6f3972fe`
+with the Stage 1 changes. Committed data `2026-06-30-ba8e91da0b`. No change to the
+simulation month or forecast, so no W13 paired speed comparison was needed.
+
+| Check | Result |
+|---|---|
+| Lint, typecheck and Vitest | Passed, 1,667 tests across 132 files, including seven store cases |
+| All eight calibration layers | Passed, 53 failures in the three ten-year seeds as before. The five industry years above 1.5% ROA still belong to H5 |
+| DE-NOVO Balanced, 120 months | Every invariant held. Same hash `f45c599913f8170e`, $383.5M assets and 9.9% leverage, $0.07M earned in the quarter to June 2029 |
+| Stage budgets | Mean month 231 ms. Median of five runs each, 24-month forecast 108 ms and preview 106 ms. Save 24.9 MB of 40 MB |
+| Production build and Chromium 156 | 52 browser tests passed, seven new. The import stays on Policy and the original on Manual at 4.50%. Upgrade, rotation, quota rollback, retry, export, discard and cancelled selection passed |
+| Full chain | `pnpm verify` passed 12/12 in 18.2 minutes. Inspected recovery in both themes on Linux, including a failed attempt to found another bank and a return to Manual at 4.50% |

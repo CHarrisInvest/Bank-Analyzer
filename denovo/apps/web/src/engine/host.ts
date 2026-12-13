@@ -230,7 +230,7 @@ export function createHost(options: HostOptions): EngineApi {
     saveGame(savedAt) {
       const bytes = engine.save(whole(), savedAt);
       const header = readSaveHeader(bytes);
-      return { bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
+      return { revision, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
     },
     closeGame() {
       state = null;
