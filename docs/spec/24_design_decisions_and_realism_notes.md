@@ -8334,3 +8334,34 @@ to a month or a forecast (config figures and a tool), so no forecast was timed a
 | Scripted to grow: assets and leverage at ten years; years inside the quartiles | $836M, 5.0%; 5 of 7 | $845M, 5.1%; 5 of 7 (efficiency at 0.59 of the middle half and costs at 0.43, the median of its years) |
 | A commercial bank: assets at ten years; years over the quartiles | $324M; 2030 and 2031 on costs | $324M, the same game: it markets none of the three targets tuned |
 | The ten-year game's last hash; a month, a forecast, a preview, the save (15 runs, held strictly) | `30e8fb137b23a5ef`; 255, 111, 116 ms, 24.9 MB (as of W13) | `f45c599913f8170e`; 253, 115, 124 ms, 24.9 MB |
+
+### 2026-12-13 — The game deployed with the site, unlisted (`OWNER_DECISIONS.md` W14; `CLAUDE.md` §8.1)
+
+Asked by the owner after Phase 7 stage 11 ("Let's proceed to prepare for the plan of: a merge of this branch into de-novo and de-novo into main.
+Do not replace BankCEO ... Have De Novo not be linked from the site yet and have noindex on it for now"), on the same branch and pull request as
+the stage (#398). Nothing in the engine changed: every game, hash and calibration is stage 11's.
+
+**What changed.**
+
+- The site's deploy (`.github/workflows/deploy.yml`, run on a push to `main`) builds the game from `denovo/` after the site's own build, so that
+  nothing of the site's (its sitemap, its pre-rendered pages) reads it, and copies it into `dist/game/de-novo/`. It ships without source maps
+  (`DENOVO_SOURCEMAP=false`; 38 MB, the data 33 MB of it); local builds keep them.
+- The game's page carries `<meta name="robots" content="noindex, nofollow">`, held by `apps/web/test/page.test.ts` with its base path
+  `/game/de-novo/`. Nothing on the site links to it, and the sitemap names its pages one by one, so it is in none.
+- BankCEO stays at `/game` as it is. The game's addresses are after a `#`, so GitHub Pages needs no rewrite for them, and its saves live in the
+  browser under names of its own (`de-novo` in IndexedDB, `de-novo.*` in local storage), apart from the site's.
+
+**Measured.** A rehearsal of the deploy on `main` (`b29d546`) merged with this branch, in a cloud session: the merge has no conflict (outside `denovo/` and
+`docs/spec/` this branch changes `CLAUDE.md` and the deploy workflow, neither of which `main` has changed since the two last met); the site's `npm ci` and `npm run build`
+as the workflow runs them, then the game's three steps as written; the output served as GitHub Pages serves it.
+
+| | Result |
+|---|---|
+| The site's build; the game's | both pass; `dist/` 310 MB with the game's 38 MB under `game/de-novo/` beside BankCEO's files, no source map |
+| Paths | `/` and `/game/` (BankCEO) as before, `index, follow`, no error in the console; `/game/de-novo` redirects to `/game/de-novo/`, whose page is `noindex, nofollow` with no error; its data at `/game/de-novo/data/` |
+| Links | no page, script or sitemap of the site names `/game/de-novo` |
+| `pnpm verify --quick` (the engine unchanged) | lint, typecheck, 1,660 unit tests (one more, of the page), 45 browser tests |
+| The tour of the built game (15 months, every screen) | 95 screens in the dark theme from founding a bank to a forecast's range, no error in the console; the county map and every data file read from `/game/de-novo/data/` |
+
+**What is left.** The two merges are the owner's (`STATUS.md`). Once the game is live, a deploy that changes saved state refuses the saves of the
+build before, since there are no migrations before the beta (W9). Launching it means removing the tag and its test and linking it from the site.

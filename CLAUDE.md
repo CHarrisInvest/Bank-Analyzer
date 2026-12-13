@@ -108,7 +108,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
 1. **One branch.** All De Novo work is committed to the long-lived `de-novo` branch. No branch
    for each stage or turn (the owner, 2026-12-05). Never commit to `main`: it deploys the live
    BankSift site. The game lives in `denovo/` and its spec in `docs/spec/`; leave the site at
-   the repo root alone.
+   the repo root alone. The owner merges `de-novo` into `main` to deploy the game (2026-12-13):
+   the site's deploy (`.github/workflows/deploy.yml`) builds it and serves it at
+   `/game/de-novo/`, linked from nowhere on the site and kept out of search engines' indexes
+   (`noindex` in `apps/web/index.html`, held by `apps/web/test/page.test.ts`) until it is
+   launched. BankCEO, the site's simple game at `/game`, stays as it is.
 2. **A stage at a time, on the owner's word.** A phase begins with a plan entry in the design
    log (scope, order of work, decisions for the owner) and proceeds once the owner has
    answered. Each stage begins when the owner says so. End a stage with a short report of what

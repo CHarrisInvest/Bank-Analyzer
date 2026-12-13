@@ -15,7 +15,10 @@ operational losses and incidents, branches and facilities, the other banks' cost
 (pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
 W13). **Phase 7 stage 10, screens,** is merged into `de-novo` (pull request #397, as `ca3d2df`). **Phase 7 stage 11, acceptance, is done, and
 with it Phase 7** (the log, "Phase 7 stage 11: acceptance"): every criterion of the roadmap met and every budget held strictly; it waits in pull
-request #398 into `de-novo` to be merged; its checks passed on GitHub. **Next is the Phase 8 plan** (corporate structure and capital markets), in a fresh session, on the owner's word.
+request #398 into `de-novo` to be merged; its checks passed on GitHub. The same pull request prepares **the game's deployment with the site**
+(the owner, 2026-12-13; `OWNER_DECISIONS.md` W14): once it is in `de-novo` and `de-novo` is merged into `main`, the site's deploy serves the game at
+`banksift.org/game/de-novo/`, linked from nowhere and kept out of search engines' indexes. **Next is the Phase 8 plan** (corporate structure and capital
+markets), in a fresh session, on the owner's word.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -270,6 +273,12 @@ on its $30M, at 5.1% leverage), and the items under "Left for later phases" mark
   price sensitivities against evidence of how deposits move between banks; both backtests check it.
 
 ## Waiting on the owner
+
+**Two merges, in this order** (the owner's plan, 2026-12-13; W14): pull request #398 into `de-novo`, then `de-novo` into `main`, which deploys the game
+with the site at `banksift.org/game/de-novo/`, unlisted and `noindex`, BankCEO at `/game` as it is. `de-novo` with #398 merges into `main` without a
+conflict as of 2026-12-13, and the deploy was rehearsed on that merge (the log, "The game deployed with the site, unlisted"). Once it is live, a later
+deploy that changes saved state refuses the saves of the build before (no migrations before the beta, W9). Launching it means removing the
+`noindex` tag and its test (`apps/web/index.html`, `apps/web/test/page.test.ts`) and linking it from the site.
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
 **Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged; its checks passed on GitHub.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1

@@ -111,7 +111,8 @@ pnpm sim:calibrate # the economy over many seeds against its calibration bands (
                   # $100 million and its fifth year (costs/operations.json, check); a bank scripted to grow and a
                   # commercial bank beside it) for the other layers
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
-pnpm web:build    # production build of the game to apps/web/dist
+pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
+                  # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)
 pnpm e2e          # browser tests and screenshots of every screen (see below)
 pnpm ui:gallery    # design system gallery at http://localhost:5199 (themes, densities, every component)
 pnpm data:check   # compare ../data/raw against the required-file inventory
