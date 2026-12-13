@@ -53,6 +53,18 @@ produces an HTML report with pass/fail against targets.
 6. Iterate normalization/peer anchoring for failures; widen tolerance for proxy-flagged
    parameters.
 
+### 3.1 The beta backtest (Phase 5)
+
+As built (Phase 5 stage 3; the owner's rule of 2026-12-07): the banks as the game starts with
+them are played through the rates as they went from January 2022 to December 2025, the rest
+of the economy held still. It passes when the middle bank's beta on interest-bearing deposits
+is within 0.05 of the filings' middle bank's, in the increases (2022Q1 to 2023Q4) and in the
+cuts (2024Q3 to 2025Q4); each kind of account within 0.10; checking that pays nothing loses 3%
+to 6% of its share of deposits for each point the policy rate rose; and a bank of the player's
+that prices at its market comes out within 0.10 of the middle bank on all its interest-bearing
+deposits. `pnpm sim:calibrate --layer deposits --markets`; the bands are
+`industry/deposit-backtest.json`. See `24_design_decisions_and_realism_notes.md`, "Phase 5 stage 3".
+
 ## 4. Forward stability tests (no player, game macro)
 
 - 30 seeds × 20 years. Distribution checks: industry NIM range plausible (2.5–4.2%), ROA

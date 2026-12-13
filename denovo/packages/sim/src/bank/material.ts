@@ -19,8 +19,10 @@ import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { DelinquencyFlows, LoansApart } from '../credit/delinquency';
 import type { LossRates } from '../credit/losses';
+import { easeTerms, type Workout } from '../credit/workout';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
+import type { ForeclosurePace, TakenLoan } from './workouts';
 
 const CENTS = 100;
 /** What rounding may leave between the loans kept one by one and the cohort they are a part of, cents. */
@@ -63,11 +65,15 @@ export interface MaterialLoan {
   /** Loan to value and debt service cover as its file had them the day it was made; 0 where the product has neither. */
   readonly loanToValue: number;
   readonly debtService: number;
+  /** The bank's share of the whole loan: 1 where no part of it is held by other banks, less where the bank sold part and services the rest for them (07 §11). */
+  share: number;
+  /** For a part of another bank's loan that the bank bought (07 §15): the name of the bank that made and services it. Empty for a loan the bank made. */
+  readonly lead: string;
 }
 
 /** What the month did among the loans kept one by one, for the alerts and the screen. Cents. */
 export interface MaterialMonth {
-  /** Sold to other banks at closing to stay under the bank's limit, and turned away because it would not. */
+  /** Sold to other banks, at closing to stay under the bank's limit or as a part of a loan sold later, and turned away because the bank sells no part of a loan. */
   participated: number;
   overLimit: number;
   /** Reviews done, and loans that fell 90 days late, were charged off, or left for another lender when asked for more collateral. */
@@ -103,11 +109,15 @@ export interface MaterialSettings {
   readonly participate: boolean;
 }
 
-export const LOAN_ACTIONS = ['review', 'watch', 'unwatch', 'secure', 'restructure', 'sell', 'exitAtMaturity', 'renewAtMaturity'] as const;
+export const LOAN_ACTIONS = ['review', 'watch', 'unwatch', 'secure', 'restructure', 'sell', 'exitAtMaturity', 'renewAtMaturity', 'participate'] as const;
 export type LoanActionKind = (typeof LOAN_ACTIONS)[number];
 export interface LoanAction {
   readonly loan: number;
   readonly action: LoanActionKind;
+  /** For `restructure`: the id of the modification program (07 §8.4); the config's program for a single loan when left out. */
+  readonly program?: string;
+  /** For `participate`: the share of what the bank holds of the loan that it sells to other banks, above 0 and below 1. */
+  readonly share?: number;
 }
 
 /** The cell of the grid a loan is in. */
@@ -156,6 +166,29 @@ export function payingByCell(grid: LoanGrid, out: Float64Array): Float64Array {
       const cell = row * buckets + k;
       out[cell] = (balance[cell] as number) - (late ? lateIn(late, cell) : 0) - (k === 0 ? (fresh[row] as number) : 0);
     }
+  }
+  return out;
+}
+
+/**
+ * The cells whose paying part `moveWithCohorts` and the repayment of loans on modified terms read:
+ * those of the loans kept one by one, and those holding loans on modified terms. Reckoning only
+ * these is what keeps a month's payments quick (`payingAt`).
+ */
+export function payingCellsRead(grid: LoanGrid, book: MaterialBook): number[] {
+  const cells = new Set<number>();
+  for (const loan of book.loans) cells.add(cellOf(grid, book, loan));
+  const { modified } = grid;
+  if (modified) for (let cell = 0; cell < modified.length; cell++) if ((modified[cell] as number) !== 0) cells.add(cell);
+  return [...cells].sort((a, b) => a - b);
+}
+
+/** `payingByCell` at the cells given alone; the rest of `out` is left as it was. */
+export function payingAt(grid: LoanGrid, cells: readonly number[], out: Float64Array): Float64Array {
+  const { buckets, balance, fresh, late } = grid;
+  for (const cell of cells) {
+    const k = cell % buckets;
+    out[cell] = (balance[cell] as number) - (late ? lateIn(late, cell) : 0) - (k === 0 ? (fresh[(cell - k) / buckets] as number) : 0);
   }
   return out;
 }
@@ -338,6 +371,8 @@ export function formLoans(
         exit: false,
         loanToValue: choice > 0 ? Math.max(0.2, Math.min(1, choice + config.terms.loanToValue.spread * (rng.uniform() - 0.5) * 2)) : 0,
         debtService: product.credit.tiers === 'commercial' ? Math.max(1, (config.terms.debtService[tier] as number) * (1 + config.terms.debtServiceSpread * (rng.uniform() - 0.5) * 2)) : 0,
+        share: lent / asked,
+        lead: '',
       };
       // The grade on its file the day it is made is what underwriting saw of it.
       loan.rating = gradeOf(config, T, loan);
@@ -381,9 +416,12 @@ function moveStage(grid: LoanGrid, book: MaterialBook, loan: MaterialLoan, to: n
 /**
  * The month of the loans kept one by one, after `stepDelinquency` has moved the rest of each
  * cohort: each borrower's fortunes move, and each loan falls behind, catches up or is charged
- * off by a draw, at its cohort's odds times its own. Adds what it does to `flows`.
+ * off by a draw, at its cohort's odds times its own. Adds what it does to `flows`. With
+ * `foreclosure`, a loan on real property that is written down waits for its foreclosure, which
+ * is done by a draw at the pace of its county's state; its property is then taken, and the loan
+ * is added to `foreclosure.taken`.
  */
-export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng): void {
+export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng, foreclosure?: { readonly workout: Workout; readonly pace: ForeclosurePace; readonly taken: TakenLoan[] }): void {
   const model = catalog.credit;
   const config = catalog.config.material;
   const { carryOver, sd } = config.health;
@@ -397,6 +435,7 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
     const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
     const draw = rng.uniform();
     const add = (list: Float64Array, amount: number) => (list[p] = (list[p] as number) + amount);
+    const forecloses = foreclosure !== undefined && foreclosure.workout.forecloses[p] === 1;
     const back = (months: number) => {
       add(flows.cured, loan.balance);
       add(flows.curedInterest, roundHalfAway(loan.balance * monthly * months));
@@ -445,7 +484,11 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
             add(flows.chargedOff, loss);
             takeOut(grid, book, loan, loss);
             loan.balance = rest;
-            if (sellRate >= 1 || rest === 0) {
+            if (forecloses && rest > 0) {
+              // What the property will bring stays on the books until the foreclosure is done.
+              moveStage(grid, book, loan, LATE.liquidation);
+              add(foreclosure.workout.done.entered, rest);
+            } else if (sellRate >= 1 || rest === 0) {
               add(flows.liquidated, rest);
               takeOut(grid, book, loan, rest);
               loan.balance = 0;
@@ -454,6 +497,24 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
         } else if (draw < (model.roll90[p] as number) + (model.cure90[p] as number)) back(3);
         break;
       case LATE.liquidation: {
+        if (forecloses) {
+          // The foreclosure is done or it is not: when it is, the property is taken at what it will bring, and the rest of what was owed is charged off.
+          if (draw >= foreclosure.pace.completesIn(loan.county)) break;
+          const { done, worth } = foreclosure.workout;
+          const booked = Math.min(loan.balance, roundHalfAway(loan.balance * Math.min(1, Math.max(0, worth[p] as number))));
+          const short = loan.balance - booked;
+          if (short > 0) {
+            add(flows.chargedOff, short);
+            book.month.chargedOff += short;
+            if (lost) lost[cell] = (lost[cell] as number) + short;
+          }
+          add(done.completed, loan.balance);
+          add(done.taken, booked);
+          foreclosure.taken.push({ name: loan.borrower, product: p, county: loan.county, owed: loan.balance, booked });
+          takeOut(grid, book, loan, loan.balance);
+          loan.balance = 0;
+          break;
+        }
         // Its collateral is sold a part at a time, as the rest of the cohort's is; the last of it in one piece.
         const rate = model.liquidationRate[p] as number;
         const sold = loan.balance * rate < CENTS * 1000 ? loan.balance : roundHalfAway(loan.balance * rate);
@@ -467,51 +528,65 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
   book.loans = book.loans.filter((loan) => loan.balance > 0);
 }
 
-/** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left. */
+/** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left; and cents written off loans that were restructured, with what of that is expected back. */
 export interface ActionResults {
   reviews: number;
   sold: Float64Array;
   proceeds: Float64Array;
   left: Float64Array;
+  forgiven: Float64Array;
+  recoverable: Float64Array;
+  /** Owed on loans a review of the month graded special mention or worse, and worse than their files had them. */
+  downgraded: number;
 }
 
 export function createActionResults(products: number): ActionResults {
-  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products) };
+  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products), downgraded: 0 };
 }
 
-/** A review: the loan's file shows the grade its fortunes now put it at. */
-function review(catalog: Catalog, loan: MaterialLoan, month: number): void {
+/** A review: the loan's file shows the grade its fortunes now put it at. True where that is special mention or worse, and worse than the file had it. */
+function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
+  const before = loan.rating;
   loan.rating = gradeOf(catalog.config.material, catalog.tiers, loan);
   loan.reviewed = month;
+  return loan.rating >= catalog.tiers && loan.rating > before;
 }
 
 /**
  * What the bank does about its loans this month: the reviews its program and its watch list
  * call for, and the actions the player queued. A loan sold or paid off leaves the grid here;
  * the caller posts what `out` says. Actions on a loan that is gone, or that do not fit the
- * state it is in, do nothing.
+ * state it is in, do nothing. `stress` multiplies what a buyer takes off a loan: 1 in ordinary
+ * credit markets. A part of another bank's loan is that bank's to manage: the bank that
+ * bought it may review it, watch it and sell it, and nothing else.
  */
-export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults): ActionResults {
+export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults, stress = 1): ActionResults {
   const config = catalog.config.material;
   out.reviews = 0;
   out.sold.fill(0);
   out.proceeds.fill(0);
   out.left.fill(0);
+  out.forgiven.fill(0);
+  out.recoverable.fill(0);
+  out.downgraded = 0;
   const every = config.review.programs[settings.program]?.everyMonths ?? 0;
   for (const loan of book.loans) {
     const due = loan.watch ? Math.min(every > 0 ? every : config.review.watchEveryMonths, config.review.watchEveryMonths) : every;
     if (due > 0 && month - loan.reviewed >= due) {
-      review(catalog, loan, month);
+      if (review(catalog, loan, month)) out.downgraded += loan.balance;
       out.reviews += 1;
     }
   }
   const byId = new Map(book.loans.map((loan) => [loan.id, loan]));
-  for (const { loan: id, action } of actions) {
+  /** What a buyer pays for a loan or a part of one: he sees it for what it is, whatever the bank's file says. */
+  const priceOf = (loan: MaterialLoan) => Math.max(0, 1 - Math.min(catalog.config.sales.market.highestDiscount, (config.actions.sale.discount[gradeOf(config, catalog.tiers, loan)] as number) * stress));
+  for (const { loan: id, action, program: named, share } of actions) {
     const loan = byId.get(id);
     if (!loan || loan.balance <= 0) continue;
+    if (loan.lead !== '' && (action === 'secure' || action === 'restructure' || action === 'exitAtMaturity' || action === 'renewAtMaturity' || action === 'participate')) continue;
     switch (action) {
       case 'review':
-        review(catalog, loan, month);
+        if (review(catalog, loan, month)) out.downgraded += loan.balance;
         out.reviews += 1;
         break;
       case 'watch':
@@ -542,22 +617,50 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         break;
       }
       case 'restructure': {
-        // Only a loan that is behind and not yet written down.
+        // Only a loan that is behind and not yet written down, on a program that is for loans of its kind.
         if (loan.stage === PAYING || loan.stage === LATE.liquidation) break;
+        const workouts = catalog.config.workouts;
+        const k = workouts.programs.findIndex((entry) => entry.id === (named ?? workouts.singleLoanProgram));
+        const program = workouts.programs[k];
+        if (!program || !catalog.programApplies[k]?.[loan.product] || !(program.takeUp > 0)) break;
+        const cell = cellOf(grid, book, loan);
+        const written = Math.min(loan.balance, roundHalfAway(loan.balance * program.forgiven));
+        if (written > 0) {
+          const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
+          out.forgiven[loan.product] = (out.forgiven[loan.product] as number) + written;
+          out.recoverable[loan.product] = (out.recoverable[loan.product] as number) + back;
+          if (grid.lost) grid.lost[cell] = (grid.lost[cell] as number) + (written - back);
+          takeOut(grid, book, loan, written);
+          loan.balance -= written;
+          if (loan.balance === 0) break;
+        }
         moveStage(grid, book, loan, PAYING);
         loan.modified = true;
-        loan.health += config.actions.restructure.health;
+        loan.health += program.health;
+        // The cohort takes the loan's easier terms for the part of it the loan is.
+        easeTerms(grid, cell, loan.balance / (grid.balance[cell] as number), program.rateCut, program.extendMonths);
         review(catalog, loan, month);
         break;
       }
       case 'sell': {
-        // A buyer sees the loan for what it is, whatever the bank's file says.
-        const grade = gradeOf(config, catalog.tiers, loan);
-        const price = Math.max(0, roundHalfAway(loan.balance * (1 - (config.actions.sale.discount[grade] as number))));
+        const price = roundHalfAway(loan.balance * priceOf(loan));
         out.sold[loan.product] = (out.sold[loan.product] as number) + loan.balance;
         out.proceeds[loan.product] = (out.proceeds[loan.product] as number) + price;
         takeOut(grid, book, loan, loan.balance);
         loan.balance = 0;
+        break;
+      }
+      case 'participate': {
+        // Other banks buy a part of a loan that pays, and the bank goes on servicing all of it (07 §11).
+        if (loan.stage !== PAYING || loan.made === month || share === undefined || !(share > 0 && share < 1)) break;
+        const amount = Math.min(loan.balance - 1, roundHalfAway(loan.balance * share));
+        if (!(amount > 0)) break;
+        out.sold[loan.product] = (out.sold[loan.product] as number) + amount;
+        out.proceeds[loan.product] = (out.proceeds[loan.product] as number) + roundHalfAway(amount * priceOf(loan));
+        book.month.participated += amount;
+        takeOut(grid, book, loan, amount);
+        loan.share *= (loan.balance - amount) / loan.balance;
+        loan.balance -= amount;
         break;
       }
     }
@@ -565,6 +668,70 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
   book.loans = book.loans.filter((loan) => loan.balance > 0);
   book.month.reviews = out.reviews;
   return out;
+}
+
+/** What other banks hold of the loans the bank services for them, by product, cents: the parts of its paying loans that it sold. */
+export function participatedOut(book: MaterialBook, out: Float64Array): Float64Array {
+  out.fill(0);
+  for (const loan of book.loans) {
+    if (loan.lead !== '' || loan.stage !== PAYING || !(loan.share > 0 && loan.share < 1)) continue;
+    out[loan.product] = (out[loan.product] as number) + (loan.balance * (1 - loan.share)) / loan.share;
+  }
+  return out;
+}
+
+/** A part of another bank's loan, as it is offered for sale. Cents. */
+export interface Purchase {
+  readonly borrower: string;
+  readonly industry: number;
+  readonly county: number;
+  readonly product: number;
+  readonly tier: number;
+  readonly amount: number;
+  /** The selling bank, and the share of the whole loan the part bought is. */
+  readonly lead: string;
+  readonly share: number;
+  /** The borrower's own fortunes against the cohort's, in the logit, and the grade the buyer's file starts with. */
+  readonly health: number;
+  readonly rating: number;
+}
+
+/**
+ * Keeps a part of another bank's loan one by one, where it is large enough (07 §10, §15): the
+ * caller puts what was paid for it into the month's new loans of its product and tier. Returns
+ * true where a record was made.
+ */
+export function recordPurchase(catalog: Catalog, book: MaterialBook, bought: Purchase, totalCapital: number, month: number): boolean {
+  if (bought.amount < materialThreshold(catalog.config.material, totalCapital)) return false;
+  book.loans.push({
+    id: book.nextId,
+    borrower: bought.borrower,
+    industry: bought.industry,
+    county: bought.county,
+    product: bought.product,
+    tier: bought.tier,
+    made: month,
+    cohort: book.quarter,
+    lent: bought.amount,
+    participated: 0,
+    balance: bought.amount,
+    stage: PAYING,
+    health: bought.health,
+    cover: 1,
+    rating: bought.rating,
+    reviewed: month,
+    watch: false,
+    secured: false,
+    modified: false,
+    exit: false,
+    loanToValue: 0,
+    debtService: 0,
+    share: bought.share,
+    lead: bought.lead,
+  });
+  book.nextId += 1;
+  trim(catalog, book);
+  return true;
 }
 
 /** Why a book of loans kept one by one does not agree with the grid it is a part of, or null. */
@@ -575,6 +742,7 @@ export function materialProblem(catalog: Catalog, grid: LoanGrid, book: Material
   for (const loan of book.loans) {
     if (!Number.isSafeInteger(loan.balance) || loan.balance <= 0) return `the loan to ${loan.borrower} owes ${loan.balance} cents`;
     if (loan.product < 0 || loan.product >= catalog.loans.length || loan.tier < 0 || loan.tier >= grid.tiers) return `the loan to ${loan.borrower} is of no product or tier`;
+    if (!(loan.share > 0 && loan.share <= 1)) return `the bank holds ${loan.share} of the loan to ${loan.borrower}`;
     const cell = cellOf(grid, book, loan);
     if (loan.stage === PAYING) paying[cell] = (paying[cell] as number) + loan.balance;
     else late[cell * LATE_SLOTS + loan.stage] = (late[cell * LATE_SLOTS + loan.stage] as number) + loan.balance;

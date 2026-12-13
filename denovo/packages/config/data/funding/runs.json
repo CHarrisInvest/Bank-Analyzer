@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "score": {
+    "weights": {
+      "uninsured": 1.2,
+      "capital": 1.5,
+      "allIn": 1.5,
+      "losses": 0.5,
+      "contagion": 1,
+      "concentration": 0.3,
+      "stickiness": 0.3,
+      "insured": 0.5,
+      "backing": 1,
+      "cushion": 0.6
+    },
+    "comfortEquityToAssets": 0.08,
+    "lossesFullAtShareOfEquity": 0.25,
+    "largeAccount": {
+      "from": 25000,
+      "to": 1000000
+    },
+    "backed": {
+      "from": 100000000000,
+      "to": 700000000000
+    },
+    "watch": 1.2,
+    "threshold": 1.5,
+    "certain": 2
+  },
+  "run": {
+    "severity": {
+      "lowest": 0.1,
+      "highest": 0.25
+    },
+    "digitalSpeed": 2,
+    "intensityAtCertain": 2,
+    "decayPerMonth": 0.5,
+    "insuredShare": 0.1,
+    "windowInTimeShare": 0.25,
+    "endsBelowShare": 0.01
+  },
+  "contagion": {
+    "systemicShareOfDeposits": 0.005,
+    "marketStressShare": 1,
+    "persistence": 0.5,
+    "toldAtAlarm": 0.1
+  },
+  "facility": {
+    "opensAtPanic": 0.5,
+    "chancePerMonth": 0.75,
+    "months": 12
+  },
+  "otherBanks": {
+    "emergencySpread": 0.03
+  },
+  "source": "08 §8. Every figure here is a judgment figure, set once and left for the phase's acceptance. The score adds what 08 §8 names, each a share from 0 to 1 times its weight: deposits over the insurance limit that nothing secures; how far equity stands under 8% of assets by the books; what the marks the books leave out (09 §3) take beyond that, times the uninsured share, since marks are read by depositors with something to lose (the many banks under water in 2023 whose deposits were insured were left alone); a year's losses as a share of equity, counted in full at a quarter of it; contagion; how large the bank's accounts are on average (nothing at $25,000, in full at $1 million, by the logarithm); less the share of deposits that came with a relationship, the share that is insured, and how far depositors take the bank for one the government would stand behind (nothing under $100 billion of assets, in full at $700 billion, where 10 §9 puts the largest banks; by the logarithm). Equity all in beyond the 8% also steadies them, in full at 16%: a new bank that has more capital than deposits is not run on for its losses. Neither of the last two is in 08 §8: without the first the custody banks, whose deposits are nearly all uninsured and who gained deposits in 2023, are run on in ordinary times. A rating's downgrade, which 08 §8 also names, waits for ratings (Phase 8). The weights are set so that an ordinary community bank scores below nothing; a bank funded by large uninsured accounts with sound capital scores about 0.8 to 1.2 and is left alone, as the custody banks were in 2023; the same bank with most of its equity gone all in scores over 2; a bank whose deposits are nearly all insured is not run on however thin its capital, and one with three in ten uninsured is, once its equity by the books is nearly gone and it is losing money. At 1.2 depositors are uneasy and the bank is told; from 1.5 a run may begin, more likely the higher the score, and at 2 it is certain. A run takes 10% to 25% of the uninsured balances 'in days' (08 §8), which the month's model doubles for the speed at which money now moves: 20% to 50% in the first month at a bank where a run has just become possible, and twice that, up to all of it, where the score makes one certain (the banks that failed in 2023 lost most of their uninsured money in days); half as much in each month after, with a tenth of that share of insured balances; it ends when the score is back under the level of unease or the month's share is under 1%. In the month a run begins the discount window lends a quarter of what the bank's collateral would secure there: money leaves in days and collateral that is not already in a lender's hands takes weeks to pledge, which is what closed the banks of 2023; a member of the Home Loan Bank, which already holds its collateral, borrows there in full, and from the second month so does everyone at the window. Contagion is one level of alarm for the whole system, 0 to 1: it is raised by runs beginning at banks that together hold 0.5% of the industry's deposits (the largest failure of 2023 held about 1%), and by the economy's own episodes of bank stress (04 §3); it halves each month, so it is nearly gone in three (08 §8, one to three months). The player is told of runs beginning elsewhere when they alone would raise the alarm to a tenth: banks holding 0.05% of the industry's deposits, about $10 billion. While it lasts, each bank's score rises by the alarm times how far it shares both traits that were run on at once, uninsured deposits and equity short of comfort all in (the square root of their product: a bank with only one of the two is not alike). The emergency facility (08 §8, 10 §10): in a month when the alarm stands at half or more it opens with a chance of three in four, for a year; while it is open the alarm adds nothing to any score and the Federal Reserve lends against securities at what they cost, without a haircut, as the facility of 2023 did. A bank other than the player's that runs out of what it can borrow is kept open on emergency borrowing three points dearer than its other borrowing, until Phase 6 builds resolution (OWNER_DECISIONS 5.P4)."
+}

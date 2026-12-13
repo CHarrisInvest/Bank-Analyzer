@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "correspondent_due_to",
+  "name": "Balances of other banks",
+  "description": "Deposits that smaller banks keep with the bank for the services it does them.",
+  "callReport": {
+    "rcELine": "RC-E 4"
+  },
+  "ledger": {
+    "balance": "2175",
+    "interestExpense": "5165"
+  },
+  "type": "ib_transaction",
+  "source": "correspondent",
+  "segments": [
+    "wholesale"
+  ],
+  "offered": {
+    "through": "business",
+    "business": "correspondent_banking",
+    "name": "Correspondent banking"
+  }
+}

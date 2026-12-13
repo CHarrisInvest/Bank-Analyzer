@@ -4,7 +4,26 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-06, commit `46c685c8` on branch `de-novo`.**
+**As of 2026-12-10, Phase 6 is complete** (stages 1 to 13: capital in full; CAMELS and examinations; compliance programs,
+concentrations and findings; enforcement, prompt corrective action and the de novo period; CRA; applications and charters;
+assessments, the fund, thresholds and step costs; failure and resolution; the tail of the other banks' losses in a downturn;
+Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game), all merged into `de-novo` (pull requests
+#377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
+Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
+stages 1 to 9, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
+operational losses and incidents, branches and facilities, the other banks' costs, and Policy and Delegated modes,** are merged into `de-novo`
+(pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
+W13). **Phase 7 stage 10, screens,** is merged into `de-novo` (pull request #397, as `ca3d2df`). **Phase 7 stage 11, acceptance, is done, and
+with it Phase 7** (the log, "Phase 7 stage 11: acceptance"): every criterion of the roadmap met and every budget held strictly; it waits in pull
+request #398 into `de-novo` to be merged; its checks passed on GitHub. The same pull request prepares **the game's deployment with the site**
+(the owner, 2026-12-13; `OWNER_DECISIONS.md` W14): once it is in `de-novo` and `de-novo` is merged into `main`, the site's deploy serves the game at
+`banksift.org/game/de-novo/`, linked from nowhere and kept out of search engines' indexes. **Next is the Phase 8 plan** (corporate structure and capital
+markets), in a fresh session, on the owner's word.
+
+**How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
+is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
+recommends; short records; figures set once; no save migrations before the beta; screens in
+one pass for each phase.
 
 ## Done
 
@@ -14,47 +33,636 @@ The one page a new session reads to pick the work up. It is updated in every sta
 | 1 Engine core and a single bank | Complete |
 | 2 Macro, outlook and forecasting | Complete (acceptance record in the log) |
 | 3 Markets, AI banks, credit unions | Complete (acceptance record in the log; the backtest of the other banks passes since Phase 4 stage 1) |
-| 4 Lending and credit depth | **Stages 1 to 7 of 11 done** |
+| 4 Lending and credit depth | Complete (acceptance record in the log) |
+| 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
+| 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
+| 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; stages 1 to 10 merged, #388 to #397; stage 11 waiting to be merged, #398) |
 
-Phase 4 follows the plan in the log, "Phase 4 plan" (2026-12-06), as the owner approved it
-("Owner's decisions on the Phase 4 plan"). Each stage has its own log entry.
+Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
+"The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
+(2026-12-07), as the owner approved it; each stage has its own log entry.
 
 | Stage | What | Commit |
 |---|---|---|
-| 1 | Rates and repricing; the backtest | `1e7cf94e`, `7f9e43c4` |
-| 2 | The loan catalog and the chart of accounts | `729f1054` |
-| 3 | The credit model | `2513bf1d` |
-| 4 | Delinquency, charge-offs, recoveries and the allowance | `b6306478` |
-| 5 | The funnel; prepayment, commitments and the loan markets' drivers | `23ffdd85`, `a2ea36c5` |
-| 6 | The other banks on the credit model | `c404170e` |
-| 7 | Material loans: the large loans kept one by one | `46c685c8` |
+| 1 | The deposit catalog and the book by segment; insured and uninsured | `403d173d` (pull request #365) |
+| 2 | Pricing and behaviour: tiers, specials, money that came for the rate, attrition, the shift between kinds of account, betas | `17db3bdd` (pull request #365) |
+| 3 | The other banks' deposits, and the beta backtest | `876a258a` (pull request #365) |
+| 4 | Wholesale deposits, fees and interchange | `24f60b26` (pull request #366) |
+| 5 | Wholesale funding and the contingency plan | `78bc3416` (pull request #367) |
+| 6 | Securities in depth, and all-in capital | `de23282c` (pull request #368) |
+| 7 | Interest-rate risk; the loan terms Phase 4 left | `e4a3195b` (pull request #369) |
+| 8 | Hedges | `0f2a9390`, `9d603bd1` (pull request #370, mended by #371) |
+| 9 | Runs and contagion | `3d63e5f4` (pull request #372) |
+| 10 | Policy and Delegated modes | `08dbde8b` (pull request #373) |
+| 11 | Screens | `4028bd0c` (pull request #374) |
+| 12 | Acceptance: costs fitted to banks of like size, the owner's check of a profit by month 36 in the chain, four alerts | `6dc48583` (pull request #376) |
+| 13 | The other banks' deposit rates tied to the level of the policy rate; forecasts follow them so (added by the owner, 5.12.6) | `e88865af` (pull request #376) |
 
-Stage 7 as last verified (owner's machine, real data, `pnpm verify`, 8 of 8 steps): 948 unit
-tests; the backtest meets its rule; a severe recession costs 2.93% of loans a year at the
-worst; every credit product in its band; a ten-year game holds every invariant at 118 ms a
-month; 20 browser tests. The checks on GitHub passed for the commit. Saves are version 22.
-Data version `2026-06-30-ba8e91da0b`.
+The checks on GitHub passed for the commits of stages 1 to 11, each on its pull request ("De Novo
+checks" and "Checks"); stage 8's first commit failed on a test's time limit, mended by #371.
+They passed for stage 12's commit (`6dc48583`) too, on pull request #376: "De Novo checks" and
+"Checks". And for stage 13's (`e88865af`), on the same pull request.
+
+Phase 6 follows the plan in the log, "Phase 6 plan" (2026-12-08), as the owner approved it.
+
+| Stage | What | Commit |
+|---|---|---|
+| 1 | Capital in full: risk-weighted assets past due and off the balance sheet, the conservation buffer, the community bank leverage ratio in full, the bank's own capital targets, the other banks' capital on all four ratios and their dividends held to the buffer | `f1094ad6` (pull request #377) |
+| 2 | CAMELS and examinations: one rating model for every bank, the player's exam cycle, letter, cost and report, the other banks' ratings from their filings (50 problem banks) and their exams | `3fdace24`, `f663591f` (pull request #377) |
+| 3 | Compliance programs, concentrations and findings: five programs costed by size and complexity, examiners' findings with conditions and deadlines, civil money penalties, the allowance's build, a hedge outgrown taken out of hedge accounting | `d2207d8` (pull request #378) |
+| 4 | Enforcement, prompt corrective action and the de novo period: the ladder from a report or a finding past due to a consent order, its penalty and capital directive, the problem bank list; each capital category's limits; a hard hold on growth; the de novo business plan from the projection of the bank as it opens, its bands and what it covers; the other banks under public actions turning around | `8c77cd1` (pull request #379) |
+| 5 | CRA: low- and moderate-income geographies on county figures, the assessment area, the record month by month, the tests and ratings by size, the cycle, outreach and community development; the other banks' ratings, public, from their filings at the start and on their cycle | `920ed6e` (pull request #380, merged as `d1cf695`) |
+| 6 | Applications and charters: one engine for every application, with its months, cost and odds from capital, the composite, the CRA rating and a memorandum; branches, guaranteed lending (and an approval withdrawn), Home Loan Bank membership, the brokered deposit waiver, an amended de novo plan, a charter conversion and a host state's notice; the discount window's primary and secondary credit; reciprocal deposits read the rating; the charter's assessments and Reserve Bank stock | `26856ec` (pull request #381, merged as `16307a8`) |
+| 7 | Assessments, the fund, thresholds and step costs: deposit insurance priced for every bank (newly insured by risk category, the established small bank's scorecard, the large bank's), brokered deposits in it, a problem bank's higher rate; the Deposit Insurance Fund and its reserve ratio choosing the schedule; the size thresholds with their one-time and yearly costs, the act's sizes among them; the other banks slowing under $10 billion and above | `f458dca` (pull request #382, merged as `4f28082`) |
+| 8 | Failure and resolution: the other banks closed for capital or liquidity, marketed, bid for by the banks in or beside their counties and resolved the least costly way (the whole bank, every deposit, the insured deposits, a payoff; loss share in a crisis); one bank taking over another's books and offices; the fund's losses; the systemic risk exception and its special assessment; the other banks' window and brokered deposits reading their ratings; turnaround cutting costs; the player's post-mortem; the failure check (`--layer failures`) | `d3eb470`, `5432802` (pull request #383, merged with #384 as `dce7f90`) |
+| 9 | The tail of the other banks' losses in a downturn (added by the owner, 6.8.10A): what a downturn adds spread by a bank's standing against its peers (up to ten times) and its concentration in construction and commercial real estate past the guidance (up to five times), the industry's book taking what the model adds; a bad record fading slowly in a severe recession; the severe recession's failure check held | `e4283fc` (pull request #384, merged as `dce7f90`) |
+| 10 | Policy and Delegated modes: compliance a tenth decision area with its rule (programs under the standard restored, third-party risk covering partners); the growth gate on automated lending (the cap on construction and commercial real estate, the risk-based capital targets) and the leverage target on automated deposit pricing; answers to regulators the player's own in every mode | `8db2af6` (pull request #384, merged as `dce7f90`) |
+| 11 | Screens: a Risk section of seven tabs (regulatory status, exams and findings, limits and risk appetite, concentrations, CRA, compliance programs with its modes and rule, applications), Bank > Capital with the targets and the leverage framework's election, Industry > Failures and Supervision, the plan and the post-mortem on Home, branches' approvals on Network, the cap on commercial real estate in the lending policy, the charters compared and the plan by quarter in the new game, words for a refused change; four browser tests | `74529af` (pull request #385, merged as `70459e7`) |
+| 12 | Acceptance: the failure check measures what the banks earned and sums the years by the economy and by the year of the game; a year counts once; a recession that is not severe closes no more than 50 in its worst year, held; a report lifts no enforcement action while a finding stands past due; acceptance's 30 seeds of 20 years measured; stage 13 recommended | `a90f67e` (pull request #386, merged as `4878d60`) |
+| 13 | The other banks' capital over a long game (added by the owner, 6.12.6): each bank's payout and then its growth held as its leverage falls under a target of its own; a buyer of a failed bank well capitalized after the deal, its premium out of its capital; the other banks' allowance reading the credit model's outlook as no more than 30 times the start's; the failure check's leverage and recession types; acceptance's 30 seeds of 20 years in the bands | `db95e41` (pull request #387, merged as `f47da31`) |
+
+The checks on GitHub passed for stage 1's commit (`f1094ad6`) on pull request #377: "De Novo checks" and "Checks". For stage 2 they failed on its first commit (`3fdace24`, the forecast's speed test at 170 ms against 150) and passed on the second (`f663591f`), which made the forecast faster. They passed for stage 3's commit (`d2207d8`) on pull request #378: "De Novo checks" and "Checks". They passed for stage 4's commit (`8c77cd1`) on pull request #379: "De Novo checks" and "Checks". They passed for stage 5's commit (`920ed6e`) on pull request #380: "De Novo checks" and "Checks"; it was merged into `de-novo` as `d1cf695`, whose checks passed too. They passed for stage 6's commit (`26856ec`) on pull request #381: "De Novo checks" and "Checks"; it was merged into `de-novo` as `16307a8`. They passed for stage 7's commit (`f458dca`) on pull request #382: "De Novo checks" and "Checks"; "De Novo checks" then failed on the next (`6cd414c`, which changed `STATUS.md` alone) on a property test of the funding waterfall that drew a case it had never met: selling all that no pledge held, just after an advance took the last of its room, left the pledge a cent short. The waterfall was mended in the commit after, and the edge given a test of its own; pull request #382 was merged into `de-novo` as `4f28082`, whose "De Novo checks" passed. They passed for stage 8's commit (`5432802`) on pull request #383: "De Novo checks" and "Checks". They passed for stage 9's commit (`e4283fc`) on pull request #384: "De Novo checks" and "Checks". They passed for stage 10's commit (`8db2af6`) on the same pull request: "De Novo checks" and "Checks". They passed for stage 11's commit (`74529af`) on pull request #385: "De Novo checks" and "Checks". They passed for stage 12's commit (`a90f67e`) on pull request #386: "De Novo checks" and "Checks"; it was merged into `de-novo` as `4878d60`, whose "De Novo checks" passed too. They passed for stage 13's commit (`db95e41`) on pull request #387: "De Novo checks" and "Checks".
+
+Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner answered it.
+
+| Stage | What | Commit |
+|---|---|---|
+| 1 | Staff: roles and pay by size, place and year; each function's people from the bank's size and books, hired with lags, left to turnover, cut with severance; postures, a hiring freeze and lenders held; salaries and benefits built from staff; what lenders close bounds what closes (4.P4, 4.5.1); a loan officer's commission on every first mortgage closed (4.9.2) | `7fb7149` (pull request #388, merged as `e0f93f4`) |
+| 2 | Premises, vendors and back office: every line but marketing built from what the bank runs on; each office's space at its county's price, the head office's seats leased with its people and crowding; the core, digital and loan origination platforms by account, user and application; five back-office functions bought or run in-house, with their quality; the board, insurance and what each person and account costs; the compliance programs and the thresholds part people, part vendors (6.P4, 6.7.6) | `cdda030` (pull request #389, merged as `e1d2a7a`) |
+| 3 | Customers: households and businesses counted from the bank's balances, with what each kind holds, products each and the primary share; won, lost and sold to by the bank's bankers and lenders; what they are sold, and a business borrower's checking money under a deposit relationship (5.7.13), drawn through the bank's pull; relationships slowing attrition and softening a rate gap; a customer's value; 4.11.3 kept | `0d62787`, `35284ee` (pull request #390, merged as `9d528a3`) |
+| 4 | Satisfaction, fees and features: retail and commercial scores moving toward targets from nine drivers at 11 §2's pace, shocks, the thresholds told; what a score does to attrition, a rate gap, the pull on deposits and loans, cross-sell, loans refinanced elsewhere, a run's severity and complaints; fee schedules with presets in place of levels, ATM fees reimbursed, opening bonuses and five digital features; primary customers' checking balances (7.3.4); the other banks' satisfaction as a change from the start | `8202344` (pull request #391, merged as `ecb468d`) |
+| 5 | Marketing and brand: thirteen channels aimed at nine targets, each month's working spend bought at its media market's price, which rises with every bank's spend there, and answered by a Hill that saturates with the households in reach; the customers won drawn through the bank's pull; brand by county, media market and nation; simple and advanced settings; the other banks' budgets from their filings, moved by funding, earnings, actions and capital; lead quality, retention, the compliance overlay; the cost to win a customer, true, by last touch and at the margin, with payback; the marketing line retired; outreach and community development costed in full (6.5.5 reconsidered) | `2846464`, `40bee8a`, `b242c58` (pull request #392, merged as `94bbeb2`) |
+| 6 | Technology, operational losses and incidents: the platforms' tiers as choices, with what each does to the people's and lenders' work, the loans that close, cross-sell, satisfaction and the odds of an outage or a cyber incident; conversions, refreshes and platforms that age; four upgrades, the data warehouse giving marketing its true incremental view; base operational losses on what each business runs on, expected in a forecast; appendix B §13's incidents drawn in the game with their costs, shocks to satisfaction and the odds of a finding; examiners reading a function held short for long and the back office | `e4906c5`, `b6aa85a` (pull request #393, merged as `808cc5c`) |
+| 7 | Branches and facilities: offices one by one, five kinds leased, bought or built at the county's costs; fit-outs, buildings, land and software capitalized and depreciated; closing on notice, selling a branch with its deposits to another bank for a premium, moving, remodelling, a loan production office converted; a branch's economics after transfer pricing, its break-even and build, buy and lease compared; the head office the player's and crowding's turnover cost; the first branch leased, bought or built as the new game chooses | `74bc7fc` (pull request #394, merged as `8c0d9ef`) |
+| 8 | The other banks' costs: salaries, premises and the rest built from what each filed, moving with its size in dollars of the start at the seeds' own powers, pay raised each January and the rest with prices, marketing a line of its own; a spending posture that follows each bank's own efficiency, its budget tied to its earnings; a turning bank aiming at its peers' median; a buyer taking over a failed bank's costs; replays as filed; the failure check holding each size's efficiency from $100 million to $10 billion within 5 points of its median as filed | `1e0b9bd` (pull request #395, merged as `9e7d729`) |
+| 9 | Policy and Delegated modes: marketing, staffing, fees and features, the branch network, technology and the back office as decision areas, Balanced running marketing and fees by policy and the rest by department heads; staffing lean while the bank loses money past its de novo years, reviewed each quarter; fees cut a preset while customers stand under a floor, a department head keeping the house's preset and flagging; marketing's budget held to a ceiling on payback at the margin, a department head weighing targets by worth for cost and refreshing creative; offices remodelled as they wear and branches that contribute too little flagged; refreshes, sourcing, and a department head's tiers and upgrades as the bank grows; what always asks the player's in every mode | `0c71a9e` (pull request #396, merged as `f0de0d2`) |
+| 10 | Screens: Customers (Satisfaction, Segments and households, Cross-sell, Fees and features), Marketing (Overview, Budget planner, Campaigns, Brand, Results and attribution), Operations (Staffing, Technology and systems, Back office and outsourcing, Vendors, Incidents), Network's four tabs (each office's economics and actions, the planner with every kind and tenure, Facilities and HQ, ATMs), Bank > KPIs, the other banks' costs by size, the new game's opening setup; the five areas' modes, policies, guidance and previews, Delegation's rows leading to them | `cd3da4f` (pull request #397, merged as `ca3d2df`) |
+| 11 | Acceptance: Phase 7's check in the chain (`--layer operations`): the default bank's cost to win each kind of customer, all in and in dollars of the start, within appendix B §8's anchors each year (savings, mortgages and small businesses tuned to them), its efficiency and costs over assets between its size's quartiles as filed from $100 million and its fifth year, a bank scripted to grow between them in the middle of its years, a leased branch breaking even at $45 million to $49 million in a county at the median price of space | `4319555` (pull request #398, waiting to be merged) |
+
+The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
+stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
+commit (`0d62787`): a test set the engine's power beside the platform's exactly, which differ in the last bit between machines; it
+compares them to twelve places since, and the checks passed for `35284ee` on pull request #390: "De Novo checks" and "Checks". They passed
+for stage 4's commit (`8202344`) on pull request #391: "De Novo checks" and "Checks"; it was merged into `de-novo` as `ecb468d`. For stage 5
+"De Novo checks" failed on its first two commits (`2846464`, `40bee8a`) on the forecast's speed test, at 226 and 177 ms against 150, on
+runners slower than the day's earlier ones; here the forecast was no slower than the commit before's, alone or beside the whole suite on two
+workers. The two commits after the stage's made a forecast cheaper, bit for bit the same (a schedule's annuity reckoned once in a loan's
+average life; the arrays new loans' returns are read in made once), and the checks passed for `b242c58` on pull request #392: "De Novo
+checks" and "Checks"; it was merged into `de-novo` as `94bbeb2`. For stage 6 "Checks" passed and "De Novo checks" failed on the forecast's
+speed test alone, twice (168.7 ms on `e4906c5`, 186.7 ms on `b6aa85a`, against 150), on runners slower than the one that passed the base an
+hour before; every other test passed. Here a forecast cost 2% to 3% more at `e4906c5` than the commit before's, and after `b6aa85a`, which
+made it cheaper bit for bit, 4% to 5% less, on Node 22 and on GitHub's Node 24 alike. The checks passed for `908e99c` (the same engine with
+these records) on pull request #393: "De Novo checks" and "Checks"; it was merged into `de-novo` as `808cc5c`. They passed for stage 7 on
+`a42dbf4` (the stage's commit `74bc7fc` with its records) on pull request #394: "De Novo checks" and "Checks"; it was merged into `de-novo` as
+`8c0d9ef`, whose "De Novo checks" passed too. They passed for stage 8 on `5bf02fe` (the stage's commit `1e0b9bd` with its records; the runs
+on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. They passed for
+stage 9 on `80e57fc` (the stage's commit `0c71a9e` with its records; the runs on `0c71a9e` were cancelled as it was pushed) on pull request #396:
+"De Novo checks" and "Checks". They passed for stage 10 on `1e27f65` (the stage's commit `cd3da4f` with the number of its pull request) on pull request #397: "De Novo
+checks" and "Checks". They passed for stage 11 on `e8d053c` (the stage's commit `4319555` with the number of its pull request) on pull request #398:
+"De Novo checks" and "Checks".
+
+Phase 7 stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify --acceptance`): 12 of 12 steps on its first run, 1,659 unit
+tests, 45 browser tests; Phase 7's check (`--layer operations`) passes: the default bank's cost to win checking $331 to $420, savings $201 to $269,
+a mortgage $1,567 to $1,870 and a small business $533 to $877 a year in dollars of the start, its efficiency and costs inside its size's quartiles as
+filed in 7 of 7 years from its fifth, a leased branch breaking even at $44.8M to $48.7M in a county at the median price of space; every other
+calibration as before; the ten-year game a new game (`f45c599913f8170e`), $0.07M in the quarter to June 2029 and $383.5M at ten years, held to the
+budgets themselves over 15 runs (a month 253 ms, a forecast 115 ms, a preview 124 ms, a save of 24.9 MB); the tour of the supplied data in both themes,
+95 screens over 15 months each, no error in the console. Saves are version 55, unchanged.
+
+Phase 7 stage 10 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on its first run, 1,657 unit tests, 45
+browser tests (five more: the five areas' controls and their change list, the new sections walked by keyboard, the opening setup and the Network with
+the county markets, and two of screenshots, not compared); every calibration and the ten-year game stage 9's (`30e8fb137b23a5ef`, a month 225 ms, a
+forecast 97 ms, a preview 111 ms, a save of 24.9 MB); the game on the supplied data played 15 months with every screen visited and no error in the
+console. Saves are version 55, unchanged.
+
+Phase 7 stage 9 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on its last run (earlier runs failed the
+pinned hashes, a browser test's words and the forecast's speed test beside the calibrations, 171 and 197 ms, where alone it takes what the commit
+before's does: median 108 ms against 127), 1,654 unit tests, 40 browser tests; every calibration the commit before's; the ten-year game a new game
+(`30e8fb137b23a5ef`), $0.04M in the quarter to June 2029 as before, the same through December 2030 and $382.7M of assets at ten years (it was
+$379.9M), at 269 and 286 ms a month against the commit before's 263 and 268 turn about, a forecast in 120 and 110 ms against 120 and 126, and a
+save of 24.9 MB. Games run by hand are the commit before's in every figure. Saves are version 55.
+
+Phase 7 stage 8 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on the second run (the first
+failed the forecast's speed twice, at 219 and 155 ms, on a machine whose pace wandered; a forecast carries no other banks, and alone it took
+what the commit before's did), 1,635 unit tests, 40 browser tests; the backtest, the severe recession, the beta backtest and the industry at
+the start the commit before's line for line but their times; the failure check's quiet years 2.2 failures (3.3 before) and each size's
+efficiency from $100 million to $10 billion within 3 points of its median as filed through ten years, now held; the ten-year game a new game
+(`c6dba20ae4ff4152`), $0.04M in the quarter to June 2029 as before, $379.9M of assets at ten years (it was $382.0M), its other banks earning
+1.32% (1.36%) at 55.7% efficiency (54.8%) with 21 closed (37), at 278 and 279 ms a month against the commit before's 266 and 269 turn about
+(the costs' own step 1.6 ms), a forecast in 126 and 129 ms against 118 and 131, and a save of 24.9 MB. Saves are version 54.
+
+Phase 7 stage 7 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,624 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before); the
+ten-year game a new game (`47033aaff1165367`), $0.04M in the quarter to June 2029 (it was $0.09M: the first branch's fit-out is bought beside the
+pre-opening costs), $382.0M of assets at ten years (it was $386.7M), at 207 and 206 ms a month against the commit before's 222 and 212 turn
+about, a forecast in 94 and 86 ms against 111 and 96, and a save of 24.8 MB. Saves are version 53.
+
+Phase 7 stage 6 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,612 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before); the ten-year game a new game
+(`2c6375e02726a272`), $0.09M in the quarter to June 2029 (it was $0.12M), $386.7M of assets at ten years (it was $395.9M), its base operational
+losses $167,000 a year at ten years (0.04% of assets), a fraud and a lawsuit met, its platforms 9.9 years old, at 264 and 249 ms a month
+against the commit before's 269 and 254 turn about, a forecast in 129 and 122 ms against 132 and 124, and a save of 24.8 MB. Saves are
+version 52.
+
+Phase 7 stage 5 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,586 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before);
+the ten-year game a new game (`25721d37fa0bded4`), $0.12M in the quarter to June 2029 (it was $0.11M), $395.9M of assets at ten years (it
+was $227.0M: marketing at 0.15% of assets compounds with size; with no budget the bank grows as before), at 245 and 235 ms a month against
+the commit before's 235 and 236 turn about, a forecast in 128 and 119 ms against 117 and 113, and a save of 24.8 MB. Saves are version 51.
+
+Phase 7 stage 4 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,568 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 closed for liquidity in May 2032, as before);
+the ten-year game a new game (`99a0bc96a1a0d72b`), $0.11M in the quarter to June 2029 (it was $0.12M: a consumer bank now opens at Low
+fees), its satisfaction 64 to 65 every year, at 267 and 244 ms a month against the commit before's 256 and 281 turn about, a forecast
+alone in 124 ms against 126 and a save of 24.7 MB. Saves are version 50.
+
+Phase 7 stage 3 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,549 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 still closed for liquidity); the
+ten-year game a new game (`5d8b2ea4dae4e329`), $0.12M in the quarter to June 2029, at 271 and 277 ms a month against the commit
+before's 285 and 285 turn about, a forecast alone in 118 ms against 113 (the customers' step nothing measurable) and a save of 24.7
+MB. Saves are version 49.
+
+Phase 7 stage 2 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,537 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 still closed for liquidity); the
+ten-year game a new game (`3928ddd54b3f0d98`), $0.11M in the quarter to June 2029 (it was $0.13M), at 249 and 247 ms a month against
+the commit before's 249 and 254 turn about, a forecast in 99 to 115 ms (before 112 to 115) and a save of 24.7 MB. Saves are version 48.
+
+Phase 7 stage 1 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,522 unit tests, 40
+browser tests; every calibration as before (the forced runs' bank built to the pattern of 2023 still closed for liquidity); the
+ten-year game a new game (`471feef0a0daea21`), $0.13M in the quarter to June 2029 (it was $0.55M), at 229 and 244 ms a month against
+the commit before's 235 and 240 turn about, a forecast in 92 ms and a save of 24.7 MB. Saves are version 47.
+
+Stage 13 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 11 steps, and the unit tests run again once a
+test of runs was mended (it set a bank $60M short of capital beside its calm twin, and the short one now holds its growth; it decides as a replay), 1,506
+unit tests, 40 browser tests; both backtests (the other banks' leverage 37.8% in band; the middle bank's betas 0.39 rising and 0.24
+falling), the severe recession (2.38% of the banks in its worst year), the credit model, the stress test of runs and the industry at
+the start as before; the failure check's 13 years clear of a recession average 3.5 failures and its five recessions that are not
+severe close 2 to 7 in their worst year; the ten-year game a new game (`fcb30fc7267d42d2`), $0.55M in the quarter to June 2029 as
+before, at 230 and 232 ms a month on that machine against the commit before's 221 and 226 turn about, a forecast in 95 ms, a preview
+in 96 ms and a save of 24.7 MB; acceptance's 30 seeds of 20 years: 2,535 failures, every band met in both decades (the log, "Phase 6
+stage 13"). Saves are version 46, unchanged.
+
+Stage 12 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,499 unit tests, 40 browser tests; both backtests, the severe recession (2.38% of the banks in its worst year), the credit model, the stress test of runs and the industry at the start pass; the failure check's 13 years clear of a recession average 3.2 failures and its five recessions that are not severe close 3 to 9 in their worst year, now held (50 at most); the ten-year game the same game (`561924c026180dcb`) at 220 ms a month on that machine, with a forecast in 85 ms, a preview in 88 ms and a save of 24.7 MB, the commit before's pace turn about; acceptance's 30 seeds of 20 years: 4,432 failures, the first decade in the bands and the second far past them (the log, "Phase 6 stage 12: acceptance"); the game on the supplied data played 15 months with every screen visited and no error in the console. Saves are version 46, unchanged.
+
+Stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,499 unit tests, 40 browser tests (eight more: four of the Risk screens, Bank > Capital, Industry's record and the post-mortem, and four of screenshots, not compared); every calibration as at stage 10; the ten-year game the same game (`561924c026180dcb`) at 181 ms a month on that machine, with a forecast in 82 ms, a preview in 88 ms and a save of 24.7 MB; the game on the supplied data played 15 months with every screen visited and no error in the console. Saves are version 46, unchanged.
+
+Stage 10 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,498 unit tests; every calibration as at stage 9; the two pinned games, the ten-year game and a commercial lender the commit before's in every figure (re-pinned for the new settings); the default game earns $0.55M in the quarter to June 2029 as before; a ten-year game holds every invariant at 245 ms a month on that machine, with a forecast in 106 ms, a preview in 107 ms and a save of 24.7 MB; 32 browser tests, screenshots not compared. Saves are version 46.
+
+Stage 9 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, 1,486 unit tests; the severe recession closes 2.38% of the banks in its worst year, held (6.P7: 2% to 4%), those closed above the industry in commercial real estate (35.3% against 25.1%), uninsured deposits (27.2% against 26.5%) and how long their securities run (8.15 years against 7.88, of the banks that hold any); the failure check's 21 years without a recession average 3.2 failures, its recessions that are not severe shown (6.9.4); both backtests (the other banks' leverage 37.8% in band, as before), the credit model, the stress test of runs and the industry at the start pass; the default game earns $0.55M in the quarter to June 2029 as before, and 54 other banks close over its ten years (42 before); a ten-year game holds every invariant at 218 ms a month on that machine, with a forecast in 105 ms, a preview in 113 ms and a save of 24.7 MB; 32 browser tests, screenshots not compared. Saves are version 45, unchanged.
+
+
+Stage 8 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps, the failure check (`--layer failures`) a new one, 1,483 unit tests; both backtests (the other banks' leverage 37.8% in band, as before), the severe recession (60 banks closed, 25 in its worst year: shown, not held, 6.8.10), the credit model, the stress test of runs and the industry at the start pass; the failure check's 21 years without a recession average 3.1 failures; the default game earns $0.55M in the quarter to June 2029 as before, and 42 other banks close over its ten years; a ten-year game holds every invariant at 198 ms a month on that machine, with a forecast in 90 ms, a preview in 105 ms and a save of 24.7 MB; 32 browser tests, screenshots not compared.
+Saves are version 45.
+
+Stage 7 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 10 steps, 1,472 unit tests; both backtests (the other banks' leverage 37.8% in band, as before), the severe recession, the credit model, the stress test of runs and the industry at the start (with a year of every bank's assessments as filed, $13.07B, in its band) pass; the default game earns $0.55M in the quarter to June 2029 as before, its yearly figures within $0.1M of stage 6's; a ten-year game holds every invariant at 281 ms a month on that machine, with a forecast in 138 ms, a preview in 129 ms and a save of 24.7 MB; 32 browser tests, screenshots not compared.
+
+Stage 6 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 10 steps, 1,449 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the industry at the start pass; the default game earns $0.55M in the quarter to June 2029 as before, joining the Home Loan Bank in January 2027 on an application of November 2026; a ten-year game holds every invariant at 221 ms a month on that machine, with a forecast in 101 ms, a preview in 112 ms and a save of 24.6 MB; 32 browser tests, screenshots not compared.
+Data version `2026-06-30-ba8e91da0b`, unchanged.
+
+Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 10 of 10 steps, 1,440 unit tests; both backtests, the severe recession, the credit model, the stress test of runs and the industry at the start (the problem banks, and the other banks' CRA ratings: 9.4% outstanding, 2.7% needs to improve) pass; the default game earns $0.55M in the quarter to June 2029, the same to the cent as before, and is rated satisfactory under the act in 2028 and 2032; a ten-year game holds every invariant at 236 ms a month on that machine, with a forecast in 109 ms, a preview in 117 ms and a save of 24.6 MB; 32 browser tests, screenshots not compared.
 
 ## Next
 
-**Phase 4 stage 8: foreclosure, other real estate owned and workouts.** Begin it when the
-owner says so, not before. Then stage 9 (sales, guarantees, programs and participations),
-stage 10 (Policy and Delegated modes for what the phase adds), stage 11 (acceptance against
-`23_roadmap.md` Phase 4). After Phase 4, each later phase starts with a plan entry in the log
-and the owner's decisions on it, as Phases 3 and 4 did.
+**The Phase 8 plan** (`23_roadmap.md`, Phase 8: corporate structure and capital markets), in a fresh session (`CLAUDE.md` §8.10) on the owner's
+word: a plan entry in the log with its scope, order of work and decisions for the owner, which proceeds once the owner has answered (§8.2). What
+Phase 7 leaves it: a bank that grows past its capital has no way to raise more (7.11.4: the default bank scripted to grow ends ten years at $845M
+on its $30M, at 5.1% leverage), and the items under "Left for later phases" marked Phase 8. The default bank earns $0.07M in the quarter to June
+2029 and ends ten years at $383.5M. Where a setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
 
-What earlier stages left for stage 8, by their log entries: the liquidation of a defaulted
-loan over a fixed number of months is a stand-in that foreclosure by state replaces; appraisal
-thresholds; modifications and workout policy beyond the simple restructuring of stage 7.
+### Left for later phases
+
+- Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
+- Phase 11: a department head's recommendations of what always asks through the inbox (a branch that falls short, a core outgrown), a single
+  function, channel or office taken over from its rule by hand (7.9.11).
+- Phase 12: the other banks' margin, which rises over a long game (3.0% as filed, 3.8% on the first seed's second decade) and takes their
+  return over `22` §4's 1.5% in its years of a high margin, their efficiency at their medians as filed (7.8.8). Later phases: the other
+  banks opening and closing branches and their hiring plans (14 §4.2), incentive pay against a plan (Phase 8) (7.8.10).
+- Phase 10: a branch sold with its loans, a branch bought from another bank, an office moved to another county (7.7.12).
+- Phase 9 and Phase 11: a vendor's and a partner's failure, disasters in the bank's counties, beside the rumour that starts a run
+  (7.6.13).
+- Phase 9: a credit card's cost to win against appendix B §8's anchor once cards are a target of their own, with the card businesses (7.11.7).
+- Phase 8 and Phase 12: a bank scripted to grow outruns its capital (7.11.4: two branches more take the default bank to $845M at 5.1%
+  leverage): capital raised is Phase 8's, the deposit draw behind it 5.13.4's, Phase 12's.
+- Phase 9: card rewards, wealth features and safe deposit boxes with their businesses, and per-business scores of satisfaction for
+  wealth and insurance (7.P6, 7.4.9).
+- Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
+  rates (6.13.8; its plan holds its payout and growth, and no more).
+- Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
+- Phase 8: the stress capital buffer and the surcharge of the largest banks, with holding company capital (6.1.1), and so the rules of the $3 billion and $100 billion thresholds beyond their costs (6.7.6); the player's subordinated debt in deposit insurance's unsecured debt adjustment (6.7.4); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
+- Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
+  banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
+- Phase 11: a rumour that starts a run (appendix B §13); standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
+  §5, §7).
+- Phase 12: the credit model's sharpness on loans to governments and financial firms (3.2, fitted to losses of 0.01% a year), which
+  takes their expected loss to hundreds of times the start's in a mild recession (6.13.6: the other banks' allowance reads no more
+  than 30 times); a balloon's date and the years a rate is fixed, by cohort, and a rate type for
+  household loans (5.7.9); a delinquency target for small banks (loans 30 to 89 days late run four to five
+  times a community bank's, 4.11.2); modified loans set beside the record, which needs them in
+  the seeds (4.11.5); the two delegation checks of `26` §11 that need real costs and a
+  scripted expert (4.11.8); five wide tables that scroll sideways (at 1,280 pixels Pricing and
+  standards, Workouts, the deposit accounts under a policy, the repricing gap; at 1,440 Industry > Failures' closures);
+  the player's charge-offs set against the industry's by kind of loan, not its whole book (6.12.4); a rate survey
+  county by county and the mix of depositors over time (5.11.5, 5.11.6); the peer range of
+  `19` §6 on every control; a new bank's return on assets by its fifth year (`22` §5: 0.6% to
+  1.1%; the default bank earns 1.6%, its equity a quarter of its assets) with the scripted
+  strategies; the figures Phase 5 set aside for its acceptance, which stand as written
+  (5.12.7; the log, "Phase 5 stage 12", names them); and what a rate over the market draws
+  (5.13.4): a policy a step above the middle takes in six times the deposits it lends, and the
+  bank left to price by hand most of its county's certificate money. Recommended: hold what the
+  player's rates draw to what its offices can carry, as its standing is, and set the deposit
+  price sensitivities against evidence of how deposits move between banks; both backtests check it.
 
 ## Waiting on the owner
 
-Nothing. The owner approved every decision of stages 6 and 7 as recommended on 2026-12-06.
-All decisions made so far, with the other course for each and where it lives, are kept in
-`OWNER_DECISIONS.md` so that any of them can be reconsidered.
+**Two merges, in this order** (the owner's plan, 2026-12-13; W14): pull request #398 into `de-novo`, then `de-novo` into `main`, which deploys the game
+with the site at `banksift.org/game/de-novo/`, unlisted and `noindex`, BankCEO at `/game` as it is. `de-novo` with #398 merges into `main` without a
+conflict as of 2026-12-13, and the deploy was rehearsed on that merge (the log, "The game deployed with the site, unlisted"). Once it is live, a later
+deploy that changes saved state refuses the saves of the build before (no migrations before the beta, W9). Launching it means removing the
+`noindex` tag and its test (`apps/web/index.html`, `apps/web/test/page.test.ts`) and linking it from the site.
 
-When a stage ends with decisions for the owner, list them here until they are answered; then
-move them to `OWNER_DECISIONS.md` and the design log (`CLAUDE.md` §8.8).
+The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
+**Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged; its checks passed on GitHub.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
+to 7.11.7), which are the owner's to read and to overturn. The first to read:
+
+- **7.11.1: the cost to win a customer is judged all in and in dollars of the start**, each year of the default game from its second, against
+  appendix B §8's anchors for checking, savings (digital savings'), a mortgage and a small business's account; the rest are shown.
+- **7.11.2: three targets' costs at the margin tuned to the anchors** (savings 0.8 to 0.62, a mortgage application 5 to 5.75, a small business's
+  account 2.2 to 1.35): every game in the county markets moves a little; the default bank earns $0.07M in the quarter to June 2029 ($0.04M) and
+  ends ten years at $383.5M ($382.7M).
+- **7.11.4: a bank scripted to grow is held in the middle of its years**, between its size's quartiles in five of seven, over as its second
+  branch opens and in a recession; it outgrows its capital, which Phase 8 and Phase 12 take up.
+
+The others: 7.11.3 the player's efficiency held between its size's quartiles as filed from $100 million and its fifth year; 7.11.5 a branch's
+break-even checked on the supplied data; 7.11.6 the check a step of the chain; 7.11.7 what is left. **The Phase 8 plan begins on the owner's word**,
+in a fresh session.
+
+Phase 7 stage 10 (merged as `ca3d2df`) took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
+all about where a screen shows something and where a control sits, which are the owner's to read and to overturn. The first to read:
+
+- **7.10.1: fees and features are set on Customers > Fees and features**, the area's page (mode, floor, presets, schedules control by control,
+  features); Deposits > Fees shows what they earn and points there.
+- **7.10.2: the rail follows 19 §2's order**, Network, Marketing, Customers and Operations before Risk, so Alt+1 to Alt+9 reach Home to Customers
+  and Risk and Economy (Alt+9 before) are reached by Tab.
+- **7.10.4: marketing's screens show what the bank measures**: customers by last touch and the cost as measured, the true incremental view once
+  the data warehouse is live.
+
+The others: 7.10.3 one mode badge a section (Operations staffing's); 7.10.5 the new game's opening setup a step after the business model; 7.10.6
+Network's four tabs, an office's action previewed on the game with its markets; 7.10.7 Bank > KPIs and the other banks' costs by size; 7.10.8 the
+read models added; 7.10.9 tests changed; 7.10.10 what is left.
+
+Phase 7 stage 9 (merged as `f0de0d2`) took eleven decisions as it recommended (`OWNER_DECISIONS.md`
+7.9.1 to 7.9.11), which are the owner's to read and to overturn. The first to read:
+
+- **7.9.2: a bank losing money past its de novo years is run lean** by a department head of staffing (or a policy, by default): every function
+  but lending at lean while the last twelve months lost money, reviewed each quarter. The default game runs lean from April to October 2033; the
+  pinned games outside the county markets from their 37th month; a commercial bank three times.
+- **7.9.4 and 7.9.5: marketing's ceiling is on payback at the margin, five years in the house's figure**: Policy holds the budget back while a
+  customer won at the margin takes longer than that to pay back what it cost. At three years, first set, the default commercial bank was held to
+  45% of its budget; at five it spends it all until late in its first decade. A department head also moves spend toward the targets worth most
+  for their cost (the Chair's default game ends with certificates at four times the emphasis's weight and mortgages at a quarter).
+- **7.9.9: what the games now do**: the default game is the commit before's through 2030 and ends ten years at $382.7M ($379.9M); the Chair's at
+  $369.8M with 15% fewer loans ($381.7M); a game run by hand is unchanged.
+
+The others: 7.9.1 the areas and what always asks; 7.9.3 fees' floor and the house's preset; 7.9.6 the marketing rule held in forecasts and outside
+the county markets; 7.9.7 the branch network's remodels and flags; 7.9.8 technology's refreshes, sourcing and a department head's tiers and
+upgrades by size; 7.9.10 tests changed; 7.9.11 what is left.
+
+Phase 7 stage 8 (merged as `9e7d729`) took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.8.1 to
+7.8.10), which are the owner's to read and to overturn. The first to read:
+
+- **7.8.2: each other bank's spending follows its own efficiency**, its budget tied to its earnings (14 §4.4): a spending posture closes 1/18
+  of the gap a month between its costs over the last year and what its own efficiency ratio (its peers' median at its size, and where it
+  stood against them at the start, within 15 points) calls for on its revenue. Built from size and prices alone, a rising margin was all
+  profit: each size's efficiency fell 5 to 8 points under its median as filed within ten years.
+- **7.8.7: the failure check holds each size's efficiency from $100 million to $10 billion within 5 points of its median as filed** through
+  its three seeds of ten years (they stay within 3), acceptance's measure (7.P10); the smallest and the largest banks are shown.
+- **7.8.8: the second decade's return is shown, not held**: over three seeds of 20 years it falls from 1.61% to 1.41% (1.54%, 1.25%, 1.45%),
+  years of a high margin still over 1.5% (the first seed's margin 3.8% against 3.0% as filed), which is the margin's, left to Phase 12.
+
+The others: 7.8.1 the costs built from what each bank filed at the seeds' own powers; 7.8.3 replays as filed; 7.8.4 a turning bank aiming at
+its peers' median; 7.8.5 a failed bank's costs taken over by its buyer, its offices and wage index not read again; 7.8.6 their technology
+read through their costs (7.6.13 answered); 7.8.9 tests changed; 7.8.10 what is left.
+
+Phase 7 stage 7 (merged as `8c0d9ef`) took twelve decisions as it recommended (`OWNER_DECISIONS.md`
+7.7.1 to 7.7.12), which are the owner's to read and to overturn. The first to read:
+
+- **7.7.4: the first branch's premises are bought beside the pre-opening costs**, not out of them: the default bank opens with $1.25 million
+  of fit-out at San Benito's cost, capitalized and depreciated over its ten-year lease, and $1.25 million less cash; its quarter to June 2029
+  earns $0.04M (it was $0.09M) and it ends ten years at $382.0M (it was $386.7M). A first branch bought costs $4.0 million, one built $6.7
+  million and a year in a modular building.
+- **7.7.8: a branch's economics** credit its deposits at a transfer price by kind and charge no corporate overhead; at the mid-cycle margins
+  set for it a leased branch at the nation's price of space breaks even at about $50 million (13 §7.2's $40 to $70 million, held by a test).
+- **7.7.9: the head office is the player's**, growing by lease as its people fill it, as the house did, unless the player holds it; held, the
+  default bank's head office is 61% over its seats in five years and its crowding costs $109,000 a year in people replaced.
+
+The others: 7.7.1 offices one by one and their kinds; 7.7.2 what they cost once; 7.7.3 what is bought capitalized, software among it; 7.7.5
+closing; 7.7.6 selling a branch; 7.7.7 moving, remodelling and converting, and an office's appeal as it ages; 7.7.10 the settings; 7.7.11
+tests changed; 7.7.12 what is left.
+
+Phase 7 stage 6 (merged as `808cc5c`) took thirteen decisions as it recommended (`OWNER_DECISIONS.md` 7.6.1 to 7.6.13), which are the
+owner's to read and to overturn.
+Stage 6's first to read:
+
+- **7.6.5: the base operational losses are a rate on what each business runs on** ($4 a year a deposit account and a rate on each kind
+  of loan, about 1% of a community bank's revenue), not 13 §9's basis points of each business's revenue, which needs transfer pricing;
+  expected in a forecast, drawn around it in the game, on a new account (8395). The default game expects $167,000 a year at ten years.
+- **7.6.6: the tail is drawn in the game alone**, at appendix B §13's odds scaled by size and by what each kind turns on, each incident a
+  drawn cost and a shock to satisfaction; the default game meets a fraud ($46,000) and a lawsuit ($84,000) in ten years, and ends them
+  $9.2M smaller ($386.7M) with its quarter to June 2029 at $0.09M (it was $0.12M).
+- **7.6.8: examiners read a function held lean for long and the back office**, two metrics of management for the player's bank alone:
+  every function lean reads about 2.9, every back-office function run in-house by a small bank about 3.6.
+
+The others: 7.6.1 the tiers and what they do; 7.6.2 conversions, refreshes and the tiers chosen before opening; 7.6.3 platforms that age;
+7.6.4 the upgrades and the data warehouse's incremental view; 7.6.7 an incident's odds of a finding; 7.6.9 a game that follows a given
+economy draws none; 7.6.10 a producer team leaving; 7.6.11 the settings the player's own; 7.6.12 tests changed; 7.6.13 what is left.
+
+Phase 7 stage 5 (merged as `94bbeb2`) took thirteen decisions as it recommended
+(`OWNER_DECISIONS.md` 7.5.1 to 7.5.13), which are the owner's to read and to overturn. The first to read:
+
+- **7.5.4: a bank opens spending 0.15% of its assets a year on marketing** (a commercial bank 0.1%, on loans; the peers' median is about
+  0.05%), and the budget is a share of assets, so it grows with the bank: the default game ends ten years at $395.9M where it ended at
+  $227.0M, its leverage 10.1% and its return on assets 0.72% at five years (22 §5: 0.6% to 1.1%). With no budget it grows as before.
+- **7.5.3: brand draws to the bank only as far as it is built beyond what its offices alone make known**, so a bank that does not market
+  is as it was; brand built by presence spend and satisfaction reaches 28% of the default bank's county at ten years, its offices 12%.
+- **7.5.10: outreach and community development cost their level's share of the standard in full** (6.5.5 reconsidered): the fitted
+  lines that held the standard are gone, and a bank under the standard saved nothing.
+
+The others: 7.5.1 the channels, targets and response; 7.5.2 media markets and prices; 7.5.5 the other banks' budgets, scaled to spend what
+they filed together; 7.5.6 lead quality; 7.5.7 retention; 7.5.8 what the bank sees; 7.5.9 the compliance overlay; 7.5.11 the line retired;
+7.5.12 tests changed; 7.5.13 what is left to later stages.
+
+Phase 7 stage 4 (merged as `ecb468d`) took eleven decisions as it recommended
+(`OWNER_DECISIONS.md` 7.4.1 to 7.4.11), which are the owner's to read and to overturn. The first to read:
+
+- **7.4.4: a consumer bank opens at Low fees** (11 §3, 7.P6), and fees are schedules: the default game earns $0.37M of service charges
+  over ten years where it earned $1.01M at Medium, and its quarter to June 2029 is $0.11M (it was $0.12M). High fees cost the default bank
+  a fifth of its deposits by its fifth year, its customers' satisfaction falling to 52 and 48.
+- **7.4.6: fees are the player's own in every mode until stage 9** (7.P9): a delegated deposit area no longer sets the house's level.
+- **7.4.8: the other banks' satisfaction moves only with a public action and a run**, as a change from the start; their rates are left
+  out (they move money in the clearing already, and would move both backtests).
+
+The others: 7.4.1 the drivers; 7.4.2 what a score does; 7.4.3 the shocks and thresholds; 7.4.5 what fees, ATM reimbursements, bonuses and
+features do; 7.4.7 primary customers' checking balances (7.3.4 answered); 7.4.9 what is left to later stages; 7.4.10 two tests changed;
+7.4.11 two terms changed when the forced runs check first failed (satisfaction draws only money that comes for the bank; rates over the
+market please less readily than rates under it displease).
+
+Phase 7 stage 3 (merged as `9d528a3`) took nine decisions as it recommended (`OWNER_DECISIONS.md`
+7.3.1 to 7.3.9), which are the owner's to read and to overturn. The first to read:
+
+- **7.3.7: 4.11.3 is kept.** A bank's products of a loan market are still asked for the whole market's loans; customers reward a fuller
+  line through cross-sell instead. Each product taking its own share by channel would ask the default bank for 55% fewer auto loans.
+- **7.3.3: what customers bring is drawn through the bank's pull** in its counties, at the market's price, so the markets still tie;
+  the default game ends ten years 13% larger ($227.5M against $201.6M), its quarter to June 2029 at $0.12M.
+- **7.3.6: a deposit relationship on business loans** (5.7.13 answered): an operating account or a compensating balance trades
+  applications for checking money; a commercial bank requiring compensating balances lends a fifth less over five years and earns more.
+
+The others: 7.3.1 counts customers; 7.3.2 the pace of cross-sell and the capacity to sell; 7.3.4 what relationships do; 7.3.5 a
+customer's value; 7.3.8 the other banks' customers; 7.3.9 two figures changed after the first games, and a test's threshold.
+
+Phase 7 stage 2 took twelve decisions as it recommended
+(`OWNER_DECISIONS.md` 7.2.1 to 7.2.12), which are the owner's to read and to overturn. The first to read:
+
+- **7.2.6: the compliance programs are staffed** (6.3.1 reconsidered): a program's staff share is people of risk and compliance,
+  hired as staff are, and the rest is bought; the standard is no longer taken to sit inside the lines, which hold nothing now.
+- **7.2.12: the margin is not restored.** The default game's quarter to June 2029 is $0.11M (it was $0.13M; $0.55M before stage 1):
+  its bank opens in the county whose space is the dearest in the data, where costs built from what it runs on come to a little more
+  than the fitted lines in its first years; at $120M to $200M they are what they were, near the peers' median, and in a county at
+  the nation's price or under they come to less.
+- **7.2.4: the platforms' fixed fees are about half appendix B's**, which would put a $200M bank's data processing at 0.4% of its
+  assets against the peers' quarter point.
+
+The others: 7.2.1 builds the lines and prices them as the other added costs; 7.2.2 the price of space; 7.2.3 the head office leased by
+the house and crowding; 7.2.5 the back office; 7.2.7 the thresholds staffed; 7.2.8 every office's running costs, fit-out still spent;
+7.2.9 the board; 7.2.10 the other running costs; 7.2.11 the tests' costly bank.
+
+Phase 7 stage 1 took ten decisions as it recommended (`OWNER_DECISIONS.md`
+7.1.1 to 7.1.10), which are the owner's to read and to overturn. The first to read:
+
+- **7.1.6: what lenders can close bounds what closes, not what borrowers ask** (4.5.1 reconsidered). The cap of the bank's pull in
+  each county at its lenders' capacity held a new bank's loans a quarter lower through its first three years once lenders were staff,
+  since what is asked is about twice what closes; it is removed, and what lenders cannot close waits and goes elsewhere as before.
+- **7.1.10: the default game's quarter to June 2029 falls from $0.55M to $0.13M** (a commercial bank's from $0.46M to $0.07M): a new
+  bank's staff cost more than the fitted line did, and stage 2 refits every cost. The browser test of a new game now holds the plan's
+  verdict at $15M and $60M only: its commercial bank, which reaches $406M in three years in its invented market, ends the plan at
+  7.67% leverage at the default $30M (8.06% before).
+
+The others: 7.1.1 sets pay by size and place; 7.1.2 the functions; 7.1.3 the January raise; 7.1.4 hiring, turnover and cuts; 7.1.5
+lenders and what one closes; 7.1.7 the commission on every first mortgage closed (4.9.2 answered); 7.1.8 the settings, the player's own
+until stage 9; 7.1.9 what is left to later stages.
+
+Phase 6 stage 13 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.13.1 to 6.13.8), which are the owner's to
+read and to overturn. Two depart from what 6.12.6 set and are the first to read:
+
+- **6.13.6: the other banks' allowance reads the credit model's outlook as no more than 30 times the start's.** Acceptance's bursts of
+  failures in recessions that are not severe (67 banks closed in one month of a mild recession) were not thin capital: banks heavy in
+  loans to governments and financial firms built their allowances by a tenth of their assets in three months, as the model took those
+  loans' expected loss from a third of the start's to 215 times it (their sharpness, 3.2, fitted to losses of 0.01% a year). With the
+  cap no recession that is not severe closes more than 43 in its worst year; the stress layer's severe recession, which reaches 26
+  times on its worst book, does not move. The other course: read the rise in dollars, as lifetime losses, which moves every allowance
+  and the held severe recession, or revisit those products' sharpness (left to Phase 12).
+- **6.13.7: the game's own severe recessions are shown by type, not held to 2% to 4%** as 6.12.6 named: over 30 seeds of 20 years
+  they close 0.1% (a pandemic), 1.7% (inflation), 2.6% (commercial real estate), 2.9% and 6.9% (two housing crises) of the banks in
+  their worst year. The stress layer's severe recession stays held (2.38%).
+
+The others: 6.13.1 sets each bank's target at its leverage as filed, within 6% and 10%; 6.13.2 holds its payout first, to nothing
+half a point under, then its growth, to none a point under; 6.13.3 runs the plan in a game only; 6.13.4 has a buyer of a failed bank
+stay well capitalized on every ratio with its premium out of its capital; 6.13.5 adds the banks' leverage and each recession's type
+to the failure check and counts the banks the plan holds on Industry > Supervision; 6.13.8 leaves to Phases 8 and 10 a bank whose
+capital counts its securities' marks closed by a sharp rise in rates and paid off for want of a buyer (one in 600 years, $3.8
+trillion), and shows the other banks' return on assets over `22` §4's 1.5% in a game's second decade.
+
+Phase 6 stage 12 took six decisions as it recommended (`OWNER_DECISIONS.md` 6.12.1 to 6.12.6), which are the owner's to read and to
+overturn. Three change what the plan's 6.P7 set:
+
+- **6.12.1: a recession that is not severe closes no more than 50 banks in its worst year, held**, in place of 6.P7's "tens"
+  (and `14` §5's), which no setting reached (6.9.4). The game's mild recessions close a median 5 in their worst year and its
+  moderate ones 9; history at today's count, about 3 (2020), 5 (2001), 12 to 23 (the early 1980s) and 48 (1990, with half
+  today's capital).
+- **6.12.5: a year counts once**, in a recession's window (it and the two years after) or among the quiet years: the years
+  after a recession counted as quiet too, and took acceptance's quiet years to 7.2 against the band's 6 where the years clear of
+  one average 3.7.
+- **6.12.6: a stage 13 for the other banks' capital over a long game**, which the owner began on 2026-12-10 and is done.
+
+The others: 6.12.2 has a report lift no enforcement action while a finding stands past due (6.4.1 reconsidered), which keeps the
+bank left to price by hand open through ten years under its orders (it failed in January 2035) and moves one pinned game from
+its 97th month; 6.12.3 has the failure check show what the banks earned beside 22 §4's ranges; 6.12.4 leaves the player's
+charge-offs judged against every bank's year, which rates the default bank 3 two years after the recession of 2032 and 2033,
+to Phase 12.
+
+Phase 6 stage 11 took eleven decisions as it recommended (`OWNER_DECISIONS.md` 6.11.1 to 6.11.11),
+none of which changes a game, all about where a screen shows something and where a control sits, which are the owner's
+to read and to overturn: 6.11.1 builds Bank > Capital and moves the leverage framework's election there from Funding;
+6.11.2 has Limits and risk appetite read and set nothing; 6.11.5 splits `19` §3's "Deals & failures" into Failures and
+Supervision; 6.11.6 puts a closed bank's post-mortem on Home; 6.11.11 puts Risk after Network in the rail, so Economy
+is Alt+9. Phase 6 stage 10 took six decisions as it recommended (`OWNER_DECISIONS.md` 6.10.1 to 6.10.6),
+which are the owner's to read and to overturn: 6.10.1 makes compliance a tenth area, a department head's in the
+Balanced style; 6.10.2 sets its rule (a program under the standard run at 1.25 until it stands there, third-party
+risk at what partners call for, nothing over 1.5); 6.10.3 holds automated lending to a cap of the guidance on
+construction and commercial real estate (the house's at the guidance) and to the room the risk-based targets leave;
+6.10.4 has the leverage target hold what automated deposit pricing pays for growth, not lending. None changes a
+game played so far: the pinned games, the ten-year game and a commercial lender are the commit before's in every
+figure (the log, "Phase 6 stage 10").
+
+The owner asked on 2026-12-09 that stage 9's decisions be handled as recommended, and they
+were; one of them departs from what the owner expected of the stage and is the first to read:
+
+- **6.9.4: a recession that is not severe is still shown, not held.** 6.8.10A expected all three of 6.P7's failure
+  checks held after stage 9. The severe recession now closes 2.38% of the banks in its worst year (history's 2010:
+  2.05%; the band 2% to 4%), those closed above the industry in commercial real estate, uninsured deposits and
+  duration, and is held with the years without a recession. No setting of the tail brought a mild or moderate
+  recession to tens: the check's five stay at 3 to 9 in their worst year, and the forecast's adverse scenario forced
+  on every bank closes no more than a quiet year, the industry still earning 0.9% to 1.1% on its assets. History
+  agrees for today's banks (2001 and 2002: 4 and 11 failures of about 8,000 banks; the tens of 1990 and 1991 came
+  with half today's capital). Recommended and taken: acceptance's 30 seeds of 20 years measure these recessions
+  beside history and the owner sets their band from it. The other courses: hold them to tens now (the chain then
+  fails), set a band from history now, or thin the banks' capital or earnings (the start checks and the backtest
+  hold them).
+
+Phase 6 stage 9 took four decisions more as it recommended (`OWNER_DECISIONS.md` 6.9.1 to 6.9.3, 6.9.5), which are
+the owner's to read and to overturn: 6.9.1 lets what a downturn adds reach ten times a bank's share by its standing
+against its peers (it was twice) and has a bad record fade at 5% a year in a severe recession; 6.9.2 multiplies it on
+construction and commercial real estate by 1 + 3 for each multiple of the guidance past it, to five times, on the
+measure examiners read; 6.9.3 scales the weights so that the industry's book takes what the model adds, which raises
+the severe recession's worst quarter on commercial property (apartments 1.85 of appendix B's figure, from 1.46), every
+book inside its band; 6.9.5 compares how long securities run among the banks that hold any.
+The owner answered stage 8's 6.8.10 on 2026-12-09 as recommended (`OWNER_DECISIONS.md` 6.8.10A), adding stage 9.
+
+Phase 6 stage 8 took eleven decisions more as it recommended (`OWNER_DECISIONS.md` 6.8.1 to 6.8.9, 6.8.11,
+6.8.12), which are the owner's to read and to overturn, and answered 5.P4, 5.9.10's guarantee, 5.9.11, 6.6.12
+and 6.P3's machinery: 6.8.1 closes a bank owing emergency borrowing at once, where 5.P4 kept it open; 6.8.4
+sets the bids and the receiver's values (the fund loses 0.5% of the failed banks' assets, where history's
+losses were 10% to 25%: the banks that fail are mostly those whose costs outran their income); 6.8.6 has a
+payoff's depositors take their money to their counties' other holders in the next clearing, the player's bank
+among them; 6.8.7 sets the systemic risk exception ($100 billion failing in a panic, three in four, a year) and
+its special assessment; 6.8.9 has a bank turning around cut its costs toward its peers', without which years
+without a recession averaged 7.6 failures against 6. Phase 6 stage 7 took nine decisions as it recommended (`OWNER_DECISIONS.md` 6.7.1 to 6.7.9),
+which are the owner's to read and to overturn, and answered 5.4.4's part on assessments and 6.4.10: 6.7.1
+prices deposit insurance on figures recalled from the rule, the loan mix index on the game's own scale;
+6.7.3 moves the other banks' filed costs only by their rate's change since the start; 6.7.5 opens the fund
+at 1.40% and has the FDIC raise every rate two points while it is under 1.35%; 6.7.6 sets the thresholds'
+costs, appendix B's from $1 billion and judgment figures under it; 6.7.8 has the other banks within 10%
+under $10 billion hold their growth to 2% a year, which piles them up under it (19 to 37 banks over the
+ten-year game, 16 to 24 without) and holds seven back from crossing; and 6.7.3 has a replay of the banks'
+past (the backtests, the severe recession) leave their costs as filed, for with them the backtest of 2024
+to 2026 fell under its line on leverage by about ten banks of 3,973 (the log, "Phase 6 stage 7").
+Phase 6 stage 6 took twelve decisions as it recommended (`OWNER_DECISIONS.md` 6.6.1 to
+6.6.12), which are the owner's to read and to overturn, and answered 4.9.6, 4.P7, 5.P5, 5.4.4, 5.6.1 and
+stage 4's gate on the plan (6.4.6): 6.6.1 sets the odds (a sound bank approved 95% to 98% of the time, one
+rated 4 a fifth or less), drawn in the game; 6.6.3 has a branch's fit-out spent once it is approved;
+6.6.5 makes membership of the Home Loan Bank an application of two months, which moves the default game a
+little (it joins two months later); 6.6.6 opens secondary credit at the window to a bank short of capital,
+two months of any four; 6.6.10 has a national bank pay the OCC's assessments over a state's, from judgment
+schedules. Phase 6 stage 5 took nine decisions as it recommended (`OWNER_DECISIONS.md` 6.5.1 to
+6.5.9), which are the owner's to read and to overturn, and answered 6.P6: 6.5.2 places low- and
+moderate-income geographies on county figures by a curve of each county's income against its area's;
+6.5.4 counts consumer loans where they are most of what a bank lends, which judges a bank lending
+through partners on them; 6.5.5 makes outreach and community development two levels whose standard
+the operating cost lines hold; 6.5.8 rates the other banks from their filings and a lean drawn once,
+the same in every game, fitted to one bank in ten outstanding. Phase 6 stage 4 took ten decisions as it recommended (`OWNER_DECISIONS.md` 6.4.1 to
+6.4.10), which are the owner's to read and to overturn: 6.4.2 sets an action's terms (a formal
+agreement's 5% a year, a consent order's capital levels and penalty); 6.4.4 holds growth as a hard
+gate on what the bank does to grow; 6.4.5 builds the plan from the projection of the bank as it opens,
+projected again as settings change before the first month; 6.4.6 says what needs non-objection (a
+kind of lending, a partner, assets 25% over plan, wholesale funding 10 points of assets over it) and
+holds it as a gate until stage 6 builds asking; 6.4.8 turns the other banks around under a formal
+agreement or a consent order. Phase 6 stage 3 took twelve decisions as it recommended (`OWNER_DECISIONS.md` 6.3.1 to
+6.3.12), which are the owner's to read and to overturn, and answered 4.8.4, 4.9.1, 4.11.4 and 5.8.5:
+6.3.1 counts what a program costs at the standard as already in the operating cost lines; 6.3.4
+draws civil money penalties from weak programs now, before enforcement; 6.3.8 has each partner
+program cost $180,000 a year across the programs, which takes the bank that accepts every partner
+to a problem bank; 6.3.9 builds the allowance while examiners' finding on it stands (07 §9); 6.3.11
+takes the part of a hedge that has outgrown what it hedges out of hedge accounting. Phase 6 stage 2 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.2.1 to
+6.2.8), which are the owner's to read and to overturn: 6.2.1 has capital rule the composite beside
+asset quality and management; 6.2.2 judges charge-offs against peers in the same economy; 6.2.5
+fits the bands to give the problem banks of June 2026 (50); 6.2.6 sets the cycle and an exam's cost.
+The stage found, for acceptance, that the other banks' balance sheets outgrow their capital over a
+game, so that exams rate more large banks as problems by its tenth year (the log, "Phase 6 stage
+2"). Phase 6 stage 1 took eight decisions as it recommended (`OWNER_DECISIONS.md` 6.1.1
+to 6.1.8), which are the owner's to read and to overturn: 6.1.1 leaves the stress capital buffer and
+the surcharge of the largest banks to Phase 8's holding companies; 6.1.5 has a bank on the community
+bank leverage ratio save $20,000 a year of reporting; 6.1.6 opens every bank with targets of 9%
+leverage, 10.5% common equity tier 1 and 12% total capital; 6.1.7 has lenders read the other banks'
+capital on all four ratios; 6.1.8 holds the other banks' dividends to their buffer. The owner
+answered the Phase 6 plan's seven decisions on 2026-12-08, each as recommended
+(`OWNER_DECISIONS.md` 6.P1 to 6.P7). The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
+Stage 13 took four decisions as it recommended (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4), which are
+the owner's to read and to overturn: 5.13.2 sets how fast a cut's lag unwinds (4% a month, the
+fastest the beta backtest leaves room for), and 5.13.4 leaves what a rate over the market draws to
+Phase 12.
+
+Stage 12 took six decisions as it recommended (`OWNER_DECISIONS.md` 5.12.1 to 5.12.5 and 5.12.7),
+which are the owner's to read and to overturn: 5.12.1 fits operating costs to the seeds with a new
+bank's overhead it grows into (a profit from 2028, $0.55M in the quarter to June 2029); 5.12.2 makes
+the owner's check a standing step of the chain; 5.12.4 adds four alerts; 5.12.5 leaves the bank
+that never moves its rates to fail, told years before. The Phase 5 plan's seven were answered on 2026-12-07. Stage 11 took ten decisions
+as it recommended (`OWNER_DECISIONS.md` 5.11.1 to 5.11.10), all about what a screen shows and
+where a control sits, none of which changes a game: they are the owner's to read and to overturn.
+Stage 10 took thirteen
+decisions as it recommended (`OWNER_DECISIONS.md` 5.10.1 to 5.10.13), which are the owner's to
+read and to overturn: 5.10.2 has a new bank price its deposits at the middle bank of its market,
+which leaves it a quarter smaller with the same equity; 5.10.4 has a bank whose funding is not
+run by hand turn borrowers away to keep the board's limits on liquid assets and wholesale
+funding; 5.10.5 has a department head join the Home Loan Bank; 5.10.9 leaves the review of
+interest-rate risk out of forecasts, a departure from `26` §10; and 5.10.11 has a bank open
+selling its mortgages forward. Stage 1 of Phase 5 took seven
+decisions as it recommended (`OWNER_DECISIONS.md` 5.1.1 to 5.1.7) stage 2 eight (5.2.1 to
+5.2.8), stage 3 six (5.3.1 to 5.3.6), stage 4 ten (5.4.1 to 5.4.10), stage 5 twelve (5.5.1 to
+5.5.12), stage 6 fourteen (5.6.1 to 5.6.14), stage 7 fourteen (5.7.1 to 5.7.14) and stage 8
+thirteen (5.8.1 to 5.8.13) and stage 9 eighteen (5.9.1 to 5.9.18), which are the owner's to read and to overturn; 5.9.2 and 5.9.3
+depart from `08` §8's sum for the run score (the marks count only as far as deposits are uninsured, and two things steady depositors
+that it does not name), 5.9.4 has depositors read a bank's capital when it reports each quarter, 5.9.6 has what a run takes leave its
+county, 5.9.7 has the discount window lend a quarter of what collateral would secure in the month a run begins, and 5.9.13 makes the
+stress scenario of the survival horizon a run; 5.8.3 has a hedge's
+accounting follow its instrument, 5.8.5 has a hedge written only against something to hedge,
+5.8.6 lets any bank hedge on its capital alone, and 5.8.10 sells mortgages forward from the
+closing, not the rate lock; 5.7.4 has the board's limits on interest-rate risk judged
+each month on the balance sheet held as it is, and tell without binding; 5.7.8 has the banks of
+a forecast follow the policy rate, which changes forecasts and no game; 5.7.9 makes one lever
+of a loan's term and its amortization and leaves a balloon's date its product's; 5.7.13 leaves
+the loan term that requires a deposit relationship to Phase 7;
+5.6.4 has no security default or lose its rating, 5.6.9 leaves the owner's tax table as it is
+though municipal interest is now exempted for the bank that earns it, and 5.6.11 keeps the other
+banks' marks out of their equity; 5.5.1 opens a bank outside the Federal
+Home Loan Bank, 5.5.4 says what funds lending, and 5.5.5 cuts other banks' lines in stressed
+markets; 5.1.1 changes what a new bank opens with, 5.3.1 and 5.3.2 refit three
+figures to the beta backtest, and 5.4.1 has a new bank bid for no public funds, so that it no
+longer holds local governments' money. The cleanup stage took seven decisions as it recommended (`OWNER_DECISIONS.md`
+C.1 to C.7), none of which changes a game, and stage 11 its eight (4.11.1 to 4.11.8; the log
+has the figures behind each): they are the owner's to read and to overturn. The owner approved every decision of stages 6 to 9 on 2026-12-06 and of stage 10 on
+2026-12-07. All decisions made so far, with the other course for each and where it lives, are
+kept in `OWNER_DECISIONS.md` so that any of them can be reconsidered.
+
+Six checks are the owner's to make when convenient, and hold nothing up. Whether eight
+states are marked with the foreclosure process lenders mostly use in
+`denovo/packages/config/data/regulation/states.json` (`OWNER_DECISIONS.md` 4.8.6): HI, OK, NM
+and SD are marked judicial; DC, MA, MD and NE non-judicial. And the SBA's figures in
+`denovo/packages/config/data/credit/programs.json` under `guarantees` (4.9.3): the
+upfront fee by size of loan, the yearly fee and the most a loan may charge over prime. A
+correction changes that file alone. And the Call Report lines and codes of the fourteen
+accounts stage 1 of Phase 5 added to `denovo/packages/config/data/accounting/coa.json` (5.1.7),
+and of the two stage 4 added (8375 and 8380: 5.4.10), the two Phase 6 stage 6 added (1632, Federal Reserve Bank
+stock, and 4245, its dividends; 1630 is now named for the Home Loan Bank's stock alone), the five stage 5 added (2217, 5217,
+2225, 5225 and 4240: 5.5.11), the six stage 6 added (1315, 4222, 4224, 4226, 7520 and 9515:
+5.6.13) and the eight stage 8 added (1487, 1640, 1642, 2360, 4160, 4250, 5230 and 9517: 5.8.12),
+and the two Phase 6 stage 3 added (7170, gains and losses on hedges no longer accounted for as hedges,
+and 8385, civil money penalties), and the one Phase 7 stage 6 added (8395, operational losses: fraud, errors, incidents and litigation, on
+RI 7.d and RI-E 2), and the three Phase 7 stage 7 added (1530 and 1540, software capitalized and its amortization, on RC 6 with premises and
+equipment; 7180, gains and losses on sales of premises and branches, a deposit premium among them, on RI 5.k). And the size lines of the Community Reinvestment Act in
+`denovo/packages/config/data/regulation/cra.json` (`sizes`, 6.5.1): they are the agencies' of 2025
+($402 million and $1.609 billion); the lines in force on July 1, 2026 replace them, in that file alone. And the
+assessment schedules of `denovo/packages/config/data/regulation/charters.json` (6.6.10), judgment figures shaped
+like the OCC's: the OCC's and a typical state's published schedules replace them, in that file alone. And the
+FDIC's pricing in `denovo/packages/config/data/regulation/assessments.json` (6.7.1, 6.7.5), recalled from
+12 CFR 327 and not read here: the established small bank's uniform amount, multipliers and cutoffs, the bounds
+by composite, the newly insured bank's rates, the lower schedules from 2% and 2.5%, the brokered and unsecured
+debt adjustments; the large bank's scorecard is the game's own (6.7.4); and the fund's reserve ratio on June 30,
+2026 (1.40%, from the Quarterly Banking Profile). The figures of the rule replace them, in that file alone, and
+the hand examples of `packages/sim/test/assessments.test.ts` with them.
+
+A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
+own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
+phase plan's decisions, what `CLAUDE.md` §2.9 names, and a choice a stage could not recommend
+on.
 
 ## Owed on the owner's machine
 
@@ -63,7 +671,110 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- Nothing owed.
+- **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
+  2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
+  `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
+  so a cloud session cannot retake them. Delete the files there, run
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 11 changed no screen: the figures of every game in the county
+  markets move a little (three targets of marketing cost less or more to win). Phase 7 stage 10 changed every screen in a game: the rail has three sections
+  more (Marketing, Customers, Operations, each with its mode's badge), Network and Bank a tab more each. It added 17 images in each theme (the test
+  "customers, marketing, operations and the network's facilities": Facilities and HQ, ATMs, five of Marketing, four of Customers, five of
+  Operations, Bank > KPIs), and one of the new game's opening setup (`new-4-opening-setup`) and one of the Expansion planner (`network-planner`);
+  `network` is now Branches and offices, `deposits-fees` shows fees and sets none, the new game has a step more (its steps' numbers move), and
+  Delegation's rows link to the new screens. Phase 7 stage 9 changed two screens a little: Delegation has five more
+  rows and the Balanced style's note names marketing, fees, compliance, staffing, technology and the branch network; Deposits > Fees says who
+  sets fees in the mode in force, and Products and rates under a department head that fees are an area of their own. The change list has words
+  for the new lines (office actions among them, told under the branch network), Home for two more alerts, and the figures of every game in the
+  Balanced or the Chair's style move from 2031 (the Chair's from its first months). Phase 7 stage 8 changed no screen: a game in the county markets differs
+  in the other banks' figures (their costs follow their size and earnings, and fewer of them fail), and the default game's a little ($379.9M
+  at ten years, against $382.0M). Phase 7 stage 7 changed no screen but two words: Network's planner says
+  an office's fit-out is paid at once and depreciated; Home's opening cash is less by the first branch's fit-out, capitalized; the
+  balance sheet has its premises, and the figures of every game move. Phase 7 stage 6 changed no screen: Home has the words for three more
+  alerts (a platform's conversion or an upgrade live, a platform grown old, an operational incident), the change list for technology's
+  lines, Risk > Exams the names of two more metrics (staffing, controls), and the figures of every game move (operational losses, the
+  platforms' age). Phase 7 stage 5 changed no screen: Home has the words for one more
+  alert (lending marketing that avoids low- and moderate-income counties) and the change list for marketing's lines, and the figures of
+  every game move (marketing at 0.15% of assets in place of the fitted line; outreach costed in full). Phase 7 stage 4 changed Deposits > Fees (presets in place of
+  levels, a schedule set by hand shown as such, what each does to satisfaction and new customers, the note under the table), one
+  sentence each on Delegation (deposit pricing's cover) and Products and rates under a department head (fees stay as set), and the figures
+  of every game (a consumer bank opens at Low; satisfaction moves customers); Home has the words for three more alerts. Phase 7 stage 3 added a term to the term sheet of business
+  loans on Lending > Pricing and standards (a deposit relationship) and changed the figures of every game. Phase 7 stage 2 changed one sentence (Network, what the offices
+  cost to run, every office's space and upkeep now) and the figures of every game, whose costs are built from what the bank runs on
+  (an office's yearly cost in the planner is its space, upkeep and other running costs). Phase 7 stage 1 changed three sentences (Lending > Loan sales on
+  the loan officer's commission, Pipeline and Programs on what lenders close) and the figures of every game, whose costs are now built
+  from staff; a new game's plan shows a commercial bank's leverage lower. Phase 6 stage 13 added two figures to Industry > Supervision's
+  "Problem banks and capital" (the banks paying out less under their capital target, and those growing more slowly further under
+  it), and a game in the county markets differs in its figures as the other banks hold their dividends. Phase 6 stage 12 changed one sentence: Risk > Regulatory
+  status's note under enforcement says a report lifts no action while a finding stands past its deadline. Phase 6 stage 11 changed every screen in a game: the
+  rail has a Risk section, with a count of findings to meet. It added 16 images in each theme (the test "risk and capital":
+  Bank > Capital twice, Risk's seven tabs and its thresholds; Industry > Failures and Supervision; the business plan by
+  quarter; a closed bank's dialog and its post-mortem twice) and changed others: the new game's name and charter step (the charters compared) and business plan,
+  Home (the bank against its plan), Treasury > Funding (no election), Lending > Pricing and standards under a policy (the
+  cap on commercial real estate) and Network (each branch's approval). Phase 6 stage 10 changed no screen but Delegation, which has a row more (Compliance,
+  its modes and what it covers), and Home has the words for one more alert (new loans held by the growth gate).
+  Phase 6 stage 9 changed no screen: a game in the
+  county markets closes a few more other banks in its downturns (54 against 42 over the default ten-year game), so
+  Home's alert of banks closed comes in more months. Phase 6 stage 8 changed no screen: Home
+  has the words for three more alerts (banks closed, the systemic risk exception, a special assessment); the
+  list of competitors leaves out the banks closed and a county's holders name the bank that took over a failed
+  bank's offices; and a game in the county markets differs in its figures as other banks fail and banks under
+  an action cut their costs (the default game's quarter to June 2029 is the same). Phase 6 stage 7 changed no screen:
+  Home has the words for two more alerts (deposit insurance priced differently, a threshold crossed), and a
+  game in the county markets differs a little in its figures from its first year (the other banks under $10
+  billion slow), the default game's yearly figures within $0.1M of what they were. Phase 6 stage 6 changed no
+  screen: Home has the words for one more alert (an approval withdrawn or a waiver lapsed) and new words
+  for an application granted or refused (any kind, not only guaranteed lending); the change list names
+  applications; and the default game's figures move a little from its fifth month (it joins the Home Loan
+  Bank two months later). Phase 6 stage 5 changed no
+  screen and no figure of a game: Home has the words for one more alert (the CRA report, in a game's
+  27th month), and the change list names the two new settings. Phase 6 stage 4 changed no
+  screen: Home has the words for seven more alerts (an action issued or eased, the problem bank list,
+  a capital restoration plan, growth held, a departure from the plan), Branches and offices the words
+  for an office refused under an action, and a new game's projection before its first month now shows
+  the bank's growth (it was flat). Phase 6 stage 3 changed no
+  screen; Home has the words for six more alerts (findings in a report, met and past due, a civil
+  money penalty, property past the limit, hedges taken out of hedge accounting), and the default game
+  pays for remediating its findings from its fourteenth month. Phase 6 stage 2 changed no
+  screen; the default game pays for its exams from its twelfth month, and Home has the words for
+  two more alerts (the examiners' first-day letter, their report). Phase 6 stage 1 changed no
+  screen and no figure of the default game: Home has the words for three more alerts (capital
+  under the bank's own target, the leverage framework's grace begun, the framework left), and a
+  game in the county markets differs a little in the other banks' figures. Stage 13 changed no screen,
+  but the figures of every game in the county markets (the other banks' deposit rates, and the
+  surveys that show them). Stage 12 changed the figures
+  of every game (operating costs were fitted to banks of like size, so a bank spends about a third
+  of what it did), Home's alerts (four new kinds; money leaving for money market funds is told
+  in the default game's second month) and the ALCO summary's list of alerts. Stage 11 rebuilt three
+  screens (Deposits > Products and rates, Treasury > Securities and Funding), added a control to
+  Lending > Loan sales, changed two rows of Delegation, and added 23 new images in each theme
+  (the test "deposits, treasury and liquidity", and one more of the rate survey and of Industry >
+  Deposit runs in the test with the county markets); every screen's row of tabs under Deposits,
+  Treasury, Bank and Industry is longer. The log's entry for the stage says what each new screen
+  shows. What had changed before that, since
+  they were last taken: every screen under Lending (Phase 4 stages 8 to 10: five new screens,
+  the row of tabs, the controls for who decides; the log entries of those stages say what each
+  shows), three alerts' sentences on Home (stage 11), the business model step of a new game and
+  a household lender's Deposits screen (Phase 5 stage 1), and the figures of any screen whose
+  game is played in the county markets (Phase 5 stages 1 and 2), and of every game since Phase 5
+  stage 4 (fees and interchange are in every bank's income, and the income statement has their lines).
+  Phase 5 stage 5 added lines to the balance sheet and the income statement (the Home Loan Bank's
+  advances and stock, the bank's own repurchase agreements, borrowings from the Federal Reserve)
+  and changed no figure of a game that never borrows there. Phase 5 stage 6 changed no screen
+  and no figure of a game: the Securities screen's list of classes is longer, and the statements
+  have lines for the new accounts once a bank uses them. Phase 5 stage 7 changed one screen:
+  the term sheet on Lending > Pricing and standards lists up to four more terms for a loan type
+  (the repayment period, the rate type, a rate floor, a prepayment penalty), each with what it
+  does to the loan, and the guidance beside them; no figure of a game changed, but a game has
+  alerts it had not (a limit on interest-rate risk passed, an assumption about deposits off),
+  which Home lists. Phase 5 stage 8 changed no screen and no figure of a game: the statements
+  have lines for the eight new accounts once a bank hedges, and Home has the words for two more
+  alerts. Phase 5 stage 9 changed no screen and no figure of a game: Home has the words for five
+  more alerts, and Bank > Liquidity, once built, shows fewer days of survival than stage 5's
+  scenario gave. Phase 5 stage 10 changed two screens a little (Control modes lists a ninth
+  area, interest-rate risk, and says more of what four areas cover) and the figures of every
+  game in the Balanced or the Chair's style: deposits are priced at the middle bank of the
+  market, the bank joins the Home Loan Bank, and its change list has the rules' lines. The cleanup stage changed how
+  no screen looks: a decision screen that differs from what its stage describes is its fault.
 
 ## Starting a session
 

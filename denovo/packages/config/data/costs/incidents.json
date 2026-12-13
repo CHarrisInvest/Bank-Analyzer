@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "base": {
+    "perAccount": 4,
+    "perLoans": { "residential": 0.0002, "consumer": 0.001, "commercial": 0.0004, "cre": 0.00015, "ag": 0.0003, "specialty": 0.0005 },
+    "noise": 0.5
+  },
+  "errors": { "functions": ["operations", "creditAdministration"], "perShort": 3, "most": 2 },
+  "growth": { "from": 0.25, "perShare": 1, "most": 2 },
+  "controls": { "reference": 0.75, "weights": { "internalAudit": 0.35, "loanReview": 0.25, "itSecurity": 0.25, "almModeling": 0.15 } },
+  "size": { "reference": 1000000000, "elasticity": 0.25, "lowest": 0.5, "highest": 2.5 },
+  "kinds": {
+    "cyber": {
+      "annual": 0.02,
+      "largest": 0.06,
+      "from": 100000000,
+      "to": 100000000000,
+      "severity": { "fixed": 150000, "perAssets": 0.0005, "spread": 0.8 },
+      "satisfaction": { "retail": 6, "commercial": 4 },
+      "program": "itCyber",
+      "security": 2,
+      "programElasticity": 1.5,
+      "vendorsFree": 8,
+      "perVendor": 0.02,
+      "perPartner": 0.25
+    },
+    "outage": {
+      "annual": 0.04,
+      "severity": { "fixed": 40000, "perAssets": 0.0001, "spread": 0.6 },
+      "satisfaction": { "retail": 3, "commercial": 2 },
+      "program": "itCyber",
+      "security": 0.5
+    },
+    "fraud": {
+      "annual": 0.03,
+      "severity": { "fixed": 100000, "perAssets": 0.0004, "spread": 1 },
+      "satisfaction": { "retail": 0, "commercial": 0 },
+      "program": "bsaAml",
+      "audit": 1,
+      "loanReview": 1
+    },
+    "wireFraud": {
+      "annual": 0.02,
+      "severity": { "fixed": 75000, "perAssets": 0.0002, "spread": 0.9 },
+      "satisfaction": { "retail": 0, "commercial": 1 },
+      "program": "bsaAml",
+      "audit": 0.5,
+      "programElasticity": 1
+    },
+    "lawsuit": {
+      "annual": 0.02,
+      "severity": { "fixed": 120000, "perAssets": 0.0003, "spread": 0.9 },
+      "satisfaction": { "retail": 2, "commercial": 1 },
+      "program": "consumer",
+      "programElasticity": 1,
+      "complaints": 0.5,
+      "perTeaser": 1
+    },
+    "reputation": {
+      "annual": 0.015,
+      "severity": { "fixed": 25000, "perAssets": 0.00005, "spread": 0.5 },
+      "satisfaction": { "retail": 4, "commercial": 2 },
+      "program": "consumer",
+      "complaints": 1,
+      "perTeaser": 3,
+      "perFeePoint": 0.1
+    },
+    "keyPerson": {
+      "annual": 0.05,
+      "share": 0.35,
+      "satisfaction": { "retail": 0, "commercial": 1 },
+      "postures": { "lean": 1.3, "standard": 1, "generous": 0.8 }
+    }
+  },
+  "findingOdds": { "perIncident": 1, "most": 3 },
+  "lean": { "functions": ["finance", "riskCompliance", "creditAdministration", "operations", "technology"] },
+  "historyKept": 24,
+  "source": "13 §9; appendix B §13; OWNER_DECISIONS.md 7.P7. Appendix B §13's base annual odds of a material incident: a cyber incident 2% at a small bank to 6% at a large one (here along the logarithm of assets from $100 million to $100 billion), an outage of the core or digital banking of more than a day 4%, an employee's or borrower's fraud 3%, a wire fraud loss 2%, a lawsuit 2%, the departure of a producer team 5% for each business line. The rumour that starts a run is Phase 11's (appendix B §13). Every other figure is a judgment figure, set once. The base operational losses (13 §9's base rate by business), expected every month and in a forecast, drawn around it in the game within a lognormal spread of 0.5: $4 a year for each deposit account (checks kited and forged, deposits returned, errors) and a rate a year on each kind of loan's balances (first-party and identity fraud, errors in booking and servicing: 0.1% on household loans, 0.02% on home loans, 0.04% on business loans, 0.015% on commercial real estate); about 1% of a community bank's revenue. They and the odds of fraud rise with the share of operations and credit administration short of what their work calls for (three times that share, to twice), with growth past 25% a year (by the share past it, to twice) and as internal audit and loan review are done less well than a vendor does them (0.75). The odds of every kind but a cyber incident are scaled by size: assets over $1 billion to the power of 0.25, within 0.5 and 2.5. A cyber incident's odds fall as IT security is done better (to the power of 2 of a vendor's quality over its) and as the IT and cyber program stands stronger (to the power of 1.5), and rise 2% for each vendor past eight (platforms, features, functions bought, upgrades), 25% for each partner's program, with the digital tier and with the platforms' age. An outage's with the core's and digital banking's tiers and age, while either converts, and as IT security is done worse (to the power of 0.5). A wire fraud's with the operations staff short, internal audit and the BSA/AML program. A lawsuit's with the consumer compliance program, complaints (to the power of 0.5) and teasers in marketing (creators, rate tables, bought leads, mail and social: 1 plus their share of the budget). A reputation event's (social media, fee backlash, a creator's post gone wrong) with complaints, three times the teasers' share and a tenth for each point fees take off satisfaction. A producer team's with the lending posture (lean 1.3, generous 0.8): 35% of the kind's lenders leave at once. What each costs is a fixed amount at opening prices and a rate on assets, drawn around it (a lognormal of the spread given); each strikes satisfaction at once (points, retail and commercial). Each incident since the last exam raises its program's odds of a finding there by its own odds again, to three times. Examiners read the most any of finance, risk and compliance, credit administration, operations and technology stood short of what its work called for over the last twelve months (EXAM_METRICS staffing), and the back office's quality weighed 0.35 internal audit, 0.25 loan review, 0.25 IT security, 0.15 ALM modelling (controls)."
+}

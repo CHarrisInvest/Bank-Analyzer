@@ -1,10 +1,12 @@
-import type { CreditProductView, CreditQualityView, DecisionPatch } from '@denovo/sim';
-import { DataTable, Field, Figure, Figures, Panel, TextField, formatMoney, formatMultiple, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import type { ControlMode } from '@denovo/config';
+import type { CreditProductView, CreditQualityView, DecisionPatch, DecisionsView } from '@denovo/sim';
+import { DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMultiple, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import { useMemo } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
+import { ModeControl } from '../components/ModeControl';
+import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { CREDIT_DRIVER_NAMES, LOAN_FAMILY_NAMES } from '../labels';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -34,7 +36,7 @@ const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'days30', header: '30 to 59 days late', kind: 'number', value: (row) => row.days30, format: money, width: 150, description: 'Loans one payment behind. Most have only missed a payment and catch up.' },
   { id: 'days60', header: '60 to 89 days late', kind: 'number', value: (row) => row.days60, format: money, width: 150, description: 'Loans two payments behind.' },
   { id: 'days90', header: '90 days late, accruing', kind: 'number', value: (row) => row.days90, format: money, width: 176, description: 'Consumer loans three payments or more behind, carried as accruing until they are charged off.' },
-  { id: 'nonaccrual', header: 'Not accruing', kind: 'number', value: (row) => row.nonaccrual, format: money, width: 124, description: 'Loans 90 days late that have stopped accruing interest, and what is left of loans written down to their collateral while the collateral is sold.', tone: (v) => ((v as number) > 0 ? 'caution' : undefined) },
+  { id: 'nonaccrual', header: 'Not accruing', kind: 'number', value: (row) => row.nonaccrual, format: money, width: 124, description: 'Loans 90 days late that have stopped accruing interest, and what is left of loans written down to their collateral while the collateral is sold or, for real property, while the bank forecloses.', tone: (v) => ((v as number) > 0 ? 'caution' : undefined) },
   { id: 'chargedOff', header: 'Charged off, month', kind: 'number', value: (row) => row.chargedOff, format: money, width: 150, description: 'Principal taken off the books in the month just played.' },
   { id: 'recovered', header: 'Recovered, month', kind: 'number', value: (row) => row.recovered, format: money, width: 150, description: 'Collected in the month on loans charged off earlier.' },
   { id: 'allowance', header: 'Allowance', kind: 'number', value: (row) => row.allowance, format: money, width: 110, description: 'What is held against the losses expected on these loans over the rest of their lives.' },
@@ -108,61 +110,67 @@ function Drivers({ view }: { readonly view: CreditQualityView }) {
 }
 
 interface Draft {
+  readonly mode: ControlMode | null;
+  readonly rule: string | null;
   readonly overlay: string | null;
   readonly adverse: string | null;
   readonly severe: string | null;
 }
-const EMPTY: Draft = { overlay: null, adverse: null, severe: null };
+const EMPTY: Draft = { mode: null, rule: null, overlay: null, adverse: null, severe: null };
 const TOPICS = {
   allowanceOverlay: 'Management overlay',
   allowanceForecast: 'Economic forecast for the allowance',
+  allowanceRule: 'Rule for the allowance',
+  mode: 'Who reckons the allowance',
 } as const;
 
-/** What a field of percent holds, as a share; null where it is not a number. */
-const percent = (text: string): number | null => (text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) / 100 : null);
-const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
-
-function Editor({ view }: { readonly view: CreditQualityView }) {
-  const submit = useGame((s) => s.submit);
+function Editor({ view, decisions }: { readonly view: CreditQualityView; readonly decisions: DecisionsView }) {
   const { density } = useUi();
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('allowanceOverlay');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'allowanceOverlay');
   const { settings, limits, allowance } = view;
-  const text = { overlay: draft.overlay ?? asPercent(settings.overlay), adverse: draft.adverse ?? asPercent(settings.adverseWeight), severe: draft.severe ?? asPercent(settings.severelyAdverseWeight) };
-  const overlay = percent(text.overlay);
-  const adverse = percent(text.adverse);
-  const severe = percent(text.severe);
+  const policy = decisions.policies.allowance;
+  const who = useWhoDecides('allowance', decisions.modes, draft.mode);
+  const { mode, saved } = who;
+  const ruleId = draft.rule ?? policy.rule;
+  // The rule in force: the player's in Policy, the house's when Delegated.
+  const rule = policy.rules.find((entry) => entry.id === (mode === 'policy' ? ruleId : policy.house.rule));
+  const modeNotes: Record<ControlMode, string> = {
+    manual: 'You set the overlay and the weight of each scenario.',
+    policy: `The allowance follows the rule you choose. It is applied every ${policy.everyMonths === 3 ? 'quarter' : `${policy.everyMonths} months`}.`,
+    delegated: `The chief financial officer reckons the allowance by the bank’s usual rule (${(policy.rules.find((entry) => entry.id === policy.house.rule)?.label ?? '').toLowerCase()}), every ${policy.everyMonths === 3 ? 'quarter' : `${policy.everyMonths} months`}.`,
+  };
+  // Taken back into the player's own hands, the allowance starts from what is in force (26 §1: no reset).
+  const own = saved === 'manual' ? settings : policy.inForce;
+  const text = { overlay: draft.overlay ?? asPercent(own.overlay), adverse: draft.adverse ?? asPercent(own.adverseWeight), severe: draft.severe ?? asPercent(own.severelyAdverseWeight) };
+  const overlay = readPercent(text.overlay);
+  const adverse = readPercent(text.adverse);
+  const severe = readPercent(text.severe);
   const overlayError = overlay === null || overlay < limits.lowestOverlay - 1e-9 || overlay > limits.highestOverlay + 1e-9 ? `Enter a figure from ${asPercent(limits.lowestOverlay)}% to ${asPercent(limits.highestOverlay)}%.` : undefined;
   const adverseError = adverse === null || adverse < 0 || adverse > 1 ? 'Enter a weight from 0% to 100%.' : undefined;
   const severeError = severe === null || severe < 0 || severe > 1 ? 'Enter a weight from 0% to 100%.' : adverse !== null && !adverseError && adverse + severe > 1 + 1e-9 ? 'The two scenarios together cannot be given more than 100%.' : undefined;
-  const error = overlayError ?? adverseError ?? severeError;
+  const error = mode === 'manual' ? (overlayError ?? adverseError ?? severeError) : undefined;
   const consensus = adverse !== null && severe !== null ? Math.max(0, 1 - adverse - severe) : null;
 
   const patch = useMemo<DecisionPatch | null>(() => {
-    if (overlay === null || adverse === null || severe === null) return null;
-    const next: { overlay?: number; adverseWeight?: number; severelyAdverseWeight?: number } = {};
-    if (Math.abs(overlay - settings.overlay) > 1e-9) next.overlay = overlay;
-    if (Math.abs(adverse - settings.adverseWeight) > 1e-9) next.adverseWeight = adverse;
-    if (Math.abs(severe - settings.severelyAdverseWeight) > 1e-9) next.severelyAdverseWeight = severe;
-    return Object.keys(next).length > 0 ? { allowance: next } : null;
-  }, [overlay, adverse, severe, settings.overlay, settings.adverseWeight, settings.severelyAdverseWeight]);
-  const impact = useImpact(error ? null : patch);
+    const out: ModePatch & { allowancePolicy?: { rule: string }; allowance?: { overlay?: number; adverseWeight?: number; severelyAdverseWeight?: number } } = { ...who.patch };
+    if (mode === 'policy' && ruleId !== policy.rule) out.allowancePolicy = { rule: ruleId };
+    // The overlay and the weights are set by hand only; under a rule they are the rule's.
+    if (mode === 'manual' && overlay !== null && adverse !== null && severe !== null) {
+      const next: { overlay?: number; adverseWeight?: number; severelyAdverseWeight?: number } = {};
+      if (Math.abs(overlay - own.overlay) > 1e-9) next.overlay = overlay;
+      if (Math.abs(adverse - own.adverseWeight) > 1e-9) next.adverseWeight = adverse;
+      if (Math.abs(severe - own.severelyAdverseWeight) > 1e-9) next.severelyAdverseWeight = severe;
+      if (Object.keys(next).length > 0) out.allowance = next;
+    }
+    return Object.keys(out).length > 0 ? out : null;
+  }, [mode, who.patch, ruleId, policy.rule, overlay, adverse, severe, own.overlay, own.adverseWeight, own.severelyAdverseWeight]);
+  const decision = useDecision(patch, reset, { problem: error });
   const pastDue = view.days30 + view.days60;
   const years = (quarters: number) => (quarters % 4 === 0 ? (quarters === 4 ? 'a year' : `${['two', 'three', 'four', 'five'][quarters / 4 - 2] ?? quarters / 4} years`) : `${quarters} quarters`);
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null || error !== undefined}
-      problem={error ?? null}
-      applyLabel="Set the allowance"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    <DecisionPage {...guide} {...decision} applyLabel="Set the allowance">
       <Panel title="Credit quality">
         <Figures>
           <Figure label="Loans" value={formatMoney(view.loans)} />
@@ -190,23 +198,45 @@ function Editor({ view }: { readonly view: CreditQualityView }) {
             cycle. A loan is provided for in full the month it is made. The reserve for unfunded commitments is held against what borrowers have yet to draw on their lines, which they draw harder in a downturn, and on construction loans, which are lent in parts
             as the building goes up.
           </p>
-          <div className={table.fields}>
-            <div onFocus={() => setTopic('allowanceOverlay')}>
-              <Field label="Management overlay" hint="Added to what the model calls for, or taken from it." error={overlayError}>
-                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text.overlay} onChange={(e) => setDraft((d) => ({ ...d, overlay: e.target.value }))} />}
+          <ModeControl area="the allowance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+          {mode === 'policy' ? (
+            <div className={table.inlineField} onFocus={() => setTopic('allowanceRule')}>
+              <Field label="Rule" hint={rule?.what ?? ''}>
+                {(control) => <Select {...control} className={cx(table.select)} value={ruleId} onValueChange={(next) => setDraft((d) => ({ ...d, rule: next }))} options={policy.rules.map((entry) => ({ value: entry.id, label: entry.label }))} />}
               </Field>
             </div>
-            <div onFocus={() => setTopic('allowanceForecast')}>
-              <Field label="Weight of the adverse scenario" hint="A recession of ordinary depth, starting now." error={adverseError}>
-                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text.adverse} onChange={(e) => setDraft((d) => ({ ...d, adverse: e.target.value }))} />}
-              </Field>
+          ) : null}
+          {mode !== 'manual' ? (
+            <>
+              <Figures>
+                <Figure label="Overlay in force" value={formatPercent(who.inForce ? policy.inForce.overlay : 0, { kind: 'ratio', signed: true })} />
+                <Figure label="Weight of the adverse scenario" value={share(rule?.adverseWeight ?? 0)} />
+                <Figure label="Weight of the severely adverse scenario" value={share(rule?.severelyAdverseWeight ?? 0)} />
+                <Figure label="The most the rule adds" value={formatPercent(rule?.mostOverlay ?? 0, { kind: 'ratio', signed: true })} />
+              </Figures>
+              <p className={table.muted}>{mode === 'delegated' ? (rule?.what ?? '') : 'What the rule adds moves with the share of the bank’s loans that are 30 days late or more. Your own overlay and weights are kept for the day you take the allowance back.'}</p>
+            </>
+          ) : null}
+          {mode === 'manual' ? (
+            <div className={table.fields}>
+              <div onFocus={() => setTopic('allowanceOverlay')}>
+                <NumberField label="Management overlay" hint="Added to what the model calls for, or taken from it." error={overlayError} suffix="%" value={text.overlay} onChange={(overlay) => setDraft((d) => ({ ...d, overlay }))} />
+              </div>
+              <div onFocus={() => setTopic('allowanceForecast')}>
+                <NumberField label="Weight of the adverse scenario" hint="A recession of ordinary depth, starting now." error={adverseError} suffix="%" value={text.adverse} onChange={(adverse) => setDraft((d) => ({ ...d, adverse }))} />
+              </div>
+              <div onFocus={() => setTopic('allowanceForecast')}>
+                <NumberField
+                  label="Weight of the severely adverse scenario"
+                  hint={consensus === null ? 'A severe recession, starting now.' : `A severe recession, starting now. The consensus forecast takes the rest: ${share(consensus)}.`}
+                  error={severeError}
+                  suffix="%"
+                  value={text.severe}
+                  onChange={(severe) => setDraft((d) => ({ ...d, severe }))}
+                />
+              </div>
             </div>
-            <div onFocus={() => setTopic('allowanceForecast')}>
-              <Field label="Weight of the severely adverse scenario" hint={consensus === null ? 'A severe recession, starting now.' : `A severe recession, starting now. The consensus forecast takes the rest: ${share(consensus)}.`} error={severeError}>
-                {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={text.severe} onChange={(e) => setDraft((d) => ({ ...d, severe: e.target.value }))} />}
-              </Field>
-            </div>
-          </div>
+          ) : null}
         </div>
       </Panel>
       <Drivers view={view} />
@@ -229,7 +259,7 @@ function Editor({ view }: { readonly view: CreditQualityView }) {
       </Panel>
       <p className={table.muted}>
         A loan that falls behind pays nothing and earns nothing until it catches up, when it pays what it missed. One that does not catch up is charged off: a consumer loan at 120 days past due, a card at 180, a mortgage written down to what the home will bring at
-        180, a business or property loan written down when it is 90 days late. What is recovered on loans charged off whole comes in over the two years after.
+        180, a business or property loan written down when it is 90 days late. What is recovered on loans charged off whole comes in over the two years after. A loan on real property stays in the loans, written down, until its foreclosure is done; the property the bank then holds, and the programs for borrowers who fall behind, are on Workouts and OREO.
       </p>
     </DecisionPage>
   );
@@ -237,5 +267,6 @@ function Editor({ view }: { readonly view: CreditQualityView }) {
 
 export function CreditQualityScreen() {
   const view = useView((engine) => engine.creditQuality(), []);
-  return view ? <Editor view={view} /> : null;
+  const decisions = useView((engine) => engine.decisions(), []);
+  return view && decisions ? <Editor view={view} decisions={decisions} /> : null;
 }

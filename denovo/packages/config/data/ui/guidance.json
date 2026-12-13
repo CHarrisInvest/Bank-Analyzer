@@ -49,7 +49,7 @@
       "risks": "Each product brings its own borrowers and its own losses. A product the bank stops is not sold: its loans stay on the books until they are repaid."
     },
     "mode": {
-      "what": "Who makes this area's decisions each month: you, a rule you set, or the department head.",
+      "what": "Who makes this area's decisions each month: you by hand, a policy you set, or a department head who runs it as the bank usually does.",
       "affects": [
         "Month change list",
         "Delegation digest"
@@ -57,7 +57,7 @@
       "risks": "Automated areas act every month without asking. Their changes are listed after each month."
     },
     "targetCashShareOfAssets": {
-      "what": "Cash above this share of total assets is invested in securities each month.",
+      "what": "The share of total assets the bank keeps in cash before any is spare. Cash above it is invested by the rule, or does what Funding says of spare cash.",
       "affects": [
         "Cash",
         "Securities",
@@ -66,28 +66,12 @@
       "risks": "Less cash earns more but leaves less to meet withdrawals and fund loans. Securities sold early to raise cash can realize a loss."
     },
     "securityClass": {
-      "what": "The kind of security bought with spare cash.",
+      "what": "The securities the rule buys with spare cash, each with its share of what is invested.",
       "affects": [
         "Securities yield",
         "Risk-weighted assets"
       ],
       "risks": "Agency debentures pay a little more than Treasuries and carry a 20% risk weight."
-    },
-    "maturityMonths": {
-      "what": "How long the securities bought run before they repay.",
-      "affects": [
-        "Securities yield",
-        "Unrealized gains and losses"
-      ],
-      "risks": "Longer securities usually pay more and lose more value when rates rise."
-    },
-    "designation": {
-      "what": "Available for sale securities are carried at market value through other comprehensive income. Held to maturity securities stay at cost.",
-      "affects": [
-        "Accumulated other comprehensive income",
-        "Equity"
-      ],
-      "risks": "Held to maturity securities are not sold to raise cash."
     },
     "minimumCashShareOfDeposits": {
       "what": "The least cash the bank keeps, as a share of deposits. Below it, the bank sells securities or borrows overnight.",
@@ -107,6 +91,16 @@
         "Provision for credit losses"
       ],
       "risks": "Easier terms bring more borrowers and approve more of them. Loans made on them default more, or lose more on a default, for as long as they are on the books. A change applies to loans approved from the coming month; loans already made keep their terms."
+    },
+    "loanStructure": {
+      "what": "How a loan is written beyond its rate: the months its payments are worked out over, how much of it is lent at a floating rate, the lowest a floating rate may fall, and what a borrower pays for repaying early.",
+      "affects": [
+        "Loan applications",
+        "Net interest income",
+        "Interest-rate risk",
+        "Charge-offs"
+      ],
+      "risks": "A long loan at a fixed rate goes on earning yesterday's rate when rates rise, and a floating rate with no floor earns less when they fall. What protects the bank costs it borrowers. A change applies to loans approved from the coming month; loans already made keep their terms."
     },
     "loanTierLimits": {
       "what": "The most of each credit tier's approvable applications the bank will book, from all of them to none.",
@@ -144,6 +138,36 @@
         "Loans sold to other banks"
       ],
       "risks": "A lower limit spreads the bank's risk over more borrowers and gives up part of its largest loans. Selling what is over the limit keeps the borrower; turning the borrower away loses the whole loan."
+    },
+    "workouts": {
+      "what": "What the bank does about loans that have stopped paying: the terms it offers a borrower who has fallen 60 days behind, and how it sells the property it takes when a foreclosure is done.",
+      "affects": [
+        "Charge-offs",
+        "Other real estate owned",
+        "Noninterest expense",
+        "Nonperforming assets"
+      ],
+      "risks": "A foreclosure takes about six months where lenders sell under a power of sale and about eighteen where they go through the courts. The loan earns nothing while it lasts, and the property costs money from the day the bank takes it."
+    },
+    "modificationProgram": {
+      "what": "The terms offered each month to borrowers of this product who are 60 days behind. Some take them and pay again; the rest go on to a charge-off or a foreclosure as before.",
+      "affects": [
+        "Charge-offs",
+        "Loans in foreclosure",
+        "Loan yield",
+        "Allowance for credit losses"
+      ],
+      "risks": "A modified loan fails again far more often than a loan that never fell behind, and the allowance holds more for it. A deferral asks least of the bank and fails again most; forgiving principal costs a charge-off now and fails again least."
+    },
+    "propertyDisposition": {
+      "what": "How the bank sells the property it takes on this product's loans: listed with a broker at its market price, priced to sell, sold all at once to an investor, or let to a tenant where the property earns rent.",
+      "affects": [
+        "Other real estate owned",
+        "Gains and losses on other real estate",
+        "Noninterest expense",
+        "Cash"
+      ],
+      "risks": "The faster ways sell for less. The slower ways carry the property longer: it costs money to hold, it is written down if prices fall, and it sells slower still in a falling market."
     },
     "allowanceOverlay": {
       "what": "Management's adjustment to the allowance the model calls for: a percentage added to it, or taken from it.",
@@ -228,14 +252,835 @@
       "risks": "A large county offers more borrowers than a small bank can fund. The first office in another state costs extra to set up and every year after."
     },
     "officeKind": {
-      "what": "A branch takes deposits and makes loans. A loan production office makes loans only.",
+      "what": "The kind of office: a full-service branch takes deposits and makes loans; an in-store branch and a drive-through or limited-service office take deposits with a smaller team and less room; a loan production office makes loans only; an ATM site serves customers near it.",
       "affects": [
         "Deposits gathered",
         "Loans made",
+        "Convenience in customers' satisfaction",
         "Time to open",
         "Cost"
       ],
-      "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to."
+      "risks": "A loan production office lends without bringing the deposits to fund its loans: the bank’s other offices, or its borrowing, have to. Every office but a loan production office and an ATM site needs the regulator’s approval."
+    },
+    "loanSales": {
+      "what": "Selling loans instead of holding them: mortgages made to be sold the month after they close, and loans sold out of the portfolio.",
+      "affects": [
+        "Gains and losses on sales of loans",
+        "Loans",
+        "Cash",
+        "Capital ratios"
+      ],
+      "risks": "A loan sold earns nothing more. What a buyer pays moves with rates and with credit markets, and is lowest when the bank most needs to sell."
+    },
+    "mortgageSales": {
+      "what": "The share of this product’s new mortgages that the bank makes to be sold. They are held for a month and sold to the agencies or an aggregator, with the servicing.",
+      "affects": [
+        "Gains on sales of loans",
+        "Mortgages on the books",
+        "Interest income",
+        "Salaries (commissions)"
+      ],
+      "risks": "A mortgage is priced a month or two before it is sold. If rates rise in between it sells for less than was lent, and the bank has no hedge against that yet. Buyers do not take the weakest credit tier of ordinary mortgages: those loans stay with the bank."
+    },
+    "poolSales": {
+      "what": "Sells a share of this product’s paying loans as a pool when the month is played, at what the market then pays for loans of their rate and credit.",
+      "affects": [
+        "Loans",
+        "Cash",
+        "Gains and losses on sales of loans",
+        "Allowance for credit losses"
+      ],
+      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans."
+    },
+    "noteSales": {
+      "what": "Sells this product’s loans in default when the month is played: those 90 days late, and those written down and waiting for their collateral.",
+      "affects": [
+        "Nonperforming loans",
+        "Charge-offs",
+        "Cash",
+        "Foreclosure costs"
+      ],
+      "risks": "A buyer pays well under what the loans should bring if the bank worked them out itself, and the difference is charged off at once."
+    },
+    "programs": {
+      "what": "Lending under a government guarantee, which needs an approval, and lending through partners who find the borrowers.",
+      "affects": [
+        "Loans",
+        "Risk-weighted assets",
+        "Charge-offs",
+        "Noninterest expense"
+      ],
+      "risks": "An approval costs money before it brings a loan. A partner’s loans come faster than the bank’s own and are worth only as much as the partner."
+    },
+    "approvals": {
+      "what": "Applies to a government agency to lend under its guarantee. An approval takes months, is decided on the bank’s capital, and once given lets the bank add the loans it covers under Products.",
+      "affects": [
+        "Loan products the bank may add",
+        "Legal, audit and consulting fees",
+        "Risk-weighted assets",
+        "Loss on a default"
+      ],
+      "risks": "The fee is paid whether or not the approval is given, and a bank that is short of capital on the day is refused. A guaranteed loan is for the borrowers who want one: it brings its own share of a market’s lending and no more."
+    },
+    "partnerDevelopment": {
+      "what": "What the bank spends each quarter finding partners who would send it loans. More spent brings more offers.",
+      "affects": [
+        "Offers from partners each quarter",
+        "Legal, audit and consulting fees"
+      ],
+      "risks": "The spending brings offers, not loans: each offer still has to be judged on a record the partner wrote itself."
+    },
+    "partnerPrograms": {
+      "what": "A partner finds borrowers and the bank makes the loans, at the partner’s rate, for a fee paid on each loan. You choose which credit tiers the bank takes and the most it takes in a month.",
+      "affects": [
+        "Loans and loan mix",
+        "Loan yield (the partner’s fee is written off against it)",
+        "Charge-offs",
+        "Cash and funding"
+      ],
+      "risks": "The bank’s own lenders never meet these borrowers. A partner’s record of early defaults is its own account, and only the loans it sends show what it is worth: watch what the bank has seen against what the partner reported. Loans already made stay on the books when a program ends."
+    },
+    "participations": {
+      "what": "Parts of loans shared with other banks: parts of the bank’s own large loans that it sells and goes on servicing, and parts of other banks’ loans that it buys.",
+      "affects": [
+        "Loans",
+        "Room under the lending limit",
+        "Fee income",
+        "Charge-offs"
+      ],
+      "risks": "A bank selling part of a loan keeps the loans it likes best. What is offered is, on average, worse than its file says."
+    },
+    "participationSales": {
+      "what": "Sells a share of what the bank holds of this loan to other banks when the month is played. The bank goes on servicing the whole loan and is paid a fee on the part the others hold.",
+      "affects": [
+        "Loans",
+        "Room under the lending limit",
+        "Fees for servicing loans",
+        "Gains and losses on sales of loans"
+      ],
+      "risks": "Buyers look at the loan themselves and pay less for one that is weaker than its file says. Only a loan that is paying can be sold in part."
+    },
+    "participationPurchases": {
+      "what": "Buys part of another bank’s loan when the month is played. First the bank looks into the loan, as hard as you choose: a look costs money and sometimes finds a loan the seller would rather not keep, and then the bank walks away.",
+      "affects": [
+        "Loans",
+        "Interest income",
+        "Charge-offs",
+        "Legal, audit and consulting fees"
+      ],
+      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy."
+    },
+    "riskAppetite": {
+      "what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.",
+      "affects": [
+        "Credit standards in force",
+        "Loan originations",
+        "Charge-offs",
+        "Tier limits in force"
+      ],
+      "risks": "A conservative bank lends less in a downturn and loses less on what it lends then. A growth bank keeps lending when others pull back, and carries the loans made at the worst of times."
+    },
+    "returnFloor": {
+      "what": "The least a new loan must earn a year on the capital held against it, after expected losses, the cost of the money and servicing. Pricing is reviewed against it each quarter: a loan type that earns less is priced a level dearer, within the room pricing has, and comes back a level once it would still meet the floor.",
+      "affects": [
+        "Loan pricing in force",
+        "Loan originations",
+        "Loan yield"
+      ],
+      "risks": "A high floor prices the bank out of the loans that earn least, which are often the safest. The return is the model’s expectation: a loan that looks rich because losses are low today can turn out poor."
+    },
+    "workoutStance": {
+      "what": "How the bank treats borrowers who fall behind and the property it takes: which modification program each kind of loan is offered, and how property taken is sold.",
+      "affects": [
+        "Loans on modified terms",
+        "Charge-offs",
+        "Other real estate owned",
+        "Salaries (workout staff)"
+      ],
+      "risks": "A patient bank charges off less and keeps more loans paying, at the cost of staff time, and some borrowers who could have paid stay behind to be offered easier terms. An aggressive bank takes its losses at once."
+    },
+    "workoutDisposition": {
+      "what": "One way of disposing of property taken, used for every kind of loan it can be used for, in place of the way the stance has.",
+      "affects": [
+        "Other real estate owned",
+        "Gains and losses on property",
+        "Holding costs"
+      ],
+      "risks": "A faster sale takes a larger discount. Property listed at market is held, and paid for, for about a year."
+    },
+    "materialRule": {
+      "what": "The grades from which the bank puts a large loan on the watch list, asks its borrower for more collateral, and marks it not to be renewed. The grade is the one its last review gave it.",
+      "affects": [
+        "Watch list",
+        "Loan review costs",
+        "Loss on a default",
+        "Loans renewed"
+      ],
+      "risks": "A watched loan is reviewed every quarter, which costs money. Asked for more collateral, some borrowers who can pay take the loan to another lender. A loan not renewed is repaid at maturity or lost to the bank."
+    },
+    "mortgageRule": {
+      "what": "When every new mortgage that could be sold is made to be sold: while those the bank holds are more than this share of its assets, and (if chosen) while its loans have outgrown its funding.",
+      "affects": [
+        "Mortgages on the books",
+        "Gains on sales of loans",
+        "Interest income",
+        "Share of funding lent"
+      ],
+      "risks": "Mortgages held at a fixed rate for thirty years lose value when rates rise. Sold, they earn a gain once and no interest after, and what is sold in a month of rising rates sells for less."
+    },
+    "allowanceRule": {
+      "what": "How the allowance is reckoned without your setting it each month: on the model’s figure alone, or cautiously, with weight on the adverse scenarios and more added while the bank’s loans are falling behind. Applied each quarter.",
+      "affects": [
+        "Allowance for credit losses",
+        "Provision for credit losses",
+        "Net income",
+        "Capital"
+      ],
+      "risks": "A cautious allowance takes losses earlier than the model does, which lowers income now and leaves less to take later. It changes when the losses are booked, not what they are."
+    },
+    "depositPosture": {
+      "what": "Where the policy prices a kind of account among what the banks with offices in your counties pay: at the lowest tenth of them, the middle bank, the highest tenth, or halfway between.",
+      "affects": [
+        "Deposit rates",
+        "Deposit inflows",
+        "Interest expense",
+        "Who the bank's depositors are"
+      ],
+      "risks": "Where the banks of a county are far apart, a step above the middle is a long way above it and draws money that came for the rate, which costs nearly all of every later move in rates and leaves first."
+    },
+    "depositMaxRate": {
+      "what": "The most the policy pays on this account, whatever its posture, your offset and the bank's need for funding would add up to.",
+      "affects": [
+        "Deposit rates",
+        "Interest expense",
+        "Deposit inflows"
+      ],
+      "risks": "A cap that binds holds the rate while the market moves on: the account then stops growing, and its balances begin to leave."
+    },
+    "depositNewMoneyOnly": {
+      "what": "Pays what the bank's need for funding adds as a rate for new money alone, kept for some months, in place of raising the rate on every balance.",
+      "affects": [
+        "Interest expense",
+        "Deposit inflows",
+        "Money that came for the rate"
+      ],
+      "risks": "It spares the cost of repricing every balance, and what it brings came for the rate: some of it leaves when the months are up."
+    },
+    "depositTiers": {
+      "what": "What each tier of balances in this account is paid over, or under, the account's rate.",
+      "affects": [
+        "Interest expense",
+        "Balances of larger depositors",
+        "Uninsured deposits"
+      ],
+      "risks": "A higher rate on large balances brings large accounts, much of which is over the insurance limit. Reciprocal deposits are paid what the top tier pays."
+    },
+    "depositPromotion": {
+      "what": "A rate added to an account's rate for new money alone, for a number of months, after which it is paid the account's rate.",
+      "affects": [
+        "Deposit inflows",
+        "Interest expense",
+        "Money that came for the rate"
+      ],
+      "risks": "Money brought by a promotion is the first to leave when the promotion ends or a better one is offered elsewhere."
+    },
+    "depositSpecial": {
+      "what": "One certificate at a term and a rate of your own choosing, offered beside the standard certificates.",
+      "affects": [
+        "Certificates of deposit",
+        "Interest expense",
+        "How long the bank's funding runs"
+      ],
+      "risks": "A special brings money quickly and for a fixed time. It keeps its rate until it comes due, whatever the market does meanwhile."
+    },
+    "relationshipRate": {
+      "what": "A rate added on savings and money market accounts for customers who also keep their checking account or a loan at the bank.",
+      "affects": [
+        "Interest expense",
+        "How long customers stay",
+        "Deposit inflows"
+      ],
+      "risks": "It is paid to relationship customers who would have stayed anyway, as well as to those it keeps."
+    },
+    "exceptionPricing": {
+      "what": "Lets the bank's bankers match the market's rate for businesses and wealthy households who would otherwise move their money.",
+      "affects": [
+        "Interest expense",
+        "Balances of the largest depositors",
+        "Realized beta"
+      ],
+      "risks": "What is matched is repriced with every move of the market: the larger the customers, the more of their money is paid this way."
+    },
+    "depositOffered": {
+      "what": "Whether the bank offers this account. A kind of depositor the bank has no account for brings it none of that money.",
+      "affects": [
+        "Deposit inflows",
+        "Who the bank's depositors are",
+        "Deposit mix"
+      ],
+      "risks": "An account that is stopped takes no new money. Its certificates are paid out as they come due and its other balances drift away."
+    },
+    "feeLevel": {
+      "what": "The fee schedule of this kind of checking account, from no fees to high: monthly charges and their waivers, overdraft and returned-item fees with their limit, daily cap and de minimis amount for households; monthly charges and account analysis, less its earnings credit, for businesses. Medium is what the market’s banks charge.",
+      "affects": [
+        "Service charges on deposit accounts",
+        "Customer satisfaction",
+        "Customers who leave",
+        "New customers"
+      ],
+      "risks": "High fees earn more on each account and cost customers’ satisfaction, overdraft fees over the market’s most of all: as it falls more customers leave each month, across all their accounts, and fewer new ones come, so the income fades as the accounts do."
+    },
+    "investMethod": {
+      "what": "How the rule chooses maturities: everything at one maturity, spread over a ladder so that some comes due every few months, or at whatever maturity brings the whole portfolio toward a duration.",
+      "affects": [
+        "Interest income on securities",
+        "Duration of the portfolio",
+        "Interest-rate risk",
+        "Cash coming due"
+      ],
+      "risks": "Securities bought together come due together, and are all replaced at the rates of one day. A ladder gives up a little yield for cash coming due steadily."
+    },
+    "securitiesSize": {
+      "what": "The most of the bank's assets the rule holds in securities. Past it, spare cash stays in cash.",
+      "affects": [
+        "Securities",
+        "Cash",
+        "Interest income"
+      ],
+      "risks": "Securities earn more than cash and can lose value. What is in them is not there to lend until it comes due or is sold."
+    },
+    "heldToMaturityShare": {
+      "what": "The share of the portfolio the rule holds to maturity. Securities held to maturity are carried at cost, so a move in rates changes neither equity nor capital with every mark counted on the books.",
+      "affects": [
+        "Accumulated other comprehensive income",
+        "Tangible equity",
+        "Securities that can be sold"
+      ],
+      "risks": "They cannot be sold without giving up held to maturity for two years, and their losses, though in no account, are counted by depositors with money over the insurance limit."
+    },
+    "investmentLimits": {
+      "what": "The board's investment policy: the securities the bank may hold, the longest duration of its portfolio, and the most of it in each sector.",
+      "affects": [
+        "What the investing rule buys",
+        "Duration of the portfolio",
+        "Unrealized gains and losses"
+      ],
+      "risks": "A rule buys only inside the policy. A trade you order yourself is not refused: the bank is told when its portfolio stands outside the policy."
+    },
+    "securityLadder": {
+      "what": "A purchase spread evenly over rungs, one every so many months out to the longest, so that the same amount comes due at each step.",
+      "affects": [
+        "Cash",
+        "Securities",
+        "Cash coming due",
+        "Interest-rate risk"
+      ],
+      "risks": "Longer rungs pay more and lose more value when rates rise."
+    },
+    "securitySale": {
+      "what": "Sells a share of the holdings chosen when the month is played, at what they are then worth.",
+      "affects": [
+        "Cash",
+        "Gains and losses on securities",
+        "Regulatory capital",
+        "Income tax"
+      ],
+      "risks": "A loss that was left out of regulatory capital while unrealized comes into it when realized. A sale out of held to maturity, unless the securities are about to come due, makes all of it available for sale and closes held to maturity for two years."
+    },
+    "heldToMaturityTransfer": {
+      "what": "Moves securities available for sale into held to maturity at what they are worth today. What they had gained or lost stays in equity and runs off over their life.",
+      "affects": [
+        "Accumulated other comprehensive income",
+        "Securities that can be sold",
+        "Liquid assets"
+      ],
+      "risks": "From then on they are carried at cost and cannot be sold without giving up held to maturity. They can still be pledged."
+    },
+    "heldToMaturityRelease": {
+      "what": "Makes everything held to maturity available for sale and marked to market, which brings its unrecorded gain or loss into equity.",
+      "affects": [
+        "Accumulated other comprehensive income",
+        "Tangible equity",
+        "Securities that can be sold"
+      ],
+      "risks": "The bank may then hold nothing to maturity for two years."
+    },
+    "fundingRule": {
+      "what": "What the funding policy may do, beyond running the contingency plan, to keep the bank inside the board's limits on liquidity: join the Federal Home Loan Bank, use a reciprocal network, bid for public funds.",
+      "affects": [
+        "Liquid assets",
+        "Wholesale funding",
+        "Days of survival",
+        "Interest expense"
+      ],
+      "risks": "The rule acts on where the bank stood as last month closed. Money raised for a term costs more than overnight money and stays until it comes due."
+    },
+    "spareCash": {
+      "what": "Where cash above its target goes: left at the Federal Reserve, lent to other banks overnight, put into Treasury bills, or invested by the securities rule.",
+      "affects": [
+        "Interest income",
+        "Cash",
+        "Liquid assets",
+        "Interest-rate risk"
+      ],
+      "risks": "The further from cash it is put, the more it earns and the longer it takes to get back without a sale."
+    },
+    "homeLoanBank": {
+      "what": "Membership of the Federal Home Loan Bank: a lender that advances money overnight and for terms up to ten years against the bank's loans on real estate and its securities.",
+      "affects": [
+        "Borrowing capacity",
+        "Days of survival",
+        "Stock held",
+        "Dividend income"
+      ],
+      "risks": "A member buys stock to join and more against what it owes, and membership is not given up. In a run it is the one lender that lends in full at once."
+    },
+    "advanceOrder": {
+      "what": "Takes an advance from the Federal Home Loan Bank in the coming month, for the term chosen, at a fixed rate, repaid when it comes due.",
+      "affects": [
+        "Cash",
+        "Borrowings",
+        "Interest expense",
+        "Interest-rate risk"
+      ],
+      "risks": "An advance cannot be repaid early. A long one locks in today's rate, which is dear if rates fall and cheap if they rise."
+    },
+    "wholesaleCertificates": {
+      "what": "Certificates of deposit sold through brokers, or listed on a rate board, to investors across the country: what is sold in the coming month, for what term, and whether those that come due are sold again.",
+      "affects": [
+        "Deposits",
+        "Brokered deposits",
+        "Wholesale funding",
+        "Interest expense"
+      ],
+      "risks": "They cost close to what the Treasury pays, count against the board's limits on wholesale and brokered funding, and stay only while they are sold again. A bank that is not well capitalized cannot sell or renew brokered certificates."
+    },
+    "publicFunds": {
+      "what": "Bids for the deposits of local governments, at a rate set against the federal funds rate.",
+      "affects": [
+        "Deposits",
+        "Securities pledged",
+        "Interest expense",
+        "Liquid assets"
+      ],
+      "risks": "Every dollar must be secured by more than a dollar of securities, which then cannot be sold or pledged elsewhere, and the money leaves when the bank is outbid."
+    },
+    "reciprocal": {
+      "what": "Places large customers' balances over the insurance limit with other banks through a network, in insured pieces, and takes the same amount of other banks' customers' money in return.",
+      "affects": [
+        "Uninsured deposits",
+        "Run score",
+        "Days of survival",
+        "Noninterest expense"
+      ],
+      "risks": "The network charges a fee on what is placed, and takes only a well capitalized bank. Past a limit, what is placed counts as brokered deposits."
+    },
+    "waterfall": {
+      "what": "The order in which the bank turns to its sources of cash when it would otherwise end a month under its operating minimum, and which of them it uses at all.",
+      "affects": [
+        "Borrowings",
+        "Securities sold",
+        "Interest expense",
+        "What the bank may lend",
+        "Days of survival"
+      ],
+      "risks": "A step left out is not there when the others run out. If every step the bank turns to is exhausted, it cannot meet its obligations and is closed."
+    },
+    "fundingTerms": {
+      "what": "How long an advance, and brokered certificates, run when the contingency plan or the funding rule takes them.",
+      "affects": [
+        "Interest expense",
+        "When funding comes due",
+        "Interest-rate risk"
+      ],
+      "risks": "Short terms are cheaper and come due sooner, when they must be found again, perhaps in a worse month."
+    },
+    "liquidityLimits": {
+      "what": "The limits the board sets on the bank's liquidity: the least liquid assets and days of survival, the most loans against deposits, wholesale and brokered funding, and deposits with its largest depositors.",
+      "affects": [
+        "What the bank may lend, while funding is not run by hand",
+        "What the funding rule does",
+        "Alerts"
+      ],
+      "risks": "A tight limit on liquid assets or wholesale funding turns borrowers away when it binds. A loose one leaves the bank less able to outlast a run."
+    },
+    "hedgeRule": {
+      "what": "The band the hedging rule works within: the least of what is held at fixed rates it keeps hedged, the most of what there is to hedge it ever hedges, and the term of the swaps it writes.",
+      "affects": [
+        "Net interest income at risk",
+        "Economic value of equity at risk",
+        "Interest income and expense",
+        "Cash posted with the dealer"
+      ],
+      "risks": "A hedge gains when rates move one way and costs when they move the other. A standing hedge against a rise pays the difference between the fixed and the overnight rate every month rates do not rise."
+    },
+    "rateRiskLimits": {
+      "what": "The most the board lets a move in rates take off the bank's net interest income over a year, and off the economic value of its equity, for a move of each size.",
+      "affects": [
+        "What the hedging rule does",
+        "Alerts"
+      ],
+      "risks": "The limits are judged on the balance sheet held as it is. A bank outside one is told, and nothing stops it but its hedging rule or you."
+    },
+    "depositAssumptions": {
+      "what": "What the bank assumes of deposits that have no term, by kind of depositor: how long they stay, and how much of a move in the policy rate they come to be paid.",
+      "affects": [
+        "Repricing gap",
+        "Net interest income at risk",
+        "Economic value of equity"
+      ],
+      "risks": "Long lives and low betas flatter both measures. The bank is told when its deposits stop behaving as assumed, and a measure resting on a wrong assumption is wrong."
+    },
+    "hedgeSimple": {
+      "what": "Hedges a share of what the bank holds at fixed rates with a pay-fixed swap: the bank pays a fixed rate and receives the overnight rate for the years chosen.",
+      "affects": [
+        "Net interest income at risk",
+        "Economic value of equity at risk",
+        "Interest income",
+        "Cash posted with the dealer"
+      ],
+      "risks": "While the overnight rate is under the swap's fixed rate the hedge costs the difference each month. It pays if rates rise, and costs more if they fall."
+    },
+    "hedgeOrder": {
+      "what": "Strikes a swap, a cap or a floor in the coming month, at that month's rates, for the notional and the term chosen.",
+      "affects": [
+        "Net interest income at risk",
+        "Economic value of equity at risk",
+        "Interest income and expense",
+        "Cash posted with the dealer",
+        "Other comprehensive income"
+      ],
+      "risks": "A swap costs nothing to strike and may cost a great deal to hold. An option costs its premium and no more. A dealer writes a hedge only against something to hedge, and only for a bank with the capital to stand behind it."
+    },
+    "hedgeClose": {
+      "what": "Closes a hedge before its end, for what it is then worth less the dealer's spread.",
+      "affects": [
+        "Cash",
+        "Net interest income at risk",
+        "Economic value of equity at risk"
+      ],
+      "risks": "What closing brings or costs comes into income over the months the hedge had left, not at once."
+    },
+    "mortgageForward": {
+      "what": "The share of the mortgages made for sale that is sold forward on the day they are made: delivered the month after at that day's price.",
+      "affects": [
+        "Gains on sales of loans",
+        "Noninterest expense"
+      ],
+      "risks": "A forward sale costs a little on every loan and takes away both the loss when rates rise before the sale and the gain when they fall."
+    },
+    "capitalTargets": {
+      "what": "The ratios of capital the bank means to stay above: tier 1 leverage, common equity tier 1 and total capital. They are the board's, set above the regulators' lines.",
+      "affects": [
+        "Room to grow before a target binds",
+        "New loans while lending is automated",
+        "The alert when capital falls under a target"
+      ],
+      "risks": "A target set close to where the bank stands holds automated lending back as soon as the bank grows; one set far above it lets capital thin a long way before anything is said."
+    },
+    "concentrationCap": {
+      "what": "The most of the supervisors' guidance on commercial real estate and construction that new loans may take the bank to while lending is automated, on its total capital.",
+      "affects": [
+        "New construction and commercial property loans",
+        "Concentration as examiners read it",
+        "Losses in a downturn"
+      ],
+      "risks": "Past the guidance examiners expect heightened risk management, which costs money, and property loans answer more sharply to the economy. A cap under it turns good borrowers away."
+    },
+    "complianceProgram": {
+      "what": "What is spent on a compliance program, as a share of what the bank's size and complexity call for: 100% is the standard examiners expect.",
+      "affects": [
+        "Noninterest expense",
+        "Odds of an examiners' finding",
+        "Civil money penalties",
+        "Management's rating"
+      ],
+      "risks": "A program moves toward what is spent on it over months, not at once. One left under the standard draws findings, and well under it civil money penalties; a finding left past its deadline brings an enforcement action."
+    },
+    "complianceRule": {
+      "what": "Your compliance rule: whether a program that stands under the standard is raised until it recovers, whether third-party risk follows lending through partners, and the most the rule spends on a program.",
+      "affects": [
+        "Noninterest expense",
+        "Odds of an examiners' finding",
+        "Lending through partners overseen"
+      ],
+      "risks": "The rule acts on where a program stands, which lags what is spent: it raises spending after a weakness shows, not before."
+    },
+    "craOutreach": {
+      "what": "Outreach to low- and moderate-income neighborhoods and borrowers, as a share of what is expected of a bank the bank's size: marketing and loan programs that lean its lending there.",
+      "affects": [
+        "The rating under the Community Reinvestment Act",
+        "Marketing expense",
+        "Lending to such neighborhoods and borrowers"
+      ],
+      "risks": "The rating comes at each evaluation, years apart, on the whole record since the last: outreach raised in the months before an evaluation moves it little."
+    },
+    "craDevelopment": {
+      "what": "Community development loans, investments and services, as a share of what is expected of a bank the bank's size: affordable housing, small business and services in such areas.",
+      "affects": [
+        "The rating under the Community Reinvestment Act",
+        "Noninterest expense",
+        "Capital held in community development"
+      ],
+      "risks": "An intermediate small bank is rated on it beside its lending, and a large bank on it in its investment test: too little can cost a satisfactory rating, and with it approvals."
+    },
+    "brokeredWaiver": {
+      "what": "The FDIC's waiver for an adequately capitalized bank to take, renew and roll over brokered deposits, for up to two years.",
+      "affects": [
+        "Brokered certificates",
+        "Reciprocal deposits",
+        "Liquidity"
+      ],
+      "risks": "The waiver is weighed on the bank's rating and capital and may be refused; it lapses once the bank falls below adequately capitalized, and brokered money then runs off as it comes due."
+    },
+    "charterConversion": {
+      "what": "An application to convert the bank to another charter: a national bank, a state member bank or a state nonmember bank.",
+      "affects": [
+        "Who examines the bank",
+        "Its supervisor's assessments",
+        "Federal Reserve Bank stock"
+      ],
+      "risks": "It is decided months after it is filed, and refused to a weak bank; a bank under a formal agreement or consent order may not convert."
+    },
+    "planAmendment": {
+      "what": "An application for the regulator's non-objection to an amended de novo business plan: more growth, more wholesale funding for a term, a kind of lending or partners the plan does not cover.",
+      "affects": [
+        "What the plan holds the bank's growth to",
+        "Kinds of lending and partners the bank may add",
+        "Management's rating"
+      ],
+      "risks": "It is decided months after it is filed, on the bank as it then stands, and may be refused. Until it is granted the plan in force holds the bank."
+    },
+    "officeTenure": {
+      "what": "How a full-service branch's or a limited office's space is had: leased and fitted out, an existing building bought and fitted out, or built on land the bank buys.",
+      "affects": [
+        "Cash spent before it opens",
+        "Premises on the books and their depreciation",
+        "Rent or a building's taxes and upkeep",
+        "Time to open"
+      ],
+      "risks": "Bought or built, the cash is spent as the office is committed to and tied up in the building, which sells for less than it cost if the office closes. Building takes a year."
+    },
+    "feeSchedule": {
+      "what": "A kind of checking account's fee schedule set control by control: the monthly charge and what waives it, overdraft and returned-item fees with their limit, daily cap and de minimis amount, account analysis less its earnings credit, other banks' ATM fees given back, and a bonus for opening.",
+      "affects": [
+        "Service charges on deposit accounts",
+        "Customer satisfaction",
+        "New customers",
+        "Noninterest expense (reimbursements and bonuses)"
+      ],
+      "risks": "Overdraft fees over the market's cost satisfaction most; an opening bonus draws customers who leave sooner, and ATM fees given back are paid on every month's use."
+    },
+    "feature": {
+      "what": "A digital feature bought from a vendor for the bank's customers: payments to people, card controls, early direct deposit and others.",
+      "affects": [
+        "Customer satisfaction",
+        "Primary relationships",
+        "Fraud on debit cards",
+        "Noninterest expense"
+      ],
+      "risks": "Each costs a fee a month and one for each digital user, so it grows with the bank; what it adds to satisfaction reaches the score over months."
+    },
+    "feeRule": {
+      "what": "Your fee policy's floor: each quarter a kind of account whose customers' satisfaction stands under it has its fees taken one level lower, and given back once they stand well over it.",
+      "affects": [
+        "Service charges on deposit accounts",
+        "Customer satisfaction",
+        "Customers who leave"
+      ],
+      "risks": "The policy acts after satisfaction has fallen, and satisfaction recovers slowly: by the time fees are cut, customers have been leaving for months."
+    },
+    "marketingSettings": {
+      "what": "Simple settings spend a year's budget as a share of assets by an emphasis; advanced settings spend line by line on the Budget planner, each line a channel, what it is aimed at, dollars a month, where and when.",
+      "affects": [
+        "Marketing expense",
+        "Customers won",
+        "Brand"
+      ],
+      "risks": "Only one is in force: lines set while the simple settings run are kept and not spent."
+    },
+    "marketingBudget": {
+      "what": "What marketing spends in a year, as a share of the bank's assets, so that it grows with the bank. What banks of its size spend is shown beside it.",
+      "affects": [
+        "Marketing expense",
+        "Customers won",
+        "Deposits and loans",
+        "Brand"
+      ],
+      "risks": "Each channel saturates: twice the spend brings less than twice the customers, and the price of a channel rises as every bank in the market spends more there. Spend builds brand slowly and carries over for months after it stops."
+    },
+    "marketingEmphasis": {
+      "what": "Where the simple budget goes: the channels and what they are aimed at, from deposit growth and loan growth to brand building and keeping the customers the bank has.",
+      "affects": [
+        "Which customers are won",
+        "Deposits against loans",
+        "Brand",
+        "Cross-sell and attrition"
+      ],
+      "risks": "Bought leads and mail bring weaker borrowers; brand channels bring few customers now and more later."
+    },
+    "marketingFocus": {
+      "what": "Counties marketing reaches beside the bank's own, such as a county it means to enter.",
+      "affects": [
+        "Loans asked for in those counties",
+        "Brand there",
+        "Marketing expense"
+      ],
+      "risks": "Deposit accounts are won only where the bank has a branch: until an office opens there, marketing in a county brings loans alone."
+    },
+    "marketingRule": {
+      "what": "The most months a customer won with a tenth more spend may take to pay back what it cost, out of its margin. While it takes longer, the policy holds the budget back; as it shortens, it gives it back.",
+      "affects": [
+        "Marketing expense",
+        "Customers won",
+        "Net income"
+      ],
+      "risks": "A short ceiling saves money now and grows the bank more slowly; the payback is measured on the last year's results, so the budget follows them with a lag."
+    },
+    "marketingLine": {
+      "what": "A line of the marketing budget: a channel, what it is aimed at, dollars a month, a county of the bank's focus or all of them, and the months it runs in. A line with a first and a last month is a campaign.",
+      "affects": [
+        "Marketing expense",
+        "Customers won by the target",
+        "Brand"
+      ],
+      "risks": "A channel ill suited to its target wins little; a line in a county with no branch wins no deposit accounts."
+    },
+    "creativeRefresh": {
+      "what": "Refreshes a channel's creative in the coming month: new ads and messages, so that what it brings is as fresh.",
+      "affects": [
+        "What each channel brings",
+        "Marketing expense"
+      ],
+      "risks": "Creative tires month by month it runs; a refresh costs the same whatever the channel spends, so it pays only on channels that spend enough."
+    },
+    "staffPosture": {
+      "what": "How fully a function is staffed against what its work calls for: lean, standard or generous.",
+      "affects": [
+        "Salaries and benefits",
+        "Errors and operational losses",
+        "Service and customer satisfaction",
+        "What examiners make of management"
+      ],
+      "risks": "A function held lean for long makes more errors and serves customers worse, and examiners read a control function held short as weaker management. Hiring takes months."
+    },
+    "hiringFreeze": {
+      "what": "Stops all hiring: no one new is taken on, and those who leave are not replaced.",
+      "affects": [
+        "Salaries and benefits",
+        "People on staff",
+        "What lenders can close"
+      ],
+      "risks": "A freeze holds lenders too: as they leave, loans wait and go elsewhere, and functions fall short of their work."
+    },
+    "lendersHeld": {
+      "what": "The lenders to keep for a kind of loan whatever borrowers ask, or empty to follow what borrowers ask.",
+      "affects": [
+        "What the bank can close",
+        "Salaries and benefits",
+        "Loans made"
+      ],
+      "risks": "Held over what borrowers ask, lenders cost more than they close; held under it, loans wait and go elsewhere."
+    },
+    "staffingRule": {
+      "what": "Your staffing policy: whether, once the de novo years are over, every function but lending runs lean while the bank has lost money over the last twelve months.",
+      "affects": [
+        "Salaries and benefits",
+        "Net income",
+        "Errors and service"
+      ],
+      "risks": "Lean saves pay slowly, as people leave, and costs service while it lasts. Reviewed each quarter."
+    },
+    "platformTier": {
+      "what": "A platform's tier: the core system, digital banking or the loan origination system, each basic, standard or premium.",
+      "affects": [
+        "Data processing expense",
+        "What each person and lender can do",
+        "Cross-sell and satisfaction",
+        "The odds of an outage or a cyber incident"
+      ],
+      "risks": "A change is a conversion over months at a one-time cost, the odds of an outage raised while it runs; converting the core takes nine months and is always yours."
+    },
+    "platformRefresh": {
+      "what": "Refreshes a platform at its tier in the coming month, for half what converting it would cost.",
+      "affects": [
+        "Data processing expense",
+        "The odds of an outage or a cyber incident"
+      ],
+      "risks": "Past five years a platform's fees and its odds of failing rise each year until it is refreshed or converted."
+    },
+    "upgrade": {
+      "what": "A system upgrade bought once and kept for a yearly fee: automated underwriting, digital account opening, automation of operations, or a data warehouse.",
+      "affects": [
+        "What lenders and staff can do",
+        "New money and customers",
+        "Fraud and errors",
+        "What marketing sees of its results"
+      ],
+      "risks": "Each takes months to put in, paid for as it is ordered, before it does anything; digital account opening lets fraud in by the same door."
+    },
+    "technologyRule": {
+      "what": "Your refresh policy: never refresh a platform, refresh it at seven years, or as soon as it starts to age at five.",
+      "affects": [
+        "Data processing expense",
+        "The odds of an outage or a cyber incident"
+      ],
+      "risks": "Running a platform to failure saves refreshes and raises its fees and its odds of failing year after year."
+    },
+    "backOfficeSourcing": {
+      "what": "Whether a back-office function (internal audit, loan review, IT security, interest-rate risk modelling, payroll) is bought from a vendor or run by the bank's own people.",
+      "affects": [
+        "Professional fees or salaries",
+        "The back office's quality",
+        "What examiners make of controls",
+        "The odds of an incident"
+      ],
+      "risks": "A small bank does most of these less well than a vendor; a large one can do them as well for less. Bringing one in-house needs people hired over months."
+    },
+    "sourcingRule": {
+      "what": "Your sourcing policy: buy every back-office function, bring each in-house once the bank does it as well as a vendor, or source each as you set it.",
+      "affects": [
+        "Professional fees and salaries",
+        "The back office's quality"
+      ],
+      "risks": "In-house when as good waits until the bank is large enough; before then a function run in-house is weaker than a vendor's."
+    },
+    "officeAction": {
+      "what": "What is done with an office this month: close it on notice, sell it with its deposits to the largest bank in its county, move it within its county, remodel it, or convert a loan production office to a branch. Each is yours in every mode.",
+      "affects": [
+        "Deposits and customers",
+        "Premises on the books and gains or losses",
+        "Noninterest expense",
+        "Customer satisfaction"
+      ],
+      "risks": "Closing loses some of its customers to the county's other banks and costs the rest of its lease; a branch sold takes its deposits and customers with it for a premium. Neither can be undone once the month is played."
+    },
+    "networkRule": {
+      "what": "Your branch network policy: the least a branch open a year should contribute after transfer pricing, below which it is flagged each quarter, and how far an office's appeal may fall before it is remodelled.",
+      "affects": [
+        "Which branches you are told of",
+        "Remodels and their cost",
+        "Customer satisfaction"
+      ],
+      "risks": "The policy flags and remodels; closing or selling a branch that falls short is always yours."
+    },
+    "headOfficeGrowth": {
+      "what": "How the head office grows: leasing more space as its people fill it, or held to the space ordered.",
+      "affects": [
+        "Premises and equipment expense",
+        "Crowding, and the people it costs",
+        "Staff turnover"
+      ],
+      "risks": "Held, a growing bank crowds its head office: each share over its seats takes half of it off its people's work, and more of them leave."
+    },
+    "headOfficeOrder": {
+      "what": "Space ordered for the head office this month: seats leased, or a building bought or built for them.",
+      "affects": [
+        "Premises on the books",
+        "Premises and equipment expense",
+        "Room for the bank's people"
+      ],
+      "risks": "A building bought or built ties up cash for years and takes six to twelve months; leased space comes in four."
     }
   }
 }

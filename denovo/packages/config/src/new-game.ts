@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import raw from '../data/player/new-game.json' with { type: 'json' };
 import { ECONOMIC_VOLATILITIES } from './macro';
+import { TENURES } from './network';
 import { parseConfig, versioned } from './parse';
 
 /** Charters offered to a new bank (10_capital_and_regulation.md §1). */
@@ -35,6 +36,8 @@ export const newGameConfigSchema = versioned(1, {
   share: z.strictObject({ price: z.number().positive(), par: z.number().positive() }).refine((s) => s.par <= s.price, { message: 'par cannot exceed the offering price' }),
   /** Length of the business plan shown before opening, months. */
   planMonths: z.number().int().min(12).max(60),
+  /** How the first branch, the main office, is had unless the new game says otherwise (21 §6): leased and fitted out, bought, or built (the bank opening in a modular building beside the site). */
+  firstBranch: z.enum(TENURES),
   /** The county selected to begin with is the one whose deposit market is nearest this size, dollars. */
   recommendedCountyDeposits: dollars,
 });

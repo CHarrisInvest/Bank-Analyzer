@@ -1,15 +1,29 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "ledger": {
     "availableForSale": "1320",
     "heldToMaturity": "1310",
     "unrealized": "1325",
     "unrealizedOci": "9510",
-    "realizedGains": "7510"
+    "realizedGains": "7510",
+    "transferred": "1315",
+    "transferredOci": "9515",
+    "realizedGainsHeldToMaturity": "7520"
   },
   "classes": [
-    { "id": "ust_bill", "name": "Treasury bills", "spread": 0, "minMaturityMonths": 1, "maxMaturityMonths": 12, "riskWeight": 0, "dayCount": "30/360", "interestIncome": "4220" },
-    { "id": "ust_note", "name": "Treasury notes", "spread": 0, "minMaturityMonths": 13, "maxMaturityMonths": 120, "riskWeight": 0, "dayCount": "30/360", "interestIncome": "4220" },
-    { "id": "agency_debt", "name": "Agency debentures", "spread": 0.0025, "minMaturityMonths": 12, "maxMaturityMonths": 120, "riskWeight": 0.2, "dayCount": "30/360", "interestIncome": "4220" }
-  ]
+    { "id": "ust_bill", "name": "Treasury bills", "sector": "treasury", "yield": { "spread": 0, "widening": 0 }, "minMaturityMonths": 1, "maxMaturityMonths": 12, "riskWeight": 0, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4220" },
+    { "id": "ust_note", "name": "Treasury notes", "sector": "treasury", "yield": { "spread": 0, "widening": 0 }, "minMaturityMonths": 13, "maxMaturityMonths": 120, "riskWeight": 0, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4220" },
+    { "id": "agency_debt", "name": "Agency debentures", "sector": "agency", "yield": { "spread": 0.0025, "widening": 0.5 }, "minMaturityMonths": 12, "maxMaturityMonths": 120, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4220" },
+    { "id": "agency_mbs_30", "name": "Agency mortgage pass-throughs, 30-year", "sector": "mortgage", "yield": { "benchmark": "mortgage30y", "spread": -0.0065, "widening": 0 }, "minMaturityMonths": 360, "maxMaturityMonths": 360, "pool": { "cpr": 0.06, "response": "mortgage" }, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4222" },
+    { "id": "agency_mbs_15", "name": "Agency mortgage pass-throughs, 15-year", "sector": "mortgage", "yield": { "benchmark": "mortgage30y", "spread": -0.0125, "widening": 0 }, "minMaturityMonths": 180, "maxMaturityMonths": 180, "pool": { "cpr": 0.07, "response": "mortgage" }, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4222" },
+    { "id": "agency_cmo", "name": "Agency collateralized mortgage obligations", "sector": "mortgage", "yield": { "benchmark": "ust5y", "spread": 0.009, "widening": 0.5 }, "minMaturityMonths": 120, "maxMaturityMonths": 120, "pool": { "cpr": 0.08, "response": "plannedTranche" }, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4222" },
+    { "id": "agency_cmbs", "name": "Agency multifamily mortgage securities", "sector": "mortgage", "yield": { "spread": 0.007, "widening": 0.5 }, "minMaturityMonths": 60, "maxMaturityMonths": 120, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4222" },
+    { "id": "muni_go_bq", "name": "Municipal general obligation bonds, bank-qualified", "sector": "municipal", "yield": { "ofBenchmark": 0.74, "spread": 0.001, "widening": 1 }, "minMaturityMonths": 12, "maxMaturityMonths": 180, "riskWeight": 0.2, "tax": "exemptQualified", "dayCount": "30/360", "interestIncome": "4224" },
+    { "id": "muni_go", "name": "Municipal general obligation bonds", "sector": "municipal", "yield": { "ofBenchmark": 0.76, "spread": 0.0015, "widening": 1 }, "minMaturityMonths": 12, "maxMaturityMonths": 180, "riskWeight": 0.2, "tax": "exempt", "dayCount": "30/360", "interestIncome": "4224" },
+    { "id": "muni_revenue", "name": "Municipal revenue bonds", "sector": "municipal", "yield": { "ofBenchmark": 0.8, "spread": 0.0025, "widening": 1 }, "minMaturityMonths": 12, "maxMaturityMonths": 180, "riskWeight": 0.5, "tax": "exempt", "dayCount": "30/360", "interestIncome": "4224" },
+    { "id": "corp_ig", "name": "Investment-grade corporate bonds", "sector": "corporate", "yield": { "spread": 0.011, "widening": 1 }, "minMaturityMonths": 12, "maxMaturityMonths": 120, "riskWeight": 1, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4226" },
+    { "id": "abs_auto", "name": "Senior securities backed by auto loans", "sector": "assetBacked", "yield": { "benchmark": "ust2y", "spread": 0.006, "widening": 0.75 }, "minMaturityMonths": 60, "maxMaturityMonths": 60, "pool": { "cpr": 0.15}, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4226" },
+    { "id": "abs_card", "name": "Senior securities backed by credit cards", "sector": "assetBacked", "yield": { "spread": 0.0055, "widening": 0.75 }, "minMaturityMonths": 12, "maxMaturityMonths": 60, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4226" }
+  ],
+  "source": "09 §1; appendix B §5; 10 §3. The classes are those of 09 §1 a bank buys in the market: Treasuries, agency debentures, agency pass-throughs of 30 and 15 years, collateralized mortgage obligations, agency multifamily securities, the three kinds of municipal bond, investment-grade corporates and senior asset-backed securities. A class yields a share of its benchmark (the Treasury yield at its own maturity where none is named) plus a spread, which widens with credit spreads by `widening` of what the market for loans widens by (credit/sales.json, market). Spreads at rest are inside appendix B §5: agency debt 25 basis points; a 30-year pass-through 65 under the mortgage rate, which with the mortgage rate's usual 180 over the ten-year yield is some 115 over it, and a 15-year one 125 under; a collateralized obligation 90 over the five-year yield; agency multifamily 70; municipal bonds 74% to 80% of the Treasury yield and a little more; corporates 110, between appendix B's A and BBB; asset-backed 55 to 60. Pass-throughs prepay as the bank's own mortgages do (credit/prepayment.json, mortgage), from a pace at rest of 6% and 7% a year; a collateralized obligation is a tranche whose payments are planned, so it answers much less to rates; auto loans are repaid at 15% a year whatever rates do. A pool is bought as a new issue at its full term. An agency multifamily security and a card-backed one are taken as bullets: the first is protected against prepayment and the second repays at once at its expected date. Risk weights are 10 §3's. Judgment figures."
 }

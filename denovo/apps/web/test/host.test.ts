@@ -1,4 +1,4 @@
-import { newGameConfig } from '@denovo/config';
+import { applicationsConfig, newGameConfig, officesConfig, operationsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
 import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
@@ -53,14 +53,15 @@ describe('engine host', () => {
     const { shell, revision } = host.newGame(request());
     expect(shell).toMatchObject({ bankName: 'Kestrel Bank', charter: 'stateNonmember', charterNumber: 25017, countyName: 'Pulaski County', homeState: 'AR', businessModel: 'consumer', status: 'active', monthsPlayed: 0 });
     expect(shell.month).toEqual({ period: 0, year: 2026, monthOfYear: 7 });
-    expect(shell.cash).toBe(28_500_000);
+    // The first branch's fit-out is bought before opening and capitalized: cash, not equity (Phase 7 stage 7).
+    expect(shell.cash).toBe(28_500_000 - officesConfig.kinds.branch.tenures.lease.fitOut);
     expect(shell.equity).toBe(28_500_000);
     expect(shell.leverageRatio).toBeNull();
     expect(shell.lastMonth).toBeNull();
     expect(revision).toBe(1);
     const home = host.home();
     expect(home.history).toEqual([]);
-    expect(home.opening).toEqual({ totalAssets: 28_500_000, cash: 28_500_000, equity: 28_500_000, capitalRaised: 30_000_000, preOpeningCosts: 1_500_000 });
+    expect(home.opening).toEqual({ totalAssets: 28_500_000, cash: 28_500_000 - officesConfig.kinds.branch.tenures.lease.fitOut, equity: 28_500_000, capitalRaised: 30_000_000, preOpeningCosts: 1_500_000 });
   });
 
   it('refuses to answer when no game is open', () => {
@@ -216,12 +217,176 @@ describe('engine host', () => {
     if (watched) expect(watched.watch).toBe(true);
   });
 
+  it('shows the policies of lending and credit, previews a change to one, and says what they did', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    // A bank opens with each policy at the department head's figures, and the areas as its style has them.
+    const opening = host.decisions();
+    expect(opening.modes).toMatchObject({ loanPricing: 'policy', creditAdministration: 'delegated', materialLoans: 'delegated', mortgageSales: 'policy', allowance: 'delegated' });
+    expect(opening.policies.lending).toMatchObject({ appetite: 'moderate', house: { appetite: 'moderate' } });
+    expect(opening.policies.lending.returnFloor).toBe(opening.policies.lending.house.returnFloor);
+    expect(opening.policies.creditAdministration.stances.map((stance) => stance.id)).toEqual(['patient', 'balanced', 'aggressive']);
+    expect(opening.policies.materialLoans.grades.length).toBeGreaterThan(5);
+    // The department head's stance is in force for the coming month, whatever the player's own settings say.
+    const balanced = opening.policies.creditAdministration.stances.find((stance) => stance.id === 'balanced');
+    expect(opening.policies.creditAdministration.inForce.program).toEqual(balanced?.program);
+    // A rule that holds no mortgage sells every new one: the preview shows fewer loans, and the month does it.
+    const preview = forecasting(host).previewImpact({ mortgagePolicy: { holdCap: 0 } });
+    expect(preview?.loans).toBeLessThan(0);
+    expect(host.submitDecisions({ mortgagePolicy: { holdCap: 0 }, lendingPolicy: { appetite: 'conservative' }, modes: { allowance: 'policy' }, allowancePolicy: { rule: 'cautious' } }).result.ok).toBe(true);
+    expect(host.submitDecisions({ lendingPolicy: { appetite: 'bold' } }).result.issues).toEqual([{ control: 'lendingPolicy.appetite', code: 'unknown' }]);
+    host.advance({ target: { months: 4 }, stopOn: [] });
+    const later = host.decisions();
+    expect(later.policies.mortgageSales).toMatchObject({ holdCap: 0, selling: 'overCap', inForce: { res_1st_fixed30: 1 } });
+    expect(later.policies.mortgageSales.held).toBeGreaterThan(0);
+    expect(later.policies.allowance).toMatchObject({ rule: 'cautious', inForce: { adverseWeight: 0.25, severelyAdverseWeight: 0.05 } });
+    // A conservative bank takes none of the weakest tier, though the player's own limit is still all of it.
+    const home = later.loans.find((loan) => loan.id === 'res_1st_fixed30');
+    expect(home?.tierLimitsInForce.at(-1)).toBe(0);
+    expect(host.lending().products.find((product) => product.id === 'res_1st_fixed30')?.tierLimits.at(-1)).toBe(1);
+    expect(host.loanSales().totals.sold).toBeGreaterThan(0);
+  });
+
+  it('shows loan sales, programs and participations, and takes what is decided about them', () => {
+    const host = createHost({ checkInvariants: true });
+    expect(() => host.loanSales()).toThrow(/no game is open/);
+    expect(() => host.programs()).toThrow(/no game is open/);
+    expect(() => host.participations()).toThrow(/no game is open/);
+    host.newGame(request({ style: 'handsOn' }));
+    // A consumer bank makes 30-year mortgages, which buyers take: none is made for sale until it says so.
+    const opening = host.loanSales();
+    expect(opening.mortgages.map((product) => [product.id, product.share])).toEqual([['res_1st_fixed30', 0]]);
+    expect(opening.totals.heldForSale).toBe(0);
+    expect(opening.market.margin).toBeGreaterThan(0.004);
+    const programs = host.programs();
+    expect(programs.approvals.map((approval) => approval.standing)).toEqual(['none', 'none', 'none', 'none']);
+    expect(programs.approvalsAllowed).toBe(true);
+    expect(programs.development.level).toBe('none');
+    expect(host.participations().offers).toEqual([]);
+    // Half its mortgages made for sale, an approval applied for, and partners looked for.
+    expect(host.submitDecisions({ loanSales: { mortgageShare: { res_1st_fixed30: 0.5 } }, approvals: ['fhaVaLender'], partners: { development: 'active' } }).result.ok).toBe(true);
+    expect(host.programs().approvals.find((approval) => approval.id === 'fhaVaLender')?.queued).toBe(true);
+    const preview = forecasting(host).previewImpact({ loanSales: { mortgageShare: { res_1st_fixed30: 1 } } });
+    expect(preview?.loans).toBeLessThan(0);
+    host.advance({ target: { months: 5 }, stopOn: [] });
+    const sales = host.loanSales();
+    expect(sales.mortgages[0]).toMatchObject({ share: 0.5 });
+    expect(sales.totals.heldForSale).toBeGreaterThan(0);
+    expect(sales.totals.sold).toBeGreaterThan(0);
+    expect(sales.pools.some((pool) => pool.id === 'auto_direct' && pool.sellable > 0 && pool.price > 0.9)).toBe(true);
+    // Loans held for sale are on the balance sheet under their own line.
+    const sheet = host.statement('balanceSheet', 'month', 1);
+    expect(sheet.rows.find((row) => row.name === 'Loans held for sale')?.amounts.at(-1)).toBeCloseTo(sales.totals.heldForSale, 2);
+    // The approval was decided when its four months were up, and a quarter's end has brought partners' offers.
+    const after = host.programs();
+    expect(after.approvals.find((approval) => approval.id === 'fhaVaLender')).toMatchObject({ standing: 'held', products: [{ id: 'res_fha_va', standing: 'available' }] });
+    expect(after.offers.length).toBeGreaterThan(0);
+    const offer = after.offers[0];
+    if (!offer) throw new Error('no offer');
+    expect(host.submitDecisions({ partnerActions: [{ kind: 'accept', offer: offer.id }], loanOffered: { res_fha_va: true } }).result.ok).toBe(true);
+    expect(host.programs().offers.find((entry) => entry.id === offer.id)?.queued).toEqual({ tiers: 5, cap: 0 });
+    // A part of another bank's loan, bought after a look.
+    const parts = host.participations();
+    expect(parts.offers.length).toBeGreaterThan(0);
+    const part = parts.offers[0];
+    if (!part) throw new Error('no part of a loan on offer');
+    expect(part.most).toBeLessThanOrEqual(parts.houseLimit);
+    expect(host.submitDecisions({ participationOrders: [{ offer: part.id, amount: Math.round(part.most * 100), diligence: 'thorough' }] }).result.ok).toBe(true);
+    expect(host.participations().offers.find((entry) => entry.id === part.id)?.queued).toEqual({ amount: part.most, diligence: 'thorough' });
+    const recap = host.advance({ target: { months: 1 }, stopOn: [] }).recap;
+    expect(recap.months).toBe(1);
+    expect(host.programs().programs.map((program) => program.name)).toEqual([offer.name]);
+    const held = host.participations().bought;
+    expect(held.month.diligence).toBe(18_000);
+    expect(held.month.bought + held.month.declined).toBeCloseTo(part.most, 2);
+    expect(host.decisions().loans.find((loan) => loan.id === 'res_fha_va')?.status).toBe('opening');
+  });
+
+  it('shows the deposits, the treasury and the bank’s liquidity in dollars, and takes what is decided about them', () => {
+    const host = createHost({ checkInvariants: true });
+    host.newGame(request());
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    const deposits = host.deposits();
+    expect(deposits.total).toBeGreaterThan(100_000);
+    expect(deposits.segments.reduce((sum, segment) => sum + segment.balance, 0)).toBeCloseTo(deposits.total, 2);
+    expect(deposits.ownTerms.relationshipBonus).toBe(0);
+    const funding = host.funding();
+    expect(funding.cash).toBeCloseTo(host.decisions().cash, 2);
+    expect(funding.waterfall).toHaveLength(7);
+    expect(host.wholesale().certificates.map((certificate) => certificate.id)).toEqual(['brokered_cd', 'listing_service_cd']);
+    const securities = host.securities();
+    expect(securities.totals.marketValue).toBeGreaterThan(1_000_000);
+    expect(securities.lots.reduce((sum, lot) => sum + lot.par, 0)).toBeCloseTo(securities.totals.par, 2);
+    expect(host.runs()).toMatchObject({ standing: 'calm', run: null, otherBanks: null });
+    // One patch across the screens: a fee level, a posture, a limit of the board's, membership with an advance, and a purchase. Money goes in as cents.
+    const patch = {
+      feeLevels: { household: 'high' },
+      depositPolicy: { posture: { savings: 'top' }, newMoneyOnly: true },
+      liquidityLimits: { liquidity: 0.2 },
+      homeLoanBank: true,
+      advanceOrders: [{ amount: 200_000_000, termMonths: 12 }],
+      orders: [{ kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 24, amount: 50_000_000 }],
+    } as const;
+    expect(forecasting(host).previewImpact(patch)).not.toBeNull();
+    expect(host.submitDecisions(patch).result.ok).toBe(true);
+    expect(host.submitDecisions({ feeLevels: { household: 'ruinous' } }).result.issues).toEqual([{ control: 'feeLevels.household', code: 'unknown' }]);
+    // The advance asked for is queued in dollars.
+    expect(host.funding().homeLoanBank.queued).toEqual([{ amount: 2_000_000, termMonths: 12 }]);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    // Membership is an application, decided in its months: until then the advance asked for is refused (10 §7).
+    expect(host.funding().homeLoanBank).toMatchObject({ member: false, joining: true, term: 0 });
+    expect(host.funding().limits.find((limit) => limit.id === 'liquidity')?.limit).toBe(0.2);
+    expect(host.deposits().fees.families.find((family) => family.id === 'household')).toMatchObject({ preset: 'high', presetInForce: 'high' });
+    expect(host.decisions().policies.depositPricing).toMatchObject({ posture: { savings: 'top' }, newMoneyOnly: true });
+    expect(host.securities().lots.some((lot) => lot.monthsLeft === 23)).toBe(true);
+    // Decided on its odds: a sound bank is nearly always admitted, and this seed's draw is one of the few that is not; the bank no longer means to join.
+    const decided = host.advance({ target: { months: applicationsConfig.kinds.homeLoanBank.months }, stopOn: [] }).recap.alerts.filter((alert) => alert.kind === 'approvalGranted' || alert.kind === 'approvalRefused');
+    expect(decided.map((alert) => [alert.kind, alert.policy])).toEqual([['approvalRefused', 'homeLoanBank']]);
+    expect(host.funding().homeLoanBank).toMatchObject({ member: false, joining: false });
+  });
+
+  it('measures interest-rate risk with hedges not yet ordered, says what the rule would do, and has the forecast’s figures from the worker', () => {
+    const host = createHost({ checkInvariants: true });
+    // A bank with less capital has more deposits than equity within the year, from when the board's limits are judged.
+    host.newGame(request({ capital: 15_000_000 }));
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    const risk = host.rateRisk();
+    expect(risk.judged).toBe(true);
+    expect(risk.limits).toHaveLength(6);
+    expect(risk.base.dynamic).toBeNull();
+    // A pay-fixed swap gains when rates rise: with one on order, a rise of two points takes less off the economic value of equity.
+    const order = { kind: 'open', instrument: 'payFixedSwap', notional: 500_000_000, termMonths: 36 } as const;
+    const rise = (view: typeof risk) => view.limits.find((limit) => limit.id === 'economicValue.200')?.up ?? 0;
+    expect(rise(host.rateRisk([order]))).toBeGreaterThan(rise(risk));
+    // Nothing was ordered by asking, and an order no dealer would write is refused.
+    expect(host.hedges().orders).toEqual([]);
+    expect(() => host.rateRisk([{ ...order, termMonths: 5000 }])).toThrow(/no hedge orders/);
+    // The rule, by policy from the start, has nothing to do inside every limit; asked to keep half of what is held at fixed rates hedged, it would write the swap, and the limits are shown with it.
+    expect(host.rateRule()).toMatchObject({ judged: true, open: null, close: [], why: null, after: null });
+    const standing = host.rateRule({ rateRiskPolicy: { hedgeBand: { low: 0.5, high: 1 } } });
+    expect(standing).toMatchObject({ open: { instrument: 'payFixedSwap', termMonths: 36 }, why: 'hedgesUnderBand', item: 'fixedAssets', limit: 0.5 });
+    expect(standing?.open?.notional).toBeGreaterThanOrEqual(host.hedges().smallestNotional);
+    expect(standing?.after).toHaveLength(6);
+    expect(rise({ ...risk, limits: standing?.after ?? [] })).toBeGreaterThan(rise(risk));
+    // The game's own settings are as they were; by hand there is no rule, and a patch that would be refused has no answer.
+    expect(host.decisions().policies.rateRisk.rule.hedgeBand.low).toBe(0);
+    expect(host.rateRule({ modes: { rateRisk: 'manual' } })).toBeNull();
+    expect(host.rateRule({ rateRiskPolicy: { hedgeBand: { low: 0.9, high: 0.1 } } })).toBeNull();
+    // Net interest income as the forecast has the bank grow comes from the forecast worker: a figure for each scenario and each span.
+    const ahead = forecasting(host).rateRiskAhead();
+    expect(ahead.base.dynamic).toHaveLength(ahead.horizons.length);
+    expect(ahead.scenarios.every((scenario) => scenario.dynamic?.length === ahead.horizons.length)).toBe(true);
+    expect(ahead.base.dynamic?.[0]).toBeGreaterThan(0);
+  });
+
   it('takes decisions, and previews them without changing the game', () => {
     const host = createHost({ checkInvariants: true });
     host.newGame(request({ style: 'handsOn' }));
     const before = host.decisions();
     expect(before.loans.filter((p) => p.offered).map((p) => p.id)).toEqual(['auto_direct', 'res_1st_fixed30', 'heloc', 'personal_installment']);
-    expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(false);
+    // A household lender takes business checking too; it opens with no retirement certificates.
+    expect(before.deposits.find((p) => p.id === 'dda_business')?.offered).toBe(true);
+    expect(before.deposits.find((p) => p.id === 'ira_cd')?.offered).toBe(false);
     const auto = before.loans.find((p) => p.id === 'auto_direct');
     expect(auto?.quotedRateByLevel).toHaveLength(before.pricingLevels.length);
     expect(auto?.quotedRateByLevel[(auto?.pricingLevel ?? 1) - 1]).toBe(auto?.quotedRate);
@@ -248,9 +413,9 @@ describe('engine host', () => {
     expect(host.decisions().orders).toEqual([]);
   });
 
-  it('projects a three-year business plan without starting a game', () => {
+  it('projects a three-year business plan without starting a game, and the plan the regulator approves from it', () => {
     const host = createHost({ checkInvariants: true });
-    const plan = host.businessPlan(request());
+    const { years: plan, plan: approved } = host.businessPlan(request());
     expect(plan).toHaveLength(newGameConfig.planMonths / 12);
     expect(plan.map((y) => y.month)).toEqual([
       { period: 11, year: 2027, monthOfYear: 6 },
@@ -258,10 +423,33 @@ describe('engine host', () => {
       { period: 35, year: 2029, monthOfYear: 6 },
     ]);
     expect(plan[2]?.deposits).toBeGreaterThan(plan[0]?.deposits ?? Infinity);
+    // The plan is kept by quarter over the same three years, nothing reported yet; the products it covers are the bank's own.
+    expect(approved.approved).toBe(true);
+    expect(approved.quarters).toHaveLength(newGameConfig.planMonths / 3);
+    expect(approved.quarters.every((quarter) => quarter.actual === null)).toBe(true);
+    expect(approved.quarters[approved.quarters.length - 1]?.planned.assets).toBeCloseTo(plan[2]?.totalAssets ?? 0, -5);
+    expect(approved.loanProducts.length).toBeGreaterThan(0);
     expect(() => host.home()).toThrow(/no game is open/);
     // More capital leaves a higher leverage ratio.
-    const richer = host.businessPlan(request({ capital: 60_000_000 }));
+    const richer = host.businessPlan(request({ capital: 60_000_000 })).years;
     expect(richer[2]?.leverageRatio).toBeGreaterThan(plan[2]?.leverageRatio ?? Infinity);
+  });
+
+  it('sets the three charters side by side', () => {
+    const host = createHost({ checkInvariants: true });
+    const charters = host.charters(30_000_000, [100_000_000, 1_000_000_000]);
+    expect(charters.map((c) => c.charter)).toEqual(['national', 'stateMember', 'stateNonmember']);
+    const [national, member, nonmember] = charters;
+    // The OCC examines a national bank alone; the state banks' federal supervisors alternate with their states.
+    expect(national).toMatchObject({ examiner: 'occ', alternatesWithState: false });
+    expect(member).toMatchObject({ examiner: 'federalReserve', alternatesWithState: true });
+    expect(nonmember).toMatchObject({ examiner: 'fdic', alternatesWithState: true, reserveStock: null });
+    // The operating cost lines hold a state charter's assessments: a national bank pays more over them.
+    expect(nonmember?.fees.every((size) => size.beyondLines === 0)).toBe(true);
+    expect(national?.fees[0]?.beyondLines).toBeGreaterThan(0);
+    // A member of the Federal Reserve pays in half of 6% of its capital stock and surplus.
+    expect(national?.reserveStock?.held).toBeCloseTo(900_000, 6);
+    expect(member?.reserveStock?.held).toBeCloseTo(900_000, 6);
   });
 
   it('saves and loads a game exactly', () => {
@@ -503,7 +691,10 @@ describe('the bank’s offices, through the host', () => {
   it('shows where the bank is and what it may still start', () => {
     const host = among();
     host.newGame(founded);
-    expect(host.network()).toMatchObject({ counties: [{ county: 1, label: 'Larch, CA', branches: 1, loanOffices: 0 }], opening: [], queued: [], branches: 1, loanOffices: 0, states: 1, annualCost: 0, branchesAllowed: true, homeCounty: 1 });
+    // Its one branch costs its space, upkeep, ATM and other running costs a year (the fixture's counties carry no price of housing: the nation's).
+    const { branch } = operationsConfig.offices;
+    const branchYear = branch.squareFeet * operationsConfig.space.branchRent + branch.operating + branch.atms * operationsConfig.atm + branch.other;
+    expect(host.network()).toMatchObject({ counties: [{ county: 1, label: 'Larch, CA', branches: 1, loanOffices: 0 }], opening: [], queued: [], branches: 1, loanOffices: 0, states: 1, annualCost: branchYear, branchesAllowed: true, homeCounty: 1 });
     expect(host.network()?.room).toBeGreaterThan(0);
     // A game without the county markets has its one office and no screen of them.
     const alone = createBareHost({ checkInvariants: true });
@@ -547,11 +738,11 @@ describe('the bank’s offices, through the host', () => {
     const host = among();
     host.newGame(founded);
     expect(host.submitDecisions({ offices: [{ county: MAPLE, kind: 'lpo' }] }).result.ok).toBe(true);
-    expect(host.network()?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV' }]);
+    expect(host.network()?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', tenure: 'lease' }]);
     host.advance({ target: { months: 1 }, stopOn: [] });
     const underWay = host.network();
     expect(underWay?.queued).toEqual([]);
-    expect(underWay?.opening).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', started: 0, opens: 2, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
+    expect(underWay?.opening).toEqual([{ id: 1, county: MAPLE, kind: 'lpo', tenure: 'lease', label: 'Maple, NV', started: 0, opens: 2, approved: 0, replaces: null, startedMonth: { period: 0, year: 2026, monthOfYear: 7 }, opensMonth: { period: 2, year: 2026, monthOfYear: 9 } }]);
     // The county is the bank's from the day it decides, with no office in it yet.
     expect(underWay?.counties.map((entry) => [entry.label, entry.branches, entry.loanOffices])).toEqual([['Larch, CA', 1, 0], ['Maple, NV', 0, 0]]);
     host.advance({ target: { months: 2 }, stopOn: [] });
@@ -625,5 +816,94 @@ describe('the markets and the other banks, through the host', () => {
     alone.setStartingData(macroFixture());
     alone.newGame(founded);
     expect([alone.markets(), alone.marketCounty(1), alone.competitors(), alone.peers()]).toEqual([null, null, null, null]);
+  });
+});
+
+describe('Phase 7’s screens, through the host', () => {
+  const among = () => {
+    const host = createBareHost({ checkInvariants: true });
+    host.setStartingData(macroFixture(), undefined, industryFixture(), marketsFixture());
+    return host;
+  };
+  const founded = request({ bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, style: 'handsOn' });
+
+  it('offers the opening setup: the first branch had each way, and the team the bank opens with', () => {
+    const host = among();
+    const setup = host.openingSetup(founded);
+    expect(setup.tenures.map((entry) => entry.tenure)).toEqual(['lease', 'buy', 'build']);
+    expect(setup.tenures[2]?.leadMonths ?? 0).toBeGreaterThan(setup.tenures[0]?.leadMonths ?? Infinity);
+    expect(setup.tenures[1]?.property ?? 0).toBeGreaterThan(0);
+    // Two executives and lenders for what a consumer bank makes; no game is left open.
+    expect(setup.team.find((entry) => entry.id === 'executive')?.people).toBe(2);
+    expect(setup.lenders.length).toBeGreaterThan(0);
+    expect(() => host.home()).toThrow(/no game is open/);
+  });
+
+  it('opens the bank on the first branch and the platforms chosen, and projects its plan on them', () => {
+    const host = among();
+    const chosen = { ...founded, firstBranch: 'buy' as const, tiers: { digital: 'premium' as const } };
+    const plain = host.businessPlan(founded);
+    const premium = host.businessPlan(chosen);
+    expect(premium.years.at(-1)?.netIncome).not.toBe(plain.years.at(-1)?.netIncome);
+    host.newGame(chosen);
+    expect(host.technology().platforms.map((entry) => entry.ownTier)).toEqual(['basic', 'premium', 'basic']);
+    // Chosen before opening, it is in force from the first month, with nothing converted.
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(host.technology().platforms.map((entry) => [entry.tier, entry.converting])).toEqual([
+      ['basic', null],
+      ['premium', null],
+      ['basic', null],
+    ]);
+    expect(host.network()?.offices[0]).toMatchObject({ main: true, tenure: 'own' });
+  });
+
+  it('reads the bank’s people, customers, satisfaction, marketing, platforms and incidents, and its figures beside its peers', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 6 }, stopOn: [] });
+    expect(host.staff().total.people).toBeGreaterThan(5);
+    expect(host.customers().total.customers).toBeGreaterThan(0);
+    expect(host.satisfaction().scores.map((entry) => entry.id)).toEqual(['retail', 'commercial']);
+    expect(host.marketing().spentYear).toBeGreaterThan(0);
+    expect(host.operations().platforms.byTier.map((fees) => fees.length)).toEqual([3, 3, 3]);
+    // A better tier costs more a year at the same volumes.
+    const core = host.operations().platforms.byTier[0] ?? [];
+    expect(core[2] ?? 0).toBeGreaterThan(core[0] ?? Infinity);
+    expect(host.incidents().expectedYear).toBeGreaterThan(0);
+    const kpis = host.kpis();
+    expect(kpis.months).toBe(6);
+    expect(kpis.own.efficiencyRatio ?? 0).toBeGreaterThan(1);
+    expect(kpis.costs.ratio ?? 0).toBeGreaterThan(0);
+    expect(kpis.group?.label).toBe('Under $1 billion');
+    expect(kpis.industry?.group).toBe(0);
+    // The player's own marketing settings, as the screens edit them.
+    expect(host.submitDecisions({ marketing: { budget: 0.003 } }).result.ok).toBe(true);
+    expect(host.decisions().policies.marketing.own.budget).toBe(0.003);
+    expect(host.marketing().budget).not.toBe(0.003);
+  });
+
+  it('shows each office’s economics and what doing something with it would bring, leaving the game as it was', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 12 }, stopOn: [] });
+    const network = host.network();
+    const main = network?.offices[0];
+    expect(main).toMatchObject({ main: true, kind: 'branch' });
+    expect(main?.deposits ?? 0).toBeGreaterThan(0);
+    expect(main?.actions).toContain('remodel');
+    expect(network?.books.premisesNet ?? 0).toBeGreaterThan(0);
+    const before = host.saveGame('x').stateHash;
+    const plan = host.officeActionPlan([{ office: 0, action: 'remodel' }]);
+    expect(host.saveGame('x').stateHash).toBe(before);
+    expect(plan?.issues).toEqual([]);
+    expect(plan?.impact?.netIncome ?? 0).toBeLessThan(0);
+    // Queued, it is the player's own for the coming month.
+    expect(host.submitDecisions({ officeActions: [{ office: 0, action: 'remodel' }] }).result.ok).toBe(true);
+    expect(host.decisions().policies.branchNetwork.queued).toEqual([{ office: 0, action: 'remodel' }]);
+    const alone = createBareHost({ checkInvariants: true });
+    alone.setStartingData(macroFixture());
+    alone.newGame(founded);
+    expect(alone.officeActionPlan([{ office: 0, action: 'remodel' }])).toBeNull();
+    expect(alone.kpis()).toMatchObject({ group: null, industry: null });
   });
 });

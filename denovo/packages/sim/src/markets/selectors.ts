@@ -52,7 +52,15 @@ export function countyDeposits(model: MarketModel, state: MarketState, county: n
     let deposits = 0;
     for (let s = 0; s < S; s++) if (segment === null || segment === s) deposits += state.deposits[h * S + s] as number;
     held += deposits;
-    rows.push({ kind: HOLDER_KINDS[model.holderKind[h] as number] as HolderKind, owner: model.holderOwner[h] as number, fullService: model.fullService[h] as number, limited: model.limited[h] as number, deposits });
+    const kind = HOLDER_KINDS[model.holderKind[h] as number] as HolderKind;
+    // A bank's offices taken over by a buyer when it failed are the buyer's: one holder with its own (10 §10).
+    const owner = kind === 'bank' ? (state.owner[model.holderOwner[h] as number] as number) : (model.holderOwner[h] as number);
+    const same = kind === 'bank' ? rows.find((row) => row.kind === 'bank' && row.owner === owner) : undefined;
+    if (same) {
+      same.fullService += model.fullService[h] as number;
+      same.limited += model.limited[h] as number;
+      same.deposits += deposits;
+    } else rows.push({ kind, owner, fullService: model.fullService[h] as number, limited: model.limited[h] as number, deposits });
   }
   const holders = rows
     .map((row) => ({ ...row, share: held > 0 ? row.deposits / held : 0 }))
@@ -92,7 +100,11 @@ export function countyLoans(model: MarketModel, state: MarketState, county: numb
   const local: { bank: number; loans: number }[] = [];
   for (let h = model.countyStart[county] as number; h < (model.countyStart[county + 1] as number); h++) {
     const pair = model.holderPair[h] as number;
-    if (pair >= 0) local.push({ bank: model.holderOwner[h] as number, loans: state.loanLocal[pair * M + market] as number });
+    if (pair < 0) continue;
+    const bank = state.owner[model.holderOwner[h] as number] as number;
+    const same = local.find((row) => row.bank === bank);
+    if (same) same.loans += state.loanLocal[pair * M + market] as number;
+    else local.push({ bank, loans: state.loanLocal[pair * M + market] as number });
   }
   const remote = state.loanRemote[county * M + market] as number;
   const unions = state.loanCreditUnions[county * M + market] as number;
@@ -176,21 +188,26 @@ export function marketsTable(model: MarketModel, state: MarketState, guest: Gues
     let banks = branches > 0 ? 1 : 0;
     let offices = branches;
     let loans = ownLoans;
+    // A bank's offices taken over by a buyer when it failed are the buyer's: they count as one bank, and as one in the concentration (10 §10).
+    const byOwner = new Map<number, number>();
     for (let h = model.countyStart[c] as number; h < (model.countyStart[c + 1] as number); h++) {
       let held = 0;
       for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
       deposits += held;
-      squares += held * held;
       const kind = HOLDER_KINDS[model.holderKind[h] as number];
       if (kind === 'creditUnion') unions += held;
       else if (kind === 'channel') channels += held;
       else {
-        banks += 1;
+        const owner = state.owner[model.holderOwner[h] as number] as number;
+        byOwner.set(owner, (byOwner.get(owner) ?? 0) + held);
         offices += (model.fullService[h] as number) + (model.limited[h] as number);
       }
+      if (kind !== 'bank') squares += held * held;
       const pair = model.holderPair[h] as number;
       if (pair >= 0) for (let m = 0; m < M; m++) loans += state.loanLocal[pair * M + m] as number;
     }
+    banks += byOwner.size;
+    for (const held of byOwner.values()) squares += held * held;
     for (let m = 0; m < M; m++) loans += (state.loanRemote[c * M + m] as number) + (state.loanCreditUnions[c * M + m] as number) + (state.loanOther[c * M + m] as number);
     rows.push({
       county: c,

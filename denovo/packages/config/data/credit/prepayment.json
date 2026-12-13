@@ -1,6 +1,12 @@
 {
   "schemaVersion": 1,
   "highestCpr": 0.8,
+  "penalty": {
+    "years": 5,
+    "firstYear": 0.05,
+    "refinancingKept": 0.3,
+    "source": "07 §3.3: the prepayment penalty of the term sheet. Five points of what is repaid early in a loan's first year, four in its second and so on to one in its fifth is the common step-down of a commercial loan. That refinancing answers to rates three tenths as much in the first month of such a loan, and fully after its fifth year, is a judgment figure."
+  },
   "responses": {
     "mortgage": {
       "ramp": { "months": 30, "start": 0.2 },
@@ -23,6 +29,12 @@
       "lockIn": 0.7,
       "burnout": 1,
       "source": "Fixed-rate business loans and leases: a small answer to rates. Judgment figures."
+    },
+    "plannedTranche": {
+      "refinance": { "mostCpr": 0.08, "midpoint": 0.0125, "width": 0.004 },
+      "lockIn": 0.85,
+      "burnout": 1,
+      "source": "A tranche of a collateralized mortgage obligation whose payments are planned (09 §1: more stable): the pools behind it take most of what refinancing and lock-in do, so it speeds up by no more than 8% a year when rates fall and slows to 85% of its pace when they rise. Judgment figures."
     }
   }
 }

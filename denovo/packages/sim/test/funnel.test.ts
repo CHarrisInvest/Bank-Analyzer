@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, prepaymentConfig, materialConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, funnelConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   advancePipeline,
@@ -13,17 +13,15 @@ import {
   loanParams,
   marketRatesFromMacro,
   money,
-  packSave,
   planLoans,
-  readSaveHeader,
   termEffects,
-  type BankConfig,
+  noTermEffects,
   type GameState,
   type NewGameSetup,
 } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const $ = money.fromDollars;
@@ -122,9 +120,19 @@ describe('the origination funnel', () => {
     expect(applies('guarantee', 'ci_term')).toBe(true);
     expect(applies('guarantee', 'auto_direct')).toBe(false);
     expect(applies('covenants', 'cre_owner_occ')).toBe(true);
+    // An appraisal is a term of every loan on real property, a junior lien among them, and of no other.
+    expect(applies('appraisal', 'res_1st_fixed30')).toBe(true);
+    expect(applies('appraisal', 'heloc')).toBe(true);
+    expect(applies('appraisal', 'cre_owner_occ')).toBe(true);
+    expect(applies('appraisal', 'farmland')).toBe(true);
+    expect(applies('appraisal', 'auto_direct')).toBe(false);
+    expect(applies('appraisal', 'ci_term')).toBe(false);
+    const every = funnelConfig.terms[term('appraisal')]?.options.find((entry) => entry.id === 'every');
+    expect(every?.demand).toBeLessThan(1);
+    expect(every?.lgd).toBeLessThan(1);
 
     const standard = defaultLoanTerms(catalog, catalog.loans.length);
-    expect(termEffects(catalog, at('ci_term'), standard)).toEqual({ demand: 1, approval: 1, pd: 1, lgd: 1 });
+    expect(termEffects(catalog, at('ci_term'), standard)).toEqual(noTermEffects());
     const chosen = [...standard];
     const count = catalog.terms.length;
     chosen[at('res_1st_fixed30') * count + term('loanToValue')] = option('loanToValue', 'high');
@@ -133,9 +141,9 @@ describe('the origination funnel', () => {
     // A term that is not the product's does nothing, whatever is put in its place.
     chosen[at('personal_installment') * count + term('loanToValue')] = option('loanToValue', 'high');
     const high = funnelConfig.terms[term('loanToValue')]?.options[option('loanToValue', 'high')];
-    expect(termEffects(catalog, at('res_1st_fixed30'), chosen)).toEqual({ demand: high?.demand, approval: high?.approval, pd: high?.pd, lgd: high?.lgd });
+    expect(termEffects(catalog, at('res_1st_fixed30'), chosen)).toEqual({ ...noTermEffects(), demand: high?.demand, approval: high?.approval, pd: high?.pd, lgd: high?.lgd });
     expect(termEffects(catalog, at('ci_term'), chosen).demand).toBeCloseTo(1.15 * 0.9, 12);
-    expect(termEffects(catalog, at('personal_installment'), chosen)).toEqual({ demand: 1, approval: 1, pd: 1, lgd: 1 });
+    expect(termEffects(catalog, at('personal_installment'), chosen)).toEqual(noTermEffects());
 
     const plain = funnel();
     const plan = funnel({ terms: chosen });
@@ -226,14 +234,6 @@ describe('the pipeline', () => {
     expect(sum(stuck.pipeline.volume)).toBe(0);
     expect(gone).toBe(1024);
   });
-
-  it('sizes what the bank can close by its offices', () => {
-    const alone = lendingCapacityOf(catalog, null);
-    catalog.families.forEach((family, f) => expect(alone[f]).toBe($(funnelConfig.capacity.branch[family])));
-    const network = { counties: [1, 2], branches: [2, 0], loanOffices: [0, 3] } as never;
-    const many = lendingCapacityOf(catalog, network);
-    catalog.families.forEach((family, f) => expect(many[f]).toBe($(2 * funnelConfig.capacity.branch[family] + 3 * funnelConfig.capacity.lpo[family])));
-  });
 });
 
 describe('the funnel in a game', () => {
@@ -286,7 +286,7 @@ describe('the funnel in a game', () => {
     // What its standards approve of each tier today, as lenders everywhere have tightened or eased.
     const tightening = (game.macro?.values ?? [])[catalog.loanTighteningAt[at('auto_direct')] as number] ?? 0;
     auto.approvalRates.forEach((rate, t) => expect(rate).toBeCloseTo(Math.min(1, (tiersConfig.standards[2]?.approval[t] ?? 0) * (1 - funnelConfig.tightening.effect * tightening)), 12));
-    expect(auto.terms.map((entry) => entry.id)).toEqual(['loanToValue', 'debtService']);
+    expect(auto.terms.map((entry) => entry.id)).toEqual(['loanToValue', 'debtService', 'repayment']);
     expect(mortgage.terms.every((entry) => entry.chosen === funnelConfig.terms.find((spec) => spec.id === entry.id)?.default)).toBe(true);
     // What a new loan earns: its rate and fee, less expected losses, the cost of the money and servicing; and that as a return on the capital held against it.
     for (const product of [auto, mortgage]) {
@@ -303,7 +303,9 @@ describe('the funnel in a game', () => {
     expect(mortgage.returns?.capital).toBeCloseTo(0.5 * funnelConfig.returns.capitalShareOfRiskWeightedAssets, 12);
     expect(view.products.find((p) => p.id === 'credit_card_consumer')?.returns).toBeNull();
     const consumer = view.capacity.find((entry) => entry.family === 'consumer');
-    expect(consumer?.perMonth).toBe(funnelConfig.capacity.branch.consumer);
+    // What its consumer lenders can close: a lender's month for each of them on staff (`game/staffing.ts`).
+    expect(consumer?.perMonth).toBeCloseTo((lendingCapacityOf(catalog, game)[catalog.families.indexOf('consumer')] as number) / 100, 6);
+    expect(consumer?.perMonth).toBeGreaterThan(0);
     expect(consumer?.closed).toBeCloseTo(view.products.filter((p) => p.family === 'consumer').reduce((total, p) => total + p.closed, 0), 2);
     // Reading it changes nothing.
     const hash = engine.hash(game);
@@ -341,21 +343,4 @@ describe('the funnel in a game', () => {
     expect((game.bank.loans.grid.risk ?? [])[cell]).toBeGreaterThan(0);
   });
 
-  it('opens a version 18 save, which closed every loan the month it was approved', () => {
-    const state = played(7);
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { pipeline: _a, applied: _b, approved: _c, booked: _d, waitedOut: _e, ...loans } = state.bank.loans;
-    const { loanTerms: _f, loanTierLimits: _g, ...settings } = state.settings;
-    const { loanTerms: _h, loanTierLimits: _i, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_hash, _a, _b, _c, _d, _e, _f, _g, _h, _i];
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 18 }, { ...state, bank: { ...state.bank, loans }, settings, decisions }));
-    expect(sum(loaded.bank.loans.pipeline.volume)).toBe(0);
-    expect(loaded.settings.loanTerms).toEqual(defaultLoanTerms(catalog, catalog.loans.length));
-    expect(loaded.settings.loanTierLimits).toEqual(new Array<number>(catalog.loans.length * T).fill(1));
-    expect(loaded.decisions?.loanTerms).toEqual(loaded.settings.loanTerms);
-    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(loaded.settings)).toEqual(Object.keys(state.settings));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
 });

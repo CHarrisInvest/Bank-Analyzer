@@ -60,8 +60,14 @@ export const industryConfigSchema = versioned(1, {
     payoutRatio: column,
     efficiencyRatio: column,
     noninterestIncomeShare: column,
+    /** Advertising and marketing over average assets, as filed (capped where a bank did not itemise it): where each bank's budget starts (11 §5). */
+    marketing: column,
     /** How far each kind of deposit line follows the policy rate when it rises and when it falls. Lines of a kind not listed do not move. */
     betas: z.record(z.string(), z.strictObject({ rising: column, falling: column })),
+    /** What the filings say of each bank's deposits beyond their lines (08 §4, §6): what is over the insurance limit, what came through brokers, a reciprocal network or a listing service, what states and municipalities hold, and the number of accounts. */
+    depositFacts: z.strictObject({ uninsured: column, brokered: column, reciprocal: column, listing: column, publicFunds: column, accounts: column }),
+    /** What the filings say of each bank's debt securities beyond their lines (09 §3): what they are worth over or under their cost, both kinds together, and how much of them is held to maturity. */
+    securitiesFacts: z.strictObject({ unrealizedGain: column, heldToMaturity: column }),
   }),
   books: z.record(
     z.string().regex(/^[a-z][A-Za-z0-9]*$/),
@@ -102,7 +108,7 @@ export const industryConfigSchema = versioned(1, {
   /** Loans of the open-ended bucket were made when rates stood as they did over this many of the oldest months the starting economy remembers. */
   openBucketRateMonths: z.number().int().min(1).max(120),
   /** Ceilings on rates read from a bank's filings, where a small balance can give a wild figure. */
-  rates: z.strictObject({ maxLoanCoupon: rate, maxSecuritiesYield: rate, maxDepositRate: rate }),
+  rates: z.strictObject({ maxLoanCoupon: rate, maxSecuritiesYield: rate, maxDepositRate: rate, maxMarketingRate: rate }),
   allowance: z.strictObject({
     /** A book with no loss history still takes a share of the bank's allowance, as if it lost this much a year. */
     minLossRateWeight: z.number().positive().max(0.1),
@@ -117,6 +123,19 @@ export const industryConfigSchema = versioned(1, {
       passThroughPerMonth: rate,
       /** Share of time deposits that come due each month and take the rate then offered. */
       timeRollPerMonth: rate,
+      /**
+       * What a bank offers on new time deposits moves this multiple of the beta its filings show:
+       * that beta is of the rate paid, which trails the rate offered as deposits come due. Fitted,
+       * with the share that comes due, to the beta backtest (`industry/deposit-backtest.json`).
+       */
+      timeOfferedBeta: z.number().min(0.5).max(3),
+      /**
+       * A rate offered is tied to the level of the policy rate (stage 13 of Phase 5): a cut moves
+       * it by the beta its filings show for a fall, and each month it then moves this share of the
+       * way to its anchor, the rate it started at plus the beta for a rise times how far the
+       * policy rate has moved since. So a rise and a fall back leave it where it was.
+       */
+      lagUnwindPerMonth: rate,
     }),
     growth: z.strictObject({
       /** Yearly growth a bank's own pace of lending and deposit gathering drifts toward. */
@@ -133,6 +152,12 @@ export const industryConfigSchema = versioned(1, {
       allowanceAdjustmentPerMonth: rate,
       /** Share of a rise in what the credit model expects a book to lose, against the starting economy, that the allowance looks through to. */
       allowanceShare: rate,
+      /**
+       * The most the allowance reads that rise as, a multiple of what the model expected at the
+       * start: a book that starts expecting almost nothing (loans to governments and financial
+       * firms) can be expected to lose hundreds of times as much in a mild recession.
+       */
+      allowanceOutlookMost: z.number().min(1).max(1000),
       /** The most of a book's paying loans that fall into trouble in a month, whatever the model and the bank's record say. */
       mostDefaultsPerMonth: z.number().positive().max(1),
       /**
@@ -140,15 +165,29 @@ export const industryConfigSchema = versioned(1, {
        * expects of such a book in the starting economy. It multiplies the defaults the model gives
        * the book in that economy, and is held within the limits. Each year it closes a share of its distance from the record of the
        * banks of its size on the same book, taken together: `above` where it loses more than they
-       * do, `below` where it loses less.
+       * do, `below` where it loses less. While the economy is bad a bad record fades more slowly:
+       * `aboveInSevere` in a severe recession (the credit model's stress at 1), and in proportion
+       * between.
        */
       record: z.strictObject({
         lowest: z.number().min(0).max(1),
         highest: z.number().min(1).max(50),
-        fadePerYear: z.strictObject({ above: rate, below: rate }),
-        /** What the economy adds to a book's defaults beyond where it stood at the start is the model's, times the bank's record over its peers', held within these. */
-        standing: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(10) }),
+        fadePerYear: z.strictObject({ above: rate, below: rate, aboveInSevere: rate }),
+        /**
+         * What the economy adds to a book's defaults beyond where it stood at the start is the
+         * model's for the industry, spread over the banks by their record over their peers', held
+         * within these, and by their concentration: the weights are scaled each month so that the
+         * industry's book takes what the model adds.
+         */
+        standing: z.strictObject({ lowest: z.number().positive().max(1), highest: z.number().min(1).max(20) }),
       }),
+      /**
+       * A bank's concentration in construction and commercial real estate past the supervisors'
+       * guidance (`credit.concentration`, as examiners read it) multiplies its weight in what the
+       * economy adds to those books: by 1 + `perMultiple` for each multiple of the guidance past
+       * it, to no more than `highest`. Only where the banks' month is built with their capital.
+       */
+      concentration: z.strictObject({ perMultiple: z.number().min(0).max(20), highest: z.number().min(1).max(20) }),
       /**
        * Losses come loan by loan (07 §7.1): a book expecting fewer than `exactAboveDefaults` loans
        * to fall into trouble in a month draws how many do; one expecting more takes the expected
@@ -182,6 +221,22 @@ export const industryConfigSchema = versioned(1, {
     }),
     tax: z.strictObject({ defaultRate: rate, maxRate: rate }),
     dividends: z.strictObject({ maxPayout: z.number().min(0).max(2) }),
+    /**
+     * Each bank keeps its capital with its growth (14 §4.2, §4.5; Phase 6 stage 13). Its target is
+     * its leverage ratio as filed, held within `target`. While its leverage stands at or above the
+     * target it pays out and grows as its filings show; as its leverage falls under it, its payout
+     * falls in proportion, to nothing `payoutHeldOver` under the target; further under, its pace
+     * of lending and deposit gathering falls in proportion, to `growthAtMost` a year once it is
+     * `growthHeldOver` further under. Only in a game, and only where the banks' month is built with
+     * their capital: a replay of the banks' past leaves what they paid and how they grew as filed.
+     */
+    capital: z.strictObject({
+      target: z.strictObject({ lowest: z.number().min(0).max(0.3), highest: z.number().min(0).max(0.3) }).refine((t) => t.lowest <= t.highest, 'target.lowest must not be above target.highest'),
+      payoutHeldOver: z.number().positive().max(0.1),
+      growthHeldOver: z.number().positive().max(0.1),
+      growthAtMost: z.number().min(-0.5).max(0.2),
+      source: z.string().min(1),
+    }),
   }),
   /** What the seeded industry must look like at the start (22_calibration_and_validation.md §2). */
   startChecks: z.strictObject({

@@ -1,11 +1,11 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, depositProducts, gameConfig, newGameConfig, liquidityConfig, loanProducts, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   arraySections,
   CodecError,
   createEngine,
-  decodeSave,
+  houseWaterfall,
   decodeTree,
   encodeTree,
   equityRollForward,
@@ -23,12 +23,17 @@ import {
   type GameState,
   type NewGameSetup,
 } from '../src/index';
+import { COSTLY } from './costly-config';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
 const engine = createEngine(config, { checkInvariants: true });
+/** A bank that burns its cash, for a game that fails. */
+const costly = createEngine(COSTLY, { checkInvariants: true });
+/** A waterfall of the bank's overnight lines and the sale of its securities alone: nothing sold through brokers, and nothing borrowed against what it holds to maturity. */
+const LINES_ONLY = houseWaterfall(engine.catalog).map((entry) => ({ step: entry.step, use: entry.step === 'fedFunds' || entry.step === 'sellSecurities' }));
 const { catalog } = engine;
 const played = (months: number, over: Partial<NewGameSetup> = {}): GameState => {
   const state = engine.newGame(setup(over));
@@ -134,13 +139,13 @@ describe('save and load', () => {
     const fresh = played(0);
     engine.submitDecisions(fresh, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], modes: { securities: 'manual' } });
     expect(engine.load(engine.save(fresh))).toEqual(fresh);
-    const failed = played(0, { style: 'handsOn', countyDeposits: 50_000_000 });
-    engine.submitDecisions(failed, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }] });
-    engine.advance(failed, { target: { months: 36 }, stopOn: [] });
+    const failed = costly.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
+    costly.submitDecisions(failed, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(28_400_000) }], waterfall: LINES_ONLY });
+    costly.advance(failed, { target: { months: 36 }, stopOn: [] });
     expect(failed.status).toBe('failed');
-    const loaded = engine.load(engine.save(failed));
+    const loaded = costly.load(costly.save(failed));
     expect(loaded).toEqual(failed);
-    expect(readSaveHeader(engine.save(failed)).status).toBe('failed');
+    expect(readSaveHeader(costly.save(failed)).status).toBe('failed');
   });
 
   it('carries a readable header', () => {
@@ -164,10 +169,14 @@ describe('save and load', () => {
     expect(codeOf(() => engine.load(Uint8Array.of(1, 2, 3)))).toBe('notASave');
     expect(codeOf(() => engine.load(bytes.subarray(0, bytes.length - 40)))).toBe('corrupt');
     expect(codeOf(() => engine.load(bytes.subarray(0, 30)))).toBe('corrupt');
+    // 2026-12-08 (Phase 6 stage 3): a flipped bit can fall where the compressor's decoder never looks (a code length of a symbol the
+    // stream does not use), so that the file decodes to the very same game; damage is refused, or changes nothing of the game.
     for (const at of [bytes.length - 9, bytes.length >> 1, bytes.length - 200]) {
       const damaged = Uint8Array.from(bytes);
       damaged[at] = (damaged[at] as number) ^ 0x40;
-      expect(codeOf(() => engine.load(damaged))).toBe('corrupt');
+      const code = codeOf(() => engine.load(damaged));
+      if (code === 'no error') expect(engine.hash(engine.load(damaged))).toBe(engine.hash(state));
+      else expect(code).toBe('corrupt');
     }
     const header = readSaveHeader(bytes);
     const rest = withoutHash(header);
@@ -180,117 +189,29 @@ describe('save and load', () => {
     expect(codeOf(() => engine.load(packSave(rest, { meta: state.meta })))).toBe('corrupt');
   });
 
-  it('opens a file of the first container, whose arrays were compressed as they lay, to the same game', () => {
-    const state = played(6);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const plain = packSave(rest, state, 1);
-    const regrouped = packSave(rest, state);
-    expect(plain[4]).toBe(1);
-    expect(regrouped[4]).toBe(2);
-    // The hash is of the state, not of how the file packs it.
-    expect(readSaveHeader(plain).stateHash).toBe(readSaveHeader(regrouped).stateHash);
-    expect(engine.hash(engine.load(plain))).toBe(engine.hash(state));
-    expect(engine.hash(engine.load(regrouped))).toBe(engine.hash(state));
-    expect(codeOf(() => engine.load(packSave(rest, state, 3)))).toBe('newerVersion');
-    // A plain file labelled as regrouped, or the other way round, does not pass for the game.
-    const mislabelled = Uint8Array.from(plain);
-    mislabelled[4] = 2;
-    expect(codeOf(() => engine.load(mislabelled))).toBe('corrupt');
-  });
-
-  it('opens a version 1 save, which had no founding record or product list', () => {
-    // Run by hand: a version 1 save does not say where automated pricing stood, so a game priced by policy picks that up afresh.
-    const state = played(3, { style: 'handsOn' });
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { setup: now, settings, decisions, automation: _automation, ...others } = structuredClone(state);
-    void _automation;
-    const strip = <T extends { loanOffered: unknown; depositOffered: unknown }>(value: T) => {
-      const { loanOffered: _loans, depositOffered: _deposits, ...kept } = value;
-      void _loans;
-      void _deposits;
-      return Object.fromEntries(Object.entries(kept).filter(([key]) => !['loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'].includes(key)));
-    };
-    const old = { ...others, setup: { bankName: now.bankName, homeState: now.homeState, countyDeposits: now.countyDeposits }, settings: strip(settings), decisions: decisions && strip(decisions) };
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
-    expect(loaded.setup).toEqual({ bankName: 'Golden State Bank', homeState: 'CA', countyName: '', homeCounty: null, countyDeposits: 2_000_000_000, charter: 'stateNonmember', charterNumber: 0, businessModel: null, volatility: 'historical' });
-    expect(loaded).toEqual({ ...state, setup: loaded.setup });
-    // It plays on exactly as the game it came from.
-    engine.advance(state, { target: { months: 6 }, stopOn: [] });
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.summaries).toEqual(state.summaries);
-  });
-
-  it('opens a version 14 save, whose loans did not keep the rate each was made at', () => {
-    const state = played(7);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { firstCoupon: _first, ...grid } = state.bank.loans.grid;
-    const { matured: _matured, ...flows } = state.bank.loans.flows;
-    void _first;
-    void _matured;
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 14 }, { ...state, bank: { ...state.bank, loans: { ...state.bank.loans, grid, flows } } }));
-    // None of these loans has had its rate set again, so what each cohort pays is what it was made at: the game is the one played natively.
-    expect(engine.hash(loaded)).toBe(engine.hash(state));
-    expect(Array.from(loaded.bank.loans.grid.firstCoupon ?? [])).toEqual(Array.from(state.bank.loans.grid.coupon));
-    expect(Array.from(loaded.bank.loans.flows.matured)).toEqual(Array.from(state.bank.loans.flows.matured, () => 0));
-  });
-
-  it('opens a version 16 save, which had no credit model', () => {
-    const state = played(7);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { value: _value, risk: _risk, severity: _severity, ...grid } = state.bank.loans.grid;
-    const { credit: _credit, ...others } = state;
-    void [_value, _risk, _severity, _credit];
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 16 }, { ...others, bank: { ...state.bank, loans: { ...state.bank.loans, grid } } }));
-    // Its loans are taken as made on ordinary terms, with collateral worth what it was: where there is a balance, and only there.
-    const held = Array.from(state.bank.loans.grid.balance, (balance) => (balance !== 0 ? 1 : 0));
-    expect(Array.from(loaded.bank.loans.grid.value ?? [])).toEqual(held);
-    expect(Array.from(loaded.bank.loans.grid.severity ?? [])).toEqual(held);
-    expect(Array.from(loaded.bank.loans.grid.risk ?? [])).toEqual(held.map(() => 0));
-    expect(loaded.credit).toEqual({ factor: catalog.credit.pdModels.map(() => 0), area: null, local: catalog.loans.map(() => 0) });
-    // It is laid out as a game of today is, and plays on.
-    expect(Object.keys(loaded)).toEqual(Object.keys(state));
-    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
-
-  it('opens a version 17 save, whose loans were never behind and whose allowance had no forecast', () => {
-    const state = played(7);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const { late: _late, made: _made, lost: _lost, ...grid } = state.bank.loans.grid;
-    const { recovered: _a, liquidated: _b, curedInterest: _c, provisionUnfunded: _d, allowanceBegin: _e, unfunded: _f, recoveries: _g, vintages: _h, ...loans } = state.bank.loans;
-    const { allowance: _i, ...settings } = state.settings;
-    const { allowance: _j, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_late, _made, _lost, _a, _b, _c, _d, _e, _f, _g, _h, _i, _j];
-    // As the version before had it: every loan paying, and the allowance moved only by the provision and by net charge-offs.
-    const before = Float64Array.from(loans.allowance, (held, p) => held - (loans.provision[p] as number) + (loans.chargedOff[p] as number));
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 17 }, { ...state, bank: { ...state.bank, loans: { ...loans, grid } }, settings, decisions }));
-    expect(Array.from(loaded.bank.loans.grid.late ?? [1]).every((amount) => amount === 0)).toBe(true);
-    expect(Array.from(loaded.bank.loans.grid.made ?? [])).toEqual(Array.from(state.bank.loans.grid.balance));
-    expect(Array.from(loaded.bank.loans.grid.lost ?? [1]).every((amount) => amount === 0)).toBe(true);
-    expect(Array.from(loaded.bank.loans.allowanceBegin)).toEqual(Array.from(before));
-    expect(loaded.settings.allowance).toEqual({ overlay: 0, adverseWeight: 0, severelyAdverseWeight: 0 });
-    expect(loaded.decisions?.allowance).toEqual(loaded.settings.allowance);
-    // It is laid out as a game of today is, and plays on with every invariant.
-    expect(Object.keys(loaded.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(loaded.bank.loans.grid)).toEqual(Object.keys(state.bank.loans.grid));
-    expect(Object.keys(loaded.settings)).toEqual(Object.keys(state.settings));
-    engine.advance(loaded, { target: { months: 6 }, stopOn: [] });
-    expect(loaded.status).toBe('active');
-  });
-
-  it('migrates one version at a time and refuses versions it has no path from', () => {
+  it('refuses a save of an older version, an older container, or another catalog: none is migrated before the beta', () => {
     const state = played(3);
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    expect(codeOf(() => decodeSave(catalog, packSave({ ...rest, saveVersion: 0 }, state)))).toBe('noMigration');
-    const steps: number[] = [];
-    const migrated = decodeSave(catalog, packSave({ ...rest, saveVersion: SAVE_VERSION - 2 }, state), {
-      [SAVE_VERSION - 2]: (tree) => (steps.push(SAVE_VERSION - 2), tree),
-      [SAVE_VERSION - 1]: (tree) => (steps.push(SAVE_VERSION - 1), tree),
-    });
-    expect(steps).toEqual([SAVE_VERSION - 2, SAVE_VERSION - 1]);
-    expect(migrated).toEqual(state);
+    const bytes = engine.save(state);
+    const rest = withoutHash(readSaveHeader(bytes));
+    for (const saveVersion of [1, SAVE_VERSION - 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, state)))).toBe('olderVersion');
+    expect(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION - 1 }, state))).toThrow(/made by an earlier build/);
+    // The container: the byte after the four that name the file.
+    const container = (version: number) => {
+      const relabelled = Uint8Array.from(bytes);
+      relabelled[4] = version;
+      return relabelled;
+    };
+    expect(bytes[4]).toBe(2);
+    expect(codeOf(() => engine.load(container(1)))).toBe('olderVersion');
+    expect(codeOf(() => engine.load(container(3)))).toBe('newerVersion');
+    // A catalog that has gained or lost a loan product, an account or an economic series since the save was written.
+    const fewer = <T,>(list: readonly T[]) => list.slice(0, -1);
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, loans: fewer(rest.catalog.loans) } }, state)))).toBe('incompatible');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, accounts: fewer(rest.catalog.accounts) } }, state)))).toBe('incompatible');
+    expect(codeOf(() => engine.load(packSave({ ...rest, catalog: { ...rest.catalog, macro: fewer(rest.catalog.macro ?? []) } }, state)))).toBe('incompatible');
+    expect(engine.load(bytes)).toEqual(state);
   });
+
 });
 
 describe('journal retention', () => {
@@ -349,51 +270,157 @@ describe('journal retention', () => {
 // Re-pinned 2026-12-06 with the loans kept one by one (docs/spec/24, Phase 4 stage 7): results changed. Business, farm and property loans are
 // made one at a time, the largest kept as records that fall behind and are charged off as single loans, by a draw. The state also gained
 // those records, the review program, the bank's own limit on a loan and the actions queued on single loans.
+// Re-pinned 2026-12-06 with foreclosure, property held and modifications (docs/spec/24, Phase 4 stage 8): results changed. What is left of a
+// written-down loan on real property waits for its foreclosure, by the state's process, instead of being sold on a fixed schedule; the
+// property is then held as other real estate owned, costs money and is sold in the way chosen. The state also gained the loans on modified
+// terms, the workouts book, the program and the way of selling by product, the actions queued on single properties and the appraisal term.
+// Re-pinned 2026-12-06 with loan sales, guaranteed lending, lending partners and participations (docs/spec/24, Phase 4 stage 9): results
+// changed a little. The bank is now paid for servicing the parts of its loans that other banks took because they were over its own limit
+// (the first in month 34 of the game below, $53; to month 33 its ledger is what it was to the cent). The state also gained five loan
+// products, the loans held for sale, the approvals, the partner programs and the parts of loans on offer, and the settings for them.
+// Re-pinned 2026-12-07 with policies and department heads for lending and credit (docs/spec/24, Phase 4 stage 10): results changed. In
+// these games loan pricing follows a policy, which now tightens credit standards when loans fall behind and holds pricing to a floor
+// on return; mortgages are sold by a rule; and department heads run workouts (on a program, which now costs staff time and keeps some
+// borrowers behind) and the loans kept one by one. The state gained the modes of four areas, the policies and what they carry. A game
+// run entirely by hand was checked against the commit before: its ledger is what it was to the cent through 60 months.
+// Re-pinned 2026-12-07 with the deposit book by segment (docs/spec/24, Phase 5 stage 1): the state changed and the results did not. The
+// catalog gained thirteen deposit products and fourteen accounts, and the bank's deposits are kept by kind of depositor. Three games of a
+// bank in no county market (this one, one run by hand and one as a bank opens) were set beside the commit before: every month's summary,
+// the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with deposit pricing and behaviour (docs/spec/24, Phase 5 stage 2): the state changed and the results did not.
+// The state gained the money that came for the rate, balances on a rate for new money, what betas are measured from, the pricing
+// beyond the rates and one product (the certificate special). The same three games of a bank in no county market were set beside the
+// commit before: every month's summary, the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with the other banks' deposits (docs/spec/24, Phase 5 stage 3): the state changed and the results did not. A
+// bank's deposit book now carries the policy rate its shifts between accounts are measured from. The same three games of a bank in no
+// county market were set beside the commit before: the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with wholesale deposits, fees and interchange (docs/spec/24, Phase 5 stage 4): results changed. Every bank now
+// earns service charges and debit card interchange on the checking accounts its balances come to, and pays what the cards cost. The
+// state gained the fee state, the fee levels, the settings for what is raised in Treasury and two accounts. With fees and cards
+// switched off in the config, this game, the one of economy-game.test.ts and a third were set beside the commit before: every month's
+// summary, the ledger and deposits by product the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with wholesale funding and the contingency plan (docs/spec/24, Phase 5 stage 5): the state changed and the
+// results did not. The state gained the bank's borrowings (the Home Loan Bank and its stock, repurchase agreements, the discount
+// window, federal funds sold), the settings of funding (membership, the waterfall, advances asked for, what spare cash does, the
+// limits) and five accounts. This game, one run by hand, one as a commercial lender opens and the game of economy-game.test.ts were
+// set beside the commit before: every month's summary, the ledger and deposits by product the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with securities in depth and capital all in (docs/spec/24, Phase 5 stage 6): the state changed and the results
+// did not. The state gained the securities book's records (what was bought of each pool, what is frozen of securities moved to held
+// to maturity, when held to maturity opens again, the month's figures), the investing rule's mix and method, the investment policy,
+// capital all in, the credit spread among the market rates and six accounts. This game, one run by hand that buys an agency debenture
+// to hold to maturity, one as a commercial lender opens and the game of economy-game.test.ts were set beside the commit before: every
+// month's summary, alerts, the ledger and deposits by product the same to the cent through 120 months.
+// Re-pinned 2026-12-07 with interest-rate risk and the loan terms Phase 4 left (docs/spec/24, Phase 5 stage 7): the state changed and the
+// results did not. The state gained how each loan cohort is written (the months its payments were worked out over, a floor, the share at
+// a floating rate, a prepayment penalty) and the same for loans waiting to close, the index floating shares follow, the month's
+// prepayment penalties, the board's limits on interest-rate risk and where the bank stood against them, what is assumed of deposits
+// without a term and how fast they have been leaving. This game, the game of economy-game.test.ts, one run by hand as a commercial
+// lender and one run by department heads were set beside the commit before: every month's summary, the ledger and the alerts, but for
+// the two kinds the stage adds, are the same to the cent through 120 months, and so is a forecast from the last of them.
+// Re-pinned 2026-12-07 with hedges (docs/spec/24, Phase 5 stage 8): the state changed and the results did not. The state gained the
+// book of hedges, the orders queued for them, the share of mortgages sold forward and what of the loans held for sale is, and eight
+// accounts. This game, the game of economy-game.test.ts and one run by department heads as a commercial lender were set beside the
+// commit before: every month's summary, alerts, ledger by account and deposits by product are the same to the cent through 120 months
+// (the third bank fails in month 111 at both), and so is a forecast of 24 months from the end of the first two.
+// Re-pinned 2026-12-08 with deposit runs (docs/spec/24, Phase 5 stage 9): the state changed and the results did not. The state gained
+// the alarm among depositors, the emergency facility, and the bank's run score with its terms, its capital as last reported and the
+// run under way. This game, the game of economy-game.test.ts, one as a commercial lender run by its department heads and one in the
+// Chair's style were set beside the commit before: every month's summary, alerts, ledger by account and deposits by product are the
+// same to the cent through 120 months (the third bank fails in month 107 at both), and so is a forecast of 24 months from the end of
+// the others.
+// Re-pinned 2026-12-08 with Policy and Delegated modes for the treasury (docs/spec/24, Phase 5 stage 10): results changed. The state
+// gained the policies of deposit pricing, funding and interest-rate risk, the new area, and what their rules order each month. A bank
+// in the Balanced style, as this one is, now prices its deposits at the middle bank of its market, joins the Home Loan Bank once it
+// has borrowed overnight, lends no further than the board's limits on liquidity leave, and has swaps written to stay inside the limits
+// on interest-rate risk. Four games run by hand (one with frozen rates, one with an economy, a household and a commercial lender in
+// the county markets) were set beside the commit before: every month's summary, alerts and the ledger by account are the same to the
+// cent through 120 months, and so is a forecast of 12 months from the end.
+// Re-pinned 2026-12-08 at Phase 5's acceptance (docs/spec/24, Phase 5 stage 12): results changed. Operating costs were fitted to
+// what seeded banks of like size spend (costs/opex.json, a fixed $1.45 million a year where it was $4.24 million), so every game
+// spends less; and the state gained the deposit book's outflow to money market funds and the flags of two new alerts.
+// Re-pinned 2026-12-08 with capital in full (docs/spec/24, Phase 6 stage 1): results changed. The bank elects the community bank
+// leverage ratio and, qualifying, no longer pays for the risk-based schedule of its reports ($20,000 a year off professional fees);
+// the state gained the framework's quarters of grace, the flag of the targets' alert, the bank's own capital targets, the risk-based
+// ratios of each month's summary, and the buffer and what is off the balance sheet in its capital.
+// Re-pinned 2026-12-08 with CAMELS and examinations (docs/spec/24, Phase 6 stage 2): results changed. The bank is examined from its
+// twelfth month and pays for each exam in its month (fees on the professional line); the state gained the exam record, each month's
+// net charge-offs in its summary, the other banks' ratings and exam months, and the regulation stream of the seed.
+// Re-pinned 2026-12-08 with compliance programs and findings (docs/spec/24, Phase 6 stage 3): results changed. Examiners' findings
+// come of every exam, and one on a compliance program costs its remediation; the state gained the programs, the findings, civil
+// money penalties, two accounts and the hedges' share accounted for as hedges. The default game of `pnpm sim:run` was set beside the
+// commit before by account code: the same to the cent until the report of its first exam.
+// Re-pinned 2026-12-08 with enforcement and the de novo plan (docs/spec/24, Phase 6 stage 4): results changed. The projection of
+// the bank as it opens, its deposits priced over the market, is its approved business plan; it outgrows the plan's band in its 17th
+// month and is held to it through its third year (the same to the cent until then); the state gained the plan, the enforcement
+// record, the capital directive in its capital and the other banks' actions.
+// Re-pinned 2026-12-08 with the Community Reinvestment Act (docs/spec/24, Phase 6 stage 5): the state changed and the results did
+// not. The state gained the bank's evaluations and the record since its last, its outreach and community development (at the
+// standard, which the operating cost lines hold), and the other banks' ratings. Four games (this one, the economy's, a household
+// and a commercial lender in the county markets) were set beside the commit before: every month's summary, alerts but the new
+// report, change list and the ledger by account code are the same to the cent through 120 months.
+// Re-pinned 2026-12-09 with applications and charters (docs/spec/24, Phase 6 stage 6): the state changed and the results did not.
+// The state gained the bank's applications (pending and decided, the waiver, membership granted), the months it owed at the
+// discount window short of capital, and the month a branch is approved; this game, which never joins the Home Loan Bank, was set
+// beside the commit before by account code: every month's summary, alerts and the ledger are the same to the cent through 120
+// months. The economy's game joins two months later than it did, its membership now an application (economy-game.test.ts).
+// Re-pinned 2026-12-09 with deposit insurance, the fund and the size thresholds (docs/spec/24, Phase 6 stage 7): the state changed
+// and the results did not. The state gained how the FDIC prices the bank for the quarter and its month's assessment, its assets at
+// each quarter end and the thresholds it stands over, and the other banks' rates, step costs and fund. This game, priced at nine
+// basis points while newly insured and five on the scorecard after, was set beside the commit before by account code: every month's
+// summary and the ledger are the same to the cent through 120 months (its alerts gain the move to the scorecard in its 60th month).
+// The economy's game is the same to the cent through its 75th month, then pays a problem bank's rate (economy-game.test.ts).
+// Re-pinned 2026-12-09 with failure and resolution (docs/spec/24, Phase 6 stage 8): the state changed and the results did not. The
+// state gained the systemic risk exception's months, a special assessment levied on the bank, and the other banks' closures, owners
+// and records; neither pinned game has other banks. Both were set beside the commit before by account code: every month's summary,
+// alerts and the ledger are the same to the cent through 120 months.
+// Re-pinned 2026-12-09 with Policy and Delegated modes for Phase 6 (docs/spec/24, Phase 6 stage 10): the state changed and the
+// results did not. The settings gained compliance as a decision area (a department head's in the Balanced style), its policy and
+// the lending policy's cap on commercial real estate; the month's decisions gained the growth gate and why the compliance rule
+// raised a program. Both pinned games were set beside the commit before by account code: every month's summary, alerts, change
+// list and the ledger are the same to the cent through 120 months (their capital never nears their targets or the cap).
+// Re-pinned 2026-12-10 with staff (docs/spec/24, Phase 7 stage 1): results changed. Salaries and benefits are built from the
+// bank's people by function in place of the fixed line, what its lenders close bounds what closes in place of each office's
+// capacity, and a loan officer is paid 1% of every first mortgage closed in place of the commission on one sold.
+// Re-pinned 2026-12-10 with premises, vendors and the back office (docs/spec/24, Phase 7 stage 2): results changed. Every
+// expense line but marketing is built from the bank's head office and offices, platforms, back office, board and what each
+// person and account costs; the compliance programs and the thresholds are part people, part vendors. The state gained
+// `operations` and the settings the back office's sourcing.
+// Re-pinned 2026-12-11 with customers (docs/spec/24, Phase 7 stage 3): results changed. Customers are counted, their
+// relationships slow attrition and soften a rate gap, primary customers spend more on their cards; the state gained
+// `customers` and the term sheet a deposit relationship.
+// Re-pinned 2026-12-11 with satisfaction, fees and features (docs/spec/24, Phase 7 stage 4): results changed. Two scores of
+// satisfaction move how fast customers leave, how hard a rate gap speeds it, the pull on new money and loans, cross-sell,
+// loans paid off and a run's severity; fees are schedules; the other banks' satisfaction is a change from the start. The
+// state gained `satisfaction`, three arrays of the other banks' and the settings the fee schedules and features.
+// Re-pinned 2026-12-11 with marketing and brand (docs/spec/24, Phase 7 stage 5): results changed. The marketing line, which kept a
+// fit of its own, is the budget's spend; outreach and community development cost their level's share of the standard in full; the state
+// gained `marketing`, two arrays of the other banks' and the settings of marketing and its creative refreshed.
+// Re-pinned 2026-12-11 with technology, operational losses and incidents (docs/spec/24, Phase 7 stage 6): results changed. Each platform
+// is priced at its tier and age, the bank loses a base rate to what it runs on every month and meets incidents drawn at their odds, a
+// new account holds them, and examiners read a function held short and the back office; the state gained `technology` and `incidents`
+// and the settings the platforms' tiers, the upgrades and the platforms to refresh.
+// Re-pinned 2026-12-12 with branches and facilities (docs/spec/24, Phase 7 stage 7): results changed. The first branch's fit-out is
+// bought at opening and depreciated, the head office's capitalized, software capitalized and amortized; the state gained `premises`,
+// the guest its limited offices and their condition, and the settings what is done with offices and the head office.
+// Re-pinned 2026-12-12 with Policy and Delegated modes for Phase 7's areas (docs/spec/24, Phase 7 stage 9): results changed from the 37th
+// month. Every month's summary, alerts and the ledger by account code are the commit before's to the cent through the 36th; this bank,
+// in the Balanced style and outside the county markets, has then lost money for a year past its de novo period, and the department head
+// that now runs staffing runs every function but lending lean. The state gained five areas' modes and policies and what their rules carry.
 describe('golden hashes', () => {
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab45dd7ac822b101"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a64a44ba4e1e778a"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"34521710829b0916"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"0636e4487f6fe936"`);
   });
 });
 
 describe('a save and the catalog it is opened on', () => {
-  it('opens a game saved when the catalog had fewer loan products and accounts, and plays it on unchanged', () => {
-    // The catalog as it was: three loan products, and a chart without the accounts of the others or the groups only they fill.
-    const three = loanProducts.slice(0, 3);
-    const gone = new Set(loanProducts.slice(3).map((p) => p.ledger.balance));
-    const kept = coaConfig.accounts.filter((account) => !gone.has(account.code));
-    const accounts = kept.filter((account) => account.callReport !== undefined || account.class !== undefined || kept.some((other) => other.code !== account.code && other.code.startsWith(account.code)));
-    const models = { consumer: { ...newGameConfig.businessModels.consumer, loans: ['auto_direct', 'res_1st_fixed30'] }, commercial: { ...newGameConfig.businessModels.commercial, loans: ['ci_term'] } };
-    const older = createEngine({ ...config, loanProducts: three, coa: { ...coaConfig, accounts }, newGame: { ...newGameConfig, businessModels: models } }, { checkInvariants: true });
-    expect(older.catalog.chart.leaves.length).toBeLessThan(catalog.chart.leaves.length);
-    const was = older.newGame(setup());
-    older.advance(was, { target: { months: 7 }, stopOn: [] });
-    const opened = engine.load(older.save(was));
-    // Every balance is where its account now sits; the loan book has room for every product and holds what it held.
-    for (const account of older.catalog.chart.leaves) expect(opened.bank.ledger.balances[catalog.chart.leafByCode.get(account.code) as number]).toBe(was.bank.ledger.balances[account.leaf]);
-    expect(opened.bank.loans.grid.products).toBe(catalog.loans.length);
-    expect(Array.from(opened.bank.loans.grid.balance.subarray(0, was.bank.loans.grid.cells))).toEqual(Array.from(was.bank.loans.grid.balance));
-    expect(opened.bank.loans.grid.balance.subarray(was.bank.loans.grid.cells).every((held) => held === 0)).toBe(true);
-    // It offers what it offered, and none of the products that have come since.
-    expect(opened.settings.loanOffered).toEqual(catalog.loans.map((_, i) => i < 3));
-    expect(opened.settings.loanPricingLevel).toHaveLength(catalog.loans.length);
-    expect(opened.decisions?.loanOpens).toEqual(catalog.loans.map(() => -1));
-    // Statements of the months already played read as they did.
-    expect(opened.bank.ledger.periods.at(-1)?.netIncome).toBe(was.bank.ledger.periods.at(-1)?.netIncome);
-    // And it plays on exactly as the game it came from.
-    older.advance(was, { target: { months: 8 }, stopOn: [] });
-    engine.advance(opened, { target: { months: 8 }, stopOn: [] });
-    expect(opened.summaries).toEqual(was.summaries);
-    // A catalog that has lost a product, or an account, cannot open what was saved with it.
-    expect(codeOf(() => older.load(engine.save(played(2))))).toBe('incompatible');
-  });
 
   it('refuses a save whose products have changed shape, though their names have not', () => {
     const bytes = engine.save(played(4));
@@ -422,21 +449,4 @@ describe('a save and the catalog it is opened on', () => {
     expect(codeOf(() => engine.load(packSave(rest, short)))).toBe('corrupt');
   });
 
-  it('gives a migrated version 1 save the same fingerprint as the game played natively', () => {
-    const state = played(3, { style: 'handsOn' });
-    const rest = withoutHash(readSaveHeader(engine.save(state)));
-    const added = ['loanOffered', 'depositOffered', 'loanOpens', 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'];
-    const without = (value: object) => Object.fromEntries(Object.entries(value).filter(([key]) => !added.includes(key)));
-    // The same game as version 1 wrote it, part for part in the same order.
-    const old = Object.fromEntries(
-      Object.entries(structuredClone(state)).filter(([key]) => key !== 'automation').map(([key, value]) => {
-        if (key === 'setup') return [key, { bankName: state.setup.bankName, homeState: state.setup.homeState, countyDeposits: state.setup.countyDeposits }];
-        if (key === 'settings' || (key === 'decisions' && value)) return [key, without(value as object)];
-        return [key, value];
-      }),
-    );
-    const loaded = engine.load(packSave({ ...rest, saveVersion: 1 }, old));
-    // The founding record differs (a version 1 game had none); everything else is laid out identically.
-    expect(engine.hash({ ...loaded, setup: state.setup })).toBe(engine.hash(state));
-  });
 });

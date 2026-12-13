@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "escrow",
+  "name": "Mortgage escrow balances",
+  "description": "Taxes and insurance collected from the borrowers whose mortgages the bank services, held until they are paid.",
+  "callReport": {
+    "rcELine": "RC-E 7"
+  },
+  "ledger": {
+    "balance": "2110"
+  },
+  "type": "nib",
+  "source": "escrow",
+  "segments": [
+    "consumerTransaction"
+  ],
+  "offered": {
+    "through": "business",
+    "business": "mortgage_servicing",
+    "name": "Mortgage servicing"
+  }
+}

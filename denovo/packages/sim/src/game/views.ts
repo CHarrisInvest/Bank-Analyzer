@@ -6,16 +6,41 @@ import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, Lo
 import { OPENING_PERIOD, journalFrom } from '../accounting/ledger';
 import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '../accounting/selectors';
 import { cashBalance } from '../bank/bank';
-import type { CblrStatus } from '../bank/capital';
+import { CAPITAL_TARGETS, type CapitalTarget, type CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
-import { bandOf, decideDepositRates, decideLoanPricing, fundingRatio, stepAutomation } from '../agents/assemble';
+import { allowanceRuleOf, bandOf, decideAllowance, decideDepositRates, decideForwardShare, decideFunding, decideHedges, decideLoanPricing, decideLoanStandards, decideMaterial, decideMortgageShare, decideTierLimits, decideWorkouts, decideWholesale, depositPositionsOf, fundingRatio, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, stepAutomation, waterfallOf, type PolicySignals } from '../agents/assemble';
+import { rateAtPosition } from '../agents/deposit-policy';
+import type { FundingCalls, FundingRule, FundingSignals } from '../agents/funding-policy';
+import type { HedgeCall, RateRiskRule } from '../agents/rate-risk-policy';
+import { COMPLIANCE_CALLS, type ComplianceRule } from '../agents/compliance-policy';
+import { familyStanding, type FeeRule } from '../agents/fee-policy';
+import { marginalPayback, type MarketingRule } from '../agents/marketing-policy';
+import { officesToRemodel, type NetworkRule } from '../agents/network-policy';
+import type { StaffingRule } from '../agents/staffing-policy';
+import type { TechnologyRule } from '../agents/technology-policy';
+import { BACK_OFFICE_FUNCTIONS, MARKETING_TARGETS, PLATFORM_TIERS, PLATFORMS, SATISFACTION_SCORES, SOURCINGS, STAFF_FUNCTIONS, STAFF_POSTURES, type BackOfficeFunction, type MarketingEmphasis, type MarketingTarget, type Platform, type PlatformTier, type SatisfactionScore, type Sourcing, type StaffFunction, type StaffPosture } from '@denovo/config';
+import { presetOf } from '../bank/fees';
+import { decideOperations } from './decisions';
+import { networkRuleOf } from './decisions/premises';
+import { technologyRuleOf } from './decisions/technology';
+import { COMPLIANCE_PROGRAMS, type ComplianceProgram } from '@denovo/config';
+import { decideCompliancePrograms } from './decisions/compliance';
+import { capitalRoom } from '../bank/capital';
+import { bankConcentration } from './credit';
+import { complianceSignals, yearIncome } from './policy';
+import { FINDING } from './findings';
+import type { GrowthGate } from './decisions/lending';
+import type { WaterfallStep } from '../bank/funding';
+import { MORTGAGE_TRIGGER } from '../agents/credit-policy';
 import { surveyedDepositRate } from '../bank/demand';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets, totalAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
-import type { SecuritiesPolicy } from './decisions';
+import { leadClass } from '../bank/investing';
+import type { AllowanceSettings, HeadOfficeOrder, MarketingLine, OfficeActionOrder, SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
+import { APPROVAL } from './programs';
 import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
@@ -70,6 +95,8 @@ export interface ShellView {
   readonly modes: Readonly<Record<DecisionArea, ControlMode>>;
   readonly alerts: readonly Alert[];
   readonly changes: readonly ChangeEntry[];
+  /** Examiners' findings reported and not yet met, and how many of them are past their deadline: what the rail's Risk badge counts. */
+  readonly findings: { readonly open: number; readonly pastDue: number };
 }
 
 export function shellView(catalog: Catalog, calendar: Calendar, state: GameState): ShellView {
@@ -100,6 +127,10 @@ export function shellView(catalog: Catalog, calendar: Calendar, state: GameState
       ...(c.unit === 'cents' ? { to: dollars(c.to as number), ...(c.from === undefined ? {} : { from: dollars(c.from as number) }) } : {}),
       ...(c.effect?.kind === 'annualInterestCost' ? { effect: { ...c.effect, amount: dollars(c.effect.amount) } } : {}),
     })),
+    findings: {
+      open: state.supervision.findings.filter((finding) => finding.status === FINDING.open || finding.status === FINDING.pastDue).length,
+      pastDue: state.supervision.findings.filter((finding) => finding.status === FINDING.pastDue).length,
+    },
   };
 }
 
@@ -126,6 +157,9 @@ export interface MonthPoint {
   readonly loansToDeposits: number | null;
   readonly category: PcaCategory;
   readonly wellCapitalized: boolean;
+  /** The risk-based ratios beside the leverage ratio: nothing where nothing is at risk. */
+  readonly cet1Ratio: number;
+  readonly totalRatio: number;
 }
 
 export interface HomeView {
@@ -171,6 +205,8 @@ function point(calendar: Calendar, s: MonthSummary, before: MonthSummary | undef
     loansToDeposits: s.deposits > 0 ? s.loans / s.deposits : null,
     category: s.category,
     wellCapitalized: s.wellCapitalized,
+    cet1Ratio: s.cet1Ratio,
+    totalRatio: s.totalRatio,
   };
 }
 
@@ -403,9 +439,11 @@ export interface LoanProductView {
   /**
    * Where the product stands for this bank: offered; being added (`opensInMonths` to go);
    * available to add; or not open to it yet, with what it waits for in `waitsFor` (a business
-   * line, a partner program, or an approval).
+   * line, a partner program, an approval, or the market its loans are bought on).
    */
-  readonly status: 'offered' | 'opening' | 'available' | 'business' | 'program' | 'approval';
+  readonly status: 'offered' | 'opening' | 'available' | 'business' | 'program' | 'approval' | 'purchase';
+  /** For a product that needs an approval (07 §13): the approval's name, where it stands, and for one applied for the months until it is decided. Null for every other product. */
+  readonly approval: { readonly label: string; readonly standing: 'none' | 'applied' | 'held'; readonly decidedInMonths: number | null } | null;
   readonly opensInMonths: number | null;
   readonly waitsFor: string | null;
   /** Adding it now: months until it is offered, and what its family of loans would add to a year's costs (nothing where the bank lends in the family already). */
@@ -422,6 +460,10 @@ export interface LoanProductView {
   /** True for a product the player prices by hand while the rest of loan pricing is automated. */
   readonly takenOver: boolean;
   readonly standardsLevel: number;
+  /** The standards level the coming month lends at: the level set, tightened where a policy or a department head has tightened it. */
+  readonly decidedStandards: number;
+  /** By credit tier, strongest first: the most of its approvable applications the coming month books. */
+  readonly tierLimitsInForce: readonly number[];
   /** The rate a middle-tier borrower is quoted at the level the coming month will price at. */
   readonly quotedRate: number;
   /** The same quote at each pricing level, lowest level first. */
@@ -461,7 +503,8 @@ export interface DecisionsView {
   readonly loans: readonly LoanProductView[];
   readonly pricingLevels: readonly { readonly level: number; readonly name: string }[];
   readonly standardsLevels: readonly { readonly level: number; readonly name: string }[];
-  readonly securitiesPolicy: Omit<SecuritiesPolicy, 'classIndex'> & { readonly classId: string; readonly className: string };
+  /** The rule spare cash is invested by. `classId` is the class it buys most of; `mix` every class it buys, with its share. */
+  readonly securitiesPolicy: Omit<SecuritiesPolicy, 'mix'> & { readonly classId: string; readonly className: string; readonly mix: readonly { readonly classId: string; readonly share: number }[] };
   readonly securityClasses: readonly { readonly id: string; readonly name: string; readonly minMaturityMonths: number; readonly maxMaturityMonths: number }[];
   /** Purchases queued for the coming month, dollars. */
   readonly orders: readonly { readonly classId: string; readonly className: string; readonly designation: 'afs' | 'htm'; readonly maturityMonths: number; readonly amount: number }[];
@@ -469,21 +512,255 @@ export interface DecisionsView {
   readonly cash: number;
   readonly minimumCashShareOfDeposits: number;
   readonly cblrElected: boolean;
+  /** Applications the player has queued to file in the coming month (Risk > Applications), as a patch names them. */
+  readonly filings: { readonly brokeredWaiver: boolean; readonly charter: Charter | null; readonly planAmendment: { readonly assets: number; readonly wholesale: number; readonly loans: readonly string[]; readonly partners: boolean } | null };
+  /** The policies of every area (26 §2): the player's, the department head's, and what is in force for the coming month. */
+  readonly policies: PoliciesView;
 }
 
-/** The player's controls as they stand for the coming month. */
-export function decisionsView(catalog: Catalog, state: GameState): DecisionsView {
+/** A choice a policy offers, with what it means. */
+export interface PolicyChoice {
+  readonly id: string;
+  readonly label: string;
+  readonly what: string;
+}
+
+export interface PoliciesView {
+  readonly depositPricing: {
+    /** By kind of account that pays interest: the posture chosen, by id. */
+    readonly posture: Readonly<Record<string, string>>;
+    readonly postures: readonly (PolicyChoice & { readonly position: number })[];
+    /** By deposit product id: the most the policy pays on it. */
+    readonly maxRate: Readonly<Record<string, number>>;
+    /** Whether what the need for funding adds is paid on new money alone, and the months new money keeps its rate. */
+    readonly newMoneyOnly: boolean;
+    readonly newMoneyMonths: number;
+    readonly house: { readonly posture: string; readonly newMoneyOnly: boolean };
+    /** By kind of account: what the survey of the bank's counties has (a tenth, half and nine tenths of the banks pay no more than; and the figure that counts every bank by its balances), and the rate the posture in force puts the kind at before the policy's offset and what funding adds. Empty where the bank is in no county market. */
+    readonly market: Readonly<Record<string, { readonly p10: number; readonly median: number; readonly p90: number; readonly surveyed: number; readonly atPosture: number; /** The rate each of `postures` puts the kind at, in their order. */ readonly byPosture: readonly number[] }>>;
+  };
+  readonly funding: {
+    /** What the rule may do: the player's, the house's, and what the coming month runs on (the house's under a department head). */
+    readonly rule: FundingRule;
+    readonly house: FundingRule;
+    readonly inForce: { readonly rule: FundingRule; readonly waterfall: readonly WaterfallStep[]; readonly fundingTerms: { readonly advanceMonths: number; readonly brokeredMonths: number }; readonly spareCash: string; readonly limitsBind: boolean; readonly publicFundsBid: boolean; readonly reciprocal: boolean };
+    /** What the rule reads and calls for if the coming month were decided now; null where funding is run by hand or the signals were not read. Cents. */
+    readonly signals: FundingSignals | null;
+    readonly calls: FundingCalls | null;
+  };
+  readonly securities: {
+    /** The most of the bank's assets the rule holds in securities, and the share of the portfolio it holds to maturity: the house's. The player's are in `securitiesPolicy`. */
+    readonly house: { readonly targetShareOfAssets: number; readonly heldToMaturityShare: number };
+    /** True where the rule invests, and is then held to the investment policy. */
+    readonly heldToPolicy: boolean;
+  };
+  readonly rateRisk: {
+    readonly rule: RateRiskRule;
+    readonly house: RateRiskRule;
+    readonly inForce: RateRiskRule;
+    /** The position is reviewed every so many months; and the months until the next review (0: the coming month). */
+    readonly everyMonths: number;
+    readonly nextReviewInMonths: number;
+    /** What the rule would order if the coming month were decided now; null where interest-rate risk is run by hand or the coming month is no month of review. Cents. */
+    readonly call: HedgeCall | null;
+  };
+  readonly lending: {
+    /** The risk appetite by id, and the least a new loan must return a year on its capital (0: no floor). */
+    readonly appetite: string;
+    readonly appetites: readonly PolicyChoice[];
+    readonly returnFloor: number;
+    readonly highestReturnFloor: number;
+    readonly house: { readonly appetite: string; readonly returnFloor: number; readonly concentrationCap: number };
+    /** The policy's cap on construction and commercial real estate, as a multiple of the supervisors' guidance, and the least and most it may be set to. */
+    readonly concentrationCap: number;
+    readonly concentrationCapRange: { readonly lowest: number; readonly highest: number };
+    /**
+     * The growth gate (10 §4.5): what new lending is held to in the coming month (null by hand); where the bank's construction and
+     * commercial real estate stand, as multiples of the guidance, on its capital as last measured; and how far it could grow before
+     * each of its own capital targets binds, cents (below zero: how far it stands under), null before it is first measured.
+     */
+    readonly gate: { readonly inForce: GrowthGate | null; readonly construction: number; readonly commercialRealEstate: number; readonly capitalRoom: Readonly<Record<CapitalTarget, number>> | null };
+  };
+  readonly compliance: {
+    /** The player's rule, the department head's, and what the coming month runs on (null by hand). */
+    readonly rule: ComplianceRule;
+    readonly house: ComplianceRule;
+    readonly inForce: ComplianceRule | null;
+    /** The level a program standing under the standard is run at until it stands there again, and the standard. */
+    readonly restoreLevel: number;
+    readonly standard: number;
+    /** By program: the player's own level, the level for the coming month, why the rule raised it, and where the program stands. */
+    readonly programs: Readonly<Record<ComplianceProgram, { readonly own: number; readonly inForce: number; readonly call: (typeof COMPLIANCE_CALLS)[number]; readonly strength: number }>>;
+    /** Outreach and community development under the Community Reinvestment Act: the player's own levels, kept when the area is delegated. */
+    readonly reinvestment: { readonly outreach: number; readonly development: number };
+  };
+  readonly creditAdministration: {
+    readonly stance: string;
+    /** Each stance, with the modification program and the way of disposing of property it means for each loan product, by id. */
+    readonly stances: readonly (PolicyChoice & { readonly program: Readonly<Record<string, string>>; readonly disposition: Readonly<Record<string, string>> })[];
+    /** One way of disposing of property for every loan type it can be used for, by id; null where each loan type takes the stance's. */
+    readonly disposition: string | null;
+    readonly dispositions: readonly { readonly id: string; readonly label: string }[];
+    readonly house: { readonly stance: string };
+    /** By loan product id: the program and the way of disposing of property in force for the coming month, by id. */
+    readonly inForce: { readonly program: Readonly<Record<string, string>>; readonly disposition: Readonly<Record<string, string>> };
+  };
+  readonly materialLoans: {
+    /** The grade from which each thing is done to a loan: a position among `grades`, or -1 for never. */
+    readonly rule: { readonly watchAt: number; readonly secureAt: number; readonly exitAt: number };
+    readonly grades: readonly { readonly grade: number; readonly label: string }[];
+    readonly house: { readonly rule: { readonly watchAt: number; readonly secureAt: number; readonly exitAt: number }; readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
+    /** The review program (by id), the bank's own limit and whether what is over it is sold, in force for the coming month. */
+    readonly inForce: { readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
+  };
+  readonly mortgageSales: {
+    readonly holdCap: number;
+    readonly sellWhenFundingShort: boolean;
+    readonly house: { readonly holdCap: number; readonly sellWhenFundingShort: boolean };
+    /** Saleable mortgages held as a share of assets, and why new ones are all being made to be sold, if they are. */
+    readonly held: number;
+    readonly selling: 'none' | 'overCap' | 'fundingShort';
+    /** By loan product id: the share made to be sold in the coming month. */
+    readonly inForce: Readonly<Record<string, number>>;
+    /** The share of the mortgages made for sale that is sold forward: the player's, the house's and what is in force. */
+    readonly forwardShare: number;
+    readonly houseForwardShare: number;
+    readonly forwardShareInForce: number;
+  };
+  readonly allowance: {
+    readonly rule: string;
+    readonly rules: readonly (PolicyChoice & { readonly adverseWeight: number; readonly severelyAdverseWeight: number; readonly mostOverlay: number })[];
+    readonly house: { readonly rule: string };
+    /** Months between one application of the rule and the next. */
+    readonly everyMonths: number;
+    /** The overlay and scenario weights in force for the coming month. */
+    readonly inForce: AllowanceSettings;
+  };
+  /** Staffing (26 §2): the player's rule, the department head's, and what the coming month runs on (null by hand). */
+  readonly staffing: {
+    readonly rule: StaffingRule;
+    readonly house: StaffingRule;
+    readonly inForce: StaffingRule | null;
+    /** By function: the player's posture and the posture in force for the coming month. */
+    readonly postures: Readonly<Record<StaffFunction, { readonly own: StaffPosture; readonly inForce: StaffPosture }>>;
+    /** Whether the coming month runs every function but lending lean, the bank having lost money; its net income over the last twelve months (cents; null before it has had twelve); whether the de novo period is over. */
+    readonly lean: boolean;
+    readonly yearIncome: number | null;
+    readonly pastPlan: boolean;
+  };
+  /** Fees and features (26 §2). */
+  readonly fees: {
+    readonly rule: FeeRule;
+    /** The department head's floor and the preset it keeps for the bank's business model. */
+    readonly house: FeeRule & { readonly preset: string };
+    readonly inForce: FeeRule | null;
+    readonly floorRange: { readonly lowest: number; readonly highest: number };
+    /** A department head flags a score this many points over the floor or under it; a policy gives fees back once a score stands this many over it. */
+    readonly atRisk: number;
+    readonly recover: number;
+    /** Fees are reviewed every so many months; the months until the next review (0: the coming month). */
+    readonly everyMonths: number;
+    readonly nextReviewInMonths: number;
+    /** By family id: the player's preset ("custom" for a schedule set control by control), the preset in force for the coming month, the lowest of the scores its customers are counted in and where it stands, and how many presets the policy has cut it. */
+    readonly families: Readonly<Record<string, { readonly own: string; readonly inForce: string; readonly score: SatisfactionScore; readonly standing: number; readonly cut: number }>>;
+  };
+  /** Marketing (26 §2). */
+  readonly marketing: {
+    readonly rule: MarketingRule;
+    readonly house: MarketingRule & { readonly budget: number; readonly emphasis: MarketingEmphasis };
+    readonly inForce: MarketingRule | null;
+    readonly ceilingRange: { readonly lowest: number; readonly highest: number };
+    /** The budget a year over assets: the player's own, and what the coming month spends; the share of the budget set it spends (1 by hand). */
+    readonly budget: { readonly own: number; readonly inForce: number; readonly share: number };
+    /** The months a customer won at the margin took to pay back what it cost, last month; null where nothing was spent, or marketing is run by hand. */
+    readonly payback: number | null;
+    /** By target: a department head's weight on it against the emphasis's for the coming month (1 but when delegated). */
+    readonly weights: Readonly<Record<MarketingTarget, number>>;
+    /** Channels whose creative a department head would refresh in the coming month. */
+    readonly refreshes: readonly string[];
+    /** The player's own settings for the coming month (simple or advanced, the budget, the emphasis, the counties named, the lines, the creative to refresh), and the emphasis in force. */
+    readonly own: { readonly mode: string; readonly budget: number; readonly emphasis: MarketingEmphasis; readonly focus: readonly number[]; readonly lines: readonly MarketingLine[]; readonly creativeRefresh: readonly string[] };
+    readonly emphasisInForce: MarketingEmphasis;
+  };
+  /** The branch network (26 §2). Opening, closing, selling and moving offices and buying or building premises are the player's in every mode. */
+  readonly branchNetwork: {
+    readonly rule: NetworkRule;
+    readonly house: NetworkRule & { readonly headOffice: string };
+    readonly inForce: NetworkRule | null;
+    readonly contributionRange: { readonly lowest: number; readonly highest: number };
+    /** How the head office grows: the player's, and in force. */
+    readonly headOffice: { readonly own: string; readonly inForce: string };
+    /** The offices the rule would remodel in the coming month, by id. */
+    readonly remodels: readonly number[];
+    /** What the player has queued for the coming month: things to do with offices open, and space ordered for the head office. */
+    readonly queued: readonly OfficeActionOrder[];
+    readonly headOfficeOrders: readonly HeadOfficeOrder[];
+    /** Branches are judged each so many months, once open so many. */
+    readonly everyMonths: number;
+    readonly openMonths: number;
+  };
+  /** Technology and the back office (26 §2). The core's tier is the player's in every mode. */
+  readonly technology: {
+    readonly rule: TechnologyRule;
+    readonly house: TechnologyRule;
+    readonly inForce: TechnologyRule | null;
+    readonly refreshPolicies: readonly (PolicyChoice & { readonly months: number | null })[];
+    readonly sourcings: readonly PolicyChoice[];
+    /** The platforms the rule would refresh in the coming month; what a department head would order now as the bank has grown, if anything. */
+    readonly refreshes: readonly Platform[];
+    /** The platforms the player has named to refresh in the coming month. */
+    readonly queuedRefresh: readonly Platform[];
+    readonly order: { readonly kind: 'tier'; readonly platform: Platform; readonly tier: PlatformTier; readonly size: number } | { readonly kind: 'upgrade'; readonly upgrade: string; readonly size: number } | null;
+    /** The bank's assets in dollars of its opening, and the sizes a department head moves a platform up a tier and buys each upgrade at. */
+    readonly assets: number;
+    readonly sizes: { readonly tiers: Readonly<Record<'digital' | 'origination', { readonly standard: number; readonly premium: number }>>; readonly upgrades: Readonly<Record<string, number>> };
+    /** By back-office function: the player's sourcing, the sourcing in force for the coming month, and how well the bank would do it in-house at its size against a vendor. */
+    readonly backOffice: Readonly<Record<BackOfficeFunction, { readonly own: Sourcing; readonly inForce: Sourcing; readonly inHouse: number; readonly vendor: number }>>;
+  };
+}
+
+/** The applications queued for the coming month, as `DecisionPatch.filings` names them. */
+function filingsOf(catalog: Catalog, filings: GameState['settings']['filings']): DecisionsView['filings'] {
+  let charter: Charter | null = null;
+  let planAmendment: DecisionsView['filings']['planAmendment'] = null;
+  let brokeredWaiver = false;
+  for (const filing of filings) {
+    if (filing.kind === 'brokeredWaiver') brokeredWaiver = true;
+    else if (filing.kind === 'charter') charter = filing.charter;
+    else planAmendment = { assets: filing.plan.assets, wholesale: filing.plan.wholesale, loans: filing.plan.loans.map((i) => catalog.loans[i]?.id ?? ''), partners: filing.plan.partners };
+  }
+  return { brokeredWaiver, charter, planAmendment };
+}
+
+/** The player's controls as they stand for the coming month. With `signals`, the policies of lending and credit are stepped as the month will step them; without, they stand where last month left them. */
+export function decisionsView(catalog: Catalog, state: GameState, signals?: PolicySignals): DecisionsView {
   const { settings, bank, rates } = state;
   const { tiers, standin } = catalog.config;
   const middle = Math.floor(catalog.tiers / 2);
-  const securities = catalog.securities[settings.securitiesPolicy.classIndex];
+  const securities = catalog.securities[leadClass(settings.securitiesPolicy)];
   // What the coming month will pay: the player's own rates in Manual, today's market with the offset otherwise.
   const survey = state.franchise?.survey ?? null;
   // Automated pricing as the coming month will set it: one more month's move from where it stands.
   const ratio = fundingRatio(catalog, bank);
-  const automation = stepAutomation(catalog, settings, state.automation, ratio);
-  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey, automation.depositPremium);
-  const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture);
+  const automation = stepAutomation(catalog, settings, state.automation, ratio, signals);
+  const range = state.franchise?.surveyRange ?? null;
+  const depositRates = decideDepositRates(catalog, settings.modes.depositPricing, settings, rates, survey, automation.depositPremium, range);
+  const positions = depositPositionsOf(catalog, settings.modes.depositPricing === 'manual' ? 'policy' : settings.modes.depositPricing, settings);
+  const fundingCalls = settings.modes.funding !== 'manual' && signals?.funding ? decideFunding(catalog, settings.modes.funding, settings, signals.funding) : null;
+  const raised = decideWholesale(catalog, settings.modes.funding, settings, fundingCalls ?? decideFunding(catalog, 'manual', settings, null), ratio);
+  const everyMonths = catalog.config.policies.rateRisk.everyMonths;
+  const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture, automation.floorMoves);
+  const standardsLevels = decideLoanStandards(catalog, settings.modes.loanPricing, settings, automation.standardsHeld);
+  const tierLimits = decideTierLimits(catalog, settings.modes.loanPricing, settings, automation.tierSqueeze);
+  const workouts = decideWorkouts(catalog, settings.modes.creditAdministration, settings);
+  const material = decideMaterial(catalog, settings.modes.materialLoans, settings);
+  const mortgageShare = decideMortgageShare(catalog, settings.modes.mortgageSales, settings, automation.mortgageTrigger);
+  const { policies } = catalog.config;
+  const concentration = bankConcentration(catalog, state);
+  // What the compliance rule makes of the programs for the coming month: the player's own by hand.
+  const compliance = decideCompliancePrograms(catalog, settings, settings.modes.compliance === 'manual' ? null : (signals?.compliance ?? complianceSignals(catalog, state)));
+  const choice = (entry: { readonly id: string; readonly label: string; readonly what: string }): PolicyChoice => ({ id: entry.id, label: entry.label, what: entry.what });
+  const gradeLabels = [...catalog.config.tiers.labels, ...catalog.config.material.rating.criticized];
   const player = catalog.config.player;
   return {
     modes: { ...settings.modes },
@@ -515,20 +792,27 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
     loans: catalog.loans.map((p, i) => {
       const level = tiers.pricingLevels[(loanLevels[i] as number) - 1];
       const tierAdd = tiers[p.credit.tiers].rateAdd[middle] as number;
-      const market = benchmarkRate(rates, p.rate.benchmark) + p.rate.spread + tierAdd;
-      const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, market + dispersions * standin.loans.rateDispersion);
+      // A guarantee program may cap what a loan charges over its benchmark.
+      const cap = catalog.loanSpreadCap[i] as number;
+      const index = benchmarkRate(rates, p.rate.benchmark);
+      const market = index + Math.min(cap, p.rate.spread + tierAdd);
+      const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, index + Math.min(cap, p.rate.spread + tierAdd + dispersions * standin.loans.rateDispersion));
       const offered = settings.loanOffered[i] === true;
       const opens = settings.loanOpens[i] as number;
       const gate = (p.gates ?? [])[0];
+      const needs = catalog.loanApproval[i] as number;
+      const standing = needs >= 0 ? state.programs.approvals.status[needs] : undefined;
+      const held = standing === APPROVAL.held;
       return {
         id: p.id,
         name: p.name,
         offered,
         description: p.description,
         family: p.family,
-        status: offered ? 'offered' : opens >= 0 ? 'opening' : p.offered.through === 'business' ? 'business' : p.offered.through === 'program' ? 'program' : gate ? 'approval' : 'available',
+        status: offered ? 'offered' : opens >= 0 ? 'opening' : p.offered.through === 'business' ? 'business' : p.offered.through === 'program' ? 'program' : p.offered.through === 'purchase' ? 'purchase' : gate && !held ? 'approval' : 'available',
+        approval: needs >= 0 ? { label: catalog.config.programs.approvals[needs]?.label ?? '', standing: held ? 'held' : standing === APPROVAL.applied ? 'applied' : 'none', decidedInMonths: standing === APPROVAL.applied ? Math.max(0, (state.programs.approvals.decides[needs] as number) - state.meta.monthIndex) : null } : null,
         opensInMonths: !offered && opens >= 0 ? Math.max(0, opens - state.meta.monthIndex) : null,
-        waitsFor: offered ? null : p.offered.through === 'lending' ? (gate?.message ?? null) : p.offered.name,
+        waitsFor: offered ? null : p.offered.through === 'lending' ? (held ? null : (gate?.message ?? null)) : p.offered.name,
         toAdd: { leadMonths: player.loanProductLaunch.leadMonths, annualCost: costOfAdding(catalog, state, i) },
         rate: { type: p.rate.type, benchmark: p.rate.benchmark, spread: p.rate.spread, fixedMonths: p.rate.fixedMonths ?? null, floor: p.rate.floor ?? null },
         term: { months: p.term.months, amortMonths: p.term.amortMonths, interestOnlyMonths: p.term.ioMonths ?? 0, balloon: p.term.balloon },
@@ -537,6 +821,8 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
         decidedLevel: loanLevels[i] as number,
         takenOver: settings.takenOver.loans[i] === true,
         standardsLevel: settings.loanStandardsLevel[i] as number,
+        decidedStandards: standardsLevels[i] as number,
+        tierLimitsInForce: Array.from({ length: catalog.tiers }, (_, t) => tierLimits[i * catalog.tiers + t] as number),
         quotedRate: quote(level?.dispersions ?? 0),
         quotedRateByLevel: tiers.pricingLevels.map((l) => quote(l.dispersions)),
         marketRate: market,
@@ -547,21 +833,211 @@ export function decisionsView(catalog: Catalog, state: GameState): DecisionsView
     standardsLevels: tiers.standards.map((l) => ({ level: l.level, name: l.name })),
     securitiesPolicy: {
       targetCashShareOfAssets: settings.securitiesPolicy.targetCashShareOfAssets,
+      method: settings.securitiesPolicy.method,
       maturityMonths: settings.securitiesPolicy.maturityMonths,
-      designation: settings.securitiesPolicy.designation,
+      ladderStepMonths: settings.securitiesPolicy.ladderStepMonths,
+      durationYears: settings.securitiesPolicy.durationYears,
+      targetShareOfAssets: settings.securitiesPolicy.targetShareOfAssets,
+      heldToMaturityShare: settings.securitiesPolicy.heldToMaturityShare,
       classId: securities?.id ?? '',
       className: securities?.name ?? '',
+      mix: settings.securitiesPolicy.mix.flatMap((share, c) => (share > 0 ? [{ classId: catalog.securities[c]?.id ?? '', share }] : [])),
     },
     securityClasses: catalog.securities.map((c) => ({ id: c.id, name: c.name, minMaturityMonths: c.minMaturityMonths, maxMaturityMonths: c.maxMaturityMonths })),
     orders: settings.orders.flatMap((o) => {
-      const c = catalog.securities[o.classIndex];
+      const c = o.kind === 'buy' ? catalog.securities[o.classIndex] : undefined;
       return o.kind === 'buy' && c ? [{ classId: c.id, className: c.name, designation: o.designation, maturityMonths: o.maturityMonths, amount: dollars(o.amount) }] : [];
     }),
     cash: dollars(cashBalance(catalog, bank)),
     minimumCashShareOfDeposits: settings.minimumCashShareOfDeposits,
     cblrElected: settings.cblrElected,
+    filings: filingsOf(catalog, settings.filings),
+    policies: {
+      depositPricing: {
+        posture: Object.fromEntries(catalog.depositKinds.flatMap((kind, k) => (kind === 'nib' ? [] : [[kind, policies.depositPricing.postures[settings.depositPolicy.posture[k] ?? -1]?.id ?? policies.depositPricing.housePosture]]))),
+        postures: policies.depositPricing.postures.map((entry) => ({ ...choice(entry), position: entry.position })),
+        maxRate: Object.fromEntries(catalog.deposits.flatMap((p, i) => (p.type === 'nib' || catalog.depositFunding[i] ? [] : [[p.id, settings.depositPolicy.maxRate[i] ?? player.maxDepositRate]]))),
+        newMoneyOnly: settings.depositPolicy.newMoneyOnly,
+        newMoneyMonths: policies.depositPricing.newMoney.months,
+        house: { posture: policies.depositPricing.housePosture, newMoneyOnly: newMoneyOnlyOf(catalog, 'delegated', settings) },
+        market: Object.fromEntries(catalog.depositKinds.flatMap((kind, k) => {
+          const spread = range?.[kind];
+          const surveyed = survey?.[kind];
+          return spread && surveyed !== undefined ? [[kind, { p10: spread.p10, median: spread.median, p90: spread.p90, surveyed, atPosture: rateAtPosition(spread, positions[k] as number), byPosture: policies.depositPricing.postures.map((entry) => rateAtPosition(spread, entry.position)) }]] : [];
+        })),
+      },
+      funding: {
+        rule: { ...settings.fundingPolicy },
+        house: { ...policies.funding.house },
+        inForce: { rule: { ...fundingRuleOf(catalog, settings.modes.funding, settings) }, waterfall: waterfallOf(catalog, settings.modes.funding, settings), fundingTerms: fundingTermsOf(catalog, settings.modes.funding, settings), spareCash: spareCashOf(catalog, settings.modes.funding, settings), limitsBind: settings.modes.funding !== 'manual', publicFundsBid: raised.wholesale.publicFunds.bid, reciprocal: raised.wholesale.reciprocal },
+        signals: settings.modes.funding !== 'manual' ? (signals?.funding ?? null) : null,
+        calls: fundingCalls,
+      },
+      securities: {
+        house: { targetShareOfAssets: player.securitiesPolicy.targetShareOfAssets, heldToMaturityShare: player.securitiesPolicy.heldToMaturityShare },
+        heldToPolicy: settings.modes.securities !== 'manual',
+      },
+      rateRisk: {
+        rule: { hedgeBand: { ...settings.rateRiskPolicy.hedgeBand }, swapMonths: settings.rateRiskPolicy.swapMonths },
+        house: { hedgeBand: { ...policies.rateRisk.house.hedgeBand }, swapMonths: policies.rateRisk.house.swapMonths },
+        inForce: { ...rateRiskRuleOf(catalog, settings.modes.rateRisk, settings) },
+        everyMonths,
+        nextReviewInMonths: (everyMonths - (state.meta.monthIndex % everyMonths)) % everyMonths,
+        call: settings.modes.rateRisk !== 'manual' && signals?.rateRisk ? decideHedges(catalog, settings.modes.rateRisk, settings, signals.rateRisk) : null,
+      },
+      lending: {
+        appetite: policies.lending.appetites[settings.lendingPolicy.appetite]?.id ?? '',
+        appetites: policies.lending.appetites.map(choice),
+        returnFloor: settings.lendingPolicy.returnFloor,
+        highestReturnFloor: policies.lending.returnFloor.highest,
+        house: { appetite: policies.lending.houseAppetite, returnFloor: policies.lending.returnFloor.house, concentrationCap: policies.lending.concentrationCap.house },
+        concentrationCap: settings.lendingPolicy.concentrationCap,
+        concentrationCapRange: { lowest: policies.lending.concentrationCap.lowest, highest: policies.lending.concentrationCap.highest },
+        gate: {
+          inForce: settings.modes.loanPricing === 'manual' ? null : { concentrationCap: settings.modes.loanPricing === 'policy' ? settings.lendingPolicy.concentrationCap : policies.lending.concentrationCap.house },
+          construction: concentration.construction / catalog.config.credit.concentration.construction.ofCapital,
+          commercialRealEstate: concentration.commercialRealEstate / catalog.config.credit.concentration.commercialRealEstate.ofCapital,
+          capitalRoom: bank.capital ? capitalRoom(bank.capital, settings.capitalTargets).byTarget : null,
+        },
+      },
+      compliance: {
+        rule: { ...settings.compliancePolicy },
+        house: { ...policies.compliance.house },
+        inForce: settings.modes.compliance === 'manual' ? null : settings.modes.compliance === 'policy' ? { ...settings.compliancePolicy } : { ...policies.compliance.house },
+        restoreLevel: policies.compliance.restoreLevel,
+        standard: catalog.config.compliance.level.standard,
+        programs: Object.fromEntries(COMPLIANCE_PROGRAMS.map((id, i) => [id, { own: settings.compliancePrograms[id], inForce: compliance.levels[id], call: COMPLIANCE_CALLS[compliance.calls[i] ?? 0] ?? 'none', strength: state.compliance.strength[i] as number }])) as PoliciesView['compliance']['programs'],
+        reinvestment: { ...settings.communityReinvestment },
+      },
+      creditAdministration: {
+        stance: policies.creditAdministration.stances[settings.workoutPolicy.stance]?.id ?? '',
+        stances: policies.creditAdministration.stances.map((entry, at) => ({
+          ...choice(entry),
+          program: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.programs[catalog.policy.stancePrograms[at]?.[i] ?? -1]?.id ?? ''])),
+          disposition: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.dispositions[catalog.policy.stanceDisposition[at]?.[i] ?? -1]?.id ?? ''])),
+        })),
+        disposition: catalog.config.workouts.dispositions[settings.workoutPolicy.disposition]?.id ?? null,
+        dispositions: catalog.config.workouts.dispositions.map((entry) => ({ id: entry.id, label: entry.label })),
+        house: { stance: policies.creditAdministration.houseStance },
+        inForce: {
+          program: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.programs[workouts.program[i] as number]?.id ?? ''])),
+          disposition: Object.fromEntries(catalog.loans.map((p, i) => [p.id, catalog.config.workouts.dispositions[workouts.disposition[i] as number]?.id ?? ''])),
+        },
+      },
+      materialLoans: {
+        rule: { ...settings.materialPolicy },
+        grades: gradeLabels.map((label, grade) => ({ grade, label })),
+        house: { rule: { ...catalog.policy.material.houseRule }, program: policies.materialLoans.house.program, houseLimitShare: policies.materialLoans.house.houseLimitShare, participate: policies.materialLoans.house.participate },
+        inForce: { program: catalog.config.material.review.programs[material.program]?.id ?? '', houseLimitShare: material.houseLimitShare, participate: material.participate },
+      },
+      mortgageSales: {
+        holdCap: settings.mortgagePolicy.holdCap,
+        sellWhenFundingShort: settings.mortgagePolicy.sellWhenFundingShort,
+        house: { holdCap: policies.mortgageSales.house.holdCap, sellWhenFundingShort: policies.mortgageSales.house.sellWhenFundingShort },
+        held: signals?.mortgagesHeld ?? 0,
+        selling: automation.mortgageTrigger === MORTGAGE_TRIGGER.overCap ? 'overCap' : automation.mortgageTrigger === MORTGAGE_TRIGGER.fundingShort ? 'fundingShort' : 'none',
+        inForce: Object.fromEntries(catalog.loans.flatMap((p, i) => (catalog.loanSale[i] ? [[p.id, mortgageShare[i] as number]] : []))),
+        forwardShare: settings.mortgageForwardShare,
+        houseForwardShare: policies.mortgageSales.house.forwardShare,
+        forwardShareInForce: decideForwardShare(catalog, settings.modes.mortgageSales, settings),
+      },
+      allowance: {
+        rule: policies.allowance.rules[settings.allowancePolicy.rule]?.id ?? '',
+        rules: policies.allowance.rules.map((entry) => ({ ...choice(entry), adverseWeight: entry.adverseWeight, severelyAdverseWeight: entry.severelyAdverseWeight, mostOverlay: entry.mostOverlay })),
+        house: { rule: allowanceRuleOf(catalog, 'delegated', settings).id },
+        everyMonths: policies.allowance.everyMonths,
+        inForce: decideAllowance(catalog, settings.modes.allowance, settings, automation.allowanceOverlay),
+      },
+      ...operationsPolicies(catalog, state, automation, signals),
+    },
   };
 }
+
+/** The read models of Phase 7's areas (26 §2): each rule, the house's, and what the coming month runs on. */
+function operationsPolicies(catalog: Catalog, state: GameState, automation: ReturnType<typeof stepAutomation>, signals: PolicySignals | undefined): Pick<PoliciesView, 'staffing' | 'fees' | 'marketing' | 'branchNetwork' | 'technology'> {
+  const { settings } = state;
+  const { modes } = settings;
+  const policies = catalog.config.policies;
+  const month = state.meta.monthIndex;
+  const decided = decideOperations(catalog, settings, state.rates, month, automation, { model: state.setup.businessModel, staffing: signals?.staffing ?? null, fees: signals?.fees ?? null, marketing: signals?.marketing ?? null, network: signals?.network ?? null, technology: signals?.technology ?? null });
+  const choice = (entry: { readonly id: string; readonly label: string; readonly what: string }): PolicyChoice => ({ id: entry.id, label: entry.label, what: entry.what });
+  const posture = (at: number | undefined): StaffPosture => STAFF_POSTURES[at ?? 1] ?? 'standard';
+  const presetName = (family: number, schedule: Parameters<typeof presetOf>[2] | undefined) => (schedule ? (catalog.config.fees.presets[presetOf(catalog, family, schedule)]?.id ?? 'custom') : 'custom');
+  const feeEvery = policies.fees.everyMonths;
+  const houseMarketing = catalog.config.marketing.budget;
+  const model = state.setup.businessModel ?? 'default';
+  const networkMode = modes.branchNetwork;
+  const order = decided.ruledTechnology;
+  const tech = signals?.technology ?? null;
+  return {
+    staffing: {
+      rule: { ...settings.staffingPolicy },
+      house: { ...policies.staffing.house },
+      inForce: modes.staffing === 'manual' ? null : modes.staffing === 'policy' ? { ...settings.staffingPolicy } : { ...policies.staffing.house },
+      postures: Object.fromEntries(STAFF_FUNCTIONS.map((id, at) => [id, { own: posture(settings.staffing.postures[at]), inForce: posture(decided.staffing.postures[at]) }])) as PoliciesView['staffing']['postures'],
+      lean: decided.staffingLean,
+      yearIncome: yearIncome(state),
+      pastPlan: month >= catalog.config.newGame.planMonths,
+    },
+    fees: {
+      rule: { ...settings.feePolicy },
+      house: { ...policies.fees.house, preset: catalog.config.fees.opening[model] },
+      inForce: modes.fees === 'manual' ? null : modes.fees === 'policy' ? { ...settings.feePolicy } : { ...policies.fees.house },
+      floorRange: { lowest: policies.fees.lowestFloor, highest: policies.fees.highestFloor },
+      atRisk: policies.fees.atRisk,
+      recover: policies.fees.recover,
+      everyMonths: feeEvery,
+      nextReviewInMonths: (feeEvery - (month % feeEvery)) % feeEvery,
+      families: Object.fromEntries(
+        catalog.config.fees.families.map((family, f) => {
+          const standing = familyStanding(catalog, f, Array.from(state.satisfaction.score));
+          return [family.id, { own: presetName(f, settings.feeSchedules[f]), inForce: presetName(f, decided.feeSchedules[f]), score: SATISFACTION_SCORES[standing?.score ?? 0] ?? 'retail', standing: standing?.value ?? 0, cut: decided.feeCuts[f] ?? 0 }];
+        }),
+      ),
+    },
+    marketing: {
+      rule: { ...settings.marketingPolicy },
+      house: { ...policies.marketing.house, budget: houseMarketing.opening[model], emphasis: houseMarketing.emphasis[model] },
+      inForce: modes.marketing === 'manual' ? null : modes.marketing === 'policy' ? { ...settings.marketingPolicy } : { ...policies.marketing.house },
+      ceilingRange: { lowest: policies.marketing.lowestCeiling, highest: policies.marketing.highestCeiling },
+      budget: { own: settings.marketing.budget, inForce: decided.marketing.budget, share: decided.marketingShare },
+      payback: (() => {
+        const payback = marginalPayback(signals?.marketing ?? null);
+        return payback !== null && Number.isFinite(payback) ? payback : null;
+      })(),
+      weights: Object.fromEntries(MARKETING_TARGETS.map((target, t) => [target, decided.marketingTilt[t] ?? 1])) as PoliciesView['marketing']['weights'],
+      refreshes: [...decided.ruledCreative],
+      own: { mode: settings.marketing.mode, budget: settings.marketing.budget, emphasis: settings.marketing.emphasis, focus: [...settings.marketing.focus], lines: settings.marketing.lines.map((line) => ({ ...line })), creativeRefresh: [...settings.creativeRefresh] },
+      emphasisInForce: decided.marketing.emphasis,
+    },
+    branchNetwork: {
+      rule: { ...settings.networkPolicy },
+      house: { ...policies.branchNetwork.house },
+      inForce: networkMode === 'manual' ? null : networkRuleOf(catalog, networkMode, settings),
+      contributionRange: { lowest: policies.branchNetwork.lowestContribution, highest: policies.branchNetwork.highestContribution },
+      headOffice: { own: settings.headOffice, inForce: decided.headOffice },
+      queued: settings.officeActions.map((entry) => ({ ...entry })),
+      headOfficeOrders: settings.headOfficeOrders.map((entry) => ({ ...entry })),
+      remodels: networkMode === 'manual' ? [] : officesToRemodel(networkRuleOf(catalog, networkMode, settings), signals?.network ?? null, settings.officeActions.map((entry) => entry.office)),
+      everyMonths: policies.branchNetwork.everyMonths,
+      openMonths: policies.branchNetwork.openMonths,
+    },
+    technology: {
+      rule: { ...settings.technologyPolicy },
+      house: { ...policies.technology.house },
+      inForce: modes.technology === 'manual' ? null : technologyRuleOf(catalog, modes.technology, settings),
+      refreshPolicies: policies.technology.refresh.map((entry) => ({ ...choice(entry), months: entry.months })),
+      sourcings: policies.technology.sourcing.map(choice),
+      refreshes: decided.ruledRefresh.map((p) => PLATFORMS[p] ?? 'core'),
+      queuedRefresh: settings.platformRefresh.map((p) => PLATFORMS[p] ?? 'core'),
+      order: order === null ? null : order.kind === 'tier' ? { kind: 'tier', platform: PLATFORMS[order.at] ?? 'digital', tier: PLATFORM_TIERS[order.tier] ?? 'standard', size: order.size } : { kind: 'upgrade', upgrade: catalog.config.technology.upgrades[order.at]?.id ?? '', size: order.size },
+      assets: tech?.assets ?? totalAssets(catalog, state.bank.ledger.balances) / 100 / Math.max(1e-9, state.staff.prices),
+      sizes: { tiers: { digital: { ...policies.technology.tiers.digital }, origination: { ...policies.technology.tiers.origination } }, upgrades: { ...policies.technology.upgrades } },
+      backOffice: Object.fromEntries(BACK_OFFICE_FUNCTIONS.map((fn, f) => [fn, { own: SOURCINGS[settings.backOffice[f] ?? 0] ?? 'outsourced', inForce: SOURCINGS[decided.backOffice[f] ?? 0] ?? 'outsourced', inHouse: tech?.inHouse[f] ?? 0, vendor: tech?.vendor[f] ?? catalog.config.operations.backOffice[fn].outsourced.quality }])) as PoliciesView['technology']['backOffice'],
+    },
+  };
+}
+
 
 /** Year-end figures of a projection, in dollars: the business plan, and the yardstick for impact previews. */
 export interface PlanYear {
@@ -657,6 +1133,8 @@ export interface ForecastView {
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
   readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
+  /** For each of the bank's own capital targets (10 §4.5), the first month of the forecast its ratio falls under it; null where it never does. */
+  readonly capitalTargets: readonly { readonly id: CapitalTarget; readonly target: number; readonly missedFrom: MonthRef | null }[];
 }
 
 export function forecastView(catalog: Catalog, calendar: Calendar, state: GameState, forecast: Forecast): ForecastView {
@@ -688,6 +1166,15 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     months,
     failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,
     economy,
+    capitalTargets: CAPITAL_TARGETS.map((id) => {
+      const target = state.settings.capitalTargets[id];
+      // A risk-based ratio is nothing while nothing is at risk, and is not judged then.
+      const missed = forecast.months.find((s) => {
+        const ratio = id === 'leverage' ? s.leverageRatio : id === 'cet1' ? s.cet1Ratio : s.totalRatio;
+        return (id === 'leverage' || ratio > 0) && ratio < target;
+      });
+      return { id, target, missedFrom: missed ? monthRef(calendar, missed.month) : null };
+    }),
   };
 }
 

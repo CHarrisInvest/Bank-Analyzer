@@ -4,41 +4,26 @@
  * no player in their markets, through the forecast's severely adverse scenario from the first
  * month. It passes when the worst quarter of every kind of loan the banks hold much of is
  * within the band of appendix B's severe-recession figure for the product that stands for it,
- * and every bank's books tie at the end.
+ * the banks closed in its worst year are within 6.P7's share of all of them, those closed stand
+ * above the industry in commercial real estate, uninsured deposits and how long their securities
+ * run (of the banks that hold any), and every bank's books tie at the end
+ * (`regulation/resolution.json`, `checks`).
  *
  * The economy is made to follow the scenario by the engine's test override; the game never does.
  */
 import {
-  capitalConfig,
-  coaConfig,
-  cohortsConfig,
+  bankConfig,
   creditCalibrationConfig,
-  creditConfig,
-  depositProducts,
-  funnelConfig,
-  gameConfig,
+  examsConfig,
   industryConfig,
-  liquidityConfig,
   loanProducts,
-  macroModelConfig,
-  marketDynamicsConfig,
-  marketStructureConfig,
-  newGameConfig,
-  officesConfig,
-  opexConfig,
-  outlookConfig,
-  playerDefaults,
-  prepaymentConfig, materialConfig,
-  regionalModelConfig,
-  securitiesConfig,
-  standinConfig,
-  taxConfig,
-  tiersConfig,
+  PCA_CATEGORIES,
+  resolutionConfig,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bankAssets, createEngine, industryFailures, industryResults, LATE, LATE_SLOTS, money, scenarioPath, type BankConfig, type EngineAssets, type IndustryState } from '../src/index';
+import { bankAssets, capitalCounts, createEngine, createIndustryCapital, industryFailures, industryResults, LATE, LATE_SLOTS, money, scenarioPath, type EngineAssets, type IndustryState } from '../src/index';
 
 export interface StressOptions {
   /** Folder of the shipped data assets, and the version in it. */
@@ -69,7 +54,7 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const banks = banksFileSchema.parse(json('institutions/banks.json'));
   const seeds = bankSeedsMetaSchema.parse(json('institutions/seeds.json'));
   const initial = macroInitialStateSchema.parse(json('macro/initial-state.json'));
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const industry = { banks, seeds: { meta: seeds, table: decodeColumns(bytes(`institutions/${seeds.file}`)) } };
   const engine = createEngine(config, { checkInvariants: true, assets: { macro: initial, industry, ...(options.markets ? { markets: options.markets } : {}) } });
   const model = engine.industry;
@@ -102,8 +87,30 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   };
   const critical = () => Array.from({ length: n }, (_, b) => b).filter((b) => model.filed[b] === 1 && equityShare(b) < CRITICAL).length;
   const startOwed = owedBy(new Float64Array(B)).slice();
+  // What each bank was as the scenario opened: its commercial real estate over its loans, its uninsured deposits over its domestic deposits, and how long its securities run (years; none for a bank that holds no securities). The banks that fail must stand above the industry in each.
+  const creLines = examsConfig.otherBanks.commercialRealEstateBooks.map((id) => books.find((book) => book.id === id)?.line ?? -1).filter((line) => line >= 0);
+  const domesticLines = sheet.deposits.filter((entry) => entry.type !== 'foreign').map((entry) => entry.line);
+  const Q = model.securitiesBuckets.length;
+  const traitsAtStart = Array.from({ length: n }, (_, b) => {
+    let loans = 0;
+    for (const book of books) loans += Math.max(0, state.sheet[b * L + book.line] as number);
+    let cre = 0;
+    for (const line of creLines) cre += Math.max(0, state.sheet[b * L + line] as number);
+    let domestic = 0;
+    for (const line of domesticLines) domestic += Math.max(0, state.sheet[b * L + line] as number);
+    let held = 0;
+    let months = 0;
+    for (let q = 0; q < Q; q++) {
+      held += state.securities[b * Q + q] as number;
+      months += (state.securities[b * Q + q] as number) * (industryConfig.behavior.securities.reinvestAtMonths[q] as number);
+    }
+    return { cre: loans > 0 ? cre / loans : 0, uninsured: domestic > 0 ? (state.uninsured[b] as number) / domestic : 0, duration: held > 0 ? months / held / MONTHS_PER_YEAR : null };
+  });
+  const banksAtStart = Array.from({ length: n }, (_, b) => b).filter((b) => model.filed[b] === 1).length;
   const allLoans = startOwed.reduce((sum, owed) => sum + owed, 0);
   const criticalAtStart = critical();
+  const regulatory = createIndustryCapital(model, bankConfig.capital);
+  const categoriesAtStart = capitalCounts(model, regulatory, state);
 
   const quarters = Math.floor(months / QUARTER);
   const lost = new Float64Array(quarters * B);
@@ -112,10 +119,27 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
   const returns: number[] = [];
   const work = new Float64Array(B);
   let worstGap = 0;
+  const problemsByYear: number[] = [];
+  /** Banks under a formal agreement or a consent order, made public, which turn around (14 §4.5). */
+  const publicByYear: number[] = [];
+  const underPublic = () => {
+    const actions = engine.enforcement(game).industry?.byAction;
+    return actions ? actions.formal + actions.consent : 0;
+  };
   const started = performance.now();
   for (let month = 0; month < quarters * QUARTER; month++) {
     if (game.status !== 'active') return fail(`the player's bank, which lends nothing, was closed in month ${game.failure?.month} (${game.failure?.reason}); the scenario cannot be played to its end`);
-    engine.playAlong(game, path, 1);
+    // The banks the rules close are closed and resolved as the scenario goes (10 §10, 6.P7).
+    engine.playAlong(game, path, 1, { failures: true });
+    // The problem banks as examiners rate them through the scenario: the first month rates every bank from its filings.
+    if (month === 0) {
+      problemsByYear.push(engine.supervision(game).industry?.problemBanks ?? 0);
+      publicByYear.push(underPublic());
+    }
+    if (month % MONTHS_PER_YEAR === MONTHS_PER_YEAR - 1) {
+      problemsByYear.push(engine.supervision(game).industry?.problemBanks ?? 0);
+      publicByYear.push(underPublic());
+    }
     const q = Math.floor(month / QUARTER);
     owedBy(work);
     for (let p = 0; p < B; p++) {
@@ -176,9 +200,40 @@ export function runIndustryStress(options: StressOptions, fail: (message: string
 
   console.log(`\nAll loans: the worst quarter's net charge-offs were ${pct(industryPeak)} a year. Loans 90 days late, written down or not accruing peaked at ${pct(Math.max(...behind))} of loans.`);
   console.log(`Return on assets by year of the scenario: ${returns.map((value) => pct(value)).join(', ')}.`);
-  console.log(`Banks with equity under ${pct(CRITICAL, 0)} of assets: ${criticalAtStart} at the start, ${critical()} at the end. Banks do not yet fail (Phase 6), so they carry on.`);
+  console.log(`Banks with equity under ${pct(CRITICAL, 0)} of assets: ${criticalAtStart} at the start, ${critical()} at the end, the banks closed among them no longer counted.`);
+  // Failures (10 §10; 6.P7): the worst year's share of the banks, and the closed banks against the industry.
+  const failed = state.failures;
+  const byYear = Array.from({ length: Math.ceil((quarters * QUARTER) / MONTHS_PER_YEAR) }, (_, y) => failed.filter((entry) => entry.month >= y * MONTHS_PER_YEAR && entry.month < (y + 1) * MONTHS_PER_YEAR).length);
+  const worst = Math.max(0, ...byYear);
+  const [lowShare, highShare] = resolutionConfig.checks.severeWorstYearShare;
+  const worstShare = banksAtStart > 0 ? worst / banksAtStart : 0;
+  const failuresPass = (worstShare >= lowShare && worstShare <= highShare) || !resolutionConfig.checks.held.severe;
+  /** The mean of a trait over the banks that have it: how long securities run is no trait of a bank that holds none. */
+  const mean = (list: readonly number[], pick: (b: number) => number | null) => {
+    const values = list.map(pick).filter((value): value is number => value !== null);
+    return values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : 0;
+  };
+  const everyBank = Array.from({ length: n }, (_, b) => b).filter((b) => model.filed[b] === 1);
+  const closedBanks = failed.map((entry) => entry.bank);
+  const traits = (['cre', 'uninsured', 'duration'] as const).map((trait) => ({ trait, failed: mean(closedBanks, (b) => traitsAtStart[b]?.[trait] ?? null), all: mean(everyBank, (b) => traitsAtStart[b]?.[trait] ?? null) }));
+  const traitsMet = closedBanks.length > 0 && traits.every((entry) => entry.failed > entry.all);
+  const traitsPass = traitsMet || !resolutionConfig.checks.held.severe;
+  const worstMet = worstShare >= lowShare && worstShare <= highShare;
+  const markOf = (met: boolean) => (met ? 'ok  ' : resolutionConfig.checks.held.severe ? 'MISS' : 'miss');
+  const kinds = new Map<string, number>();
+  for (const entry of failed) kinds.set(entry.kind, (kinds.get(entry.kind) ?? 0) + 1);
+  const cost = failed.reduce((total, entry) => total + entry.cost, 0);
+  const assetsFailed = failed.reduce((total, entry) => total + entry.assets, 0);
+  console.log(`${markOf(worstMet)}  Banks closed by year of the scenario: ${byYear.join(', ')}; the worst year ${pct(worstShare)} of the ${banksAtStart} banks (${pct(lowShare, 0)} to ${pct(highShare, 0)}). ${[...kinds.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ')}; ${failed.filter((entry) => entry.lossShare).length} with loss share; they cost $${(cost / 1e9).toFixed(1)}B, ${assetsFailed > 0 ? pct(cost / assetsFailed) : '-'} of their $${(assetsFailed / 1e9).toFixed(0)}B of assets.`);
+  if (!resolutionConfig.checks.held.severe) console.log('      ("miss": shown, and not held in the chain: regulation/resolution.json, checks.held)');
+  console.log(`${markOf(traitsMet)}  The banks closed against every bank as the scenario opened: ${traits.map((entry) => `${entry.trait === 'cre' ? 'commercial real estate' : entry.trait === 'uninsured' ? 'uninsured deposits' : 'securities\' years (of the banks that hold any)'} ${entry.trait === 'duration' ? entry.failed.toFixed(2) : pct(entry.failed)} against ${entry.trait === 'duration' ? entry.all.toFixed(2) : pct(entry.all)}`).join('; ')}.`);
+  // By the rules' capital (10 §2-§4), as the game measures it: what closing for capital will meet.
+  const categories = (counts: ReturnType<typeof capitalCounts>) => PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ');
+  console.log(`By capital category at the start: ${categories(categoriesAtStart)}. At the end: ${categories(capitalCounts(model, regulatory, state))}.`);
+  console.log(`Problem banks as examiners rate them (composite 4 or 5): ${problemsByYear[0] ?? 0} as the scenario opens, then at the end of each year ${problemsByYear.slice(1).join(', ')}.`);
+  console.log(`Banks under a formal agreement or a consent order, turning around: ${publicByYear[0] ?? 0} as the scenario opens, then at the end of each year ${publicByYear.slice(1).join(', ')}.`);
   if (untied.length > 0) console.log(`\nBanks that do not tie at the end:\n  ${untied.join('\n  ')}`);
-  const passed = missed === 0 && untied.length === 0;
-  console.log(passed ? '\nPASS: every kind of loan held to the band is inside it, and every bank ties.' : `\n${missed} kinds of loan are outside the band${untied.length > 0 ? ', and banks do not tie' : ''}.`);
+  const passed = missed === 0 && untied.length === 0 && failuresPass && traitsPass;
+  console.log(passed ? `\nPASS: every kind of loan held to the band is inside it, ${resolutionConfig.checks.held.severe ? 'the failures are within theirs' : 'the failures are shown (not held)'}, and every bank ties.` : `\n${missed} kinds of loan are outside the band${failuresPass && traitsPass ? '' : ', the failures miss their check'}${untied.length > 0 ? ', and banks do not tie' : ''}.`);
   return passed;
 }

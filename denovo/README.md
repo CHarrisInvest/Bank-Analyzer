@@ -8,17 +8,111 @@ self-contained pnpm workspace and shares nothing with the BankSift site at the r
 pnpm install
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
-                  # checks, the severe recession, the credit calibration, a ten-year game, the web build and the browser tests (--data rebuilds the data first; --quick
-                  # runs check and the browser tests only)
+                  # checks, the severe recession, the credit calibration, the deposit betas, the stress test of deposit runs, the
+                  # failure check, Phase 7's check of customers won and costs against peers, a ten-year
+                  # game held to its budgets (a month, a
+                  # forecast, a preview of a change, the save) and to a profit in the quarter that ends in its 36th
+                  # month (game.json), the web build and the browser tests (--data rebuilds
+                  # the data first; --quick runs check and the browser tests only; --acceptance holds
+                  # the ten-year game to the budgets themselves, as at a phase's acceptance, where a
+                  # stage holds the timed ones to game.json's stage allowance)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
-pnpm sim:run      # headless game: --seed, --months, --save, --load, --funnel for a line each year on the
-                  # month's applications, approvals and loans (see --help)
+pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry for lines each year on what the other
+                  # banks earned and spent (their costs by line, people, pay and spending posture, and each size's
+                  # efficiency beside its banks' as filed), --funnel for a line each year on the
+                  # month's applications, approvals and loans, --staff for a line each year on the
+                  # bank's people by function, its lenders and their pay (--posture, --freeze and
+                  # --lenders set its staffing), --costs for a line each year on its operating costs by
+                  # line over its average assets, its efficiency ratio and what each part of what it runs
+                  # on costs (--back-office names the functions it runs in-house), --customers for a line each
+                  # year on its customers by kind, products each, the primary share, won, lost and sold, what
+                  # relationships do and what one is worth, --satisfaction for a line each year on the retail and
+                  # commercial scores, their targets and what each driver adds, what they do to customers, and
+                  # the fees and features in force, --features for digital features to buy (by id), --marketing for a
+                  # line each year on the marketing budget, the customers each target won and what they cost (true,
+                  # seen by last touch, at the margin), payback, brand, prices, retention and the compliance overlay,
+                  # --budget, --emphasis, --focus (FIPS codes) and --marketing-lines (JSON) to set it, --technology for a
+                  # line each year on each platform's tier, age and any conversion and the upgrades and what they do
+                  # (--tiers platform:tier,... and --upgrades by id set them), --incidents for a line each year on the
+                  # year's operational losses, each kind of incident's odds and those met, and what examiners read of
+                  # staffing and the back office, --network for a line each year on the offices, each one's
+                  # contribution after transfer pricing and break-even and the books of the premises, --open
+                  # (kind:county@month[:tenure]), --office (action:id@month[:tenure]: close, sell, relocate,
+                  # remodel, convert), --first-branch (lease, buy, build), --head-office (lease, hold) and --hq
+                  # (tenure:seats@month) to set them (each option of staffing, fees and features, marketing,
+                  # technology and the head office takes its area by hand), --program and --dispose for the
+                  # modification program and how property taken is sold, --sell for the share of
+                  # mortgages made to be sold, --apply for government lending approvals, --partners
+                  # for lending partners, --buy for parts of other banks' loans, --patch for any
+                  # change to the settings before the first month (JSON, e.g. a policy or a mode:
+                  # '{"depositPolicy":{"posture":{"savings":"top"}},"modes":{"rateRisk":"manual"}}'),
+                  # --digest for where the treasury's policies stand at the end (postures, the funding
+                  # rule, the band for the share hedged, what each rule would do now; the growth gate on
+                  # lending and the compliance rule; staffing, fees, marketing, the branch network and
+                  # technology: each rule, what is in force and what it would do now) and a count of
+                  # what policies and department heads did, --credit for a line
+                  # each year on late and modified loans, property held and charge-offs, --budgets to
+                  # time a forecast and a preview and hold the game to the budgets of game.json (within the stage
+                  # allowance; --strict to the budgets themselves, over more runs), --profit to stop
+                  # with an error unless the bank earns a profit in the quarter that ends in its 36th month, --deposits
+                  # for lines each year on whose the deposits are, what is uninsured, what they are
+                  # paid, the bank's beta, fees and interchange and what is raised in Treasury (deposit
+                  # pricing beyond the rates goes in --patch), --offer and --drop to add and stop deposit
+                  # products, --fees for a fee preset for every family of accounts (none, low, medium, high) or
+                  # JSON of controls by family ('{"household":{"overdraftFee":20}}'), --brokered and --listing
+                  # to sell certificates through brokers and a rate board (dollars, or dollars:months),
+                  # --bid=-0.005 to bid for public funds at that much against the federal funds rate,
+                  # --reciprocal to place large balances through a reciprocal network, --funding for lines
+                  # each year on liquidity and what is borrowed, with the waterfall and the limits at the end,
+                  # --join to join the Federal Home Loan Bank, --advance for an advance from it (dollars,
+                  # dollars:months or dollars:months@month), --waterfall for the steps the bank turns to when
+                  # cash is short, in order, --spare for what spare cash does, --securities for lines on the
+                  # portfolio, its marks and capital all in, --invest, --method, --maturity, --step,
+                  # --duration and --held for the rule that invests spare cash (classes with their shares;
+                  # bullet, ladder or duration), --trades for securities orders as JSON, and --rate-risk for
+                  # lines on what a move in rates would do to net interest income and the economic value of
+                  # equity, with the gap report, every shock and the board's limits at the end, --hedge for
+                  # hedges to strike and close (payFixedSwap:5000000:60@24, cap:3000000:36:0.045@24,
+                  # close:1@60), --forward for the share of mortgages made for sale that is sold forward,
+                  # --hedges for lines on the hedges held and the book at the end, --runs for lines on the
+                  # bank's run score, the alarm among depositors and the other banks being run on, --rise
+                  # (month:points) to force a year of rising rates on the game, --alarm (month) to make
+                  # depositors everywhere as alarmed as they can be, and --regulation for lines on the bank's
+                  # capital, its buffer, the leverage framework and its own targets, its exams and ratings,
+                  # the other banks by capital category and the problem banks, its compliance programs and the
+                  # examiners' findings, with risk-weighted assets by group, what an exam today would score, every
+                  # finding, the programs, the guidance on commercial real estate, partners, property past the
+                  # limit, the allowance and capital all in at the end, and the enforcement action in force, what
+                  # holds the bank's growth and bars new activities, the de novo plan beside the bank's figures
+                  # and the other banks under public actions, and its rating under the Community Reinvestment
+                  # Act, what an evaluation today would read of its record, its assessment area and the other
+                  # banks' ratings, its applications, charter, fees, Reserve Bank stock and what the discount
+                  # window lends on, its deposit insurance, the fund and the size thresholds, and the other banks
+                  # closed, how each was resolved and what it cost the fund (see --help; what is spent on the programs goes in --patch:
+                  # '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development too:
+                  # '{"communityReinvestment":{"outreach":2}}'); --charter for the charter the bank opens with
+                  # (national, stateMember, stateNonmember) and --convert (charter@month) for a conversion
 pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
-                  # --layer industry, agents (the backtest), stress (a severe recession forced on every bank)
-                  # or credit (the credit model against the Federal
-                  # Reserve's charge-off rates and appendix B) for the other layers
+                  # --layer industry (the banks as filed: their capital, the problem banks and their ratings
+                  # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank,
+                  # the banks it closes among it), failures (the game's economy on three seeds of ten years, the failures
+                  # of each year against the bands of regulation/resolution.json, with what the banks earned beside
+                  # 22 §4's ranges and the years summed by recession and by year of the game, and the banks' efficiency
+                  # ratio by size beside their medians as filed, those from $100 million to $10 billion held within 5 points
+                  # (industry/costs.json, check); --seeds, --years, --detail;
+                  # acceptance's measure is --seeds 30 --years 20, about half an hour)
+                  # credit (the credit model against the Federal
+                  # Reserve's charge-off rates and appendix B), deposits (the banks through the rates of 2022
+                  # to 2025, against the betas of their filings) or runs (deposit runs forced on every bank
+                  # after a year of rising rates, and a bank built to the pattern of 2023 beside an ordinary
+                  # one) or operations (with --markets: the default bank's cost to win each kind of customer,
+                  # all in and in dollars of the start, against appendix B §8's anchors (customers/marketing.json,
+                  # check), and its efficiency and costs over assets against its size's quartiles as filed from
+                  # $100 million and its fifth year (costs/operations.json, check); a bank scripted to grow and a
+                  # commercial bank beside it) for the other layers
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
-pnpm web:build    # production build of the game to apps/web/dist
+pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
+                  # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)
 pnpm e2e          # browser tests and screenshots of every screen (see below)
 pnpm ui:gallery    # design system gallery at http://localhost:5199 (themes, densities, every component)
 pnpm data:check   # compare ../data/raw against the required-file inventory

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "cd_special",
+  "name": "Certificate special",
+  "description": "A certificate of deposit at a term and a rate the bank chooses, offered for as long as it wants the money.",
+  "callReport": {
+    "rcELine": "RC-E M.2.b and M.2.c"
+  },
+  "ledger": {
+    "balance": "2150",
+    "interestExpense": "5140"
+  },
+  "type": "time",
+  "source": "customers",
+  "termMonths": 60,
+  "earlyWithdrawalPenaltyMonths": 6,
+  "special": true,
+  "segments": [
+    "consumerTransaction",
+    "consumerSavings",
+    "consumerTime",
+    "smallBusiness",
+    "highBalanceWealth"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
+}

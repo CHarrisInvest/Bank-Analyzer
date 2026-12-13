@@ -17,6 +17,7 @@ export function pastRatesOf(model: MacroModel, state: MacroState): { readonly mo
       mortgage30y: value(at.mortgage30y, monthsAgo),
       curveMonths: [...layout.tenors],
       curveYields: layout.yieldAt.map((i) => value(i, monthsAgo)),
+      creditSpread: value(at.bbbSpread, monthsAgo),
     }),
   };
 }
@@ -33,5 +34,6 @@ export function marketRatesOf(model: MacroModel, state: MacroState): MarketRates
     mortgage30y: v[at.mortgage30y] as number,
     curveMonths: [...layout.tenors],
     curveYields: layout.yieldAt.map((i) => v[i] as number),
+    creditSpread: v[at.bbbSpread] as number,
   };
 }

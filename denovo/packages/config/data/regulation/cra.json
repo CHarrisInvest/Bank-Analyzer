@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §13, §9, §15; OWNER_DECISIONS.md 6.P6. The framework is the 1995 regulation in force on July 1, 2026 (12 CFR 25, 228 and 345): a small bank is evaluated on the lending test alone (home mortgages, small business and small farm loans, and consumer loans where they are a substantial majority of what it lends, here more than half), its community development able only to lift a satisfactory rating; an intermediate small bank on the lending test and a community development test, and is satisfactory only where both tests are; a large bank on the lending, investment and service tests, whose ratings are worth the points of the regulation's table and add to its rating (20 or more outstanding, 11 to 19 satisfactory, 5 to 10 needs to improve), at least satisfactory where it is outstanding on lending and no better than needs to improve where it is below low satisfactory on lending. The size lines are the agencies' of 2025 ($402 million and $1.609 billion), held for the game (§15: no threshold is indexed during play); a bank's size is its assets at its last year end. A geography is low- or moderate-income where its median income is under 80% of its area's; the area is the metropolitan area, or the state's counties outside one (the statewide nonmetropolitan median). On county figures (6.P6), the share of a county's households in such geographies is a curve of its median household income against its area's (households weighted): 1 / (1 + (r / 0.8) ^ spread), whose spread of 4.2 puts 30% of the nation's households in them, near the share of tracts the FFIEC's census data marks low- or moderate-income. A small bank is examined every four years at satisfactory and five at outstanding, as 12 U.S.C. 2908 allows. Every other figure is a judgment figure, set once: the bands of each criterion, how far a test leans to its worst criterion, what lending each kind of borrower brings, what outreach and community development cost and do, a new bank's first evaluation, the cycle below satisfactory and of a large bank, and the other banks' spread, set so that the banks as filed give about the agencies' ratings of recent years: about one bank in ten outstanding, nearly all the rest satisfactory, one or two in a hundred needs to improve or worse.",
+  "sizes": {
+    "intermediateFrom": 402000000,
+    "largeFrom": 1609000000
+  },
+  "areas": {
+    "lowModerateBelow": 0.8,
+    "spread": 4.2
+  },
+  "lending": {
+    "products": [
+      "res_1st_fixed30",
+      "res_1st_fixed15",
+      "res_1st_arm",
+      "res_jumbo",
+      "res_fha_va",
+      "heloc",
+      "home_equity_closed",
+      "multifamily",
+      "ci_term",
+      "ci_line",
+      "cre_owner_occ",
+      "cre_nonowner_office",
+      "cre_nonowner_retail",
+      "cre_nonowner_industrial",
+      "cre_nonowner_hotel",
+      "cre_nonowner_other",
+      "sba_7a",
+      "sba_504_first",
+      "usda_bi",
+      "participation_purchased_ci",
+      "participation_purchased_cre",
+      "farmland",
+      "ag_production",
+      "fsa_farm"
+    ],
+    "consumer": {
+      "products": ["auto_direct", "auto_indirect", "personal_installment", "credit_card_consumer", "student_private"],
+      "books": ["auto", "card", "personal"],
+      "countedFrom": 0.5
+    },
+    "books": [
+      "mortgage",
+      "homeEquity",
+      "multifamily",
+      "ci",
+      "creOwnerOccupied",
+      "creOffice",
+      "creRetail",
+      "creIndustrial",
+      "creHotel",
+      "creOther",
+      "farmland",
+      "agProduction"
+    ],
+    "lowerIncome": {
+      "consumer": [0.2, 0.3, 0.4, 0.55, 0.65],
+      "commercial": [0.4, 0.5, 0.6, 0.7, 0.75]
+    }
+  },
+  "programs": {
+    "level": { "lowest": 0, "highest": 2, "standard": 1 },
+    "outreach": { "line": "marketing", "fixed": 20000, "perLoans": 0.0003, "tiltPerLevel": 0.3 },
+    "development": { "line": "other", "ofTier1": 0.05, "costRate": 0.02 }
+  },
+  "measures": {
+    "loanToDeposit": [1.0, 0.75, 0.45, 0.25],
+    "inArea": [0.9, 0.7, 0.5, 0.35],
+    "geographic": [1.2, 0.95, 0.75, 0.5],
+    "borrower": [1.2, 0.95, 0.75, 0.5],
+    "development": [1.5, 0.9, 0.5, 0.25],
+    "branches": [1.2, 0.9, 0.6, 0.35],
+    "services": [1.5, 0.9, 0.5, 0.25]
+  },
+  "tests": {
+    "small": { "lending": ["loanToDeposit", "inArea", "geographic", "borrower"] },
+    "intermediate": { "lending": ["loanToDeposit", "inArea", "geographic", "borrower"], "development": ["development"] },
+    "large": { "lending": ["loanToDeposit", "inArea", "geographic", "borrower", "development"], "investment": ["development"], "service": ["branches", "services"] }
+  },
+  "worstWeight": 0.3,
+  "smallDevelopment": 0.25,
+  "points": {
+    "lending": [12, 9, 6, 3, 0],
+    "investment": [6, 4, 3, 1, 0],
+    "service": [6, 4, 3, 1, 0],
+    "outstandingFrom": 20,
+    "satisfactoryFrom": 11,
+    "needsToImproveFrom": 5
+  },
+  "cycle": {
+    "firstExamMonth": 24,
+    "reportMonthsAfter": 2,
+    "small": { "outstanding": 60, "satisfactory": 48, "below": 24 },
+    "large": { "outstanding": 36, "satisfactory": 36, "below": 24 }
+  },
+  "otherBanks": {
+    "recordSeed": "CRA-RATINGS-2026-06-30",
+    "judgment": { "better": 0.6, "worse": 0.25 },
+    "management": 0.3,
+    "limitedPurpose": { "specGroups": [1, 3], "industrial": true },
+    "atStart": {
+      "outstanding": [0.07, 0.14],
+      "belowSatisfactory": [0.005, 0.03],
+      "source": "The agencies' CRA ratings of recent years: about one bank in ten outstanding, nearly all the rest satisfactory, one or two in a hundred needs to improve or substantial noncompliance."
+    }
+  }
+}

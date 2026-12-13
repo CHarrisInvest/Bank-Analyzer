@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "start": "2022-01",
+  "months": 48,
+  "rising": {
+    "from": "2022Q1",
+    "to": "2023Q4"
+  },
+  "falling": {
+    "from": "2024Q3",
+    "to": "2025Q4"
+  },
+  "rateSeries": [
+    "fedFundsEffective",
+    "fedFundsTargetUpper",
+    "fedFundsTargetLower",
+    "interestOnReserves",
+    "sofr",
+    "treasury3mBill",
+    "treasury3m",
+    "treasury6m",
+    "treasury1y",
+    "treasury2y",
+    "treasury5y",
+    "treasury10y",
+    "treasury30y",
+    "mortgage30y",
+    "mortgage15y",
+    "primeRate"
+  ],
+  "policyRate": "fedFundsEffective",
+  "minBalanceShare": 0.01,
+  "clamp": {
+    "min": 0,
+    "max": 1.2
+  },
+  "tolerances": {
+    "interestBearing": 0.05,
+    "kind": 0.1,
+    "follower": 0.1
+  },
+  "noninterestLossPerPoint": {
+    "low": 0.03,
+    "high": 0.06
+  },
+  "follower": {
+    "state": "CA",
+    "countyDeposits": 2000000000
+  },
+  "source": "The owner’s decision of 2026-12-07 on the Phase 5 plan (OWNER_DECISIONS.md 5.P3): the banks as seeded are played through the policy rate as it went from January 2022 to December 2025. The windows and the bounds on a bank’s beta are those the data pipeline measured the filings’ betas with (tools/data-pipeline/config/bank-seeds.json, betas). The band for checking that pays nothing is appendix B §4’s."
+}

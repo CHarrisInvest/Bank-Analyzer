@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 4,
+  "lending": {
+    "appetites": [
+      {
+        "id": "conservative",
+        "label": "Conservative",
+        "what": "Tightens credit standards early and far when lenders tighten or the bank's own loans fall behind, takes half of what the fourth credit tier would bring and none of the fifth.",
+        "perTightening": 1.5,
+        "perDelinquencyPoint": 1,
+        "mostTighter": 2,
+        "tierLimits": [1, 1, 1, 0.5, 0]
+      },
+      {
+        "id": "moderate",
+        "label": "Moderate",
+        "what": "Tightens credit standards as most banks do when lenders tighten or the bank's own loans fall behind, and takes every credit tier its standards approve.",
+        "perTightening": 1,
+        "perDelinquencyPoint": 0.5,
+        "mostTighter": 1.5,
+        "tierLimits": [1, 1, 1, 1, 1]
+      },
+      {
+        "id": "growth",
+        "label": "Growth",
+        "what": "Holds credit standards longer when lenders tighten or the bank's own loans fall behind, and takes every credit tier its standards approve.",
+        "perTightening": 0.5,
+        "perDelinquencyPoint": 0.25,
+        "mostTighter": 1,
+        "tierLimits": [1, 1, 1, 1, 1]
+      }
+    ],
+    "houseAppetite": "moderate",
+    "adjustmentPerMonth": 0.15,
+    "hysteresis": 0.15,
+    "delinquencyReference": { "residential": 0.02, "consumer": 0.03, "commercial": 0.015, "cre": 0.01, "ag": 0.015, "specialty": 0.02 },
+    "returnFloor": { "house": 0.06, "highest": 0.5, "everyMonths": 3 },
+    "capacity": { "waitingMonths": 1, "adjustmentPerMonth": 0.25, "tiersKept": 2, "step": 0.25 },
+    "concentrationCap": { "house": 1, "lowest": 0.25, "highest": 3 },
+    "source": "26 §2: a floor on the return of new loans, a risk appetite, the most taken of each credit tier; the department head holds standards, tightens when delinquencies rise and fills the best tiers first up to capacity. 14 §4.1: standards follow the industry's tightening and the bank's own losses, moving part of the way each month; the figures of the moderate appetite are those the other banks' rule uses (industry/books.json), with the bank's loans 30 days late or more against a usual share for each kind of loan in place of their charge-offs. The other appetites, the usual shares of late loans, the house floor on return and how a department head answers to a full pipeline are judgment figures."
+  },
+  "creditAdministration": {
+    "stances": [
+      { "id": "patient", "label": "Patient", "what": "Offers borrowers in trouble the most generous program their kind of loan has, and lists property taken at its market price.", "programs": ["rateReduction", "extension", "forbearance"], "disposition": "list" },
+      { "id": "balanced", "label": "Balanced", "what": "Offers borrowers in trouble a longer term or deferred payments, and lists property taken at its market price.", "programs": ["extension", "forbearance"], "disposition": "list" },
+      { "id": "aggressive", "label": "Aggressive", "what": "Offers no program: a loan that falls behind is collected or charged off, and property taken is priced to sell.", "programs": ["none"], "disposition": "priceToSell" }
+    ],
+    "houseStance": "balanced",
+    "source": "26 §2: a workout stance (patient, balanced, aggressive) and a preference for disposing of property taken. Which program and which way of selling each stance means are judgment figures: the first program of the list that is for loans of the product's kind is offered."
+  },
+  "materialLoans": {
+    "house": { "program": "annual", "houseLimitShare": 1, "participate": true, "watchFrom": 0, "secureFrom": 0, "exitFrom": 1 },
+    "source": "26 §2: a review cadence and actions taken by rating (watch, require collateral, exit at maturity). The grades are counted from the first criticized grade (-1: the weakest grade that passes; 0: special mention; 1: substandard; 2: doubtful; null: never). A file carries the grade its last review gave it, so a rule that waits for a criticized grade acts only on loans a review has caught. A department head watches a loan and asks for more collateral from special mention, and will not renew from substandard: judgment figures. Watching from a passing grade is open to a policy; it buys a review every quarter of every such loan, which a small bank with many of them pays dearly for."
+  },
+  "mortgageSales": {
+    "house": { "holdCap": 0.4, "sellWhenFundingShort": true, "forwardShare": 1 },
+    "source": "26 §2: rules for selling or holding by product. The rule here: the mortgages a bank could sell are all made to be sold while those it holds are more than a share of its assets, or (where it says so) while its loans have outgrown its funding. That a department head holds no more than 40% of assets in such mortgages is a judgment figure. 26 §2 and 07 §16: the share of the mortgages made for sale that is sold forward on the day they are made (the pipeline hedge ratio). A department head sells all of them forward, as a bank that sells its mortgages on commitments does, and a bank opens doing so: a judgment figure."
+  },
+  "allowance": {
+    "rules": [
+      { "id": "model", "label": "The model's figure", "what": "The allowance is what the model reckons on the consensus forecast, with nothing added.", "adverseWeight": 0, "severelyAdverseWeight": 0, "overlayPerDelinquencyPoint": 0, "mostOverlay": 0 },
+      { "id": "cautious", "label": "Cautious", "what": "A quarter of the weight goes to the adverse scenario and a twentieth to the severely adverse one, and the allowance is raised further while the bank's loans are falling behind.", "adverseWeight": 0.25, "severelyAdverseWeight": 0.05, "overlayPerDelinquencyPoint": 0.05, "mostOverlay": 0.25 }
+    ],
+    "houseRule": "model",
+    "delinquencyReference": 0.02,
+    "everyMonths": 3,
+    "overlayStep": 0.01,
+    "source": "26 §2: the scenario source and weights, applied each quarter, and a rule for qualitative factors (the model's figure, or cautious). What the cautious rule weighs and adds are judgment figures: for each point that loans 30 days late or more stand over two percent of loans, a twentieth more allowance, up to a quarter."
+  },
+  "depositPricing": {
+    "postures": [
+      { "id": "bottom", "label": "Bottom of the market", "what": "Pays what the lowest tenth of the banks in the bank's counties pay: the cheapest deposits, and the fewest.", "position": 0 },
+      { "id": "below", "label": "Below the middle", "what": "Pays halfway between the lowest tenth of the banks in the bank's counties and the middle bank.", "position": 0.25 },
+      { "id": "middle", "label": "The middle of the market", "what": "Pays what the middle bank in the bank's counties pays.", "position": 0.5 },
+      { "id": "above", "label": "Above the middle", "what": "Pays halfway between the middle bank in the bank's counties and the highest tenth.", "position": 0.75 },
+      { "id": "top", "label": "Top of the market", "what": "Pays what the highest tenth of the banks in the bank's counties pay: the dearest deposits, and the most.", "position": 1 }
+    ],
+    "housePosture": "middle",
+    "newMoney": { "house": false, "months": 6 },
+    "source": "08 §3.1: a rate posture for each family of accounts, from the bottom of the market to its top, in five steps. 08 §3.2: the survey gives the rates a tenth, half and nine tenths of the providers in a county pay no more than; a posture is a place between them. 26 §2: the policy steers the cost of deposits against the market's percentile, with the most paid on each product, the band of loans to deposits and a preference for new money only; a department head tracks the percentile of its posture and answers to the need for funding. That a department head prices at the middle bank and pays for funding on every balance are judgment figures, as are the two steps between the survey's three and the six months new money keeps its rate."
+  },
+  "funding": {
+    "house": { "joinHomeLoanBank": true, "useNetwork": true, "bidForPublicFunds": false },
+    "source": "26 §2: a minimum liquidity ratio, the preferred order of funding, its terms and the most wholesale funding; the department head runs the contingency waterfall and invests spare cash by the rule. 08 §7.2: the limits are the board's. What a department head does to stay inside them is a judgment: it joins the Federal Home Loan Bank once the bank has had to borrow overnight or stands short of a limit, places large balances through a reciprocal network when the bank is short of its days of survival or over its limit on concentration, and does not bid for local governments' deposits, which take securities to secure."
+  },
+  "rateRisk": {
+    "house": { "hedgeBand": { "low": 0, "high": 1 }, "swapMonths": 36 },
+    "everyMonths": 3,
+    "source": "26 §2: limits on net interest income and the economic value of equity, and a band for the share hedged; the department head adds or removes plain swaps to stay inside the limits. 09 §5: the limits are the board's. Judgment figures: the position is reviewed each quarter, as an asset and liability committee meets; a department head writes swaps of three years, hedges as much of what there is to hedge as the limits call for and keeps no standing hedge."
+  },
+  "compliance": {
+    "house": { "restorePrograms": true, "coverPartners": true, "most": 1.5 },
+    "restoreLevel": 1.25,
+    "partnerMargin": 0.1,
+    "source": "26 §2: a posture for each function and the department head's running of it toward what is required; 10 §12: each program scaled to the bank's size and complexity. The programs are the player's own by hand. A policy keeps the player's levels and raises a program the rule names; a department head keeps every program at the standard (what the bank's size and complexity call for) and raises it so. The rule: a program standing under the standard, which is what an examiner's finding on it turns on, is run at restoreLevel until it stands at the standard again; third-party risk is run at what a year's lending through partners calls for (OWNER_DECISIONS 4.9.1), and partnerMargin over it; and nothing the rule adds takes a program over most. Outreach and community development under the Community Reinvestment Act are the player's own levels in a policy and the standard when delegated. Applications, the bank's capital targets and its elections stay the player's own in every mode: they are answers to regulators (26 §4). Judgment figures: restoreLevel brings a program from three quarters of the standard back to it in about five months at the pace programs build (regulation/compliance.json, buildPace)."
+  },
+  "staffing": {
+    "house": {
+      "leanWhileLosing": true
+    },
+    "everyMonths": 3,
+    "source": "26 §2: a posture for each function (lean, standard, generous) and a hiring freeze in Policy; a department head hires and reduces toward what the work calls for with the usual lags. The postures and the freeze are the player's in Policy, every function at standard and no freeze under a department head; the lenders held for a kind of loan are a control by hand, and in Policy and Delegated lenders follow what borrowers ask. The rule, a judgment: once the de novo period of the business plan is over (player/new-game.json, planMonths), while the bank has lost money over the last twelve months every function but lending is run lean, so that the people it does not need leave and are not replaced; it is back at its posture once the year is in profit. The postures are reviewed each quarter, so that a year's income near nothing does not move them month by month (in the default game's 2033 it crossed zero three times in five months). Lenders are kept, for they bring the revenue."
+  },
+  "fees": {
+    "house": {
+      "floor": 55
+    },
+    "lowestFloor": 30,
+    "highestFloor": 80,
+    "atRisk": 3,
+    "recover": 5,
+    "everyMonths": 3,
+    "source": "26 §2: a fee preset and a floor on satisfaction in Policy; a department head keeps the preset and flags when the floor is at risk. The preset kept is the one a bank of the bank's business model opens at (customers/fees.json, opening), and a department head buys no digital feature the bank did not open with. The rule in Policy, judgment figures: each quarter, a family of accounts whose customers' score (retail for households, commercial for businesses) stands under the floor has its fees taken one preset lower, to None at most; once it stands recover points over the floor they are taken one preset back toward the player's own schedule. A department head tells the player each quarter that a score stands within atRisk points of the floor or under it. The house floor sits between where customers start to leave (50) and neutral (65)."
+  },
+  "marketing": {
+    "house": {
+      "paybackCeiling": 60
+    },
+    "lowestCeiling": 6,
+    "highestCeiling": 120,
+    "leastBudget": 0.25,
+    "budgetStep": 0.05,
+    "adjustmentPerMonth": 0.2,
+    "elasticity": 0.5,
+    "tilt": {
+      "lowest": 0.25,
+      "highest": 4,
+      "step": 0.25
+    },
+    "creative": {
+      "worthYears": 1
+    },
+    "source": "26 §2: in Policy a year's budget over assets, an emphasis, the counties marketing reaches and a ceiling on what a customer costs to win; a department head allocates across channels by what a customer costs at the margin against what it is worth, with partial adjustment. The ceiling is in months: what a customer won at the margin costs, over its kind's margin a month (11 §4.5's payback), weighed by what is spent on each target, so that one figure serves checking and business lending alike. The rule, judgment figures: each month the budget in force moves adjustmentPerMonth of the way toward the share of the player's budget (the house's, by business model, under a department head) at which the payback would meet the ceiling, by its ratio to the ceiling to the elasticity, never over the budget set nor under leastBudget of it, and is in force in steps of budgetStep. A department head also moves each target's weight in the emphasis toward where every target's customers are worth the same multiple of what they cost at the margin (the ratio to the spend-weighted mean, to the elasticity, between tilt.lowest and tilt.highest, in force in steps of tilt.step), and refreshes a channel's creative once a year (worthYears) of the response it has lost to fatigue is worth more than a refresh costs. Policy and a department head run the simple settings; the advanced lines and the counties named beside the bank's own are the player's by hand. The house ceiling of five years: the default bank pays back a customer at the margin in about a year, a mortgage and a small business in about three; a commercial bank's business customers, who stay longest, in three to six years as it fills its reach (at three years the rule held the default commercial bank to 45% of its budget, though each customer was worth some five times what it cost at the margin)."
+  },
+  "branchNetwork": {
+    "house": {
+      "minimumContribution": 0,
+      "remodelAt": 0.95,
+      "headOffice": "lease"
+    },
+    "lowestContribution": -2000000,
+    "highestContribution": 5000000,
+    "openMonths": 12,
+    "everyMonths": 3,
+    "source": "26 §2: in Policy the least a branch should contribute, leases renewed and whether closures are flagged or acted on; a department head flags the branches that fall short, closures always asking (26 §4; OWNER_DECISIONS.md 7.P8). Closing, selling, moving and opening an office, converting a loan production office and buying or building premises are the player's in every mode; a lease renews itself as it ends (network/offices.json), and letting it lapse would close the office, so there is nothing for a rule to renew. The rule, judgment figures: each quarter a branch open a year whose contribution after transfer pricing (13 §7.2), a year at last month's pace, is under the minimum is flagged to the player; an office whose appeal to customers has fallen under remodelAt of new as it ages is remodelled; and the head office grows by leasing as its people fill it (or, in Policy, as the player sets)."
+  },
+  "technology": {
+    "refresh": [
+      {
+        "id": "runToFailure",
+        "label": "Run to failure",
+        "what": "Never refreshes a platform: its fees and the odds of its outages rise as it ages, until it is converted.",
+        "months": null
+      },
+      {
+        "id": "scheduled",
+        "label": "Scheduled",
+        "what": "Refreshes a platform at its tier once it is seven years old, when the vendor's support thins.",
+        "months": 84
+      },
+      {
+        "id": "leadingEdge",
+        "label": "Leading edge",
+        "what": "Refreshes a platform as soon as it starts to age, at five years.",
+        "months": 60
+      }
+    ],
+    "sourcing": [
+      {
+        "id": "outsource",
+        "label": "Outsource",
+        "what": "Every back-office function is bought from a vendor."
+      },
+      {
+        "id": "byQuality",
+        "label": "In-house when as good",
+        "what": "A function is brought in-house once the bank is large enough to do it as well as a vendor does, and sent out again if it is not."
+      },
+      {
+        "id": "asSet",
+        "label": "As you set",
+        "what": "Each function is bought or run in-house as you set it."
+      }
+    ],
+    "house": {
+      "refresh": "scheduled",
+      "sourcing": "byQuality"
+    },
+    "qualityMargin": 0.02,
+    "tiers": {
+      "digital": {
+        "standard": 300000000,
+        "premium": 3000000000
+      },
+      "origination": {
+        "standard": 300000000,
+        "premium": 3000000000
+      }
+    },
+    "upgrades": {
+      "digitalOpening": 150000000,
+      "automation": 250000000,
+      "autoUnderwriting": 300000000,
+      "dataWarehouse": 500000000
+    },
+    "source": "26 §2: in Policy a refresh policy (run to failure, scheduled, leading edge) and an outsourcing preference; a department head renews vendors and schedules upgrades inside budget. Converting the core to another tier always asks (26 §4; OWNER_DECISIONS.md 7.P8): its tier is the player's in every mode; a refresh at the tier in force is a renewal, not a conversion. In Policy the tiers and upgrades are the player's; under a department head digital banking and loan origination move up a tier, and an upgrade is bought, once the bank is past the size named for it (dollars of its opening), one a month, while the bank has earned money over the last twelve months and no platform is being converted, and an upgrade that makes lenders close more only where the bank lends in what it speeds. A function is in-house where the bank would run it as well as a vendor (backOffice quality, costs/operations.json) by qualityMargin, outsourced where it would not by as much. Every size is a judgment figure: an upgrade where the bank's size makes its yearly fee a small share of what it saves, a better tier where the bank has outgrown the basic."
+  }
+}

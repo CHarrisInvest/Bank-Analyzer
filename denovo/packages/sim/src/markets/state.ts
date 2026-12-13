@@ -36,6 +36,19 @@ export interface MarketState {
    * what it pays beyond that shifts them.
    */
   habitRate: Float32Array;
+  /**
+   * By bank: the bank that now holds its offices, its pools of deposits through channels and its
+   * loans in the markets (itself, unless a buyer took them when it failed: 10 §10, 16 §7); and its
+   * deposits on its balance sheet over its deposits in the markets, which starts at the model's and
+   * moves as a buyer takes another bank's deposits in both.
+   */
+  owner: Int32Array;
+  scale: Float64Array;
+}
+
+/** The bank that holds what `bank` held in the markets. */
+export function ownerOf(state: MarketState, bank: number): number {
+  return state.owner[bank] as number;
 }
 
 /**
@@ -88,6 +101,8 @@ export function createMarketState(model: MarketModel, industry: IndustryModel, b
     // At the start customers know what every bank pays.
     perceivedRate: Float32Array.from(segmentRates(model.segmentLines, S, industry, banks, new Float64Array(n * S))),
     habitRate: Float32Array.from(segmentRates(model.segmentLines, S, industry, banks, new Float64Array(n * S), false)),
+    owner: Int32Array.from({ length: n }, (_, b) => b),
+    scale: Float64Array.from(model.depositScale),
   };
 
   // ---- Deposits: credit unions by their own mix, banks and channels fitted to what the segments have left ----
@@ -192,7 +207,7 @@ export function createMarketState(model: MarketModel, industry: IndustryModel, b
   return state;
 }
 
-/** A bank's deposits in the county markets: its branches' and its share of each channel it reaches counties through. */
+/** A bank's deposits in the county markets: its branches' and its share of each channel it reaches counties through, with those of the banks whose offices it took (`state.owner`). */
 export function bankMarketDeposits(model: MarketModel, state: MarketState, out: Float64Array): Float64Array {
   const S = model.segments.length;
   out.fill(0);
@@ -200,10 +215,15 @@ export function bankMarketDeposits(model: MarketModel, state: MarketState, out: 
   for (let h = 0; h < model.holders; h++) {
     let held = 0;
     for (let s = 0; s < S; s++) held += state.deposits[h * S + s] as number;
-    if (model.holderKind[h] === BANK) out[model.holderOwner[h] as number] = (out[model.holderOwner[h] as number] as number) + held;
-    else if (model.holderKind[h] === CHANNEL) channelTotal[model.holderOwner[h] as number] = (channelTotal[model.holderOwner[h] as number] as number) + held;
+    if (model.holderKind[h] === BANK) {
+      const owner = state.owner[model.holderOwner[h] as number] as number;
+      out[owner] = (out[owner] as number) + held;
+    } else if (model.holderKind[h] === CHANNEL) channelTotal[model.holderOwner[h] as number] = (channelTotal[model.holderOwner[h] as number] as number) + held;
   }
-  for (let k = 0; k < state.poolShare.length; k++) out[model.poolBank[k] as number] = (out[model.poolBank[k] as number] as number) + (state.poolShare[k] as number) * (channelTotal[model.poolChannel[k] as number] as number);
+  for (let k = 0; k < state.poolShare.length; k++) {
+    const owner = state.owner[model.poolBank[k] as number] as number;
+    out[owner] = (out[owner] as number) + (state.poolShare[k] as number) * (channelTotal[model.poolChannel[k] as number] as number);
+  }
   return out;
 }
 
@@ -222,8 +242,11 @@ export function marketStateProblem(model: MarketModel, industry: IndustryModel, 
     [state.loanOther, model.counties * M],
     [state.perceivedRate, industry.count * S],
     [state.habitRate, industry.count * S],
+    [state.owner, industry.count],
+    [state.scale, industry.count],
   ];
-  return lengths.some(([list, length]) => !list || list.length !== length) ? 'this save was made with a different set of markets' : null;
+  if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of markets';
+  return state.owner.every((owner) => Number.isInteger(owner) && owner >= 0 && owner < industry.count) && state.scale.every((value) => Number.isFinite(value) && value > 0) ? null : 'the owners of the save’s offices are not valid';
 }
 
 /**
@@ -274,7 +297,7 @@ export function marketFailures(model: MarketModel, industry: IndustryModel, stat
   for (let b = 0; b < n && failures.length < limit; b++) {
     let onSheet = 0;
     for (const line of domestic) onSheet += banks.sheet[b * L + line] as number;
-    const expected = (inMarkets[b] as number) * (model.depositScale[b] as number);
+    const expected = (inMarkets[b] as number) * (state.scale[b] as number);
     // A bank with deposits in one source and none in the other cannot be tied; the model leaves its scale at one.
     if ((inMarkets[b] as number) > 0 && onSheet > 0 && !(Math.abs(expected - onSheet) < MARKET_TOLERANCE + 1e-9 * onSheet)) fail(`${name(b)}: deposits in the markets come to $${expected} and its balance sheet has $${onSheet}`);
   }
@@ -293,7 +316,8 @@ export function marketFailures(model: MarketModel, industry: IndustryModel, stat
     for (let p = 0; p < P; p++) {
       const amount = state.loanLocal[p * M + m] as number;
       if (amount < 0) fail(`${name(model.pairBank[p] as number)}: $${amount} of ${market.id} loans in county ${model.pairCounty[p]}`);
-      local[model.pairBank[p] as number] = (local[model.pairBank[p] as number] as number) + amount;
+      const owner = state.owner[model.pairBank[p] as number] as number;
+      local[owner] = (local[owner] as number) + amount;
     }
     let shared = 0;
     const line = industry.books[market.book]?.line ?? 0;
@@ -340,7 +364,7 @@ export function followBanks(model: MarketModel, industry: IndustryModel, state: 
   const pools = state.poolShare.length;
   const amounts = new Float64Array(pools);
   for (let k = 0; k < pools; k++) {
-    amounts[k] = (state.poolShare[k] as number) * (channelTotal[model.poolChannel[k] as number] as number) * (depositFactor[model.poolBank[k] as number] as number);
+    amounts[k] = (state.poolShare[k] as number) * (channelTotal[model.poolChannel[k] as number] as number) * (depositFactor[state.owner[model.poolBank[k] as number] as number] as number);
     channelAfter[model.poolChannel[k] as number] = (channelAfter[model.poolChannel[k] as number] as number) + (amounts[k] as number);
   }
   for (let k = 0; k < pools; k++) {
@@ -351,7 +375,7 @@ export function followBanks(model: MarketModel, industry: IndustryModel, state: 
   for (let h = 0; h < H; h++) {
     const kind = model.holderKind[h] as number;
     const owner = model.holderOwner[h] as number;
-    const factor = kind === BANK ? (depositFactor[owner] as number) : kind === CREDIT_UNION ? others : (channelTotal[owner] as number) > 0 ? (channelAfter[owner] as number) / (channelTotal[owner] as number) : 1;
+    const factor = kind === BANK ? (depositFactor[state.owner[owner] as number] as number) : kind === CREDIT_UNION ? others : (channelTotal[owner] as number) > 0 ? (channelAfter[owner] as number) / (channelTotal[owner] as number) : 1;
     const county = model.holderCounty[h] as number;
     for (let s = 0; s < S; s++) {
       const held = (state.deposits[h * S + s] as number) * factor;
@@ -366,7 +390,7 @@ export function followBanks(model: MarketModel, industry: IndustryModel, state: 
   const away = new Float64Array(n);
   for (let m = 0; m < M; m++) {
     const book = (model.loanMarkets[m] as MarketModel['loanMarkets'][number]).book;
-    for (let p = 0; p < P; p++) state.loanLocal[p * M + m] = (state.loanLocal[p * M + m] as number) * (loanFactor[(model.pairBank[p] as number) * B + book] as number);
+    for (let p = 0; p < P; p++) state.loanLocal[p * M + m] = (state.loanLocal[p * M + m] as number) * (loanFactor[(state.owner[model.pairBank[p] as number] as number) * B + book] as number);
     let before = 0;
     for (let c = 0; c < C; c++) before += state.loanRemote[c * M + m] as number;
     let after = 0;

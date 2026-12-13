@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, macroModelConfig, outlookConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   buildMacroModel,
@@ -17,7 +17,6 @@ import {
   stepNational,
   updateOutlook,
   FAN_FIGURES,
-  type BankConfig,
   type GameState,
   type MacroState,
   type NewGameSetup,
@@ -209,7 +208,7 @@ describe('scenarios', () => {
 });
 
 describe('forecasts of the bank', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+  const config = bankConfig;
   const $ = money.fromDollars;
   const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'PLAN-1', bankName: 'Harbor Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
   const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -222,8 +221,11 @@ describe('forecasts of the bank', () => {
   it('match what happens, month for month, when the economy follows the consensus', () => {
     // 23_roadmap.md, Phase 2: the forecast in expectation mode against the realized path, with the
     // economy made to follow the consensus. Nothing in the bank is random yet, so they agree to the cent.
+    // Its interest-rate risk is run by hand: a forecast holds the bank's hedges as they stand, where the
+    // game's rule reviews the position each quarter and may write a swap (Phase 5 stage 10; `treasury-policies.test.ts`).
     for (const months of [0, 14]) {
       const state = played(months);
+      expect(engine.submitDecisions(state, { modes: { rateRisk: 'manual' } }).ok).toBe(true);
       const forecast = engine.forecast(state, { months: 24 });
       expect(forecast.failure).toBeNull();
       const consensus = consensusPath((state.macro as NonNullable<GameState['macro']>).outlook);
@@ -274,18 +276,8 @@ describe('forecasts of the bank', () => {
     // Two fans of fifty economies each: 2,400 months of the bank, every invariant checked.
   }, 20_000);
 
-  it('are quick enough to preview a change as it is made', () => {
-    // 01_architecture.md §6: a 24-month forecast under 150 ms, an impact preview (two 12-month forecasts) under 300 ms.
-    const state = played(36);
-    engine.forecast(state, { months: 24 });
-    const started = performance.now();
-    for (let i = 0; i < 5; i++) engine.forecast(state, { months: 24 });
-    expect((performance.now() - started) / 5).toBeLessThan(150);
-    const preview = performance.now();
-    for (let i = 0; i < 5; i++) {
-      engine.forecast(state, { months: 12 });
-      engine.forecast(state, { months: 12 });
-    }
-    expect((performance.now() - preview) / 5).toBeLessThan(300);
-  });
+  // How quickly a forecast and a preview run (01_architecture.md §6: a 24-month forecast under 150 ms, a preview of a change under
+  // 300 ms) is measured alone, by the chain's ten-year game (`pnpm sim:run --budgets`, game.json's budgets), not here: a unit test
+  // runs beside the calibrations and, on GitHub, at half a cloud session's pace, and timed there measured the machine (the owner,
+  // 2026-12-12; the log, "How the work is run: speed at a stage and at acceptance").
 });

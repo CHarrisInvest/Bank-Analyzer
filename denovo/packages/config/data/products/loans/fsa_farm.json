@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "fsa_farm",
+  "name": "FSA guaranteed farm loans",
+  "description": "Loans on farm real estate to farmers who fall short of the bank’s usual terms, of which the Farm Service Agency makes good nine tenths of any loss.",
+  "family": "ag",
+  "callReport": { "rcLine": "RC-C 1.b", "y9cLine": "HC-C 1.b" },
+  "ledger": { "balance": "1462", "interestIncome": "4115" },
+  "rate": { "type": "reset", "benchmark": "ust5y", "spread": 0.0225, "fixedMonths": 60 },
+  "term": { "months": 240, "amortMonths": 240, "balloon": false },
+  "fees": { "upfront": 0.005 },
+  "collateral": "farmland",
+  "riskWeight": 1,
+  "guarantee": { "share": 0.9, "riskWeight": 0.2 },
+  "prepayment": { "model": "constantCpr", "cpr": 0.05, "response": "commercialMortgage" },
+  "credit": { "tiers": "commercial", "ttcNco": 0.0004, "severeNco": 0.003, "lgd": 0.03, "pdModel": "farmland", "lgdModel": "none", "delinquencyModel": "property", "cycle": { "offset": -0.027, "scale": 1.222 } },
+  "segment": "smallBusiness",
+  "offered": { "through": "lending" },
+  "gates": [{ "kind": "approval", "value": "fsaLender", "message": "The bank must be approved as a lender under the Farm Service Agency’s guaranteed loan program." }],
+  "marketShare": 0.06,
+  "market": "farmland"
+}

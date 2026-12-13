@@ -2,8 +2,20 @@
   "schemaVersion": 1,
   "id": "dda_business",
   "name": "Business checking",
-  "callReport": { "rcELine": "RC-E 7" },
-  "ledger": { "balance": "2110" },
+  "description": "Checking accounts that pay no interest, held by businesses for their daily payments.",
+  "callReport": {
+    "rcELine": "RC-E 7"
+  },
+  "ledger": {
+    "balance": "2110"
+  },
   "type": "nib",
-  "segments": ["smallBusiness", "commercial"]
+  "source": "customers",
+  "segments": [
+    "smallBusiness",
+    "commercial"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
 }

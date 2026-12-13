@@ -8,7 +8,7 @@ describe('config parsing', () => {
   });
 
   it('rejects a wrong schemaVersion, bad values and unknown keys, naming each field', () => {
-    const bad = { schemaVersion: 2, startDate: 'July 2026', dataAsOf: '2026-06-30', extra: 1 };
+    const bad = { schemaVersion: 9, startDate: 'July 2026', dataAsOf: '2026-06-30', extra: 1 };
     let error: unknown;
     try {
       parseConfig('game.json', gameConfigSchema, bad);

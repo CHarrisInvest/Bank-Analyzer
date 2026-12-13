@@ -1,14 +1,9 @@
 import type { DecisionsView } from '@denovo/sim';
-import { Field, TextField, formatPercent } from '@denovo/ui';
+import { formatPercent } from '@denovo/ui';
 import table from '../screens/decision-table.module.css';
+import { NumberField, readPercent } from './NumberField';
 
 const share = (value: number) => formatPercent(value, { kind: 'ratio', decimals: 0 });
-
-/** A share typed as a whole percentage; null when it is not a number. */
-export function parseShare(text: string): number | null {
-  const value = Number(text.trim());
-  return text.trim() !== '' && Number.isFinite(value) ? value / 100 : null;
-}
 
 export interface BandDraft {
   readonly low: string | null;
@@ -19,8 +14,8 @@ export interface BandDraft {
 export function readBand(view: DecisionsView, draft: BandDraft): { readonly lowText: string; readonly highText: string; readonly error: string | undefined; readonly patch: { low?: number; high?: number } | null } {
   const lowText = draft.low ?? (view.funding.band.low * 100).toFixed(0);
   const highText = draft.high ?? (view.funding.band.high * 100).toFixed(0);
-  const low = parseShare(lowText);
-  const high = parseShare(highText);
+  const low = readPercent(lowText);
+  const high = readPercent(highText);
   if (low === null || high === null || low < 0 || high > 2 || !(low < high)) return { lowText, highText, error: 'Enter two percentages, the first below the second, between 0 and 200.', patch: null };
   const patch = { ...(Math.abs(low - view.funding.band.low) > 1e-9 ? { low } : {}), ...(Math.abs(high - view.funding.band.high) > 1e-9 ? { high } : {}) };
   return { lowText, highText, error: undefined, patch: Object.keys(patch).length > 0 ? patch : null };
@@ -38,12 +33,8 @@ export function fundingSentence(view: DecisionsView, band: { readonly low: numbe
 export function FundingBandFields({ lowText, highText, error, onChange, onFocus }: { readonly lowText: string; readonly highText: string; readonly error: string | undefined; readonly onChange: (end: 'low' | 'high', text: string) => void; readonly onFocus: () => void }) {
   return (
     <div className={table.fields} onFocus={onFocus}>
-      <Field label="Lend at least" hint="Of deposits and capital. Below this, pricing works to lend more." error={error}>
-        {(control) => <TextField {...control} numeric suffix="%" inputMode="numeric" value={lowText} onChange={(e) => onChange('low', e.target.value)} />}
-      </Field>
-      <Field label="Lend at most" hint="Above this, pricing works to gather deposits and lend less.">
-        {(control) => <TextField {...control} numeric suffix="%" inputMode="numeric" value={highText} onChange={(e) => onChange('high', e.target.value)} />}
-      </Field>
+      <NumberField label="Lend at least" hint="Of deposits and capital. Below this, pricing works to lend more." error={error} suffix="%" inputMode="numeric" value={lowText} onChange={(text) => onChange('low', text)} />
+      <NumberField label="Lend at most" hint="Above this, pricing works to gather deposits and lend less." suffix="%" inputMode="numeric" value={highText} onChange={(text) => onChange('high', text)} />
     </div>
   );
 }

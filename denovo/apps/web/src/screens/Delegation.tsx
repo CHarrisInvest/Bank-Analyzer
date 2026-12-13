@@ -1,12 +1,12 @@
 import { DECISION_AREAS, MANAGEMENT_STYLES, playerDefaults, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
 import type { DecisionPatch, DecisionsView } from '@denovo/sim';
 import { Panel, SegmentedControl, Select, cx } from '@denovo/ui';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import { DecisionPage } from '../components/DecisionPage';
 import { AREA_NAMES, monthName, STYLE_NAMES, STYLE_NOTES } from '../labels';
 import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -17,10 +17,21 @@ const MODES = [
 ] as const;
 
 const AREA_PAGES: Record<DecisionArea, { href: string; covers: string }> = {
-  depositPricing: { href: '#/play/deposits/rates', covers: 'The rate paid on every deposit account.' },
-  loanPricing: { href: '#/play/lending/pricing', covers: 'Pricing against other lenders and credit standards, by loan type.' },
-  securities: { href: '#/play/treasury/securities', covers: 'What spare cash is invested in.' },
-  funding: { href: '#/play/treasury/funding', covers: 'The least cash the bank keeps.' },
+  depositPricing: { href: '#/play/deposits/rates', covers: 'The rate paid on every deposit account, placed among what the banks of its markets pay. The fees on its accounts are an area of their own.' },
+  loanPricing: { href: '#/play/lending/pricing', covers: 'Pricing against other lenders, credit standards, the term sheet and the most taken of each credit tier, by loan type.' },
+  securities: { href: '#/play/treasury/securities', covers: 'What spare cash is invested in, inside the investment policy.' },
+  funding: { href: '#/play/treasury/funding', covers: 'The least cash the bank keeps, what spare cash does, the order it turns to its lenders in, and what is done to stay inside the board’s limits on liquidity.' },
+  rateRisk: { href: '#/play/treasury/rate-risk', covers: 'The swaps written and closed to stay inside the board’s limits on interest-rate risk.' },
+  creditAdministration: { href: '#/play/lending/workouts', covers: 'The program offered to borrowers who fall behind, and how property taken is sold.' },
+  materialLoans: { href: '#/play/lending/material-loans', covers: 'The review of the large loans kept one by one, and what is done about a loan by its grade.' },
+  mortgageSales: { href: '#/play/lending/sales', covers: 'How much of the mortgages the bank makes is made to be sold, and how much of that is sold forward.' },
+  allowance: { href: '#/play/lending/credit-quality', covers: 'The forecast the allowance for credit losses is reckoned on, and what is added to it.' },
+  compliance: { href: '#/play/risk/compliance', covers: 'What each compliance program is run at against what the bank’s size and complexity call for, and outreach and community development under the Community Reinvestment Act.' },
+  marketing: { href: '#/play/marketing/overview', covers: 'The marketing budget and where it goes: held back while a customer won at the margin pays back slower than the ceiling, and moved toward what pays best when delegated.' },
+  staffing: { href: '#/play/operations/staffing', covers: 'Each function’s posture and the hiring freeze; past the de novo years, every function but lending runs lean while the bank loses money. Lenders held by number are yours by hand.' },
+  fees: { href: '#/play/customers/fees', covers: 'The fee schedules and the digital features: a policy lowers fees while customers’ satisfaction stands under its floor; a department head keeps the house’s preset and tells you when satisfaction nears it.' },
+  branchNetwork: { href: '#/play/network/offices', covers: 'Remodelling worn offices, the head office’s growth, and a flag on branches that contribute too little. Opening, closing, selling or moving an office and buying or building premises are always yours.' },
+  technology: { href: '#/play/operations/technology', covers: 'Refreshing the platforms, the back office bought or run in-house, and, when delegated, better tiers and upgrades as the bank grows. The core’s tier is always yours.' },
 };
 
 const CUSTOM = 'custom';
@@ -30,32 +41,24 @@ function styleOf(modes: Readonly<Record<DecisionArea, ControlMode>>): Management
   return MANAGEMENT_STYLES.find((style) => DECISION_AREAS.every((area) => playerDefaults.styles[style][area] === modes[area])) ?? null;
 }
 
+/** By area: who is to decide it, where that has been chosen here and not yet applied. */
+const EMPTY: Partial<Record<DecisionArea, ControlMode>> = {};
+
 function Editor({ view }: { readonly view: DecisionsView }) {
   const shell = useGame((s) => s.shell);
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Partial<Record<DecisionArea, ControlMode>>>({});
+  const [draft, setDraft, reset] = useDraft(EMPTY);
   const modes = { ...view.modes, ...draft };
   const style = styleOf(modes);
   const patch = useMemo<DecisionPatch | null>(() => {
     const changed = Object.fromEntries(DECISION_AREAS.filter((area) => draft[area] !== undefined && draft[area] !== view.modes[area]).map((area) => [area, draft[area] as ControlMode]));
     return Object.keys(changed).length > 0 ? { modes: changed } : null;
   }, [draft, view.modes]);
-  const impact = useImpact(patch);
+  const decision = useDecision(patch, reset);
   if (!shell) return null;
   const automated = shell.changes.filter((c) => c.mode !== 'manual');
 
   return (
-    <DecisionPage
-      topic="mode"
-      topicLabel="Control modes"
-      impact={impact}
-      dirty={patch !== null}
-      applyLabel="Set control modes"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft({}) : undefined));
-      }}
-      onReset={() => setDraft({})}
-    >
+    <DecisionPage topic="mode" topicLabel="Control modes" {...decision} applyLabel="Set control modes">
       <Panel title="Management style">
         <div className={table.stack}>
           <Select

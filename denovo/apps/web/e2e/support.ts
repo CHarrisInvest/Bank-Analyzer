@@ -1,4 +1,6 @@
+import { createEngine, marketRatesFromMacro, money } from '@denovo/sim';
 import { expect, type Page } from '@playwright/test';
+import { COSTLY } from '../../../packages/sim/test/costly-config';
 import { buildFixtureData, buildMarketFixtureData } from '../test/fixture-data';
 
 const files = buildFixtureData();
@@ -50,6 +52,8 @@ export async function foundBank(page: Page, name = 'Quarry Lane Bank'): Promise<
   await page.getByLabel('Bank name').fill(name);
   await next(page);
   await next(page);
+  await expect(page.getByRole('heading', { name: 'How it opens' })).toBeVisible();
+  await next(page);
   await expect(page.getByText(/required of a new bank/)).toBeVisible();
   await next(page);
   await expect(page.getByRole('columnheader', { name: /Year 3/ })).toBeVisible();
@@ -74,3 +78,82 @@ export async function settle(page: Page): Promise<void> {
 
 /** A section's link in the rail. */
 export const rail = (page: Page, section: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: new RegExp(`^${section}`) });
+
+/**
+ * Walks a section by keyboard alone: the section from the rail, then each of its tabs. On every
+ * tab, everything that can be worked has a name and can be reached (by Tab, or by the arrow keys
+ * within its group); and on a tab that decides something, every setting says what it is and what
+ * it affects once it has the focus (19_ui_ux_spec.md §6, §8). `shows` are the tabs that only show
+ * the bank: they have no guidance and nothing to apply.
+ */
+export async function walkSection(page: Page, section: string, tabs: readonly string[], shows: readonly string[] = [], bank = 'Quarry Lane Bank'): Promise<void> {
+  await rail(page, section).focus();
+  await page.keyboard.press('Enter');
+  const guide = page.getByRole('complementary', { name: 'Guidance' });
+  for (const tab of tabs) {
+    await page.getByRole('navigation', { name: `${section} pages` }).getByRole('link', { name: tab, exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle(`${tab}, ${section} – ${bank} – De Novo`);
+    const decides = !shows.includes(tab);
+    if (decides) {
+      await expect(guide).toBeVisible();
+    } else {
+      await expect(page.getByRole('main').getByRole('heading', { level: 3 }).first()).toBeVisible();
+      await expect(guide).toHaveCount(0);
+      await expect(page.getByRole('main').getByRole('button', { name: 'Discard changes' })).toHaveCount(0);
+    }
+    // Everything on the screen that can be worked: it has a name, and the keyboard can get to it.
+    const controls = await page.getByRole('main').evaluate((main) => {
+      const found = [...main.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"], [role="tab"]')];
+      return found
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && !(el as HTMLButtonElement).disabled && el.getAttribute('aria-disabled') !== 'true' && el.getAttribute('aria-hidden') !== 'true' && (el as HTMLInputElement).type !== 'hidden';
+        })
+        .map((el, at) => {
+          el.setAttribute('data-walk', String(at));
+          const labelled = (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+          const name = (el.getAttribute('aria-label') ?? '') || labelled || ((el as HTMLInputElement).labels?.[0]?.textContent ?? '') || (el.textContent ?? '') || el.title;
+          const group = el.closest('[role="radiogroup"], [role="tablist"], [role="toolbar"]');
+          // A table's filter shows and hides rows: it sets nothing of the bank's.
+          const setting = el.matches('input:not([type="search"]), select, textarea, [role="radio"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"]');
+          return { at, tag: `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[${el.getAttribute('role') ?? ''}]` : ''}`, name: name.trim().slice(0, 80), reachable: el.tabIndex >= 0 || Boolean(group?.querySelector('[tabindex="0"]')), setting };
+        });
+    });
+    expect(controls.filter((control) => control.name === '').map((control) => `${tab}: ${control.tag} has no name`)).toEqual([]);
+    expect(controls.filter((control) => !control.reachable).map((control) => `${tab}: ${control.name} cannot be reached by keyboard`)).toEqual([]);
+    const unexplained: string[] = [];
+    for (const control of decides ? controls.filter((entry) => entry.setting) : []) {
+      await page.locator(`[data-walk="${control.at}"]`).focus();
+      const explained = (await guide.getByRole('heading', { level: 2 }).count()) === 1 && (await guide.locator('p').first().textContent())?.trim() !== '' && (await guide.getByRole('heading', { name: 'What it affects' }).count()) === 1;
+      if (!explained) unexplained.push(`${tab}: ${control.name}`);
+    }
+    expect(unexplained).toEqual([]);
+  }
+}
+
+/** A save of a bank its regulator closed: one that spends three times what it should on a small capital fails within its first years. */
+export function closedBankSave(): Buffer {
+  const engine = createEngine(COSTLY, { checkInvariants: false });
+  const game = engine.newGame({
+    seed: 'POST-MORTEM',
+    bankName: 'Doomed Bank',
+    homeState: 'CA',
+    countyDeposits: 2_000_000_000,
+    commonStock: money.fromDollars(300_000),
+    surplus: money.fromDollars(2_700_000),
+    preOpeningCosts: money.fromDollars(1_500_000),
+    rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 }),
+  });
+  // No business plan: what holds a new bank to its plan is not what this save is for.
+  game.plan = null;
+  for (let month = 0; month < 120 && game.status === 'active'; month++) engine.advanceMonth(game);
+  if (game.status !== 'failed') throw new Error('the bank meant to fail is still open');
+  return Buffer.from(engine.save(game, '2026-12-09T00:00:00.000Z'));
+}
+
+/** Opens a save from the title screen, as a file. */
+export async function openSave(page: Page, bytes: Buffer): Promise<void> {
+  await page.goto('');
+  await page.locator('input[type=file]').setInputFiles({ name: 'saved.denovo', mimeType: 'application/octet-stream', buffer: bytes });
+}

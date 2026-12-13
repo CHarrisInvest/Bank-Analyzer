@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, gameConfig, newGameConfig, liquidityConfig, playerDefaults, officesConfig, opexConfig, taxConfig, depositProducts, loanProducts, securitiesConfig, standinConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, loanProducts, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -7,6 +7,7 @@ import {
   accrueLoanInterest,
   accrueSecuritiesInterest,
   applyDepositFlows,
+  uninsuredDeposits,
   balanceSheet,
   beginBankMonth,
   beginDepositMonth,
@@ -49,12 +50,11 @@ import {
   sellSecurities,
   treasuryYield,
   unrealizedGain,
-  type BankConfig,
   type MarketRates,
   type PlayerBank,
 } from '../src/index';
 
-const bankConfig: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+
 const catalog = buildCatalog(bankConfig);
 const $ = money.fromDollars;
 
@@ -132,9 +132,9 @@ describe('catalog and market rates', () => {
   it('resolves the shipped products', () => {
     // The three products of Phase 1 keep their places; the rest of the catalog follows them (07_lending_and_credit.md §1).
     expect(catalog.loans.slice(0, 3).map((p) => p.id)).toEqual(['auto_direct', 'ci_term', 'res_1st_fixed30']);
-    expect(catalog.loans).toHaveLength(34);
+    expect(catalog.loans).toHaveLength(39);
     // Every product lends from an account of its own and has its sentence for the player.
-    expect(new Set(catalog.loans.map((p) => p.ledger.balance)).size).toBe(34);
+    expect(new Set(catalog.loans.map((p) => p.ledger.balance)).size).toBe(39);
     expect(catalog.loans.every((p) => p.description.endsWith('.'))).toBe(true);
     // A guarantee lowers the weight of the share it covers: three quarters of an SBA loan at 20%.
     expect(catalog.loanRiskWeight[catalog.loans.findIndex((p) => p.id === 'sba_7a')]).toBeCloseTo(0.75 * 0.2 + 0.25, 12);
@@ -142,10 +142,30 @@ describe('catalog and market rates', () => {
     // A ten-year balloon falls due as its vintage leaves the forty quarters the bank keeps; a home equity line draws for all forty.
     expect(catalog.loanRules.balloonQuarter[catalog.loans.findIndex((p) => p.id === 'multifamily')]).toBe(40);
     expect(catalog.loanInterestOnlyQuarters[catalog.loans.findIndex((p) => p.id === 'heloc')]).toBe(40);
-    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60]);
-    expect(catalog.ladderOf.filter((l) => l < 0).length).toBe(5);
+    expect(catalog.timeDeposits.map((i) => catalog.deposits[i]?.termMonths)).toEqual([3, 6, 12, 18, 24, 36, 60, 36, 60, 60, 60]);
+    // Deposit segments: the markets' seven and one of no county; the share of each kind's money over the insurance limit is appendix B's.
+    expect(catalog.depositSegments.map((segment) => segment.id)).toEqual(['consumerTransaction', 'consumerSavings', 'consumerTime', 'smallBusiness', 'commercial', 'publicFunds', 'highBalanceWealth', 'wholesale']);
+    expect(catalog.marketSegments).toBe(7);
+    const insured = { consumerTransaction: 0.95, consumerSavings: 0.92, consumerTime: 0.85, smallBusiness: 0.7, commercial: 0.2, highBalanceWealth: 0.65, wholesale: 1 };
+    catalog.depositSegments.forEach((segment, s) => {
+      const target = insured[segment.id as keyof typeof insured];
+      if (target !== undefined) expect(1 - (catalog.uninsuredShare[s] as number)).toBeCloseTo(target, 2);
+    });
+    expect(catalog.uninsuredShare[5]).toBeGreaterThan(0.9);
+    // Every product is for some kind of depositor, and its unknown owners are shared among those kinds.
+    catalog.deposits.forEach((_, i) => expect(Array.from(catalog.depositSplit.subarray(i * 8, i * 8 + 8)).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12));
+    expect(catalog.ladderOf.filter((l) => l < 0).length).toBe(15);
     expect(catalog.loanSmm[0]).toBe(0.018);
     expect(catalog.loanSmm[2]).toBeCloseTo(1 - Math.pow(0.94, 1 / 12), 12);
+  });
+
+  it('refuses deposit products and segments that do not fit together', () => {
+    const products = bankConfig.depositProducts;
+    const withProduct = (change: (p: (typeof products)[number]) => (typeof products)[number]) => ({ ...bankConfig, depositProducts: products.map((p) => (p.id === 'savings' ? change(p) : p)) });
+    expect(() => buildCatalog(withProduct((p) => ({ ...p, segments: ['yachtOwners'] })))).toThrow(/savings: customers\/segments.json has no segment "yachtOwners"/);
+    expect(() => buildCatalog(withProduct((p) => ({ ...p, offered: { through: 'funding' } })))).toThrow(/a bank cannot open with savings/);
+    expect(() => buildCatalog({ ...bankConfig, segments: { ...bankConfig.segments, deposits: bankConfig.segments.deposits.slice(1) } })).toThrow(/must be those of markets\/dynamics.json, in its order/);
+    expect(() => buildCatalog({ ...bankConfig, standin: { ...bankConfig.standin, deposits: { ...bankConfig.standin.deposits, mix: { ...bankConfig.standin.deposits.mix, savings: 0.2 } } } })).toThrow(/deposit mix of the products a new bank can open with adds to/);
   });
 
   it('refuses a product whose account is not in the chart', () => {
@@ -458,6 +478,90 @@ describe('deposits', () => {
     // Half a month on the certificate that came due, at its own rate, and half on what renewed, at the new one:
     // the certificate that opened in month 0 has now been paid its three months.
     expect(deposits.accrued[cd]).toBe($((600_000 * 0.036 + 450_000 * 0.03) / 2 / 12));
+    closePeriod(catalog.chart, ledger);
+    expect(checkBank(catalog, bank)).toEqual([]);
+  });
+
+  it('keeps each product’s balance by kind of depositor through interest, withdrawals and certificates coming due', () => {
+    const bank = newBank();
+    const { deposits, ledger } = bank;
+    const S = catalog.depositSegments.length;
+    const seg = (id: string) => catalog.depositSegments.findIndex((entry) => entry.id === id);
+    const mmda = index('mmda');
+    const cd = index('cd_3m');
+    const of = (product: number, segment: string) => deposits.segmentBalance[product * S + seg(segment)] as number;
+    deposits.rate[mmda] = 0.024;
+    deposits.rate[cd] = 0.036;
+    // By product and segment: whose money it is.
+    const inflow = new Float64Array(catalog.deposits.length * S);
+    const outflow = new Float64Array(catalog.deposits.length * S);
+    inflow[mmda * S + seg('consumerSavings')] = $(300_000);
+    inflow[mmda * S + seg('commercial')] = $(700_000);
+    inflow[cd * S + seg('consumerTime')] = $(450_000);
+    inflow[cd * S + seg('highBalanceWealth')] = $(150_000);
+    const renew = new Float64Array(catalog.deposits.length);
+    renew[cd] = 0.5;
+    beginDepositMonth(catalog, deposits, ledger, 0, renew);
+    applyDepositFlows(catalog, deposits, ledger, 0, inflow, outflow);
+    accrueDepositInterest(catalog, deposits, ledger, 0);
+    closePeriod(catalog.chart, ledger);
+    expect(deposits.balance[mmda]).toBe($(1_000_000));
+    expect(of(mmda, 'commercial')).toBe($(700_000));
+    expect(checkBank(catalog, bank)).toEqual([]);
+    // Interest is credited to each kind by what it holds; a withdrawal stops at what the kind has.
+    inflow.fill(0);
+    outflow[mmda * S + seg('consumerSavings')] = $(500_000);
+    outflow[mmda * S + seg('commercial')] = $(100_000);
+    beginDepositMonth(catalog, deposits, ledger, 1, renew);
+    expect(of(mmda, 'consumerSavings')).toBe($(300_000 + 300));
+    expect(of(mmda, 'commercial')).toBe($(700_000 + 700));
+    applyDepositFlows(catalog, deposits, ledger, 1, inflow, outflow);
+    expect(of(mmda, 'consumerSavings')).toBe(0);
+    expect(of(mmda, 'commercial')).toBe($(600_700));
+    expect(deposits.outflow[mmda]).toBe($(300_300 + 100_000));
+    accrueDepositInterest(catalog, deposits, ledger, 1);
+    closePeriod(catalog.chart, ledger);
+    expect(checkBank(catalog, bank)).toEqual([]);
+    // Certificates coming due are paid out of each kind's share.
+    outflow.fill(0);
+    for (let m = 2; m <= 3; m++) {
+      beginDepositMonth(catalog, deposits, ledger, m, renew);
+      applyDepositFlows(catalog, deposits, ledger, m, inflow, outflow);
+      accrueDepositInterest(catalog, deposits, ledger, m);
+      closePeriod(catalog.chart, ledger);
+    }
+    expect(deposits.balance[cd]).toBe($(300_000));
+    expect(of(cd, 'consumerTime')).toBe($(225_000));
+    expect(of(cd, 'highBalanceWealth')).toBe($(75_000));
+    expect(checkBank(catalog, bank)).toEqual([]);
+    // What is over the insurance limit, by each kind's share of large accounts.
+    const expected = [...catalog.depositSegments.keys()].reduce((sum, s) => sum + Math.round(((deposits.segmentBalance[mmda * S + s] as number) + (deposits.segmentBalance[cd * S + s] as number)) * (catalog.uninsuredShare[s] as number)), 0);
+    expect(Math.abs(uninsuredDeposits(catalog, deposits) - expected)).toBeLessThanOrEqual(S);
+    // Money cannot arrive for a kind of depositor the product is not for; and the books say so if it is put there.
+    inflow[index('dda_consumer') * S + seg('commercial')] = $(1);
+    expect(() => applyDepositFlows(catalog, deposits, ledger, 4, inflow, outflow)).toThrow(/dda_consumer is not a product for commercial/);
+    expect(() => applyDepositFlows(catalog, deposits, ledger, 4, new Float64Array(3), outflow)).toThrow(/by product, or by product and segment/);
+    deposits.segmentBalance[mmda * S + seg('commercial')] = (deposits.segmentBalance[mmda * S + seg('commercial')] as number) - 1;
+    expect(checkBank(catalog, bank).join(' ')).toMatch(/mmda balance \d+ differs from its depositors/);
+  });
+
+  it('takes new money given by product alone as belonging to the kinds of depositor the product is for', () => {
+    const bank = newBank();
+    const { deposits, ledger } = bank;
+    const S = catalog.depositSegments.length;
+    const mmda = index('mmda');
+    const f = flows();
+    f.inflow[mmda] = $(1_000_000.01);
+    beginDepositMonth(catalog, deposits, ledger, 0, f.renew);
+    applyDepositFlows(catalog, deposits, ledger, 0, f.inflow, f.outflow);
+    const row = Array.from(deposits.segmentBalance.subarray(mmda * S, (mmda + 1) * S));
+    expect(row.reduce((a, b) => a + b, 0)).toBe($(1_000_000.01));
+    row.forEach((part, s) => expect(Math.abs(part - $(1_000_000.01) * (catalog.depositSplit[mmda * S + s] as number))).toBeLessThanOrEqual(1));
+    // Money market accounts are for savers, businesses and the wealthy, and for no one's checking; a local government's money is in public funds accounts.
+    expect(row[catalog.depositSegments.findIndex((entry) => entry.id === 'consumerTransaction')]).toBe(0);
+    expect(row[catalog.depositSegments.findIndex((entry) => entry.id === 'publicFunds')]).toBe(0);
+    expect(row.filter((part) => part > 0)).toHaveLength(4);
+    accrueDepositInterest(catalog, deposits, ledger, 0);
     closePeriod(catalog.chart, ledger);
     expect(checkBank(catalog, bank)).toEqual([]);
   });

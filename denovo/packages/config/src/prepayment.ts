@@ -42,6 +42,13 @@ export const prepaymentConfigSchema = versioned(1, {
   /** No cohort prepays faster than this in a year. */
   highestCpr: z.number().positive().max(0.99),
   responses: z.record(z.string().regex(/^[a-z][A-Za-z0-9]*$/), response),
+  /**
+   * The prepayment penalty a bank may write into its own loans (07 §3.3): a share of what is
+   * repaid early, `firstYear` in a loan's first year and less by an equal step each year until
+   * it is gone after `years`. While it stands, refinancing answers to rates by `refinancingKept`
+   * of itself at first and fully once it is gone.
+   */
+  penalty: z.strictObject({ years: z.number().int().min(1).max(10), firstYear: z.number().positive().max(0.1), refinancingKept: share, source: z.string().min(1) }),
 });
 export type PrepaymentConfig = z.infer<typeof prepaymentConfigSchema>;
 export type PrepaymentResponse = PrepaymentConfig['responses'][string];

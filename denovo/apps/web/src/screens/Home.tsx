@@ -5,6 +5,7 @@ import { alertText, monthName, monthShort } from '../labels';
 import { useGame } from '../state/game';
 import { useView } from '../state/use-view';
 import styles from './Home.module.css';
+import { PlanStanding, PostMortem } from './PlanStanding';
 
 const SPARK_MONTHS = 12;
 
@@ -72,6 +73,8 @@ function Opening({ view }: { readonly view: HomeView }) {
 export function HomeScreen() {
   const shell = useGame((s) => s.shell);
   const view = useView((engine) => engine.home(), []);
+  const plan = useView((engine) => engine.plan(), []);
+  const postMortem = useView(async (engine) => ({ view: await engine.postMortem() }), []);
   if (!shell || !view) return null;
   const { history } = view;
   const last = history[history.length - 1];
@@ -82,6 +85,7 @@ export function HomeScreen() {
 
   return (
     <div className={styles.grid}>
+      {postMortem?.view ? <PostMortem view={postMortem.view} /> : null}
       {shell.alerts.length > 0 ? (
         <Panel title={`Alerts in ${monthName(last.month)}`} className={cx(styles.wide)}>
           <ul className={styles.alerts}>
@@ -159,6 +163,8 @@ export function HomeScreen() {
           <Figure label={`Charge-offs, ${month}`} value={formatMoney(view.credit.chargeOffsLastMonth)} title={formatMoneyFull(view.credit.chargeOffsLastMonth)} />
         </Figures>
       </Panel>
+
+      {plan ? <PlanStanding plan={plan} /> : null}
 
       <Panel title={`Done for you in ${monthName(last.month)}`} className={cx(styles.wide)}>
         <ChangeList changes={automated} emptyText="Your policies and department heads changed nothing this month." />

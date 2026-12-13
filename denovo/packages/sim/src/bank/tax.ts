@@ -7,7 +7,10 @@ import { credit, debit, post, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import type { PlayerBank } from './bank';
 import type { Catalog } from './catalog';
-import { pretaxIncome } from './measures';
+import { classTotal, pretaxIncome, totalAssets } from './measures';
+import { hedgeOci } from './hedges';
+import { exemptHoldings } from './securities-book';
+import { propertyWrittenDown } from './workouts';
 
 export interface TaxState {
   /** Loss carryforward at the start of the tax year, cents. */
@@ -77,9 +80,9 @@ export function taxRate(catalog: Catalog, weights: Readonly<Record<string, numbe
   return federalRate + (total > 0 ? weighted / total : 0);
 }
 
-/** The allowance for loans and the reserve for unfunded commitments: neither is deductible until the loss it is for is taken. */
+/** The allowance for loans, the reserve for unfunded commitments, and what property taken in foreclosure has been written down since: none is deductible until the loss it is for is taken. */
 function sumAllowance(bank: PlayerBank): number {
-  let total = 0;
+  let total = propertyWrittenDown(bank.loans.workouts);
   for (let i = 0; i < bank.loans.allowance.length; i++) total += (bank.loans.allowance[i] as number) + (bank.loans.unfunded[i] as number);
   return total;
 }
@@ -109,6 +112,8 @@ export interface TaxMonth {
   readonly rate: number;
   readonly quarterEnd: boolean;
   readonly yearEnd: boolean;
+  /** Expenses of the month that are never deductible (civil money penalties: 17 §2), cents. */
+  readonly nondeductible?: number;
 }
 
 /**
@@ -124,6 +129,23 @@ export function payIncomeTax(catalog: Catalog, bank: PlayerBank, period: number)
 }
 
 /**
+ * What interest exempt from federal tax takes off the month's taxable income, cents (17 §2): the
+ * interest itself, less the part of what it cost to carry the securities that may not be deducted
+ * (the bank's interest expense, by the share of its assets they are). The states tax it like any
+ * other income, so it comes off in the proportion the federal rate is of the whole rate.
+ */
+export function exemptInterestAdjustment(catalog: Catalog, bank: PlayerBank, rate: number): number {
+  const { exemptQualified, exemptOther } = bank.securities.month;
+  if (exemptQualified === 0 && exemptOther === 0) return 0;
+  const { federalRate, exemptInterest } = catalog.config.tax;
+  const assets = totalAssets(catalog, bank.ledger.balances);
+  const expense = classTotal(catalog, bank.ledger.balances, 'interestExpense');
+  const held = exemptHoldings(catalog, bank.securities);
+  const disallowed = assets > 0 ? (Math.max(0, expense) * (held.qualified * exemptInterest.disallowedCarry.exemptQualified + held.other * exemptInterest.disallowedCarry.exempt)) / assets : 0;
+  return roundHalfAway((disallowed - exemptQualified - exemptOther) * (rate > 0 ? Math.min(1, federalRate / rate) : 0));
+}
+
+/**
  * The month's tax entries. Call after everything else that affects the month's income or the
  * securities marks, and before the close.
  */
@@ -133,9 +155,9 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   const tax = bank.tax;
   const { rate } = month;
 
-  // Taxable income: book income, with loan losses deducted when charged off rather than when provided for.
+  // Taxable income: book income, with loan losses deducted when charged off rather than when provided for, and what is never deductible added back.
   const allowance = sumAllowance(bank);
-  const taxable = pretaxIncome(catalog, bank.ledger.balances) + (allowance - tax.allowanceForLoansAtLastStep);
+  const taxable = pretaxIncome(catalog, bank.ledger.balances) + (allowance - tax.allowanceForLoansAtLastStep) + exemptInterestAdjustment(catalog, bank, rate) + (month.nondeductible ?? 0);
   tax.allowanceForLoansAtLastStep = allowance;
   tax.taxableIncome = taxable;
   tax.ytdTaxableIncome += taxable;
@@ -179,7 +201,8 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   });
 
   // Deferred tax on unrealized securities gains and losses, through OCI.
-  const unrealized = bank.securities.unrealized;
+  // What is frozen of securities moved to held to maturity is in equity too, and taxed with the rest; so is what cash-flow hedges have gained and lost there.
+  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
   const dtaLosses = unrealized < 0 ? roundHalfAway(-unrealized * rate) : 0;
   const dtlGains = unrealized > 0 ? roundHalfAway(unrealized * rate) : 0;
   const lossChange = dtaLosses - tax.dtaUnrealizedLosses;

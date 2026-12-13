@@ -19,6 +19,13 @@ export interface IndustryTotals {
   readonly allowance: number;
 }
 
+/** Banks still open: those the FDIC has not closed (10 §10). */
+export function openBanks(state: IndustryState): number {
+  let open = 0;
+  for (let b = 0; b < state.closed.length; b++) if ((state.closed[b] as number) < 0) open += 1;
+  return open;
+}
+
 /** One bank's total assets: its asset lines less its contra-asset lines. */
 export function bankAssets(model: IndustryModel, state: IndustryState, bank: number): number {
   const { sheet } = model;
@@ -38,7 +45,7 @@ export function industryTotals(model: IndustryModel, state: IndustryState): Indu
   let assets = 0;
   for (let b = 0; b < n; b++) assets += bankAssets(model, state, b);
   return {
-    banks: n,
+    banks: openBanks(state),
     assets,
     loans: sumLines(books.map((book) => book.line)),
     debtSecurities: sumLines(sheet.debtSecurities),
@@ -46,6 +53,67 @@ export function industryTotals(model: IndustryModel, state: IndustryState): Indu
     equity: sumLines(sheet.equity),
     allowance: sumLines([sheet.allowance]),
   };
+}
+
+/** One bank's deposits as its filings and the game have them. Dollars. */
+export interface BankDeposits {
+  readonly total: number;
+  /** In offices in the United States: what the shares below are of. */
+  readonly domestic: number;
+  /** In lines that pay nothing. */
+  readonly noninterest: number;
+  /** Over the insurance limit, and its share of domestic deposits. */
+  readonly uninsured: number;
+  readonly uninsuredShare: number;
+  /** As its filings had them, at the share of domestic deposits they were: through brokers, a reciprocal network and listing services, and held by states and municipalities. */
+  readonly brokered: number;
+  readonly reciprocal: number;
+  readonly listing: number;
+  readonly publicFunds: number;
+  /** The average balance of one of its accounts at the start; 0 where its filing gave no count. */
+  readonly averageAccount: number;
+}
+
+export function bankDeposits(model: IndustryModel, state: IndustryState, bank: number): BankDeposits {
+  const { sheet, depositFacts: facts } = model;
+  const at = bank * sheet.count;
+  let total = 0;
+  let domestic = 0;
+  let noninterest = 0;
+  for (const entry of sheet.deposits) {
+    const held = Math.max(0, state.sheet[at + entry.line] as number);
+    total += held;
+    if (entry.type !== 'foreign') domestic += held;
+    if (entry.type === 'nib') noninterest += held;
+  }
+  const uninsured = Math.min(domestic, state.uninsured[bank] as number);
+  // What came through brokers as the game has it: a bank short of capital renews none (10 §10).
+  const brokered = domestic * (state.brokered[bank] as number);
+  return {
+    total,
+    domestic,
+    noninterest,
+    uninsured,
+    uninsuredShare: domestic > 0 ? uninsured / domestic : 0,
+    brokered,
+    reciprocal: domestic * (facts.reciprocal[bank] as number),
+    listing: domestic * (facts.listing[bank] as number),
+    publicFunds: domestic * (facts.publicFunds[bank] as number),
+    averageAccount: facts.averageAccount[bank] as number,
+  };
+}
+
+/** Every bank's deposits together: domestic, in lines that pay nothing, and over the insurance limit. Dollars. */
+export function industryDeposits(model: IndustryModel, state: IndustryState): { readonly domestic: number; readonly noninterest: number; readonly uninsured: number; readonly brokered: number } {
+  const sum = { domestic: 0, noninterest: 0, uninsured: 0, brokered: 0 };
+  for (let b = 0; b < model.count; b++) {
+    const own = bankDeposits(model, state, b);
+    sum.domestic += own.domestic;
+    sum.noninterest += own.noninterest;
+    sum.uninsured += own.uninsured;
+    sum.brokered += own.brokered;
+  }
+  return sum;
 }
 
 export interface StartCheck {
@@ -250,9 +318,11 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
   };
 }
 
-/** Every bank, in the order of the starting data. */
+/** Every bank still open, in the order of the starting data. */
 export function competitorsTable(model: IndustryModel, state: IndustryState): BankFigures[] {
-  return Array.from({ length: model.count }, (_, bank) => bankFigures(model, state, bank));
+  const rows: BankFigures[] = [];
+  for (let bank = 0; bank < model.count; bank++) if ((state.closed[bank] as number) < 0) rows.push(bankFigures(model, state, bank));
+  return rows;
 }
 
 /** The figures a bank is set against its peers on. */
@@ -286,7 +356,7 @@ export function peerGroup(model: IndustryModel, state: IndustryState, assets: nu
   const values = Object.fromEntries(PEER_FIGURES.map((figure) => [figure, [] as number[]])) as Record<PeerFigure, number[]>;
   let banks = 0;
   for (let bank = 0; bank < model.count; bank++) {
-    if (peerGroupOf(model, bankAssets(model, state, bank)) !== group) continue;
+    if ((state.closed[bank] as number) >= 0 || peerGroupOf(model, bankAssets(model, state, bank)) !== group) continue;
     banks += 1;
     const figures = bankFigures(model, state, bank);
     for (const figure of PEER_FIGURES) {
@@ -308,4 +378,114 @@ export function peerGroup(model: IndustryModel, state: IndustryState, assets: nu
       }),
     ) as PeerGroup['figures'],
   };
+}
+
+/** One bank's debt securities beside their cost, and its equity with their marks (09 §3). Dollars. */
+export interface BankSecurities {
+  readonly cost: number;
+  /** What they are worth over (below zero: under) their cost, and that as a share of it. */
+  readonly unrealized: number;
+  readonly unrealizedShare: number;
+  /** The share of them held to maturity when the bank last reported: their marks are in no account. */
+  readonly heldToMaturityShare: number;
+  /** Equity as the balance sheet has it; and all in: with the marks, after tax, that it does not already hold. */
+  readonly equity: number;
+  readonly equityAllIn: number;
+  /** Equity all in over assets marked the same way; 0 for a bank with no assets. */
+  readonly equityAllInRatio: number;
+}
+
+/**
+ * A bank's securities all in. Its balance sheet carries them at cost, with the marks on those for
+ * sale as they stood when it last reported already in its equity: what is added is the rest of
+ * today's mark, after tax at the rate the banks' own taxes are reckoned at.
+ */
+export function bankSecurities(model: IndustryModel, state: IndustryState, bank: number): BankSecurities {
+  const { sheet, config } = model;
+  const at = bank * sheet.count;
+  let cost = 0;
+  for (const line of sheet.debtSecurities) cost += state.sheet[at + line] as number;
+  let equity = 0;
+  for (const line of sheet.equity) equity += state.sheet[at + line] as number;
+  const unrealized = state.securitiesGain[bank] as number;
+  const heldToMaturityShare = model.securitiesFacts.heldToMaturityShare[bank] as number;
+  const inEquity = (1 - heldToMaturityShare) * (model.securitiesFacts.unrealizedGain[bank] as number);
+  const added = (unrealized - inEquity) * (1 - config.behavior.tax.defaultRate);
+  const assets = bankAssets(model, state, bank) + added;
+  return { cost, unrealized, unrealizedShare: cost > 0 ? unrealized / cost : 0, heldToMaturityShare, equity, equityAllIn: equity + added, equityAllInRatio: assets > 0 ? (equity + added) / assets : 0 };
+}
+
+/** The banks' securities taken together: their cost and their marks, and how many banks would have less than `thinRatio` of their assets in equity all in. */
+export function industrySecurities(model: IndustryModel, state: IndustryState, thinRatio = 0): { readonly cost: number; readonly unrealized: number; readonly thinBanks: number } {
+  let cost = 0;
+  let unrealized = 0;
+  let thinBanks = 0;
+  for (let b = 0; b < model.count; b++) {
+    if ((state.closed[b] as number) >= 0) continue;
+    const held = bankSecurities(model, state, b);
+    cost += held.cost;
+    unrealized += held.unrealized;
+    if (held.equityAllInRatio < thinRatio) thinBanks += 1;
+  }
+  return { cost, unrealized, thinBanks };
+}
+
+/** One bank being run on. Dollars. */
+export interface BankRunView {
+  readonly bank: number;
+  readonly name: string;
+  /** Its domestic deposits now, and the share of them over the insurance limit. */
+  readonly deposits: number;
+  readonly uninsuredShare: number;
+  readonly score: number;
+  /** Months the run has lasted, and what it took last month. */
+  readonly months: number;
+  readonly fled: number;
+  /** What it has borrowed beyond what anyone would lend it. */
+  readonly emergency: number;
+}
+
+/** Deposit runs among the other banks (08 §8). Dollars. */
+export interface IndustryRunsView {
+  readonly banks: number;
+  /** Banks being run on, their domestic deposits, and what the runs took last month. */
+  readonly running: number;
+  readonly runningDeposits: number;
+  readonly fled: number;
+  /** Banks whose depositors are uneasy: a score at or over `watch`, and not yet run on. */
+  readonly uneasy: number;
+  /** Banks that have run out of liquidity and are kept open on emergency borrowing, and what they owe so. */
+  readonly onEmergency: number;
+  readonly emergencyOwed: number;
+  /** The banks being run on or kept open on emergency borrowing, largest first, as many as asked for. */
+  readonly largest: readonly BankRunView[];
+}
+
+export function industryRuns(model: IndustryModel, state: IndustryState, most = 10, watch = Number.POSITIVE_INFINITY): IndustryRunsView {
+  const found: BankRunView[] = [];
+  let running = 0;
+  let runningDeposits = 0;
+  let fled = 0;
+  let uneasy = 0;
+  let onEmergency = 0;
+  let emergencyOwed = 0;
+  for (let b = 0; b < model.count; b++) {
+    const months = state.runMonths[b] as number;
+    const emergency = state.emergency[b] as number;
+    if (months === 0 && (state.runScore[b] as number) >= watch) uneasy += 1;
+    if (months === 0 && !(emergency > 0)) continue;
+    const held = bankDeposits(model, state, b);
+    if (months > 0) {
+      running += 1;
+      runningDeposits += held.domestic;
+      fled += state.runFled[b] as number;
+    }
+    if (emergency > 0) {
+      onEmergency += 1;
+      emergencyOwed += emergency;
+    }
+    found.push({ bank: b, name: model.banks[b]?.name ?? '', deposits: held.domestic, uninsuredShare: held.uninsuredShare, score: state.runScore[b] as number, months, fled: state.runFled[b] as number, emergency });
+  }
+  found.sort((a, b) => b.deposits + b.fled - (a.deposits + a.fled) || a.bank - b.bank);
+  return { banks: openBanks(state), running, runningDeposits, fled, uneasy, onEmergency, emergencyOwed, largest: found.slice(0, most) };
 }

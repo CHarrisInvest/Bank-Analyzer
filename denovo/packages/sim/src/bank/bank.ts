@@ -9,19 +9,27 @@ import { cents, roundHalfAway, type Cents } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { ladderTotals } from '../kernels/ladder-grid';
 import { LATE_SLOTS } from '../kernels/loan-grid';
+import { advancesOwed, borrowingProblems, createBorrowingBook, type BorrowingBook } from './borrowing';
 import type { Catalog } from './catalog';
 import { createDepositBook, type DepositBook } from './deposit-book';
+import { createFeeState, type FeeState } from './fees';
 import { createLoanBook, type LoanBook } from './loan-book';
 import { materialProblem } from './material';
-import { createSecuritiesBook, securitiesCost, type SecuritiesBook } from './securities-book';
+import { propertyCarried, workoutProblem } from './workouts';
+import { heldForSale } from './sales';
+import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
 import { createTaxState, openTaxYear, type TaxState } from './tax';
+import { createRateRiskBook, type RateRiskBook } from './rate-risk';
+import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
   name: string;
   ledger: Ledger;
   loans: LoanBook;
   deposits: DepositBook;
+  /** Fees on deposit accounts and debit cards: where the cap on interchange stands, and the month's figures. */
+  fees: FeeState;
   securities: SecuritiesBook;
   /** Cash at the start of the month, cents: half of the average balance that earns interest. */
   cashBegin: number;
@@ -30,16 +38,26 @@ export interface PlayerBank {
   assessmentAccrued: number;
   /** Overnight federal funds purchased, cents. */
   borrowed: number;
+  /** The rest of what the bank borrows and lends in the wholesale markets: the Federal Home Loan Bank and its stock, repurchase agreements, the discount window, federal funds sold. */
+  borrowings: BorrowingBook;
   /** True when the bank has elected the community bank leverage ratio framework. */
   cblrElected: boolean;
   cblrGraceQuartersUsed: number;
   /** Regulatory capital at the last month end, and what it was measured from. */
   capital: CapitalPosition | null;
   capitalBasis: CapitalBasis | null;
+  /** Where the bank stood against the board's limits on interest-rate risk, and how fast its deposits without a term have been leaving. */
+  rateRisk: RateRiskBook;
+  /** The swaps, caps and floors the bank holds against its own interest-rate risk, and the cash posted for them. */
+  hedges: HedgeBook;
+  /** Quarter ends spent in the leverage framework's grace, one bit each, the latest lowest (10 §4.3). */
+  cblrGraceHistory: number;
+  /** 1 while the bank stands under one of its own capital targets and has been told (10 §4.5). */
+  targetsFlagged: number;
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook(), cblrGraceHistory: 0, targetsFlagged: 0 };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -58,6 +76,8 @@ export interface Capitalization {
   readonly surplus: Cents;
   /** Organizing and pre-opening costs already spent, cents. */
   readonly preOpeningCosts: Cents;
+  /** The first branch's premises bought before opening (its fit-out, a building), cents: capitalized, not spent. */
+  readonly premises?: Cents;
 }
 
 /**
@@ -78,6 +98,7 @@ export function capitalize(catalog: Catalog, bank: PlayerBank, capital: Capitali
     source: 'opening.preOpeningCosts',
     lines: [debit(roles.preOpeningCosts, capital.preOpeningCosts), credit(roles.cash, capital.preOpeningCosts)],
   });
+  if (capital.premises && capital.premises > 0) post(chart, bank.ledger, { period: OPENING_PERIOD, phase: 'opening', source: 'opening.premises', lines: [debit(roles.premisesCost, capital.premises), credit(roles.cash, capital.premises)] });
   closePeriod(chart, bank.ledger);
   bank.cashBegin = cashBalance(catalog, bank);
   openTaxYear(catalog, bank);
@@ -172,9 +193,31 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
   });
   tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
+  // Loans held for sale are carried at no more than they cost, and only where the product is one made for sale; fees paid to partners are carried until they are expensed.
+  const { sales } = loans;
+  tie('loans held for sale', heldForSale(sales), catalog.roles.loansHeldForSale, 1);
+  tie('fees paid to partners and not yet expensed', total(sales.deferredCosts), catalog.roles.deferredLoanCosts, 1);
+  catalog.loans.forEach((p, product) => {
+    const par = sales.par[product] as number;
+    const cost = sales.cost[product] as number;
+    const down = sales.writtenDown[product] as number;
+    for (const [what, value] of [['owed on', par], ['paid for', cost], ['written off', down], ['accrued on', sales.accrued[product] as number]] as const) {
+      if (value < 0 || !Number.isSafeInteger(value)) failures.push(`${bank.name}: ${value} cents is ${what} ${p.id} loans held for sale`);
+    }
+    if (down > cost || cost > par) failures.push(`${bank.name}: ${p.id} loans held for sale owe ${par} cents, cost ${cost} and are written down by ${down}`);
+    if (par > 0 && !catalog.loanSale[product]) failures.push(`${bank.name}: ${p.id} loans are held for sale, and the product is not one made for sale`);
+    const forward = sales.forward[product] as number;
+    if (forward < 0 || !Number.isSafeInteger(forward) || forward > par) failures.push(`${bank.name}: ${forward} cents of ${p.id} loans are sold forward, of ${par} held for sale`);
+    const paid = sales.deferredCosts[product] as number;
+    if (paid < 0 || !Number.isSafeInteger(paid)) failures.push(`${bank.name}: fees paid to partners on ${p.id} are ${paid} cents`);
+  });
   // Each loan kept one by one is a part of its cohort.
   const apart = materialProblem(catalog, grid, loans.material);
   if (apart) failures.push(`${bank.name}: ${apart}`);
+  // Property taken in foreclosure is carried in its own account; what is in foreclosure and on modified terms is a part of its cohort.
+  tie('other real estate owned', propertyCarried(loans.workouts), catalog.roles.otherRealEstateOwned, 1);
+  const worked = workoutProblem(catalog, grid, loans.workouts);
+  if (worked) failures.push(`${bank.name}: ${worked}`);
 
   // Deposits by ledger account; certificates against their ladders.
   const depositAccounts = new Map<string, number>();
@@ -187,6 +230,22 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     if (ladder >= 0 && balance !== (deposits.ladderBalance[ladder] as number)) {
       failures.push(`${bank.name}: ${p.id} balance ${balance} differs from its certificates ${deposits.ladderBalance[ladder]} (cents)`);
     }
+    // A product's balance is its depositors', kind by kind, and only of the kinds it is for.
+    const S = catalog.depositSegments.length;
+    let held = 0;
+    for (let s = 0; s < S; s++) {
+      const part = deposits.segmentBalance[i * S + s] as number;
+      if (part < 0 || !Number.isSafeInteger(part) || (part > 0 && !catalog.depositServes[i * S + s])) failures.push(`${bank.name}: ${catalog.depositSegments[s]?.id} holds ${part} cents of ${p.id}`);
+      held += part;
+    }
+    if (held !== balance) failures.push(`${bank.name}: ${p.id} balance ${balance} differs from its depositors' ${held} (cents)`);
+    // Money that came for the rate is part of what its kind of depositor holds; balances on a rate for new money are part of the product's.
+    for (let s = 0; s < S; s++) {
+      const forRate = deposits.rateBalance[i * S + s] as number;
+      if (forRate < 0 || !Number.isSafeInteger(forRate) || forRate > (deposits.segmentBalance[i * S + s] as number)) failures.push(`${bank.name}: ${forRate} cents of ${p.id} came for the rate, of the ${deposits.segmentBalance[i * S + s]} that ${catalog.depositSegments[s]?.id} holds`);
+    }
+    const promoted = deposits.promoBalance[i] as number;
+    if (promoted < 0 || !Number.isSafeInteger(promoted) || promoted > balance) failures.push(`${bank.name}: ${promoted} cents of ${p.id} are on a rate for new money, of ${balance}`);
   });
   for (const [account, balance] of depositAccounts) tie('deposits', balance, account, -1);
   tie('interest payable', total(deposits.accrued), catalog.roles.accruedInterestPayable, -1);
@@ -197,7 +256,9 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('available-for-sale securities', cost.afs, accounts.availableForSale, 1);
   tie('held-to-maturity securities', cost.htm, accounts.heldToMaturity, 1);
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
-  tie('interest receivable', total(loans.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
+  tie('what is frozen of securities moved to held to maturity', securities.frozenTotal, accounts.transferred, 1);
+  for (const problem of securitiesProblems(catalog, securities)) failures.push(`${bank.name}: ${problem}`);
+  tie('interest receivable', total(loans.accrued) + total(loans.sales.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
 
   // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the
   // ladders, interest earned and owed, and what is borrowed and accrued.
@@ -217,11 +278,27 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   whole('interest receivable on securities', [securities.accrued]);
   whole('overnight borrowing', [bank.borrowed]);
   whole('accrued deposit insurance', [bank.assessmentAccrued]);
+  whole('a month’s fees on deposits', [...bank.fees.serviceCharges, bank.fees.interchange, bank.fees.cardCosts, bank.fees.networkFees, bank.fees.reimbursed, bank.fees.bonuses, bank.fees.features]);
 
   // Deposit insurance and taxes.
   const { tax } = bank;
   tie('accrued deposit insurance', bank.assessmentAccrued, catalog.roles.accruedExpenses, -1);
   tie('federal funds purchased', bank.borrowed, catalog.roles.fedFundsPurchased, -1);
+  // Wholesale borrowing: each lender's balance in its own account, the Home Loan Bank's stock, and what is lent overnight.
+  const { borrowings } = bank;
+  for (const problem of borrowingProblems(catalog, borrowings)) failures.push(`${bank.name}: ${problem}`);
+  tie('advances from the Home Loan Bank', advancesOwed(borrowings), catalog.roles.homeLoanBankAdvances, -1);
+  tie('repurchase agreements', borrowings.repurchase, catalog.roles.repurchaseAgreements, -1);
+  tie('borrowings at the discount window', borrowings.discountWindow, catalog.roles.discountWindow, -1);
+  tie('stock in the Home Loan Bank', borrowings.membershipStock + borrowings.activityStock, catalog.roles.homeLoanBankStock, 1);
+  tie('federal funds sold', borrowings.fedFundsSold, catalog.roles.fedFundsSold, 1);
+  // Hedges: each at what it is worth, the cash posted for them, and what fair-value hedges have set against the loans they hedge.
+  const hedged = hedgeTotals(bank.hedges);
+  for (const problem of hedgeProblems(catalog, bank.hedges)) failures.push(`${bank.name}: ${problem}`);
+  tie('hedges with a gain', hedged.gains, catalog.roles.hedgeGains, 1);
+  tie('hedges with a loss', hedged.losses, catalog.roles.hedgeLosses, -1);
+  tie('what fair-value hedges set against the hedged loans', hedged.adjustment, catalog.roles.hedgeAdjustment, 1);
+  tie('cash posted for hedges', bank.hedges.collateral, catalog.roles.hedgeCollateral, 1);
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
   tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": "data/raw/tax/bank_tax_rates_2026_final.csv",
   "federalRate": 0.195,
   "stateRates": {
@@ -62,5 +62,9 @@
   "valuationAllowance": {
     "lookbackMonths": 36,
     "recentMonths": 12
+  },
+  "exemptInterest": {
+    "disallowedCarry": { "exemptQualified": 0.2, "exempt": 1 },
+    "source": "17 §2: interest on municipal securities is exempt from federal tax, and the interest the bank pays to carry them is not deducted: a fifth of it for bank-qualified issues, all of it for the rest. What it costs to carry them is the bank's interest expense, by the share of its assets the bonds are."
   }
 }

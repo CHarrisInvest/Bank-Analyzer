@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "heldToMaturity": { "taintMonths": 24, "nearMaturityMonths": 3 },
+  "durationShock": 0.01,
+  "limits": {
+    "durationYears": { "house": 5, "lowest": 0.25, "highest": 15 },
+    "sectors": {
+      "treasury": { "house": 1, "lowest": 0, "highest": 1 },
+      "agency": { "house": 1, "lowest": 0, "highest": 1 },
+      "mortgage": { "house": 0.6, "lowest": 0, "highest": 1 },
+      "municipal": { "house": 0.3, "lowest": 0, "highest": 1 },
+      "corporate": { "house": 0.1, "lowest": 0, "highest": 1 },
+      "assetBacked": { "house": 0.1, "lowest": 0, "highest": 1 }
+    },
+    "allowed": ["ust_bill", "ust_note", "agency_debt", "agency_mbs_30", "agency_mbs_15", "agency_cmo", "agency_cmbs", "muni_go_bq", "muni_go"]
+  },
+  "unrealizedLossAlertShareOfCapital": 0.25,
+  "source": "09 §2, §3. Held to maturity: a sale or a transfer out of it, but for a security within three months of its maturity, moves all of it to available for sale and closes it to the bank for two years (ASC 320-10-25; the two years are 09 §2's). Duration is measured by moving every market rate one point each way. The investment policy (09 §2, board level): the classes a bank may hold, the longest duration of the portfolio and the most of it in each sector; the house's figures are judgment figures of the kind a community bank's board sets (five years; mortgage securities no more than 60% of the portfolio, municipal bonds 30%, corporates and asset-backed 10% each; no revenue bonds, corporates or asset-backed without the board's say). The player is told when unrealized losses on securities, after tax, pass a quarter of common equity tier 1 capital: a judgment figure."
+}

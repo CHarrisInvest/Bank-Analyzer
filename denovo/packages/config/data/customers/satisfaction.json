@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "neutral": 65,
+  "start": 65,
+  "mostInFull": 20,
+  "keepPastMost": 0.5,
+  "pace": { "rising": 0.044, "falling": 0.072 },
+  "scores": { "retail": ["households", "smallBusinesses"], "commercial": ["wealth", "commercial", "municipal"] },
+  "loans": { "residential": "retail", "consumer": "retail", "commercial": "commercial", "cre": "commercial", "ag": "commercial", "specialty": "commercial" },
+  "drivers": {
+    "rate": { "least": -10, "most": 10, "fullBelow": 1.5, "fullAbove": 3 },
+    "fees": { "least": -12, "most": 2, "best": 2, "perLoadOver": 3, "perOverdraftDollar": 0.15 },
+    "features": { "least": -6, "most": 8, "tiers": { "basic": -2, "standard": 0, "premium": 3 } },
+    "service": { "least": -8, "most": 5, "perShare": 25 },
+    "convenience": { "least": -5, "most": 6, "perDoubling": 2, "atm": [[0, 0], [10, 1], [25, 2], [100, 3]], "commercialShare": 0.5 },
+    "relationship": { "least": 0, "most": 5, "perProduct": 2.5, "perCapacity": 1.5 },
+    "incidents": { "least": -20, "most": 0, "fade": 0.1, "shocks": { "formalAgreement": 3, "consentOrder": 6, "civilMoneyPenalty": 2, "run": 5 } },
+    "community": { "least": 0, "most": 3, "tenureMonths": 60, "tenure": 1, "perLevel": 1, "outstanding": 0.5 },
+    "combination": { "least": -7, "most": 0, "penalty": -7, "rateBelow": 0.5, "loadOver": 0.5 }
+  },
+  "effects": {
+    "retention": [[0, 1.8], [35, 1.35], [50, 1.15], [65, 1], [100, 0.85]],
+    "loanShare": 0.5,
+    "beta": 0.15,
+    "crossSell": 0.4,
+    "sensitivity": 0.3,
+    "span": 35,
+    "run": [[0, 1.3], [65, 1], [100, 0.85]],
+    "complaints": { "atNeutral": 2, "perPoint": 0.04 }
+  },
+  "thresholds": { "low": 50, "flight": 35, "recovered": 60 },
+  "source": "11 §2; 05 §5; 08 §3.4, §8. The neutral 65, the drivers' ranges (rates −10 to +10, fees −12 to +2, features −6 to +8, service −8 to +5, convenience −5 to +6, relationship 0 to +5, incidents −20 to 0, brand and community 0 to +3, the combination penalty −7), diminishing returns past +20 at half, the pace of 4.4% of the gap a month rising and 7.2% falling, cross-sell moved up to 40% either way, a rate gap's effect softened up to 30% and the thresholds (50, 35, 60) are 11 §2's. Every other figure is a judgment figure, set once: rates −10 points in full at 1.5 dispersions under the market and +10 at 3 over it (customers mind a poor rate sooner than they reward a good one; at 1.5 either way the bank built to the pattern of 2023 survived its run in the chain's check); fees 2 points at none, 3 points off for each multiple of the market’s charge over one and 0.15 for each dollar an overdraft costs over the market’s; the basic tier −2 (every bank is on it until stage 6), each feature its points (`customers/fees.json`); service 25 points for each share its customer-facing staff stand over or under what the work calls for (a lean posture −2.5, a generous one +2.5); convenience 2 points for each doubling of the bank’s offices in a county against the average bank’s there, ATM fees reimbursed up to 3 points, larger businesses counting it at half; relationship 2.5 points for each product a customer holds over one and 1.5 for each share the capacity to sell stands over full; a formal agreement 3 points off at once, a consent order 6, a civil money penalty 2, a run 5, fading by a tenth a month; 1 point for five years in its counties, 1 for each level outreach and community development stand over the standard, half a point for an outstanding rating under the Community Reinvestment Act; the combination in full at half a dispersion under the market’s rates and half as much again as its fees. A score multiplies how fast its customers’ money leaves along a curve, 1 at 65, 1.15 at 50, 1.35 at 35, 1.8 at 0 and 0.85 at 100; loans paid off to refinance elsewhere half as much; attraction is e to 0.15 for each ten points over 65 (05 §5, β_sat); the full moves of cross-sell and rate sensitivity are reached 35 points from 65; a run on the bank is 1.3 times as severe at 0 and 0.85 at 100; two complaints a year for each 1,000 checking accounts at 65, 4% more for each point under it."
+}

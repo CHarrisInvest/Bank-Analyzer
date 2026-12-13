@@ -6,6 +6,7 @@
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
+import { leadName, type LeadBanks } from './programs';
 import { netAssets } from '../bank/measures';
 import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
@@ -56,6 +57,17 @@ export interface MaterialLoanView {
   readonly actions: readonly LoanActionKind[];
   /** What is queued to be done about it in the coming month. */
   readonly queued: readonly LoanActionKind[];
+  /** Written down and waiting for a foreclosure on its property, where `stage` is `liquidation` (07 §8.3). */
+  readonly inForeclosure: boolean;
+  /** The modification programs it can be restructured on, by id, and the one asked for with a restructuring that is queued (null: the standard one). */
+  readonly restructureOn: readonly string[];
+  readonly queuedProgram: string | null;
+  /** The bank's share of the whole loan: less than 1 where other banks hold part of it, which the bank services for them, or where the bank bought a part of another bank's loan. */
+  readonly share: number;
+  /** For a part of another bank's loan: the bank that made the loan and services it. Null for a loan the bank made. */
+  readonly lead: string | null;
+  /** The share of what the bank holds that is queued to be sold to other banks in the coming month; null where none is. */
+  readonly queuedShare: number | null;
 }
 
 export interface MaterialLoansView {
@@ -67,6 +79,8 @@ export interface MaterialLoansView {
   readonly settings: { readonly program: string; readonly houseLimitShare: number; readonly participate: boolean };
   readonly programs: readonly { readonly id: string; readonly label: string; readonly everyMonths: number }[];
   readonly limits: { readonly lowestHouseShare: number; readonly legalShareOfCapital: number; readonly reviewCost: number; readonly watchEveryMonths: number; readonly most: number };
+  /** The modification programs a single loan can be restructured on (07 §8.4), and the one used where none is asked for. */
+  readonly restructuring: { readonly standard: string; readonly programs: readonly { readonly id: string; readonly label: string; readonly what: string }[] };
   /** Dollars, last month: sold to other banks at closing, turned away for the limit, charged off on these loans, and spent on reviews. */
   readonly month: { readonly participated: number; readonly overLimit: number; readonly chargedOff: number; readonly reviews: number; readonly reviewCost: number };
   /** Dollars of these loans, and their share of all the bank's loans. */
@@ -85,14 +99,17 @@ const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]:
 /** What may be done about a loan as it stands. */
 function actionsFor(loan: MaterialLoan): LoanActionKind[] {
   const out: LoanActionKind[] = ['review', loan.watch ? 'unwatch' : 'watch'];
+  // A part of another bank's loan is that bank's to manage: the buyer can only sell it.
+  if (loan.lead !== '') return loan.stage !== LATE.liquidation ? [...out, 'sell'] : out;
   if (!loan.secured && loan.stage !== LATE.liquidation) out.push('secure');
   if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) out.push('restructure');
   if (loan.stage !== LATE.liquidation) out.push('sell');
   return out;
 }
 
-export function materialLoansView(catalog: Catalog, calendar: Calendar, markets: MarketModel | null, state: GameState): MaterialLoansView {
+export function materialLoansView(catalog: Catalog, calendar: Calendar, markets: MarketModel | null, state: GameState, leads?: LeadBanks): MaterialLoansView {
   const config = catalog.config.material;
+  const { workouts } = catalog.config;
   const book = state.bank.loans.material;
   const { grid } = state.bank.loans;
   const capital = state.bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, state.bank.ledger.balances));
@@ -119,7 +136,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
     const queued = state.settings.loanActions.filter((entry) => entry.loan === loan.id).map((entry) => entry.action);
     const actions = actionsFor(loan);
     // A loan that comes due can be let go then, or kept.
-    if (at > 0 && loan.stage === PAYING) actions.push(loan.exit ? 'renewAtMaturity' : 'exitAtMaturity');
+    if (at > 0 && loan.stage === PAYING && loan.lead === '') actions.push(loan.exit ? 'renewAtMaturity' : 'exitAtMaturity');
     return {
       id: loan.id,
       borrower: loan.borrower,
@@ -148,6 +165,12 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
       ofLimit: legal > 0 ? loan.balance / legal : 0,
       actions,
       queued,
+      inForeclosure: loan.stage === LATE.liquidation && Boolean(catalog.loanProperty[loan.product]),
+      restructureOn: actions.includes('restructure') ? workouts.programs.flatMap((program, k) => (program.takeUp > 0 && catalog.programApplies[k]?.[loan.product] ? [program.id] : [])) : [],
+      queuedProgram: state.settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'restructure')?.program ?? null,
+      share: loan.share,
+      lead: loan.lead === '' ? null : leads ? leadName(leads, loan.lead) : loan.lead,
+      queuedShare: state.settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'participate')?.share ?? null,
     };
   });
   let allLoans = 0;
@@ -160,6 +183,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
     houseLimit: house / CENTS,
     settings: { program: programs[state.settings.material.program]?.id ?? config.review.defaultProgram, houseLimitShare: state.settings.material.houseLimitShare, participate: state.settings.material.participate },
     programs: programs.map((program) => ({ ...program })),
+    restructuring: { standard: workouts.singleLoanProgram, programs: workouts.programs.filter((program) => program.takeUp > 0).map(({ id, label, what }) => ({ id, label, what })) },
     limits: { lowestHouseShare: config.lendingLimit.lowestHouseShare, legalShareOfCapital: config.lendingLimit.shareOfCapital, reviewCost: config.review.cost, watchEveryMonths: config.review.watchEveryMonths, most: config.threshold.most },
     month: { participated: book.month.participated / CENTS, overLimit: book.month.overLimit / CENTS, chargedOff: book.month.chargedOff / CENTS, reviews: book.month.reviews, reviewCost: book.month.reviews * config.review.cost },
     total,

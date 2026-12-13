@@ -8,10 +8,16 @@
  * what its standards have done to the loans it made, and its loans fall behind, catch up and
  * are charged off stage by stage as the player's do.
  *
+ * What a downturn adds to a book's defaults is the model's for the industry, spread over the banks
+ * by their standing against their peers and by their concentration in construction and
+ * commercial real estate past the supervisors' guidance, and taken out of the middle where the
+ * weakest take more: the industry's book loses what the model says it does (14 §4.5, §5).
+ *
  * Where it is lighter than the player's book: one set of stages for a book and not one for each
  * cohort; a loss taken net of what will be recovered the month it is charged off; and no list
  * of large loans, a book with few loans losing in lumps instead.
  */
+import type { CreditConfig, ExamsConfig } from '@denovo/config';
 import type { Rng } from '../core/rng';
 import { exp, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -50,10 +56,35 @@ export interface IndustryCredit {
    * the first month it is called on a state.
    */
   step(state: IndustryState, env: IndustryCreditEnv, repaid: Float64Array, chargedOff: Float64Array): void;
-  /** Before the month: each bank's standards answer to lenders' tightening and to its own losses. */
-  decide(state: IndustryState, tightening: Tightening | null): void;
+  /** Before the month: each bank's standards answer to lenders' tightening and to its own losses, and `tighterBy(bank)` levels more where a bank is turning around. */
+  decide(state: IndustryState, tightening: Tightening | null, tighterBy?: ((bank: number) => number) | null): void;
   /** By book: what the credit model expects the industry's book to lose in a year as things stand, over what it expected at the start. Valid after `step`. */
   readonly outlook: Float64Array;
+}
+
+/** What a bank holds in commercial real estate and in construction over what the supervisors' guidance allows on its capital, as a multiple: 1 at the guidance (10 §6.3; 07 §7.4). */
+export type ConcentrationMeasure = (state: IndustryState, bank: number, totalCapital: number) => number;
+
+/** The measure examiners read of the other banks, on the books `exams.otherBanks` names; 0 for a bank with no capital to measure against. */
+export function createConcentrationMeasure(model: IndustryModel, guidance: CreditConfig['concentration'], books: ExamsConfig['otherBanks']): ConcentrationMeasure {
+  const L = model.sheet.count;
+  const linesOf = (ids: readonly string[]) =>
+    ids.map((id) => {
+      const book = model.books.find((entry) => entry.id === id);
+      if (!book) throw new RangeError(`regulation/exams.json: no book "${id}" among the banks' loans`);
+      return book.line;
+    });
+  const creLines = linesOf(books.commercialRealEstateBooks);
+  const constructionLines = linesOf(books.constructionBooks);
+  const sum = (state: IndustryState, bank: number, lines: readonly number[]) => lines.reduce((total, line) => total + Math.max(0, state.sheet[bank * L + line] as number), 0);
+  return (state, bank, total) => (total > 0 ? Math.max(sum(state, bank, creLines) / (guidance.commercialRealEstate.ofCapital * total), sum(state, bank, constructionLines) / (guidance.construction.ofCapital * total)) : 0);
+}
+
+/** What a bank's concentration does to its losses: the banks' capital and the measure. Without it no bank's losses rise with its concentration. */
+export interface CreditConcentration {
+  /** A bank's total capital, as its regulators measure it. */
+  readonly totalCapital: (state: IndustryState, bank: number) => number;
+  readonly measure: ConcentrationMeasure;
 }
 
 /** The number of events a uniform draw gives when `lambda` are expected. */
@@ -94,7 +125,7 @@ export function approvedMix(model: IndustryModel, set: number, level: number, ou
   return total;
 }
 
-export function createIndustryCredit(model: IndustryModel): IndustryCredit {
+export function createIndustryCredit(model: IndustryModel, concentration: CreditConcentration | null = null): IndustryCredit {
   const { count: n, sheet, books, cohortTiers: T, buckets: K, tiers: TIERS, credit, config } = model;
   const merged = T === 1;
   const L = sheet.count;
@@ -162,6 +193,19 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
   const outlook = new Float64Array(B).fill(1);
   const modelRate = new Float64Array(B);
   const owedByBook = new Float64Array(B);
+  // By bank × book, what the month's first pass reads: what is owed after the month's payments, the book's default probability,
+  // its loss on a default and the default probability in the starting economy at its own mix, and the bank's weight in what the
+  // economy adds to them.
+  const heldAt = new Float64Array(n * B);
+  const hazardAt = new Float64Array(n * B);
+  const lossAt = new Float64Array(n * B);
+  const beforeAt = new Float64Array(n * B);
+  const weightAt = new Float64Array(n * B);
+  /** By book: what the economy adds to the industry's defaults, plain and as each bank's weight spreads it; their ratio scales the weights so that the industry's book takes what the model adds. */
+  const addedByBook = new Float64Array(B);
+  const weightedByBook = new Float64Array(B);
+  const spreadOf = new Float64Array(B);
+  const amplifying = settings.concentration;
 
   /** What a price has come to over the last `age` months: from the history as far back as it reaches, and at the collateral's ordinary pace before that. */
   function grownOver(source: SeriesSource, series: number, from: number, age: number, reach: number, trend: number): number {
@@ -309,32 +353,85 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
     if (first) begin(state);
     const { standing } = settings.record;
     const { balance } = state.loans;
-    const fadeAbove = settings.record.fadePerYear.above / MONTHS_PER_YEAR;
-    const fadeBelow = settings.record.fadePerYear.below / MONTHS_PER_YEAR;
+    // A bad record fades more slowly while the economy is bad: in proportion to how hard it is pressed, 0 in ordinary times to 1 in a severe recession.
+    const stress = clamp(env.conditions?.stress ?? 0, 0, 1);
+    const fade = settings.record.fadePerYear;
+    const fadeAbove = (fade.above + (fade.aboveInSevere - fade.above) * stress) / MONTHS_PER_YEAR;
+    const fadeBelow = fade.below / MONTHS_PER_YEAR;
     modelRate.fill(0);
     owedByBook.fill(0);
+    addedByBook.fill(0);
+    weightedByBook.fill(0);
     state.bookChargeOffs.fill(0);
+
+    // ---- Each book's month at its own mix, and the bank's weight in what the economy adds to it ----
+    for (let b = 0; b < n; b++) {
+      // What its concentration in construction and commercial real estate does to what the economy adds to those books, on its capital as the
+      // month opens: measured once, for a bank that holds any of them.
+      let amplified = -1;
+      for (let p = 0; p < B; p++) {
+        const bp = b * B + p;
+        const book = books[p] as (typeof books)[number];
+        // What is owed after the month's payments.
+        const held = (state.sheet[b * L + book.line] as number) - (repaid[bp] as number);
+        heldAt[bp] = held;
+        if (!(held > 0)) continue;
+        bookRates(state, b, p, held);
+        const [hazard, loss, before] = mixed as [number, number, number];
+        hazardAt[bp] = hazard;
+        lossAt[bp] = loss;
+        beforeAt[bp] = before;
+        // What the economy adds is spread by the bank's standing against the banks of its size: a record earned in good years says
+        // little of what a recession will cost, and the weakest lose several times what their peers do.
+        const norm = state.peerRecord[(groupOf[b] as number) * B + p] as number;
+        const own = state.record[bp] as number;
+        let weight = clamp(norm > 0 ? own / norm : 1, standing.lowest, standing.highest);
+        if (concentration && credit.concentrated[p] === 1) {
+          if (amplified < 0) {
+            amplified = 1;
+            if (model.filed[b] === 1 && (state.closed[b] as number) < 0) {
+              const total = concentration.totalCapital(state, b);
+              // A bank with no capital left is as concentrated as can be.
+              const times = total > 0 ? concentration.measure(state, b, total) : Number.POSITIVE_INFINITY;
+              amplified = Math.min(amplifying.highest, 1 + amplifying.perMultiple * Math.max(0, times - 1));
+            }
+          }
+          weight *= amplified;
+        }
+        weightAt[bp] = weight;
+        if (hazard > before) {
+          // On the loans still paying, which are what fall into trouble.
+          let behind = 0;
+          for (let s = 0, at = bp * LATE_SLOTS; s < LATE_SLOTS; s++) behind += state.late[at + s] as number;
+          const paying = Math.max(0, held - behind);
+          addedByBook[p] = (addedByBook[p] as number) + paying * (hazard - before);
+          weightedByBook[p] = (weightedByBook[p] as number) + paying * (hazard - before) * weight;
+        }
+      }
+    }
+    // The industry's book takes what the model adds: where the weakest take more, the rest take less.
+    for (let p = 0; p < B; p++) spreadOf[p] = (weightedByBook[p] as number) > 0 ? (addedByBook[p] as number) / (weightedByBook[p] as number) : 1;
+
     for (let b = 0; b < n; b++) {
       let rng: Rng | null = null;
       const area = env.areaFactor ? (env.areaFactor[b] as number) : 0;
       for (let p = 0; p < B; p++) {
         const bp = b * B + p;
-        const book = books[p] as (typeof books)[number];
         chargedOff[bp] = 0;
-        // What is owed after the month's payments.
-        const held = (state.sheet[b * L + book.line] as number) - (repaid[bp] as number);
+        const held = heldAt[bp] as number;
         if (!(held > 0)) continue;
-        bookRates(state, b, p, held);
-        const [hazard, loss, before] = mixed as [number, number, number];
+        const hazard = hazardAt[bp] as number;
+        const loss = lossAt[bp] as number;
+        const before = beforeAt[bp] as number;
         modelRate[p] = (modelRate[p] as number) + held * hazard * loss;
         owedByBook[p] = (owedByBook[p] as number) + held;
 
         // What the bank loses as the economy stood at the start is its own record. What the economy has added since is the
-        // model's, by the bank's standing against the banks of its size; what it has taken away comes off in proportion.
+        // model's, by the bank's weight; what it has taken away comes off in proportion.
         const norm = state.peerRecord[(groupOf[b] as number) * B + p] as number;
         const own = state.record[bp] as number;
         let rate = own * before;
-        if (hazard >= before) rate += (hazard - before) * clamp(norm > 0 ? own / norm : 1, standing.lowest, standing.highest);
+        if (hazard >= before) rate += (hazard - before) * (weightAt[bp] as number) * (spreadOf[p] as number);
         else if (before > 0) rate *= hazard / before;
         // Then what its standards made of the loans, and its area's share of the cycle.
         let multiple = exp(state.risk[bp] as number);
@@ -346,6 +443,11 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
         const at = bp * LATE_SLOTS;
         let behind = 0;
         for (let s = 0; s < LATE_SLOTS; s++) behind += state.late[at + s] as number;
+        // Never more behind than is owed: a book that has shrunk under its troubled loans (a bank that has all but stopped lending) keeps them in proportion, or what is collected on them would come to more than the book.
+        if (behind > held) {
+          for (let s = 0; s < LATE_SLOTS; s++) state.late[at + s] = ((state.late[at + s] as number) * held) / behind;
+          behind = held;
+        }
         const performing = Math.max(0, held - behind);
         let lost = 0;
         let collected = 0;
@@ -418,7 +520,7 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
     state.creditMonths += 1;
   }
 
-  function decide(state: IndustryState, tightening: Tightening | null): void {
+  function decide(state: IndustryState, tightening: Tightening | null, tighterBy: ((bank: number) => number) | null = null): void {
     const { standards } = settings;
     const levels = model.tierSets.standards.length;
     const index = [tightening?.consumer ?? 0, tightening?.commercialRealEstate ?? 0, tightening?.business ?? 0];
@@ -431,7 +533,7 @@ export function createIndustryCredit(model: IndustryModel): IndustryCredit {
       const rate = loans > 0 ? lost / loans : 0;
       const tone = (kindShare[b * 3] as number) * (index[0] as number) + (kindShare[b * 3 + 1] as number) * (index[1] as number) + (kindShare[b * 3 + 2] as number) * (index[2] as number);
       const moved = clamp(standards.perTightening * tone + standards.perChargeOffPoint * (rate - (startRate[b] as number)) * 100, -standards.mostMove, standards.mostMove);
-      const target = clamp((startLevel[b] as number) + moved, 1, levels);
+      const target = clamp((startLevel[b] as number) + moved + (tighterBy ? tighterBy(b) : 0), 1, levels);
       const level = (state.standards[b] as number) + (target - (state.standards[b] as number)) * standards.adjustmentPerMonth;
       state.standards[b] = level;
       // It lends as much less, or more, as its standards now approve against what they approved at the start.

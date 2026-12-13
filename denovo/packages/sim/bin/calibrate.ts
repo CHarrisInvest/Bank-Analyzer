@@ -15,6 +15,27 @@
  *   pnpm sim:calibrate --layer stress      (every bank through the forecast's severely adverse
  *                                           scenario: each kind of loan's worst quarter against
  *                                           appendix B; --markets clears the county markets)
+ *   pnpm sim:calibrate --layer deposits --markets   (the beta backtest: the banks played through the
+ *                                           rates of January 2022 to December 2025, against the
+ *                                           betas of their filings)
+ *   pnpm sim:calibrate --layer runs --markets   (the stress test of deposit runs: where the banks'
+ *                                           run scores stand, on which banks runs fall when they are
+ *                                           forced on every bank after a year of rising rates, and
+ *                                           a bank of the player's built to the pattern of 2023
+ *                                           beside an ordinary one; --detail lists more banks)
+ *   pnpm sim:calibrate --layer failures --markets   (the failure check: the game's economy on three
+ *                                           seeds of ten years, every bank in the county markets;
+ *                                           years without a recession, and the worst year of each
+ *                                           recession that is not severe, against the bands of
+ *                                           regulation/resolution.json, and what the banks earned
+ *                                           each year beside 22 §4's ranges; --seeds and --years
+ *                                           play more (acceptance's: 30 and 20), --detail lists
+ *                                           every failure)
+ *   pnpm sim:calibrate --layer operations --markets   (Phase 7's acceptance check: the default bank's
+ *                                           cost to win each kind of customer against appendix B §8's
+ *                                           anchors, and its efficiency and costs over assets against
+ *                                           its size's quartiles as filed; a bank scripted to grow and
+ *                                           a commercial bank beside it)
  *   pnpm sim:calibrate --layer credit      (the credit model through the economy as it went since
  *                                           1985 and through the severe scenario, against the
  *                                           Federal Reserve's charge-off rates and appendix B;
@@ -24,16 +45,21 @@
  * Reads the starting data from the shipped data assets; nothing is fetched. Exits with an error
  * when a band is missed under the Historical setting, which the bands are for.
  */
-import { calibrationConfig, cohortsConfig, creditConfig, loanProducts, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
+import { assessmentsConfig, ASSESSMENT_PRICINGS, calibrationConfig, capitalConfig, opexConfig, thresholdsConfig, cohortsConfig, craConfig, CRA_RATINGS, creditConfig, examsConfig, marketDynamicsConfig, marketStructureConfig, loanProducts, PCA_CATEGORIES, ECONOMIC_VOLATILITIES, industryConfig, macroModelConfig, outlookConfig, tiersConfig, type EconomicVolatility } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, creditUnionsFileSchema, currentDataSchema, decodeColumns, depositModelsFileSchema, depositTamMetaSchema, geoIndexSchema, geoStatesSchema, loanFeeTamMetaSchema, loanFootprintMetaSchema, macroHistoryMetaSchema, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { runBacktest } from './backtest';
+import { runDepositBacktest } from './deposit-backtest';
 import { runCreditCalibration } from './credit-calibration';
 import { runIndustryStress } from './industry-stress';
+import { runRunStress } from './run-stress';
+import { runFailures } from './failures';
+import { runOperations } from './operations';
+import { incomeAssets } from './income-assets';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { againstBands, buildIndustryModel, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
+import { againstBands, buildIncomeAreas, createIndustryAssessments, FUND_AT, thresholdLines, buildIndustryModel, buildMarketModel, createIndustryCra, createMarketState, capitalCounts, createIndustryCapital, createIndustrySupervision, industryCreditParts, buildMacroModel, createIndustryMonth, createIndustryState, createMacroState, industryFailures, industryResults, industryStartChecks, industryTotals, macroMeasures, marketRatesOf, measureMacro, pastRatesOf, measureRecession, NO_CYCLE, type CalibrationRow, type EngineAssets } from '../src/index';
 
 const { values: args } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== '--'),
@@ -46,6 +72,8 @@ const { values: args } = parseArgs({
     backtest: { type: 'string' },
     markets: { type: 'boolean', default: false },
     targets: { type: 'string' },
+    seeds: { type: 'string' },
+    years: { type: 'string' },
   },
 });
 
@@ -53,7 +81,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress') fail(`--layer must be macro, industry, agents, credit or stress, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits' && args.layer !== 'runs' && args.layer !== 'failures' && args.layer !== 'operations') fail(`--layer must be macro, industry, agents, credit, stress, deposits, runs, failures or operations, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -102,6 +130,41 @@ function industryLayer(): never {
   console.log(`\n${failures.length === 0 ? 'Every bank ties: assets equal liabilities plus equity, cohorts add up to their books.' : `Banks that do not tie:\n  ${failures.join('\n  ')}`}`);
   const reported = checks.filter((check) => !check.pass).length;
   console.log(reported === 0 ? 'As reported: every figure is within its tolerance.' : `As reported: ${reported} of ${checks.length} figures are outside their tolerance.`);
+  // Their capital as filed, measured as the game measures it (10 §2-§4).
+  const regulatory = createIndustryCapital(model, capitalConfig);
+  const counts = capitalCounts(model, regulatory, state);
+  console.log(`Capital as filed: ${PCA_CATEGORIES.map((category, i) => `${counts.byCategory[i]} ${category}`).join(', ')}; ${counts.payoutLimited} held by the conservation buffer in what they may pay out.`);
+  // Their ratings as the game opens, from their filings (10 §6.1; 22 §2: the problem banks).
+  const supervision = createIndustrySupervision(model, regulatory, examsConfig, creditConfig.concentration, loanProducts);
+  supervision.step(state, 0, null);
+  const byComposite = [1, 2, 3, 4, 5].map((rating) => Array.from({ length: model.count }, (_, b) => supervision.ratings(state, b)?.composite).filter((composite) => composite === rating).length);
+  const problems = supervision.problemBanks(state);
+  const { target: problemTarget, tolerance: problemTolerance } = examsConfig.problemBanksAtStart;
+  const problemsPass = Math.abs(problems.banks - problemTarget) <= problemTolerance;
+  console.log(`Ratings as filed, by composite 1 to 5: ${byComposite.join(', ')}.`);
+  console.log(`${problemsPass ? 'ok  ' : 'MISS'}  ${'Problem banks (composite 4 or 5)'.padEnd(42)} ${String(problems.banks).padStart(8)}   published ${problemTarget}, within ${problemTolerance}; $${(problems.assets / 1e9).toFixed(1)}B of assets`);
+  // Their ratings under the Community Reinvestment Act as the game opens (10 §13), from their filings and the county markets they lend in.
+  const placed = marketAssets();
+  const markets = buildMarketModel(marketStructureConfig, marketDynamicsConfig, model, placed);
+  const cra = createIndustryCra(model, markets, buildIncomeAreas(craConfig.areas, placed), craConfig, regulatory);
+  cra.step(state, createMarketState(markets, model, state), 0);
+  const byRating = cra.byRating(state);
+  const rated = CRA_RATINGS.reduce((total, id) => total + byRating[id], 0);
+  const outstandingShare = rated > 0 ? byRating.outstanding / rated : 0;
+  const belowShare = rated > 0 ? (byRating.needsToImprove + byRating.substantialNoncompliance) / rated : 0;
+  const { atStart } = craConfig.otherBanks;
+  const within = (value: number, [low, high]: readonly [number, number]) => value >= low && value <= high;
+  const craPass = within(outstandingShare, atStart.outstanding) && within(belowShare, atStart.belowSatisfactory);
+  console.log(`CRA ratings as filed: ${CRA_RATINGS.map((id) => `${byRating[id]} ${id}`).join(', ')}.`);
+  console.log(`${craPass ? 'ok  ' : 'MISS'}  ${'CRA: outstanding, and below satisfactory'.padEnd(42)} ${`${(outstandingShare * 100).toFixed(1)}%, ${(belowShare * 100).toFixed(1)}%`.padStart(12)}   within ${(atStart.outstanding[0] * 100).toFixed(1)}% to ${(atStart.outstanding[1] * 100).toFixed(1)}%, and ${(atStart.belowSatisfactory[0] * 100).toFixed(1)}% to ${(atStart.belowSatisfactory[1] * 100).toFixed(1)}%`);
+
+  // Deposit insurance as the game opens (10 §8): every bank priced from its filings and its ratings, and the fund opened on their insured deposits.
+  const insurance = createIndustryAssessments(model, regulatory, assessmentsConfig, thresholdLines(thresholdsConfig, craConfig.sizes, opexConfig.lines.map((line) => line.id)), examsConfig, creditConfig.concentration, loanProducts);
+  insurance.open(state, 0, 0);
+  const byPricing = ASSESSMENT_PRICINGS.map((_, i) => Array.from(state.assessmentPricing).filter((pricing) => pricing === i).length);
+  const least = (assessmentsConfig.schedules[0]?.established[0]?.[0] ?? 0) / 1e4;
+  const atLeast = Array.from(state.assessmentRate).filter((rate, b) => state.assessmentPricing[b] === ASSESSMENT_PRICINGS.indexOf('establishedSmall') && rate <= least + 1e-12).length;
+  console.log(`Deposit insurance as filed: ${ASSESSMENT_PRICINGS.map((id, i) => `${byPricing[i]} ${id}`).join(', ')}; ${atLeast} established small banks at the least rate; the fund $${((state.fund[FUND_AT.balance] as number) / 1e9).toFixed(1)}B, ${((state.fund[FUND_AT.reserveRatio] as number) * 100).toFixed(2)}% of $${((state.fund[FUND_AT.insured] as number) / 1e12).toFixed(2)} trillion insured.`);
 
   // The first quarter of play (July to September), nothing in the economy moving.
   const month = createIndustryMonth(model);
@@ -126,9 +189,15 @@ function industryLayer(): never {
   }
   console.log(`      ${'Efficiency ratio'.padEnd(42)} ${(quarter.efficiencyRatio * 100).toFixed(1).padStart(7)}%`);
   console.log(`      ${'Net charge-offs over loans, a year'.padEnd(42)} ${(quarter.chargeOffRate * 100).toFixed(2).padStart(7)}%`);
+  // A year of assessments at the rates the banks were priced at as the game opens, on their bases of the quarter's last month.
+  const assessed = Array.from(state.assessed).reduce((total, value) => total + value, 0) * 12;
+  const [lowest, highest] = assessmentsConfig.otherBanks.atStart;
+  const assessedPass = assessed >= lowest && assessed <= highest;
+  if (!assessedPass) missed += 1;
+  console.log(`${assessedPass ? 'ok  ' : 'MISS'}  ${'Deposit insurance assessments, a year'.padEnd(42)} ${`$${(assessed / 1e9).toFixed(2)}B`.padStart(8)}   within $${(lowest / 1e9).toFixed(0)}B to $${(highest / 1e9).toFixed(0)}B`);
   if (untied.length > 0) console.log(`Banks that do not tie after the quarter:\n  ${untied.join('\n  ')}`);
-  console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length} simulated figures are outside their tolerance.`);
-  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 ? 1 : 0);
+  console.log(missed === 0 ? '\nPASS: the first simulated quarter is within tolerance of the published figures.' : `\n${missed} of ${simulated.length + 1} simulated figures are outside their tolerance.`);
+  process.exit(failures.length > 0 || untied.length > 0 || missed > 0 || !problemsPass || !craPass ? 1 : 0);
 }
 if (args.layer === 'industry') industryLayer();
 
@@ -147,6 +216,7 @@ function marketAssets(): NonNullable<EngineAssets['markets']> {
     depositTam: { meta: depositTam, table: table(`markets/${depositTam.file}`) },
     loanTam: { meta: loanTam, table: table(`markets/${loanTam.file}`) },
     loanFootprint: { meta: loanFootprint, table: table(`institutions/${loanFootprint.file}`) },
+    ...incomeAssets(read, readBytes, current.dataVersion),
   };
 }
 if (args.layer === 'credit') {
@@ -155,6 +225,31 @@ if (args.layer === 'credit') {
 }
 if (args.layer === 'stress') {
   const passed = runIndustryStress({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'deposits') {
+  const passed = runDepositBacktest({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'runs') {
+  const passed = runRunStress({ dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'failures') {
+  const count = (name: 'seeds' | 'years') => {
+    const text = args[name];
+    if (text === undefined) return undefined;
+    const value = Number(text);
+    if (!Number.isInteger(value) || value < 1) return fail(`--${name} must be a whole number of at least 1, got "${text}"`);
+    return value;
+  };
+  const seeds = count('seeds');
+  const years = count('years');
+  const passed = runFailures({ dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}), ...(seeds !== undefined ? { seeds } : {}), ...(years !== undefined ? { years } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'operations') {
+  const passed = runOperations({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
   process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'agents') {

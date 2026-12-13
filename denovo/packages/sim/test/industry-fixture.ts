@@ -34,9 +34,9 @@ const DEPOSIT_DRIFT = [['expTransaction', 'depositDriftTransaction'], ['expSavin
 /** Columns that are neither balance sheet nor income lines: dividends declared in the year. */
 const MEMO = ['divCommon', 'divPreferred'];
 const BETAS = ['betaRising', 'betaFalling', 'betaRisingTransaction', 'betaFallingTransaction', 'betaRisingSavings', 'betaFallingSavings', 'betaRisingTime', 'betaFallingTime'];
-const PARAMETERS = ['standardsLevel', 'depositCost', 'yieldPremium', 'loanGrowth', 'depositGrowth', 'payoutRatio', 'efficiencyRatio', 'noninterestIncomeShare', ...BETAS, ...YIELD_GROUPS.map((group) => `yield${cap(group)}`)];
+const PARAMETERS = ['standardsLevel', 'depositCost', 'yieldPremium', 'loanGrowth', 'depositGrowth', 'payoutRatio', 'efficiencyRatio', 'noninterestIncomeShare', 'marketingToAssets', ...BETAS, ...YIELD_GROUPS.map((group) => `yield${cap(group)}`)];
 /** Betas every fixture bank has unless it says otherwise: a tenth of a rise in the policy rate reaches checking accounts, a fifth savings, half time deposits; less on the way down. */
-const DEFAULT_PARAMETERS: Readonly<Record<string, number>> = { betaRising: 0.35, betaFalling: 0.2, betaRisingTransaction: 0.1, betaFallingTransaction: 0.05, betaRisingSavings: 0.2, betaFallingSavings: 0.1, betaRisingTime: 0.5, betaFallingTime: 0.4, payoutRatio: 0.4, efficiencyRatio: 0.6, noninterestIncomeShare: 0.1 };
+const DEFAULT_PARAMETERS: Readonly<Record<string, number>> = { betaRising: 0.35, betaFalling: 0.2, betaRisingTransaction: 0.1, betaFallingTransaction: 0.05, betaRisingSavings: 0.2, betaFallingSavings: 0.1, betaRisingTime: 0.5, betaFallingTime: 0.4, payoutRatio: 0.4, efficiencyRatio: 0.6, noninterestIncomeShare: 0.1, marketingToAssets: 0.0006 };
 
 /** What a fixture bank is given; every column left out is zero, and retained earnings take what makes the bank tie. */
 export interface FixtureBank {
@@ -55,7 +55,7 @@ export const FIXTURE_BANKS: readonly FixtureBank[] = [
     depNoninterest: 150 * M, depInterestChecking: 100 * M, depMoneyMarket: 120 * M, depSavings: 80 * M, depTimeSmall: 150 * M, depTimeLarge: 50 * M, fhlbAdvances: 40 * M, otherLiabilities: 10 * M, commonStock: 20 * M,
     yieldResidential: 0.06, yieldCi: 0.075, yieldConsumer: 0.08, yieldCommercialRealEstate: 0.065, yieldCard: 0.13, yieldOtherLoans: 0.066,
     incLoans: 44 * M, incSecurities: 3 * M, incBalances: 1.5 * M, expTransaction: 1 * M, expSavings: 4 * M, expTime: 7 * M, expBorrowings: 1.6 * M,
-    expProvision: 2 * M, incServiceCharges: 3 * M, incOneTime: 1 * M, expSalaries: 14 * M, expOtherNoninterest: 8 * M, expTaxes: 3 * M, incNetIncome: 11.9 * M, incAverageAssets: 780 * M,
+    expProvision: 2 * M, incServiceCharges: 3 * M, incOneTime: 1 * M, expSalaries: 14 * M, expOtherNoninterest: 8 * M, expTaxes: 3 * M, incNetIncome: 11.9 * M, incAverageAssets: 780 * M, employees: 120,
     chargeOffMortgage: 0.001, chargeOffCi: 0.006, chargeOffAuto: 0.008,
     seasonMortgageQ0to1: 0.1, seasonMortgageQ2to3: 0.1, seasonMortgageQ4to7: 0.2, seasonMortgageQ8to11: 0.2, seasonMortgageQ12to19: 0.2, seasonMortgageQ20plus: 0.2,
     seasonCiQ0to1: 0.5, seasonCiQ2to3: 0.5, seasonAutoQ0to1: 1,
@@ -68,7 +68,7 @@ export const FIXTURE_BANKS: readonly FixtureBank[] = [
     depNoninterest: 2000 * M, depInterestChecking: 1500 * M, depMoneyMarket: 2500 * M, depSavings: 500 * M, depTimeSmall: 600 * M, depTimeLarge: 400 * M, depForeign: 300 * M, otherBorrowings: 500 * M, subordinatedDebt: 100 * M, otherLiabilities: 100 * M, commonStock: 200 * M, aoci: -80 * M,
     yieldResidential: 0.058, yieldCi: 0.07, yieldConsumer: 0.08, yieldCommercialRealEstate: 0.062, yieldCard: 0.14, yieldOtherLoans: 0.064,
     incLoans: 430 * M, incSecurities: 70 * M, incBalances: 18 * M, expTransaction: 15 * M, expSavings: 60 * M, expTime: 38 * M, expForeignDeposits: 9 * M, expBorrowings: 30 * M,
-    expProvision: 40 * M, incServiceCharges: 60 * M, expSalaries: 150 * M, expOtherNoninterest: 110 * M, expTaxes: 26 * M, incNetIncome: 100 * M, incAverageAssets: 9000 * M,
+    expProvision: 40 * M, incServiceCharges: 60 * M, expSalaries: 150 * M, expOtherNoninterest: 110 * M, expTaxes: 26 * M, incNetIncome: 100 * M, incAverageAssets: 9000 * M, employees: 1100,
     chargeOffCard: 0.04, chargeOffCi: 0.004,
     seasonMortgageQ20plus: 1, seasonCiQ4to7: 1, seasonCardQ0to1: 1, seasonMultifamilyQ8to11: 0.5, seasonMultifamilyQ12to19: 0.5,
   } },
@@ -119,10 +119,22 @@ export function industryFixture(options: FixtureOptions = {}): IndustryAssets {
   // How far the yields and deposit costs of the latest quarters stand from the year's: nothing, unless a bank says otherwise.
   for (const group of YIELD_GROUPS) add(`yieldDrift${cap(group)}`, 'f32', 'rate');
   for (const [, column] of DEPOSIT_DRIFT) add(column, 'f32', 'rate');
+  // What the filings say of deposits beyond their lines: nothing, unless a bank says otherwise.
+  for (const name of ['depUninsured', 'depBrokered', 'depReciprocal', 'depListing', 'depPublic']) add(name, 'f64', 'dollars');
+  add('depAccounts', 'f64', 'count');
+  add('employees', 'f64', 'count');
+  // And of their securities: at cost, none held to maturity, unless a bank says otherwise.
+  for (const name of ['secUnrealizedGain', 'secHeldToMaturity']) add(name, 'f64', 'dollars');
+  // And of their capital: tier 1 is their equity and their leverage is measured on their assets; none filed risk-weighted assets, which the weights then give.
+  for (const name of ['capCet1', 'capTier1', 'capTotal', 'capRiskWeightedAssets', 'capLeverageAssets']) add(name, 'f64', 'dollars');
+  add('capCommunityBankLeverage', 'u8', 'flags');
 
   // Retained earnings take whatever makes each bank's balance sheet tie.
   const valueOf = (bank: FixtureBank, name: string): number => {
-    if (name !== 'retainedEarnings' || bank.values.retainedEarnings !== undefined) return bank.values[name] ?? DEFAULT_PARAMETERS[name] ?? 0;
+    if (bank.values[name] !== undefined) return bank.values[name] as number;
+    if (name === 'capCet1' || name === 'capTier1') return SHEET.reduce((equity, [line, , group]) => (group === 'equity' ? equity + valueOf(bank, line) : equity), 0);
+    if (name === 'capLeverageAssets') return SHEET.reduce((sum, [line, side]) => sum + (side === 'asset' ? 1 : side === 'contraAsset' ? -1 : 0) * (bank.values[line] ?? 0), 0);
+    if (name !== 'retainedEarnings') return DEFAULT_PARAMETERS[name] ?? 0;
     return SHEET.reduce((net, [line, side]) => (line === 'retainedEarnings' ? net : net + (side === 'asset' ? 1 : -1) * (bank.values[line] ?? 0)), 0);
   };
   const kept = columns.filter((column) => !options.without?.includes(column.name));

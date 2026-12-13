@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §5, §7, §11, §13; 13_costs_staffing_operations.md §7.1; OWNER_DECISIONS.md 6.P2. The months are inside the spec's ranges (a branch 1 to 2, a brokered deposit waiver 1 to 2, a de novo plan's non-objection 2 to 3, a charter conversion 3 to 6); the Home Loan Bank's 2 months stand for the 60 days its rules give it to act. Guaranteed lending keeps each agency's own months and costs (credit/programs.json). A state bank's first branch in a host state waits a month more for the host state's notice, whose fee is in the new state's cost (network/offices.json). What an application costs to prepare, the odds and what weighs on them are judgment figures, set once: the odds are a logistic sum of the kind's own and what the regulator reads of the bank (the last report's composite, its capital category, its rating under the Community Reinvestment Act where the kind reads it, a memorandum of understanding), so that a sound bank is nearly always approved and a bank rated 4 seldom is. The agencies do not entertain a charter conversion from a bank rated 4 or 5 (the FFIEC's statement on charter conversions, 2009). An approval to lend under a guarantee is withdrawn from a bank below adequately capitalized or under a consent order (the agencies' lenders are to be in good standing with their regulator). The FDIC's waiver to take brokered deposits while adequately capitalized lasts two years at most, and lapses as the bank's category changes or a consent order is issued.",
+  "kinds": {
+    "branch": { "months": 2, "cost": 10000, "logit": 4.0, "readsCra": true, "refusedFromComposite": null },
+    "guaranteedLending": { "logit": 3.5, "readsCra": false, "refusedFromComposite": null },
+    "homeLoanBank": { "months": 2, "cost": 5000, "logit": 4.0, "readsCra": true, "refusedFromComposite": null },
+    "brokeredWaiver": { "months": 1, "cost": 10000, "logit": 3.0, "readsCra": false, "refusedFromComposite": null },
+    "planAmendment": { "months": 3, "cost": 25000, "logit": 2.5, "readsCra": false, "refusedFromComposite": null },
+    "charter": { "months": 5, "cost": 150000, "logit": 3.0, "readsCra": true, "refusedFromComposite": 4 }
+  },
+  "odds": {
+    "composite": [1.0, 0.0, -2.0, -5.0, -8.0],
+    "category": {
+      "wellCapitalized": 0,
+      "adequatelyCapitalized": -1.5,
+      "undercapitalized": -4,
+      "significantlyUndercapitalized": -6,
+      "criticallyUndercapitalized": -8
+    },
+    "cra": { "outstanding": 0.5, "satisfactory": 0, "needsToImprove": -3, "substantialNoncompliance": -7 },
+    "informal": { "logit": -1.5, "months": 1 },
+    "plan": { "earningsShort": -1.0, "growthAsked": -2.0, "leverageShort": -3.0 },
+    "likely": 0.5
+  },
+  "hostState": { "months": 1 },
+  "lost": { "fromCategory": "undercapitalized", "actions": ["consent"] },
+  "waiverMonths": 24,
+  "planAmendment": { "mostAssets": 2.0, "mostWholesale": 0.3 },
+  "line": "professional",
+  "reapplyMonths": 6,
+  "historyKept": 20
+}

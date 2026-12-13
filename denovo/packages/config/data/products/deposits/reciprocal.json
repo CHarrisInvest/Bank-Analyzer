@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "reciprocal",
+  "name": "Reciprocal deposits",
+  "description": "Large balances spread over other banks through a network, which sends back as much, so that all of it is insured.",
+  "callReport": {
+    "rcELine": "RC-E M.1.g"
+  },
+  "ledger": {
+    "balance": "2190",
+    "interestExpense": "5180"
+  },
+  "type": "mmda",
+  "source": "reciprocal",
+  "segments": [
+    "commercial",
+    "highBalanceWealth"
+  ],
+  "offered": {
+    "through": "funding"
+  }
+}

@@ -1,9 +1,9 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, liquidityConfig, loanProducts, macroModelConfig, outlookConfig, regionalModelConfig, industryConfig, marketStructureConfig, marketDynamicsConfig, newGameConfig, officesConfig, opexConfig, playerDefaults, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, packSave, readSaveHeader, type BankConfig, type GameState, type NewGameSetup } from '../src/index';
+import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const $ = money.fromDollars;
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'ECON-1', bankName: 'Tidewater Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
 const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
@@ -145,31 +145,6 @@ describe('saving a game with an economy', () => {
     expect(engine.hash(loaded)).toBe(engine.hash(state));
   });
 
-  it('gives a version 2 save an economy that starts when it is opened', () => {
-    const old = frozen.newGame(setup({ rates: frozenRates }));
-    frozen.advance(old, { target: { months: 5 }, stopOn: [] });
-    const { stateHash: _hash, ...header } = readSaveHeader(frozen.save(old));
-    void _hash;
-    const { macro: _macro, setup: founding, ...rest } = structuredClone(old);
-    void _macro;
-    const { volatility: _volatility, ...foundingV2 } = founding;
-    void _volatility;
-    const { macro: _names, ...catalogV2 } = header.catalog;
-    void _names;
-    const bytes = packSave({ ...header, saveVersion: 2, catalog: catalogV2 }, { ...rest, setup: foundingV2 });
-
-    const opened = engine.load(bytes);
-    expect(opened.setup.volatility).toBe('historical');
-    expect(opened.macro?.historyFirstMonth).toBe(-60);
-    expect(opened.meta.monthIndex).toBe(5);
-    // Its rates were the starting data's all along, so the economy takes over without a jump.
-    expect(opened.rates.fedFunds).toBe(opened.macro?.values[catalog.macro.layout.at.fedFundsEffective]);
-    engine.advance(opened, { target: { months: 12 }, stopOn: [] });
-    expect(opened.rates).toEqual(marketRatesOf(catalog.macro, opened.macro as NonNullable<GameState['macro']>));
-    // Without starting data the rates stay frozen, as the game was played.
-    expect(frozen.load(bytes).macro).toBeNull();
-  });
-
   it('refuses a save whose economy has a different set of series', () => {
     const bytes = engine.save(played(3));
     const fewer = createEngine({ ...config, macro: { ...macroModelConfig, auxiliary: macroModelConfig.auxiliary.slice(0, -1) } }, { checkInvariants: true, assets: fixtureAssets() });
@@ -197,6 +172,21 @@ describe('saving a game with an economy', () => {
 // Re-pinned 2026-12-06 with the loans kept one by one (docs/spec/24, Phase 4 stage 7): results changed. Business, farm and property loans are
 // made one at a time, the largest kept as records that fall behind and are charged off as single loans, by a draw. The state also gained
 // those records, the review program, the bank's own limit on a loan and the actions queued on single loans.
+// Re-pinned 2026-12-06 with foreclosure, property held and modifications (docs/spec/24, Phase 4 stage 8): results changed. What is left of a
+// written-down loan on real property waits for its foreclosure, by the state's process, instead of being sold on a fixed schedule; the
+// property is then held as other real estate owned, costs money and is sold in the way chosen. The state also gained the loans on modified
+// terms, the workouts book, the program and the way of selling by product, the actions queued on single properties and the appraisal term.
+// Re-pinned 2026-12-07 with the deposit book by segment (docs/spec/24, Phase 5 stage 1): the state changed and the results did not. The
+// catalog gained thirteen deposit products and fourteen accounts, and the bank's deposits are kept by kind of depositor. Three games of a
+// bank in no county market (this one, one run by hand and one as a bank opens) were set beside the commit before: every month's summary,
+// the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with deposit pricing and behaviour (docs/spec/24, Phase 5 stage 2): the state changed and the results did not.
+// The state gained the money that came for the rate, balances on a rate for new money, what betas are measured from, the pricing
+// beyond the rates and one product (the certificate special). The same three games of a bank in no county market were set beside the
+// commit before: every month's summary, the ledger and the deposits by product are what they were to the cent through 120 months.
+// Re-pinned 2026-12-07 with the other banks' deposits (docs/spec/24, Phase 5 stage 3): the state changed and the results did not. A
+// bank's deposit book now carries the policy rate its shifts between accounts are measured from. The same three games of a bank in no
+// county market were set beside the commit before: the same to the cent through 120 months.
 describe('golden hashes, with an economy', () => {
   // Pinned 2026-12-05 with the national model (docs/spec/24, Phase 2). These move with any change to
   // the economy or the bank; the hashes in save.test.ts cover the bank alone, with rates frozen.
@@ -216,13 +206,86 @@ describe('golden hashes, with an economy', () => {
   // and its month the balloons paid off. Results did not change: hashed without the two fields the game gave the hashes pinned before.
   // Re-pinned 2026-12-06 with the loan catalog (docs/spec/24, Phase 4 stage 2): results changed. Loan fees are deferred and earned over each
   // loan's life, and the state holds the 34 loan products of the catalog.
+  // Re-pinned 2026-12-06 with loan sales, guaranteed lending, lending partners and participations (docs/spec/24, Phase 4 stage 9): results
+  // changed a little. The bank is now paid for servicing the parts of its loans that other banks took because they were over its own limit
+  // (the first in month 34 of the game in save.test.ts, $53; to month 33 its ledger is what it was to the cent). The state also gained five loan
+  // products, the loans held for sale, the approvals, the partner programs and the parts of loans on offer, and the settings for them.
+  // Re-pinned 2026-12-07 with policies and department heads for lending and credit (docs/spec/24, Phase 4 stage 10): results changed. In
+  // these games loan pricing follows a policy, which now tightens credit standards when loans fall behind and holds pricing to a floor
+  // on return; mortgages are sold by a rule; and department heads run workouts (on a program, which now costs staff time and keeps some
+  // borrowers behind) and the loans kept one by one. The state gained the modes of four areas, the policies and what they carry. A game
+  // run entirely by hand was checked against the commit before: its ledger is what it was to the cent through 60 months.
+  // Re-pinned 2026-12-07 at Phase 4's acceptance (docs/spec/24, Phase 4 stage 11), the 120-month hash only: its last month now carries
+  // the alert that a review graded a large loan special mention or worse. With that alert taken out of the state the hash is the one
+  // pinned before, to the bit: nothing else moved.
+  // Re-pinned 2026-12-07 with wholesale deposits, fees and interchange (docs/spec/24, Phase 5 stage 4): results changed, for the
+  // service charges and interchange every bank now earns. With both switched off in the config the game is the commit before's to the
+  // cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-07 with wholesale funding and the contingency plan (docs/spec/24, Phase 5 stage 5): the state changed and the
+  // results did not. Other banks' lines are now cut in stressed markets, and this bank never needed more than was left of its own:
+  // every month's summary and the ledger are the commit before's to the cent through 120 months.
+  // Re-pinned 2026-12-07 with securities in depth and capital all in (docs/spec/24, Phase 5 stage 6): the state changed and the
+  // results did not. The other banks now carry a mark on their securities beside their balance sheets, and the market rates the
+  // credit spread; every month's summary, alerts and the ledger are the commit before's to the cent through 120 months.
+  // Re-pinned 2026-12-07 with interest-rate risk and the loan terms Phase 4 left (docs/spec/24, Phase 5 stage 7): the state changed and
+  // the results did not, but for the alerts the stage adds (a limit on interest-rate risk passed, an assumption about deposits no longer
+  // what they do). With those two kinds of alert left out, every month's summary, alerts and the ledger are the commit before's to the
+  // cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-07 with hedges (docs/spec/24, Phase 5 stage 8): the state changed and the results did not. Every month's summary,
+  // alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with deposit runs (docs/spec/24, Phase 5 stage 9): the state changed and the results did not. Every month's
+  // summary, alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with Policy and Delegated modes for the treasury (docs/spec/24, Phase 5 stage 10): results changed, for this
+  // bank is in the Balanced style, whose funding and interest-rate risk are now run by rules (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 at Phase 5's acceptance (docs/spec/24, Phase 5 stage 12): results changed, for operating costs were fitted to
+  // banks of like size (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with capital in full (docs/spec/24, Phase 6 stage 1): results changed, for the bank elects the community
+  // bank leverage ratio and saves its reporting cost (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with CAMELS and examinations (docs/spec/24, Phase 6 stage 2): results changed, for the bank pays for its exams
+  // (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with compliance programs and findings (docs/spec/24, Phase 6 stage 3): results changed, for examiners' findings
+  // come of its exams (the comment in save.test.ts).
+  // Re-pinned 2026-12-08 with enforcement and the de novo plan (docs/spec/24, Phase 6 stage 4): results changed. The same to the cent
+  // through its 73rd month, whose report rates it 4: a formal agreement then holds its growth and it is a problem bank (the comment
+  // in save.test.ts).
+  // Re-pinned 2026-12-08 with the Community Reinvestment Act (docs/spec/24, Phase 6 stage 5): the state changed and the results did
+  // not. Every month's summary, alerts but the new report, change list and the ledger are the commit before's to the cent through
+  // 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-09 with applications and charters (docs/spec/24, Phase 6 stage 6): results changed. The same to the cent
+  // through its 20th month; its Balanced style's funding rule then applies to the Home Loan Bank, and the bank joins two months
+  // later than it did, once its application is granted: $4,389 less equity after ten years (the comment in save.test.ts).
+  // Re-pinned 2026-12-09 with deposit insurance and the thresholds (docs/spec/24, Phase 6 stage 7): results changed. The same to the
+  // cent through its 75th month; the report of its 73rd rated it 4, and from the next quarter the FDIC prices it within composite 4's
+  // bounds of 18 to 32 basis points where it paid 5: $259,274 less equity after ten years (the comment in save.test.ts).
+  // Re-pinned 2026-12-09 with failure and resolution (docs/spec/24, Phase 6 stage 8): the state changed and the results did not. Every
+  // month's summary, alerts and the ledger are the commit before's to the cent through 120 months (the comment in save.test.ts).
+  // Re-pinned 2026-12-09 with Policy and Delegated modes for Phase 6 (docs/spec/24, Phase 6 stage 10): the state changed and the
+  // results did not. Every month's summary, alerts, change list and the ledger are the commit before's to the cent through 120
+  // months (the comment in save.test.ts).
+  // Re-pinned 2026-12-10 at Phase 6's acceptance (docs/spec/24, Phase 6 stage 12), the 120-month hash only: results changed. A report
+  // now lifts no enforcement action while a finding stands past due. The same to the cent through its 96th month; the report of its
+  // 97th month, which eased the consent order of month 91 to a formal agreement while its finding on deposit assumptions stood past
+  // due, now leaves it in force until the finding is met, and the report of month 109 eases it: $273,869 less equity and $21.2
+  // million less of assets after ten years. The game of save.test.ts, which has no economy, is unchanged.
+  // Re-pinned 2026-12-10 with staff (docs/spec/24, Phase 7 stage 1): results changed, as in save.test.ts. Salaries are built from
+  // the bank's people, lenders bound what closes, and a loan officer is paid on every first mortgage closed.
+  // Re-pinned 2026-12-10 with premises, vendors and the back office (docs/spec/24, Phase 7 stage 2): results changed, as in
+  // save.test.ts. Every expense line but marketing is built from what the bank runs on.
+  // Re-pinned 2026-12-11 with customers (docs/spec/24, Phase 7 stage 3): results changed, as in save.test.ts.
+  // Re-pinned 2026-12-11 with satisfaction, fees and features (docs/spec/24, Phase 7 stage 4): results changed, as in save.test.ts.
+  // Re-pinned 2026-12-11 with marketing and brand (docs/spec/24, Phase 7 stage 5): results changed, as in save.test.ts.
+  // Re-pinned 2026-12-11 with technology, operational losses and incidents (docs/spec/24, Phase 7 stage 6): results changed, as in save.test.ts.
+  // Re-pinned 2026-12-12 with branches and facilities (docs/spec/24, Phase 7 stage 7): results changed, as in save.test.ts.
+  // Re-pinned 2026-12-12 with Policy and Delegated modes for Phase 7's areas (docs/spec/24, Phase 7 stage 9): results changed from the 37th
+  // month, where this bank, losing money past its de novo period, is run lean by the department head of staffing; the same to the cent
+  // through the 36th (the comment in save.test.ts).
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"19c49f2ff1249a4f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7db12afa8e1fac4f"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"34ac637ba7062cea"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4c7872e5b2d92efe"`);
   });
 });

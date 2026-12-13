@@ -72,7 +72,24 @@ export const coaConfigSchema = versioned(1, {
     provision: code,
     /** What a loan sold brings over or under what was owed on it, and what reviews of loans cost. */
     loanSaleGains: code,
+    /** Loans made to be sold (07 §11), carried at the lower of cost and what they would bring; fees paid to the partners who send loans (07 §14), carried against loans until they are expensed; what other banks pay the bank for servicing the parts of loans it sold them; what the government's guarantee programs charge the lender each year (07 §13). */
+    loansHeldForSale: code,
+    deferredLoanCosts: code,
+    loanServicingFees: code,
+    loanGuaranteeFees: code,
+    /** Service charges on deposit accounts and what debit cards earn (08 §5); what the cards cost in network fees, processing and fraud; and what a reciprocal network charges. */
+    serviceCharges: code,
+    interchangeIncome: code,
+    cardCosts: code,
+    depositNetworkFees: code,
+    /** A loan officer's commission on the mortgages closed (13 §2; appendix B §6): pay, beside the salaries built from staff. */
+    loanOfficerCommissions: code,
     loanReview: code,
+    /** Property taken in foreclosure (07 §8.3): what it is carried at, what its sales and write-downs gain and lose, the rent of what is let, and what foreclosing and holding cost. */
+    otherRealEstateOwned: code,
+    otherRealEstateGains: code,
+    otherRealEstateRent: code,
+    otherRealEstateExpense: code,
     commonStock: code,
     surplus: code,
     preOpeningCosts: code,
@@ -87,6 +104,58 @@ export const coaConfigSchema = versioned(1, {
     deferredTaxLiability: code,
     fedFundsPurchased: code,
     fedFundsInterestExpense: code,
+    /**
+     * Wholesale funding (08 §6): federal funds sold and what they earn; stock in the Federal Home
+     * Loan Bank and its dividends; and, each with its interest expense, securities sold under
+     * agreements to repurchase, advances from the Federal Home Loan Bank and borrowings at the
+     * Federal Reserve's discount window.
+     */
+    fedFundsSold: code,
+    fedFundsSoldInterest: code,
+    homeLoanBankStock: code,
+    homeLoanBankDividends: code,
+    /** Reserve Bank stock a member of the Federal Reserve holds (10 §1), and its dividends. */
+    reserveBankStock: code,
+    reserveBankDividends: code,
+    repurchaseAgreements: code,
+    repurchaseInterestExpense: code,
+    homeLoanBankAdvances: code,
+    homeLoanBankInterestExpense: code,
+    discountWindow: code,
+    discountWindowInterestExpense: code,
+    /**
+     * Hedges (09 §6): cash posted with dealers and what it earns; hedges at fair value, those with
+     * a gain and those with a loss; what fair-value hedges add to or take off what the hedged
+     * loans are carried at; the interest hedges of assets and of funding receive and pay; and what
+     * cash-flow hedges gain and lose in other comprehensive income.
+     */
+    hedgeCollateral: code,
+    hedgeCollateralInterest: code,
+    hedgeGains: code,
+    hedgeLosses: code,
+    hedgeAdjustment: code,
+    hedgeAssetInterest: code,
+    hedgeFundingInterest: code,
+    hedgeOci: code,
+    /** What hedges taken out of hedge accounting gain and lose, once they no longer have enough to hedge (09 §6). */
+    hedgesUndesignated: code,
+    /** Civil money penalties (10 §6.3, §12): an expense that is not deductible. */
+    civilMoneyPenalties: code,
+    /** Operational losses (13 §9): fraud, errors, cyber incidents, outages and lawsuits. */
+    operationalLosses: code,
+    /**
+     * Premises and equipment (13 §7): land, buildings and fit-outs at cost and their depreciation,
+     * expensed to premises and equipment; software capitalized (a conversion, an upgrade) and its
+     * amortization, expensed to data processing; and what selling a building or a branch gains or
+     * loses, a branch's deposit premium among it.
+     */
+    premisesCost: code,
+    accumulatedDepreciation: code,
+    depreciationExpense: code,
+    softwareCost: code,
+    accumulatedAmortization: code,
+    amortizationExpense: code,
+    premisesGains: code,
   }),
   accounts: z.array(account).min(1),
 }).superRefine((coa, ctx) => {

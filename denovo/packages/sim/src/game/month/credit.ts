@@ -1,0 +1,77 @@
+/**
+ * The month's credit: what the bank's loans meet, draws on commitments, sales out of the
+ * portfolio, property held and sold, charge-offs, and the allowance.
+ */
+import { assessLoans, chargeOffLoans, holdPropertyTaken, drawOnCommitments, provideForLoans, sellFromPortfolio } from '../../bank/loan-book';
+import { saleMarketOf } from '../sales';
+import { LATE, LATE_SLOTS } from '../../kernels/loan-grid';
+import { createLossRates } from '../../credit/losses';
+import { allowanceBasis, bankConcentration, playerConditions } from '../credit';
+import { playerPace } from '../workouts';
+import { MONTHS_PER_YEAR } from '../../core/time';
+import { MATERIAL_MONTH, PROPERTY_SALES, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
+
+export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+  const { config, catalog, calendar, regional, franchise, processes } = parts;
+  const { conditionsWork } = work;
+  return {
+    credit: [
+      (state, ctx) => {
+        const lossRates = (work.lossRates ??= createLossRates(state.bank.loans.grid));
+        const conditions = playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic');
+        // Borrowers draw on their lines, harder in a downturn, and construction loans take the month's part.
+        drawOnCommitments(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions.stress);
+        assessLoans(catalog, state.bank.loans, conditions, lossRates);
+        // Loans the bank decided to sell out of its portfolio go at what the month's market pays for them (07 §11).
+        const sales = decisionsOf(state).poolSales;
+        if (sales.length > 0) {
+          const book = state.bank.loans.sales.month;
+          sellFromPortfolio(catalog, state.bank.loans, state.bank.ledger, ctx.month, sales, lossRates, state.rates, saleMarketOf(catalog, state.macro));
+          catalog.loans.forEach((p, i) => {
+            const note = (what: string, amount: number) => (amount > 0 ? state.changes.push({ month: ctx.month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `sale.${what}.${p.id}`, to: amount, unit: 'cents' }) : 0);
+            note('paying', book.poolSold[i] as number);
+            note('defaulted', book.noteSold[i] as number);
+          });
+        }
+        // Past the supervisors' guidance on commercial real estate, the bank's property loans answer more sharply to the economy (07 §7.4): the player is told while it lasts.
+        const concentration = bankConcentration(catalog, state);
+        if (concentration.multiple > 1) {
+          const guidance = catalog.config.credit.concentration;
+          const times = Math.max(concentration.commercialRealEstate / guidance.commercialRealEstate.ofCapital, concentration.construction / guidance.construction.ofCapital);
+          state.alerts.push({ kind: 'propertyConcentration', severity: 'amber', month: ctx.month, ratio: times });
+        }
+        // Workouts (07 §8.3, §8.4): the property the bank holds is carried, written down and sold; then the month's foreclosures and modifications, with its charge-offs.
+        const drawn = ctx.mode === 'stochastic' && !work.driven;
+        const chosen = decisionsOf(state);
+        const { workouts } = state.bank.loans;
+        for (const entry of chosen.propertyActions) {
+          const property = workouts.properties.find((held) => held.id === entry.property);
+          if (property) state.changes.push({ month: ctx.month, area: 'creditAdministration', mode: 'manual', kind: 'action', control: `property.${entry.disposition === -1 ? 'asProduct' : (config.workouts.dispositions[entry.disposition]?.id ?? '')}`, to: property.name, unit: 'text' });
+        }
+        holdPropertyTaken(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions, chosen.workouts, chosen.propertyActions, drawn ? ctx.rngFor('credit', PROPERTY_SALES) : null);
+        chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, drawn ? ctx.rngFor('credit', MATERIAL_MONTH) : null, { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state) });
+        // A property taken from a large borrower, or sold, is news of its own.
+        if (workouts.news.taken > 0) state.alerts.push({ kind: 'propertyTaken', severity: 'amber', month: ctx.month, amount: workouts.news.taken });
+        if (workouts.news.sold > 0) state.alerts.push({ kind: 'propertySold', severity: 'amber', month: ctx.month, amount: workouts.news.sold });
+        // A large loan that went 90 days late, or was charged off, is news of its own.
+        const single = state.bank.loans.material.month;
+        if (single.seriouslyLate > 0) state.alerts.push({ kind: 'largeLoanBehind', severity: 'amber', month: ctx.month, amount: single.seriouslyLate });
+        if (single.chargedOff > 0) state.alerts.push({ kind: 'largeLoanChargedOff', severity: 'amber', month: ctx.month, amount: single.chargedOff });
+        // Loans 90 days late or not accruing, against all loans: the player is told while they are many.
+        const { grid } = state.bank.loans;
+        if (grid.late) {
+          let owed = 0;
+          let bad = 0;
+          for (let cell = 0; cell < grid.cells; cell++) {
+            const held = grid.balance[cell] as number;
+            if (held === 0) continue;
+            owed += held;
+            bad += (grid.late[cell * LATE_SLOTS + LATE.days90] as number) + (grid.late[cell * LATE_SLOTS + LATE.liquidation] as number);
+          }
+          if (owed > 0 && bad / owed > config.player.allowance.nonperformingAlertShare) state.alerts.push({ kind: 'nonperformingLoans', severity: 'amber', month: ctx.month, ratio: bad / owed, amount: bad });
+        }
+        provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, allowanceBasis(catalog, state, conditions, work.driven, ctx.month, (calendar.monthOfYear(ctx.month) % MONTHS_PER_YEAR) + 1, conditionsWork));
+      },
+    ],
+  };
+}

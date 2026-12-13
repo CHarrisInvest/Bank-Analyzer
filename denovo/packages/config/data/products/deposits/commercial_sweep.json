@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "commercial_sweep",
+  "name": "Commercial sweep accounts",
+  "description": "Business balances moved each night into a repurchase agreement or a money market fund.",
+  "callReport": {
+    "rcELine": "RC 14.b"
+  },
+  "ledger": {
+    "balance": "2215",
+    "interestExpense": "5215"
+  },
+  "type": "mmda",
+  "source": "sweep",
+  "segments": [
+    "commercial"
+  ],
+  "offered": {
+    "through": "business",
+    "business": "treasury_management",
+    "name": "Treasury management"
+  }
+}

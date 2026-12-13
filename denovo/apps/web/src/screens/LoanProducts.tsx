@@ -3,8 +3,7 @@ import { Checkbox, Panel, formatMoney, formatMoneyFull, formatPercent } from '@d
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { BENCHMARK_NAMES, LOAN_FAMILY_NAMES } from '../labels';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { useDecision, useDraft } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 import styles from './LoanProducts.module.css';
@@ -58,9 +57,11 @@ function standing(product: Product, adding: boolean, stopping: boolean): string 
     case 'business':
       return `Opens with the ${product.waitsFor ?? ''} business`;
     case 'program':
-      return `Comes through ${product.waitsFor ?? 'a partner'}`;
+      return `Comes through ${product.waitsFor ?? 'a partner'}, under Programs`;
     case 'approval':
-      return product.waitsFor ?? 'Needs an approval';
+      return product.approval?.standing === 'applied' ? `${product.approval.label}: applied for, decided in ${span(product.approval.decidedInMonths ?? 0)}` : `${product.waitsFor ?? 'Needs an approval.'} Apply under Programs.`;
+    case 'purchase':
+      return `Bought on ${product.waitsFor ?? 'the participations market'}, under Participations`;
   }
 }
 
@@ -122,19 +123,22 @@ function Products({ title, products, draft, onToggle, onFocus }: { readonly titl
   );
 }
 
+/** By loan type id: whether it is to be offered, where that has been chosen here and not yet applied. */
+const EMPTY: Readonly<Record<string, boolean>> = {};
+
 function Editor({ view }: { readonly view: DecisionsView }) {
-  const submit = useGame((s) => s.submit);
-  const [draft, setDraft] = useState<Readonly<Record<string, boolean>>>({});
+  const [draft, setDraft, reset] = useDraft(EMPTY);
   const [topic, setTopic] = useState<string>('Loan products');
   const isActive = (p: Product) => p.status === 'offered' || p.status === 'opening';
   const changed = useMemo(() => Object.fromEntries(view.loans.filter((p) => draft[p.id] !== undefined && draft[p.id] !== isActive(p)).map((p) => [p.id, draft[p.id] as boolean])), [draft, view.loans]);
   const patch = useMemo<DecisionPatch | null>(() => (Object.keys(changed).length > 0 ? { loanOffered: changed } : null), [changed]);
-  const impact = useImpact(patch);
+  const decision = useDecision(patch, reset);
 
   const families = [...new Set(view.loans.map((p) => p.family))];
+  // Loans a partner sends and parts of loans bought are on the books without the bank offering them: they are listed with what it holds.
   const yours = view.loans.filter(isActive);
   const open = view.loans.filter((p) => p.status === 'available');
-  const later = view.loans.filter((p) => p.status === 'business' || p.status === 'program' || p.status === 'approval');
+  const later = view.loans.filter((p) => p.status === 'business' || p.status === 'program' || p.status === 'approval' || p.status === 'purchase');
   // What the additions in the draft would add to a year's costs: once for each family the bank does not lend in yet.
   const adding = view.loans.filter((p) => changed[p.id] === true);
   const newFamilies = new Map(adding.filter((p) => p.toAdd.annualCost > 0).map((p) => [p.family, p.toAdd.annualCost]));
@@ -144,17 +148,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   const focus = (p: Product) => setTopic(p.name);
 
   return (
-    <DecisionPage
-      topic="loanOffered"
-      topicLabel={topic}
-      impact={impact}
-      dirty={patch !== null}
-      applyLabel="Change loan products"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft({}) : undefined));
-      }}
-      onReset={() => setDraft({})}
-    >
+    <DecisionPage topic="loanOffered" topicLabel={topic} {...decision} applyLabel="Change loan products">
       <p className={table.muted}>
         A product the bank adds is offered {span(lead)} after you decide. Lending in a kind of loan the bank does not make yet also adds the yearly cost of a loan platform for that kind. Stopping a product ends new lending at once, and the loans already made are repaid on their terms.
       </p>

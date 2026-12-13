@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "columns": {
+    "salaries": "expSalaries",
+    "premises": "expPremises",
+    "other": ["expOtherNoninterest", "expIntangibles"],
+    "employees": "employees"
+  },
+  "scale": {
+    "staff": 0.68,
+    "pay": 0.08,
+    "premises": 0.7,
+    "other": 0.95
+  },
+  "efficiency": {
+    "band": 0.15,
+    "lowest": 0.35,
+    "highest": 0.95
+  },
+  "posture": {
+    "lowest": 0.6,
+    "highest": 1.6,
+    "monthsToClose": 18
+  },
+  "check": {
+    "points": 0.05,
+    "fromAssets": 100000000,
+    "belowAssets": 10000000000,
+    "held": true
+  },
+  "source": "13_costs_staffing_operations.md §1; 14_ai_banks_and_competition.md §2.2, §4.4, §4.5; OWNER_DECISIONS.md 6.13.8, 7.P1, 7.6.13. The other banks' noninterest expense, built in a game from what each filed at the start: its salaries and benefits, its premises and equipment, and the rest of what it spends (its intangibles' amortization among it, its marketing apart, which its own rule sets: customers/marketing.json, otherBanks), each split as its filings show it (a bank without a year of filings takes its peer group's median split). Each moves with the bank's size in dollars of the game's start (its assets over consumer prices since the start), with prices and with pay: salaries as its people (its assets to the power `scale.staff`, holding its offices) and their pay (to `scale.pay`), raised each January as the player's bank's people are (costs/staffing.json, raises); premises (to `scale.premises`) and the rest (to `scale.other`) with consumer prices. The four powers are the seeds' own, a least-squares fit across the 4,211 banks with a year of filings, employees, offices and every cost above nothing: employees rise as assets to the power 0.68 and offices to 0.29 (deposit accounts add nothing once assets and offices are in), pay per employee as assets to 0.08 (staffing's 0.085), premises as assets to 0.70 and offices to 0.38, and the rest as assets to 0.95. A bank's counties, its offices and their wage index change only as it takes over a failed bank, whose people and costs then join its own at what they cost, so neither is read again: what each filed holds them. Its technology has no tier: what it spends on platforms is in the rest, which grows nearly as its size does (OWNER_DECISIONS 7.6.13). Each bank's spending posture, the share of what its business calls for it spends (on more people, pay, space and systems; 1 at the start), moves each month toward what its own efficiency ratio as filed, carried to its size, calls for on its revenue over the last year, closing a share `1 / monthsToClose` of the gap a month (14 §4.5's four to eight quarters), within `lowest` and `highest`: a bank's budget tied to its earnings (14 §4.4). Its own efficiency is its peer group's median at its size, from the seeds (the medians of the groups' banks, between the groups' median assets in the logarithm of assets), plus how far its own stood from that at the start, held within `band`: a bank far out of line with its peers draws back toward them (14 §4.5's unsustainable outliers); the target is held within `lowest` and `highest`. A bank turning around under a public action aims no higher than its peers' median (regulation/enforcement.json, otherBanks). Judgment figures, set once: the band, the bounds of the target and of the posture, and the months it takes to close the gap. The failure check (pnpm sim:calibrate --layer failures) shows each size's median efficiency ratio over each year of the game, the mean over its seeds, beside the median of that size's banks as filed, and holds those from `fromAssets` to under `belowAssets` (the four peer groups from $100 million to $10 billion, where nearly all the banks are) within `points` of it (Phase 7's acceptance: 5 points through a ten-year game; OWNER_DECISIONS 7.P10). A replay of the banks' past (the backtests, the severe recession) keeps every bank's costs at their share of assets as filed."
+}

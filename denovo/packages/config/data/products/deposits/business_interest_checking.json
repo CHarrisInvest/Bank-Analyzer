@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "business_interest_checking",
+  "name": "Business interest checking",
+  "description": "Business checking accounts that pay interest.",
+  "callReport": {
+    "rcELine": "RC-E 7"
+  },
+  "ledger": {
+    "balance": "2120",
+    "interestExpense": "5110"
+  },
+  "type": "ib_transaction",
+  "source": "customers",
+  "segments": [
+    "smallBusiness",
+    "commercial"
+  ],
+  "offered": {
+    "through": "deposits"
+  }
+}

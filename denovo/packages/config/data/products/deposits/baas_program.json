@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "baas_program",
+  "name": "Partner program deposits",
+  "description": "Accounts of a financial technology partner’s customers, held at the bank.",
+  "callReport": {
+    "rcELine": "RC-E 7"
+  },
+  "ledger": {
+    "balance": "2110"
+  },
+  "type": "nib",
+  "source": "program",
+  "segments": [
+    "consumerTransaction"
+  ],
+  "offered": {
+    "through": "business",
+    "business": "baas_sponsor",
+    "name": "Banking as a service"
+  }
+}

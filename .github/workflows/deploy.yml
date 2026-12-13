@@ -37,6 +37,26 @@ jobs:
           VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
         run: npm run build
 
+      # The De Novo game (denovo/), served at /game/de-novo/ beside the site and built after it, so that
+      # nothing of the site's build touches it. Not linked from the site and kept out of search engines'
+      # indexes by a robots tag in its page until it is launched (the owner, 2026-12-13). Its code ships
+      # without source maps.
+      - name: Install pnpm for the game
+        run: npm install --global pnpm@12.26.0
+
+      - name: Build the game
+        working-directory: denovo
+        env:
+          DENOVO_SOURCEMAP: 'false'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm web:build
+
+      - name: Add the game to the site
+        run: |
+          mkdir -p dist/game/de-novo
+          cp -R denovo/apps/web/dist/. dist/game/de-novo/
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 

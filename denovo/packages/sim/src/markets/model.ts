@@ -5,7 +5,7 @@
  * a save. What each holder holds is in `state.ts`.
  */
 import type { MarketDynamicsConfig, MarketStructureConfig } from '@denovo/config';
-import { DEPOSIT_CHANNELS, type ColumnArray, type ColumnTable, type CreditUnionsFile, type DepositChannel, type DepositModelsFile, type DepositTamMeta, type GeoIndex, type GeoStates, type LoanFeeTamMeta, type LoanFootprintMeta } from '@denovo/data-schema';
+import { DEPOSIT_CHANNELS, type ColumnArray, type ColumnTable, type CreditUnionsFile, type DepositChannel, type DepositModelsFile, type DepositTamMeta, type GeoIndex, type GeoMsas, type GeoStates, type LoanFeeTamMeta, type LoanFootprintMeta } from '@denovo/data-schema';
 import type { IndustryModel } from '../industry/model';
 import { segmentLineWeights } from './clearing';
 
@@ -21,6 +21,26 @@ export interface MarketAssets {
   readonly depositTam: { readonly meta: DepositTamMeta; readonly table: ColumnTable };
   readonly loanTam: { readonly meta: LoanFeeTamMeta; readonly table: ColumnTable };
   readonly loanFootprint: { readonly meta: LoanFootprintMeta; readonly table: ColumnTable };
+  /** `geo/msas.json`: which counties make up each metropolitan area. Without it a county's income is set against its state's (CRA). */
+  readonly metros?: GeoMsas;
+  /**
+   * By county, from `markets/county-features.*`: median household income and households. They place
+   * the low- and moderate-income geographies the Community Reinvestment Act looks for (10 §13).
+   * Without them every county stands at its area's median.
+   */
+  readonly incomes?: { readonly median: ColumnArray; readonly households: ColumnArray };
+  /**
+   * By county, from `markets/county-features.*`: business payroll and employment, a year. What a
+   * county's pay stands at against the nation's sets the bank's pay there (13 §2.1). Without them
+   * every county pays the nation's average.
+   */
+  readonly wages?: { readonly payroll: ColumnArray; readonly employment: ColumnArray };
+  /**
+   * By county, from `markets/county-features.*`: the price parity for housing, 1 the nation's.
+   * What space costs there sets the rent of the bank's offices (13 §7.1). Without it every county
+   * stands at the nation's price.
+   */
+  readonly housing?: ColumnArray;
 }
 
 /** Who a holder of deposits in a county is: a bank with offices there, a credit union with offices there, or all banks reaching it through one channel. */

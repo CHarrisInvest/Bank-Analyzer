@@ -1,9 +1,13 @@
-import type { DecisionPatch, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
-import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, TextField, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
+import type { ControlMode } from '@denovo/config';
+import type { DecisionPatch, DecisionsView, LoanAction, LoanActionKind, LoanStage, MaterialLoansView, MaterialLoanView } from '@denovo/sim';
+import { Button, Checkbox, DataTable, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent, tableHeight, useUi, type DataColumn } from '@denovo/ui';
 import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
-import { useGame } from '../state/game';
-import { useImpact } from '../state/use-impact';
+import { ModeControl } from '../components/ModeControl';
+import { NumberField, asPercent, readPercent } from '../components/NumberField';
+import { PolicyPanel } from '../components/PolicyPanel';
+import { LOAN_GRADE_NAMES, loanGradePhrase } from '../labels';
+import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
 
@@ -15,6 +19,8 @@ const STAGE_NAMES: Record<LoanStage, string> = {
   days90: '90 days late',
   liquidation: 'Written down, collateral being sold',
 };
+/** A loan on real property that has been written down waits for its foreclosure; other collateral is sold. */
+const stageName = (loan: MaterialLoanView) => (loan.inForeclosure ? 'Written down, in foreclosure' : STAGE_NAMES[loan.stage]);
 const ACTION_NAMES: Record<LoanActionKind, string> = {
   review: 'Review',
   watch: 'Put on watch',
@@ -24,6 +30,7 @@ const ACTION_NAMES: Record<LoanActionKind, string> = {
   sell: 'Sell the loan',
   exitAtMaturity: 'Do not renew',
   renewAtMaturity: 'Renew when due',
+  participate: 'Sell part to other banks',
 };
 /** What each action does, said once where the action is offered. */
 const ACTION_NOTES: Record<LoanActionKind, string> = {
@@ -31,21 +38,33 @@ const ACTION_NOTES: Record<LoanActionKind, string> = {
   watch: 'The loan is reviewed every quarter whatever the program.',
   unwatch: 'The loan goes back to the program’s reviews.',
   secure: 'More collateral or a guarantee: the loan is less likely to default and loses less if it does. Some borrowers take the loan elsewhere instead.',
-  restructure: 'Makes a loan that is behind current on easier terms. Such loans fail again more often than others.',
+  restructure: 'Makes a loan that is behind current on the terms of a modification program. Such loans fail again more often than others.',
   sell: 'A buyer pays what is owed less a discount for the loan’s true condition, whatever its file says.',
   exitAtMaturity: 'When the loan comes due the bank is repaid and does not renew it.',
   renewAtMaturity: 'When the loan comes due the bank renews its share, as it does other loans.',
+  participate: 'Other banks buy a share of the loan and the bank goes on servicing it: set under Participations.',
 };
 const TOPICS = {
   materialLoans: 'Loans kept one by one',
   loanReviewProgram: 'Loan review program',
   lendingLimit: 'The bank’s limit on one loan',
+  materialRule: 'What is done about a loan by its grade',
+  mode: 'Who looks after the loans kept one by one',
 } as const;
+/** In the rule: never done. */
+const NEVER = 'never';
+const RULE_FIELDS = [
+  { key: 'watchAt', label: 'Put on watch from', hint: 'A watched loan is reviewed every quarter.' },
+  { key: 'secureAt', label: 'Ask for more collateral from', hint: 'Less is lost on a default; some borrowers leave.' },
+  { key: 'exitAt', label: 'Do not renew from', hint: 'The loan is repaid when it comes due.' },
+] as const;
+type RuleKey = (typeof RULE_FIELDS)[number]['key'];
 
 const money = (v: unknown) => formatMoney(v as number);
 const rate = (v: unknown) => formatPercent(v as number);
 const share = (v: unknown) => formatPercent(v as number, { kind: 'ratio', decimals: 0 });
-const flags = (loan: MaterialLoanView) => [loan.watch ? 'On watch' : '', loan.secured ? 'More collateral taken' : '', loan.modified ? 'Restructured' : '', loan.exit ? 'Not to be renewed' : ''].filter(Boolean).join(', ');
+const flags = (loan: MaterialLoanView) =>
+  [loan.lead !== null ? `Bought from ${loan.lead}, which manages it` : loan.share < 0.9995 ? `Other banks hold ${share(1 - loan.share)} of the loan` : '', loan.watch ? 'On watch' : '', loan.secured ? 'More collateral taken' : '', loan.modified ? 'Restructured' : '', loan.exit ? 'Not to be renewed' : ''].filter(Boolean).join(', ');
 
 interface Row extends MaterialLoanView {
   /** What is queued for the loan once the draft is applied. */
@@ -62,7 +81,7 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'participated', header: 'Sold to other banks', kind: 'number', value: (row) => row.participated, format: money, width: 160, description: 'The part of the borrower’s loan that was over the bank’s limit, sold to other banks the day it closed.' },
   { id: 'rate', header: 'Rate', kind: 'number', value: (row) => row.rate, format: rate, width: 90 },
   { id: 'due', header: 'Due in', kind: 'number', value: (row) => row.dueInMonths, format: (v) => (v === null ? 'Pays down' : `${String(v)} months`), width: 110, description: 'Months until what is left of the loan comes due. A loan that pays down to nothing has no such day.' },
-  { id: 'stage', header: 'Status', value: (row) => STAGE_NAMES[row.stage], width: 170, tone: (_, row) => (row.stage === 'paying' ? undefined : 'caution') },
+  { id: 'stage', header: 'Status', value: (row) => stageName(row), width: 170, tone: (_, row) => (row.stage === 'paying' ? undefined : 'caution') },
   { id: 'rating', header: 'Grade on file', value: (row) => row.rating, width: 150, description: 'What the loan’s last review made of it: the five grades loans are made at, then special mention, substandard and doubtful.' },
   { id: 'reviewed', header: 'Reviewed', kind: 'number', value: (row) => row.reviewedMonthsAgo, format: (v) => ((v as number) === 0 ? 'This month' : `${String(v)} months ago`), width: 130 },
   { id: 'madeAt', header: 'Grade when made', value: (row) => row.madeAt, width: 150 },
@@ -75,49 +94,74 @@ const COLUMNS: readonly DataColumn<Row>[] = [
 const HIDDEN = ['county', 'product', 'lent', 'participated', 'madeAt', 'loanToValue', 'debtService', 'ofLimit'];
 
 interface Draft {
+  readonly mode: ControlMode | null;
+  /** The rule: for each thing done, the grade it is done from as text, or NEVER. */
+  readonly rule: Readonly<Partial<Record<RuleKey, string>>>;
   readonly program: string | null;
   readonly houseShare: string | null;
   readonly participate: boolean | null;
   /** The queue of actions as it will be once applied; null while it is as the game has it. */
   readonly actions: readonly LoanAction[] | null;
 }
-const EMPTY: Draft = { program: null, houseShare: null, participate: null, actions: null };
+const EMPTY: Draft = { mode: null, rule: {}, program: null, houseShare: null, participate: null, actions: null };
 
-const asPercent = (value: number) => String(Math.round(value * 1000) / 10);
-const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action);
+const sameQueue = (a: readonly LoanAction[], b: readonly LoanAction[]) => a.length === b.length && a.every((entry, i) => entry.loan === b[i]?.loan && entry.action === b[i]?.action && entry.program === b[i]?.program && entry.share === b[i]?.share);
 
-function Editor({ view }: { readonly view: MaterialLoansView }) {
-  const submit = useGame((s) => s.submit);
+function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonly decisions: DecisionsView }) {
   const { density } = useUi();
-  const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [topic, setTopic] = useState<keyof typeof TOPICS>('materialLoans');
+  const [draft, setDraft, reset] = useDraft(EMPTY);
+  const [guide, setTopic] = useTopics(TOPICS, 'materialLoans');
   const [chosen, setChosen] = useState<number | null>(null);
   const { settings, limits } = view;
-  const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action }))), [view.loans]);
+  const policy = decisions.policies.materialLoans;
+  const who = useWhoDecides('materialLoans', decisions.modes, draft.mode);
+  const { mode } = who;
+  const gradeText = (grade: number) => (grade < 0 ? NEVER : String(grade));
+  const ruleOf = (key: RuleKey) => draft.rule[key] ?? gradeText(policy.rule[key]);
+  const house = policy.house;
+  const houseProgram = view.programs.find((entry) => entry.id === house.program);
+  const modeNotes: Record<ControlMode, string> = {
+    manual: 'You set the limit and the review program, and decide what is done about each loan.',
+    policy: 'The limit and the review program are yours. Each month your rule puts loans on watch, asks for more collateral and marks loans not to be renewed, by the grade on each loan’s file. What you queue for a loan yourself is done as you say.',
+    delegated: `The chief credit officer keeps the legal limit${house.houseLimitShare < 1 ? ` at ${share(house.houseLimitShare)}` : ''}, reviews ${(houseProgram?.label ?? '').toLowerCase()}, watches a loan from the grade ${loanGradePhrase(house.rule.watchAt)}, asks for more collateral from ${loanGradePhrase(house.rule.secureAt)} and does not renew from ${loanGradePhrase(house.rule.exitAt)}. What you queue for a loan yourself is still done.`,
+  };
+  // A part of a loan queued to be sold under Participations is kept in the queue as it is.
+  const saved = useMemo<LoanAction[]>(() => view.loans.flatMap((loan) => loan.queued.map((action) => ({ loan: loan.id, action, ...(action === 'restructure' && loan.queuedProgram !== null ? { program: loan.queuedProgram } : {}), ...(action === 'participate' && loan.queuedShare !== null ? { share: loan.queuedShare } : {}) }))), [view.loans]);
   const queue = draft.actions ?? saved;
-  const program = draft.program ?? settings.program;
-  const participate = draft.participate ?? settings.participate;
-  const houseText = draft.houseShare ?? asPercent(settings.houseLimitShare);
-  const houseShare = houseText.trim() !== '' && Number.isFinite(Number(houseText)) ? Number(houseText) / 100 : null;
+  // Taken back from the department head, the limit and the review program start from what is in force (26 §1: no reset).
+  const own = who.saved === 'delegated' ? policy.inForce : settings;
+  const program = draft.program ?? own.program;
+  const participate = draft.participate ?? own.participate;
+  const houseText = draft.houseShare ?? asPercent(own.houseLimitShare);
+  const houseShare = readPercent(houseText);
   const houseError = houseShare === null || houseShare < limits.lowestHouseShare - 1e-9 || houseShare > 1 + 1e-9 ? `Enter a share from ${asPercent(limits.lowestHouseShare)}% to 100% of the legal limit.` : undefined;
 
   const patch = useMemo<DecisionPatch | null>(() => {
     const material: { program?: string; houseLimitShare?: number; participate?: boolean } = {};
-    if (program !== settings.program) material.program = program;
-    if (houseShare !== null && Math.abs(houseShare - settings.houseLimitShare) > 1e-9) material.houseLimitShare = houseShare;
-    if (participate !== settings.participate) material.participate = participate;
-    const next: { material?: typeof material; loanActions?: readonly LoanAction[] } = {};
-    if (Object.keys(material).length > 0) next.material = material;
+    if (program !== own.program) material.program = program;
+    if (houseShare !== null && Math.abs(houseShare - own.houseLimitShare) > 1e-9) material.houseLimitShare = houseShare;
+    if (participate !== own.participate) material.participate = participate;
+    const next: ModePatch & { materialPolicy?: Partial<Record<RuleKey, number | null>>; material?: typeof material; loanActions?: readonly LoanAction[] } = { ...who.patch };
+    if (mode === 'policy') {
+      const changed = Object.fromEntries(RULE_FIELDS.flatMap(({ key }) => (draft.rule[key] !== undefined && draft.rule[key] !== gradeText(policy.rule[key]) ? [[key, draft.rule[key] === NEVER ? null : Number(draft.rule[key])]] : [])));
+      if (Object.keys(changed).length > 0) next.materialPolicy = changed;
+    }
+    // The limit and the review program are the department head's while the loans are delegated.
+    if (mode !== 'delegated' && Object.keys(material).length > 0) next.material = material;
     if (!sameQueue(queue, saved)) next.loanActions = queue;
     return Object.keys(next).length > 0 ? next : null;
-  }, [program, houseShare, participate, queue, saved, settings.program, settings.houseLimitShare, settings.participate]);
-  const impact = useImpact(houseError ? null : patch);
+  }, [mode, who.patch, draft.rule, policy.rule, program, houseShare, participate, queue, saved, own.program, own.houseLimitShare, own.participate]);
+  const limitError = mode === 'delegated' ? undefined : houseError;
+  const decision = useDecision(patch, reset, { problem: limitError });
 
   const queuedFor = (id: number) => queue.filter((entry) => entry.loan === id).map((entry) => entry.action);
   const toggle = (id: number, action: LoanActionKind) => {
     const has = queue.some((entry) => entry.loan === id && entry.action === action);
     setDraft((d) => ({ ...d, actions: has ? queue.filter((entry) => !(entry.loan === id && entry.action === action)) : [...queue, { loan: id, action }] }));
   };
+  /** The program a queued restructuring of a loan is to use. */
+  const programFor = (id: number) => queue.find((entry) => entry.loan === id && entry.action === 'restructure')?.program ?? view.restructuring.standard;
+  const setProgramFor = (id: number, chosen: string) => setDraft((d) => ({ ...d, actions: queue.map((entry) => (entry.loan === id && entry.action === 'restructure' ? { loan: id, action: 'restructure' as const, ...(chosen === view.restructuring.standard ? {} : { program: chosen }) } : entry)) }));
   /** Queues an action for every loan that fits and does not have it queued already. */
   const queueFor = (action: LoanActionKind, fits: (loan: MaterialLoanView) => boolean) => {
     const more = view.loans.filter((loan) => fits(loan) && loan.actions.includes(action) && !queue.some((entry) => entry.loan === loan.id && entry.action === action)).map((loan) => ({ loan: loan.id, action }));
@@ -139,18 +183,7 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
   const everyMonths = view.programs.find((entry) => entry.id === program)?.everyMonths ?? 0;
 
   return (
-    <DecisionPage
-      topic={topic}
-      topicLabel={TOPICS[topic]}
-      impact={impact}
-      dirty={patch !== null || houseError !== undefined}
-      problem={houseError ?? null}
-      applyLabel="Set loan actions"
-      onApply={() => {
-        if (patch) void submit(patch).then((result) => (result.ok ? setDraft(EMPTY) : undefined));
-      }}
-      onReset={() => setDraft(EMPTY)}
-    >
+    <DecisionPage {...guide} {...decision} applyLabel="Set loan actions">
       <Panel title="Loans kept one by one">
         <div className={table.stack}>
           <Figures>
@@ -170,32 +203,70 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
         </div>
       </Panel>
 
-      <Panel title="Limit and review">
-        <div className={table.fields}>
-          <div onFocus={() => setTopic('lendingLimit')}>
-            <Field label="The bank’s own limit on one loan" hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`} error={houseError}>
-              {(control) => <TextField {...control} numeric suffix="%" inputMode="decimal" value={houseText} onChange={(e) => setDraft((d) => ({ ...d, houseShare: e.target.value }))} />}
-            </Field>
+      <ModeControl area="the loans kept one by one" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <PolicyPanel who={who} title="Your rule">
+        <div className={table.stack} onFocus={() => setTopic('materialRule')}>
+          <div className={table.fields}>
+            {RULE_FIELDS.map((field) => (
+              <Field key={field.key} label={field.label} hint={field.hint}>
+                {(control) => (
+                  <Select
+                    {...control}
+                    className={cx(table.select)}
+                    value={ruleOf(field.key)}
+                    onValueChange={(value) => setDraft((d) => ({ ...d, rule: { ...d.rule, [field.key]: value } }))}
+                    options={[{ value: NEVER, label: 'Never' }, ...policy.grades.map((entry) => ({ value: String(entry.grade), label: LOAN_GRADE_NAMES[entry.grade] ?? entry.label }))]}
+                  />
+                )}
+              </Field>
+            ))}
           </div>
-          <div onFocus={() => setTopic('lendingLimit')}>
-            <span className={table.fieldLabel}>A loan over the limit</span>
-            <Checkbox checked={participate} onCheckedChange={(checked) => setDraft((d) => ({ ...d, participate: checked }))} label="Make it, and sell what is over the limit to other banks" />
-            <p className={table.under}>{participate ? 'The bank keeps the loan up to its limit and the borrower.' : 'The borrower is turned away and goes to a larger lender.'}</p>
-          </div>
-          <div onFocus={() => setTopic('loanReviewProgram')}>
-            <Field
-              label="Review program"
-              hint={
-                everyMonths > 0
-                  ? `Each review costs ${formatMoney(limits.reviewCost)}: about ${formatMoney((view.loans.length * limits.reviewCost * 12) / everyMonths)} a year for the loans here now.`
-                  : `Loans are reviewed only when you ask, at ${formatMoney(limits.reviewCost)} a review. Loans on watch are still reviewed every ${String(limits.watchEveryMonths)} months.`
-              }
-            >
-              {(control) => <Select {...control} className={cx(table.select)} value={program} onValueChange={(value) => setDraft((d) => ({ ...d, program: value }))} options={view.programs.map((entry) => ({ value: entry.id, label: entry.label }))} />}
-            </Field>
-          </div>
+          <p className={table.muted}>The rule reads the grade a loan’s last review gave it, so it acts on what the review program has found. Each thing is done once to a loan, in the month after the grade is given.</p>
         </div>
-      </Panel>
+      </PolicyPanel>
+
+      {mode === 'delegated' ? (
+        <Panel title="Limit and review">
+          <Figures>
+            <Figure label="The bank’s own limit on one loan" value={`${share(house.houseLimitShare)} of the legal limit`} />
+            <Figure label="A loan over the limit" value={house.participate ? 'Made, and what is over the limit sold to other banks' : 'Turned away'} />
+            <Figure label="Review program" value={houseProgram?.label ?? ''} />
+          </Figures>
+        </Panel>
+      ) : null}
+      {mode !== 'delegated' ? (
+        <Panel title="Limit and review">
+          <div className={table.fields}>
+            <div onFocus={() => setTopic('lendingLimit')}>
+              <NumberField
+                label="The bank’s own limit on one loan"
+                hint={houseShare === null || houseError ? 'A share of the legal limit.' : `A share of the legal limit: ${formatMoney(view.legalLimit * houseShare)} today.`}
+                error={houseError}
+                suffix="%"
+                value={houseText}
+                onChange={(text) => setDraft((d) => ({ ...d, houseShare: text }))}
+              />
+            </div>
+            <div onFocus={() => setTopic('lendingLimit')}>
+              <span className={table.fieldLabel}>A loan over the limit</span>
+              <Checkbox checked={participate} onCheckedChange={(checked) => setDraft((d) => ({ ...d, participate: checked }))} label="Make it, and sell what is over the limit to other banks" />
+              <p className={table.under}>{participate ? 'The bank keeps the loan up to its limit and the borrower.' : 'The borrower is turned away and goes to a larger lender.'}</p>
+            </div>
+            <div onFocus={() => setTopic('loanReviewProgram')}>
+              <Field
+                label="Review program"
+                hint={
+                  everyMonths > 0
+                    ? `Each review costs ${formatMoney(limits.reviewCost)}: about ${formatMoney((view.loans.length * limits.reviewCost * 12) / everyMonths)} a year for the loans here now.`
+                    : `Loans are reviewed only when you ask, at ${formatMoney(limits.reviewCost)} a review. Loans on watch are still reviewed every ${String(limits.watchEveryMonths)} months.`
+                }
+              >
+                {(control) => <Select {...control} className={cx(table.select)} value={program} onValueChange={(value) => setDraft((d) => ({ ...d, program: value }))} options={view.programs.map((entry) => ({ value: entry.id, label: entry.label }))} />}
+              </Field>
+            </div>
+          </div>
+        </Panel>
+      ) : null}
 
       <Panel
         title="The loans"
@@ -239,7 +310,7 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
               <Figure label="Loan" value={`${loan.productName}, made ${formatMonthShort({ year: loan.made.year, month: loan.made.monthOfYear })}`} />
               <Figure label={loan.family === 'cre' || loan.family === 'residential' ? 'Property' : 'Line of business'} value={loan.county ? `${loan.kind}, ${loan.county}` : loan.kind} />
               <Figure label="Owed" value={`${formatMoney(loan.balance)} of ${formatMoney(loan.lent)} lent, at ${formatPercent(loan.rate)}`} title={formatMoneyFull(loan.balance)} />
-              <Figure label="Status" value={STAGE_NAMES[loan.stage]} />
+              <Figure label="Status" value={stageName(loan)} />
               <Figure label="Grade on file" value={`${loan.rating}, reviewed ${loan.reviewedMonthsAgo === 0 ? 'this month' : `${String(loan.reviewedMonthsAgo)} months ago`} (made as ${loan.madeAt})`} />
               {loan.loanToValue !== null ? <Figure label="Loan to value when made" value={share(loan.loanToValue)} /> : null}
               {loan.debtService !== null ? <Figure label="Debt service cover when made" value={`${loan.debtService.toFixed(2)}x`} /> : null}
@@ -249,18 +320,28 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
             <div className={table.stack}>
               {loan.actions.map((action) => {
                 const queued = queuedFor(loan.id).includes(action);
+                const programs = action === 'restructure' && queued ? view.restructuring.programs.filter((entry) => loan.restructureOn.includes(entry.id)) : [];
+                const program = programs.find((entry) => entry.id === programFor(loan.id));
                 return (
-                  <Checkbox
-                    key={action}
-                    checked={queued}
-                    onCheckedChange={() => toggle(loan.id, action)}
-                    label={
-                      <span>
-                        {ACTION_NAMES[action]}
-                        <span className={table.under}> {ACTION_NOTES[action]}</span>
-                      </span>
-                    }
-                  />
+                  <div key={action} className={table.stack}>
+                    <Checkbox
+                      checked={queued}
+                      onCheckedChange={() => toggle(loan.id, action)}
+                      label={
+                        <span>
+                          {ACTION_NAMES[action]}
+                          <span className={table.under}> {ACTION_NOTES[action]}</span>
+                        </span>
+                      }
+                    />
+                    {programs.length > 0 ? (
+                      <div className={table.inlineField}>
+                        <Field label="Restructure on" hint={program?.what ?? ''}>
+                          {(control) => <Select {...control} className={cx(table.select)} value={programFor(loan.id)} onValueChange={(value) => setProgramFor(loan.id, value)} options={programs.map((entry) => ({ value: entry.id, label: entry.label }))} />}
+                        </Field>
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
@@ -317,5 +398,6 @@ function Editor({ view }: { readonly view: MaterialLoansView }) {
 
 export function MaterialLoansScreen() {
   const view = useView((engine) => engine.materialLoans(), []);
-  return view ? <Editor view={view} /> : null;
+  const decisions = useView((engine) => engine.decisions(), []);
+  return view && decisions ? <Editor view={view} decisions={decisions} /> : null;
 }

@@ -3,19 +3,56 @@
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
  * in dollars.
  */
-import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle } from '@denovo/config';
+import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
 import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   Alert,
+  ApplicationsView,
+  BusinessPlanView,
+  CapitalView,
+  ComplianceView,
+  CraView,
+  EnforcementView,
+  FailuresView,
+  IndustryCostsView,
+  InsuranceView,
+  PostMortemView,
+  SupervisionView,
+  ThresholdsView,
   BankFigures,
   ConsensusView,
+  CustomersView,
+  IncidentsView,
+  MarketingView,
+  OfficeActionOrder,
+  OfficeRow,
+  OperationsView,
+  SatisfactionView,
+  StaffView,
+  TechnologyView,
+  TenureQuote,
   CountyEconomy,
   CountyHazards,
   DecisionPatch,
+  DepositsView,
+  FundingView,
+  HedgeCall,
+  HedgeOrder,
+  HedgesView,
+  RateLimitView,
+  RateRiskRule,
+  RateRiskView,
+  RunsView,
+  SecuritiesView,
+  WholesaleView,
   CreditQualityView,
   LendingView,
   MaterialLoansView,
+  WorkoutsView,
+  LoanSalesView,
+  ProgramsView,
+  ParticipationsView,
   VintagesView,
   DecisionsView,
   DisasterTable,
@@ -69,6 +106,20 @@ export interface NewGameRequest {
   readonly preOpeningCosts: number;
   /** How eventful the economy is. */
   readonly volatility: EconomicVolatility;
+  /** How the first branch, the main office, is had (21 §6); left out, leased. */
+  readonly firstBranch?: Tenure;
+  /** The platforms' tiers the bank opens on (21 §6); a platform left out opens on its tier of `costs/technology.json`. */
+  readonly tiers?: Partial<Readonly<Record<Platform, PlatformTier>>>;
+}
+
+/** What the new-game flow's opening setup offers (21 §6): the first branch had each way in the home county, and the team the bank opens with. Dollars of the opening. */
+export interface OpeningSetup {
+  /** Each way of having the first branch, compared over the planner's years. */
+  readonly tenures: readonly TenureQuote[];
+  /** The people each function's work calls for as the bank opens, and what they are paid a year. */
+  readonly team: readonly { readonly id: string; readonly name: string; readonly people: number; readonly annual: number }[];
+  /** The lenders it opens with, by kind of loan. */
+  readonly lenders: readonly { readonly family: string; readonly people: number }[];
 }
 
 /** What every screen needs after anything changes. */
@@ -155,16 +206,39 @@ export interface PeersView {
   readonly own: Readonly<Record<PeerFigure, number | null>>;
 }
 
-/** The bank's offices, for the Network screen: where it is, what it is opening, and what it may still start. */
+/** Bank > KPIs: the bank's own figures over its last twelve months, its costs, and beside them the banks of its size. */
+export interface KpisView {
+  /** The bank's assets, dollars, and how many months of its own its figures cover (up to twelve). */
+  readonly assets: number;
+  readonly months: number;
+  /** Null where the bank has nothing to measure yet. */
+  readonly own: Readonly<Record<PeerFigure, number | null>>;
+  /** Noninterest expense over average assets, a year; people for each $1 million of assets; pay and benefits for each, a year. */
+  readonly costs: { readonly ratio: number | null; readonly staffPerMillion: number | null; readonly payEach: number | null };
+  /** The banks of its size; null in a game without the other banks. */
+  readonly group: PeerGroup | null;
+  /** The other banks' costs by size, the bank's own group by its position; null in a game without the other banks. */
+  readonly industry: { readonly costs: IndustryCostsView; readonly group: number } | null;
+}
+
+/** The bank's offices, for the Network screens: where it is, each office and what it earns and costs, what it is opening, what is gone, and what it may still start. */
 export interface NetworkScreen {
   readonly counties: NetworkView['counties'];
+  readonly offices: readonly OfficeRow[];
+  readonly past: NetworkView['past'];
+  readonly limited: number;
+  readonly atms: number;
+  /** A year of what the offices' space and upkeep cost, by expense line. */
+  readonly costLines: NetworkView['annualCost'];
+  readonly books: NetworkView['books'];
+  readonly margin: NetworkView['margin'];
   readonly opening: readonly (NetworkView['opening'][number] & { readonly startedMonth: MonthRef; readonly opensMonth: MonthRef })[];
   /** Offices queued to start when the month is advanced. */
   readonly queued: NetworkView['queued'];
   readonly branches: number;
   readonly loanOffices: number;
   readonly states: number;
-  /** A year of what its offices beyond the first branch, and its states beyond the first, cost to run, dollars. */
+  /** A year of what its offices' space and upkeep, and its states beyond the first, cost to run, dollars: their people are staff's. */
   readonly annualCost: number;
   /** How many more offices it may start, counting those under way. */
   readonly room: number;
@@ -172,6 +246,12 @@ export interface NetworkScreen {
   readonly branchesAllowed: boolean;
   /** Position of its home county; the first choice for a new office. */
   readonly homeCounty: number;
+}
+
+/** What doing these things with the bank's offices this month would bring: the first twelve months, with against without. */
+export interface OfficeActionPlan {
+  readonly issues: ValidationResult['issues'];
+  readonly impact: ImpactView | null;
 }
 
 /** What starting a list of offices this month would take and bring. */
@@ -190,14 +270,58 @@ export interface OfficePlan {
   readonly impact: ImpactView | null;
 }
 
+/**
+ * What the rule for interest-rate risk would do were the bank's position reviewed now, on the
+ * settings as they stand or as a change not yet applied would leave them (26 §2). A forecast
+ * reviews no interest-rate risk, so this, and not the projection, is the preview of that rule.
+ */
+export interface RateRuleView {
+  /** The band and the term the rule works to: the player's in Policy, the house's when Delegated. */
+  readonly rule: RateRiskRule;
+  /** False while the board's limits are not judged: the rule then writes nothing. */
+  readonly judged: boolean;
+  /** The swap it would write, dollars, and the hedges it would close, by number. */
+  readonly open: { readonly instrument: 'payFixedSwap' | 'receiveFixedSwap'; readonly notional: number; readonly termMonths: number } | null;
+  readonly close: readonly number[];
+  /** Why, with the limit or the band's end at issue and where the bank stands against it. */
+  readonly why: HedgeCall['why'];
+  readonly item: string | null;
+  readonly value: number | null;
+  readonly limit: number | null;
+  /** The board's limits with those orders filled today; null where it would order nothing. */
+  readonly after: readonly RateLimitView[] | null;
+}
+
+/** The new-game flow's business plan: the three years the projection gives, and the plan the regulator approves from it, quarter by quarter. */
+export interface NewGamePlan {
+  readonly years: readonly PlanYear[];
+  readonly plan: BusinessPlanView;
+}
+
+/** One charter as the new-game flow sets the three side by side (10_capital_and_regulation.md §1, §11). Dollars. */
+export interface CharterComparison {
+  readonly charter: Charter;
+  /** Who holds the bank's first exam; a state bank's exams then alternate with its state's. */
+  readonly examiner: 'occ' | 'federalReserve' | 'fdic';
+  readonly alternatesWithState: boolean;
+  /** What its supervisor assesses a year at each size, and how much of that the operating cost lines do not already hold. */
+  readonly fees: readonly { readonly assets: number; readonly fees: number; readonly beyondLines: number }[];
+  /** Reserve Bank stock paid in on the capital raised, and the dividend it pays a year; null for a bank outside the Federal Reserve. */
+  readonly reserveStock: { readonly held: number; readonly dividendRate: number } | null;
+}
+
 export type LoadFailure = SaveErrorCode;
 
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: LoadFailure };
 
 export interface EngineApi {
   newGame(request: NewGameRequest): Snapshot;
-  /** The three-year projection of a bank founded with these choices; no game is started. */
-  businessPlan(request: NewGameRequest): readonly PlanYear[];
+  /** The three-year projection of a bank founded with these choices, and the plan the regulator would approve from it; no game is started. */
+  businessPlan(request: NewGameRequest): NewGamePlan;
+  /** What the opening setup offers a bank founded with these choices: its first branch had each way, and its opening team. */
+  openingSetup(request: NewGameRequest): OpeningSetup;
+  /** The three charters side by side for a bank raising `capital` dollars, with each one's assessments at `sizes` dollars of assets. */
+  charters(capital: number, sizes: readonly number[]): readonly CharterComparison[];
   /**
    * Hands the engine the starting data (the data pipeline's `macro/initial-state.json`). New games
    * need it; a save from before the economy was simulated gets its economy from it when opened.
@@ -223,6 +347,68 @@ export interface EngineApi {
   lending(): LendingView;
   /** Lending > Material loans. */
   materialLoans(): MaterialLoansView;
+  /** Lending > Workouts and OREO. */
+  workouts(): WorkoutsView;
+  /** Lending > Loan sales. */
+  loanSales(): LoanSalesView;
+  /** Lending > Programs. */
+  programs(): ProgramsView;
+  /** Lending > Participations. */
+  participations(): ParticipationsView;
+  /** Deposits > Composition and segments, Betas, Uninsured and concentration, and Fees. */
+  deposits(): DepositsView;
+  /** The deposits raised in Treasury: certificates sold through brokers and rate boards, public funds, the reciprocal network. */
+  wholesale(): WholesaleView;
+  /** Treasury > Funding and Contingency plan, and Bank > Liquidity. */
+  funding(): FundingView;
+  /** Treasury > Securities and Trade ticket. */
+  securities(): SecuritiesView;
+  /** Treasury > Interest-rate risk. With `orders`, everything is measured as it would stand had those hedges been struck or closed today. */
+  rateRisk(orders?: readonly HedgeOrder[]): RateRiskView;
+  /** Treasury > Hedges. */
+  hedges(): HedgesView;
+  /** Run risk, for Bank > Liquidity and the Industry screens. */
+  runs(): RunsView;
+  /** Bank > Capital and Risk > Regulatory status: capital and what it is made of, risk-weighted assets, the ratios, the buffer, the leverage framework and the bank's own targets. */
+  capital(): CapitalView;
+  /** Risk > Exams and findings: ratings, the exam cycle, what an exam today would make of the bank, and the findings. */
+  supervision(): SupervisionView;
+  /** Risk > Compliance programs and Concentrations. */
+  compliance(): ComplianceView;
+  /** Risk > Regulatory status and the Industry screens: the action in force, what holds the bank, and the other banks' public actions. */
+  enforcement(): EnforcementView;
+  /** The de novo business plan, quarter by quarter beside the bank's figures: Home and Risk > Regulatory status. */
+  plan(): BusinessPlanView;
+  /** Risk > CRA. */
+  cra(): CraView;
+  /** Risk > Applications, and the offices awaiting approval on Network. */
+  applications(): ApplicationsView;
+  /** Risk > Regulatory status and Industry: deposit insurance and the fund. */
+  insurance(): InsuranceView;
+  /** Risk > Regulatory status: the size thresholds. */
+  thresholds(): ThresholdsView;
+  /** Industry > Failures; null in a game without the other banks. */
+  failures(): FailuresView | null;
+  /** Industry and Bank > KPIs: the other banks' costs and efficiency by size beside their peers as filed; null in a game without the other banks. */
+  industryCosts(): IndustryCostsView | null;
+  /** Operations > Staffing. */
+  staff(): StaffView;
+  /** Operations > Vendors, Back office and outsourcing, and Network > Facilities and HQ: what the bank runs on and what it costs. */
+  operations(): OperationsView;
+  /** Customers > Segments and households and Cross-sell. */
+  customers(): CustomersView;
+  /** Customers > Satisfaction. */
+  satisfaction(): SatisfactionView;
+  /** The Marketing screens. */
+  marketing(): MarketingView;
+  /** Operations > Technology and systems. */
+  technology(): TechnologyView;
+  /** Operations > Incidents. */
+  incidents(): IncidentsView;
+  /** The closed bank's post-mortem on Home; null while it is open. */
+  postMortem(): PostMortemView | null;
+  /** What the rule for interest-rate risk would do now, with `patch` applied to a copy of the settings first; null where the patch is not valid or the area would be run by hand. */
+  rateRule(patch?: DecisionPatch): RateRuleView | null;
   /** The Economy screens. Each is null in a game without a simulated economy; the last four in one without counties. */
   economy(): EconomyView | null;
   rates(): RatesView | null;
@@ -239,10 +425,14 @@ export interface EngineApi {
   /** Every other bank; null in a game without them. */
   competitors(): readonly CompetitorRow[] | null;
   peers(): PeersView | null;
+  /** Bank > KPIs. */
+  kpis(): KpisView;
   /** The bank's offices; null in a game without the county markets, where it has its one office and can open no other. */
   network(): NetworkScreen | null;
   /** What starting these offices this month would take and bring, and the same for one more being considered. Null in a game without the county markets. */
   officePlan(orders: readonly OfficeOrder[], candidate?: OfficeOrder): OfficePlan | null;
+  /** What closing, selling, moving, remodelling or converting these offices this month would bring. Null in a game without the county markets. */
+  officeActionPlan(actions: readonly OfficeActionOrder[]): OfficeActionPlan | null;
 }
 
 export interface ForecastRequest {
@@ -267,4 +457,6 @@ export interface ForecastApi {
   fan(months: number): FanView;
   /** The change the patch would make to the next twelve months; null if the patch is not valid or the bank is closed. */
   previewImpact(patch: DecisionPatch): ImpactView | null;
+  /** Interest-rate risk with net interest income as the forecast has the bank grow, on the consensus and on each scenario's economy: a forecast for each, so it is asked for and not shown unasked. */
+  rateRiskAhead(): RateRiskView;
 }

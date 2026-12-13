@@ -12,28 +12,15 @@
  * Inputs come from `pnpm data:backtest` (`data/processed/backtest/`) and the shipped data assets.
  */
 import {
+  bankConfig,
   backtestConfig,
-  capitalConfig,
-  coaConfig,
   cohortsConfig,
-  depositProducts,
   gameConfig,
   industryConfig,
-  liquidityConfig,
   loanProducts,
   macroModelConfig,
   marketDynamicsConfig,
-  marketStructureConfig,
-  newGameConfig,
-  officesConfig,
-  opexConfig,
-  outlookConfig,
-  playerDefaults,
-  regionalModelConfig,
-  securitiesConfig,
-  standinConfig,
-  taxConfig,
-  creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig,
+  creditConfig, tiersConfig,
   type BacktestFigure,
 } from '@denovo/config';
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
@@ -52,7 +39,7 @@ export interface BacktestOptions {
   readonly detail: boolean;
 }
 
-interface MacroMonths {
+export interface MacroMonths {
   start: string;
   months: number;
   series: Record<string, (number | null)[]>;
@@ -71,7 +58,7 @@ const monthNumber = (label: string): number => Number(label.slice(0, 4)) * 12 + 
 const monthLabel = (month: number): string => `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`;
 
 /** Where the economy stood in each month replayed, in the form the engine's starting data takes: the month's values, and the months behind it. */
-function monthStates(initial: MacroInitialState, path: MacroMonths): MacroInitialState[] {
+export function monthStates(initial: MacroInitialState, path: MacroMonths): MacroInitialState[] {
   const first = monthNumber(path.start);
   const window = initial.recent.months;
   const names = Object.keys(path.series);
@@ -279,7 +266,7 @@ export function runBacktest(options: BacktestOptions, fail: (message: string) =>
   };
   const growth = { deposits: paceOf(backtestConfig.marketGrowth.deposits), loans: paceOf(backtestConfig.marketGrowth.loans) };
   const dynamics = { ...marketDynamicsConfig, deposits: { ...marketDynamicsConfig.deposits, fallbackGrowth: growth.deposits }, loans: { ...marketDynamicsConfig.loans, fallbackGrowth: growth.loans } };
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: { ...gameConfig, startDate }, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
+  const config: BankConfig = { ...bankConfig, game: { ...gameConfig, startDate }, marketDynamics: dynamics };
   const months = monthStates(initial, path);
   const industry = { banks, seeds: { meta: seedsThen, table: decodeColumns(bytes(options.backtestDir, seedsThen.file)) } };
   const engine = createEngine(config, { checkInvariants: true, assets: { macro: initial, industry, ...(options.markets ? { markets: options.markets } : {}) } });

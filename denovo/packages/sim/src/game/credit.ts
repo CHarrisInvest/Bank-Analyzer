@@ -16,6 +16,7 @@ import { DRIVER_AT } from '../credit/model';
 import { past, type MacroState } from '../macro/state';
 import type { DemandInputs } from '../markets/loan-demand';
 import type { RegionalModel } from '../regional/model';
+import { examinedOverlay } from './findings';
 import type { FranchiseModel } from './franchise';
 import type { GameState } from './state';
 
@@ -72,7 +73,9 @@ export function allowanceBasis(catalog: Catalog, state: GameState, conditions: B
   const model = catalog.credit;
   const settings = state.decisions?.allowance ?? state.settings.allowance;
   const { macro } = state;
-  if (!macro) return { forecasts: [{ weight: 1, forecast: ordinaryForecast(model, work.forecasts[0]) }], amplify: conditions.amplify, overlay: settings.overlay };
+  // While examiners' finding on the allowance stands, it is built to what the model calls for (07 §9).
+  const overlay = examinedOverlay(state, settings.overlay);
+  if (!macro) return { forecasts: [{ weight: 1, forecast: ordinaryForecast(model, work.forecasts[0]) }], amplify: conditions.amplify, overlay };
   const { local, factor } = state.credit;
   const base = followed ?? consensusPath(macro.outlook);
   const next = Math.max(0, month + 1 - base.start);
@@ -84,7 +87,7 @@ export function allowanceBasis(catalog: Catalog, state: GameState, conditions: B
     // A severe scenario draws on lines as a severe recession does.
     forecasts.push({ weight, forecast: readForecast(model, pathSources(model, catalog.macro, macro, path), local, factor, scenario === 'severelyAdverse' ? 1 : Math.max(conditions.stress, 0.5), work.ahead, work.forecasts[slot]) });
   }
-  return { forecasts, amplify: conditions.amplify, overlay: settings.overlay };
+  return { forecasts, amplify: conditions.amplify, overlay };
 }
 
 /** How much more sharply the bank answers to the cycle for its commercial real estate lending, from its books and its capital at the last month end. */

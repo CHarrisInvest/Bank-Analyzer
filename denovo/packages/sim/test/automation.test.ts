@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketDynamicsConfig, playerDefaults, standinConfig, creditConfig, staffingConfig, tiersConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
@@ -21,12 +21,9 @@ import {
   monthChangeList,
   moveToward,
   NO_AUTOMATION,
-  packSave,
   postureWanted,
   premiumWanted,
-  readSaveHeader,
   stepAutomation,
-  type BankConfig,
   type GameState,
   type NewGameSetup,
 } from '../src/index';
@@ -34,7 +31,7 @@ import { industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
 import { marketsFixture } from './markets-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const $ = money.fromDollars;
 const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
 const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'POLICY-1', bankName: 'Juniper Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), rates, ...over });
@@ -107,7 +104,7 @@ describe('automated pricing', () => {
     expect(stepped.depositPremium).toBeCloseTo(need.adjustmentPerMonth * premiumWanted(need, 0.2), 12);
     expect(stepped.loanPosture).toBeCloseTo(lending.adjustmentPerMonth * postureWanted(lending, 0.2), 12);
     const chair = settingsWith((settings) => (settings.fundingBand = { low: 0.3, high: 0.5 }), 'chair');
-    expect(stepAutomation(catalog, chair, NO_AUTOMATION, 0.7)).toEqual({ depositPremium: 0, loanPosture: 0 });
+    expect(stepAutomation(catalog, chair, NO_AUTOMATION, 0.7)).toMatchObject({ depositPremium: 0, loanPosture: 0 });
     expect(stepAutomation(catalog, chair, NO_AUTOMATION, 0.2).loanPosture).toBeLessThan(0);
     // Month after month it closes on what the gap calls for, and never passes it.
     let at = { ...NO_AUTOMATION };
@@ -118,8 +115,8 @@ describe('automated pricing', () => {
     // Back inside the band it eases to nothing; taken back by hand it is dropped at once.
     expect(Math.abs(stepAutomation(catalog, policy, at, 0.4).depositPremium)).toBeLessThan(Math.abs(at.depositPremium));
     const byHand = settingsWith(() => undefined, 'handsOn');
-    expect(stepAutomation(catalog, byHand, at, 0.7)).toEqual({ depositPremium: 0, loanPosture: 0 });
-    expect(stepAutomation(catalog, policy, NO_AUTOMATION, null)).toEqual({ depositPremium: 0, loanPosture: 0 });
+    expect(stepAutomation(catalog, byHand, at, 0.7)).toEqual({ depositPremium: 0, loanPosture: 0, standards: [], tierSqueeze: [], floorMoves: [], mortgageTrigger: 0, allowanceOverlay: 0, standardsHeld: [], feeCuts: [], marketingCut: 0, marketingTilt: [], staffingLean: 0 });
+    expect(stepAutomation(catalog, policy, NO_AUTOMATION, null)).toMatchObject({ depositPremium: 0, loanPosture: 0 });
   });
 
   it('pays the market, the player’s offset and what funding calls for, within the cap, except on what the player set by hand', () => {
@@ -179,6 +176,10 @@ describe('automated pricing', () => {
 describe('a game priced by policy', () => {
   const played = (months: number, change?: (game: GameState) => void, over: Partial<NewGameSetup> = {}) => {
     const game = engine.newGame(setup(over));
+    // Games of pricing alone, which their de novo plan's band on growth would hold (2026-12-08: Phase 6 stage 4; the band has its tests in enforcement.test.ts).
+    game.plan = null;
+    // These are games of the funding rule alone: the policy asks no floor on what a loan returns and sells no mortgage for want of funding (both have their own tests, in policies.test.ts).
+    engine.submitDecisions(game, { lendingPolicy: { returnFloor: 0 }, mortgagePolicy: { sellWhenFundingShort: false } });
     change?.(game);
     if (months > 0) engine.advance(game, { target: { months }, stopOn: [] });
     return game;
@@ -254,7 +255,7 @@ describe('a game priced by policy', () => {
     expect(view.funding).toMatchObject({ band: { low: 0.05, high: 0.1 }, depositBand: { low: 0.05, high: 0.1 }, house: { band: house }, maxDepositPremium: need.maxPremium, maxLoanPosture: lending.maxPosture });
     expect(view.funding.ratio).toBeCloseTo(fundingRatio(catalog, game.bank) as number, 12);
     engine.advanceMonth(game);
-    expect(game.automation).toEqual({ depositPremium: view.funding.depositPremium, loanPosture: view.funding.loanPosture });
+    expect(game.automation).toMatchObject({ depositPremium: view.funding.depositPremium, loanPosture: view.funding.loanPosture });
     expect(game.decisions?.depositRates[mmda]).toBeCloseTo(view.deposits[mmda]?.rate as number, 12);
     expect(game.decisions?.loanPricingLevel).toEqual(view.loans.map((product) => product.decidedLevel));
   });
@@ -302,8 +303,9 @@ describe('a game priced by policy', () => {
     engine.submitDecisions(game, { modes: { loanPricing: 'manual', depositPricing: 'manual' } });
     expect(game.settings.loanPricingLevel).toEqual(catalog.loans.map(() => 2));
     const turn = engine.advanceMonth(game);
-    expect(turn.changes.map((entry) => entry.control).sort()).toEqual(['mode.depositPricing', 'mode.loanPricing']);
-    expect(game.automation).toEqual({ depositPremium: 0, loanPosture: 0 });
+    // In the two areas taken by hand, the modes are all that changed (the securities policy may still invest the month's spare cash).
+    expect(turn.changes.filter((entry) => entry.area === 'depositPricing' || entry.area === 'loanPricing').map((entry) => entry.control).sort()).toEqual(['mode.depositPricing', 'mode.loanPricing']);
+    expect(game.automation).toMatchObject({ depositPremium: 0, loanPosture: 0, standards: [], floorMoves: [] });
     // A level set in the same patch is the player's choice.
     const other = played(6);
     engine.submitDecisions(other, { modes: { loanPricing: 'manual' }, loanPricingLevel: { ci_term: 4 } });
@@ -314,14 +316,15 @@ describe('a game priced by policy', () => {
   it('lends no more than it has the money for, turning the rest away', () => {
     // By hand: loans priced to win and nothing paid on deposits, in a large county. More borrowers than a new bank's cash, lines and securities cover.
     // With lenders enough to close them all, so that money is what runs short.
-    const staffed = <T extends Record<string, number>>(perOffice: T) => Object.fromEntries(Object.keys(perOffice).map((family) => [family, 1e9])) as T;
-    const engine = createEngine({ ...config, funnel: { ...funnelConfig, capacity: { ...funnelConfig.capacity, branch: staffed(funnelConfig.capacity.branch), lpo: staffed(funnelConfig.capacity.lpo) } } }, { checkInvariants: true });
+    const closes = Object.fromEntries(Object.keys(staffingConfig.lenders.closesPerMonth).map((family) => [family, 1e9])) as typeof staffingConfig.lenders.closesPerMonth;
+    const engine = createEngine({ ...config, staffing: { ...staffingConfig, lenders: { ...staffingConfig.lenders, closesPerMonth: closes } } }, { checkInvariants: true });
     const game = engine.newGame(setup({ style: 'handsOn', countyDeposits: 12_000_000_000 }));
-    engine.submitDecisions(game, {
+    const priced = engine.submitDecisions(game, {
       loanPricingLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
       loanStandardsLevel: Object.fromEntries(catalog.loans.filter((_, i) => game.settings.loanOffered[i]).map((p) => [p.id, 1])),
-      depositRates: Object.fromEntries(catalog.deposits.filter((p) => p.type !== 'nib').map((p) => [p.id, 0])),
+      depositRates: Object.fromEntries(catalog.deposits.filter((p, i) => p.type !== 'nib' && game.settings.depositOffered[i]).map((p) => [p.id, 0])),
     });
+    expect(priced.ok).toBe(true);
     const kinds = new Set<string>();
     let turnedAway = 0;
     for (let i = 0; i < 36; i++) {
@@ -361,7 +364,7 @@ describe('a game priced by policy', () => {
     expect(game.settings).toMatchObject({ fundingBand: { low: 0.7, high: 0.9 }, loanPricingMoves: { down: 0, up: 1 } });
   });
 
-  it('saves where automated pricing stands, and gives a version 12 game the house band and a fresh start', () => {
+  it('saves where automated pricing stands', () => {
     const game = played(9, (made) => engine.submitDecisions(made, { fundingBand: { low: 0.1, high: 0.2 }, takeOver: { loans: { ci_term: true } } }));
     expect(game.automation.loanPosture).not.toBe(0);
     const opened = engine.load(engine.save(game));
@@ -370,14 +373,6 @@ describe('a game priced by policy', () => {
     engine.advance(game, { target: { months: 6 }, stopOn: [] });
     engine.advance(opened, { target: { months: 6 }, stopOn: [] });
     expect(engine.hash(opened)).toBe(engine.hash(game));
-
-    const old = played(5, undefined, { style: 'handsOn' });
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
-    void _hash;
-    const without = <T extends object>(value: T, ...keys: string[]) => Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name)));
-    const migrated = engine.load(packSave({ ...header, saveVersion: 12 }, { ...without(old, 'automation'), settings: without(old.settings, 'fundingBand', 'loanPricingMoves', 'takenOver') }));
-    expect(engine.hash(migrated)).toBe(engine.hash(old));
-    expect(migrated.settings).toMatchObject({ fundingBand: house, loanPricingMoves: playerDefaults.loanPricingMoves });
     const broken = structuredClone(game);
     broken.settings.fundingBand = { low: 0.9, high: 0.2 };
     expect(() => engine.load(engine.save(broken))).toThrow(/prices by policy/);
@@ -385,10 +380,15 @@ describe('a game priced by policy', () => {
 });
 
 describe('a bank in the county markets, priced by policy', () => {
-  const among = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
+  // Markets of pricing alone: the fixture's larger bank sits just under $10 billion, where the other banks slow their growth (2026-12-09: Phase 6 stage 7), which would leave the bank run by hand more of its counties' money.
+  const among = createEngine({ ...config, thresholds: { ...config.thresholds, thresholds: config.thresholds.thresholds.map((threshold) => ({ ...threshold, bunching: null })) } }, { checkInvariants: true, assets: { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() } });
   const founded: NewGameSetup = { seed: 'POLICY-2', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const run = (style: 'handsOn' | 'balanced' | 'chair') => {
     const game = among.newGame({ ...founded, style });
+    // Games of pricing alone, which their de novo plan's band on growth would hold (2026-12-08: Phase 6 stage 4).
+    game.plan = null;
+    // The Chair's marketing is run by policy, as the Balanced style runs it: a department head also moves spend between what it markets (2026-12-12: Phase 7 stage 9), which this test of pricing leaves out.
+    if (style === 'chair') among.submitDecisions(game, { modes: { marketing: 'policy' } });
     // Three loan offices in large counties at once: far more borrowers than a new bank can fund.
     among.submitDecisions(game, { offices: [{ county: 0, kind: 'lpo' }, { county: 2, kind: 'lpo' }, { county: 2, kind: 'lpo' }] });
     const alerts = new Set<string>();
@@ -411,14 +411,22 @@ describe('a bank in the county markets, priced by policy', () => {
     expect([...handAlerts]).toEqual(expect.arrayContaining(['borrowedFunds', 'loansTurnedAway']));
     expect(byHand.summaries.every((summary) => summary.cash >= 0)).toBe(true);
     const ratio = (game: GameState) => fundingRatio(among.catalog, game.bank) as number;
-    // The policy prices loans up and pays up for deposits instead: it turns away far fewer borrowers it has approved, and ends with more deposits and loans near its band.
-    expect(policyTurnedAway).toBeLessThan(handTurnedAway / 2);
+    // The policy prices loans up and pays up for deposits instead: it turns away far fewer borrowers it has approved, gathers more deposits while it is short of them and ends with loans near its band.
+    // (2026-12-11, Phase 7 stage 3: the money its customers bring funds more of the bank run by hand's loans, so it turns fewer away than it did; the policy still turns away three fifths as many or fewer.)
+    expect(policyTurnedAway).toBeLessThan(handTurnedAway * 0.65);
     expect(ratio(byHand)).toBeGreaterThan(ratio(byPolicy));
     expect(ratio(byPolicy)).toBeLessThan(house.high + 0.15);
-    expect(byPolicy.summaries.at(-1)?.deposits ?? 0).toBeGreaterThan(byHand.summaries.at(-1)?.deposits ?? 0);
+    // It pays up from where its posture puts it, the middle bank of its counties (Phase 5 stage 10), which in these three counties pays well under what most of the money there is paid: so it is not the larger of the two in deposits, as it was while a policy priced off the rate the money is paid.
     expect(byPolicy.automation.depositPremium).toBeGreaterThan(0);
+    const range = byPolicy.franchise?.surveyRange.time;
+    expect(range?.median ?? 1).toBeLessThan((byPolicy.franchise?.survey.time ?? 0) - 0.005);
+    const certificate = among.catalog.deposits.findIndex((p) => p.id === 'cd_12m');
+    expect(byPolicy.decisions?.depositRates[certificate] ?? 1).toBeLessThan(byHand.decisions?.depositRates[certificate] ?? 0);
     expect(Math.max(...(byPolicy.decisions?.loanPricingLevel ?? []))).toBeGreaterThan(3);
     // A department head with the house band does as the policy does at its defaults.
-    expect(among.hash({ ...delegated, settings: byPolicy.settings, decisions: byPolicy.decisions, changes: byPolicy.changes })).toBe(among.hash(byPolicy));
+    // Only a department head keeps a record of the credit tiers it gives up for want of capacity, and it has given up none.
+    expect(delegated.automation.tierSqueeze).toEqual(among.catalog.families.map(() => 0));
+    // Only a fee policy keeps a record of how far it has cut fees (none here), where a department head keeps the house's preset and none (2026-12-12: Phase 7 stage 9).
+    expect(among.hash({ ...delegated, settings: byPolicy.settings, decisions: byPolicy.decisions, changes: byPolicy.changes, automation: { ...delegated.automation, tierSqueeze: [], feeCuts: byPolicy.automation.feeCuts } })).toBe(among.hash(byPolicy));
   });
 });

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "source": "10_capital_and_regulation.md §1, §11; 21_new_game_and_onboarding.md §3; OWNER_DECISIONS.md 5.6.1. A national bank pays the OCC's assessment on its assets; a state bank pays its state's, and nothing to the Federal Reserve or the FDIC for their exams. The operating cost lines were fitted to banks of like size (costs/opex.json), most of them state banks, so they hold a state charter's assessment: a national bank pays the difference between the two schedules over them. The schedules are judgment figures shaped like the OCC's (a fixed amount and falling rates by tier of assets; about $45,000 a year at $100 million) with a state's at six tenths of it. National banks and state member banks are members of the Federal Reserve: each subscribes for Reserve Bank stock of 6% of its capital stock and surplus and pays in half (12 U.S.C. 282, 287); the stock is redeemed at par and pays 6% a year, or at a bank of more than $10 billion of assets the lesser of that and the ten-year Treasury yield (12 U.S.C. 289, the threshold held unindexed, 10 §15), paid here month by month where the Federal Reserve pays each June and December; it weighs nothing in risk-weighted assets (12 CFR 324.52(b)(1)).",
+  "standard": "stateNonmember",
+  "fees": {
+    "national": { "fixed": 10000, "tiers": [{ "upTo": 200000000, "rate": 0.00035 }, { "upTo": 1000000000, "rate": 0.0002 }, { "upTo": null, "rate": 0.00012 }] },
+    "stateMember": { "fixed": 6000, "tiers": [{ "upTo": 200000000, "rate": 0.00021 }, { "upTo": 1000000000, "rate": 0.00012 }, { "upTo": null, "rate": 0.00007 }] },
+    "stateNonmember": { "fixed": 6000, "tiers": [{ "upTo": 200000000, "rate": 0.00021 }, { "upTo": 1000000000, "rate": 0.00012 }, { "upTo": null, "rate": 0.00007 }] }
+  },
+  "line": "other",
+  "reserveBankStock": {
+    "charters": ["national", "stateMember"],
+    "subscription": 0.06,
+    "paidIn": 0.5,
+    "dividend": 0.06,
+    "largeBankAssets": 10000000000,
+    "largeBankBenchmark": "ust10y",
+    "riskWeight": 0
+  }
+}

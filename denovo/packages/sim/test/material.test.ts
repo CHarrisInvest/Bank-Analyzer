@@ -1,4 +1,4 @@
-import { capitalConfig, coaConfig, cohortsConfig, creditConfig, depositProducts, funnelConfig, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, materialConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, prepaymentConfig, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, tiersConfig } from '@denovo/config';
+import { bankConfig, coaConfig, materialConfig, workoutsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
   actOnLoans,
@@ -16,11 +16,8 @@ import {
   materialProblem,
   materialThreshold,
   money,
-  packSave,
   parseSeed,
   PAYING,
-  readSaveHeader,
-  type BankConfig,
   type GameState,
   type MaterialLoan,
   type NewGameSetup,
@@ -28,7 +25,7 @@ import {
 import { derivedRng } from '../src/core/rng';
 import { fixtureAssets } from './macro-fixture';
 
-const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: marketDynamicsConfig, offices: officesConfig };
+const config = bankConfig;
 const catalog = buildCatalog(config);
 const $ = money.fromDollars;
 const T = catalog.tiers;
@@ -37,6 +34,14 @@ const sum = (values: ArrayLike<number>) => Array.from(values).reduce((a, b) => a
 const rngOf = (seed: string, entity = 0) => derivedRng(parseSeed(seed), 'credit', entity, 0);
 const settings = defaultMaterialSettings(catalog);
 const CAPITAL = $(30_000_000);
+
+/** These tests set workouts, the loans kept one by one and the allowance by hand: the game's style would hand them to department heads. */
+const ownWith =
+  (engine: ReturnType<typeof createEngine>) =>
+  <T extends GameState>(game: T): T => {
+    engine.submitDecisions(game, { modes: { creditAdministration: 'manual', materialLoans: 'manual', allowance: 'manual' } });
+    return game;
+  };
 
 describe('which loans are kept one by one', () => {
   it('keeps a loan of half a percent of capital, or $1 million if that is lower', () => {
@@ -184,7 +189,7 @@ describe('what the bank does about a loan', () => {
     const loans = createLoanBook(catalog);
     const { grid, material } = loans;
     const make = (id: number, product: string, balance: number, stage: number, more: Partial<MaterialLoan> = {}): MaterialLoan => {
-      const loan: MaterialLoan = { id, borrower: `Borrower ${id}`, industry: 0, county: -1, product: at(product), tier: 2, made: 0, cohort: 0, lent: balance, participated: 0, balance, stage, health: 0, cover: 1, rating: 2, reviewed: 0, watch: false, secured: false, modified: false, exit: false, loanToValue: 0, debtService: 1.4, ...more };
+      const loan: MaterialLoan = { id, borrower: `Borrower ${id}`, industry: 0, county: -1, product: at(product), tier: 2, made: 0, cohort: 0, lent: balance, participated: 0, balance, stage, health: 0, cover: 1, rating: 2, reviewed: 0, watch: false, secured: false, modified: false, exit: false, loanToValue: 0, debtService: 1.4, share: 1, lead: '', ...more };
       const cell = cellOf(grid, material, loan);
       grid.balance[cell] = (grid.balance[cell] as number) + balance;
       if (stage !== PAYING && grid.late) grid.late[cell * 5 + stage] = (grid.late[cell * 5 + stage] as number) + balance;
@@ -204,10 +209,13 @@ describe('what the bank does about a loan', () => {
     let done = actOnLoans(catalog, grid, material, annual, [], 3, null, createActionResults(catalog.loans.length));
     expect(done.reviews).toBe(1);
     expect([plain.rating, plain.reviewed, watched.rating, watched.reviewed]).toEqual([2, 0, T, 3]);
+    // Its review put it among the criticized, which is news; a grade that stays where it was, or worsens among the passing grades, is not.
+    expect(done.downgraded).toBe($(400_000));
     // A year on: both. Its file now shows what the year did to the first.
     done = actOnLoans(catalog, grid, material, annual, [], 12, null, createActionResults(catalog.loans.length));
     expect(done.reviews).toBe(2);
     expect([plain.rating, plain.reviewed]).toEqual([4, 12]);
+    expect(done.downgraded).toBe(0);
     // With no program a loan is reviewed when asked, and a loan on watch still every quarter.
     done = actOnLoans(catalog, grid, material, none, [{ loan: 1, action: 'review' }], 15, null, createActionResults(catalog.loans.length));
     expect(done.reviews).toBe(2);
@@ -225,7 +233,7 @@ describe('what the bank does about a loan', () => {
     expect(paying).toMatchObject({ watch: true, exit: true });
     // Restructured: current again, marked, and likelier to fail than before.
     expect(behind).toMatchObject({ stage: PAYING, modified: true, reviewed: 1 });
-    expect(behind.health).toBeCloseTo(0.4 + materialConfig.actions.restructure.health, 12);
+    expect(behind.health).toBeCloseTo(0.4 + (workoutsConfig.programs.find((program) => program.id === workoutsConfig.singleLoanProgram)?.health ?? 0), 12);
     expect(grid.late?.[cell * 5 + LATE.days60]).toBe(0);
     expect(grid.balance[cell]).toBe($(800_000));
     // Secured (no draw here, so the borrower stays): safer, and less lost on a default.
@@ -275,9 +283,10 @@ describe('what the bank does about a loan', () => {
 
 describe('loans kept one by one in a game', () => {
   const engine = createEngine(config, { checkInvariants: true, assets: fixtureAssets() });
+  const own = ownWith(engine);
   const setup = (over: Partial<NewGameSetup> = {}): NewGameSetup => ({ seed: 'LARGE-1', bankName: 'Cedar Bank', homeState: 'CA', countyDeposits: 2_000_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000), ...over });
   const played = (months: number, over: Partial<NewGameSetup> = {}) => {
-    const game = engine.newGame(setup(over));
+    const game = own(engine.newGame(setup(over)));
     engine.advance(game, { target: { months }, stopOn: [] });
     return game;
   };
@@ -301,7 +310,7 @@ describe('loans kept one by one in a game', () => {
 
   it('charges off a large loan as one loan, and tells the player', () => {
     // Ten years of a business lender: some of its loans go bad, each as a whole.
-    const game = engine.newGame(setup({ seed: 'LARGE-3' }));
+    const game = own(engine.newGame(setup({ seed: 'LARGE-3' })));
     const kinds = new Set<string>();
     let charged = 0;
     let stages = new Set<number>();
@@ -315,8 +324,21 @@ describe('loans kept one by one in a game', () => {
     }
     expect(kinds.has('largeLoanBehind')).toBe(true);
     expect(kinds.has('largeLoanChargedOff')).toBe(true);
+    // Its department head reviews every loan each year: a review that puts one among the criticized is told too.
+    expect(kinds.has('largeLoanDowngraded')).toBe(true);
     expect(charged).toBeGreaterThan($(50_000));
     expect(stages.has(LATE.missed) || stages.has(LATE.days60)).toBe(true);
+  });
+
+  it('tells the player when borrowers asked for more collateral take their loans elsewhere', () => {
+    const game = played(30);
+    const paying = records(game).filter((loan) => loan.stage === PAYING);
+    expect(paying.length).toBeGreaterThan(5);
+    expect(engine.submitDecisions(game, { loanActions: paying.map((loan) => ({ loan: loan.id, action: 'secure' as const })) }).ok).toBe(true);
+    const turn = engine.advanceMonth(game);
+    const left = game.bank.loans.material.month.left;
+    expect(left).toBeGreaterThan(0);
+    expect(turn.alerts.filter((alert) => alert.kind === 'largeLoanLeft')).toEqual([{ kind: 'largeLoanLeft', severity: 'amber', month: 30, amount: left }]);
   });
 
   it('takes the settings and the actions as decisions, and shows the loans as their files have them', () => {
@@ -375,7 +397,7 @@ describe('loans kept one by one in a game', () => {
     expect(engine.forecast(game, { months: 12 }).months).toEqual(forecast.months);
   });
 
-  it('saves the loans with the game, and opens a version 21 save, which kept none', () => {
+  it('saves the loans with the game', () => {
     const state = played(30);
     const loaded = engine.load(engine.save(state));
     expect(records(loaded)).toEqual(records(state));
@@ -383,20 +405,5 @@ describe('loans kept one by one in a game', () => {
     engine.advanceMonth(loaded);
     engine.advanceMonth(state);
     expect(engine.hash(loaded)).toBe(engine.hash(state));
-
-    const { stateHash: _hash, ...rest } = readSaveHeader(engine.save(state));
-    const { material: _a, ...loans } = state.bank.loans;
-    const { material: _b, loanActions: _c, ...settings_ } = state.settings;
-    const { material: _d, loanActions: _e, ...decisions } = state.decisions as NonNullable<GameState['decisions']>;
-    void [_hash, _a, _b, _c, _d, _e];
-    const old = engine.load(packSave({ ...rest, saveVersion: 21 }, { ...state, bank: { ...state.bank, loans }, settings: settings_, decisions } as unknown as GameState));
-    expect(records(old)).toEqual([]);
-    expect(old.settings.material).toEqual(defaultMaterialSettings(catalog));
-    expect(Object.keys(old.bank.loans)).toEqual(Object.keys(state.bank.loans));
-    expect(Object.keys(old.settings)).toEqual(Object.keys(state.settings));
-    // Every loan it holds is a loan of its cohort; the loans it makes from here are kept one by one.
-    engine.advance(old, { target: { months: 12 }, stopOn: [] });
-    expect(old.status).toBe('active');
-    expect(records(old).length).toBeGreaterThan(0);
   });
 });

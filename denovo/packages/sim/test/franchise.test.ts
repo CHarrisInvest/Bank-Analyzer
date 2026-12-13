@@ -1,8 +1,9 @@
-import { officesConfig as officeSettings } from '@denovo/config';
-import { capitalConfig, coaConfig, cohortsConfig, depositProducts, gameConfig, industryConfig, liquidityConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, newGameConfig, officesConfig, opexConfig, outlookConfig, playerDefaults, regionalModelConfig, securitiesConfig, standinConfig, taxConfig, creditConfig, funnelConfig, prepaymentConfig, materialConfig, tiersConfig } from '@denovo/config';
+import { applicationsConfig, bankConfig, officesConfig as officeSettings } from '@denovo/config';
+import { cohortsConfig, industryConfig, loanProducts, macroModelConfig, marketDynamicsConfig, marketStructureConfig, creditConfig, tiersConfig } from '@denovo/config';
 import { DEPOSIT_SEGMENTS, LOAN_MARKETS } from '@denovo/data-schema';
 import { describe, expect, it } from 'vitest';
 import {
+  officeYear,
   addCounty,
   countyBranchHeld,
   countyLocalLoans,
@@ -35,11 +36,11 @@ import {
   NO_CYCLE,
   officeQuote,
   officeWeight,
-  packSave,
   projectGuest,
   readSaveHeader,
   SAVE_VERSION,
   scoutCounty,
+  surveyDepositRange,
   surveyDepositRates,
   type BankConfig,
   type GameState,
@@ -104,7 +105,7 @@ describe('a newcomer to a county', () => {
     const setting = dynamics.deposits.segments.consumerSavings;
     // One branch against three branches' worth: a quarter of what the county's branches hold.
     const none = guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 1, 300 * M);
-    expect(none).toEqual({ lost: 0, pull: 75 * M });
+    expect(none).toEqual({ lost: 0, lostRate: 0, pull: 75 * M, drawn: 0 });
     expect(guestDepositPull(dynamics, 'consumerSavings', faced, 0, 0, 0.02, 0, 300 * M).pull).toBe(0);
     // One office carries only so much: where the county's branches hold ten times as much across all segments, its standing in this one is held to the ceiling's share.
     const { depositsPerBranch, loansPerOffice } = dynamics.entrant.maxStanding;
@@ -145,20 +146,18 @@ describe('a newcomer to a county', () => {
     faced[LMK.growth] = 0.06;
     faced[LMK.turnover] = 0.24;
     // A quarter of what local banks hold, turning over at the market's pace and growing with the county.
-    const pull = guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M);
+    const pull = guestLoanPull(dynamics, faced, 0, 0, 0, 1, 300 * M);
     expect(pull).toBeCloseTo(75 * M * (0.24 / 12 + 0.06 / 12), 6);
-    expect(guestLoanPull(dynamics, faced, 0, 0, 1, 1, 0, 300 * M) / pull).toBeCloseTo(Math.exp(-dynamics.loans.priceSensitivity), 9);
+    expect(guestLoanPull(dynamics, faced, 0, 0, 1, 1, 300 * M) / pull).toBeCloseTo(Math.exp(-dynamics.loans.priceSensitivity), 9);
     // A loan production office counts for less than a branch, and adds to one.
-    const office = guestLoanPull(dynamics, faced, 0, 0, 0, 0, 1, 300 * M);
+    const office = guestLoanPull(dynamics, faced, 0, 0, 0, dynamics.entrant.loanOfficeWeight, 300 * M);
     expect(office).toBeLessThan(pull);
     expect(office).toBeGreaterThan(0);
-    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 1, 300 * M)).toBeGreaterThan(pull);
+    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1 + dynamics.entrant.loanOfficeWeight, 300 * M)).toBeGreaterThan(pull);
     // Where local banks hold far more across the markets it lends in, a new office's standing is held to its ceiling.
-    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 3000 * M) / pull).toBeCloseTo(dynamics.entrant.maxStanding.loansPerOffice / (750 * M), 9);
-    // Borrowers do not come for more than its lenders can close in a month, however cheaply it prices.
-    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M, 1 * M)).toBe(1 * M);
-    expect(guestLoanPull(dynamics, faced, 0, 0, -1, 1, 0, 300 * M, 1 * M)).toBeCloseTo(1 * M * Math.exp(dynamics.loans.priceSensitivity), 6);
-    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 0, 300 * M, 100 * M)).toBe(pull);
+    expect(guestLoanPull(dynamics, faced, 0, 0, 0, 1, 3000 * M) / pull).toBeCloseTo(dynamics.entrant.maxStanding.loansPerOffice / (750 * M), 9);
+    // Pricing a dispersion under the market pulls e to the sensitivity times harder; what its lenders can close bounds what closes, not the pull (`game/staffing.ts`).
+    expect(guestLoanPull(dynamics, faced, 0, 0, -1, 1, 300 * M) / pull).toBeCloseTo(Math.exp(dynamics.loans.priceSensitivity), 9);
     expect(guestLending(faced, 0, 0, pull)).toBeCloseTo(((20 * M + (1200 * M * 0.06) / 12) * pull) / (30 * M + pull), 6);
     expect(guestLending(faced, 0, 0, 0)).toBe(0);
   });
@@ -279,6 +278,29 @@ describe('clearing with a newcomer in the county', () => {
     expect(surveyDepositRates(model, industry, held, banks, [0, LARCH]).savings).not.toBeCloseTo(both.savings as number, 6);
   });
 
+  it('gives the survey’s middle and its ends with one vote a bank, whatever each holds', () => {
+    const { banks, held } = fresh();
+    const range = surveyDepositRange(model, industry, held, banks, [LARCH]);
+    // Larch has two banks: Alder pays 2% on savings and Cedar 2.1%, and each counts once.
+    expect(Object.keys(range).sort()).toEqual(expect.arrayContaining(['ib_transaction', 'mmda', 'savings', 'time']));
+    expect(range.nib).toBeUndefined();
+    expect(range.savings?.p10).toBeCloseTo(0.02, 6);
+    expect(range.savings?.median).toBeCloseTo(0.02, 6);
+    expect(range.savings?.p90).toBeCloseTo(0.021, 6);
+    expect(range.time?.p10).toBeCloseTo(0.021, 6);
+    expect(range.time?.p90).toBeCloseTo(0.035, 6);
+    for (const kind of Object.values(range)) {
+      expect(kind.p10).toBeLessThanOrEqual(kind.median);
+      expect(kind.median).toBeLessThanOrEqual(kind.p90);
+    }
+    // The survey's own figure leans to the bank that holds the most; the range does not.
+    expect(surveyDepositRates(model, industry, held, banks, [LARCH]).time).toBeGreaterThan(0.03);
+    expect(range.time?.median).toBeCloseTo(0.021, 6);
+    expect(surveyDepositRange(model, industry, held, banks, [])).toEqual({});
+    // Across counties each counts by the weight given, and a county left at nothing is left out.
+    expect(surveyDepositRange(model, industry, held, banks, [0, LARCH], [0, 2])).toEqual(range);
+  });
+
   it('has borrowers ask the newcomer for loans in the markets it lends in, fewer when it prices up', () => {
     const lendingAt = (postures: (number | null)[]) => {
       const made = fresh();
@@ -305,13 +327,13 @@ describe('clearing with a newcomer in the county', () => {
     const faced = even.guest.loanMarket;
     const offset = market('ci') * LOAN_MARKET.length;
     expect(faced[offset + LMK.turnover]).toBe(model.loanMarkets[market('ci')]?.turnover);
-    expect(even.guest.lending[market('ci')]).toBeCloseTo(guestLending(faced, offset, 0, guestLoanPull(dynamics, faced, offset, 0, 0, 1, 0, countyLocalLoans(even.guest, 0, at(0)))), 4);
+    expect(even.guest.lending[market('ci')]).toBeCloseTo(guestLending(faced, offset, 0, guestLoanPull(dynamics, faced, offset, 0, 0, 1, countyLocalLoans(even.guest, 0, at(0)))), 4);
   });
 });
 
 describe('products of one loan market', () => {
   it('share what is asked of the bank there by how many borrowers want each, whichever of them it offers', () => {
-    const catalog = buildCatalog({ coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig });
+    const catalog = buildCatalog({ ...bankConfig, marketDynamics: dynamics });
     // The mortgage market as the supplied data lists it: four products.
     const mortgages = ['res_1st_fixed30', 'res_1st_fixed15', 'res_1st_arm', 'res_jumbo'];
     const franchise = buildFranchiseModel(catalog, { ...model, loanMarkets: model.loanMarkets.map((entry) => (entry.id === 'mortgage' ? { ...entry, products: mortgages } : entry)) });
@@ -324,10 +346,12 @@ describe('products of one loan market', () => {
       franchiseLoanPlan(catalog, franchise, guest, rates, { pricingLevel: catalog.loans.map(() => 3), standardsLevel: catalog.loans.map(() => 3), offered: catalog.loans.map((p) => offered.includes(p.id)) }, plan);
       return (id: string) => sum(plan.volume.subarray(at(id) * catalog.tiers, (at(id) + 1) * catalog.tiers));
     };
-    // The shares of the four add to one, so a bank that offers them all lends each its share of the million.
-    expect(sum(mortgages.map(share))).toBeCloseTo(1, 12);
-    const all = lent(mortgages);
-    for (const id of mortgages) expect(all(id) / 100).toBeCloseTo(1_000_000 * share(id), -2);
+    // With FHA and VA mortgages, which name the market themselves, the shares add to one: a bank that offers all five lends each its share of the million.
+    const every = [...mortgages, 'res_fha_va'];
+    expect(franchise.marketOf[at('res_fha_va')]).toBe(franchise.marketOf[at('res_1st_fixed30')]);
+    expect(sum(every.map(share))).toBeCloseTo(1, 12);
+    const all = lent(every);
+    for (const id of every) expect(all(id) / 100).toBeCloseTo(1_000_000 * share(id), -2);
     // A bank with only the 30-year mortgage makes the whole million in it; one with two of them splits it by their shares.
     expect(lent(['res_1st_fixed30'])('res_1st_fixed30') / 100).toBeCloseTo(1_000_000, -2);
     const two = lent(['res_1st_fixed30', 'res_jumbo']);
@@ -337,7 +361,7 @@ describe('products of one loan market', () => {
 });
 
 describe('a game with the bank in its home county’s markets', () => {
-  const config: BankConfig = { coa: coaConfig, cohorts: cohortsConfig, loanProducts, depositProducts, securities: securitiesConfig, tiers: tiersConfig, credit: creditConfig, funnel: funnelConfig, prepayment: prepaymentConfig, material: materialConfig, standin: standinConfig, opex: opexConfig, tax: taxConfig, capital: capitalConfig, liquidity: liquidityConfig, player: playerDefaults, game: gameConfig, newGame: newGameConfig, macro: macroModelConfig, outlook: outlookConfig, regional: regionalModelConfig, industry: industryConfig, markets: marketStructureConfig, marketDynamics: dynamics, offices: officesConfig };
+  const config: BankConfig = { ...bankConfig, marketDynamics: dynamics };
   const $ = money.fromDollars;
   const setup: NewGameSetup = { seed: 'FRANCHISE-1', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: LARCH, countyDeposits: 316_000_000, commonStock: $(3_000_000), surplus: $(27_000_000), preOpeningCosts: $(1_500_000) };
   const assets = { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture() };
@@ -364,6 +388,46 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(engine.newGame(elsewhere).franchise).toBeNull();
     expect(createEngine(config, { checkInvariants: true, assets: fixtureAssets() }).newGame(setup).franchise).toBeNull();
     expect(() => engine.newGame({ ...setup, homeCounty: 9 })).toThrow(/one of the 3 counties/);
+  });
+
+  it('brings each kind of depositor only to the products that are for it, and counts in the market what its books hold', () => {
+    const { catalog } = engine;
+    const all = catalog.depositSegments.length;
+    const product = (id: string) => catalog.deposits.findIndex((entry) => entry.id === id);
+    const held = (game: GameState, segment: number) => catalog.deposits.reduce((sum, _, i) => sum + (game.bank.deposits.segmentBalance[i * all + segment] as number), 0);
+    const both = played(12);
+    const without = played(12, (game) => expect(engine.submitDecisions(game, { depositOffered: { dda_business: false } }).ok).toBe(true));
+    // With no business checking, businesses bring only what they keep in money market accounts.
+    expect(without.bank.deposits.balance[product('dda_business')]).toBe(0);
+    expect(both.bank.deposits.balance[product('dda_business')]).toBeGreaterThan(0);
+    expect(held(without, segment('smallBusiness'))).toBeLessThan(held(both, segment('smallBusiness')));
+    expect(held(without, segment('smallBusiness'))).toBeGreaterThan(0);
+    expect(deposits(without)).toBeLessThan(deposits(both));
+    // Households' checking is in household products alone.
+    expect(both.bank.deposits.segmentBalance[product('dda_business') * all + segment('consumerTransaction')]).toBe(0);
+    expect(both.bank.deposits.segmentBalance[product('dda_consumer') * all + segment('consumerTransaction')]).toBeGreaterThan(0);
+    // The markets hold the bank's deposits in each segment at what its books say its customers of that kind hold.
+    for (const game of [both, without]) {
+      for (let s = 0; s < S; s++) {
+        const counted = (game.franchise?.counties ?? []).reduce((sum, _, k) => sum + ((game.franchise?.deposits[k * S + s] as number) ?? 0), 0);
+        expect(counted).toBeCloseTo(held(game, s) / 100, 4);
+      }
+      expect(held(game, all - 1)).toBe(0);
+    }
+  });
+
+  it('keeps the survey’s range with the game, and shows it with the bank’s deposits', () => {
+    const game = engine.newGame(setup);
+    const opening = structuredClone(game.franchise?.surveyRange);
+    expect(opening?.savings?.median).toBeGreaterThan(0);
+    expect(engine.deposits(game).survey).toEqual(opening);
+    engine.advance(game, { target: { months: 2 }, stopOn: [] });
+    expect(Object.keys(game.franchise?.surveyRange ?? {}).sort()).toEqual(Object.keys(opening ?? {}).sort());
+    const opened = engine.load(engine.save(game));
+    expect(opened.franchise?.surveyRange).toEqual(game.franchise?.surveyRange);
+    // The other banks' deposits over the insurance limit come with the game too.
+    expect(opened.industry?.uninsured).toEqual(game.industry?.uninsured);
+    expect(opened.industry?.depositReference).toBe(game.industry?.depositReference);
   });
 
   it('wins its deposits and its loans from the county’s markets, month after month, with everything tying', () => {
@@ -412,7 +476,7 @@ describe('a game with the bank in its home county’s markets', () => {
     expect((forecast.months[0]?.loans ?? 0) / (real?.loans ?? 1)).toBeLessThan(1.1);
   });
 
-  it('saves and opens exactly, and gives a version 9 game its place in the county it was founded in', () => {
+  it('saves and opens exactly', () => {
     const game = played(5);
     const bytes = engine.save(game);
     expect(readSaveHeader(bytes).saveVersion).toBe(SAVE_VERSION);
@@ -421,36 +485,18 @@ describe('a game with the bank in its home county’s markets', () => {
     engine.advanceMonth(game);
     engine.advanceMonth(opened);
     expect(engine.hash(opened)).toBe(engine.hash(game));
-
-    // A game founded in Larch before the bank was in the markets: it had a share of the county's business by rule.
-    const { homeCounty: _home, ...before } = setup;
-    void _home;
-    const old = engine.newGame(before);
-    engine.advance(old, { target: { months: 5 }, stopOn: [] });
-    const { franchise: _none, setup: founded, ...tree } = old;
-    void _none;
-    const { homeCounty: _gone, ...record } = founded;
-    void _gone;
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
-    void _hash;
-    const migrated = engine.load(packSave({ ...header, saveVersion: 9 }, { ...tree, setup: record }));
-    expect(migrated.setup.homeCounty).toBe(LARCH);
-    expect(migrated.franchise).toMatchObject({ counties: [LARCH], branches: [1] });
-    // What it already held is placed in Larch.
-    expect(sum(migrated.franchise?.deposits ?? []) * 100).toBeCloseTo(deposits(old), -2);
-    engine.advance(migrated, { target: { months: 3 }, stopOn: [] });
-    // A county the data cannot find leaves the bank as it was.
-    const lost = engine.load(packSave({ ...header, saveVersion: 9 }, { ...tree, setup: { ...record, countyName: 'Atlantis' } }));
-    expect(lost.franchise).toBeNull();
-    expect(lost.setup.homeCounty).toBeNull();
-    engine.advanceMonth(lost);
   });
 
   const FIR = 0;
   const MAPLE = 2;
   const expense = (game: GameState) => (game.summaries.at(-1)?.noninterestExpense ?? 0) / 100;
   const { kinds, newState } = officeSettings;
-  const yearly = (kind: 'branch' | 'lpo') => sum(Object.values(kinds[kind].annual));
+  /** A kind of office leased and fitted out: its months and its fit-out at the nation's costs, opening prices. */
+  const lease = (kind: keyof typeof kinds) => kinds[kind].tenures.lease;
+  /** Premises and equipment at cost, dollars. */
+  const premises = (game: GameState) => (game.bank.ledger.balances[engine.catalog.chart.leafByCode.get('1510') as number] as number) / 100;
+  /** A year of an office's space, upkeep and what else it spends, dollars at opening prices (`costs/operations.json`): the fixture's counties carry no price of housing, so every one stands at the nation's. */
+  const yearly = (kind: 'branch' | 'lpo') => sum(Object.values(officeYear(bankConfig.operations, engine.markets?.assets ?? null, FIR, kind)));
   /** Fir is a large county with far more borrowers than savers: a bank that enters it prices its loans up to lend no more than it can fund. */
   const careful = (game: GameState) => engine.submitDecisions(game, { loanPricingLevel: { ci_term: 4, auto_direct: 4, res_1st_fixed30: 4 } });
 
@@ -462,39 +508,54 @@ describe('a game with the bank in its home county’s markets', () => {
     const first = engine.advanceMonth(game);
     engine.advanceMonth(plain);
     expect(first.changes.filter((change) => change.control.startsWith('office.'))).toEqual([
-      { month: 0, area: 'corporate', mode: 'manual', kind: 'action', control: 'office.started.branch', to: 'Fir, CA', unit: 'text' },
-      { month: 0, area: 'corporate', mode: 'manual', kind: 'action', control: 'office.started.lpo', to: 'Maple, NV', unit: 'text' },
+      { month: 0, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'office.started.branch', to: 'Fir, CA', unit: 'text' },
+      { month: 0, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'office.started.lpo', to: 'Maple, NV', unit: 'text' },
     ]);
     // Decided, not open: the bank counts the counties as its own, with no office in them yet.
     expect(game.settings.offices).toEqual([]);
     expect(game.franchise).toMatchObject({ counties: [FIR, LARCH, MAPLE], branches: [0, 1, 0], loanOffices: [0, 0, 0] });
+    // The branch is an application to the regulator, decided in its third month; the loan office needs none.
     expect(game.franchise?.opening).toEqual([
-      { county: FIR, kind: 'branch', started: 0, opens: kinds.branch.leadMonths },
-      { county: MAPLE, kind: 'lpo', started: 0, opens: kinds.lpo.leadMonths },
+      { id: 1, county: FIR, kind: 'branch', tenure: 'lease', started: 0, opens: lease('branch').leadMonths, approved: -1, replaces: -1 },
+      { id: 2, county: MAPLE, kind: 'lpo', tenure: 'lease', started: 0, opens: lease('lpo').leadMonths, approved: 0, replaces: -1 },
     ]);
-    // The month they are decided costs the fit-out of each, and entering Nevada; Fir is in the bank's own state.
-    expect(expense(game) - expense(plain)).toBeCloseTo(kinds.branch.oneTime + kinds.lpo.oneTime + newState.oneTime, -3);
-    // Until one opens there is nothing more to pay, and no business from either county.
+    expect(first.changes.filter((change) => change.control.startsWith('application.'))).toEqual([{ month: 0, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'application.applied.branch', to: applicationsConfig.kinds.branch.months, unit: 'months' }]);
+    // The month they are decided costs entering Nevada and preparing the branch's application; Fir is in the bank's own state. The loan office's fit-out is bought, capitalized (Phase 7 stage 7); the branch's waits for its approval.
+    expect(expense(game) - expense(plain)).toBeCloseTo(newState.oneTime + applicationsConfig.kinds.branch.cost, -3);
+    expect(premises(game) - premises(plain)).toBeCloseTo(lease('lpo').fitOut, 2);
+    // Until one opens or is approved there is nothing more to pay, and no business from either county.
     engine.advanceMonth(game);
     engine.advanceMonth(plain);
     expect(expense(game) - expense(plain)).toBeCloseTo(0, -3);
-    expect(sum(game.franchise?.deposits ?? [])).toBeCloseTo(sum(plain.franchise?.deposits ?? []), 0);
+    // Marketing's budget is a share of assets: the game that paid for its offices spends a little less, and wins a little less (Phase 7 stage 5).
+    expect(sum(game.franchise?.deposits ?? [])).toBeCloseTo(sum(plain.franchise?.deposits ?? []), -4);
 
-    // The loan office opens in its third month: lending in Maple and no deposits, and it and its state cost money every month.
+    // The loan office opens in its third month: lending in Maple and no deposits, and it and its state cost money every month. The branch is approved, and its fit-out paid.
     const third = engine.advanceMonth(game);
     engine.advanceMonth(plain);
-    expect(third.changes.filter((change) => change.control.startsWith('office.'))).toEqual([{ month: 2, area: 'corporate', mode: 'manual', kind: 'action', control: 'office.opened.lpo', to: 'Maple, NV', unit: 'text' }]);
+    expect(third.changes.filter((change) => change.control.startsWith('office.'))).toEqual([{ month: 2, area: 'branchNetwork', mode: 'manual', kind: 'action', control: 'office.opened.lpo', to: 'Maple, NV', unit: 'text' }]);
+    expect(third.changes.find((change) => change.control === 'application.granted.branch')).toMatchObject({ to: true });
+    expect(third.alerts.find((alert) => alert.kind === 'approvalGranted')).toMatchObject({ ratio: 1, policy: 'branch' });
     expect(game.franchise).toMatchObject({ branches: [0, 1, 0], loanOffices: [0, 0, 1] });
-    expect(game.franchise?.opening).toHaveLength(1);
+    expect(game.franchise?.opening).toEqual([{ id: 1, county: FIR, kind: 'branch', tenure: 'lease', started: 0, opens: lease('branch').leadMonths, approved: 2, replaces: -1 }]);
     const grown = 1.03 ** (2 / 12);
-    // The office itself, to within a few hundred dollars: its first loans have been approved and have yet to close.
-    expect(expense(game) - expense(plain)).toBeGreaterThan(((yearly('lpo') + newState.annual) / 12) * grown * 0.99);
-    expect(expense(game) - expense(plain)).toBeLessThan(((yearly('lpo') + newState.annual) / 12) * grown * 1.15);
+    // The branch's fit-out is bought as it is approved, capitalized.
+    expect(premises(game) - premises(plain)).toBeCloseTo((lease('lpo').fitOut + lease('branch').fitOut * grown), -1);
+    // The office itself, to within a few hundred dollars, beside its people: its first loans have been approved and have yet to close. Its fit-out is depreciated from the month it opens.
+    const pay = (g: GameState) => (g.staff.month.pay + g.staff.month.commission + g.staff.month.severance) / 100;
+    const depreciated = lease('lpo').fitOut / officeSettings.lives.fitOut;
+    expect(expense(game) - expense(plain) - (pay(game) - pay(plain))).toBeGreaterThan(((yearly('lpo') + newState.annual) / 12) * grown * 0.99 + depreciated);
+    expect(expense(game) - expense(plain) - (pay(game) - pay(plain))).toBeLessThan(((yearly('lpo') + newState.annual) / 12) * grown * 1.15 + depreciated);
+    // Its people: the loan office's administrator, and lenders hired toward those it keeps.
+    expect(sum(Array.from(game.staff.headcount))).toBeGreaterThan(sum(Array.from(plain.staff.headcount)));
+    expect(sum(Array.from(game.staff.lenders))).toBeGreaterThan(sum(Array.from(plain.staff.lenders)));
+    expect(pay(game)).toBeGreaterThan(pay(plain));
     const inMaple = (list: readonly number[] | undefined, width: number) => sum((list ?? []).slice(2 * width, 3 * width));
     expect(sum(Array.from(game.bank.loans.pipeline.volume))).toBeGreaterThan(sum(Array.from(plain.bank.loans.pipeline.volume)));
     expect(inMaple(game.franchise?.deposits, S)).toBe(0);
-    // The rates it prices against stay those of the county it gathers deposits in.
-    expect(game.franchise?.survey).toEqual(plain.franchise?.survey);
+    // The rates it prices against stay those of the county it gathers deposits in: its marketing there, now spread over the loan office's county too, moves who holds what a little.
+    expect(Object.keys(game.franchise?.survey ?? {})).toEqual(Object.keys(plain.franchise?.survey ?? {}));
+    for (const [kind, rate] of Object.entries(plain.franchise?.survey ?? {})) expect(game.franchise?.survey[kind]).toBeCloseTo(rate, 6);
 
     // The branch opens in its seventh month and gathers deposits in Fir from then on. By then the loan office's loans have closed.
     engine.advance(game, { target: { months: 3 }, stopOn: [] });
@@ -515,7 +576,8 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(view).toMatchObject({ branches: 2, loanOffices: 1, states: 2, opening: [], queued: [] });
     expect(view?.counties.map((county) => [county.label, county.branches, county.loanOffices])).toEqual([['Fir, CA', 1, 0], ['Larch, CA', 1, 0], ['Maple, NV', 0, 1]]);
     expect(sum(view?.counties.map((county) => county.deposits) ?? []) * 100).toBeCloseTo(deposits(game), -2);
-    expect(sum(Object.values(view?.annualCost ?? {}))).toBeCloseTo((yearly('branch') + yearly('lpo') + newState.annual) * 1.03 ** 2, 0);
+    // Every office's space and upkeep, the first branch's among them, and the second state.
+    expect(sum(Object.values(view?.annualCost ?? {}))).toBeCloseTo((2 * yearly('branch') + yearly('lpo') + newState.annual) * 1.03 ** 2, 0);
   });
 
   it('refuses an office the bank cannot open, and says why', () => {
@@ -555,20 +617,23 @@ describe('a game with the bank in its home county’s markets', () => {
     const game = played(12);
     const quote = (county: number, kind: 'branch' | 'lpo') => officeQuote(engine.catalog, engine.markets as NonNullable<typeof engine.markets>, game, county, kind);
     const grown = 1.03;
-    expect(quote(FIR, 'branch')).toEqual({ county: FIR, kind: 'branch', allowed: true, reason: null, leadMonths: kinds.branch.leadMonths, opens: 12 + kinds.branch.leadMonths, oneTime: expect.closeTo(kinds.branch.oneTime * grown, 6), annual: Object.fromEntries(Object.entries(kinds.branch.annual).map(([line, amount]) => [line, expect.closeTo(amount * grown, 6)])), newState: null });
-    expect(quote(MAPLE, 'lpo')).toMatchObject({ leadMonths: kinds.lpo.leadMonths, newState: { oneTime: expect.closeTo(newState.oneTime * grown, 6), annual: expect.closeTo(newState.annual * grown, 6) } });
+    expect(quote(FIR, 'branch')).toMatchObject({ county: FIR, kind: 'branch', allowed: true, reason: null, leadMonths: lease('branch').leadMonths, opens: 12 + lease('branch').leadMonths, oneTime: expect.closeTo(lease('branch').fitOut * grown, 6), annual: Object.fromEntries(Object.entries(officeYear(bankConfig.operations, engine.markets?.assets ?? null, FIR, 'branch')).map(([line, amount]) => [line, expect.closeTo(amount * grown, 6)])), newState: null, application: { months: applicationsConfig.kinds.branch.months, cost: expect.closeTo(applicationsConfig.kinds.branch.cost * grown, 6), odds: expect.closeTo(1 / (1 + Math.exp(-applicationsConfig.kinds.branch.logit)), 6) } });
+    // A loan production office needs no application.
+    expect(quote(FIR, 'lpo').application).toBeNull();
+    expect(quote(MAPLE, 'lpo')).toMatchObject({ leadMonths: lease('lpo').leadMonths, newState: { oneTime: expect.closeTo(newState.oneTime * grown, 6), annual: expect.closeTo(newState.annual * grown, 6) } });
     // A national bank carries less of a state's yearly cost; once an office there is queued, a second pays nothing more to enter.
     const national = engine.newGame({ ...setup, charter: 'national' });
     expect(officeQuote(engine.catalog, engine.markets as NonNullable<typeof engine.markets>, national, MAPLE, 'branch').newState?.annual).toBeCloseTo(newState.annual * newState.nationalCharterShare, 6);
     engine.submitDecisions(game, { offices: [{ county: MAPLE, kind: 'lpo' }] });
     expect(quote(MAPLE, 'branch').newState).toBeNull();
-    expect(networkView(engine.catalog, engine.markets, game)?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV' }]);
+    expect(networkView(engine.catalog, engine.markets, game)?.queued).toEqual([{ county: MAPLE, kind: 'lpo', label: 'Maple, NV', tenure: 'lease' }]);
     // Two offices in a new state decided together pay to enter it once.
     const plain = played(12);
     engine.submitDecisions(game, { offices: [{ county: MAPLE, kind: 'lpo' }, { county: MAPLE, kind: 'lpo' }] });
     engine.advanceMonth(game);
     engine.advanceMonth(plain);
-    expect(expense(game) - expense(plain)).toBeCloseTo((2 * kinds.lpo.oneTime + newState.oneTime) * grown, -3);
+    expect(expense(game) - expense(plain)).toBeCloseTo(newState.oneTime * grown, -3);
+    expect(premises(game) - premises(plain)).toBeCloseTo(2 * lease('lpo').fitOut * grown, 1);
   });
 
   it('forecasts a branch it has only queued: its cost at once, and the deposits of a county it has never been in', () => {
@@ -579,15 +644,18 @@ describe('a game with the bank in its home county’s markets', () => {
     const after = engine.forecast(game, { months: 36 });
     expect(engine.hash(game)).toBe(hash);
     expect(game.franchise?.counties).toEqual([LARCH]);
-    expect(((after.months[0]?.noninterestExpense ?? 0) - (before.months[0]?.noninterestExpense ?? 0)) / 100).toBeCloseTo(kinds.branch.oneTime * 1.03 ** 0.5, -3);
+    // Its application costs what preparing it does at once; its fit-out is bought once it is approved, two months on, as the odds make likely, and capitalized: no expense until it opens and is depreciated.
+    expect(((after.months[0]?.noninterestExpense ?? 0) - (before.months[0]?.noninterestExpense ?? 0)) / 100).toBeCloseTo(applicationsConfig.kinds.branch.cost * 1.03 ** 0.5, -3);
+    const approved = applicationsConfig.kinds.branch.months;
+    expect(Math.abs(((after.months[approved]?.noninterestExpense ?? 0) - (before.months[approved]?.noninterestExpense ?? 0)) / 100)).toBeLessThan(0.05 * lease('branch').fitOut);
     // The same forecast from a copy handed to an engine with no banks or markets in it, as the app's forecasting worker has.
     const light = engine.forecastState(game);
     expect([light.industry, light.markets, light.regional]).toEqual([null, null, null]);
     expect(light.franchise?.counties).toEqual([FIR, LARCH]);
     const elsewhere = createEngine(config, { checkInvariants: true, assets: { ...fixtureAssets(), markets: marketsFixture(), industry: industryFixture() } });
     expect(elsewhere.forecast(elsewhere.load(engine.save(light)), { months: 36 }).months).toEqual(after.months);
-    // Nothing more until it opens; then the county's deposits come, as the markets stood when it was scouted.
-    expect(after.months[kinds.branch.leadMonths - 1]?.deposits).toBe(before.months[kinds.branch.leadMonths - 1]?.deposits);
+    // Nothing more until it opens, but for what the cost of building it does to the bank's pricing (the cash its fit-out took leaves it a little shorter of funding, so its rates answer a little more); then the county's deposits come, as the markets stood when it was scouted.
+    expect((after.months[lease('branch').leadMonths - 1]?.deposits ?? 0) / (before.months[lease('branch').leadMonths - 1]?.deposits ?? 1)).toBeCloseTo(1, 2);
     expect(after.months[35]?.deposits ?? 0).toBeGreaterThan(1.2 * (before.months[35]?.deposits ?? 0));
     // The forecast is close to what then happens.
     engine.advance(game, { target: { months: 18 }, stopOn: [] });
@@ -595,37 +663,19 @@ describe('a game with the bank in its home county’s markets', () => {
     expect((after.months[17]?.deposits ?? 0) / deposits(game)).toBeLessThan(1.25);
   });
 
-  it('saves offices under way, and gives a version 11 game none', () => {
+  it('saves offices under way', () => {
     const game = played(3, (made) => engine.submitDecisions(made, { offices: [{ county: FIR, kind: 'branch' }] }));
     engine.submitDecisions(game, { offices: [{ county: MAPLE, kind: 'lpo' }] });
     const opened = engine.load(engine.save(game));
-    expect(opened.franchise?.opening).toEqual([{ county: FIR, kind: 'branch', started: 0, opens: kinds.branch.leadMonths }]);
+    expect(opened.franchise?.opening).toEqual([{ id: 1, county: FIR, kind: 'branch', tenure: 'lease', started: 0, opens: lease('branch').leadMonths, approved: 2, replaces: -1 }]);
     expect(opened.settings.offices).toEqual([{ county: MAPLE, kind: 'lpo' }]);
     engine.advance(game, { target: { months: 6 }, stopOn: [] });
     engine.advance(opened, { target: { months: 6 }, stopOn: [] });
     expect(engine.hash(opened)).toBe(engine.hash(game));
     expect(opened.franchise).toMatchObject({ branches: [1, 1, 0], loanOffices: [0, 0, 1] });
-
-    // A save from before offices could be opened: the same game, with no list of them anywhere.
-    // Run by hand, since a save that old does not say where automated pricing stood.
-    const old = engine.newGame({ ...setup, style: 'handsOn' });
-    engine.advance(old, { target: { months: 4 }, stopOn: [] });
-    const { stateHash: _hash, ...header } = readSaveHeader(engine.save(old));
-    void _hash;
-    const without = <T extends object>(value: T, ...keys: string[]) => Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name)));
-    const tree = { ...without(old, 'automation'), settings: without(old.settings, 'offices', 'fundingBand', 'loanPricingMoves', 'takenOver'), decisions: without(old.decisions as object, 'offices'), franchise: without(old.franchise as object, 'opening') };
-    const migrated = engine.load(packSave({ ...header, saveVersion: 11 }, tree));
-    expect(engine.hash(migrated)).toBe(engine.hash(old));
-    // A save from before the deposit markets kept what customers expect of each bank: it kept where each bank's rate stood against the nation's.
-    const { habitRate, ...places } = old.markets as NonNullable<typeof old.markets>;
-    const standing = engine.load(packSave({ ...header, saveVersion: 14 }, { ...old, markets: { ...places, rateStanding: new Float32Array(habitRate.length) }, industry: { ...old.industry, loans: { ...old.industry?.loans, spread: new Float32Array(old.industry?.loans.spread.length ?? 0) } } }));
-    expect(Object.keys(standing.markets ?? {})).toEqual(Object.keys(old.markets ?? {}));
-    // What customers expect of a bank is what it offers, less the little it has added or taken off for its funding (half a point at most).
-    (standing.markets?.habitRate ?? []).forEach((rate, i) => expect(Math.abs(rate - (old.markets?.perceivedRate[i] as number))).toBeLessThan(0.0051));
-    engine.advance(standing, { target: { months: 2 }, stopOn: [] });
     // A save that names an office in a county the bank has not entered is not opened.
     const broken = structuredClone(game);
-    broken.franchise?.opening.push({ county: 9, kind: 'branch', started: 0, opens: 9 });
+    broken.franchise?.opening.push({ id: 9, county: 9, kind: 'branch', tenure: 'lease', started: 0, opens: 9, approved: 0, replaces: -1 });
     expect(() => engine.load(engine.save(broken))).toThrow(/which offices the bank is opening/);
   });
 });

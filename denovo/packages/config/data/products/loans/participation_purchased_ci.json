@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "participation_purchased_ci",
+  "name": "Business loan participations bought",
+  "description": "Shares of other banks’ loans to businesses, bought from the bank that made each loan and goes on servicing it.",
+  "family": "commercial",
+  "callReport": { "rcLine": "RC-C 4", "y9cLine": "HC-C 4" },
+  "ledger": { "balance": "1426", "interestIncome": "4120" },
+  "rate": { "type": "floating", "benchmark": "sofr", "spread": 0.0275 },
+  "term": { "months": 60, "amortMonths": 240, "balloon": true, "refinancedShare": 0 },
+  "fees": { "upfront": 0 },
+  "collateral": "businessAssets",
+  "riskWeight": 1,
+  "prepayment": { "model": "constantCpr", "cpr": 0.15 },
+  "credit": { "tiers": "commercial", "ttcNco": 0.006, "severeNco": 0.03, "lgd": 0.45, "pdModel": "business", "lgdModel": "none", "delinquencyModel": "business", "cycle": { "offset": 0.11, "scale": 1.215 } },
+  "segment": "commercial",
+  "offered": { "through": "purchase", "name": "the participations market" }
+}

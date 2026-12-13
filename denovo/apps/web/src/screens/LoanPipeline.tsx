@@ -87,7 +87,7 @@ function Pipeline({ view }: { readonly view: LendingView }) {
         </div>
         <p className={table.note}>
           The bank has {count(branches, 'branch', 'branches')}
-          {loanOffices > 0 ? ` and ${count(loanOffices, 'loan production office', 'loan production offices')}` : ''}. Each office’s lenders can close so much of each kind of loan in a month, and a new office adds to it (Network). When more loans come due than
+          {loanOffices > 0 ? ` and ${count(loanOffices, 'loan production office', 'loan production offices')}` : ''}. Each lender closes so much of a kind of loan in a month; every office keeps lenders for the kinds the bank makes, and the bank hires more as loans wait on them. When more loans come due than
           they can close, the rest wait: {formatPercent(view.falloutPerMonth, { kind: 'ratio', decimals: 0 })} of those waiting go to another lender each month, and after {count(view.patienceMonths, 'month', 'months')} of waiting the rest do. Tighter standards, a
           dearer price or a limit on a credit tier bring fewer loans to close.
         </p>

@@ -94,6 +94,20 @@ export function expm1(x: number): number {
   return exp(x) - 1;
 }
 
+/**
+ * The share of a standard normal distribution at or below `z` (Abramowitz and Stegun 26.2.17,
+ * good to seven places): for shares of a distribution, never for a draw.
+ */
+export function normalCdf(z: number): number {
+  if (z !== z) return NaN;
+  const x = Math.abs(z);
+  if (x > 40) return z > 0 ? 1 : 0;
+  const t = 1 / (1 + 0.2316419 * x);
+  const density = exp((-x * x) / 2) * 0.3989422804014327;
+  const upper = density * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z >= 0 ? 1 - upper : upper;
+}
+
 /** base^exponent. A negative base needs a whole-number exponent. */
 export function pow(base: number, exponent: number): number {
   if (exponent === 0 || base === 1) return 1;

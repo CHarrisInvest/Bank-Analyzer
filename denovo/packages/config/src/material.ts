@@ -43,8 +43,6 @@ export const materialConfigSchema = versioned(1, {
   actions: z.strictObject({
     /** More collateral or a guarantee: added to the borrower's logit, multiplies the loss on a default, and the chance the borrower takes the loan elsewhere instead. */
     secure: z.strictObject({ health: z.number().min(-5).max(0), loss: z.number().positive().max(1), leaves: share }),
-    /** A loan that is behind made current on easier terms: added to the borrower's logit, for how often such loans fail again. */
-    restructure: z.strictObject({ health: z.number().min(0).max(5) }),
     /** What a buyer takes off what is owed, by the loan's true grade: the tiers, then the criticized grades. */
     sale: z.strictObject({ discount: z.array(share).length(TIERS + 3) }),
   }),

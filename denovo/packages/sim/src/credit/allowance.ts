@@ -106,14 +106,19 @@ export interface LoanLives {
  * `amplify` what the bank's concentration multiplies its answer to the economy by, by product.
  */
 export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, lives: LoanLives, forecast: AllowanceForecast, amplify: Float64Array, weight: number, work: AllowanceWork, funded: Float64Array, unfunded: Float64Array): void {
-  const { products, tiers, buckets, balance, coupon, remTerm, severity, used, late } = grid;
+  const { products, tiers, buckets, balance, coupon, remTerm, severity, used, late, amort } = grid;
   const { forecastQuarters, reversionQuarters } = model.config.allowance;
   const last = buckets - 1;
   const perProduct = tiers * buckets;
   const first = bank * products * perProduct;
   for (let p = 0; p < products; p++) {
     let held = 0;
-    for (let cell = first + p * perProduct, end = cell + perProduct; cell < end; cell++) held += balance[cell] as number;
+    // The longest any of the product's loans has left to run: a bank may write a loan over more months than the product's own.
+    let longest = model.amortMonths[p] as number;
+    for (let cell = first + p * perProduct, end = cell + perProduct; cell < end; cell++) {
+      held += balance[cell] as number;
+      if ((balance[cell] as number) !== 0 && (remTerm[cell] as number) > longest) longest = remTerm[cell] as number;
+    }
     if (held === 0) continue;
 
     // What the economy multiplies the odds of default by, quarter by quarter: the forecast, the way back, and the long run.
@@ -123,7 +128,7 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
     const lastForecast = sharp * (forecast.cycle[p * forecastQuarters + forecastQuarters - 1] as number);
     // No further than the product's loans can last.
     const balloonAt = lives.balloonQuarter[p] as number;
-    const furthest = Math.min(HORIZON, balloonAt > 0 ? balloonAt + 1 : (lives.interestOnlyQuarters[p] as number) + Math.ceil(((model.amortMonths[p] as number) + 1) / MONTHS_PER_QUARTER) + 1);
+    const furthest = Math.min(HORIZON, balloonAt > 0 ? balloonAt + 1 : (lives.interestOnlyQuarters[p] as number) + Math.ceil((longest + 1) / MONTHS_PER_QUARTER) + 1);
     for (let j = 0; j < furthest; j++) {
       let answer = longRun;
       if (j < forecastQuarters) answer = sharp * (forecast.cycle[p * forecastQuarters + j] as number);
@@ -185,7 +190,7 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
         const cube = (1 + rate) * (1 + rate) * (1 + rate);
         const cubeYear = cube * cube * cube * cube;
         const stayYear = stay * stay * stay * stay;
-        let grown = rate > 1e-9 ? pow(1 + rate, Math.min(months, amortMonths)) : 0;
+        let grown = rate > 1e-9 ? pow(1 + rate, Math.min(months, amort ? (amort[cell] as number) : amortMonths)) : 0;
         let left = months;
         let share = 1;
         let lost = 0;

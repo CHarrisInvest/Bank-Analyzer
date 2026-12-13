@@ -2,14 +2,24 @@
  * Everything a stage is checked with before it is pushed, in one run with one summary:
  *
  *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
- *                          start checks, the credit model's calibration and a ten-year game on
- *                          the data already built; the web build and the browser tests
+ *                          start checks, the credit model's calibration, the banks' deposit
+ *                          betas against their filings, the stress test of deposit runs, the failure check, what the
+ *                          default bank pays to win customers and its efficiency against its peers, and a ten-year game on
+ *                          the data already built, held to the budgets of game.json as at a stage
+ *                          (a month, a forecast and a preview within the stage's allowance of their
+ *                          budgets, the save within its own); the web build and the browser tests
+ *   pnpm verify --acceptance
+ *                          the same, the ten-year game held to the budgets themselves, each timed
+ *                          figure over more runs: at a phase's acceptance (the owner, 2026-12-12)
  *   pnpm verify --data     first rebuilds the data and the backtest's inputs (after a change to
  *                          the data pipeline or to what the seeds carry)
  *   pnpm verify --quick    lint, typecheck, unit tests and the browser tests only
  *
  * The unit tests and the calibrations run side by side; the ten-year game and the browser tests
- * run alone, since one is timed and the others time what they see. Each step's full output is kept in `.verify/`. Exits with 1 if any step
+ * run alone, since one is timed and the others time what they see. No unit test holds a figure near its
+ * budget: beside other work, or on GitHub's slower runners, such a figure says more of the machine than
+ * of the engine. The few that are timed hold a month to six times or more what it takes, against a gross
+ * slowdown. Each step's full output is kept in `.verify/`. Exits with 1 if any step
  * fails.
  */
 import { spawn } from 'node:child_process';
@@ -21,9 +31,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const logs = resolve(root, '.verify');
 mkdirSync(logs, { recursive: true });
 const flags = new Set(process.argv.slice(2).filter((arg) => arg !== '--'));
-const unknown = [...flags].filter((flag) => !['--data', '--quick'].includes(flag));
+const unknown = [...flags].filter((flag) => !['--data', '--quick', '--acceptance'].includes(flag));
 if (unknown.length > 0) {
-  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick.`);
+  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick, --acceptance.`);
   process.exit(2);
 }
 
@@ -82,10 +92,44 @@ const steps = {
   }),
   stress: step('stress', 'Severe recession, every bank', 'pnpm sim:calibrate --layer stress --markets', (out) => (/PASS: every kind of loan/.test(out) ? `${last(out, /All loans: the worst quarter's net charge-offs were ([\d.]+%)/g)?.[1] ?? ''} of loans a year at the worst` : (last(out, /(\d+ kinds of loan are outside the band)/g)?.[1] ?? ''))),
   credit: step('credit', 'Credit model against the record', 'pnpm sim:calibrate --layer credit', (out) => (/PASS: every product/.test(out) ? 'every product and kind of loan in its band' : (last(out, /(\d+ figures are outside their band)/g)?.[1] ?? ''))),
-  run: step('run', 'Ten-year game, every invariant', 'pnpm sim:run --months 120 --industry', (out) => {
+  deposits: step('deposits', 'Deposit betas against the record', 'pnpm sim:calibrate --layer deposits --markets', (out) => {
+    // The first such line is the middle bank's; the bank that prices at its market's middle has one too.
+    const beta = (label: string) => [...out.matchAll(new RegExp(`Interest-bearing deposits, rates ${label}\\s+([\\d.]+)\\s+([\\d.]+)`, 'g'))][0];
+    const rising = beta('rising');
+    const falling = beta('falling');
+    const told = rising && falling ? `middle bank ${rising[1]} rising (filings ${rising[2]}), ${falling[1]} falling (${falling[2]})` : '';
+    return /PASS: every beta/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
+  runs: step('runs', 'Deposit runs, forced', 'pnpm sim:calibrate --layer runs --markets', (out) => {
+    const forced = last(out, /Runs began at (\d+) banks holding \$(\d+) billion/g);
+    const told = forced ? `forced, runs fall on ${forced[1]} banks with $${forced[2]}B of deposits; the bank built to the pattern of 2023 runs out of liquidity` : '';
+    return /PASS: runs fall/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
+  failures: step('failures', 'Failures in the game\'s economy', 'pnpm sim:calibrate --layer failures --markets', (out) => {
+    const quiet = last(out, /Years without a recession, nor one in the two years before: (\d+), averaging ([\d.]+) failures/g);
+    const told = quiet ? `${quiet[1]} years clear of a recession averaging ${quiet[2]} failures` : '';
+    return /PASS: failures come/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
+  // At a stage the timed budgets are held to their allowance; at a phase's acceptance to the budgets themselves (`--strict`).
+  operations: step('operations', 'Customers won and costs against peers', 'pnpm sim:calibrate --layer operations --markets', (out) => {
+    const years = last(out, /between its size's quartiles as filed in (\d+) of the (\d+) years measured/g);
+    const told = years ? `the default bank wins each kind of customer within appendix B's anchors; its efficiency between its size's quartiles in ${years[1]} of ${years[2]} years` : '';
+    return /PASS: the default bank wins/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
+  run: step('run', flags.has('--acceptance') ? 'Ten-year game, invariants, budgets as at acceptance, profit' : 'Ten-year game, invariants, budgets, profit', `pnpm sim:run --months 120 --industry --budgets --profit${flags.has('--acceptance') ? ' --strict' : ''}`, (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
+    // The owner's check (game.json, profit): the run stops with an error where the quarter earns nothing.
+    const profit = last(out, /Net income in the quarter to ([^,]+), the game's month \d+: (-?\$[\d.-]+M)/g);
+    const earned = profit ? `; ${profit[2]} earned in the quarter to ${profit[1]}` : '';
     const failed = /The bank failed/.test(out) ? '; the bank failed' : '';
-    return pace ? `${Number(pace).toFixed(0)} ms a month${failed}` : '';
+    // The budgets of game.json: the run stops with an error where the game is over one.
+    const forecast = last(out, /A forecast of \d+ months\s+(\d+) ms/g)?.[1];
+    const preview = last(out, /A preview of a change[^\n]*?\)\s+(\d+) ms/g)?.[1];
+    const save = last(out, /The save after \d+ months\s+([\d.]+) MB/g)?.[1];
+    const over = last(out, /over budget: ([^\n]+)/g)?.[1];
+    const budgets = forecast && preview && save ? `; forecast ${forecast} ms, preview ${preview} ms, save ${save} MB` : '';
+    const unearned = /no profit in the quarter/.test(out) ? '; NO PROFIT in the quarter checked' : '';
+    return pace ? `${Number(pace).toFixed(0)} ms a month${budgets}${earned}${failed}${over ? `; OVER BUDGET: ${over}` : ''}${unearned}` : '';
   }),
   web: step('web-build', 'Web build', 'pnpm web:build'),
   e2e: step('e2e', 'Browser tests', 'pnpm e2e', (out) => last(out, /(\d+ passed.*)/g)?.[1] ?? last(out, /(\d+ failed.*)/g)?.[1] ?? ''),
@@ -107,7 +151,7 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
   if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit];
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits, steps.runs, steps.failures, steps.operations];
     const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.
