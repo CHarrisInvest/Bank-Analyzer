@@ -108,7 +108,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
 1. **One branch.** All De Novo work is committed to the long-lived `de-novo` branch. No branch
    for each stage or turn (the owner, 2026-12-05). Never commit to `main`: it deploys the live
    BankSift site. The game lives in `denovo/` and its spec in `docs/spec/`; leave the site at
-   the repo root alone.
+   the repo root alone. The owner merges `de-novo` into `main` to deploy the game (2026-12-13):
+   the site's deploy (`.github/workflows/deploy.yml`) builds it and serves it at
+   `/game/de-novo/`, linked from nowhere on the site and kept out of search engines' indexes
+   (`noindex` in `apps/web/index.html`, held by `apps/web/test/page.test.ts`) until it is
+   launched. BankCEO, the site's simple game at `/game`, stays as it is.
 2. **A stage at a time, on the owner's word.** A phase begins with a plan entry in the design
    log (scope, order of work, decisions for the owner) and proceeds once the owner has
    answered. Each stage begins when the owner says so. End a stage with a short report of what
@@ -577,6 +581,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      assets as filed (`costs.filedRate`). A built bank's spending posture follows its efficiency over the last year, so a test that
      sets a bank's revenue and means its costs to stay as filed decides as a replay. A buyer of a failed bank takes over its costs
      (`mergeCosts`, in `resolution.ts`): whatever else moves one bank's business to another moves its costs the same way.
+   - Phase 7's acceptance check (`pnpm sim:calibrate --layer operations --markets`, a step of the chain) replays the default
+     game and holds what it pays to win each kind of customer, all in and in dollars of the start, to appendix B §8's anchors
+     (`customers/marketing.json`, `check`), its efficiency and costs over assets to its size's quartiles as filed from $100
+     million and its fifth year, and a leased branch's break-even in a county at the median price of space (`costs/operations.json`,
+     `check`): a change to marketing, to costs or to what draws deposits is checked there, its tables showing each year.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

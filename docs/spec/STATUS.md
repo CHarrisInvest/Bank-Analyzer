@@ -13,8 +13,12 @@ Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommende
 stages 1 to 9, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
 operational losses and incidents, branches and facilities, the other banks' costs, and Policy and Delegated modes,** are merged into `de-novo`
 (pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
-W13). **Phase 7 stage 10, screens, is done** (the log, "Phase 7 stage 10: screens"): it waits in pull request #397 into `de-novo` to be merged; its checks passed on GitHub.
-**Next is Phase 7 stage 11, acceptance**, in a fresh session, whose chain is `pnpm verify --acceptance`.
+W13). **Phase 7 stage 10, screens,** is merged into `de-novo` (pull request #397, as `ca3d2df`). **Phase 7 stage 11, acceptance, is done, and
+with it Phase 7** (the log, "Phase 7 stage 11: acceptance"): every criterion of the roadmap met and every budget held strictly; it waits in pull
+request #398 into `de-novo` to be merged; its checks passed on GitHub. The same pull request prepares **the game's deployment with the site**
+(the owner, 2026-12-13; `OWNER_DECISIONS.md` W14): once it is in `de-novo` and `de-novo` is merged into `main`, the site's deploy serves the game at
+`banksift.org/game/de-novo/`, linked from nowhere and kept out of search engines' indexes. **Next is the Phase 8 plan** (corporate structure and capital
+markets), in a fresh session, on the owner's word.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -32,7 +36,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Plan answered (the log, "Phase 7 plan", 2026-12-10); stages 1 to 10 done (stages 1 to 9 merged, #388 to #396; stage 10 waiting to be merged, #397) |
+| 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; stages 1 to 10 merged, #388 to #397; stage 11 waiting to be merged, #398) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -92,7 +96,8 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 7 | Branches and facilities: offices one by one, five kinds leased, bought or built at the county's costs; fit-outs, buildings, land and software capitalized and depreciated; closing on notice, selling a branch with its deposits to another bank for a premium, moving, remodelling, a loan production office converted; a branch's economics after transfer pricing, its break-even and build, buy and lease compared; the head office the player's and crowding's turnover cost; the first branch leased, bought or built as the new game chooses | `74bc7fc` (pull request #394, merged as `8c0d9ef`) |
 | 8 | The other banks' costs: salaries, premises and the rest built from what each filed, moving with its size in dollars of the start at the seeds' own powers, pay raised each January and the rest with prices, marketing a line of its own; a spending posture that follows each bank's own efficiency, its budget tied to its earnings; a turning bank aiming at its peers' median; a buyer taking over a failed bank's costs; replays as filed; the failure check holding each size's efficiency from $100 million to $10 billion within 5 points of its median as filed | `1e0b9bd` (pull request #395, merged as `9e7d729`) |
 | 9 | Policy and Delegated modes: marketing, staffing, fees and features, the branch network, technology and the back office as decision areas, Balanced running marketing and fees by policy and the rest by department heads; staffing lean while the bank loses money past its de novo years, reviewed each quarter; fees cut a preset while customers stand under a floor, a department head keeping the house's preset and flagging; marketing's budget held to a ceiling on payback at the margin, a department head weighing targets by worth for cost and refreshing creative; offices remodelled as they wear and branches that contribute too little flagged; refreshes, sourcing, and a department head's tiers and upgrades as the bank grows; what always asks the player's in every mode | `0c71a9e` (pull request #396, merged as `f0de0d2`) |
-| 10 | Screens: Customers (Satisfaction, Segments and households, Cross-sell, Fees and features), Marketing (Overview, Budget planner, Campaigns, Brand, Results and attribution), Operations (Staffing, Technology and systems, Back office and outsourcing, Vendors, Incidents), Network's four tabs (each office's economics and actions, the planner with every kind and tenure, Facilities and HQ, ATMs), Bank > KPIs, the other banks' costs by size, the new game's opening setup; the five areas' modes, policies, guidance and previews, Delegation's rows leading to them | `cd3da4f` (pull request #397, waiting to be merged) |
+| 10 | Screens: Customers (Satisfaction, Segments and households, Cross-sell, Fees and features), Marketing (Overview, Budget planner, Campaigns, Brand, Results and attribution), Operations (Staffing, Technology and systems, Back office and outsourcing, Vendors, Incidents), Network's four tabs (each office's economics and actions, the planner with every kind and tenure, Facilities and HQ, ATMs), Bank > KPIs, the other banks' costs by size, the new game's opening setup; the five areas' modes, policies, guidance and previews, Delegation's rows leading to them | `cd3da4f` (pull request #397, merged as `ca3d2df`) |
+| 11 | Acceptance: Phase 7's check in the chain (`--layer operations`): the default bank's cost to win each kind of customer, all in and in dollars of the start, within appendix B §8's anchors each year (savings, mortgages and small businesses tuned to them), its efficiency and costs over assets between its size's quartiles as filed from $100 million and its fifth year, a bank scripted to grow between them in the middle of its years, a leased branch breaking even at $45 million to $49 million in a county at the median price of space | `4319555` (pull request #398, waiting to be merged) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
@@ -113,7 +118,16 @@ these records) on pull request #393: "De Novo checks" and "Checks"; it was merge
 on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. They passed for
 stage 9 on `80e57fc` (the stage's commit `0c71a9e` with its records; the runs on `0c71a9e` were cancelled as it was pushed) on pull request #396:
 "De Novo checks" and "Checks". They passed for stage 10 on `1e27f65` (the stage's commit `cd3da4f` with the number of its pull request) on pull request #397: "De Novo
-checks" and "Checks".
+checks" and "Checks". They passed for stage 11 on `e8d053c` (the stage's commit `4319555` with the number of its pull request) on pull request #398:
+"De Novo checks" and "Checks".
+
+Phase 7 stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify --acceptance`): 12 of 12 steps on its first run, 1,659 unit
+tests, 45 browser tests; Phase 7's check (`--layer operations`) passes: the default bank's cost to win checking $331 to $420, savings $201 to $269,
+a mortgage $1,567 to $1,870 and a small business $533 to $877 a year in dollars of the start, its efficiency and costs inside its size's quartiles as
+filed in 7 of 7 years from its fifth, a leased branch breaking even at $44.8M to $48.7M in a county at the median price of space; every other
+calibration as before; the ten-year game a new game (`f45c599913f8170e`), $0.07M in the quarter to June 2029 and $383.5M at ten years, held to the
+budgets themselves over 15 runs (a month 253 ms, a forecast 115 ms, a preview 124 ms, a save of 24.9 MB); the tour of the supplied data in both themes,
+95 screens over 15 months each, no error in the console. Saves are version 55, unchanged.
 
 Phase 7 stage 10 as last verified (cloud session on Linux, the committed data, `pnpm verify`): 11 of 11 steps on its first run, 1,657 unit tests, 45
 browser tests (five more: the five areas' controls and their change list, the new sections walked by keyboard, the opening setup and the Network with
@@ -209,13 +223,11 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7 stage 11, acceptance** (the log, "Phase 7 plan", order of work 11, and "How the roadmap's criteria will be judged"), in a fresh session
-(`CLAUDE.md` §8.10), whose chain is `pnpm verify --acceptance` (the budgets held strictly, W13): marketing saturating and congesting, the cost to win
-a customer and what it is worth on Marketing (savings' and a small business's cost over appendix B §8's anchors, the log, "Phase 7 stage 5"),
-satisfaction's pace and thresholds, a leased branch breaking even at $40 million to $70 million at mid-cycle margins, the player's efficiency
-between its peers' quartiles from $100 million (Bank > KPIs shows it) and the other banks' within 5 points of their medians as filed, and the
-screens complete (stage 10). The default bank earns $0.04M in the quarter to June 2029 and ends ten years at $382.7M, as at stage 9. Where a
-setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+**The Phase 8 plan** (`23_roadmap.md`, Phase 8: corporate structure and capital markets), in a fresh session (`CLAUDE.md` §8.10) on the owner's
+word: a plan entry in the log with its scope, order of work and decisions for the owner, which proceeds once the owner has answered (§8.2). What
+Phase 7 leaves it: a bank that grows past its capital has no way to raise more (7.11.4: the default bank scripted to grow ends ten years at $845M
+on its $30M, at 5.1% leverage), and the items under "Left for later phases" marked Phase 8. The default bank earns $0.07M in the quarter to June
+2029 and ends ten years at $383.5M. Where a setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -228,9 +240,9 @@ setting, a step of the month, a config file and a decision screen are added is i
 - Phase 10: a branch sold with its loans, a branch bought from another bank, an office moved to another county (7.7.12).
 - Phase 9 and Phase 11: a vendor's and a partner's failure, disasters in the bank's counties, beside the rumour that starts a run
   (7.6.13).
-- Phase 7 acceptance (stage 11): the cost to win a savings and a small business customer at the default budget runs over appendix B
-  §8's anchors (savings $260 to $400 against $150 to $300; a small business's account $825 to $1,550 against $400 to $900), checking's
-  inside them until the default bank passes $300 million (the log, "Phase 7 stage 5").
+- Phase 9: a credit card's cost to win against appendix B §8's anchor once cards are a target of their own, with the card businesses (7.11.7).
+- Phase 8 and Phase 12: a bank scripted to grow outruns its capital (7.11.4: two branches more take the default bank to $845M at 5.1%
+  leverage): capital raised is Phase 8's, the deposit draw behind it 5.13.4's, Phase 12's.
 - Phase 9: card rewards, wealth features and safe deposit boxes with their businesses, and per-business scores of satisfaction for
   wealth and insurance (7.P6, 7.4.9).
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
@@ -262,8 +274,29 @@ setting, a step of the month, a config file and a decision screen are added is i
 
 ## Waiting on the owner
 
+**Two merges, in this order** (the owner's plan, 2026-12-13; W14): pull request #398 into `de-novo`, then `de-novo` into `main`, which deploys the game
+with the site at `banksift.org/game/de-novo/`, unlisted and `noindex`, BankCEO at `/game` as it is. `de-novo` with #398 merges into `main` without a
+conflict as of 2026-12-13, and the deploy was rehearsed on that merge (the log, "The game deployed with the site, unlisted"). Once it is live, a later
+deploy that changes saved state refuses the saves of the build before (no migrations before the beta, W9). Launching it means removing the
+`noindex` tag and its test (`apps/web/index.html`, `apps/web/test/page.test.ts`) and linking it from the site.
+
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 10 waits in pull request #397 into `de-novo` to be merged; its checks passed on GitHub.** It took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
+**Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged; its checks passed on GitHub.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
+to 7.11.7), which are the owner's to read and to overturn. The first to read:
+
+- **7.11.1: the cost to win a customer is judged all in and in dollars of the start**, each year of the default game from its second, against
+  appendix B §8's anchors for checking, savings (digital savings'), a mortgage and a small business's account; the rest are shown.
+- **7.11.2: three targets' costs at the margin tuned to the anchors** (savings 0.8 to 0.62, a mortgage application 5 to 5.75, a small business's
+  account 2.2 to 1.35): every game in the county markets moves a little; the default bank earns $0.07M in the quarter to June 2029 ($0.04M) and
+  ends ten years at $383.5M ($382.7M).
+- **7.11.4: a bank scripted to grow is held in the middle of its years**, between its size's quartiles in five of seven, over as its second
+  branch opens and in a recession; it outgrows its capital, which Phase 8 and Phase 12 take up.
+
+The others: 7.11.3 the player's efficiency held between its size's quartiles as filed from $100 million and its fifth year; 7.11.5 a branch's
+break-even checked on the supplied data; 7.11.6 the check a step of the chain; 7.11.7 what is left. **The Phase 8 plan begins on the owner's word**,
+in a fresh session.
+
+Phase 7 stage 10 (merged as `ca3d2df`) took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
 all about where a screen shows something and where a control sits, which are the owner's to read and to overturn. The first to read:
 
 - **7.10.1: fees and features are set on Customers > Fees and features**, the area's page (mode, floor, presets, schedules control by control,
@@ -638,11 +671,12 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Regenerate screenshots: due now, Phase 7's screens stage (stage 10) being done, and Phase 6's and Phase 5's before it** (the owner,
+- **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run
-  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 10 changed every screen in a game: the rail has three sections
+  `pnpm --filter @denovo/web e2e:update` and look at the new images. Phase 7 stage 11 changed no screen: the figures of every game in the county
+  markets move a little (three targets of marketing cost less or more to win). Phase 7 stage 10 changed every screen in a game: the rail has three sections
   more (Marketing, Customers, Operations, each with its mode's badge), Network and Bank a tab more each. It added 17 images in each theme (the test
   "customers, marketing, operations and the network's facilities": Facilities and HQ, ATMs, five of Marketing, four of Customers, five of
   Operations, Bank > KPIs), and one of the new game's opening setup (`new-4-opening-setup`) and one of the Expansion planner (`network-planner`);

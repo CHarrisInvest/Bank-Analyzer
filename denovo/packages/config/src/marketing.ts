@@ -140,6 +140,12 @@ export const marketingConfigSchema = versioned(1, {
    * by `responseBeta` as a power, and its brand (a stock of the log of its budget over what it filed, moving by the brand's decay) by e to `brandBeta`.
    */
   otherBanks: z.strictObject({ adjustment: share, perFundingGap: z.number().min(0).max(10), perReturn: z.number().min(0).max(500), turnaround: share, lowest: share, highest: z.number().min(1).max(10), half: positive, responseBeta: z.number().min(0).max(3), brandBeta: z.number().min(0).max(3) }),
+  /**
+   * Phase 7's acceptance check (`pnpm sim:calibrate --layer operations`): what the default bank pays to win a customer of each kind named, all in
+   * (its year's spend on the kind over the customers marketing truly won) and in dollars of the start, over each year of its game from its
+   * second, within appendix B §8's anchors, dollars: the lowest and the highest.
+   */
+  check: z.strictObject({ anchors: z.partialRecord(z.enum(MARKETING_TARGETS), z.tuple([dollars, dollars])) }),
   source: z.string().min(1),
 }).superRefine((config, ctx) => {
   if (config.prices.lowest > 1 || config.prices.highest < 1) ctx.addIssue({ code: 'custom', path: ['prices'], message: 'the nation\u2019s own price is within the bounds' });
@@ -164,6 +170,7 @@ export const marketingConfigSchema = versioned(1, {
     if (spec.role === 'retention' && fits) ctx.addIssue({ code: 'custom', path: ['channels', id, 'fit'], message: 'a retention channel sells to the bank’s own customers and wins no new ones' });
     if (spec.role !== 'retention' && !fits) ctx.addIssue({ code: 'custom', path: ['channels', id, 'fit'], message: 'a channel that wins customers fits some target' });
   }
+  for (const [id, range] of Object.entries(config.check.anchors)) if (range && range[0] > range[1]) ctx.addIssue({ code: 'custom', path: ['check', 'anchors', id], message: 'an anchor runs from its lowest to its highest' });
   for (const [id, entry] of Object.entries(config.targets)) {
     const business = entry.kind === 'smallBusinesses' || entry.kind === 'commercial' || entry.kind === 'municipal';
     if ((entry.reach === 'businesses') !== business) ctx.addIssue({ code: 'custom', path: ['targets', id, 'reach'], message: 'a target reaches the kind of customer it is aimed at' });

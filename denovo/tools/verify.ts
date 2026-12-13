@@ -3,7 +3,8 @@
  *
  *   pnpm verify            lint, typecheck and unit tests; the backtest of the other banks, the
  *                          start checks, the credit model's calibration, the banks' deposit
- *                          betas against their filings, the stress test of deposit runs, the failure check and a ten-year game on
+ *                          betas against their filings, the stress test of deposit runs, the failure check, what the
+ *                          default bank pays to win customers and its efficiency against its peers, and a ten-year game on
  *                          the data already built, held to the budgets of game.json as at a stage
  *                          (a month, a forecast and a preview within the stage's allowance of their
  *                          budgets, the save within its own); the web build and the browser tests
@@ -110,6 +111,11 @@ const steps = {
     return /PASS: failures come/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
   // At a stage the timed budgets are held to their allowance; at a phase's acceptance to the budgets themselves (`--strict`).
+  operations: step('operations', 'Customers won and costs against peers', 'pnpm sim:calibrate --layer operations --markets', (out) => {
+    const years = last(out, /between its size's quartiles as filed in (\d+) of the (\d+) years measured/g);
+    const told = years ? `the default bank wins each kind of customer within appendix B's anchors; its efficiency between its size's quartiles in ${years[1]} of ${years[2]} years` : '';
+    return /PASS: the default bank wins/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
+  }),
   run: step('run', flags.has('--acceptance') ? 'Ten-year game, invariants, budgets as at acceptance, profit' : 'Ten-year game, invariants, budgets, profit', `pnpm sim:run --months 120 --industry --budgets --profit${flags.has('--acceptance') ? ' --strict' : ''}`, (out) => {
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
     // The owner's check (game.json, profit): the run stops with an error where the quarter earns nothing.
@@ -145,7 +151,7 @@ async function main(): Promise<void> {
   const results: StepResult[] = [];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
   if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits, steps.runs, steps.failures];
+    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits, steps.runs, steps.failures, steps.operations];
     const [checked, calibrated] = await Promise.all([inOrder([steps.check]), inOrder(calibrations)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.

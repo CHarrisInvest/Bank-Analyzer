@@ -31,6 +31,11 @@
  *                                           each year beside 22 §4's ranges; --seeds and --years
  *                                           play more (acceptance's: 30 and 20), --detail lists
  *                                           every failure)
+ *   pnpm sim:calibrate --layer operations --markets   (Phase 7's acceptance check: the default bank's
+ *                                           cost to win each kind of customer against appendix B §8's
+ *                                           anchors, and its efficiency and costs over assets against
+ *                                           its size's quartiles as filed; a bank scripted to grow and
+ *                                           a commercial bank beside it)
  *   pnpm sim:calibrate --layer credit      (the credit model through the economy as it went since
  *                                           1985 and through the severe scenario, against the
  *                                           Federal Reserve's charge-off rates and appendix B;
@@ -48,6 +53,7 @@ import { runCreditCalibration } from './credit-calibration';
 import { runIndustryStress } from './industry-stress';
 import { runRunStress } from './run-stress';
 import { runFailures } from './failures';
+import { runOperations } from './operations';
 import { incomeAssets } from './income-assets';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -75,7 +81,7 @@ function fail(message: string): never {
   console.error(`sim:calibrate: ${message}`);
   process.exit(1);
 }
-if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits' && args.layer !== 'runs' && args.layer !== 'failures') fail(`--layer must be macro, industry, agents, credit, stress, deposits, runs or failures, got "${args.layer}"`);
+if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits' && args.layer !== 'runs' && args.layer !== 'failures' && args.layer !== 'operations') fail(`--layer must be macro, industry, agents, credit, stress, deposits, runs, failures or operations, got "${args.layer}"`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -240,6 +246,10 @@ if (args.layer === 'failures') {
   const seeds = count('seeds');
   const years = count('years');
   const passed = runFailures({ dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}), ...(seeds !== undefined ? { seeds } : {}), ...(years !== undefined ? { years } : {}) }, fail);
+  process.exit(passed ? 0 : 1);
+}
+if (args.layer === 'operations') {
+  const passed = runOperations({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
   process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'agents') {
