@@ -4,21 +4,13 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-10, Phase 6 is complete** (stages 1 to 13: capital in full; CAMELS and examinations; compliance programs,
-concentrations and findings; enforcement, prompt corrective action and the de novo period; CRA; applications and charters;
-assessments, the fund, thresholds and step costs; failure and resolution; the tail of the other banks' losses in a downturn;
-Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game), all merged into `de-novo` (pull requests
-#377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
-Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
-stages 1 to 9, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
-operational losses and incidents, branches and facilities, the other banks' costs, and Policy and Delegated modes,** are merged into `de-novo`
-(pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
-W13). **Phase 7 stage 10, screens,** is merged into `de-novo` (pull request #397, as `ca3d2df`). **Phase 7 stage 11, acceptance, is done, and
-with it Phase 7** (the log, "Phase 7 stage 11: acceptance"): every criterion of the roadmap met and every budget held strictly; it waits in pull
-request #398 into `de-novo` to be merged; its checks passed on GitHub. The same pull request prepares **the game's deployment with the site**
-(the owner, 2026-12-13; `OWNER_DECISIONS.md` W14): once it is in `de-novo` and `de-novo` is merged into `main`, the site's deploy serves the game at
-`banksift.org/game/de-novo/`, linked from nowhere and kept out of search engines' indexes. **Next is the Phase 8 plan** (corporate structure and capital
-markets), in a fresh session, on the owner's word.
+**As of 2026-12-13, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
+`de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
+`de-novo` into `main` in [#399](https://github.com/CHarrisInvest/Bank-Analyzer/pull/399) (`5873b5ec`).
+The deployment workflow includes the unlisted game at `/game/de-novo/` under W14. Launch is a separate decision.
+
+**Phase 7.5 planning is proposed for the next session.** Start on `de-novo` with the [development assessment](27_development_assessment.md)
+and [independent validation](28_assessment_validation.md). See [Next](#next) for scope and approval status.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -36,7 +28,7 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; stages 1 to 10 merged, #388 to #397; stage 11 waiting to be merged, #398) |
+| 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; all eleven stages merged, #388 to #398) |
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -97,7 +89,7 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 8 | The other banks' costs: salaries, premises and the rest built from what each filed, moving with its size in dollars of the start at the seeds' own powers, pay raised each January and the rest with prices, marketing a line of its own; a spending posture that follows each bank's own efficiency, its budget tied to its earnings; a turning bank aiming at its peers' median; a buyer taking over a failed bank's costs; replays as filed; the failure check holding each size's efficiency from $100 million to $10 billion within 5 points of its median as filed | `1e0b9bd` (pull request #395, merged as `9e7d729`) |
 | 9 | Policy and Delegated modes: marketing, staffing, fees and features, the branch network, technology and the back office as decision areas, Balanced running marketing and fees by policy and the rest by department heads; staffing lean while the bank loses money past its de novo years, reviewed each quarter; fees cut a preset while customers stand under a floor, a department head keeping the house's preset and flagging; marketing's budget held to a ceiling on payback at the margin, a department head weighing targets by worth for cost and refreshing creative; offices remodelled as they wear and branches that contribute too little flagged; refreshes, sourcing, and a department head's tiers and upgrades as the bank grows; what always asks the player's in every mode | `0c71a9e` (pull request #396, merged as `f0de0d2`) |
 | 10 | Screens: Customers (Satisfaction, Segments and households, Cross-sell, Fees and features), Marketing (Overview, Budget planner, Campaigns, Brand, Results and attribution), Operations (Staffing, Technology and systems, Back office and outsourcing, Vendors, Incidents), Network's four tabs (each office's economics and actions, the planner with every kind and tenure, Facilities and HQ, ATMs), Bank > KPIs, the other banks' costs by size, the new game's opening setup; the five areas' modes, policies, guidance and previews, Delegation's rows leading to them | `cd3da4f` (pull request #397, merged as `ca3d2df`) |
-| 11 | Acceptance: Phase 7's check in the chain (`--layer operations`): the default bank's cost to win each kind of customer, all in and in dollars of the start, within appendix B §8's anchors each year (savings, mortgages and small businesses tuned to them), its efficiency and costs over assets between its size's quartiles as filed from $100 million and its fifth year, a bank scripted to grow between them in the middle of its years, a leased branch breaking even at $45 million to $49 million in a county at the median price of space | `4319555` (pull request #398, waiting to be merged) |
+| 11 | Acceptance: Phase 7's check in the chain (`--layer operations`): the default bank's cost to win each kind of customer, all in and in dollars of the start, within appendix B §8's anchors each year (savings, mortgages and small businesses tuned to them), its efficiency and costs over assets between its size's quartiles as filed from $100 million and its fifth year, a bank scripted to grow between them in the middle of its years, a leased branch breaking even at $45 million to $49 million in a county at the median price of space | `4319555` (pull request #398, merged as `5d150a91`) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
@@ -223,11 +215,31 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**The Phase 8 plan** (`23_roadmap.md`, Phase 8: corporate structure and capital markets), in a fresh session (`CLAUDE.md` §8.10) on the owner's
-word: a plan entry in the log with its scope, order of work and decisions for the owner, which proceeds once the owner has answered (§8.2). What
-Phase 7 leaves it: a bank that grows past its capital has no way to raise more (7.11.4: the default bank scripted to grow ends ten years at $845M
-on its $30M, at 5.1% leverage), and the items under "Left for later phases" marked Phase 8. The default bank earns $0.07M in the quarter to June
-2029 and ends ten years at $383.5M. Where a setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+**Proposed Phase 7.5 — Stabilization and financial integrity.** Prepare a plan for owner review before
+implementation. The owner approved recording the assessment and validation. The proposed phase, its stages,
+changes to the financial rules and any parameter adjustments still require approval. Phase 8 remains the next
+phase in [the approved roadmap](23_roadmap.md).
+
+Use the following order as a starting point. Keep the finding IDs from the assessment. Existing decision IDs
+`7.5.x` belong to Phase 7's marketing stage.
+
+1. C1 — Preserve applied decisions across import, reload, new games and failed writes.
+2. C2 — Count final-month failures in previews and the forecast range.
+3. H1 — Reconcile period definitions, recoveries, average balances and tax-equivalent margin.
+4. H3 — Reconcile the tax table, state apportionment and specification before changing rates.
+5. H2 — Measure deposit volumes separately from repricing.
+6. H5 — Assess long-run profitability and credit behavior across seeds.
+7. Profile forecast timing and regression risk against the existing budgets.
+8. Reconcile documentation and propose acceptance checks.
+
+For each stage identify affected systems, dependencies, risks, owner choices, tests, save compatibility and
+determinism implications. Sort M1–M7 between this proposal and later work. Keep H4 (parent and bank accounting,
+settlement timing and consolidation) as a prerequisite for Phase 8 planning. Use the phase process in
+`CLAUDE.md` §§8.2 and 8.10 once the owner chooses to proceed.
+
+**Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
+leverage, with no way to raise new capital. The default game earned $0.07M in the quarter to June 2029 and
+ended ten years at $383.5M of assets. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -274,14 +286,14 @@ on its $30M, at 5.1% leverage), and the items under "Left for later phases" mark
 
 ## Waiting on the owner
 
-**Two merges, in this order** (the owner's plan, 2026-12-13; W14): pull request #398 into `de-novo`, then `de-novo` into `main`, which deploys the game
-with the site at `banksift.org/game/de-novo/`, unlisted and `noindex`, BankCEO at `/game` as it is. `de-novo` with #398 merges into `main` without a
-conflict as of 2026-12-13, and the deploy was rehearsed on that merge (the log, "The game deployed with the site, unlisted"). Once it is live, a later
-deploy that changes saved state refuses the saves of the build before (no migrations before the beta, W9). Launching it means removing the
-`noindex` tag and its test (`apps/web/index.html`, `apps/web/test/page.test.ts`) and linking it from the site.
+**Planning.** Review the proposed stabilization work under [Next](#next) before authorizing implementation.
+
+**Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
+the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
+The pre-beta save policy (W9) still applies. A release that changes the save version rejects incompatible saves.
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged; its checks passed on GitHub.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
+**Phase 7 stage 11** (merged as `5d150a91`) took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
 to 7.11.7), which are the owner's to read and to overturn. The first to read:
 
 - **7.11.1: the cost to win a customer is judged all in and in dollars of the start**, each year of the default game from its second, against
@@ -293,8 +305,7 @@ to 7.11.7), which are the owner's to read and to overturn. The first to read:
   branch opens and in a recession; it outgrows its capital, which Phase 8 and Phase 12 take up.
 
 The others: 7.11.3 the player's efficiency held between its size's quartiles as filed from $100 million and its fifth year; 7.11.5 a branch's
-break-even checked on the supplied data; 7.11.6 the check a step of the chain; 7.11.7 what is left. **The Phase 8 plan begins on the owner's word**,
-in a fresh session.
+break-even checked on the supplied data; 7.11.6 the check a step of the chain; 7.11.7 what is left.
 
 Phase 7 stage 10 (merged as `ca3d2df`) took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
 all about where a screen shows something and where a control sits, which are the owner's to read and to overturn. The first to read:
