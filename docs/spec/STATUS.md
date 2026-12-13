@@ -15,7 +15,7 @@ operational losses and incidents, branches and facilities, the other banks' cost
 (pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
 W13). **Phase 7 stage 10, screens,** is merged into `de-novo` (pull request #397, as `ca3d2df`). **Phase 7 stage 11, acceptance, is done, and
 with it Phase 7** (the log, "Phase 7 stage 11: acceptance"): every criterion of the roadmap met and every budget held strictly; it waits in pull
-request #398 into `de-novo` to be merged. **Next is the Phase 8 plan** (corporate structure and capital markets), in a fresh session, on the owner's word.
+request #398 into `de-novo` to be merged; its checks passed on GitHub. **Next is the Phase 8 plan** (corporate structure and capital markets), in a fresh session, on the owner's word.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -115,7 +115,8 @@ these records) on pull request #393: "De Novo checks" and "Checks"; it was merge
 on `1e0b9bd` were cancelled as it was pushed) on pull request #395: "De Novo checks" and "Checks"; it was merged into `de-novo` as `9e7d729`. They passed for
 stage 9 on `80e57fc` (the stage's commit `0c71a9e` with its records; the runs on `0c71a9e` were cancelled as it was pushed) on pull request #396:
 "De Novo checks" and "Checks". They passed for stage 10 on `1e27f65` (the stage's commit `cd3da4f` with the number of its pull request) on pull request #397: "De Novo
-checks" and "Checks".
+checks" and "Checks". They passed for stage 11 on `e8d053c` (the stage's commit `4319555` with the number of its pull request) on pull request #398:
+"De Novo checks" and "Checks".
 
 Phase 7 stage 11 as last verified (cloud session on Linux, the committed data, `pnpm verify --acceptance`): 12 of 12 steps on its first run, 1,659 unit
 tests, 45 browser tests; Phase 7's check (`--layer operations`) passes: the default bank's cost to win checking $331 to $420, savings $201 to $269,
@@ -271,7 +272,7 @@ on its $30M, at 5.1% leverage), and the items under "Left for later phases" mark
 ## Waiting on the owner
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
+**Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged; its checks passed on GitHub.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
 to 7.11.7), which are the owner's to read and to overturn. The first to read:
 
 - **7.11.1: the cost to win a customer is judged all in and in dollars of the start**, each year of the default game from its second, against
