@@ -14,8 +14,11 @@ const theme = process.argv[4] ?? 'vault';
 const density = process.argv[5] ?? 'comfortable';
 mkdirSync(out, { recursive: true });
 
-let browser;
+let browser = process.env.CHROMIUM
+  ? await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+  : undefined;
 for (const channel of ['msedge', 'chrome'] as const) {
+  if (browser) break;
   try {
     browser = await chromium.launch({ channel });
     break;
@@ -24,7 +27,7 @@ for (const channel of ['msedge', 'chrome'] as const) {
   }
 }
 if (!browser) {
-  console.error('tour: no Edge or Chrome found on this machine.');
+  console.error('tour: no Edge or Chrome found. Set CHROMIUM to the local executable path.');
   process.exit(1);
 }
 
@@ -194,12 +197,14 @@ await visit('/play/industry/peers', 'industry-peers');
 await visit('/play/industry/runs', 'industry-runs');
 await visit('/play/industry/failures', 'industry-failures');
 await visit('/play/industry/supervision', 'industry-supervision');
-await chart('/play/plan/forecast', 'plan-forecast');
+await page.goto(`${base}#/play/plan/forecast`);
+await page.locator('.uplot canvas').first().waitFor();
+await shot('plan-forecast');
 await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
 await page.getByText(/random economies\. The band covers/).waitFor({ timeout: 60_000 });
 await shot('plan-forecast-range');
 await page.getByRole('radio', { name: 'Statement' }).check();
-await page.waitForTimeout(500);
+await page.getByRole('row', { name: /^Net interest income/ }).waitFor();
 await shot('plan-forecast-statement');
 
 await browser.close();

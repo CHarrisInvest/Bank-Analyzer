@@ -9054,3 +9054,59 @@ Linux `pnpm verify` passed 14/14 in 774.281 seconds on the base plus
 working changes. Compared actual passes with fresh discovery. All 1,802
 unit and property tests across 143 files and 71 browser tests across 10
 files ran exactly once. No skipped, flaky or failed browser tests.
+
+### 2026-12-14 — Phase 7.5 stage 10 — Acceptance and handoff
+
+**Disposition.** Stop after this stage. See the [acceptance record](phase_75_stage_10.md)
+for the 27–28 reconciliation, commands, inventories, all misses, year and seed tables,
+extremes and remaining checks. W12 Windows Edge comparisons and the specified
+accelerated laptop remain outstanding. Keep Phase 7.5 open for reference sign-off.
+
+**Changes.** The original C1 and C2 cases pass. Added an ordinary July load and
+return to August Manual 4.50%, paired continuation at a December run and January
+recovery, and actual closure after private projections. The recession report failed
+a new June boundary test. It included a third aftermath year when expansion began
+in July. Corrected the report only. Compared every shared H5 field over 600 years,
+all individual resolutions and annual printed data with 1dc4ed7d. They match.
+Only the recession end years on seeds 18, 19 and 22 changed. The worst counts did
+not. No model, RNG, judgment figure, calibration band, golden or save format change.
+Budgets remain in `packages/config/data/game.json`.
+
+**Recommended and taken by default** (W6, alternatives in OWNER_DECISIONS).
+
+- P75.10.1 Count the last affected year and two aftermath years under 6.12.5.
+- P75.10.2 Record HHI and paid rate tails annually outside the tick. Report exact
+  checkpoint bytes from the compressed file already used for the budget.
+- P75.10.3 Keep the positive load control and whole-state stress comparisons.
+- P75.10.4 Wait for the real chart and statement. Capture all six signed earnings
+  effects together in each theme and keep the limits image.
+- P75.10.5 Preserve the held bands and document persistent high returns, fee
+  concentration, low-base losses and the differences between severe draws.
+- P75.10.6 Separate local checks from owner-machine obligations. Keep H4 first
+  in Phase 8, with no parent transactions implemented here.
+
+**Measured.** Linux x64, EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0,
+Chromium 156, shipped `2026-06-30-ba8e91da0b`. Parent 1dc4ed7d passed GitHub
+run 49331177199. Verify this commit's consolidated push check separately.
+
+| Check | Result |
+|---|---|
+| Strict `pnpm verify --acceptance` | 14/14 in 759.225 s, 1,805 Vitest in 144 files, 72 browser in 10, each exactly once |
+| DE-NOVO, balanced Consumer | 24 months `00f3fbbcb76053f3`, 120 `5ab1509f217e512c`, v57, 24,901,852 bytes |
+| W13 strict, ms | 284.10 mean, 460 slowest quarter-end, 119 forecast and 133 preview (15 samples each) |
+| Isolated alternating, three each | Forecast 102 → 99 ms, preview 105 → 103 ms |
+| Financial ties | Q36 $86,073.42 before release at 45, Y5 ROA 1.201%, Y7 provision $4,066,119.70, ten-year NI $10,807,537.90 |
+| Experiments | 58 volume rows, 560 fixture years, 86,400 matched credit rows, six ten-year shipped strategies |
+| Both backtests and all eight layers | Passed. Severe 216, peak 2.48%, peak annualized quarterly net losses 3.12%. Standard 53. |
+| FAILURES-1…30 × 20 years | 7,200 invariant closes, 1,558 failures, 1.354 per quiet year, worst mild 5, moderate 23, severe 3–267 |
+| Diagnostics | 199 ROA and 7 NIM highs, four small-bank efficiency marks in the full panel, all held size means pass |
+| Browser | 95 supplied screens per theme without console or page errors, 256 Linux visual images reviewed |
+| Responsiveness | Grid sort/filter maxima 56/41 ms, 34–42 fps software map, 50 paths about 5 s, persistence still takes seconds |
+
+**Limits.** Individual seed 7 and 30 replays miss 13 and two held-size efficiency
+cells respectively when run alone. Keep these beside the cross-seed check. On
+seed 4 five banks supply 82.94% of an opening cohort's year-20 noninterest income.
+The asset base for a fixed yield grows with retained earnings. Validate it before
+relying on outliers in valuation. General fitting stays in Phase 12. See STATUS
+for the Edge checklist, hardware evidence and the H4 sequencing constraints.
+No Phase 8 work or launch.

@@ -93,6 +93,20 @@ for (const theme of THEMES) {
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending', setup);
     const guide = page.getByRole('complementary', { name: 'Guidance' });
+    const effects = guide.getByLabel('Contributions to the change in book net income');
+    // Scroll only the guidance pane. Centering the list on the page can crop the banner.
+    await effects.evaluate(el => {
+      const pane = el.closest('aside');
+      if (!pane) throw new Error('Missing guidance pane');
+      const list = el.getBoundingClientRect();
+      const box = pane.getBoundingClientRect();
+      pane.scrollTop += list.top - box.top + (list.height - box.height) / 2;
+    });
+    await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
+    await expect(guide.getByText(/^Change in book net income/)).toBeInViewport({ ratio: 1 });
+    await expect(effects.locator('dd')).toHaveCount(6);
+    await expect(effects).toBeInViewport({ ratio: 1 });
+    await shot(page, 'earnings-bridge', setup);
     await guide.getByText('Consensus forecast limits').click();
     await guide.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await shot(page, 'earnings-detail', setup);

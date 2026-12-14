@@ -1520,6 +1520,7 @@ if (args.budgets) {
     console.log('  The bank has failed: there is nothing to forecast.');
   }
   saved ??= engine.save(state);
+  if (args.checkpoints) console.log(`Compressed save: ${saved.length} bytes`);
   line(`The save after ${ran} months`, saved.length / 1e6, budgets.saveBytes / 1e6, 'MB', 1);
   if (over.length > 0) fail(`over budget: ${over.join('; ')}`);
 }

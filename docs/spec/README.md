@@ -21,6 +21,8 @@ Start with [STATUS.md](STATUS.md) for the current build, next work and requests 
 work before Phase 8, read [the development assessment](27_development_assessment.md) together with
 [its independent validation](28_assessment_validation.md). See [Phase 7.5 in the roadmap](23_roadmap.md#phase-75--stabilization-and-financial-integrity) for the plan.
 For the comparison with Stage 7 and browser profiling, see the [Stage 8 measurements](phase_75_stage_8.md).
+Use the [Stage 10 acceptance record](phase_75_stage_10.md) for the disposition of each finding,
+the 30-seed stability exercise, strict checks and remaining reference work.
 
 1. Unzip the pack at the root of an empty repo. It already has the repo layout: `CLAUDE.md` at
    the root, this spec under `docs/spec/`, and empty `data/raw/` folders for the data files.

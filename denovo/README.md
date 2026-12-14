@@ -126,6 +126,14 @@ pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings
                   # closing leverage, policy rates, closure counts and history rounding.
                   # outlooks gives each month's highest raw AI cycle ratio, book and base.
                   # Both earnings panels split provision into nco and reserveChange.
+pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail > /tmp/stability.log
+                  # Full 22 §4 panel, FAILURES-1 through FAILURES-30. Keep the
+                  # exit status and the text after the 600 H5 rows, including
+                  # held windows, year and size tables and resolution detail.
+                  # --earnings adds annual open and problem counts, net loss
+                  # rate, median funded county HHI and paid deposit rate tails
+                  # by line for open filers with positive balances. See
+                  # ../docs/spec/phase_75_stage_10.md for the audit and results.
 pnpm sim:calibrate --layer operations --markets --strategies
                   # The three operations paths plus conservative, above and manual.
                   # Use --earnings instead for just the usual three paths with attribution.
@@ -207,7 +215,7 @@ summary and logs. Compare marked observations with the relevant layer's held che
 The usual full chain requires the same pins. A deliberate re-pin requires evidence
 and a dated reason in the change. Never rebuild raw assets to run these checks.
 
-### Reproducing the Stage 8 measurements
+### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run
 `pnpm sim:run --months 120 --budgets --strict` alternately on the preceding
@@ -215,6 +223,9 @@ commit and the candidate, three times each. Compare medians across invocations
 under W13. Quarter-end is the maximum of the actual quarter-end steps. The
 stage allowance remains 1.5 times the time limits and strict uses the limits
 themselves. A regression of 20% or more on forecast or preview fails the stage.
+For phase acceptance run `pnpm verify --acceptance` on its own. It checks
+the pinned 24- and 120-month states, reports exact compressed bytes with
+`--checkpoints` and uses fifteen samples for each of the two medians.
 
 ```sh
 node --expose-gc --import tsx packages/sim/bin/history-profile.ts
@@ -233,8 +244,11 @@ a temporary preview on port 4173 and use disposable browser storage. The last
 argument is the number of interaction pairs per slot count. Use `PREVIOUS` for
 the prior build's export to check refusal, `LOOK` for a screenshot directory,
 `SKIP_MAP=1` to isolate other interactions, and `ONE=1` for a three-slot pilot.
-Timing distribution, memory sampling and limitations are in the
-[measurement notes](../docs/spec/phase_75_stage_8.md).
+See [Stage 8](../docs/spec/phase_75_stage_8.md) and
+[Stage 10](../docs/spec/phase_75_stage_10.md#performance-and-operations)
+for timing distributions, memory sampling and limitations. Check the
+actual renderer when measuring the map. The Linux software path leaves
+accelerated Chrome drag and zoom to verify on the reference laptop.
 
 For a test that needs only a default Balanced bank, `existingBank(page, setup)` in
 `apps/web/e2e/opening.ts` founds it on first use per worker and data set. Subsequent
@@ -276,17 +290,34 @@ DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visu
 pnpm --filter @denovo/web exec playwright test interface
 ```
 
-Review both themes, first close, earnings and closure detail, and compact and touch
+Review both themes, first close, the six signed effects in `earnings-bridge`,
+the limits in `earnings-detail`, closure detail, and compact and touch
 tables. The interface checks also exercise both 1280 × 800 and 1440 × 900 at all
 three densities, keyboard scrolling, long names, double text size and reduced motion.
 On the owner's Windows Edge reference machine only, leave `DENOVO_LOOK` unset.
 For the outstanding W12 refresh clear the old files under `apps/web/e2e/snapshots/`,
 run `pnpm --filter @denovo/web e2e:update`, inspect every new image against
-19 §11 and the list in `../docs/spec/STATUS.md`, and run `pnpm e2e` with comparison
-enabled. Commit the reviewed Edge references including obsolete-file removals.
+19 §§1.7, 10–11 and the Phases 5–7 and 7.5 list in `../docs/spec/STATUS.md`.
+Correct defects and repeat the capture and review. Run `pnpm e2e` with
+comparison enabled (outside CI). Commit the reviewed Edge references
+including obsolete-file removals.
 
 `apps/web/e2e/tour.ts` walks the game against the real data and saves a screenshot of every
-screen for a person to look over.
+screen for a person to look over. For a local production tour run
+`pnpm web:build`, then `pnpm --filter @denovo/web exec vite preview --port 4174 --strictPort`.
+From another terminal in `denovo/` run both commands below. Set `CHROMIUM`
+only to select a local executable, for example `export CHROMIUM=/usr/bin/chromium`
+on Linux. Otherwise the tour looks for Edge then Chrome.
+
+```sh
+pnpm --filter @denovo/web exec tsx e2e/tour.ts /tmp/tour-vault http://localhost:4174/game/de-novo/ vault comfortable
+pnpm --filter @denovo/web exec tsx e2e/tour.ts /tmp/tour-ledger http://localhost:4174/game/de-novo/ ledger comfortable
+```
+
+Stop the preview after the tour. Inspect the images and both exit statuses.
+The tour fails on console errors and uncaught page errors. The bank is
+founded interactively, so names and figures can vary. Use the pinned CLI
+game for deterministic financial comparisons.
 
 Stages, in build order: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`), county features (`../data/processed/markets/`), the deposit market with credit unions (both folders), the loan and fee markets (`../data/processed/markets/loan-fee-tam.*`) the bank seeds (`../data/processed/institutions/seeds.*`, `loan-footprint.*`, `hc-seeds.*`) the macro history and initial state with the charge-off history the credit model is calibrated on (`../data/processed/macro/`) and the asset manifest (`../data/processed/manifest.json`). Each stage writes a validation report
 to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions, and `deposits.html` for how each bank's deposits were moved, the banks not treated as branch banks, and the credit union joins, and `loan-fee-tam.html` for the size of every loan market and fee pool, how each is spread over counties, and the config figures they rest on, and `bank-seeds.html` for tie-out, loan books, where the loans are, the revealed parameters and the holding companies, and `macro.html` for where every national series stands at the start, the stage of the business cycle, and the series estimated past the end of their source, and `assets.html` for what ships, how large it is and the scan for real names.

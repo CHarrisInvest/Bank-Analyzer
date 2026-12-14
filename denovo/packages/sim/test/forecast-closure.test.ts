@@ -94,6 +94,24 @@ describe('closing months in projections', () => {
     expect(partial.survivors.at(-1)).toBe(partial.paths - partial.failures.length);
   });
 
+  it('continues through actual failure identically after reload and private projections', () => {
+    const live = opened(26_900_000, costly);
+    costly.advance(live, { target: { months: 6 }, stopOn: [] });
+    expect(live.status).toBe('active');
+    const resumed = costly.load(costly.save(live));
+    const before = costly.hash(live);
+    costly.forecast(resumed, { months: 12, scenario: 'adverse' });
+    costly.fan(resumed, 12);
+    expect(costly.hash(resumed)).toBe(before);
+    for (let i = 0; i < 30 && live.status === 'active'; i++) {
+      const actual = costly.advanceMonth(live);
+      expect(costly.advanceMonth(resumed)).toEqual(actual);
+      expect(costly.hash(resumed)).toBe(costly.hash(live));
+    }
+    expect(live.failure).toEqual({ month: live.meta.monthIndex - 1, reason: 'liquidity' });
+    expect(costly.load(costly.save(resumed))).toEqual(live);
+  });
+
   it('preserves the record and generates no later observations for an already closed bank', () => {
     const state: GameState = opened(28_400_000, costly);
     costly.advance(state, { target: { months: 36 }, stopOn: [] });

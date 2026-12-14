@@ -211,7 +211,10 @@ of the forecast and preview. W13 uses five samples at a stage, fifteen at strict
 acceptance. Apply the configured stage allowance only to timed engine budgets. The
 save size cap is unconditional. Use alternating isolated comparisons for regression
 decisions. For browser medians and p95, count completed interactions separately
-from engine calls. See the [Stage 8 measurements](phase_75_stage_8.md).
+from engine calls. See the [Stage 8 measurements](phase_75_stage_8.md) and
+[Stage 10 verification](phase_75_stage_10.md). With `--checkpoints`, record
+the exact length of the same compressed byte array the budget checks.
+Keep software rendering observations separate from accelerated laptop results.
 The tick runner has a clock hook. A dev overlay remains a design goal.
 
 ## 9. Determinism and testing infrastructure

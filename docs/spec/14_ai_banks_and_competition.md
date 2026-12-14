@@ -181,10 +181,14 @@ a separate recovery cash calendar. See 22 §5.2.
 ## 5. Failures (emergent)
 
 No scripted failures. Failures emerge from capital or liquidity breaches given heterogeneous
-risk profiles and correlated shocks. Calibration targets: benign years 0–6 failures (recent
-history: 2 in 2024, 2 in 2025, 6 in 2026 through September); moderate recession tens; severe
-crisis 100+ per year at peak (2010 peak was 157). The player sees FDIC resolution events in the
-log and gets invitations when eligible.
+risk profiles and correlated shocks. Under 6.12.1, 6.12.5 and 6.13.7, quiet years
+average at most six failures. Mild and moderate recession windows have at most
+50 in their worst year, including two years of aftermath. Report severe game
+recessions by type. Hold the forced severe scenario to 2–4% in the worst year
+(22 §4). Keep the historical comparisons (2 in 2024, 2 in 2025, 6 in 2026
+through September, peak of 157 in 2010) and the original orders of magnitude
+(tens in a moderate recession, 100+ at a severe peak) as context. The player
+sees FDIC resolution events in the log and gets invitations when eligible.
 
 ## 6. AI mergers and acquisitions
 

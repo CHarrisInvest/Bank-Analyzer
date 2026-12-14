@@ -21,7 +21,7 @@ import { bankConfig, capitalConfig, industryCostsConfig, macroModelConfig, resol
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createEngine, createIndustryCapital, industryResults, money, openBanks, type EngineAssets, type FailedBank, type IndustryCapital, type IndustryModel, type IndustryState } from '../src/index';
+import { countyDeposits, createEngine, createIndustryCapital, industryResults, money, openBanks, type EngineAssets, type FailedBank, type IndustryCapital, type IndustryModel, type IndustryState } from '../src/index';
 import { bridge, earnings, industryTrace, type IndustryClose } from './earnings';
 
 export interface FailuresOptions {
@@ -41,6 +41,11 @@ const MONTHS_PER_YEAR = 12;
 const pct = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 const billions = (dollars: number) => `$${(dollars / 1e9).toFixed(1)}B`;
 
+// When the first expansion month arrives, close the observed recession window.
+export function lastRecessionYearAtExit(year: number, month: number): number {
+  return month === 0 ? year - 1 : year;
+}
+
 interface YearPlayed {
   readonly seed: string;
   readonly year: number;
@@ -49,7 +54,7 @@ interface YearPlayed {
   readonly cost: number;
   /** The worst severity of a recession in the year, or null for a year without one. */
   readonly recession: string | null;
-  /** Whether a recession ran in the two years before (its aftermath, which the check counts as quiet). */
+  /** Whether a recession ran in the two years before (the aftermath, excluded from quiet years). */
   readonly after: boolean;
   /** Every open bank together over the year: margin, return on assets, net charge-offs over loans. */
   readonly margin: number;
@@ -88,6 +93,24 @@ const median = (values: readonly number[]): number => {
   return sorted.length % 2 === 1 ? (sorted[middle] as number) : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
 };
 
+// Annual diagnostics only. Include each surviving filer once regardless of size.
+// Use positive balances so an unused deposit line cannot set the tails.
+function depositRates(model: IndustryModel, state: IndustryState) {
+  const { sheet } = model;
+  return sheet.deposits.flatMap(({ type, line }, d) => {
+    if (type === 'nib') return [];
+    const paid: number[] = [];
+    for (let b = 0; b < model.count; b++) {
+      if (model.filed[b] !== 1 || (state.closed[b] as number) >= 0 || (state.sheet[b * sheet.count + line] as number) <= 0) continue;
+      paid.push(state.depositRate[b * sheet.deposits.length + d] as number);
+    }
+    if (!paid.length) return [];
+    paid.sort((a, b) => a - b);
+    const at = (p: number) => paid[Math.floor(p * (paid.length - 1))];
+    return [{ line: sheet.columns[line], count: paid.length, low: at(0), p10: at(0.1), p90: at(0.9), high: at(1) }];
+  });
+}
+
 /** Plays the seeds and prints the report. Returns true when every band held is met and every month's invariants held. */
 export function runFailures(options: FailuresOptions, fail: (message: string) => never): boolean {
   const shipped = resolve(options.dataRoot, options.dataVersion);
@@ -123,7 +146,6 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
   const played: YearPlayed[] = [];
   /** Each size's label and its banks' median efficiency ratio as filed. */
   let filed: { label: string; efficiency: number | null }[] | null = null;
-  /** Each recession: its seed, the years it ran in, and its severity. */
   /** Each recession: its seed, the years it ran in, its severity and its type (a financial crisis, a pandemic and so on). */
   const recessions: { seed: string; from: number; to: number; severity: string; type: string }[] = [];
   const byKind = new Map<ResolutionKind, number>();
@@ -154,7 +176,7 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
         if (severity && !open) open = { from: year, severity, type: macro.recession?.type ?? 'ordinary' };
         else if (severity && open && (rank.get(severity) ?? 0) > (rank.get(open.severity) ?? 0)) open.severity = severity;
         else if (!severity && open) {
-          recessions.push({ seed, from: open.from, to: year, severity: open.severity, type: open.type });
+          recessions.push({ seed, from: open.from, to: lastRecessionYearAtExit(year, month), severity: open.severity, type: open.type });
           open = null;
         }
       }
@@ -169,7 +191,16 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
         if (Math.abs(history.net - results.netIncome) > 0.01 || history.margin === null || history.roa === null ||
           Math.abs(history.margin - results.netInterestMargin) > 1e-12 || Math.abs(history.roa - results.returnOnAssets) > 1e-12) return fail('Industry earnings do not tie');
         base ??= period;
+        const hhi: number[] = [];
+        if (engine.markets && game.markets) {
+          for (let c = 0; c < engine.markets.counties; c++) {
+            const county = countyDeposits(engine.markets, game.markets, c);
+            if (county.held > 0) hhi.push(county.hhi);
+          }
+        }
         console.log('H5 ' + JSON.stringify({ seed, year: year + 1, worst, failures: closed.length,
+          problems, openBanks: openBanks(game.industry), chargeOffRate: results.chargeOffRate,
+          medianCountyHHI: hhi.length ? median(hhi) : null, paidRates: depositRates(model, game.industry),
           outlooks: closes.map(c => c.peak), policy: closes.map(c => c.policy), leverage, period, historyRounding: history.net - period.net, fromFirst: bridge(base, period),
           sizes: model.peerGroups.map((group, g) => ({ size: group.label,
             period: earnings(closes.map(c => ({ amounts: c.groups[g] as typeof c.amounts }))) })) }));

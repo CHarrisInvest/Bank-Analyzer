@@ -68,6 +68,21 @@ test('founding another bank keeps the original decisions', async ({ page }) => {
   await checkRate(page);
 });
 
+test('ordinary load of July preserves the applied August rate in local storage', async ({ page }) => {
+  await setRate(page);
+  await rail(page, 'Settings').click();
+  await page.getByRole('button', { name: /Load Quarry Lane Bank, July/ }).click();
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('July 2026');
+  await rail(page, 'Deposits').click();
+  await expect(page.getByRole('radio', { name: 'Policy', exact: true })).toBeChecked();
+  await rail(page, 'Settings').click();
+  const slots = page.getByRole('button', { name: august });
+  await expect(slots).toHaveCount(2);
+  await slots.first().click();
+  await checkRate(page);
+});
+
 test('a failed checkpoint stops a load and offers export and retry', async ({ page }) => {
   await page.evaluate(() => {
     const add = IDBObjectStore.prototype.add;

@@ -207,6 +207,24 @@ pool and service rules. Validate elasticities later with observed flows.
   high-duration banks, and the 2023-style archetype (long-duration securities + uninsured
   deposits + rate shock) can fail.
 
+For the implemented failure bands, 6.12.1, 6.12.3, 6.12.5 and 6.13.7
+govern. Measure a recession from its first affected operating year to
+two years after its last affected year, within the observation period.
+An expansion starting in July places the final recession month in the
+preceding July–June year. Each year's failures enter the totals once.
+Overlapping windows can share a worst year. Hold quiet years to six
+failures on average and each mild or moderate window to at most 50 in
+its worst year. Show severe game draws by type separately from the forced
+stress test. The margin and return ranges are diagnostic.
+
+See [the Stage 10 record](phase_75_stage_10.md) for the full command,
+seed results and limitations. With `--earnings`, record the year-end
+median county deposit HHI across positive holdings, and the range and
+10th and 90th percentiles of paid rates for each interest-bearing line.
+Count each open filer with a positive line balance once and use the sorted
+zero-based index floor(p × (n − 1)). These measure dispersion of installed
+rates separately from advertised offers and aggregate accrued cost.
+
 ### 4.1 Profitability panel, 2026-12-14 (P75.6)
 
 Reproduce with the failures layer in the workspace README, with markets,
@@ -705,7 +723,8 @@ In bp of average assets, high years have 29.52 NCO and −0.71 reserve
 movement vs 33.89 and +6.07 in the other 43. That explains 11.16 bp
 less provision (28.81 vs 39.97), formerly 11.51 bp. NII is 361.60
 vs 324.41 bp. Profitability remains a distribution diagnostic.
-The 30-seed exercise and strict acceptance remain Stage 10 work.
+See [Stage 10](phase_75_stage_10.md) for the full 30-seed exercise,
+strict acceptance results and outstanding reference checks.
 
 On the default game, modified balances at month 120 moved from
 $2.315M to $2.324M, in foreclosure $448K to $449K, OREO $829K to
