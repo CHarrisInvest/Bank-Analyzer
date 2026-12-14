@@ -173,6 +173,36 @@ satisfaction, rate gap, convenience changes, integration disruption, and segment
 Loans add an approval stage: the share computed above is the share of **applications**; booking
 depends on the bank's credit standards and tier allocations (`07_lending_and_credit.md` §4).
 
+### 5.1 County deposits in the simulation (P75.5)
+
+The historical clearing uses the balance-weighted county mean. For incumbents
+the score measures a premium relative to their accustomed pricing path, net of
+national movement. For the player it measures the perceived level against local
+bank offers, with a national fallback. Use the dispersion of relative moves
+with the floor and gap bounds in `markets/dynamics.json`. Partial adjustment is
+on perceived offers. Policy survey percentiles are separate (08 §3.2).
+
+For the player's county let E be condition-adjusted deposit counters raised
+to the density exponent. Let w be the segment's share of other branch deposits
+(including credit unions, excluding national pools). The segment's distribution
+allowance C is E × maxStanding.depositsPerBranch × w. Only the **increment**
+from positive pricing faces diminishing conversion. Here β is the segment’s
+price sensitivity, distinct from the repricing beta in 08. With standing B (larger of
+own balance and office floor), raw extra pull X = B × (exp(β × gap) − 1).
+Keep X through C. Above C use C × (1 + ln(X/C)). Marginal conversion starts
+at one and declines as C/X. This is a judgment about office reach using the
+existing scale, with no ceiling on stock or share. Keep the market-rate pull,
+satisfaction and below-market response. Apply the effective premium multiplier
+to customer and marketing leads too. No deposit counter means no new wins.
+A county with no local segment base gives no additional branch allowance.
+
+Clear against all rivals simultaneously. Apply eligible mix before spending
+growth room and return refusals in proportion to competing pulls. Keep
+unbroken, unmatured certificates out of the player's mobile balances, including
+during contraction. At close reconcile to actual books by segment. Interest
+credits, money-fund leakage, runs, treasury and collateral actions are separate
+book adjustments. See 08 §3.4 and 22 §3.2.
+
 ## 6. Market share reporting
 
 - Deposit share by county/MSA/state/national: official (June SOD-style snapshot) and live

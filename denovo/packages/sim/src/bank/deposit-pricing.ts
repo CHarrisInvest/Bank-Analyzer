@@ -89,6 +89,10 @@ export function priceDeposits(catalog: Catalog, book: DepositBook, terms: Deposi
 
 /** What the bank's pricing and customers add to one segment beyond one rate, as the markets' clearing reads it (`GuestTerms`). */
 export interface SegmentTerms {
+  /** Fractions used in county clearing only, prepared anew for each contest. */
+  available?: number;
+  liquid?: number;
+  exiting?: number;
   rateShare: number;
   attrition: number;
   matched: number;

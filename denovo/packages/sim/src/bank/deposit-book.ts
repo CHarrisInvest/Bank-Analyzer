@@ -252,12 +252,7 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
   book.movedIn.fill(0);
   book.movedOut.fill(0);
 
-  // Money that came for the rate and is still here: a share of it has become a relationship.
-  const settles = catalog.config.depositBehavior.rateMoney.settlesPerYear / MONTHS_PER_YEAR;
-  for (let cell = 0; cell < book.rateBalance.length; cell++) {
-    const forRate = book.rateBalance[cell] as number;
-    if (forRate > 0) book.rateBalance[cell] = forRate - roundHalfAway(forRate * settles);
-  }
+  settleRateMoney(catalog, book);
   // A rate for new money runs out: each month, the share of such balances whose months are up goes on the product's own rate.
   catalog.deposits.forEach((_, i) => {
     const promoted = book.promoBalance[i] as number;
@@ -274,6 +269,40 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
   // certificates before those that come due are renewed or paid out.
   weighted(catalog, book, book.weightedBegin);
 
+  rollCertificates(catalog, book, ledger, period, renewalShare, terms);
+}
+
+function settleRateMoney(catalog: Catalog, book: DepositBook): void {
+  // Money that came for the rate and is still here: a share of it has become a relationship.
+  const settles = catalog.config.depositBehavior.rateMoney.settlesPerYear / MONTHS_PER_YEAR;
+  for (let cell = 0; cell < book.rateBalance.length; cell++) {
+    const forRate = book.rateBalance[cell] as number;
+    if (forRate > 0) book.rateBalance[cell] = forRate - roundHalfAway(forRate * settles);
+  }
+}
+
+/** Exact CD principal leaving by segment before clearing. Run the same ladder on private
+ * working arrays without postings. The live book settles once in the runoff phase. */
+export function certificateRunoff(catalog: Catalog, book: DepositBook, renewal: ArrayLike<number>, terms: CertificateTerms): Float64Array {
+  const S = catalog.depositSegments.length;
+  const out = new Float64Array(S);
+  if (!catalog.timeDeposits.some(i => book.balance[i])) return out;
+  const scratch = {
+    ...book, balance: book.balance.slice(), segmentBalance: book.segmentBalance.slice(), rateBalance: book.rateBalance.slice(),
+    ladder: { ...book.ladder, balance: book.ladder.balance.slice(), rate: book.ladder.rate.slice() },
+    ladderBalance: book.ladderBalance.slice(), ladderWeighted: book.ladderWeighted.slice(),
+    matured: book.matured.slice(), renewed: book.renewed.slice(), brokenEarly: book.brokenEarly.slice(), penalties: book.penalties.slice(),
+  };
+  settleRateMoney(catalog, scratch);
+  rollCertificates(catalog, scratch, null, 0, renewal, terms);
+  for (const i of catalog.timeDeposits) {
+    if (catalog.depositFunding[i]) continue;
+    for (let s = 0; s < S; s++) out[s] = (out[s] as number) + ((book.segmentBalance[i * S + s] as number) - (scratch.segmentBalance[i * S + s] as number));
+  }
+  return out;
+}
+
+function rollCertificates(catalog: Catalog, book: DepositBook, ledger: Ledger | null, period: number, renewalShare: ArrayLike<number>, terms: CertificateTerms): void {
   if (catalog.timeDeposits.length > 0) {
     matureLadders(book.ladder, book.ladderBalance, book.ladderWeighted);
     const lines: PostingLine[] = [];
@@ -299,7 +328,7 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
       paidOut += leaving;
     });
     lines.push(credit(catalog.roles.cash, cents(paidOut)));
-    post(catalog.chart, ledger, { period, phase: 'runoff', source: 'deposits.certificatesPaidOut', lines });
+    if (ledger) post(catalog.chart, ledger, { period, phase: 'runoff', source: 'deposits.certificatesPaidOut', lines });
     if (terms.breakRate) breakCertificates(catalog, book, ledger, period, terms.breakRate, terms.breakStays ?? renewalShare);
   }
 }
@@ -311,7 +340,7 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
  * which the bank keeps against its interest expense; the share `stays` is opened again at
  * today's rate.
  */
-function breakCertificates(catalog: Catalog, book: DepositBook, ledger: Ledger, period: number, market: ArrayLike<number>, stays: ArrayLike<number>): void {
+function breakCertificates(catalog: Catalog, book: DepositBook, ledger: Ledger | null, period: number, market: ArrayLike<number>, stays: ArrayLike<number>): void {
   const { perPointOfGainPerMonth, mostPerMonth } = catalog.config.depositBehavior.earlyWithdrawal;
   const lines: PostingLine[] = [];
   let cash = 0;
@@ -350,7 +379,7 @@ function breakCertificates(catalog: Catalog, book: DepositBook, ledger: Ledger, 
     if (penalty > 0 && p.ledger.interestExpense) lines.push(credit(p.ledger.interestExpense, cents(penalty), { product: p.id, kind: 'earlyWithdrawalPenalty' }));
     cash += gone - penalty;
   });
-  if (lines.length === 0) return;
+  if (!ledger || lines.length === 0) return;
   lines.push(credit(catalog.roles.cash, cents(cash)));
   post(catalog.chart, ledger, { period, phase: 'runoff', source: 'deposits.certificatesBroken', lines });
 }

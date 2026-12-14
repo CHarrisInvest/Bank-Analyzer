@@ -102,6 +102,11 @@ forecasts and the board's capital comfort metric.
 - Dividends require regulator non-objection during the de novo period.
 - Deposit insurance pricing as a newly insured institution for 5 years (see §8).
 
+For the player, eligible county winnings spend the shared growth room before
+wholesale and borrowed funds. Offers on unavailable products spend none.
+Enforcement and plan restrictions can flatten the balance response to a
+higher offer even when it wins more of a fixed pool (05 §5.1, 22 §3.2).
+
 ## 6. Examinations and CAMELS
 
 ### 6.1 Ratings model

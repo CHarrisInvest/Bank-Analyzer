@@ -103,6 +103,11 @@ regional price parities). Data centers only for in-house core/large banks (other
 
 ## 7. Branches and offices
 
+Deposit reach uses open counters and their condition (05 §5.1). Coverage by
+staff against workload and digital service affect satisfaction (11). The
+distribution allowance applies to incremental rate demand alone. It sets
+neither a staff quota nor a maximum size for the office book.
+
 ### 7.1 Opening options
 
 | Type | Lead time | One-time cost (indicative) | Ongoing |

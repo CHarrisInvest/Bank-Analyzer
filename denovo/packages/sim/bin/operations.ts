@@ -68,6 +68,7 @@ interface YearMeasured {
 }
 
 interface Played {
+  readonly releases: readonly { month: number; benefit: number }[];
   readonly years: readonly YearMeasured[];
   readonly hash: string;
   readonly status: GameState['status'];
@@ -158,13 +159,17 @@ export function runOperations(options: OperationsOptions, fail: (message: string
       charter: newGameConfig.defaultCharter,
     });
     const years: YearMeasured[] = [];
+    const releases: { month: number; benefit: number }[] = [];
     for (let ran = 0; ran < MONTHS && game.status === 'active'; ran++) {
       const due = offices.filter((entry) => entry.after === ran).map((entry) => entry.order);
       if (due.length > 0) {
         const result = engine.submitDecisions(game, { offices: due });
         if (!result.ok) return fail(`the offices of month ${ran} were refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
       }
+      const reserved = game.bank.tax.valuationAllowanceInPlace;
       const turn = engine.advanceMonth(game);
+      // Separate recognition of the closing DTA from the earnings of the franchise.
+      if (reserved && !game.bank.tax.valuationAllowanceInPlace) releases.push({ month: ran + 1, benefit: -game.bank.tax.deferredExpense });
       if (!(turn.yearEnd || ran === MONTHS - 1)) continue;
       const month: number = turn.month;
       // Match the filed comparison on book NII (7.11.3). Costs are annualized even in the opening half-year.
@@ -188,7 +193,7 @@ export function runOperations(options: OperationsOptions, fail: (message: string
         })) as YearMeasured['breakEven'],
       });
     }
-    return { years, hash: engine.hash(game), status: game.status };
+    return { years, releases, hash: engine.hash(game), status: game.status };
   };
 
   let missed = 0;
@@ -240,6 +245,7 @@ export function runOperations(options: OperationsOptions, fail: (message: string
   console.log(`\n1. The default bank, ${geo.counties[home]?.name ?? ''}, ${OPENING.homeState} (state hash ${played.hash}${played.status === 'active' ? '' : `, ${played.status}`}):`);
   console.log(`  What it pays to win a customer, all in and in dollars of the start, a year's spend over the customers marketing truly won (in brackets); * outside appendix B §8's anchor:`);
   cacTable(played);
+  for (const { month, benefit } of played.releases) console.log(`  Month ${month} includes a one-time deferred tax benefit of $${(benefit / 100).toFixed(2)} on releasing the valuation allowance.`);
   const anchored = (Object.keys(anchors) as MarketingTarget[]).filter((id) => anchors[id]);
   for (const id of anchored) {
     const range = anchors[id] as readonly [number, number];

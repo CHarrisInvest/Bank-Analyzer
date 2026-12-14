@@ -1,5 +1,10 @@
 # 03 — Time, Turn Loop, and Forecasting
 
+P75.5 preserves phase order. Before dividing county flows, preview CD settlement
+on private ladder arrays using the decision survey. Post once at runoff. The
+projection uses the same eligibility, contraction and office rules against its
+held field (05 §5.1, 08 §3.4).
+
 ## 1. Calendar
 
 - One turn = one calendar month. Turn 1 = July 2026. The player makes decisions for the month,

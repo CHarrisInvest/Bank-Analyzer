@@ -12,7 +12,7 @@
  */
 import type { MarketDynamicsConfig, OfficeKind, Tenure } from '@denovo/config';
 import type { CountyMarketing } from './clearing';
-import { exp, pow } from '../core/dmath';
+import { exp, log, pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 
 /** What the bank faces in one county and deposit segment, in the order the state keeps them. */
@@ -166,6 +166,11 @@ export interface GuestTerms {
   /** Money its own customers bring this month across its counties, dollars (what it sells them, what its borrowers keep with it), at the market's price: drawn by its pull from the money in motion, each county's part as its balances there, `bringBase` across its counties, stand, and as its price stands to the market's. */
   readonly bring?: number;
   readonly bringBase?: number;
+  /** Fraction of the requested product mix this bank can actually open. */
+  readonly available?: number;
+  /** Fractions of opening principal in accounts without a term and in CDs leaving on the ladder. */
+  readonly liquid?: number;
+  readonly exiting?: number;
 }
 
 /** The most of a county's money in motion, or of its new lending, that what the bank's customers bring may take. */
@@ -219,13 +224,16 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   const z = clamp((rate - local) / dispersion, -d.maxGapDispersions, d.maxGapDispersions);
   // How far below the market its customers find it, once its bankers have matched what they may.
   const below = Math.max(0, -z) * (terms ? 1 - terms.matched : 1) * (terms?.sensitivity ?? 1);
-  const forRate = terms ? balance * terms.rateShare : 0;
+  // Ordinary switching applies to liquid accounts only. The ladder determines CD runoff.
+  const liquid = balance * (terms?.liquid ?? 1);
+  const forRate = terms ? liquid * terms.rateShare : 0;
   const leftRate = forRate * Math.min(d.maxAttritionPerMonth, (d.rateMoney.churnPerYear / MONTHS_PER_YEAR) * exp(d.rateMoney.attritionSensitivity * below));
-  const left = (balance - forRate) * Math.min(d.maxAttritionPerMonth, (setting.churnPerYear / MONTHS_PER_YEAR) * (terms ? terms.attrition : 1) * exp(setting.attritionSensitivity * below)) + leftRate;
+  const left = (liquid - forRate) * Math.min(d.maxAttritionPerMonth, (setting.churnPerYear / MONTHS_PER_YEAR) * (terms ? terms.attrition : 1) * exp(setting.attritionSensitivity * below)) + leftRate;
   // The customers of an office it closed leave with the month's others, the money that came for the rate among them in its share.
-  const closed = leaving > 0 ? Math.min(leaving, Math.max(0, balance - left)) : 0;
+  const closed = leaving > 0 ? Math.min(leaving, Math.max(0, liquid - left)) : 0;
   const lostRate = closed > 0 ? leftRate + closed * (terms ? terms.rateShare : 0) : leftRate;
-  const lost = closed > 0 ? left + closed : left;
+  const lost = Math.min(balance, left + closed + balance * (terms?.exiting ?? 0));
+  if (!(branches > 0) || terms?.available === 0) return { lost, lostRate, pull: 0, drawn: 0 };
   // An office is worth its share of what the county's branches hold, however few customers the bank has yet.
   const own = officeWeight(dynamics.entrant, branches, 0);
   const others = market[at + DM.presence] as number;
@@ -234,18 +242,37 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   // New money answers to what new money is offered.
   const offered = terms && terms.newMoney !== 0 ? clamp((rate + terms.newMoney - local) / dispersion, -d.maxGapDispersions, d.maxGapDispersions) : z;
   // How satisfied its customers are draws the money that comes for the bank; the money that comes for a rate over the market's answers to the rate alone.
-  const price = exp(setting.priceSensitivity * offered);
+  const standing = Math.max(balance, floor);
+  // Only incremental demand for the premium strains distribution. Allocate one office
+  // allowance across the local branch mix. Beyond it marginal conversion is allowance /
+  // demand, giving a continuous slope at the join and no hard limit on balances or wins.
+  const capacity = countyHeld > 0 ? dynamics.entrant.maxStanding.depositsPerBranch * own * ((market[at + DM.branchHeld] as number) / countyHeld) : 0;
+  let price = exp(setting.priceSensitivity * offered);
+  const extra = standing * (price - 1);
+  if (extra > capacity && standing > 0) price = capacity > 0 ? 1 + (capacity / standing) * (1 + log(extra / capacity)) : 1;
   const happy = terms?.satisfied ?? 1;
   const draw = offered > 0 ? happy + price - 1 : happy * price;
-  const pull = Math.max(balance, floor) * (terms ? terms.appeal : 1) * draw * (county ? county.pull : 1);
+  const pull = standing * (terms ? terms.appeal : 1) * draw * (county ? county.pull : 1);
   const drawn = offered > 0 ? (price - 1) / draw : 0;
   // What its customers bring is drawn here as its balances in the county stand to the rest, and as what it offers them stands to the market: they answer to price as everyone does.
   // What the customers its marketing won in the county bring is drawn there in the same way.
-  const bring = ((terms?.bring && terms.bringBase && terms.bringBase > 0 ? (terms.bring * balance) / terms.bringBase : 0) + (county ? county.bring : 0)) * exp(setting.priceSensitivity * offered);
+  const bring = ((terms?.bring && terms.bringBase && terms.bringBase > 0 ? (terms.bring * balance) / terms.bringBase : 0) + (county ? county.bring : 0)) * price;
   if (!(bring > 0)) return { lost, lostRate, pull, drawn };
   const inMotion = Math.max(0, (market[at + DM.moving] as number) + lost + ((market[at + DM.total] as number) + balance) * (market[at + DM.growth] as number));
   // What its customers bring answers to the bank's price as the rest does, and came for the rate in the same share.
   return { lost, lostRate, pull: pullFor(pull, market[at + DM.pulls] as number, inMotion, bring), drawn };
+}
+
+/** When contraction exceeds switching, take the residual from liquid balances
+ * proportionally. An unbroken CD stays on its ladder even in a shrinking county. */
+export function contraction(market: ArrayLike<number>, at: number, balance: number, lost: number, terms?: GuestTerms) {
+  const total = (market[at + DM.total] as number) + balance;
+  const moving = (market[at + DM.moving] as number) + lost;
+  const net = moving + total * (market[at + DM.growth] as number);
+  const locked = balance * Math.max(0, 1 - (terms?.liquid ?? 1) - (terms?.exiting ?? 0));
+  const available = total - moving - locked;
+  const fraction = net < 0 && available > 0 ? Math.min(1, -net / available) : 0;
+  return { shrink: 1 - fraction, extra: fraction * Math.max(0, balance - lost - locked) };
 }
 
 /** The money in motion in a county and segment once the bank's own leaving balances are in it, and the bank's share of it. */
@@ -311,9 +338,10 @@ export function projectGuest(dynamics: MarketDynamicsConfig, segments: readonly 
       const at = (k * S + s) * DEPOSIT_MARKET.length;
       const balance = guest.deposits[k * S + s] as number;
       const own = guestDepositPull(dynamics, segments[s] as string, guest.depositMarket, at, balance, guest.perceivedRate[s] as number, depositOffices(guest, k, dynamics.entrant.limitedOfficeWeight), countyHeld, terms?.[s], marketing ? { bring: marketing.deposits[k * S + s] as number, pull: marketing.pull[k] as number } : undefined, leaving ? (leaving[k * S + s] as number) : 0);
-      guest.depositLost[k * S + s] = own.lost;
-      guest.depositLostRate[k * S + s] = own.lostRate;
-      const drawn = guestDepositGain(guest.depositMarket, at, balance, own);
+      const { extra } = contraction(guest.depositMarket, at, balance, own.lost, terms?.[s]);
+      guest.depositLost[k * S + s] = own.lost + extra;
+      guest.depositLostRate[k * S + s] = own.lostRate + extra * (terms?.[s]?.rateShare ?? 0);
+      const drawn = guestDepositGain(guest.depositMarket, at, balance, own) * (terms?.[s]?.available ?? 1);
       // A bank whose growth is held takes no more than its room.
       const gained = drawn > left ? Math.max(0, left) : drawn;
       left -= gained;

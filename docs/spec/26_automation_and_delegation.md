@@ -29,6 +29,10 @@ Rules:
 
 ## 2. Areas and their policies
 
+For the current deposit controls see 08 §3.2. The player’s offset belongs
+to Policy, Delegated uses house settings and Manual keeps explicit rates
+subject to regulatory limits. All three clear on identical terms in 05 §5.1.
+
 | Area | Policy-mode targets and guardrails | Delegated behavior |
 |---|---|---|
 | Deposit pricing | Target cost of deposits vs market percentile, target deposit growth, max rate by product, loan-to-deposit band, new-money-only preference | Tracks market percentile for the chosen posture; reacts to funding need |

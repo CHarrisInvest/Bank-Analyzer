@@ -16,7 +16,7 @@ import { type Rng } from '../../core/rng';
 import { projectGuest, type Guest } from '../../markets/guest';
 import { leavingByPosition } from '../premises';
 import type { FranchiseModel } from '../franchise';
-import { followPolicyRate, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
+import { prepareDepositContest, followPolicyRate, franchiseDepositPlan, franchiseLoanPlan, franchisePostures, franchiseSegmentRates, productWeights } from '../franchise';
 import { GROWTH_AT } from '../../regional/state';
 import { roundHalfAway } from '../../core/money';
 import { attritionByCustomers, customerTerms, loanBring, primaryBySegment } from '../customers';
@@ -48,6 +48,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const weights = productWeights(catalog, book, state.rates, guest.survey, decisions.depositOffered, new Float64Array(catalog.deposits.length));
     // What its fees do, then what its customers' relationships and satisfaction do, and the money they bring (`game/customers.ts`).
     const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, work.fees ?? undefined), guest, state.runs.player.months > 0, work.satisfied ?? undefined, work.marketing.attrition);
+    prepareDepositContest(catalog, guest, book, state.rates, depositPlan, decisions.depositOffered, weights, lines, terms);
     return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms };
   }
   // What the loan origination system and automated underwriting do to the share of approved loans that close.
@@ -123,7 +124,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const postures = franchisePostures(catalog, franchise, lending);
           projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf), work.marketing.county ?? undefined, leavingByPosition(state.franchise, work.premises, franchise.segments.length));
         }
-        franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, shiftedLines(catalog, state.bank.deposits, work.depositLines));
+        franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, work.depositLines, work.segmentTerms);
         // What is left of the room once the new money is taken is what the bank may borrow and raise.
         const { hold } = work;
         if (hold.room !== null) {

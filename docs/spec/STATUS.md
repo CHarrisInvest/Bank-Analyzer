@@ -14,7 +14,8 @@ governs. Maintenance A passed [GitHub verification](https://github.com/CHarrisIn
 Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848) at `d2817ceb`.
 Stage 2 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49190261316)
 at `1c146da8`. Stage 3 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
-at `0a8ae7c4`. See [Next](#next) for the fresh-session handoff.
+at `0a8ae7c4`. Stage 4 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49203396744)
+at `275ae0b6`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -72,6 +73,16 @@ Linux `pnpm verify` passed 14/14 in 9 min 57 s with 1,722 unit and property test
 in 136 files, 57 browser tests and all eight calibrations. W13 passed. Ten-year
 hash `f5e8fd0f372c3cf9`, save version 56, 24.9 MB. W9 excludes migrations.
 The Windows Edge reference update remains under W12 below.
+
+**Phase 7.5 stage 5 (H2, 2026-12-14).** Office reach now limits incremental
+rate attraction with diminishing returns. Unavailable offers and locked CDs no
+longer create false flows. See 05 §5.1, 08 §3.4, the paired evidence in 22
+§3.2, P75.5.1–7 and the stage log. Keep checking betas separate from volume.
+The default quarter to month 36 earns $85,998.40. The month-45 benefit is
+$912,679.50. Ten-year NI is $10,806,743.83. Linux `pnpm verify` passed 14/14 in
+10 min 16 s with 1,743 unit and property tests in 137 files, 57 browser tests,
+both replays and all eight calibration layers. W13 passed. Ten-year hash
+`7e7204955976e6be`, save version 56, 24.9 MB. W12 remains below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -258,17 +269,17 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 stage 5 only, on the owner's instruction in a fresh session — H2 deposits.**
-Start at the latest `de-novo` and check stage 4's consolidated GitHub result.
-Read the approved plan, P75 decisions, 05, 08 and H2 in 27 and 28. Use stage 4's
-tax and reporting bases for the paired experiments. Separate pricing from volume
-and retain both replays and conservation checks. No new approval cycle.
-H4 remains a Phase 8 prerequisite. For stage 6 attribution, the default bank's
-month-45 allowance release is a one-time benefit. See 17 §4 for limitations.
+**Phase 7.5 stage 6 only, on the owner's instruction in a fresh session — H5 profitability.**
+Start at the latest `de-novo` and verify stage 5's consolidated GitHub result.
+Use the approved plan, P75 decisions, 20 §2, 22 and H5 in 27 and 28. Compare
+matched strategies, seeds and cycles on the revised deposit paths. Separate
+mix, pricing, funding and costs, high-ROA years and failed gates. Recheck
+capital, failure and the default profit quarter. Isolate allowance releases
+from operating results (17 §4). H4 remains a Phase 8 prerequisite.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
-With P75.4 taxes it ends at $383.2M. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
+With P75.4 taxes it ends at $383.2M and after P75.5 at $386.1M. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -286,7 +297,7 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
   (7.6.13).
 - Phase 9: a credit card's cost to win against appendix B §8's anchor once cards are a target of their own, with the card businesses (7.11.7).
 - Phase 8 and Phase 12: a bank scripted to grow outruns its capital (7.11.4: two branches more take the default bank to $845M at 5.1%
-  leverage): capital raised is Phase 8's, the deposit draw behind it 5.13.4's, Phase 12's.
+  leverage): capital raised is Phase 8's, empirical fitting after P75.5 belongs to Phase 12.
 - Phase 9: card rewards, wealth features and safe deposit boxes with their businesses, and per-business scores of satisfaction for
   wealth and insurance (7.P6, 7.4.9).
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
@@ -310,16 +321,14 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
   `19` §6 on every control; a new bank's return on assets by its fifth year (`22` §5: 0.6% to
   1.1%; the default bank earns 1.6%, its equity a quarter of its assets) with the scripted
   strategies; the figures Phase 5 set aside for its acceptance, which stand as written
-  (5.12.7; the log, "Phase 5 stage 12", names them); and what a rate over the market draws
-  (5.13.4): a policy a step above the middle takes in six times the deposits it lends, and the
-  bank left to price by hand most of its county's certificate money. Recommended: hold what the
-  player's rates draw to what its offices can carry, as its standing is, and set the deposit
-  price sensitivities against evidence of how deposits move between banks; both backtests check it.
+  (5.12.7; the log, "Phase 5 stage 12", names them); empirical price sensitivity
+  and distribution capacity against observed flows (5.13.4, P75.5). The office
+  rule is in place. High local concentrations remain possible.
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending choices through stage 4. See P75.1.1–4, P75.MA.1–4,
-P75.2.1–5, P75.3.1–7 and P75.4.1–8 for reconsideration.
+**Phase 7.5.** No pending choices through stage 5. See P75.1.1–4, P75.MA.1–4,
+P75.2.1–5, P75.3.1–7, P75.4.1–8 and P75.5.1–7 for reconsideration.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -631,8 +640,7 @@ answered the Phase 6 plan's seven decisions on 2026-12-08, each as recommended
 (`OWNER_DECISIONS.md` 6.P1 to 6.P7). The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
 Stage 13 took four decisions as it recommended (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4), which are
 the owner's to read and to overturn: 5.13.2 sets how fast a cut's lag unwinds (4% a month, the
-fastest the beta backtest leaves room for), and 5.13.4 leaves what a rate over the market draws to
-Phase 12.
+fastest the beta backtest leaves room for), and 5.13.4 is revisited in P75.5. Phase 12 retains empirical fitting.
 
 Stage 12 took six decisions as it recommended (`OWNER_DECISIONS.md` 5.12.1 to 5.12.5 and 5.12.7),
 which are the owner's to read and to overturn: 5.12.1 fits operating costs to the seeds with a new
@@ -720,7 +728,8 @@ reasons, or because a step could not run, is listed here until it is done.
   decision guidance, Network, dynamic interest-rate risk and founding projections. Stage 3
   changes Home, KPIs, income statements, Credit Quality, Exams, Industry, Plan and decision
   previews. Stage 4 changes founding tax, Securities, statements and tax-sensitive
-  projections, KPIs, capital and results. Linux inspection cannot refresh Windows Edge references.
+  projections, KPIs, capital and results. Stage 5 changes county deposit flows, survey
+  coverage and resulting balances and forecasts. Linux inspection cannot refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,

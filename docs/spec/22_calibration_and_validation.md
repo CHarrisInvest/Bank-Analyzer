@@ -70,6 +70,131 @@ that prices at its market comes out within 0.10 of the middle bank on all its in
 deposits. `pnpm sim:calibrate --layer deposits --markets`; the bands are
 `industry/deposit-backtest.json`. See `24_design_decisions_and_realism_notes.md`, "Phase 5 stage 3".
 
+### 3.2 Deposit volume (P75.5)
+
+Keep §3.1 and the historical agents replay as independent gates. The additional
+quote, installed-book and accrued-cost changes use actual quarterly mix and
+are diagnostics. Compare the same field at fixed presence and supply, then
+pair seeds H2-A and H2-B on invented rural, suburban and dense footprints.
+Check −50, 0, +25, +50, +100 bp and a +225 stress, two years at the offset and
+one at the median. Report both gross and net changes, tenure and channels,
+repricing, runoff, cost, deployment, capital and survival. Enforce increasing
+acquisition at fixed supply, diminishing distribution returns at high demand,
+ledger and county ties, and funding consequences. Growth controls may flatten
+or reverse the stock ranking. Dollar results are evidence, not target bands.
+See the simulation command in `denovo/README.md` and the stage log.
+
+#### H2 paired experiment, 2026-12-14
+
+Run `pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts` from `denovo/`.
+The bank starts at $30M before $1.5M of pre-opening costs. Freeze hiring
+after the opening team, set marketing to zero, hold technology and fees
+manual, and use one full branch. Within each seed and county all offers face
+the same initial rivals and market stocks. Rural Larch, suburban Fir and
+dense Maple replicate each type-11 bank office 1, 4 and 10 times respectively,
+splitting its original balances. The other offices, two credit unions and
+national pools stay in place. The labels describe invented footprints. The
+markets differ in size, mix and competitor identities, so compare offsets
+**within** each market. H2-A and H2-B are paired illustrations, not a fit.
+
+First use the same month-one field for a fully perceived offer relative to
+the local household certificate rate, with no starting balances or other
+advantages. Mean new money in thousands of dollars, Stage 4 → Stage 5. One step
+above the policy middle is a percentile choice, distinct from these gaps.
+
+| County | −50 bp | Market | +25 | +50 | +100 | +225 |
+|---|---:|---:|---:|---:|---:|---:|
+| Rural | 91 | 326 | 595 | 1,031 → 1,005 | 2,392 → 1,569 | 4,396 → 2,333 |
+| Suburban | 224 | 810 | 1,488 | 2,612 → 2,173 | 6,317 → 3,033 | 12,382 → 4,493 |
+| Dense | 102 | 378 | 715 | 1,319 → 1,076 | 3,850 → 1,563 | 11,395 → 2,486 |
+
+The controlled standing test has ten competing office equivalents, $150M
+of branch certificates in $1.5B, a 75 bp dispersion floor and a single
+counter. A new entrant has $13.64M of standing and $15M of CD allowance.
+At three dispersions, e⁶ (403.43) becomes an effective 8.59 times standing.
+For established balances of $50M and $100M the extra pull at +100 bp was
+$669.60M and $1,339.19M. It becomes $71.98M and $82.38M. Pull is a weight
+divided by all competing weights before any dollars are won.
+
+Next vary the Policy offset to the previous provider median for two years.
+Keep term adjustments, survey lags, ordinary growth controls and endogenous
+feedback. Widen the player funding band to 0–200% in these fixtures. The
+24-month average checking quote in Fir spans 99 to 199 bp at 0 to +100.
+Return every bank to zero offset for year three. The same harness on
+`275ae0b6` repeated the original 36 paired paths. To isolate conversion, also
+run on Stage 5 with just the positive price transformation omitted.
+
+Means in $M except bp and percentages. The first three balances are Stage 4,
+settlement and eligibility corrections alone, and full Stage 5 at month 24.
+Share covers only funds in county clearing. Brokered funding is outside
+this denominator and the local segment totals. The rural H2-A +225 reset
+ends with $2,000 brokered ($1,000 in Stage 4), included in the book. CDs are the time product group. Wins and net
+interest expense on deposits are cumulative. Cost uses 20 §2.2. No case
+closed or released an allowance in 36 months. First two years’ tax was zero,
+so pretax equals NI. The last two columns show month 36 and year-three gross
+withdrawals plus nonrenewals. Broken principal is reported separately since
+some is redeposited.
+
+| County | bp | Old | Fixes | New | Share % | CDs | Wins | Expense | Cost % | Cash | Securities | Loans | NI | Leverage % | Reset | Runoff |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Rural | -50 | 11.32 | 11.32 | 11.32 | 0.79 | 0.13 | 13.69 | 0.08 | 0.69 | 0.34 | 25.27 | 18.04 | -3.04 | 57.94 | 20.20 | 2.11 |
+| Rural | 0 | 16.89 | 16.90 | 16.90 | 1.19 | 0.38 | 19.28 | 0.20 | 1.12 | 0.51 | 25.33 | 18.43 | -2.97 | 57.48 | 25.37 | 3.06 |
+| Rural | 25 | 20.41 | 20.42 | 20.42 | 1.43 | 0.69 | 23.43 | 0.29 | 1.36 | 1.20 | 25.37 | 18.72 | -2.95 | 56.45 | 28.26 | 3.99 |
+| Rural | 50 | 24.88 | 24.89 | 24.89 | 1.75 | 1.27 | 28.85 | 0.41 | 1.62 | 3.74 | 27.18 | 18.87 | -2.96 | 51.56 | 31.72 | 5.29 |
+| Rural | 100 | 38.60 | 38.64 | 38.26 | 2.68 | 4.44 | 45.31 | 0.85 | 2.18 | 5.10 | 38.78 | 19.12 | -3.01 | 40.93 | 40.78 | 10.31 |
+| Rural | 225 | 63.46 | 63.43 | 63.41 | 4.44 | 24.57 | 72.06 | 2.67 | 3.56 | 5.95 | 61.20 | 19.99 | -3.76 | 28.04 | 52.12 | 27.73 |
+| Suburban | -50 | 23.15 | 23.16 | 23.16 | 0.57 | 2.19 | 28.85 | 0.24 | 0.94 | 0.70 | 25.67 | 27.77 | -2.66 | 48.71 | 44.16 | 5.03 |
+| Suburban | 0 | 41.70 | 41.75 | 41.75 | 1.03 | 8.92 | 48.62 | 0.73 | 1.67 | 5.33 | 33.67 | 28.08 | -2.59 | 39.15 | 60.39 | 9.26 |
+| Suburban | 25 | 59.01 | 59.17 | 59.17 | 1.46 | 18.82 | 67.26 | 1.28 | 2.11 | 6.80 | 48.77 | 28.74 | -2.63 | 31.28 | 72.89 | 15.16 |
+| Suburban | 50 | 79.14 | 79.13 | 79.13 | 1.95 | 33.09 | 89.35 | 2.20 | 2.57 | 6.03 | 68.30 | 29.61 | -2.85 | 24.61 | 85.87 | 24.21 |
+| Suburban | 100 | 79.98 | 79.95 | 79.64 | 1.96 | 36.31 | 88.51 | 3.02 | 3.15 | 5.39 | 68.43 | 30.14 | -3.33 | 23.97 | 85.85 | 27.97 |
+| Suburban | 225 | 79.78 | 79.78 | 80.55 | 1.98 | 39.55 | 89.77 | 4.26 | 4.22 | 5.31 | 67.53 | 30.93 | -4.41 | 22.95 | 89.23 | 30.78 |
+| Dense | -50 | 22.99 | 22.99 | 22.99 | 0.58 | 0.15 | 28.46 | 0.19 | 0.74 | 0.69 | 25.79 | 27.83 | -2.61 | 48.65 | 39.56 | 4.49 |
+| Dense | 0 | 35.28 | 35.28 | 35.28 | 0.89 | 0.35 | 40.39 | 0.41 | 1.11 | 4.26 | 28.43 | 28.09 | -2.43 | 43.38 | 48.44 | 6.35 |
+| Dense | 25 | 42.44 | 42.45 | 42.45 | 1.07 | 0.57 | 48.88 | 0.58 | 1.30 | 5.30 | 34.47 | 28.17 | -2.39 | 38.97 | 54.57 | 8.11 |
+| Dense | 50 | 51.15 | 51.17 | 51.17 | 1.29 | 0.95 | 59.49 | 0.81 | 1.50 | 6.18 | 42.12 | 28.33 | -2.37 | 34.67 | 61.84 | 10.37 |
+| Dense | 100 | 75.60 | 75.63 | 72.33 | 1.82 | 2.74 | 85.68 | 1.45 | 1.92 | 7.54 | 60.56 | 29.55 | -2.38 | 27.30 | 80.06 | 16.71 |
+| Dense | 225 | 76.91 | 76.91 | 77.10 | 1.94 | 19.46 | 90.60 | 3.02 | 3.15 | 5.06 | 65.81 | 30.56 | -3.32 | 24.57 | 76.08 | 28.87 |
+
+In Fir the growth hold bound for 4 and 7 months at +50, 17 each at +100
+and 20 at +225. Rate caps never bound. At +100 the time product fell from
+$44.55M to $36.31M ($43.62M with settlement changes alone). The household
+time **segment** ended at $34.18M. Other segments also own CDs. The $37.89M
+of additional total deposits over market supported $2.06M more loans and
+$34.76M more securities. At +225 a smaller rate-driven pull can leave room
+for more term deposits when different segments compete for the same growth
+room. The $0.77M increase over the settlement-only path is intentional feedback.
+
+At +100 all $36.28M due in the first two years in Fir renewed. After repricing,
+$19.36M of $38.02M renewed. Rate money fell from $37.05M to $19.55M, while
+$33.42M of gross inflow helped maintain a $25.46M advantage over the paired
+month-36 median case. The analogous residuals were $15.41M rural and $31.62M
+dense. These are balance differences after new sales, maturities and
+migration into relationships. Individual depositor cohorts are unobserved.
+
+Vary one intervention in Fir from +50. Retain normal approval, hiring,
+service and cost feedback. Manual holds the opening rates. Delegated uses
+the house rule. Their realized offers differ from Policy.
+
+| Intervention | Staff at 24 | Mean interest checking quote, bp | Deposits $M, old → new | NI $M, new |
+|---|---:|---:|---:|---:|
+| Control | 9.88 | 149 | 79.14 → 79.13 | −2.85 |
+| Lean branch | 9.58 | 149 | 87.51 → 86.33 | −2.76 |
+| Lift hiring freeze | 12.43 | 149 | 89.73 → 88.48 | −3.07 |
+| Premium digital | 9.43 | 149 | 91.94 → 90.63 | −3.29 |
+| $2,000 monthly checking search | 9.88 | 149 | 90.90 → 89.66 | −2.84 |
+| Second full branch | 9.88 | 149 | 104.58 → 104.52 | −3.21 |
+| Manual | 9.88 | 100 | 49.23 → 49.28 | −2.69 |
+| Delegated | 9.88 | 61 | 26.14 → 26.16 | −2.64 |
+
+Lean reduced household satisfaction from 59.5 to 58.1 yet avoided the
+control’s growth holds. This is a policy comparison with feedback, insufficient
+to fit a conversion rate per employee. In a separate simultaneous clearing,
+only the channel rival raised its premium 50 bp. That raised switching
+from $15.70M to $16.85M. The player won $3.14M instead of $2.95M despite
+its share of mobile funds falling from 18.81% to 18.63%. Keep the existing
+pool and service rules. Validate elasticities later with observed flows.
+
 ## 4. Forward stability tests (no player, game macro)
 
 - 30 seeds × 20 years. Distribution checks: industry NIM range plausible (2.5–4.2%), ROA

@@ -7,8 +7,8 @@
 import type { Catalog } from '../bank/catalog';
 import { planLoans, surveyedDepositRate, type DepositPlan, type LendingDecisions, type LoanPlan } from '../bank/demand';
 import { planMixShift, planMoneyFunds } from '../bank/deposit-behavior';
-import type { DepositBook } from '../bank/deposit-book';
-import { plainDepositTerms, tierAdd, type DepositTerms } from '../bank/deposit-pricing';
+import { certificateRunoff, type DepositBook } from '../bank/deposit-book';
+import { plainDepositTerms, tierAdd, type DepositTerms, type SegmentTerms } from '../bank/deposit-pricing';
 import type { LoanBook } from '../bank/loan-book';
 import type { MarketRates } from '../bank/market-rates';
 import { exp } from '../core/dmath';
@@ -144,6 +144,60 @@ export function franchisePostures(catalog: Catalog, franchise: FranchiseModel, d
   return sums.map((sum, market) => ((counts[market] as number) > 0 ? sum / (counts[market] as number) : null));
 }
 
+/** Fix renewal and early-break terms at the survey used to quote the offer, before
+ * the new clearing changes the survey weights. Treasury sets its own terms later. */
+function certificateTerms(catalog: Catalog, book: DepositBook, rates: MarketRates, guest: Guest, offered: readonly boolean[] | undefined, plan: DepositPlan): void {
+  const c = catalog.config.depositBehavior.certificates;
+  plan.breakRate.fill(0);
+  catalog.deposits.forEach((product, i) => {
+    if (product.type === 'time') {
+      const answer = offered && !offered[i] ? 0 : exp(c.rateSensitivity * certificateGap(catalog, book, rates, guest.survey, i));
+      plan.renewalShare[i] = Math.min(1, c.rollover * answer);
+      // A special is not renewed as one: its holders take what the bank then offers, or leave.
+      plan.rateRenewalShare[i] = i === catalog.depositSpecial ? 0 : Math.min(1, c.rateMoneyRollover * answer);
+      if (i === catalog.depositSpecial) plan.renewalShare[i] = 0;
+      // A holder could have what the bank now offers on the term, or what its markets pay.
+      const term = i === catalog.depositSpecial && book.specialTerm > 0 ? book.specialTerm : undefined;
+      plan.breakRate[i] = Math.max(offered && !offered[i] ? 0 : (book.rate[i] as number), surveyedDepositRate(catalog, rates, i, guest.survey, term));
+    } else {
+      plan.renewalShare[i] = 0;
+      plan.rateRenewalShare[i] = 0;
+    }
+  });
+}
+
+/** The liquid part of each segment can switch banks. A certificate moves only when
+ * paid out. Missing products leave their part of the requested mix with rivals. */
+export function prepareDepositContest(catalog: Catalog, guest: Guest, book: DepositBook, rates: MarketRates, plan: DepositPlan, offered: readonly boolean[], weights: Float64Array, lines: ArrayLike<number>, terms: SegmentTerms[]): void {
+  certificateTerms(catalog, book, rates, guest, offered, plan);
+  const runoff = certificateRunoff(catalog, book, plan.renewalShare, { rateRenewalShare: plan.rateRenewalShare, breakRate: plan.breakRate, breakStays: plan.renewalShare });
+  const S = catalog.depositSegments.length;
+  const kinds = catalog.depositKinds.length;
+  const available = new Uint8Array(kinds);
+  terms.forEach((entry, s) => {
+    available.fill(0);
+    let held = 0;
+    let liquid = 0;
+    let hot = 0;
+    catalog.deposits.forEach((product, i) => {
+      const cell = i * S + s;
+      const balance = book.segmentBalance[cell] as number;
+      held += balance;
+      if (product.type !== 'time') {
+        liquid += balance;
+        hot += book.rateBalance[cell] as number;
+      }
+      if (catalog.depositServes[cell] && weights[i]) available[catalog.depositKindOf[i] as number] = 1;
+    });
+    let share = 0;
+    for (let k = 0; k < kinds; k++) if (available[k]) share += lines[s * kinds + k] as number;
+    entry.available = Math.min(1, share);
+    entry.liquid = held > 0 ? liquid / held : 1;
+    entry.exiting = held > 0 ? (runoff[s] as number) / held : 0;
+    entry.rateShare = liquid > 0 ? hot / liquid : 0;
+  });
+}
+
 /**
  * The month's deposit flows from what the markets cleared: each segment's new money goes to the
  * kinds of account its customers hold (as rates have moved them, `lines`) and, within a kind, to
@@ -153,8 +207,8 @@ export function franchisePostures(catalog: Catalog, franchise: FranchiseModel, d
  * renews follows the term's own benchmark, and those bought for their rate renew less. Then the
  * money that leaves for money market funds, and what moves between the bank's own accounts.
  */
-export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, book: DepositBook, rates: MarketRates, plan: DepositPlan, offered: readonly boolean[] | undefined, terms: DepositTerms = plainDepositTerms(catalog), lines: ArrayLike<number> = catalog.segmentLines): void {
-  const c = catalog.config.depositBehavior.certificates;
+export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel, guest: Guest, book: DepositBook, rates: MarketRates, plan: DepositPlan, offered: readonly boolean[] | undefined, terms: DepositTerms = plainDepositTerms(catalog), lines: ArrayLike<number> = catalog.segmentLines, contest?: readonly SegmentTerms[]): void {
+  if (!contest) certificateTerms(catalog, book, rates, guest, offered, plan);
   const S = franchise.segments.length;
   const all = catalog.depositSegments.length;
   const kinds = catalog.depositKinds.length;
@@ -167,19 +221,26 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
     let heldRate = 0;
     let lost = 0;
     let lostRate = 0;
-    let own = 0;
-    let ownRate = 0;
-    catalog.deposits.forEach((_, i) => {
-      own += book.segmentBalance[i * all + s] as number;
-      ownRate += book.rateBalance[i * all + s] as number;
-    });
-    const rateShare = own > 0 ? Math.min(1, ownRate / own) : 0;
+    const entry = contest?.[s];
+    let rateShare = entry?.rateShare ?? 0;
+    if (!entry) {
+      // Standalone callers supply gross wins and losses without a prepared contest.
+      let own = 0;
+      let hot = 0;
+      catalog.deposits.forEach((_, i) => {
+        own += book.segmentBalance[i * all + s] as number;
+        hot += book.rateBalance[i * all + s] as number;
+      });
+      rateShare = own > 0 ? Math.min(1, hot / own) : 0;
+    }
     guest.counties.forEach((_, k) => {
       const balance = guest.deposits[k * S + s] as number;
       gained[s] = (gained[s] as number) + (guest.depositGained[k * S + s] as number);
       forRate[s] = (forRate[s] as number) + (guest.depositGainedRate[k * S + s] as number);
-      held += balance * (1 - rateShare);
-      heldRate += balance * rateShare;
+      const liquid = balance * (entry?.liquid ?? 1);
+      held += liquid * (1 - rateShare);
+      heldRate += liquid * rateShare;
+      lost -= balance * (entry?.exiting ?? 0);
       lostRate += guest.depositLostRate[k * S + s] as number;
       lost += (guest.depositLost[k * S + s] as number) - (guest.depositLostRate[k * S + s] as number);
     });
@@ -194,15 +255,27 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
     const k = catalog.depositKindOf[i] as number;
     for (let s = 0; s < S; s++) if (catalog.depositServes[i * all + s]) drawn[s * kinds + k] = (drawn[s * kinds + k] as number) + (weights[i] as number);
   });
-  for (const part of [plan.inflow, plan.inflowRate, plan.outflow, plan.outflowRate, plan.breakRate]) part.fill(0);
+  for (const part of [plan.inflow, plan.inflowRate, plan.outflow, plan.outflowRate]) part.fill(0);
+  // Allocate cumulative cents so product rounding cannot overrun the growth room.
+  const allocated = new Float64Array(S);
+  // Carry the fractional cent across segments as well as across products.
+  let cumulative = 0;
+  for (let s = 0; s < S; s++) {
+    allocated[s] = cumulative;
+    cumulative += (gained[s] as number) * CENTS;
+  }
   catalog.deposits.forEach((product, i) => {
     const k = catalog.depositKindOf[i] as number;
     const time = product.type === 'time';
     for (let s = 0; s < S; s++) {
       const cell = i * all + s;
       const among = drawn[s * kinds + k] as number;
-      if (catalog.depositServes[cell] && among > 0) {
-        const arriving = roundHalfAway((((gained[s] as number) * (lines[s * kinds + k] as number) * (weights[i] as number)) / among) * CENTS);
+      const available = contest?.[s]?.available ?? 1;
+      if (catalog.depositServes[cell] && among > 0 && available > 0) {
+        const before = allocated[s] as number;
+        const next = before + ((gained[s] as number) * (lines[s * kinds + k] as number) * (weights[i] as number) * CENTS) / (among * available);
+        const arriving = roundHalfAway(next) - roundHalfAway(before);
+        allocated[s] = next;
         plan.inflow[cell] = arriving;
         // A special is bought for its rate; other money by how far the bank's rate drew it.
         plan.inflowRate[cell] = i === catalog.depositSpecial ? arriving : (gained[s] as number) > 0 ? Math.min(arriving, roundHalfAway(arriving * ((forRate[s] as number) / (gained[s] as number)))) : 0;
@@ -213,19 +286,6 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
         plan.outflowRate[cell] = ofRate;
         plan.outflow[cell] = roundHalfAway(((book.segmentBalance[cell] as number) - rate) * (leaving[s] as number)) + ofRate;
       }
-    }
-    if (time) {
-      const answer = offered && !offered[i] ? 0 : exp(c.rateSensitivity * certificateGap(catalog, book, rates, guest.survey, i));
-      plan.renewalShare[i] = Math.min(1, c.rollover * answer);
-      // A special is not renewed as one: its holders take what the bank then offers, or leave.
-      plan.rateRenewalShare[i] = i === catalog.depositSpecial ? 0 : Math.min(1, c.rateMoneyRollover * answer);
-      if (i === catalog.depositSpecial) plan.renewalShare[i] = 0;
-      // A holder could have what the bank now offers on the term, or what its markets pay.
-      const term = i === catalog.depositSpecial && book.specialTerm > 0 ? book.specialTerm : undefined;
-      plan.breakRate[i] = Math.max(offered && !offered[i] ? 0 : (book.rate[i] as number), surveyedDepositRate(catalog, rates, i, guest.survey, term));
-    } else {
-      plan.renewalShare[i] = 0;
-      plan.rateRenewalShare[i] = 0;
     }
   });
   planMoneyFunds(catalog, book, rates, terms, plan);

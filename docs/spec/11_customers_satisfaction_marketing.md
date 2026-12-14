@@ -111,6 +111,11 @@ appendix, with monthly time steps and the adjustments below.
 
 Product × channel fit matrix (0–1) in config; commercial/CRE mass-media fit ≈ 0.
 
+For county deposits, customer and marketing leads use the same effective
+price multiplier as the counter network (05 §5.1, P75.5). Digital quality
+affects service and customer behavior. Paid acquisition cannot reopen a closed
+counter or create an independent player national pool.
+
 ### 4.2 Response and clearing (monthly)
 
 ```

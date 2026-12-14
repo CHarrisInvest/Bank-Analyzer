@@ -112,6 +112,11 @@ pnpm sim:calibrate # the economy over many seeds against its calibration bands (
                   # check), and its efficiency and costs over assets against its size's quartiles as filed from
                   # $100 million and its fifth year (costs/operations.json, check); a bank scripted to grow and a
                   # commercial bank beside it) for the other layers
+pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
+                  # H2 on invented counties, no raw data. Prints JSON lines for each seed and
+                  # fixed local household CD contest, 24-month offer + 12-month reset, then
+                  # one-at-a-time suburban controls. Money in cents except fixed pull and gain
+                  # and segmentsDollars in dollars. Rates and shares are decimals. See 22 §3.2.
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
                   # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)

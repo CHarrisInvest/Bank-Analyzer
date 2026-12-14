@@ -105,6 +105,12 @@ Archetypes (labels for behavior bundles; banks can blend):
   channel mix by archetype; partial adjustment ≤ 15%/month; observes own results with noise.
 - **Liquidity**: own contingency waterfall with archetype-specific preferences.
 
+The implemented deposit contest (05 §5.1) measures incumbent moves from
+their accustomed pricing, including through national pools. Office capacity
+on a new entrant’s level premium does not rescale incumbent growth targets
+or their historical betas. A competitor paying more can increase switching
+and reduce another bank’s share of those switching at the same time.
+
 ### 4.2 Quarterly (operational)
 
 Dividends (target payout, buffer constraints), buybacks (if public and excess capital),

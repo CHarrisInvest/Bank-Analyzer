@@ -8721,3 +8721,80 @@ Full game `f45c599913f8170e` → `f5e8fd0f372c3cf9`, 228.26 ms mean month,
 99/95 ms forecast/preview medians of five, 24.9 MB. Inspected Linux captures
 of founding, statements, securities, capital and forecasts. W12 remains with
 the phase's Windows Edge refresh. The next session starts at stage 5 on request.
+
+### 2026-12-14 — Phase 7.5 stage 5 — Deposit pricing, volume and competitive integrity (H2)
+
+Started clean at `275ae0b6` after [Stage 4's check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49203396744).
+Replayed 27/28 and 5.13.4 before changing volume. See 22 §3.2 for the
+paired matrix, fixed contests, separate controls and settlement-only comparison.
+The owner approved diminishing returns (P75.5.1). P75.5.2–7 follow §8.8.
+Reuse the judgment scale in `markets/dynamics.json`. Held coefficients, channels,
+random streams, phase order, taxes and ledger conventions fixed.
+
+Pinned failures before repair. A closed counter won $5,145,833 on residual
+stock and leads. Twice the stock doubled the rate increment. A limited opening
+missed the survey. Public funds lost $24.61 without a product. Household CDs
+gained $1,842.35 beyond growth in a month with no exit. Contraction took
+$21,668.27 of locked principal. The office rule, eligible mix, private ladder
+and common live and forecast loss calculation correct these (03, 05, 08).
+Book interest, money-fund leakage, runs and treasury still reconcile separately.
+
+On 4,249 banks both historical replays pass. The middle bank's interest-bearing
+beta stays .39/.24 rising/falling against .36/.20 filed. The follower's fixed
+ending mix gives .39/.27. Checking remains .53/.43 against .11/.02, a local
+diagnostic. Actual-mix interest-bearing quote, installed and accrued betas
+are .48/.44/.51 rising and .31/.23/.20 falling. CDs lag their quotes.
+
+Balanced DE-NOVO, one California office, July 2026 through June 2036.
+Above sets all four Policy postures one step above the median. Manual keeps opening quotes.
+All six paths survive. Strategy dollars in millions except default amounts.
+
+| Measure | Stage 4 | Stage 5 |
+|---|---:|---:|
+| Above deposits / loans at 96 | 711.71 / 186.07 | 562.12 / 183.49 |
+| Above ending deposits / loans | 774.23 / 339.65 | 814.29 / 340.42 |
+| Above cash / securities / leverage | 64.84 / 406.64 / 3.96% | 68.25 / 444.24 / 4.17% |
+| Above gross deposit interest / pretax / NI | 38.98 / 3.42 / 5.95 | 32.95 / 7.76 / 8.98 |
+| Manual ending deposits / loans | 549.44 / 210.12 | 576.13 / 223.13 |
+| Manual cash / securities / leverage | 45.56 / 317.85 / 3.30% | 47.82 / 330.86 / 3.37% |
+| Manual gross deposit interest / pretax / NI | 52.72 / −8.81 / −9.64 | 44.27 / −7.01 / −8.38 |
+| Default quarter NI at 36 / release benefit at 45 | 71,211.75 / 920,474.69 | 85,998.40 / 912,679.50 |
+| Ten-year pretax / NI | 12,296,839.28 / 10,903,439.62 | 12,206,594.60 / 10,806,743.83 |
+| Current / deferred tax | 3,389,908.32 / −1,996,508.66 | 3,408,072.39 / −2,008,221.62 |
+| Net paid / payable | 3,231,099.34 / 158,808.98 | 3,247,652.33 / 160,420.06 |
+| Assets / CET1 | 383,166,988.25 / 38,838,911.02 | 386,055,716.88 / 38,775,811.69 |
+| Strict ms/month, alternating | 228.04 / 226.24 / 229.33 | 235.75 / 234.69 / 237.04 |
+| Forecast ms (15 per run) | 94 / 97 / 88 | 96 / 96 / 110 |
+| Preview ms (15 per run) | 98 / 90 / 103 | 102 / 106 / 93 |
+
+Neither the old $585M/$93M nor Manual failure recurred. Above ended with
+$308M of household time against $381M before, yet its share rose from
+46.7% to 68.0%. The old clearing put locked funds into circulation again
+and again. Its segment grew to $816M vs $453M corrected. Peak monthly shares
+went from 65.0% to 69.3% Above and 57.8% to 50.5% Manual. Above ended with
+$28M in rate money vs $80M before. Other segments and later growth more than
+offset the reduction in CDs. High concentration and low leverage remain real
+risks. Pretax separates operations from releases and restorations. Above released at 45. Manual
+released at 42 and reinstated at 93. The default profit quarter precedes release.
+
+Opening deposits still total $606,459.91. Cent allocation moves two cents
+between segments. Subsequent switching and maturity alter cost and deployment.
+Ten-year default gross interest falls $281,983.74. NI falls $90,244.68 pretax
+plus $6,451.11 higher tax. Full hash `f5e8fd0f372c3cf9` → `7e7204955976e6be`.
+No-market ledger and summaries match at all 120 closes. No re-pin or new
+saved fields (W9 version 56, 24.9 MB). W13 on Linux AMD EPYC 9V74, Node
+24.22.3, pnpm 12.26.0, data `2026-06-30-ba8e91da0b`. Median changes
++3.38% month, +2.13% forecast, +4.08% preview, all six strict runs passed.
+
+The first local chain was interrupted during browser tests. The complete
+Linux `pnpm verify` rerun passed 14/14 in 615.956 s. Discovery matched all
+1,743 unit and property tests in 137 files and 57 browser cases exactly once.
+All eight calibrations passed, including 3,973 banks compared in the AI replay,
+3.8% NIB share loss per point, a $115.8M run closing the vulnerable bank while
+the ordinary one lived, 53 failures on three seeds and costs and efficiency
+in quartile range 7/7 years. The first simulated quarter passed. Opening
+filing diagnostics still miss on community margin (3.66% vs 3.81%) and ROA
+(1.27% vs 1.37%). The ten-year check took 232.62 ms/month,
+102/118 ms forecast/preview (five each). Inspected both Linux themes for
+pricing, county survey, composition, betas, liquidity and funding. W12 stays
+with the Windows Edge refresh after stage 9. Stage 6 follows on request.

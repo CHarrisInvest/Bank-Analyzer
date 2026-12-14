@@ -19,6 +19,7 @@
  * money is how far a bank's rate has moved against the nation's since the start, compared with
  * the other holders of the county. A county where nobody has moved keeps its shares.
  */
+import { BRANCH_KINDS } from '@denovo/config';
 import type { MarketDynamicsConfig, MarketingConfig, SatisfactionConfig } from '@denovo/config';
 import { along } from '../core/curve';
 import { exp } from '../core/dmath';
@@ -26,7 +27,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { marketingFactors } from '../industry/marketing';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryState } from '../industry/state';
-import { addCounty, countyBring, DEPOSIT_MARKET, depositOffices, DM, guestDepositPull, guestLoanPull, lendingOffices, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
+import { addCounty, contraction, countyBring, DEPOSIT_MARKET, depositOffices, DM, guestDepositPull, guestLoanPull, lendingOffices, LMK, LOAN_MARKET, marketLoans, officeWeight, type Guest, type GuestPull, type GuestTerms } from './guest';
 import type { LoanDemand } from './loan-demand';
 import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 import type { MarketState } from './state';
@@ -175,6 +176,11 @@ export function surveyDepositRates(model: MarketModel, industry: IndustryModel, 
   return Object.fromEntries(kinds.map((kind, k) => [kind, counted > 0 ? (survey[k] as number) / counted : 0]));
 }
 
+/** Survey coverage counts deposit-taking counters, independent of their age. */
+function surveyWeights(model: MarketModel, guest: Guest): number[] {
+  return guest.branches.map((count, k) => count + (guest.limited[k] as number) * model.dynamics.entrant.limitedOfficeWeight);
+}
+
 /**
  * How far the survey of the bank's counties, and its spread, stand above where the level of the
  * policy rate puts them, by kind of deposit: the survey taken as the game takes it, less the same
@@ -182,11 +188,12 @@ export function surveyDepositRates(model: MarketModel, industry: IndustryModel, 
  * left still to unwind, for a projection to go on unwinding (`followPolicyRate`).
  */
 export function surveyLags(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, guest: Guest, anchors: Float32Array): Guest['followLag']['kinds'] {
+  const weights = surveyWeights(model, guest);
   const anchored: IndustryState = { ...banks, depositOffered: anchors };
-  const now = surveyDepositRates(model, industry, state, banks, guest.counties, guest.branches);
-  const then = surveyDepositRates(model, industry, state, anchored, guest.counties, guest.branches);
-  const range = surveyDepositRange(model, industry, state, banks, guest.counties, guest.branches);
-  const rangeThen = surveyDepositRange(model, industry, state, anchored, guest.counties, guest.branches);
+  const now = surveyDepositRates(model, industry, state, banks, guest.counties, weights);
+  const then = surveyDepositRates(model, industry, state, anchored, guest.counties, weights);
+  const range = surveyDepositRange(model, industry, state, banks, guest.counties, weights);
+  const rangeThen = surveyDepositRange(model, industry, state, anchored, guest.counties, weights);
   const lags: Guest['followLag']['kinds'] = {};
   for (const kind of Object.keys(now).sort()) {
     if (kind === 'nib') continue;
@@ -283,10 +290,10 @@ export function surveyDepositRange(model: MarketModel, industry: IndustryModel, 
  * office surveys no deposits.
  */
 export function surveysAhead(model: MarketModel, industry: IndustryModel, state: MarketState, banks: IndustryState, guest: Guest, coming: readonly { readonly county: number; readonly kind: string; readonly opens: number }[]): Guest['surveyAhead'] {
-  const branches = coming.filter((office) => office.kind === 'branch').sort((a, b) => a.opens - b.opens);
+  const branches = coming.filter((office) => BRANCH_KINDS.some(kind => kind === office.kind)).sort((a, b) => a.opens - b.opens);
   if (branches.length === 0) return [];
   const counties = [...guest.counties];
-  const weights = [...guest.branches];
+  const weights = surveyWeights(model, guest);
   let survey = surveyDepositRates(model, industry, state, banks, counties, weights);
   let range = surveyDepositRange(model, industry, state, banks, counties, weights);
   const ahead: Guest['surveyAhead'] = [];
@@ -297,7 +304,7 @@ export function surveysAhead(model: MarketModel, industry: IndustryModel, state:
       counties.push(office.county);
       weights.push(0);
     }
-    weights[k] = (weights[k] as number) + 1;
+    weights[k] = (weights[k] as number) + (office.kind === 'branch' ? 1 : model.dynamics.entrant.limitedOfficeWeight);
     const next = surveyDepositRates(model, industry, state, banks, counties, weights);
     const nextRange = surveyDepositRange(model, industry, state, banks, counties, weights);
     const moved: Record<string, number> = {};
@@ -791,22 +798,28 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
         // The money in motion: what left its holder, and the county's growth. A county shrinking faster than balances churn takes the rest from everyone alike.
         const grown = total * (1 + growth);
         const inMotion = Math.max(0, moving + total * growth);
-        const shrink = inMotion > 0 || !(staying > 0) ? 1 : grown / staying;
+        let shrink = inMotion > 0 || !(staying > 0) ? 1 : grown / staying;
         let sum = 0;
         // What a visitor whose growth is held refuses of what its pull draws, which the county's other holders take by theirs.
         let refused = 0;
         let otherPulls = 0;
         if (guest && own) {
-          const kept = (ownBalance - own.lost) * shrink;
+          const at = (k * S + s) * DEPOSIT_MARKET.length;
+          const terms = visitor?.terms?.[s];
+          const residual = contraction(guest.depositMarket, at, ownBalance, own.lost, terms);
+          shrink = residual.shrink;
+          const kept = ownBalance - own.lost - residual.extra;
           const drawn = pulls > 0 ? (inMotion * own.pull) / pulls : 0;
-          otherPulls = pulls - own.pull;
-          const gained = drawn > roomLeft && otherPulls > 0 ? Math.max(0, roomLeft) : drawn;
+          otherPulls = guest.depositMarket[at + DM.pulls] as number;
+          // A missing product cannot consume room or remove money from its competitors.
+          const eligible = drawn * (terms?.available ?? 1);
+          const gained = otherPulls > 0 ? Math.min(eligible, Math.max(0, roomLeft)) : drawn;
           refused = drawn - gained;
           roomLeft -= gained;
-          guest.depositLost[k * S + s] = ownBalance - kept;
+          guest.depositLost[k * S + s] = own.lost + residual.extra;
           guest.depositGained[k * S + s] = gained;
           // A county that shrinks takes from the money that came for the rate as from the rest.
-          guest.depositLostRate[k * S + s] = own.lostRate + (visitor?.terms?.[s]?.rateShare ?? 0) * (ownBalance - kept - own.lost);
+          guest.depositLostRate[k * S + s] = own.lostRate + (terms?.rateShare ?? 0) * residual.extra;
           guest.depositGainedRate[k * S + s] = gained * own.drawn;
           sum = kept + gained;
         }
@@ -824,8 +837,9 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     if (guest) {
       for (const county of guest.counties) visitorAt[county] = -1;
       // The rates it prices against are those of the counties it gathers deposits in.
-      guest.survey = surveyDepositRates(model, industry, state, banks, guest.counties, guest.branches);
-      guest.surveyRange = surveyDepositRange(model, industry, state, banks, guest.counties, guest.branches);
+      const weights = surveyWeights(model, guest);
+      guest.survey = surveyDepositRates(model, industry, state, banks, guest.counties, weights);
+      guest.surveyRange = surveyDepositRange(model, industry, state, banks, guest.counties, weights);
     }
 
     // ---- Within each channel, the banks behind it compete for one another's share the same way ----

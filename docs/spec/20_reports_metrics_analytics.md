@@ -92,6 +92,18 @@ this column for ranking, including Industry. Report the player's observed span a
 the peers' 12 months separately. See 14 §2.1 for the industry history, 13 §8 for the
 cost sample and 10 §6.1 for the separate supervisory scores.
 
+### 2.2 Deposit comparisons (P75.5)
+
+Compare quotes, installed rates and accrued costs separately. Weight monthly
+rates by closing balances. For the actual cost divide interest expense net of
+early withdrawal penalties by the sum of monthly closing balances over the same
+window and multiply by twelve. Include noninterest balances for total deposit
+cost, exclude them for interest-bearing beta. Report zero denominators as
+unavailable. For the historical acceptance calculation keep 22 §3.1's fixed
+ending mix. Identify the benefit on release as the net deferred tax credit in
+the release month after remeasurement (17 §4). Use pretax results as a separate
+comparison when the allowance switches more than once.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same
