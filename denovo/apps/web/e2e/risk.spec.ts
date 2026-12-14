@@ -1,14 +1,14 @@
 /** The Risk screens, Bank > Capital, Industry's failures and supervision, and the post-mortem (23_roadmap.md Phase 6: "Risk screens complete"). */
 import { expect, test } from '@playwright/test';
-import { closedBankSave, foundBank, openSave, playMonth, prepare, rail, walkSection } from './support';
+import { closedBankSave, openSave, playMonth, prepare, rail, walkSection } from './support';
+import { existingBank } from './opening';
 
 const tab = (page: Parameters<typeof rail>[0], name: string) => page.getByRole('link', { name, exact: true }).click();
 const applied = (page: Parameters<typeof rail>[0]) => expect(page.getByText('No changes to apply.')).toBeVisible();
 
 test('runs compliance by policy, sets outreach, capital targets and the leverage framework, and files a conversion, each in the month’s changes', async ({ page }) => {
   test.setTimeout(120_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   await playMonth(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
   await rail(page, 'Risk').click();
@@ -87,8 +87,7 @@ test('runs compliance by policy, sets outreach, capital targets and the leverage
 
 test('works every Risk tab and Bank > Capital by keyboard: each control can be reached, has a name, and is explained', async ({ page }) => {
   test.setTimeout(240_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
   await walkSection(page, 'Risk', ['Regulatory status', 'Exams and findings', 'Limits and risk appetite', 'Concentrations', 'CRA', 'Compliance programs', 'Applications'], ['Regulatory status', 'Exams and findings', 'Limits and risk appetite', 'Concentrations']);
   await walkSection(page, 'Bank', ['Capital']);
@@ -96,8 +95,7 @@ test('works every Risk tab and Bank > Capital by keyboard: each control can be r
 
 test('shows the banks the FDIC has closed and the regulators’ public record, with the county markets', async ({ page }) => {
   test.setTimeout(120_000);
-  await prepare(page, { markets: true });
-  await foundBank(page);
+  await existingBank(page, { markets: true });
   await playMonth(page);
   await walkSection(page, 'Industry', ['Failures', 'Supervision'], ['Failures', 'Supervision']);
   await tab(page, 'Failures');

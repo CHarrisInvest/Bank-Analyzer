@@ -4,7 +4,8 @@
  * images with `pnpm --filter @denovo/web e2e:update` after an intended change, and look at them.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { closedBankSave, foundBank, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
+import { closedBankSave, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
+import { existingBank } from './opening';
 
 const THEMES = ['vault', 'ledger'] as const;
 const DENSITIES = ['compact', 'touch'] as const;
@@ -229,8 +230,7 @@ for (const theme of THEMES) {
 
   test(`loan sales, programs and participations, ${theme}`, async ({ page }) => {
     const setup = { theme, density: 'comfortable' } as const;
-    await prepare(page, setup);
-    await foundBank(page);
+    await existingBank(page, setup);
     // Partners are looked for from the first month, so that the quarter's end brings their offers.
     await visit(page, 'Lending', 'Programs');
     await page.getByRole('combobox', { name: 'Finding partners' }).click();
@@ -272,8 +272,7 @@ for (const theme of THEMES) {
   test(`deposits, treasury and liquidity, ${theme}`, async ({ page }) => {
     test.setTimeout(240_000);
     const setup = { theme, density: 'comfortable' } as const;
-    await prepare(page, setup);
-    await foundBank(page);
+    await existingBank(page, setup);
     for (let i = 0; i < 4; i++) await playMonth(page);
     const previewed = async () => {
       await expect(page.getByText(/Not yet in force/)).toBeVisible();
@@ -357,8 +356,7 @@ for (const theme of THEMES) {
   test(`the network, with the county markets, ${theme}`, async ({ page }) => {
     const setup = { theme, density: 'comfortable' } as const;
     // The data set with the other banks and the county markets in it.
-    await prepare(page, { ...setup, markets: true });
-    await foundBank(page);
+    await existingBank(page, { ...setup, markets: true });
     await playMonth(page);
     await visit(page, 'Network');
     await expect(page.getByRole('heading', { name: 'Offices', exact: true })).toBeVisible();
@@ -422,8 +420,7 @@ for (const theme of THEMES) {
   test(`risk and capital, ${theme}`, async ({ page }) => {
     test.setTimeout(240_000);
     const setup = { theme, density: 'comfortable' } as const;
-    await prepare(page, setup);
-    await foundBank(page);
+    await existingBank(page, setup);
     for (let i = 0; i < 4; i++) await playMonth(page);
     const previewed = async () => {
       await expect(page.getByText(/Not yet in force/)).toBeVisible();
@@ -467,8 +464,7 @@ for (const theme of THEMES) {
   test(`customers, marketing, operations and the network’s facilities, with the county markets, ${theme}`, async ({ page }) => {
     test.setTimeout(240_000);
     const setup = { theme, density: 'comfortable' } as const;
-    await prepare(page, { ...setup, markets: true });
-    await foundBank(page);
+    await existingBank(page, { ...setup, markets: true });
     for (let i = 0; i < 4; i++) await playMonth(page);
     const screens: readonly (readonly [string, string, string, string])[] = [
       ['Network', 'Facilities and HQ', 'The head office', 'network-facilities'],
@@ -499,8 +495,7 @@ for (const theme of THEMES) {
   for (const density of DENSITIES) {
     test(`dense screens, ${theme}, ${density}`, async ({ page }) => {
       const setup = { theme, density } as const;
-      await prepare(page, setup);
-      await foundBank(page);
+      await existingBank(page, setup);
       for (let i = 0; i < 4; i++) await playMonth(page);
       await page.getByRole('heading', { name: 'Home' }).click();
       await shot(page, 'home', setup);

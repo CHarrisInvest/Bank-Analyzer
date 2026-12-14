@@ -122,6 +122,9 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    (`pnpm exec vitest run <files>`) and typecheck one package. At the end run the whole chain
    once, `pnpm verify` from `denovo/`, then commit and push once. Never skip a check, an
    invariant or a test to save time.
+   Maintenance A (P75.MA) keeps the commands and separates lint, typecheck and Vitest in
+   the summary. Read `denovo/.verify/summary.json` and the step logs, compare the ten-year
+   hash and report timings with the machine and data version. See `denovo/README.md`.
    **Figures are set once** (the owner, 2026-12-07). A judgment figure is written at a
    reasonable first value, marked as one, and left: it is tuned at the phase's acceptance
    stage or in Phase 12, not in the stage that adds it. The exceptions are a figure that
@@ -146,7 +149,8 @@ are in `docs/spec/OWNER_DECISIONS.md`.
    the push, read the "De Novo checks" run for the commit: `gh run list --commit <sha>` where
    `gh` is signed in, otherwise
    `https://api.github.com/repos/CHarrisInvest/Bank-Analyzer/actions/runs?head_sha=<40-character sha>`,
-   which needs no sign-in.
+   which needs no sign-in. Confirm the consolidated `check` passed. It requires the build,
+   both unit shards and both browser shards, and compares actual passes with discovery.
 5. **Every stage's commit carries** its entry in
    `docs/spec/24_design_decisions_and_realism_notes.md` §7 and an updated
    `docs/spec/STATUS.md`. Update `denovo/README.md` when a command changes.
@@ -176,6 +180,8 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      `prepare(page, { markets: true })`, three counties and four banks). A game with no county
      markets has borrowers only for the stand-in's products (`ci_term`, `auto_direct`,
      `res_1st_fixed30`).
+     For screens that need only the default Balanced bank, `existingBank` in `e2e/opening.ts`
+     can restore a fresh copy. Keep founding, custom setup, saves and recovery on their full flows.
    - Screenshots are compared with a small tolerance: after a change to a screen, delete the
      affected files in `apps/web/e2e/snapshots/` before `pnpm --filter @denovo/web e2e:update`,
      and look at the new images.

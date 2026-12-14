@@ -1,6 +1,7 @@
 /** The Deposits and Treasury screens and Bank > Liquidity (23_roadmap.md Phase 5: "Treasury screens complete"). */
 import { expect, test } from '@playwright/test';
-import { foundBank, playMonth, prepare, rail, walkSection } from './support';
+import { playMonth, rail, walkSection } from './support';
+import { existingBank } from './opening';
 
 const tab = (page: Parameters<typeof rail>[0], name: string) => page.getByRole('link', { name, exact: true }).click();
 const applied = (page: Parameters<typeof rail>[0]) => expect(page.getByText('No changes to apply.')).toBeVisible();
@@ -8,8 +9,7 @@ const applied = (page: Parameters<typeof rail>[0]) => expect(page.getByText('No 
 test('prices deposits by a posture in the survey of its markets, sets fees and offers another account', async ({ page }) => {
   test.setTimeout(120_000);
   // The data set with the other banks and the county markets in it: only there is there a survey to place a posture in.
-  await prepare(page, { markets: true });
-  await foundBank(page);
+  await existingBank(page, { markets: true });
   await playMonth(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
   await rail(page, 'Deposits').click();
@@ -90,8 +90,7 @@ test('prices deposits by a posture in the survey of its markets, sets fees and o
 
 test('runs the treasury by hand: trades securities, borrows, orders the contingency plan, hedges and sets the board’s limits', async ({ page }) => {
   test.setTimeout(180_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
   // Membership of the Home Loan Bank is an application of its months; asked for before the bank opens, it comes with the charter.
   await rail(page, 'Treasury').click();
@@ -219,8 +218,7 @@ test('runs the treasury by hand: trades securities, borrows, orders the continge
 
 test('hands interest-rate risk to a rule, and reads what the rule would order', async ({ page }) => {
   test.setTimeout(120_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   await playMonth(page);
   await rail(page, 'Treasury').click();
   await tab(page, 'Interest-rate risk');
@@ -246,8 +244,7 @@ test('hands interest-rate risk to a rule, and reads what the rule would order', 
 
 test('works every Deposits, Treasury and Bank tab by keyboard: each control can be reached, has a name, and is explained', async ({ page }) => {
   test.setTimeout(240_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
   await walkSection(page, 'Deposits', ['Products and rates', 'Rate survey', 'Composition and segments', 'Betas', 'Uninsured and concentration', 'Fees'], ['Rate survey', 'Composition and segments', 'Betas', 'Uninsured and concentration', 'Fees']);
   await walkSection(page, 'Treasury', ['Securities', 'Trade ticket', 'Interest-rate risk', 'Hedges', 'Funding', 'Contingency plan', 'ALCO summary'], ['ALCO summary']);

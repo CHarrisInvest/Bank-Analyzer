@@ -26,39 +26,118 @@ concurrency:
   group: denovo-checks-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: denovo
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+defaults:
+  run:
+    working-directory: denovo
 
-      - name: Setup Node.js
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &node
         uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
-
-      - name: Install pnpm
-        run: npm install --global pnpm@12.26.0
-
-      - name: Install dependencies
+      - &pnpm
+        name: Install pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - &install
+        name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm web:build
+      # Static parsing misses generated cases. Collect the actual tests without running them.
+      - name: Discover both complete suites
+        run: |
+          mkdir -p .verify
+          pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json
+      - &reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: inventory-${{ github.job }}
+          path: denovo/.verify/*.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
 
-      - name: Lint
-        run: pnpm lint
+  unit1:
+    runs-on: ubuntu-latest
+    env:
+      PART: 1
+    steps: &unit
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - name: Unit and property tests
+        run: |
+          mkdir -p .verify
+          pnpm test --shard="$PART/2" --reporter=default --reporter=json --outputFile.json=".verify/unit-$PART.json"
+      - *reports
 
-      - name: Typecheck
-        run: pnpm typecheck
+  unit2:
+    runs-on: ubuntu-latest
+    env:
+      PART: 2
+    steps: *unit
 
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Build the game
-        run: pnpm web:build
-
-      # Uses the runner's Chrome and an invented data set. Screenshots are not compared here.
+  browser1:
+    runs-on: ubuntu-latest
+    env:
+      PART: 1
+    steps: &browser
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      # Each runner builds its own production bundle with accounting invariants on.
       - name: Browser tests
-        run: pnpm e2e
+        run: |
+          mkdir -p .verify
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-$PART.json"
+          pnpm e2e --shard="$PART/2" --reporter=list,json
+      - *reports
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failure-${{ github.job }}
+          path: denovo/apps/web/e2e/.results/
+          retention-days: 3
+          overwrite: true
+
+  browser2:
+    runs-on: ubuntu-latest
+    env:
+      PART: 2
+    steps: *browser
+
+  # Keep the original check name. Explicit dependencies expose each result, including skips.
+  check:
+    if: always()
+    needs: [build, unit1, unit2, browser1, browser2]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all five jobs to succeed
+        working-directory: .
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'length == 5 and all(.[]; .result == "success")' <<< "$RESULTS"
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: denovo/tools
+      - *node
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: inventory-*
+          merge-multiple: true
+          path: denovo/.verify
+      - name: Require every test to have passed exactly once
+        run: node tools/partitions.ts | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

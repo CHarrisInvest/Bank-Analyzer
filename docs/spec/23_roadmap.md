@@ -110,6 +110,10 @@ for dependencies and tests. Close C1–C2, reconcile reporting and tax before as
 profitability and credit, then check performance, interface and acceptance. Keep the existing
 calibrations, invariants and strict acceptance budgets. Report open findings before Phase 8.
 
+The owner authorized Maintenance A between stages 1 and 2 to speed verification (P75.MA).
+It is separate from the ten stages. Stage 8 retains the remaining M7 work on repeatable
+shipped-data checks. Stage 10 retains strict acceptance.
+
 Planning estimates only, to be broken down when each phase begins (87–114 stages including
 7.5). Phase 8 takes 12–15, 9A 12–16, 9B 15–20, 10 takes 12–15, 11 and 12 each take 10–14,
 and 13 takes 6–10.

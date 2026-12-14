@@ -160,11 +160,15 @@ describe('a month', () => {
   });
 
   it('never changes a setting without an entry in the change list', () => {
+    // Every sample starts from the same OAK-7 opening. Clone even the first so the
+    // untouched template (including the approved plan) never reaches the engine again.
+    const opening = engine.newGame(setup());
+    const initialHash = engine.hash(opening);
     const controls = (state: GameState) => JSON.stringify([state.decisions?.depositRates, state.decisions?.loanPricingLevel, state.decisions?.loanStandardsLevel, state.decisions?.autoInvest, state.decisions?.minimumCashShareOfDeposits, state.decisions?.modes]);
     const mode = fc.constantFrom('manual', 'policy', 'delegated' as const);
     fc.assert(
       fc.property(fc.array(fc.record({ depositPricing: mode, loanPricing: mode, securities: mode, funding: mode }), { minLength: 1, maxLength: 6 }), (months) => {
-        const state = engine.newGame(setup());
+        const state = structuredClone(opening);
         engine.submitDecisions(state, { depositOffsetVsMarket: 0.004, minimumCashShareOfDeposits: 0.05, securitiesPolicy: { maturityMonths: 24 } });
         engine.advanceMonth(state);
         for (const modes of months) {
@@ -177,6 +181,7 @@ describe('a month', () => {
       }),
       { numRuns: 25 },
     );
+    expect(engine.hash(opening)).toBe(initialHash);
   });
 
   it('executes queued trades once, and invests spare cash only when the area is not Manual', () => {

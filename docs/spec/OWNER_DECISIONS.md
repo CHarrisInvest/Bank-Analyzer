@@ -924,3 +924,15 @@ Log, 2026-12-13. Taken by default as recommended, for the owner to reconsider.
 | P75.1.2 | Hold new commands while switching, finish pending ones and require a durable checkpoint. Keep a failed game switch on the current bank with retry and export. Explicit discard stays in the return-to-title dialog. Give an import its own game and local save numbers. | Prompt for discard at every switch or share the imported game's slots | Web game store, Saves, Title, NewGame and SaveList |
 | P75.1.3 | When Continue follows an applied decision still awaiting storage, try the checkpoint before playing. Recover a stopped month from the selected slot or latest autosave. Keep file-only play available if storage fails. Start pending writes on backgrounding and warn while unprotected on unload where supported. | Block all play without storage or risk rolling back an applied decision even with storage available | Web game store, Shell |
 | P75.1.4 | Index metadata once on IndexedDB upgrade, preserve existing IDs and payloads, and change both stores atomically. Rotate by insertion order, replacing repeated hashes. The engine file stays at version 55. | Materialize every file on each list or rotation, or rebuild the database | Web `persist/db.ts`, `state/use-saves.ts` |
+
+## Phase 7.5 Maintenance A — Verification efficiency
+
+Owner authorized a separate session between stages 1 and 2 on 2026-12-13. Taken by default
+as recommended, for reconsideration. The ten-stage plan stands.
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| P75.MA.1 | Run build and discovery alongside two native shards per suite. Require all five job results and compare each observed pass with unsharded runtime discovery. Keep the `check` name. | Serial CI, a custom timing scheduler or counting files alone | `denovo-checks.yml`, `tools/partitions.ts` |
+| P75.MA.2 | Keep local pnpm store reuse and frozen installs. GitHub installation took 2.1 s in Stage 1. Reassess if that grows. | Transfer and maintain a separate store cache for each platform, toolchain and lock revision | Workflow, `tools/session-start.sh` |
+| P75.MA.3 | Reuse the default bank's current opening file in fresh browser contexts by data set. Compare opening and continuation. Preserve full founding and storage tests. Clone one fixed property input and construct only the loan book needed for repeated purchases. | Repeat all setup or share mutable state | Web `e2e/opening*`, simulation `game` and `programs` tests |
+| P75.MA.4 | Overlap lint and typechecks on machines with room. Use three local Linux browser workers there. Keep W13 isolated. Record timings, runtime, data and hash with detailed test reports. | Raise concurrency everywhere, time the engine under load or add a scheduled workflow now | `tools/verify.ts`, workspace README |

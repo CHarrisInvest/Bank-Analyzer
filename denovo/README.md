@@ -5,7 +5,7 @@ rules: `../CLAUDE.md`; where the build stands: `../docs/spec/STATUS.md`. This fo
 self-contained pnpm workspace and shares nothing with the BankSift site at the repo root.
 
 ```
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
                   # checks, the severe recession, the credit calibration, the deposit betas, the stress test of deposit runs, the
@@ -127,6 +127,43 @@ without the raw data (a cloud session started from claude.ai/code or the mobile 
 `pnpm verify --data`. After a rebuild, commit the rebuilt data with the change that needed it.
 `tools/session-start.sh` prepares a cloud session (pnpm, dependencies, a browser) and is run for
 it by `../.claude/settings.json`; `../CLAUDE.md` §9 has the rest.
+
+## Verification and diagnostics
+
+Use the pnpm version in `package.json` and Node from `../.nvmrc`. The ordinary pnpm store
+reuses downloaded dependencies. Every runner still installs from the frozen lockfile.
+`pnpm check` remains the standalone lint, typecheck and unit chain.
+
+`pnpm verify` reports those three steps separately. On machines with at least four available
+CPUs and 8 GiB it overlaps lint and typechecking. Vitest starts after both pass. The eight
+calibrations run in order alongside those checks. The 120-month game runs alone, followed
+by the normal production build and then Playwright's fresh production build with invariants.
+On Linux at the same resource threshold verify uses three browser workers. Standalone
+`pnpm e2e` retains Playwright's default. All flags above keep their existing coverage.
+
+Look in the ignored `.verify/` for each step's log and `summary.json` for the revision,
+local edit flag, data version, machine, runtime, options and elapsed times. Overlapping
+steps do not add up to wall time. Use `unit.json` and `browser.json` for individual timings
+when those suites run. A previous run can leave files for steps the latest run did not reach.
+Compare engine speed only under W13. The month is a mean, forecast and preview are medians
+of five measurements each at a stage or fifteen at acceptance. Check the state hash against
+the previous stage. The save limit always applies in full.
+
+GitHub's **De Novo checks** runs five independent jobs. The build job lints, typechecks,
+builds and inventories both suites. Two Vitest and two Playwright jobs run native shards.
+For a single shard use `pnpm test --shard=1/2` or `pnpm e2e --shard=1/2`, replacing 1 with
+2 for the other half. For an inventory use `pnpm exec vitest list --no-static-parse`
+(dynamic cases require runtime collection) or `pnpm e2e --list`. The final **check** needs
+all five successes and compares actual passes against discovery with `tools/partitions.ts`.
+Inspect the failing job's log, JSON reports and browser failure screenshots in Actions.
+Calibrations and timing remain local.
+
+For a test that needs only a default Balanced bank, `existingBank(page, setup)` in
+`apps/web/e2e/opening.ts` founds it on first use per worker and data set. Subsequent
+tests import a new copy into a fresh context. Only immutable file contents are kept.
+Use `prepare` and the original flow for founding, different styles or choices, persistence,
+recovery, missing data and file tests. Keep the opening and first-month equivalence checks
+on both data sets when changing setup.
 
 ## The game (`apps/web`)
 

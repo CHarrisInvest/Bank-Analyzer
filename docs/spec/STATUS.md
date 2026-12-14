@@ -10,7 +10,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 The deployment workflow includes the unlisted game at `/game/de-novo/` under W14. Launch is a separate decision.
 
 **Phase 7.5 is authorized (P75.P1).** The [ten-stage plan](24_design_decisions_and_realism_notes.md#2026-12-13--phase-75-plan--stabilization-and-financial-integrity)
-governs. Stage 1 is implemented and locally verified. See [Next](#next) for the fresh-session handoff.
+governs. Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848) at `d2817ceb`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -35,6 +35,13 @@ checkpoint blocks replacement. Settings offers retry, export and explicit discar
 version 2 adds a metadata index. Engine saves stay at 55. See P75.1.1–P75.1.4 and the stage log.
 Linux `pnpm verify` passed all 12 steps with 1,667 unit tests, 52 browser tests and all eight
 calibrations. The ten-year hash is unchanged (`f45c599913f8170e`).
+
+**Phase 7.5 Maintenance A (P75.MA.1–4, 2026-12-14).** Separate verification work after
+stage 1. Linux `pnpm verify` passed in 10 min 44 s. Its 14 steps report lint, typecheck and
+Vitest separately. All 1,667 unit tests, 54 browser tests and eight calibration layers
+passed. The ten-year hash remains `f45c599913f8170e`, save version 55. GitHub's `check`
+requires all five jobs and verifies the combined test inventory. See the Maintenance A log
+and `denovo/README.md` for measurements and diagnostics. No new owner-machine work.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -222,7 +229,7 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 ## Next
 
 **Phase 7.5 stage 2 only, in a fresh session — C2, forecast failure detection and scenario consistency.**
-Start at the latest `de-novo`. Check the Stage 1 commit's De Novo checks on GitHub. Read `CLAUDE.md`,
+Start at the latest `de-novo`. Check the Maintenance A commit’s consolidated `check` on GitHub. Read `CLAUDE.md`,
 this status, the plan and decisions (P75, separate from marketing's 7.5.x), 03 and the C2 cases in
 [27](27_development_assessment.md) and [28](28_assessment_validation.md). The owner has authorized all ten
 stages. No new plan approval is needed. Bring material financial assumptions, conflicts, gameplay

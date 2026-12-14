@@ -47,6 +47,7 @@ export default defineConfig({
   expect: { toHaveScreenshot: { animations: 'disabled', maxDiffPixelRatio: 0.002 } },
   use: {
     baseURL: base,
+    screenshot: 'only-on-failure',
     ...(browser.channel ? { channel: browser.channel } : {}),
     // A machine with no graphics card draws the map in software, which newer Chrome allows only when asked.
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(browser.executablePath ? { executablePath: browser.executablePath } : {}) },
@@ -62,6 +63,8 @@ export default defineConfig({
     url: base,
     // Always a fresh build: a server left running would serve an old one.
     reuseExistingServer: false,
+    // Let Vite remove its preview lock even in containers that retain dead processes.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
     timeout: 120_000,
   },
 });
