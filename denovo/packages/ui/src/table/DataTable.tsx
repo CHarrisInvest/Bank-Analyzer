@@ -131,7 +131,19 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   const { density } = useUi();
-  const rowHeight = DENSITY[density].rowHeight;
+  const scaleRef = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+  // Measure relative type independently of the virtualized rows, including text-only zoom.
+  useEffect(() => {
+    const probe = scaleRef.current;
+    if (!probe || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setScale(Math.max(1, entry.contentRect.width / DENSITY[density].basePx));
+    });
+    observer.observe(probe);
+    return () => observer.disconnect();
+  }, [density]);
+  const rowHeight = Math.ceil(DENSITY[density].rowHeight * scale);
   const headerHeight = rowHeight + 4;
 
   const [ownView, setOwnView] = useState(defaultView);
@@ -206,7 +218,7 @@ export function DataTable<T>({
     return order.map(i => filtered[i] as typeof filtered[number]);
   }, [filtered, sorting, byId]);
   const shown = table.getVisibleLeafColumns().map((c) => byId.get(c.id) as DataColumn<T>);
-  const widths = shown.map((c) => widthOf(c, columns.indexOf(c)));
+  const widths = shown.map((c) => Math.ceil(widthOf(c, columns.indexOf(c)) * scale));
   const tableWidth = widths.reduce((a, b) => a + b, 0);
   const hasTotals = columns.some((c) => c.total !== undefined);
 
@@ -254,6 +266,16 @@ export function DataTable<T>({
       if (cell) {
         focusWanted.current = false;
         cell.focus({ preventScroll: activeRow >= 0 });
+        // The virtualizer handles vertical movement. Reveal the column beyond the pinned name.
+        const box = viewportRef.current;
+        if (box && activeColumn > 0) {
+          const boundary = box.getBoundingClientRect();
+          const pinned = cell.parentElement?.firstElementChild?.getBoundingClientRect().right ?? boundary.left;
+          const rect = cell.getBoundingClientRect();
+          const right = boundary.left + box.clientWidth;
+          if (rect.left < pinned) box.scrollLeft += rect.left - pinned;
+          else if (rect.right > right) box.scrollLeft += Math.min(rect.right - right, rect.left - pinned);
+        }
       } else if (tries++ < 5) {
         // The row has been scrolled to but not drawn yet.
         frame = requestAnimationFrame(focus);
@@ -358,6 +380,7 @@ export function DataTable<T>({
   }, [columns, hasTotals, modelRows]);
 
   const style = {
+    '--row-height': `${rowHeight}px`,
     '--table-columns': widths.map((w, i) => (i === 0 ? `minmax(${w}px, 1fr)` : `${w}px`)).join(' '),
     '--table-width': `${tableWidth}px`,
     '--table-header-height': `${headerHeight}px`,
@@ -372,6 +395,7 @@ export function DataTable<T>({
 
   return (
     <div className={cx(styles.root, className)} style={style}>
+      <span ref={scaleRef} className={styles.scale} aria-hidden="true" />
       {toolbar ? (
         <div className={styles.toolbar}>
           <TextField
@@ -384,7 +408,7 @@ export function DataTable<T>({
             onChange={(event) => setView({ ...view, filter: event.target.value })}
           />
           <span className={styles.count} role="status">
-            {notice ?? (modelRows.length === rows.length ? `${formatNumber(rows.length)} rows` : `${formatNumber(modelRows.length)} of ${formatNumber(rows.length)} rows`)}
+            {notice ?? (modelRows.length === rows.length ? `${formatNumber(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}` : `${formatNumber(modelRows.length)} of ${formatNumber(rows.length)} rows`)}
           </span>
           <div className={styles.tools}>
             {onDensityChange ? (
@@ -447,7 +471,7 @@ export function DataTable<T>({
                   aria-colindex={c + 1}
                   aria-sort={sort ? (sort.desc ? 'descending' : 'ascending') : sortable ? 'none' : undefined}
                   className={cx(styles.cell, styles.header, column.kind === 'number' && styles.number, c === 0 && styles.first, sortable && styles.sortable)}
-                  title={column.description}
+                  title={column.description ?? column.header}
                   tabIndex={(activeRow === HEADER_ROW || !activeDrawn) && activeColumn === c ? 0 : -1}
                   data-row={HEADER_ROW}
                   data-column={c}
@@ -494,7 +518,7 @@ export function DataTable<T>({
                       role={c === 0 ? 'rowheader' : 'gridcell'}
                       aria-colindex={c + 1}
                       className={cx(styles.cell, column.kind === 'number' && styles.number, c === 0 && styles.first, tone && styles[tone])}
-                      title={column.title?.(value, row.original)}
+                      title={column.title?.(value, row.original) ?? (typeof value === 'string' ? value : undefined)}
                       tabIndex={activeRow === item.index && activeColumn === c ? 0 : -1}
                       data-row={item.index}
                       data-column={c}

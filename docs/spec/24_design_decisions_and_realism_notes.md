@@ -8980,3 +8980,77 @@ year and 3.12% peak NCO. Standard 53 closures. Extended 78, ROA above
 quarter-end, forecast 130 ms, preview 138 ms. Plan during saving fell
 from 2380 to 424 ms cold and 2347 to 867 ms warm. Full completion still
 takes seconds. SwiftShader missed 60 fps. Confirm on accelerated hardware.
+
+### 2026-12-14 — Phase 7.5 stage 9 — Interface and explanations
+
+**W11 and M6.** Started on clean `de-novo` at `cff63af4` after confirming
+[check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49304969702/job/151708933359).
+Took P75.9.1–7 as recommended by default. No economic judgment, rule,
+saved field, data, band, budget, pin or workflow change.
+
+- Before correction the preview failed the realized line check and six
+  cases lacked memo detail. Keep Stage 3's signed inputs and common months.
+  Show ΔNII − Δprovision + ΔRI 5 + ΔRI 6 − ΔRI 7 − Δtax in cents converted
+  to dollars. Name the largest absolute change, even if it opposes ΔNI.
+  Distinguish exact offsets from six zeros. Show charges and the net
+  deferred credit within their lines. Check private closes, calendar
+  periods, sales, a release, unchanged replay and shortened comparisons.
+- The first close showed “Over 1,000%” and no usable trend. Explain the
+  early balance sheet and startup costs, short periods, denominators,
+  annualization and book peer basis. Keep measured ratios. Identify first
+  month and missing bases. A partial staffing alert now measures FTE.
+- Show mode in force alongside edits, reserved choices and approval.
+  Explain rate units, lags and projection limits. Retain failure timing,
+  common cutoffs, independent paths and survivor bands including no survivors.
+- At 1280 × 800 in comfortable density, modifications and programs overran
+  by 14 and 71 px, loan pricing by 15 and deposit accounts by 96. Wrap
+  within the panels. The repricing gap needed another 429 px. Keep the
+  buckets, reveal scrolling and pin the label. End focused an invisible
+  bank grid cell at 100% and 200%. Reveal it and scale the virtual grid.
+  Test a resolved competitor through sort, filter, payoff and CSV download.
+- Use the same layout checks at 1440 × 900 and in both themes and three
+  densities. Check named controls, focus return, long names, reduced motion,
+  chart data and AA token contrasts. This does not certify every assistive
+  technology. Linux `DENOVO_LOOK` review covered 254 visual captures.
+  Also inspected 18 supplemental captures for worker errors, recovery,
+  closure and earnings detail. Two Ledger setup waits timed out under load.
+  Both passed separately, including original-byte export. Updated the
+  old “wash” wording in assertions and tour to “band”. W12 remains due on
+  Windows Edge, including Phases 5–7. See STATUS for the procedure.
+
+**W13.** Linux, AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, DE-NOVO,
+`2026-06-30-ba8e91da0b`. Six isolated alternating
+`pnpm sim:run --months 120 --budgets --strict` runs with 15 projection
+samples per run. Month is the 120-month mean. All figures in milliseconds.
+
+| Measure | Stage 8 | Stage 9 | Median change |
+|---|---|---|---|
+| Mean month | 268.18, 248.17, 264.89 | 266.09, 276.66, 252.99 | 264.89 → 266.09 (+0.45%) |
+| Slowest quarter-end | 565, 463, 842 | 556, 612, 518 | 565 → 556 |
+| 24-month forecast | 106, 114, 104 | 136, 92, 107 | 106 → 107 (+0.94%) |
+| Decision preview | 138, 127, 120 | 100, 101, 111 | 127 → 101 (−20.47%) |
+
+All six passed with hash `5ab1509f217e512c` and a 24.9 MB save. Neither
+projection regressed by 20%. Headless results do not establish browser
+latency. Stage 8's variable preview times, roughly five-second fan and
+expensive complete saves remain relevant. SwiftShader's 29–39 fps leaves
+60 fps on accelerated hardware to check. Phase 11 retains new automation,
+Phase 12 broader control-level peer ranges. Stage 10 owns acceptance,
+the two-theme supplied-data tour and 30 × 20. H4 still gates Phase 8.
+
+**Committed inputs.** Both shipped hashes match at 24 and 120 months
+(`00f3fbbcb76053f3`, `5ab1509f217e512c`). All ten financial checkpoints
+match Stage 8, including $86,073.42 in the quarter through month 36 and
+$912,450.62 of benefit in month 45. Version 57, 24.9 MB against 40 MB.
+The timed chain prints rounded size. Mean month 293.45 ms, worst quarter-end
+506 ms, five-sample forecast and preview medians 107 and 135 ms. All eight
+layers passed. Severe 216 closures, worst annual rate 2.48%, peak annualized
+quarterly net charge-offs 3.12%. Standard 53 closures. Keep the two as-filed
+industry misses, five ROA observations above 1.5%, a size efficiency miss
+and four marked operations rows distinct from the held checks. Stage 8's
+extended diagnostics were not rerun.
+
+Linux `pnpm verify` passed 14/14 in 774.281 seconds on the base plus
+working changes. Compared actual passes with fresh discovery. All 1,802
+unit and property tests across 143 files and 71 browser tests across 10
+files ran exactly once. No skipped, flaky or failed browser tests.

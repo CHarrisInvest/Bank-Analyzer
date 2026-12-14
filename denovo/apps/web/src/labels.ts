@@ -353,7 +353,7 @@ export function alertText(alert: Alert): string {
       return `The bank’s ${PLATFORM_NAMES[alert.policy ?? ''] ?? 'platform'} is ${(alert.ratio ?? 0).toFixed(0)} years old: its fees and the odds of an outage or a cyber incident rise each year until it is refreshed or converted.`;
     case 'operationalIncident': {
       const [kind = '', family = ''] = (alert.policy ?? '').split(':');
-      if (kind === 'keyPerson') return `A team of ${(LOAN_FAMILY_NAMES[family as LoanFamily] ?? 'the bank’s').toLowerCase()} lenders has left for a competitor, ${(alert.ratio ?? 0).toFixed(1)} of them. The bank hires to replace them over the coming months.`;
+      if (kind === 'keyPerson') return `Lenders left for a competitor. Lost ${(LOAN_FAMILY_NAMES[family as LoanFamily] ?? 'loan').toLowerCase()} lending capacity equals ${(alert.ratio ?? 0).toFixed(1)} full-time equivalents. Hiring takes several months.`;
       return `${INCIDENT_PHRASES[kind] ?? 'An operational incident'} cost the bank ${money(alert.amount)}.`;
     }
     case 'feesAtRisk':

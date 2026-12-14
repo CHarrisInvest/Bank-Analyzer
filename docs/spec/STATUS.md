@@ -18,7 +18,8 @@ at `0a8ae7c4`. Stage 4 passed [GitHub verification](https://github.com/CHarrisIn
 at `275ae0b6`. Stage 5 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49210207560)
 at `7d42b02a`. Stage 6 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49214890481)
 at `6fcc76a1`. Stage 7 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49222650175/job/151428621823)
-at `0d2944c8`. See [Next](#next) for the fresh-session handoff.
+at `0d2944c8`. Stage 8 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49304969702/job/151708933359)
+at `cff63af4`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -117,6 +118,17 @@ test assertion. All 1,791 unit and property tests in 142 files and 60
 browser tests ran exactly once. Both replays and all eight layers passed.
 W13 passed. Ten-year hash `5ab1509f217e512c`, save 24.9 MB. Confirm the
 60 fps target on accelerated hardware at acceptance. W12 remains below.
+
+**Phase 7.5 stage 9 (W11, M6, 2026-12-14).** Guidance reconciles book
+earnings through the common operating period, including offsets, service
+charges and deferred tax. Early ratios, modes in force, proposals and
+projection limits are explained. Dense tables retain their columns and
+row identifiers. See P75.9.1–7 and the log for regressions and W13.
+Linux `pnpm verify` passed 14/14 in 774.281 s. All 1,802 unit and property
+tests in 143 files, 71 browser tests in 10 files and eight calibration
+layers passed. Same 24- and 120-month hashes `00f3fbbcb76053f3` and
+`5ab1509f217e512c`, same financial checkpoints, save v57, 24.9 MB.
+Windows Edge references remain due under W12 below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -303,13 +315,15 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 stage 9 only, on the owner's instruction in a fresh session.**
-Confirm the Stage 8 commit and consolidated GitHub check on `de-novo`.
-Use the approved plan for M6 explanations and the interface review, including
-Workouts overflow at 1280, the 1440 layout and W12 below. Preserve both replays,
-H2 and H5 coverage, W9 version 57, packet isolation and the shipped pins.
-Stage 10 owns the full 30 × 20 stability exercise and strict phase acceptance.
-H4 remains a Phase 8 prerequisite. General fitting stays in Phase 12.
+**Phase 7.5 stage 10 only, on the owner's instruction in a fresh session.**
+Confirm the Stage 9 commit and consolidated GitHub check on `de-novo`.
+Use the approved plan for acceptance, including C1 and C2 reproductions,
+financial ties, stress and year-end continuation, the full 30 × 20 exercise,
+strategy evidence, the two-theme tour, strict W13, W12 and the M7 record.
+Preserve both historical replays, H2 and H5 coverage, version 57 and the shipped
+pins. Carry forward the performance qualifications in the Stage 8 measurements.
+H4 remains a Phase 8 prerequisite. Automation extensions stay in Phase 11
+and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
@@ -363,8 +377,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending choices through stage 8. See P75.1.1–4, P75.MA.1–4,
-P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6 and P75.8.1–8 for reconsideration.
+**Phase 7.5.** No pending choices through stage 9. See P75.1.1–4, P75.MA.1–4,
+P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8 and P75.9.1–7 for reconsideration.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -759,7 +773,18 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Phase 7.5 screenshots (W12, after stage 9).** Stage 1 changes save status, lists, recovery
+- **Phase 7.5 screenshots (W12, due now).** On the owner's Windows machine,
+  from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, remove
+  the old files in `apps/web/e2e/snapshots/`, run
+  `pnpm --filter @denovo/web e2e:update`, inspect every image, correct any
+  defects, run `pnpm e2e` with comparisons enabled and commit the reviewed
+  references and removals. Include both themes, the outstanding Phases
+  5–7 below and all of 7.5. Stage 9 changes guidance, mode labels, staffing,
+  Home, KPIs, Plan, dialogs and tables. Check the new comfortable captures
+  `home-first-close`, `earnings-detail`, `closure-cost-1280` and
+  `closure-cost-1440`, and compact and touch `modifications`,
+  `loan-pricing-wide` and `gap-wide`. Linux review left Edge files untouched.
+- **Earlier Phase 7.5 changes to inspect in that refresh.** Stage 1 changes save status, lists, recovery
   messages and the route back to saves from the title or founding flow. Stage 2 affects Plan,
   decision guidance, Network, dynamic interest-rate risk and founding projections. Stage 3
   changes Home, KPIs, income statements, Credit Quality, Exams, Industry, Plan and decision

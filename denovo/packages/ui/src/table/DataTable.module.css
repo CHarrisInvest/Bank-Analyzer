@@ -192,3 +192,16 @@
   color: var(--ink-muted);
   text-align: center;
 }
+
+.scale {
+  position: absolute;
+  visibility: hidden;
+  width: 1em;
+  height: 0;
+}
+
+@container (max-width: 28em) {
+  .first {
+    position: static;
+  }
+}

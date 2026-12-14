@@ -1,3 +1,4 @@
+import { wipe } from '../../../packages/sim/test/wipe-equity';
 import { createEngine, money } from '@denovo/sim';
 import { expect, type Page } from '@playwright/test';
 import { bankConfig } from '@denovo/config';
@@ -134,13 +135,13 @@ export async function walkSection(page: Page, section: string, tabs: readonly st
 }
 
 // Generate imported files against the exact browser release, including its regional columns.
-export async function fixtureAssets() {
+export async function fixtureAssets(markets = false) {
   const data = await loadGameData(async path => {
-    const file = files.get(path);
+    const file = (markets ? marketFiles : files).get(path);
     if (!file) throw new Error(path);
     return new Response(file.body.slice().buffer, { headers: { 'content-type': file.contentType } });
   });
-  return { macro: data.macro, dataVersion: data.dataVersion, ...(data.regional ? { regional: data.regional } : {}) };
+  return { ...(data.industry && data.markets ? { industry: data.industry, markets: data.markets } : {}), macro: data.macro, dataVersion: data.dataVersion, ...(data.regional ? { regional: data.regional } : {}) };
 }
 
 /** A small bank closed by its regulator, using the same rules as its reader. */
@@ -166,4 +167,17 @@ export async function closedBankSave(): Promise<Buffer> {
 export async function openSave(page: Page, bytes: Buffer): Promise<void> {
   await page.goto('');
   await page.locator('input[type=file]').setInputFiles({ name: 'saved.denovo', mimeType: 'application/octet-stream', buffer: bytes });
+}
+
+/** Exercise the resolution engine and read its full closure row in the browser. */
+export async function marketClosureSave() {
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets: await fixtureAssets(true) });
+  const game = engine.newGame({
+    seed: 'RESOLUTION-1', bankName: 'Sycamore Bank', homeState: 'CA', countyName: 'Larch', homeCounty: 1, countyDeposits: 316_000_000,
+    commonStock: money.fromDollars(3_000_000), surplus: money.fromDollars(27_000_000), preOpeningCosts: money.fromDollars(1_500_000),
+  });
+  engine.advanceMonth(game);
+  wipe(game, 2, engine); // Cedar Bank
+  engine.advanceMonth(game);
+  return Buffer.from(engine.save(game));
 }

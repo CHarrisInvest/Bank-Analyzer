@@ -140,6 +140,12 @@ accounting; purchase accounting marks; cash-flow hedge marks; NOL and credit car
 
 ## 6. Reporting and UI
 
+On a transition from allowance in force to released, show the net deferred
+credit for that operating month (negative of signed deferred tax expense).
+The gross allowance movement can differ because the asset also changes.
+Include this noncash benefit once in tax and identify it separately in Plan
+and decision comparisons (20 §3). Ordinary deferred movements remain in tax.
+
 Current reports use 06 §3.1 and 20 §2.1. Future tax screen: effective tax rate walk (statutory 21% + state net of federal − tax-exempt income −
 credits ± valuation allowance changes), DTA/DTL schedule, NOL schedule with expiry/usage
 limits, valuation allowance status and test, §382 limitation if any, state apportionment table.

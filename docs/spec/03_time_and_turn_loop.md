@@ -125,6 +125,13 @@ the main teaching tool and must be accurate in expectation for the player's own 
 
 ### 5.3 Impact preview
 
+In the single-bank game the guidance panel compares the draft with the applied
+plan, including automatic rules. Report the six signed **effects on earnings**
+and the actual change in book net income in dollars and cents (20 §3).
+Explain a fee or allowance release inside its line. Give end balances separately.
+Use percentage points for changes in ratios. Cash to deposits needs a positive
+deposit base on both paths. Use the common period in §5.5 throughout.
+
 Every control that changes economics shows an inline preview: Δ next 12 months NI, Δ NIM,
 Δ provision, Δ CET1/leverage, Δ liquidity ratio, and a one-line explanation of the main driver.
 Previews update after a 200 ms debounce using the forecast worker. Include this
@@ -132,6 +139,13 @@ wait in end-to-end measurements. A retry targets only the current draft and
 revision. The 300 ms headless budget covers the paired projection calculation.
 
 ### 5.4 Forecast honesty
+
+Plan describes the approximation and a draft links the same qualifications to
+its preview (P75.9). Competitors make no new decisions. The projection uses a
+frozen local view with rate assumptions for deposit quotes, omits marketing
+reviews and automatic hedge adjustments, and draws no new runs, operational
+incidents or exam findings. The bank can still fail. Scenario choices carry no
+probabilities. Forecast versus actual attribution below remains future reporting.
 
 - Forecast error grows with horizon because the macro path will differ; the UI shows a fan
   (P10–P90) from a quick Monte Carlo (50 paths, player-only, macro stochastic) on demand.

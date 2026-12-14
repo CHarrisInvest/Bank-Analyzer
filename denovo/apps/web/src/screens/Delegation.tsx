@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { DECISION_AREAS, MANAGEMENT_STYLES, playerDefaults, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
 import type { DecisionPatch, DecisionsView } from '@denovo/sim';
 import { Panel, SegmentedControl, Select, cx } from '@denovo/ui';
@@ -49,6 +50,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const modes = { ...view.modes, ...draft };
   const style = styleOf(modes);
+  const applied = styleOf(view.modes);
   const patch = useMemo<DecisionPatch | null>(() => {
     const changed = Object.fromEntries(DECISION_AREAS.filter((area) => draft[area] !== undefined && draft[area] !== view.modes[area]).map((area) => [area, draft[area] as ControlMode]));
     return Object.keys(changed).length > 0 ? { modes: changed } : null;
@@ -61,6 +63,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
     <DecisionPage topic="mode" topicLabel="Control modes" {...decision} applyLabel="Set control modes">
       <Panel title="Management style">
         <div className={table.stack}>
+          <p>A style sets all areas at once. Hands-on uses Manual throughout, Balanced combines policies and managers, and Chair delegates every area. You can change individual rows before applying.</p>
           <Select
             aria-label="Management style"
             className={cx(table.select)}
@@ -68,11 +71,13 @@ function Editor({ view }: { readonly view: DecisionsView }) {
             onValueChange={(next) => (next === CUSTOM ? undefined : setDraft({ ...playerDefaults.styles[next] }))}
             options={[...MANAGEMENT_STYLES.map((s) => ({ value: s, label: STYLE_NAMES[s] })), ...(style ? [] : [{ value: CUSTOM as ManagementStyle, label: 'Your own mix' }])] as { value: ManagementStyle; label: string }[]}
           />
+          <p>In force now — {applied ? STYLE_NAMES[applied] : 'Your own mix'}. {patch ? 'The selections below are proposed.' : ''}</p>
           <p className={table.muted}>{style ? STYLE_NOTES[style] : 'A mix of modes you have chosen area by area.'}</p>
         </div>
       </Panel>
       <Panel title="Who decides each area" flush>
-        <div className={table.scroll}>
+        <p className={table.note}>Rail badges show the applied mode for the section’s main area. M means you set controls manually. P follows your policy. D lets department heads use house rules. A section can cover several areas. Office openings and closures, core tier changes and regulatory responses stay with you.</p>
+        <TableScroll label="Decision areas">
           <table className={table.table}>
             <thead>
               <tr>
@@ -89,13 +94,14 @@ function Editor({ view }: { readonly view: DecisionsView }) {
                   </th>
                   <td className={table.prose}>{AREA_PAGES[area].covers}</td>
                   <td>
+                    {modes[area] !== view.modes[area] ? <p>In force — {MODES.find(option => option.value === view.modes[area])?.label}</p> : null}
                     <SegmentedControl label={`Who decides ${AREA_NAMES[area].toLowerCase()}`} value={modes[area]} onValueChange={(mode) => setDraft((d) => ({ ...d, [area]: mode }))} options={MODES} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title={shell.lastMonth ? `Done for you in ${monthName(shell.lastMonth.month)}` : 'Done for you'}>
         <ChangeList changes={automated} emptyText={shell.lastMonth ? 'Your policies and department heads changed nothing this month.' : 'After each month, this lists what your policies and department heads did.'} />

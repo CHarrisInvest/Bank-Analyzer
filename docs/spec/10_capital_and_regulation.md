@@ -18,6 +18,11 @@ HQ county). Charter conversion later: application (3–6 months), legal cost, ex
 
 ## 2. Capital components
 
+On Home, distinguish Tier 1 leverage against adjusted quarter-to-date average
+assets from total capital against risk-weighted assets. Undeployed capital
+can produce exceptionally high ratios. Report the measured ratio without
+a display ceiling, or a dash for a missing risk-weighted base (19 §4.1).
+
 ```
 CET1 = common stock + surplus + retained earnings + AOCI (only if not opted out / Cat I–II)
      − goodwill and other intangibles (net of associated DTLs)

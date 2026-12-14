@@ -71,6 +71,8 @@ function statementLines(list: ForecastView['periods']): Line[] {
     flow('pretax', 'Income before tax', 'pretax'),
     flow('tax', 'Income tax', 'tax'),
     flow('net', 'Net income', 'net'),
+    { id: 'fees', label: 'Deposit service charges', section: 'Included in RI 5', kind: 'money', values: list.map(p => p.depositFees) },
+    { id: 'release', label: 'Deferred tax benefit on release', section: 'Reduces tax', kind: 'money', values: list.map(p => p.releaseBenefit) },
     { id: 'cash', label: 'Cash', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.cash) },
     { id: 'securities', label: 'Securities', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.securities) },
     { id: 'loans', label: 'Loans', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.loans) },
@@ -151,7 +153,7 @@ function Survival({ fan }: { readonly fan: FanView }) {
     <div className={styles.muted}>
       <p role="status">{closed
         ? `By month ${fan.months.length}, the bank closed in ${closed} of ${fan.paths} random economies (${share(fan.shareClosed, { decimals: 0 })}).`
-        : `The bank stayed open on all ${fan.paths} random economies. The wash covers the middle 80% where a range is available.`}</p>
+        : `The bank stayed open on all ${fan.paths} random economies. The band covers the middle 80% where a range is available.`}</p>
       {rows.length ? <details><summary>When and why banks closed</summary><ul>{rows}</ul></details> : null}
     </div>
   );
@@ -235,6 +237,7 @@ export function ForecastScreen() {
               </Panel>
             ) : (
               <Panel title={`Forecast statement, ${chosen?.label.toLowerCase() ?? ''} scenario`} flush>
+                <p className={styles.muted}>Scroll across for later periods or move between cells with the arrow keys. Income totals cover only the months shown.</p>
                 <DataTable label="Forecast by period" rows={lines} columns={columns} rowId={(line) => line.id} exportName={`forecast-${scenario}-${months}-months`} filterPlaceholder="Filter lines" height={tableHeight(lines.length, density)} />
               </Panel>
             )
@@ -277,6 +280,12 @@ export function ForecastScreen() {
           <Guidance title="What it is">
             <p>{note('forecast')}</p>
           </Guidance>
+          {mode === 'statement' ? (
+            <Guidance title="Book earnings">
+              <p>Subtract provision from net interest income. Add noninterest income (RI 5) and realized securities gains or losses. Subtract noninterest expense and income tax. A negative tax adds to earnings.</p>
+              <p>Service charges and the net deferred benefit from releasing the valuation allowance are already included. A release can lift profit for one period without bringing in cash.</p>
+            </Guidance>
+          ) : null}
           <Guidance title="Scenario">
             {forecast && !forecast.failure ? <p role="status">The bank stays open for all {months} months on this path.</p> : null}
             <p>{note('scenario')}</p>

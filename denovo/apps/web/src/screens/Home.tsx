@@ -10,12 +10,17 @@ import { PlanStanding, PostMortem } from './PlanStanding';
 const SPARK_MONTHS = 12;
 
 const money = (value: number) => formatMoney(value);
-/** Ratios of a bank a few weeks old run to thousands of percent, which says no more than "very high". */
-const RATIO_CEILING = 10;
-const ratio = (value: number | null) => (value !== null && value > RATIO_CEILING ? `Over ${formatPercent(RATIO_CEILING, { decimals: 0 })}` : formatPercent(value, { kind: 'ratio' }));
+const ratio = (value: number | null) => formatPercent(value, { kind: 'ratio' });
 
-function series(history: readonly MonthPoint[], pick: (p: MonthPoint) => number | null): (number | null)[] {
-  return history.slice(-SPARK_MONTHS).map(pick);
+function Trend({ history, pick, baseline, format = formatMoneyFull }: { format?: (value: number) => string; history: readonly MonthPoint[]; pick: (p: MonthPoint) => number | null; baseline?: number }) {
+  const values = history.slice(-SPARK_MONTHS).map(pick);
+  if (history.length === 1) return <span>First month</span>;
+  if (values.filter(value => value !== null).length < 2) return <span>Too little history</span>;
+  const points = history.slice(-SPARK_MONTHS).map((month, index) => {
+    const value = values[index];
+    return `${monthShort(month.month)} ${value === null || value === undefined ? 'unavailable' : format(value)}`;
+  });
+  return <Sparkline label={points.join(', ')} values={values} {...(baseline === undefined ? {} : { baseline })} />;
 }
 
 /** A balance with its change over the month and its recent path. */
@@ -28,7 +33,7 @@ function Balance({ label, history, pick }: { readonly label: string; readonly hi
   return (
     <Figure label={label} value={formatMoney(value)} title={formatMoneyFull(value)}>
       {change !== null ? <Delta value={change} text={formatMoney(change, { signed: true })} good="none" /> : null}
-      <Sparkline values={series(history, pick)} />
+      <Trend history={history} pick={pick} />
     </Figure>
   );
 }
@@ -40,7 +45,7 @@ function Opening({ view }: { readonly view: HomeView }) {
     <div className={styles.opening}>
       <Panel title="Opening position">
         <p className={styles.lead}>
-          {shell.bankName} opens in {shell.countyName ? `${shell.countyName}, ${shell.homeState}` : shell.homeState} with its capital in cash at the Federal Reserve. Nothing has been lent or gathered yet.
+          {shell.bankName} opens in {shell.countyName ? `${shell.countyName}, ${shell.homeState}` : shell.homeState} with cash at the Federal Reserve after startup costs and the first office investment. Capital funds the bank until it gathers deposits. Lending puts that cash to work and adds credit risk.
         </p>
         <Figures>
           <Figure label="Capital raised" value={formatMoney(view.opening.capitalRaised)} title={formatMoneyFull(view.opening.capitalRaised)} />
@@ -99,18 +104,25 @@ export function HomeScreen() {
         </Panel>
       ) : null}
 
+      {history.length < SPARK_MONTHS ? (
+        <p className={cx(styles.wide, styles.context)}>
+          Opening capital can fund nearly all assets while cash awaits lending. Tier 1 leverage uses adjusted quarter-to-date average assets.
+          Total capital can exceed 100% of a small risk-weighted base. Payroll and startup costs can exceed early revenue, pushing efficiency above 100% and depressing returns.
+          {' '}<a href="#/play/bank/kpis">See ratios and peers</a>. A dash means no usable base.
+        </p>
+      ) : null}
       <Panel title="Earnings">
         <Figures>
           <Figure label={`Net income, ${month}`} value={money(last.netIncome)} title={formatMoneyFull(last.netIncome)}>
             {before ? <Delta value={last.netIncome - before.netIncome} text={formatMoney(last.netIncome - before.netIncome, { signed: true })} /> : null}
-            <Sparkline values={series(history, (p) => p.netIncome)} baseline={0} />
+            <Trend history={history} pick={(p) => p.netIncome} baseline={0} />
           </Figure>
           <Figure label={`Net income, ${last.month.year} to date`} value={money(view.netIncomeYearToDate)} title={formatMoneyFull(view.netIncomeYearToDate)} />
           <Figure label="Net interest income" value={money(last.netInterestIncome)} title={formatMoneyFull(last.netInterestIncome)}>
-            <Sparkline values={series(history, (p) => p.netInterestIncome)} />
+            <Trend history={history} pick={(p) => p.netInterestIncome} />
           </Figure>
           <Figure label={`Tax-equivalent margin, ${month} annualized`} value={formatPercent(last.netInterestMargin)}>
-            <Sparkline values={series(history, (p) => p.netInterestMargin)} />
+            <Trend history={history} pick={(p) => p.netInterestMargin} format={formatPercent} />
           </Figure>
           <Figure label="Noninterest expense" value={money(last.noninterestExpense)} title={formatMoneyFull(last.noninterestExpense)} />
           <Figure label="Provision for credit losses" value={money(last.provision)} title={formatMoneyFull(last.provision)} />
@@ -124,7 +136,7 @@ export function HomeScreen() {
         <Figures>
           <Figure label="Tier 1 leverage ratio" value={ratio(view.capital.leverageRatio)}>
             <span>Minimum {ratio(view.capital.leverageMinimum)}</span>
-            <Sparkline values={series(history, (p) => p.leverageRatio)} baseline={view.capital.leverageMinimum} />
+            <Trend history={history} pick={(p) => p.leverageRatio} format={ratio} baseline={view.capital.leverageMinimum} />
           </Figure>
           {view.capital.cblr === 'qualifying' || view.capital.cblr === 'grace' ? (
             <Figure label="Capital framework" value="Community bank leverage ratio">

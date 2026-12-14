@@ -95,7 +95,7 @@ function TechnologyEditor({ view, operations, decisions }: { readonly view: Tech
 
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set technology">
-      <ModeControl area="technology and the back office" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="technology and the back office" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your technology policy">
         <div className={table.fields} onFocus={() => setTopic('technologyRule')}>
           <Field label="Refreshes" hint={policy.refreshPolicies.find((entry) => entry.id === refreshPolicy)?.what}>
@@ -288,7 +288,7 @@ function BackOfficeEditor({ view, decisions }: { readonly view: OperationsView; 
   const status = mode === 'manual' || !who.inForce ? null : changed.length > 0 ? `For the coming month ${changed.map((id) => `${(BACK_OFFICE_NAMES[id] ?? id).toLowerCase()} is ${policy.backOffice[id].inForce === 'inHouse' ? 'run in-house' : 'bought'}`).join(', ')}, against your own setting.` : 'Every function is sourced as you have it for the coming month.';
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set the back office">
-      <ModeControl area="technology and the back office" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="technology and the back office" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your sourcing policy">
         <div className={table.fields} onFocus={() => setTopic('sourcingRule')}>
           <Field label="Sourcing" hint={policy.sourcings.find((entry) => entry.id === rule)?.what}>
@@ -308,7 +308,7 @@ function BackOfficeEditor({ view, decisions }: { readonly view: OperationsView; 
                   A year
                 </th>
                 <th scope="col" className={table.num}>
-                  People it needs in-house
+                  In-house staffing, FTE
                 </th>
                 <th scope="col" className={table.num}>
                   Quality now

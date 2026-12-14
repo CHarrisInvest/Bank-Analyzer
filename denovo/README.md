@@ -268,6 +268,23 @@ intended change to a screen, run `pnpm --filter @denovo/web e2e:update` and look
 before committing them. On another machine, set `DENOVO_LOOK` to a folder outside the repository
 and run `pnpm --filter @denovo/web exec playwright test visual --update-snapshots`: that machine's
 screenshots are written there to be looked at, and the committed ones are left alone.
+
+For the Phase 7.5 screens pass, from `denovo/` on Linux use a fresh external directory.
+
+```sh
+DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots
+pnpm --filter @denovo/web exec playwright test interface
+```
+
+Review both themes, first close, earnings and closure detail, and compact and touch
+tables. The interface checks also exercise both 1280 × 800 and 1440 × 900 at all
+three densities, keyboard scrolling, long names, double text size and reduced motion.
+On the owner's Windows Edge reference machine only, leave `DENOVO_LOOK` unset.
+For the outstanding W12 refresh clear the old files under `apps/web/e2e/snapshots/`,
+run `pnpm --filter @denovo/web e2e:update`, inspect every new image against
+19 §11 and the list in `../docs/spec/STATUS.md`, and run `pnpm e2e` with comparison
+enabled. Commit the reviewed Edge references including obsolete-file removals.
+
 `apps/web/e2e/tour.ts` walks the game against the real data and saves a screenshot of every
 screen for a person to look over.
 

@@ -9,8 +9,13 @@ import type { PeerFigure } from '../industry/selectors';
 import type { CreditQualityView } from './credit-views';
 import type { GameState, MonthSummary } from './state';
 
+/** Cents. A release recognizes the current deferred asset, which can change during the month. */
+export function releaseBenefit(reserved: boolean, tax: Pick<GameState['bank']['tax'], 'valuationAllowanceInPlace' | 'deferredExpense'>) {
+  return reserved && !tax.valuationAllowanceInPlace ? -tax.deferredExpense : 0;
+}
+
 /** Cents, except the gross-up which may include a fraction of a cent. */
-export function reportingMonth(catalog: Catalog, ledger: Ledger, s: MonthSummary) {
+export function reportingMonth(catalog: Catalog, ledger: Ledger, s: MonthSummary, benefit = 0) {
   const { chart, roles } = catalog;
   const { closing, activity } = periodRecord(ledger, s.month);
   const balance = (code: string) => closing[leafOf(chart, code)] as number;
@@ -27,7 +32,8 @@ export function reportingMonth(catalog: Catalog, ledger: Ledger, s: MonthSummary
   const earningAssets = Math.max(0, s.cash) + s.loans + s.securities + balance(roles.fedFundsSold)
     + balance(roles.loansHeldForSale) + balance(roles.homeLoanBankStock)
     + balance(roles.reserveBankStock) + balance(roles.hedgeCollateral);
-  return { ...s, securitiesGains, noninterestIncome, incomeTax, exemptInterest, adjustment, earningAssets };
+  const depositFees = -(activity[leafOf(chart, roles.serviceCharges)] as number);
+  return { ...s, depositFees, releaseBenefit: benefit, securitiesGains, noninterestIncome, incomeTax, exemptInterest, adjustment, earningAssets };
 }
 export type ReportingMonth = ReturnType<typeof reportingMonth>;
 
@@ -59,6 +65,8 @@ export function financialPeriod(months: readonly ReportingMonth[]) {
   let gains = 0;
   let provision = 0;
   let tax = 0;
+  let depositFees = 0;
+  let releaseBenefit = 0;
   for (const s of months) {
     loans += s.loans;
     earning += s.earningAssets;
@@ -69,12 +77,14 @@ export function financialPeriod(months: readonly ReportingMonth[]) {
     gains += s.securitiesGains;
     provision += s.provision;
     tax += s.incomeTax;
+    depositFees += s.depositFees;
+    releaseBenefit += s.releaseBenefit;
   }
   const averageLoans = count ? loans / count : 0;
   const averageEarning = count ? earning / count : 0;
   const equivalent = adjustment === null ? null : interest + adjustment;
   return {
-    ...book, averageLoans, averageEarning, interest, adjustment, other, gains, provision, tax,
+    ...book, averageLoans, averageEarning, interest, adjustment, other, gains, provision, tax, depositFees, releaseBenefit,
     chargeOffRate: ratio(book.annualLoss, averageLoans),
     netInterestMargin: equivalent === null ? null : ratio(annualized(equivalent, count), averageEarning),
     efficiencyRatio: equivalent === null ? null : ratio(book.expense, equivalent + other),

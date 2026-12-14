@@ -18,6 +18,10 @@ platforms (core, digital, data) are cost pools allocated by driver share, never 
 
 ## 2. Staffing
 
+Display fractional staffing as full-time equivalents (FTEs) in founding,
+Operations, office plans, alerts and cost comparisons. Fractions measure
+work capacity. Use annual pay and benefits per FTE where that is the base.
+
 ### 2.1 Role library and templates
 
 Roles with base salary (regional wage index × national base, inflated annually by an

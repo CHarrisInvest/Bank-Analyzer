@@ -290,3 +290,34 @@ dl.noted dd:last-child {
   background: var(--surface-2);
   font-weight: 600;
 }
+
+/* Keep the working columns beside the name before resorting to local scrolling. */
+.scroll[data-ledger] .wrapHead :is(th, td) {
+  padding-inline: var(--space-2);
+}
+
+.scroll[data-ledger] .stacked .under,
+.scroll[data-ledger] .figure .under {
+  max-width: 12em;
+  white-space: normal;
+}
+
+.scroll[role='region'] {
+  scroll-padding-inline-start: min(15em, 42%);
+}
+
+.scroll[data-ledger] .table tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 8em;
+  max-width: 14em;
+  white-space: normal;
+  overflow-wrap: break-word;
+  background: var(--surface-1);
+  box-shadow: 1px 0 var(--rule-strong);
+}
+
+.scroll[role='region']:focus-visible {
+  outline-offset: -2px;
+}

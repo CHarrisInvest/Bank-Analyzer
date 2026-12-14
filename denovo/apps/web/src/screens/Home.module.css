@@ -67,3 +67,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.context {
+  padding-left: var(--space-5);
+  border-left: 2px solid var(--brass);
+  max-width: 75ch;
+}
+
+@container (max-width: 60em) {
+  .grid, .opening {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

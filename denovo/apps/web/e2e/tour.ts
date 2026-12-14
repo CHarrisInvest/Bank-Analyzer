@@ -196,7 +196,7 @@ await visit('/play/industry/failures', 'industry-failures');
 await visit('/play/industry/supervision', 'industry-supervision');
 await chart('/play/plan/forecast', 'plan-forecast');
 await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
-await page.getByText(/random economies\. The wash covers/).waitFor({ timeout: 60_000 });
+await page.getByText(/random economies\. The band covers/).waitFor({ timeout: 60_000 });
 await shot('plan-forecast-range');
 await page.getByRole('radio', { name: 'Statement' }).check();
 await page.waitForTimeout(500);

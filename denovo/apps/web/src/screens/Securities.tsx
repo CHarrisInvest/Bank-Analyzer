@@ -217,7 +217,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
         </div>
       </Panel>
 
-      <ModeControl area="investments" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="investments" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your investing rule">
         <div className={table.stack}>
           <div className={table.fields}>

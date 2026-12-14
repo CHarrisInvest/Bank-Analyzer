@@ -167,7 +167,7 @@ function Editor({ view, decisions }: { readonly view: DepositsView; readonly dec
         </Figures>
       </Panel>
 
-      <ModeControl area="fees and features" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="fees and features" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your fee policy">
         <div className={table.fields} onFocus={() => setTopic('feeRule')}>
           <NumberField label="The least satisfaction fees are held to" hint="Each quarter, a kind of account whose customers stand under it has its fees taken a level lower." error={floorError} value={floorText} inputMode="numeric" onChange={(text) => setDraft((d) => ({ ...d, floor: text }))} />

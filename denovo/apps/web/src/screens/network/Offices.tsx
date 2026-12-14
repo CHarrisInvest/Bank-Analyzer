@@ -134,7 +134,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
         </Figures>
       </Panel>
 
-      <ModeControl area="the branch network" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="the branch network" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your branch network policy">
         <div className={table.fields} onFocus={() => setTopic('networkRule')}>
           <NumberField label="The least a branch should contribute a year" hint="After transfer pricing. A branch open a year that contributes less is flagged each quarter." error={minimumError} prefix="$" value={minimumText} onChange={(text) => setDraft((d) => ({ ...d, minimum: text }))} />

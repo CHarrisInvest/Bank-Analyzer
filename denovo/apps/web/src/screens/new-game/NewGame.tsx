@@ -567,7 +567,7 @@ function Flow({ data }: { readonly data: GameData }) {
                 <thead>
                   <tr>
                     <th scope="col">Function</th>
-                    <th scope="col">People</th>
+                    <th scope="col">Full-time equivalents</th>
                     <th scope="col">Paid a year</th>
                   </tr>
                 </thead>
@@ -587,7 +587,7 @@ function Flow({ data }: { readonly data: GameData }) {
               <p className={styles.muted}>{costing ? 'Calculating' : 'Opening figures unavailable.'}</p>
             )}
             <p className={styles.note}>
-              {`You are the chief executive. The team is hired whole as the bank opens, as its work then calls for, with lenders: ${setup ? setup.lenders.map((entry) => `${peopleText(entry.people).replace(/\.0$/, '')} for ${((LOAN_FAMILY_NAMES as Record<string, string>)[entry.family] ?? entry.family).toLowerCase()}`).join(' and ') : 'among them'}. A fraction is a post shared or part-time. Internal audit, loan review, IT security, interest-rate risk modelling and payroll are bought from vendors to start, and can be brought in-house later.`}
+              {`You are the chief executive. The team is hired whole as the bank opens, based on workload. Lender staffing in full-time equivalents includes ${setup ? setup.lenders.map((entry) => `${peopleText(entry.people).replace(/\.0$/, '')} for ${((LOAN_FAMILY_NAMES as Record<string, string>)[entry.family] ?? entry.family).toLowerCase()}`).join(' and ') : 'among them'}. A fraction is a post shared or part-time. Internal audit, loan review, IT security, interest-rate risk modelling and payroll are bought from vendors to start, and can be brought in-house later.`}
             </p>
           </div>
         ) : null}

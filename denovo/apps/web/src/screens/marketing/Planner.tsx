@@ -118,7 +118,7 @@ function PlannerEditor({ decisions, network }: { readonly decisions: DecisionsVi
 
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set the marketing budget">
-      <ModeControl area="marketing" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="marketing" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       {byHand ? (
         <div onFocus={() => setTopic('marketingSettings')}>
           <SegmentedControl
@@ -272,7 +272,7 @@ function CampaignsEditor({ view, decisions }: { readonly view: MarketingView; re
   const campaigns = policy.own.lines.filter((line) => line.from >= 0 || line.to >= 0);
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set the creative">
-      <ModeControl area="marketing" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="marketing" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <RuleStatus>{who.mode === 'delegated' && who.inForce ? (policy.refreshes.length > 0 ? `For the coming month the head of marketing refreshes ${policy.refreshes.map((c) => (MARKETING_CHANNEL_NAMES[c] ?? c).toLowerCase()).join(', ')}.` : 'No channel’s creative is tired enough for the head of marketing to refresh it in the coming month.') : null}</RuleStatus>
       <Panel title="Each channel’s creative" flush>
         <div className={table.scroll}>

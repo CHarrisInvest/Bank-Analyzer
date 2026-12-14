@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { loanProducts, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, LendingProductView, LendingView, LoanTermView } from '@denovo/sim';
 import { Checkbox, Field, Figure, Figures, Panel, Select, cx, formatMoney, formatPercent } from '@denovo/ui';
@@ -111,7 +112,7 @@ function ProductDetail({ view, product, chosen, locked, onTerm, onFocus }: { rea
         </div>
       </Panel>
       <Panel title={`${product.name}: last month by credit tier`} flush>
-        <div className={table.scroll}>
+        <TableScroll label="Credit tiers">
           <table className={table.table}>
             <thead>
               <tr>
@@ -156,7 +157,7 @@ function ProductDetail({ view, product, chosen, locked, onTerm, onFocus }: { rea
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Approved today is the share of a tier’s applicants that the standards and terms in force approve, as lenders everywhere have tightened or eased. Tier limits are set on Tier allocation.
           {capacity && capacity.perMonth > 0
@@ -281,7 +282,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
 
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set pricing and standards">
-      <ModeControl area="loan pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic('mode', 'Who decides loan pricing')} />
+      <ModeControl saved={who.saved} area="loan pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic('mode', 'Who decides loan pricing')} />
 
       <PolicyPanel who={who}>
         <div className={table.stack}>
@@ -352,7 +353,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
           ) : undefined
         }
       >
-        <div className={table.scroll}>
+        <TableScroll label="Loan pricing">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -429,7 +430,7 @@ function Editor({ view, lending }: { readonly view: DecisionsView; readonly lend
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       {mode !== 'manual' && !who.inForce ? <p className={table.muted}>Once this mode is in force you can price single loan types by hand from here.</p> : null}
       <p className={table.muted}>

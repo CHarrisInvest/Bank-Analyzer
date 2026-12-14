@@ -121,7 +121,7 @@ function Editor({ view, decisions }: { readonly view: ComplianceView; readonly d
         </Figures>
       </Panel>
 
-      <ModeControl area="compliance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="compliance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your compliance rule">
         <div className={table.stack} onFocus={() => setTopic('complianceRule')}>
           <Checkbox checked={rule.restorePrograms} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, restorePrograms: checked } }))} label={`Raise a program that stands under the standard to ${share(policy.restoreLevel)} until it stands there again`} />

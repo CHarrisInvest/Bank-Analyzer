@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { hedgesConfig, policiesConfig, rateRiskConfig, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, RateRiskView } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, PointChart, SegmentedControl, TextField, cx, formatMoney, formatPercent } from '@denovo/ui';
@@ -182,7 +183,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
         </div>
       </Panel>
 
-      <ModeControl area="interest-rate risk" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="interest-rate risk" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your hedging rule">
         <div className={table.triple} onFocus={() => setTopic('hedgeRule')}>
           <NumberField label="Keep hedged at least" hint="Of what the bank holds at fixed rates, as far as the limits allow. Zero keeps no standing hedge." error={bandError} suffix="%" value={lowText} onChange={(low) => setDraft((d) => ({ ...d, low }))} />
@@ -201,7 +202,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
           </div>
         }
       >
-        <div className={table.scroll} onFocus={() => setTopic('rateRiskLimits')}>
+        <TableScroll label="Rate risk limits" onFocus={() => setTopic('rateRiskLimits')}>
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -236,7 +237,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The limits are the board’s, and yours to set whoever decides interest-rate risk. Each is judged every month on the balance sheet held as it is, against a move at once and the same along the whole curve.{' '}
           {view.judged ? 'The bank is told in the month it goes outside one.' : 'They are not judged while the bank has no more deposits than equity, or no net interest income to lose.'}
@@ -252,7 +253,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
           </Button>
         }
       >
-        <div className={table.scroll}>
+        <TableScroll label="Rate scenarios">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -318,7 +319,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {grown ? 'A dash means one or both paths closed before the full period. Figures include the month of closure. ' : null}
           Each figure is the change from rates unmoved. The first columns hold the balance sheet as it is: what comes due is replaced by its like at the new rates. The forecast’s figures let the bank grow as its settings and its markets have it, on the consensus with the
@@ -340,7 +341,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
       </Panel>
 
       <Panel title="Repricing gap" flush actions={<SegmentedControl label="How deposits without a term are placed" value={reading} onValueChange={setReading} options={[{ value: 'assumed', label: 'Deposits as assumed' }, { value: 'contract', label: 'By contract' }]} />}>
-        <div className={table.scroll}>
+        <TableScroll label="Repricing buckets">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -402,7 +403,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           What reprices or comes due in each span, assets less liabilities. By contract a deposit without a term can be repriced or withdrawn tomorrow; as assumed, it stays as long and is paid as much of a move as the table below has it. A swap’s two sides are shown at
           their notional, which is no balance of the bank’s and is left out of the sums of assets and liabilities. {formatMoney(view.notSensitive.assets)} of assets and {formatMoney(view.notSensitive.liabilities)} of liabilities answer to no rate.
@@ -428,7 +429,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
         {segments.length === 0 ? (
           <p className={table.note}>The bank holds no deposits without a term yet.</p>
         ) : (
-          <div className={table.scroll} onFocus={() => setTopic('depositAssumptions')}>
+          <TableScroll label="Deposit assumptions" onFocus={() => setTopic('depositAssumptions')}>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -468,7 +469,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <div className={table.noteBlock}>
           <Figures className={NOTED}>

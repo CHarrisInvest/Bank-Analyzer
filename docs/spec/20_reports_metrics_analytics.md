@@ -114,8 +114,22 @@ comparison when the allowance switches more than once.
 The existing decision preview supplies signed changes in book line amounts on the same
 months (P75.3). Reconcile ΔNI = ΔNII − Δprovision + ΔRI 5 + ΔRI 6 − ΔRI 7 − Δtax,
 including tax benefits. Retain offsets even when ΔNI is zero. The short explanation names
-the largest absolute line change, or no driver for unchanged NI. Stage 9 covers the
-fuller preview explanation. The following describes the eventual report.
+the largest absolute line change, or no driver for unchanged NI.
+
+**Decision preview (P75.9).** Subtract applied from proposed in cents for each
+line. Show the effect on book profit in dollars to the cent. Reverse the sign
+of the provision, RI 7 and tax deltas exactly once, including reversals. Name
+the largest absolute effect for a nonzero change, using the existing selector's
+tie order. Distinguish exact offsets from six unchanged lines. Keep the same
+operating cutoff for all lines, even on a first-month closure (03 §5.5).
+
+Plan identifies two included amounts and guidance explains their changes when
+nonzero. Deposit service charges are the credit net of debits on 7110 within
+RI 5. Realized securities results remain in RI 6. The net deferred benefit
+on a valuation allowance release reduces tax (17 §6). Neither memo adds a
+seventh contribution. Keep TE adjustments and annualization outside the walk.
+
+The following describes the eventual report.
 
 Walks between any two periods (month, quarter, year) and versus plan/forecast/consensus:
 

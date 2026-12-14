@@ -80,6 +80,11 @@ house position and funding rule. Manual holds the player's quotes. Regulatory
 rate limits still apply. The leverage target restrains automated funding premiums
 while mandates and the approved plan can constrain actual inflows.
 
+In guidance distinguish the annual quote, basis-point change and cost on
+balances actually repriced. For example, 25 bp on $1 million held for a
+year adds about $2,500 of interest before volume changes. Explain the
+renewal lag on term money and point to the local survey.
+
 ### 3.3 Realized beta (emergent)
 
 Betas are not set; they emerge from pricing decisions and segment mix. The UI shows:

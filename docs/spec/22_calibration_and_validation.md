@@ -751,6 +751,15 @@ Report the revision, runtime, machine, counts and times. Preserve logs even
 after failure. Keep hardware timing under W13 on the comparison machine and
 the 30 × 20 exercise at Stage 10.
 
+### 6.2 Forecast presentation (P75.9)
+
+Reconcile the signed contributions in 20 §3 down to the cent over common
+months, including the closing month. Cover fees alone, realized gains or
+losses, a net deferred credit, exact offsets, unchanged lines and an opposing
+largest effect. Tie the memos to private projection reports, preserve the
+live forecast on replay and check calendar aggregation. Exercise closure
+and empty bands in a browser. These assertions add no calibration targets.
+
 ## 7. Tuning workflow
 
 - All parameters in config with comments on source/target.

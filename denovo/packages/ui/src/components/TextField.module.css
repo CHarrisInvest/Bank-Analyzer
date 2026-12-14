@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  height: var(--control-height);
+  height: var(--control-size, var(--control-height));
   padding: 0 var(--pad-x);
   background: var(--surface-1);
   border: 1px solid var(--rule-strong);

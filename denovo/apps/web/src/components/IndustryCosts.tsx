@@ -30,7 +30,7 @@ export function IndustryCostsPanel({ view, mark }: { readonly view: IndustryCost
                 As filed
               </th>
               <th scope="col" className={table.num}>
-                People for each $1 million
+                FTE per $1 million
               </th>
               <th scope="col" className={table.num}>
                 Pay each, a year

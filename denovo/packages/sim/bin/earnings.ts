@@ -4,15 +4,12 @@ import { leafOf } from '../src/accounting/coa';
 import { entriesBetween, periodRecord } from '../src/accounting/ledger';
 import { annualized, ratio } from '../src/accounting/period';
 import { incomeTotals } from '../src/accounting/selectors';
-import { reportingMonth } from '../src/game/reporting';
+import { releaseBenefit, reportingMonth } from '../src/game/reporting';
 import type { IndustryAccrual } from '../src/industry/month';
 import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type ResultLine } from '../src/industry/state';
 import type { Engine, GameState, IndustryModel, IndustryState } from '../src/index';
 
-/** Cents. A release recognizes the current deferred asset, which can change during the month. */
-export function releaseBenefit(reserved: boolean, tax: Pick<GameState['bank']['tax'], 'valuationAllowanceInPlace' | 'deferredExpense'>) {
-  return reserved && !tax.valuationAllowanceInPlace ? -tax.deferredExpense : 0;
-}
+export { releaseBenefit } from '../src/game/reporting';
 
 export function amounts() {
   return {

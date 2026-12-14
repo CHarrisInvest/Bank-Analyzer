@@ -25,6 +25,7 @@ test('the closing statement and guidance agree through edits, discard and Apply'
   await expect(page.getByText(/Both paths close in the same month/)).toBeVisible();
   await rate.fill('4.50');
   await expect(avoids).toContainText('current plan the bank closes in month 12 for lack of cash');
+  await expect.soft(page.getByRole('complementary', { name: 'Guidance' })).toContainText('Realized securities gains and losses');
   await page.getByRole('button', { name: 'Discard changes' }).click();
   await expect(avoids).toHaveCount(0);
   await rate.fill('0');

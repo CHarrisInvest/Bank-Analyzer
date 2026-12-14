@@ -203,7 +203,7 @@ function Editor({ view, decisions }: { readonly view: MaterialLoansView; readonl
         </div>
       </Panel>
 
-      <ModeControl area="the loans kept one by one" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="the loans kept one by one" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your rule">
         <div className={table.stack} onFocus={() => setTopic('materialRule')}>
           <div className={table.fields}>

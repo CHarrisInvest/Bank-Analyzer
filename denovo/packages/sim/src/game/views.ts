@@ -246,7 +246,7 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
       leverageMinimum: deNovoMonthsLeft > 0 ? config.capital.deNovo.minLeverage : (wellCapitalized?.leverage ?? 0),
       deNovoMonthsLeft,
       cblr: bank.capital ? bank.capital.cblr : null,
-      totalRatio: bank.capital ? bank.capital.totalRatio : null,
+      totalRatio: bank.capital && bank.capital.riskWeightedAssets > 0 ? bank.capital.totalRatio : null,
       totalMinimum: wellCapitalized?.total ?? 0,
     },
     credit: { allowance: dollars(allowance), allowanceToLoans: loans > 0 ? allowance / loans : null, chargeOffsLastMonth: dollars(net + recovered), recovered: dollars(recovered), netChargeOffs: dollars(net) },
@@ -1063,6 +1063,10 @@ export interface ImpactView {
   /** Change in the net interest margin over the months, and in cash to deposits at their end. */
   readonly netInterestMargin: number | null;
   readonly cashToDeposits: number;
+  readonly hasDepositBase: boolean;
+  /** Memo changes already included in RI 5 and (as a credit) income tax, in dollars. */
+  readonly depositFees: number;
+  readonly releaseBenefit: number;
   /** What accounts for most of the change in net income. */
   readonly driver: 'netInterestIncome' | 'provision' | 'noninterestIncome' | 'securitiesGains' | 'noninterestExpense' | 'incomeTax' | 'none';
   readonly noninterestIncome: number;
@@ -1100,6 +1104,9 @@ export function impactBetween(before: Forecast, after: Forecast, horizon = befor
     changed,
     closesBank: changed.failure !== null,
     netInterestMargin: proposed.netInterestMargin === null || base.netInterestMargin === null ? null : proposed.netInterestMargin - base.netInterestMargin,
+    depositFees: dollars(proposed.depositFees - base.depositFees),
+    releaseBenefit: dollars(proposed.releaseBenefit - base.releaseBenefit),
+    hasDepositBase: Boolean(a && b && a.deposits > 0 && b.deposits > 0),
     cashToDeposits: liquidity(b) - liquidity(a),
     driver: income === 0 || largest[1] === 0 ? 'none' : largest[0],
     netIncome: dollars(income),
@@ -1129,6 +1136,7 @@ export interface ForecastView {
   readonly periods: readonly {
     readonly label: string; readonly end: MonthPoint;
     readonly interest: number; readonly provision: number; readonly other: number; readonly gains: number;
+    readonly depositFees: number; readonly releaseBenefit: number;
     readonly expense: number; readonly pretax: number; readonly tax: number; readonly net: number; readonly margin: number | null;
   }[];
   /** Set on closure, including the last month requested. */
@@ -1151,6 +1159,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     return {
       label: span.months === (byYear ? MONTHS_PER_YEAR : MONTHS_PER_QUARTER) ? label : `${label}, ${span.months} mo`,
       end, interest: dollars(period.interest), provision: dollars(period.provision),
+      depositFees: dollars(period.depositFees), releaseBenefit: dollars(period.releaseBenefit),
       other: dollars(period.other), gains: dollars(period.gains), expense: dollars(period.expense),
       pretax: dollars(period.pretaxIncome), tax: dollars(period.tax), net: dollars(period.netIncome),
       margin: period.netInterestMargin,

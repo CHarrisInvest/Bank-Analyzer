@@ -4,7 +4,7 @@ import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import type { RecapPoint } from '../engine/api';
-import { alertText, monthName, monthShort, STOP_TEXT } from '../labels';
+import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
 import { SECTIONS, sectionOf } from '../sections';
 import { useGame } from '../state/game';
 import styles from './Shell.module.css';
@@ -167,7 +167,7 @@ export function Shell() {
                   <span>{s.label}</span>
                   {s.id === 'home' ? <CountBadge count={shell.alerts.length} label={counted(shell.alerts.length, 'alert', 'alerts')} /> : null}
                   {s.id === 'risk' ? <CountBadge count={shell.findings.open} label={`${counted(shell.findings.open, 'examiners’ finding', 'examiners’ findings')} to meet`} /> : null}
-                  {s.area ? <ModeBadge mode={shell.modes[s.area]} /> : null}
+                  {s.area ? <ModeBadge area={AREA_NAMES[s.area]} mode={shell.modes[s.area]} /> : null}
                 </a>
               </li>
             );

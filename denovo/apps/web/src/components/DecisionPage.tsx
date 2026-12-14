@@ -1,7 +1,8 @@
-import { guidanceConfig } from '@denovo/config';
+import { economyUiConfig, guidanceConfig } from '@denovo/config';
 import { Button, Delta, formatMoney } from '@denovo/ui';
 import { useEffect, type ReactNode } from 'react';
 import { changeInClosure, forecastResult } from '../forecast-result';
+import { EarningsBridge } from './EarningsBridge';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
 import type { Impact } from '../state/use-impact';
@@ -25,16 +26,6 @@ export interface DecisionPageProps {
   readonly preview?: ReactNode;
   readonly children: ReactNode;
 }
-
-/** One line on what accounts for most of the change in net income. */
-const DRIVER_TEXT = {
-  netInterestIncome: 'The largest change is in net interest income.',
-  provision: 'The largest change is in the provision for credit losses.',
-  noninterestExpense: 'The largest change is in noninterest expense.',
-  incomeTax: 'The largest change is in income tax.',
-  noninterestIncome: 'The largest change is in noninterest income, including fees.',
-  securitiesGains: 'The largest change is in realized securities gains and losses.',
-} as const;
 
 /** A change in a ratio, in percentage points. */
 const points = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value * 100).toFixed(2)} pts`;
@@ -85,7 +76,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
           </Button>
         </div>
       </div>
-      <aside className={styles.guide} aria-label="Guidance">
+      <aside className={styles.guide} aria-label="Guidance" tabIndex={0}>
         <h2>{topicLabel}</h2>
         {guidance ? (
           <>
@@ -99,6 +90,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
           </>
         ) : null}
         <h3>Projected effect of your changes</h3>
+        {dirty && !problem && !closed ? <p className={styles.muted}>Draft versus applied settings on the same consensus path. Competition is held fixed and some shocks are excluded.</p> : null}
         {!dirty ? (
           <p className={styles.muted}>Change a setting to see what it would do over the next 12 months.</p>
         ) : problem ? (
@@ -106,7 +98,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
         ) : impact.retry ? (
           <p role="alert">Preview unavailable. <Button onClick={impact.retry}>Retry preview</Button></p>
         ) : !view ? (
-          <p className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
+          <p role="status" className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
         ) : (
           <div>
             {closure ? (
@@ -125,20 +117,24 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
                 Over the next {view.months} {view.months === 1 ? 'month' : 'months'}, against leaving things as they are.
               </p>
             )}
+            <EarningsBridge view={view} />
             <dl className={styles.effects}>
-              <Effect label="Net income" good={closure ? 'none' : 'up'} value={view.netIncome} text={formatMoney(view.netIncome, { signed: true })} />
-              <Effect label="Net interest income" good={closure ? 'none' : 'up'} value={view.netInterestIncome} text={formatMoney(view.netInterestIncome, { signed: true })} />
-              <Effect label="Provision for credit losses" value={view.provision} text={formatMoney(view.provision, { signed: true })} good={closure ? 'none' : 'down'} />
               <Effect label="Loans at the end" value={view.loans} text={formatMoney(view.loans, { signed: true })} good="none" />
               <Effect label="Deposits at the end" value={view.deposits} text={formatMoney(view.deposits, { signed: true })} good="none" />
               <Effect label="Leverage ratio at the end" good={closure ? 'none' : 'up'} value={leverage} text={points(leverage)} />
-              <Effect label="Tax-equivalent margin" good={closure || view.netInterestMargin === null ? 'none' : 'up'} value={margin} text={view.netInterestMargin === null ? '—' : points(margin)} />
-              <Effect label="Cash to deposits at the end" value={liquidity} text={points(liquidity)} good="none" />
+              <Effect label="Annualized tax-equivalent margin" good={closure || view.netInterestMargin === null ? 'none' : 'up'} value={margin} text={view.netInterestMargin === null ? '—' : points(margin)} />
+              <Effect label="Cash to deposits at the end" value={liquidity} text={view.hasDepositBase ? points(liquidity) : '—'} good="none" />
             </dl>
-            {view.driver !== 'none' ? <p className={styles.muted}>{DRIVER_TEXT[view.driver]}</p> : null}
+            <p className={styles.muted}>Ratios change in percentage points. A dash means a missing base.</p>
           </div>
         )}
         {preview}
+        {dirty && !closed && !problem ? (
+          <details>
+            <summary>Consensus forecast limits</summary>
+            <p>{economyUiConfig.notes.forecast}</p>
+          </details>
+        ) : null}
         {guidance?.risks ? (
           <>
             <h3>Risks and lags</h3>

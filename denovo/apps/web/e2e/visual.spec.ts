@@ -4,7 +4,7 @@
  * images with `pnpm --filter @denovo/web e2e:update` after an intended change, and look at them.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { closedBankSave, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
+import { marketClosureSave, closedBankSave, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
 import { existingBank } from './opening';
 
 const THEMES = ['vault', 'ledger'] as const;
@@ -61,7 +61,10 @@ for (const theme of THEMES) {
     await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
     await shot(page, 'home-at-opening', setup);
 
-    for (let i = 0; i < 4; i++) await playMonth(page);
+    await playMonth(page);
+    await expect(page.getByText('First month', { exact: true }).first()).toBeVisible();
+    await shot(page, 'home-first-close', setup);
+    for (let i = 1; i < 4; i++) await playMonth(page);
     await page.getByRole('heading', { name: 'Home' }).click();
     await shot(page, 'home', setup);
     await page.getByRole('button', { name: /^Changes/ }).click();
@@ -89,6 +92,10 @@ for (const theme of THEMES) {
     await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
     await expect(page.getByText('Calculating')).toHaveCount(0);
     await shot(page, 'lending', setup);
+    const guide = page.getByRole('complementary', { name: 'Guidance' });
+    await guide.getByText('Consensus forecast limits').click();
+    await guide.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await shot(page, 'earnings-detail', setup);
     await page.getByRole('button', { name: 'Discard changes' }).click();
     // The term sheet of a loan type, its borrowers by tier and what a new loan returns.
     await expect(page.getByRole('heading', { name: /what a loan made today is expected to return/ })).toBeVisible();
@@ -159,7 +166,7 @@ for (const theme of THEMES) {
     await visit(page, 'Plan');
     await drawn(1);
     await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
-    await expect(page.getByText(/random economies\. The wash covers/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/random economies\. The band covers/)).toBeVisible({ timeout: 30_000 });
     await shot(page, 'plan-forecast', setup);
     await page.getByRole('radio', { name: 'Statement' }).check();
     await expect(page.getByRole('row', { name: /^Net interest income/ })).toBeVisible();
@@ -492,6 +499,29 @@ for (const theme of THEMES) {
     }
   });
 
+  test(`closure table and export, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable', markets: true } as const;
+    await prepare(page, setup);
+    await openSave(page, await marketClosureSave());
+    await visit(page, 'Industry', 'Failures');
+    const grid = page.getByRole('grid', { name: 'Banks closed' });
+    const name = grid.getByRole('rowheader', { name: 'Cedar Bank' });
+    await expect(name).toBeVisible();
+    await grid.getByRole('columnheader', { name: 'Assets' }).click();
+    await page.getByRole('searchbox', { name: 'Filter by bank' }).fill('Cedar');
+    for (const width of [1280, 1440]) {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : 900 });
+      await name.focus();
+      await page.keyboard.press('End');
+      await expect(grid.getByRole('gridcell').last()).toBeFocused();
+      await expect(name).toBeInViewport();
+      await shot(page, `closure-cost-${width}`, setup);
+    }
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+    expect((await download).suggestedFilename()).toBe('closed-banks.csv');
+  });
+
   for (const density of DENSITIES) {
     test(`dense screens, ${theme}, ${density}`, async ({ page }) => {
       const setup = { theme, density } as const;
@@ -504,6 +534,18 @@ for (const theme of THEMES) {
       await visit(page, 'Deposits');
       await expect(page.getByRole('heading', { name: 'Deposit accounts' })).toBeVisible();
       await shot(page, 'deposits', setup);
+      await visit(page, 'Lending', 'Workouts and OREO');
+      await page.getByRole('radio', { name: 'Manual', exact: true }).first().check();
+      await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
+      await page.getByRole('heading', { name: 'Modifications, by loan type' }).scrollIntoViewIfNeeded();
+      await shot(page, 'modifications', setup);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await visit(page, 'Lending', 'Pricing and standards');
+      await page.getByRole('heading', { name: 'Loan types', exact: true }).scrollIntoViewIfNeeded();
+      await shot(page, 'loan-pricing-wide', setup);
+      await visit(page, 'Treasury', 'Interest-rate risk');
+      await page.getByRole('heading', { name: 'Repricing gap' }).scrollIntoViewIfNeeded();
+      await shot(page, 'gap-wide', setup);
     });
   }
 }

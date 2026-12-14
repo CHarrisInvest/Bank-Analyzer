@@ -330,7 +330,7 @@ test('forecasts the bank on a chosen scenario and horizon, with the range of out
   await page.getByRole('radio', { name: 'One figure' }).check();
   await page.getByRole('radio', { name: '12 months' }).check();
   await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
-  await expect(page.getByText(/random economies\. The wash covers/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/random economies\. The band covers/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('list', { name: 'Series' })).toContainText('Middle 80% of the random economies');
 
   // A decision's projected effect now comes from the same worker.

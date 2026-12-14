@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import { depositBehaviorConfig, depositProducts, playerDefaults, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, DepositsView, WholesaleView } from '@denovo/sim';
 import { Button, Checkbox, Panel, Select, TextField, cx, formatBps, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
@@ -219,11 +220,11 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
 
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set deposit pricing">
-      <ModeControl area="deposit pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic('mode', 'Who decides deposit pricing')} />
+      <ModeControl saved={who.saved} area="deposit pricing" value={mode} notes={MODE_NOTES} onChange={(next) => setDraft((d) => ({ ...d, mode: next, byHand: {} }))} onFocus={() => setTopic('mode', 'Who decides deposit pricing')} />
 
       <PolicyPanel who={who}>
         <div className={table.stack}>
-          <div className={table.scroll} onFocus={() => setTopic('depositPosture', 'Posture against the market')}>
+          <TableScroll label="Deposit postures" onFocus={() => setTopic('depositPosture', 'Posture against the market')}>
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -262,7 +263,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           <p className={table.muted}>
             {surveyed
               ? 'A posture is a place among what the banks with offices in your counties pay: the middle bank’s rate, the lowest tenth’s, the highest tenth’s, or halfway between. The full survey is under Rate survey.'
@@ -328,7 +329,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
           ) : undefined
         }
       >
-        <div className={table.scroll}>
+        <TableScroll label="Account pricing">
           <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
@@ -360,12 +361,12 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
                 const capped = capOf.get(p.id);
                 return (
                   <tr key={p.id} onFocus={() => setTopic('depositRate', `${p.name} rate`)}>
-                    <th scope="row">{p.name}</th>
+                    <th scope="row" className={table.wrap}>{p.name}</th>
                     <td className={cx(table.num, table.figure)} title={formatMoneyFull(p.balance)}>
                       {formatMoney(p.balance)}
                       {Math.abs(net) >= 500 ? <span className={table.under}>{`${formatMoney(net, { signed: true })} last month`}</span> : null}
                     </td>
-                    <td className={table.num}>{p.priced ? showRate(p.marketRate) : 'Pays no interest'}</td>
+                    <td className={cx(table.num, table.prose)}>{p.priced ? showRate(p.marketRate) : 'Pays no interest'}</td>
                     <td className={cx(table.num, table.figure)}>
                       {!p.priced ? (
                         ''
@@ -412,7 +413,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           The market rate is what the banks {surveyed ? 'with offices in your counties' : 'of the market'} pay, each counted by its balances. A change to a rate reprices every balance in the account at once, but for certificates, which keep the rate they were opened at until they come due. What each account has cost,
           and what a quarter point more would, is under Betas.
@@ -442,7 +443,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               </div>
             ))}
             {promoted.length > 0 ? (
-              <div className={table.scroll} onFocus={() => setTopic('depositPromotion', 'A rate for new money')}>
+              <TableScroll label="New money promotions" onFocus={() => setTopic('depositPromotion', 'A rate for new money')}>
                 <table className={cx(table.table, table.wrapHead)}>
                   <thead>
                     <tr>
@@ -461,7 +462,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
                   <tbody>
                     {promoted.map((p) => (
                       <tr key={p.id}>
-                        <th scope="row">{p.name}</th>
+                        <th scope="row" className={table.wrap}>{p.name}</th>
                         <td className={table.num}>
                           <TextField numeric inputMode="numeric" className={table.rateInput} aria-label={`${p.name}: added for new money, basis points`} aria-invalid={errors[`promo.${p.id}`] ? true : undefined} title={errors[`promo.${p.id}`]} value={addText(p)} onChange={(e) => setDraft((d) => ({ ...d, promoAdd: { ...d.promoAdd, [p.id]: e.target.value } }))} />
                         </td>
@@ -473,7 +474,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : null}
             <div className={table.stack} onFocus={() => setTopic('depositSpecial', 'Certificate special')}>
               <Checkbox checked={special.on} onCheckedChange={(checked) => setDraft((d) => ({ ...d, special: { ...special, on: checked } }))} label="Offer a certificate special: one certificate at a term and a rate of its own" />
@@ -497,7 +498,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
       </Panel>
 
       <Panel title="Accounts the bank offers" flush>
-        <div className={table.scroll}>
+        <TableScroll label="Offered accounts">
           <table className={table.table}>
             <thead>
               <tr>
@@ -512,7 +513,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
             <tbody>
               {addable.map((p) => (
                 <tr key={p.id} onFocus={() => setTopic('depositOffered', `${p.name}: offered`)}>
-                  <th scope="row">{p.name}</th>
+                  <th scope="row" className={table.wrap}>{p.name}</th>
                   <td>
                     <Checkbox checked={offeredNow(p)} onCheckedChange={(checked) => setDraft((d) => ({ ...d, offered: { ...d.offered, [p.id]: checked } }))} label={<span className="sr-only">{`Offer ${p.name}`}</span>} />
                   </td>
@@ -522,7 +523,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               ))}
               {waiting.map((p) => (
                 <tr key={p.id}>
-                  <th scope="row">{p.name}</th>
+                  <th scope="row" className={table.wrap}>{p.name}</th>
                   <td>{p.held.business ? `Opens with ${p.held.business}` : 'Not open to the bank'}</td>
                   <td className={table.num}>{formatMoney(p.balance)}</td>
                   <td className={cx(table.prose, table.muted)}>{p.held.description}</td>
@@ -530,7 +531,7 @@ function Editor({ view, deposits, wholesale }: { readonly view: DecisionsView; r
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           An account added is offered from the coming month, and is then priced above with the others. One that is stopped takes no new money: its certificates are paid out as they come due, and its other balances stay until their owners leave. Brokered and listing-service
           certificates, public funds and reciprocal deposits are raised in Treasury, under Funding.

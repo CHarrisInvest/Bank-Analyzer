@@ -1,6 +1,6 @@
 .shell {
   display: grid;
-  grid-template-columns: 172px minmax(0, 1fr);
+  grid-template-columns: max(172px, 11em) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
 }
@@ -9,7 +9,8 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: var(--space-7);
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
   min-height: 52px;
   padding: var(--space-3) var(--space-6);
   background: var(--surface-1);
@@ -21,6 +22,7 @@
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
+  max-width: 100%;
   color: var(--brass);
 }
 
@@ -67,6 +69,8 @@
 .actions {
   display: flex;
   flex-shrink: 8;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: var(--space-5);
   margin-left: auto;
@@ -191,13 +195,15 @@
 
 .tabs {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-5);
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .tab {
   padding: var(--space-3) 0 var(--space-5);
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  min-width: min-content;
   color: var(--ink-muted);
   text-decoration: none;
 }
@@ -223,7 +229,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-7);
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
   padding: var(--space-5) 0;
   color: var(--brass);
   text-align: center;
@@ -370,5 +377,16 @@
 
   .content {
     padding: var(--space-5);
+  }
+}
+
+.content {
+  container-type: inline-size;
+  scroll-padding-block-end: 6em;
+}
+
+@container (max-width: 64em) {
+  .content > * {
+    min-width: 0;
   }
 }

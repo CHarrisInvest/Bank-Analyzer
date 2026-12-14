@@ -109,7 +109,9 @@ Book pretax = RI 1 interest income − RI 2 interest expense − provision + RI 
 income + RI 6 realized securities gains/losses − RI 7 other expense. Subtract signed
 current and deferred income tax for net income. Add OCI only for comprehensive income.
 An account's class governs even on a reversal. The reporting adjustment in 20 §2.1
-changes neither the ledger nor retained earnings.
+changes neither the ledger nor retained earnings. In the projected walk,
+identify the net credit on service charges (7110) inside RI 5 and the release
+benefit (17 §6) inside tax. Both are reporting detail only (20 §3).
 
 For RI-B style amounts use gross losses and actual recoveries in the loan book.
 Keep their signed difference in the monthly summary. To reconstruct gross over

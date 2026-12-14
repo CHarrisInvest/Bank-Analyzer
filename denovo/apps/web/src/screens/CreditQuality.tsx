@@ -198,7 +198,7 @@ function Editor({ view, decisions }: { readonly view: CreditQualityView; readonl
             cycle. A loan is provided for in full the month it is made. The reserve for unfunded commitments is held against what borrowers have yet to draw on their lines, which they draw harder in a downturn, and on construction loans, which are lent in parts
             as the building goes up.
           </p>
-          <ModeControl area="the allowance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+          <ModeControl saved={who.saved} area="the allowance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
           {mode === 'policy' ? (
             <div className={table.inlineField} onFocus={() => setTopic('allowanceRule')}>
               <Field label="Rule" hint={rule?.what ?? ''}>

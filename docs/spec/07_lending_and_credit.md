@@ -116,6 +116,12 @@ yield, prepayment, deposit capture) and the UI shows the mapping.
 
 ### 3.4 Guidance shown with every pricing/standards control
 
+For the current single-bank table keep the borrower standard, market rate,
+quote, loss and return bases visible with the controls. Compare the draft
+with the applied plan including the earnings effect of provision (20 §3).
+Keep the modification terms beside their loan type in Workouts (19 §5).
+The fuller pricing breakdown below remains a design target.
+
 Expected monthly applications, approvals and booked volume by tier; average yield; expected
 lifetime loss rate; risk-adjusted margin after FTP, expected loss, servicing cost and capital
 charge (RAROC); 12-month Δ NI and Δ provision from the impact preview; peer median levels.

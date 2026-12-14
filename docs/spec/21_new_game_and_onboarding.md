@@ -113,6 +113,12 @@ same time (AI de novos).
 
 ## 9. Onboarding and guidance
 
+Opening setup labels staffing in full-time equivalents. At opening explain
+what cash remains after startup costs and investment in the first office.
+After the first close explain the different leverage and risk-based capital
+denominators, limited operating history and the effect on early returns.
+Show “First month” until a trend can be drawn (19 §4.1).
+
 - Month briefing in the first year explains what typically matters at that stage (deposit
   gathering, first loans, CECL day-1, burn rate, plan adherence, first exam, path to
   profitability, valuation allowance).

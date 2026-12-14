@@ -109,3 +109,49 @@ it.each([0, 1, 6, 12, 13])('distinguishes annualized run losses from complete-ye
   expect(yearIncome(summaries)).toBe(count ? total * 12 / Math.min(count, 12) : 0);
   expect(lastYearIncome({ ...game, summaries })).toBe(count < 12 ? null : total);
 });
+
+describe('forecast explanations', () => {
+  it.each([
+    ['deposit fee', 125, 0, 0, 0, 'noninterestIncome'],
+    ['sale at a loss', 0, -125, 0, 0, 'securitiesGains'],
+    ['deferred benefit after remeasurement', 0, 0, 0, 255, 'incomeTax'],
+    ['exact offset', 125, 0, 125, 0, 'none'],
+    ['unchanged', 0, 0, 0, 0, 'none'],
+    ['largest line opposes smaller gains', 100, 100, 150, 0, 'noninterestExpense'],
+  ] as const)('ties the %s to the last common cent', (_, fees, sale, cost, benefit, driver) => {
+    const delta = fees + sale - cost + benefit;
+    const report = { ...sample, depositFees: sample.depositFees + fees, releaseBenefit: benefit,
+      noninterestIncome: money.cents(sample.noninterestIncome + fees), securitiesGains: money.cents(sample.securitiesGains + sale),
+      noninterestExpense: sample.noninterestExpense + cost, incomeTax: money.cents(sample.incomeTax - benefit), netIncome: sample.netIncome + delta };
+    const impact = impactBetween(engine.forecast(game, { months: 3 }), { ...path, reports: [report], requestedMonths: 3, failure: { month: 0, reason: 'capital' } });
+    expect(impact).toMatchObject({ driver, months: 1, depositFees: fees / 100, releaseBenefit: benefit / 100,
+      noninterestIncome: fees / 100, securitiesGains: sale / 100, noninterestExpense: cost / 100, incomeTax: benefit ? -benefit / 100 : 0, netIncome: delta / 100 });
+    expect(Math.round(100 * (impact.netInterestIncome - impact.provision + impact.noninterestIncome + impact.securitiesGains - impact.noninterestExpense - impact.incomeTax))).toBe(delta);
+  });
+});
+
+it('reads deposit charges and realized sales from private forecast closes', () => {
+  const state = engine.load(engine.save(game));
+  const buy = { kind: 'buy', classIndex: 1, designation: 'afs', maturityMonths: 36, amount: money.fromDollars(1_000_000) } as const;
+  expect(engine.submitDecisions(state, { orders: [buy] }).ok).toBe(true);
+  engine.advanceMonth(state);
+  const base = engine.forecast(state, { months: 12 });
+  const copy = engine.load(engine.save(state));
+  expect(engine.submitDecisions(copy, { feeLevels: { household: 'high' } }).ok).toBe(true);
+  const fees = engine.forecast(copy, { months: 12 });
+  expect(impactBetween(base, fees).depositFees).toBeGreaterThan(0);
+  expect(engine.submitDecisions(copy, { orders: [{ kind: 'sell', classIndex: 1, share: 0.5, designation: 'afs' }] }).ok).toBe(true);
+  const sale = engine.forecast(copy, { months: 12 });
+  expect(impactBetween(fees, sale).securitiesGains).not.toBe(0);
+  expect(forecastView(catalog, calendar, copy, sale).periods.reduce((sum, period) => sum + period.depositFees, 0))
+    .toBeCloseTo(financialPeriod(sale.reports).depositFees / 100, 2);
+  expect(engine.forecast(state, { months: 12 })).toEqual(base);
+});
+
+it('carries the net deferred benefit into the calendar statement once', () => {
+  const projected = engine.forecast(game, { months: 60 });
+  const credits = projected.reports.filter(row => row.releaseBenefit > 0);
+  expect(credits).toHaveLength(1);
+  const periods = forecastView(catalog, calendar, game, projected).periods;
+  expect(periods.reduce((sum, period) => sum + period.releaseBenefit, 0)).toBe((credits[0]?.releaseBenefit ?? 0) / 100);
+});

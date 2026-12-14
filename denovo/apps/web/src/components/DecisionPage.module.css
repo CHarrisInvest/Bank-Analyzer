@@ -15,6 +15,8 @@
 
 .bar {
   position: sticky;
+  z-index: 2;
+  flex-wrap: wrap;
   bottom: calc(-1 * var(--space-7));
   display: flex;
   align-items: center;
@@ -32,6 +34,10 @@
 .guide {
   position: sticky;
   top: 0;
+  min-width: 0;
+  max-height: calc(100dvh - 12rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -73,6 +79,7 @@
 
   .guide {
     position: static;
+    max-height: none;
   }
 }
 
@@ -100,4 +107,39 @@
 .effects dd {
   font-weight: 500;
   white-space: nowrap;
+}
+
+.total {
+  margin-block: var(--space-4);
+  font-weight: 600;
+}
+
+.guide summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.effects div {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.effects dt {
+  flex: 1 1 7em;
+}
+
+.effects dd {
+  margin-left: auto;
+}
+
+@container (max-width: 64em) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide, .bar {
+    position: static;
+    max-height: none;
+  }
 }

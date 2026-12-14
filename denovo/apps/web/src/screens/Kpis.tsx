@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 /** Bank > KPIs (19 §3; 13 §1; 22 §4): the bank's figures over its last twelve months, its efficiency and costs beside the banks of its size. */
 import type { PeerFigure } from '@denovo/sim';
 import { Figure, Figures, Panel, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
@@ -37,7 +38,7 @@ function Kpis({ view }: { readonly view: KpisView }) {
   return (
     <div className={styles.page}>
       <Panel title="The bank’s figures" flush>
-        <div className={table.scroll}>
+        <TableScroll label="Performance and peers">
           <table className={table.table}>
             <thead>
               <tr>
@@ -74,9 +75,9 @@ function Kpis({ view }: { readonly view: KpisView }) {
                     {group ? (
                       <>
                         <td className={table.num}>{show(figure.kind, view.comparable[figure.id])}</td>
-                        <td className={table.num}>{range ? show(figure.kind, range.p25) : ''}</td>
-                        <td className={table.num}>{range ? show(figure.kind, range.median) : ''}</td>
-                        <td className={table.num}>{range ? show(figure.kind, range.p75) : ''}</td>
+                        <td className={table.num}>{range ? show(figure.kind, range.p25) : '—'}</td>
+                        <td className={table.num}>{range ? show(figure.kind, range.median) : '—'}</td>
+                        <td className={table.num}>{range ? show(figure.kind, range.p75) : '—'}</td>
                         <td>{standing(view.comparable[figure.id], range)}</td>
                       </>
                     ) : null}
@@ -85,10 +86,11 @@ function Kpis({ view }: { readonly view: KpisView }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           {view.months ? `Your last ${view.months} ${view.months === 1 ? 'month' : 'months'}. ` : 'No months closed yet. '}
-          Returns, margin and net losses are annualized. Management uses average month-end loans for loss rates and tax-equivalent net interest income for margin and efficiency.
+          Returns, margin and net losses are annualized. Multiply the period total by 12 divided by months observed. Return on assets uses book net income over average month-end assets.
+          {view.months > 0 && view.months < 12 ? ' A short record magnifies startup losses and one-time gains. Compare cautiously with a full year.' : ''}{' '} Management uses average month-end loans for loss rates and tax-equivalent net interest income for margin and efficiency.
           {group ? ` Standing compares your bank with ${group.banks} banks (${group.label}) over their latest twelve months. Both sides use ending loans and book interest on the peer basis. Peers net expected recoveries immediately.` : ''}
         </p>
       </Panel>
@@ -122,10 +124,10 @@ function Kpis({ view }: { readonly view: KpisView }) {
           <Figure label="Efficiency ratio, book basis" value={show('ratio', view.comparable.efficiencyRatio)}>
             <span>{costGroup ? `median for current filers ${benchmark(costGroup.efficiency, 1)}, as filed ${benchmark(costGroup.filedEfficiency, 1)}` : ''}</span>
           </Figure>
-          <Figure label="People for each $1 million of assets" value={view.costs.staffPerMillion === null ? 'Nothing to measure yet' : view.costs.staffPerMillion.toFixed(2)}>
+          <Figure label="Full-time equivalents per $1 million of assets" value={view.costs.staffPerMillion === null ? 'Nothing to measure yet' : view.costs.staffPerMillion.toFixed(2)}>
             <span>{costGroup?.staffPerMillion ? `the middle bank of its size ${costGroup.staffPerMillion.toFixed(2)}` : ''}</span>
           </Figure>
-          <Figure label="Pay and benefits for each, a year" value={view.costs.payEach === null ? 'Nothing to measure yet' : formatMoney(view.costs.payEach)}>
+          <Figure label="Annual pay and benefits per full-time equivalent" value={view.costs.payEach === null ? 'Nothing to measure yet' : formatMoney(view.costs.payEach)}>
             <span>{costGroup?.payEach ? `the middle bank of its size ${formatMoney(costGroup.payEach)}` : ''}</span>
           </Figure>
         </Figures>
