@@ -8,6 +8,7 @@
  *                          the data already built, held to the budgets of game.json as at a stage
  *                          (a month, a forecast and a preview within the stage's allowance of their
  *                          budgets, the save within its own); the web build and the browser tests
+ *   pnpm verify --release  eight independent calibrations and pinned portable replay, no timing gate
  *   pnpm verify --acceptance
  *                          the same, the ten-year game held to the budgets themselves, each timed
  *                          figure over more runs: at a phase's acceptance (the owner, 2026-12-12)
@@ -22,6 +23,7 @@
  * slowdown. Each step's full output is kept in `.verify/`. Exits with 1 if any step
  * fails.
  */
+import { inspectRun, outcome, pinned, timings } from './verification/pins';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, cpus, totalmem } from 'node:os';
@@ -37,9 +39,11 @@ const parallel = cores >= 4 && memory >= 8 * 1024 ** 3;
 // Measured with Chromium on Linux. Leave Edge and smaller machines at their existing defaults.
 const browserWorkers = parallel && process.platform === 'linux' ? ' --workers=3' : '';
 const flags = new Set(process.argv.slice(2).filter((arg) => arg !== '--'));
-const unknown = [...flags].filter((flag) => !['--data', '--quick', '--acceptance'].includes(flag));
+const release = flags.has('--release');
+if (release && flags.size !== 1) throw new Error('--release must run alone');
+const unknown = [...flags].filter((flag) => !['--data', '--quick', '--acceptance', '--release'].includes(flag));
 if (unknown.length > 0) {
-  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick, --acceptance.`);
+  console.error(`verify: unknown option ${unknown.join(', ')}. Options: --data, --quick, --acceptance, --release.`);
   process.exit(2);
 }
 
@@ -61,6 +65,10 @@ interface StepResult {
   readonly ok: boolean;
   readonly seconds: number;
   readonly note: string;
+  readonly command: string;
+  readonly diagnostics: string[];
+  readonly measurements?: ReturnType<typeof timings>;
+  readonly replay?: ReturnType<typeof inspectRun>;
 }
 type Step = () => Promise<StepResult>;
 
@@ -79,7 +87,11 @@ function step(id: string, label: string, command: string, tell?: (output: string
       child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
       child.on('close', (code) => {
         writeFileSync(resolve(logs, `${id}.log`), output);
-        done({ id, label, ok: code === 0, seconds: (Date.now() - started) / 1000, note: tell ? tell(output.replace(COLOUR, '')) : '' });
+        const plain = output.replace(COLOUR, '');
+        const replay = id === 'run' ? inspectRun(plain) : undefined;
+        const { ok, diagnostics } = outcome(code, plain, command.startsWith('pnpm sim:calibrate '));
+        const note = (tell?.(plain) ?? '') + (replay && !replay.ok ? ' PIN MISMATCH ' + JSON.stringify(replay.checks) : '');
+        done({ id, label, command, diagnostics, ...(replay ? { replay, measurements: timings(plain) } : {}), ok: ok && (!replay || replay.ok), seconds: (Date.now() - started) / 1000, note });
       });
     });
 }
@@ -123,9 +135,9 @@ const steps = {
     const told = years ? `the default bank wins each kind of customer within appendix B's anchors; its efficiency between its size's quartiles in ${years[1]} of ${years[2]} years` : '';
     return /PASS: the default bank wins/.test(out) ? told : (last(out, /(\d+ of the checks miss)/g)?.[1] ?? told);
   }),
-  run: step('run', flags.has('--acceptance') ? 'Ten-year game, invariants, budgets as at acceptance, profit' : 'Ten-year game, invariants, budgets, profit', `pnpm sim:run --months 120 --industry --budgets --profit${flags.has('--acceptance') ? ' --strict' : ''}`, (out) => {
+  run: step('run', release ? 'Shipped replay, invariants, profit and size' : flags.has('--acceptance') ? 'Ten-year game, invariants, budgets as at acceptance, profit' : 'Ten-year game, invariants, budgets, profit', `pnpm sim:run --seed ${pinned.seed} --months ${pinned.months} --industry --checkpoints --profit${release ? '' : ' --budgets'}${flags.has('--acceptance') ? ' --strict' : ''}`, (out) => {
     const hash = last(out, /State hash ([a-f0-9]+)/g)?.[1];
-    const samples = last(out, /middle of (\d+) runs/g)?.[1];
+    const { runsPerMedian: samples, slowestQuarterEndMs: quarter, saveBytes } = timings(out);
     const pace = last(out, /([\d.]+) ms a month/g)?.[1];
     // The owner's check (game.json, profit): the run stops with an error where the quarter earns nothing.
     const profit = last(out, /Net income in the quarter to ([^,]+), the game's month \d+: (-?\$[\d.-]+M)/g);
@@ -136,7 +148,7 @@ const steps = {
     const preview = last(out, /A preview of a change[^\n]*?\)\s+(\d+) ms/g)?.[1];
     const save = last(out, /The save after \d+ months\s+([\d.]+) MB/g)?.[1];
     const over = last(out, /over budget: ([^\n]+)/g)?.[1];
-    const budgets = forecast && preview && save ? `; medians (${samples} runs) forecast ${forecast} ms, preview ${preview} ms, save ${save} MB` : '';
+    const budgets = forecast && preview && save ? `; slowest quarter-end ${quarter} ms, medians (${samples} runs) forecast ${forecast} ms, preview ${preview} ms, save ${save} MB` : saveBytes ? `, save ${saveBytes} bytes` : '';
     const unearned = /no profit in the quarter/.test(out) ? '; NO PROFIT in the quarter checked' : '';
     return pace ? `${Number(pace).toFixed(0)} ms mean month, hash ${hash}${budgets}${earned}${failed}${over ? `; OVER BUDGET: ${over}` : ''}${unearned}` : '';
   }),
@@ -146,12 +158,12 @@ const steps = {
 };
 
 /** Runs steps one after another; stops at the first that fails, since the rest depend on it. */
-async function inOrder(list: readonly Step[]): Promise<StepResult[]> {
+async function inOrder(list: readonly Step[], independent = false): Promise<StepResult[]> {
   const results: StepResult[] = [];
   for (const run of list) {
     const result = await run();
     results.push(result);
-    if (!result.ok) break;
+    if (!independent && !result.ok) break;
   }
   return results;
 }
@@ -165,10 +177,14 @@ async function check(): Promise<StepResult[]> {
 async function main(): Promise<void> {
   const started = Date.now();
   const results: StepResult[] = [];
+  const layers = [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits, steps.runs, steps.failures, steps.operations];
   if (flags.has('--data')) results.push(...(await inOrder([steps.build, steps.backtestData])));
-  if (results.every((result) => result.ok)) {
-    const calibrations = flags.has('--quick') ? [] : [steps.backtest, steps.industry, steps.stress, steps.credit, steps.deposits, steps.runs, steps.failures, steps.operations];
-    const [checked, calibrated] = await Promise.all([check(), inOrder(calibrations)]);
+  if (release) {
+    // Keep every result, including independent layers after a miss.
+    results.push(...(await inOrder([...layers, steps.run], true)));
+  } else if (results.every((result) => result.ok)) {
+    const calibrations = flags.has('--quick') ? [] : layers;
+    const [checked, calibrated] = await Promise.all([check(), inOrder(calibrations, true)]);
     results.push(...checked, ...calibrated);
     // Alone, and whatever came before: the ten-year game is timed, the browser tests time what they see, and a failed unit test says nothing about either.
     results.push(...(await inOrder(flags.has('--quick') ? [steps.e2e] : [steps.run, steps.web, steps.e2e])));
@@ -197,7 +213,7 @@ async function main(): Promise<void> {
     const duration = (file: typeof files[number]) => file.endTime - file.startTime;
     console.log('Slowest unit files:', files.sort((a, b) => duration(b) - duration(a)).slice(0, 5).map((file) => `${basename(file.name)} ${(duration(file) / 1000).toFixed(1)}s`).join(', '));
   }
-  for (const result of results) console.log(`${result.ok ? 'ok  ' : 'FAIL'}  ${result.label.padEnd(34)}${`${result.seconds.toFixed(0)} s`.padStart(7)}   ${result.note}`);
+  for (const result of results) console.log(`${result.ok ? 'ok  ' : 'FAIL'}  ${result.label.padEnd(34)}${`${result.seconds.toFixed(0)} s`.padStart(7)}   ${result.note}${result.diagnostics.length ? ` (${result.diagnostics.length} marked lines)` : ''}`);
   const failed = results.filter((result) => !result.ok);
   console.log(`\n${failed.length === 0 ? 'PASS' : 'FAIL'}: ${results.length - failed.length} of ${results.length} steps passed in ${(seconds / 60).toFixed(1)} minutes. Full output of each is in .verify/.`);
   for (const result of failed) {

@@ -1,7 +1,7 @@
 import { bankConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { createEngine, forecastView, impactBetween, leafOf, money } from '../src/index';
+import { createEngine, yearIncome, lastYearIncome, forecastView, impactBetween, leafOf, money } from '../src/index';
 import { financialPeriod, reportingMonth, type ReportingMonth } from '../src/game/reporting';
 import { trailingYear } from '../src/accounting/period';
 import { macroFixture } from './macro-fixture';
@@ -101,4 +101,11 @@ describe('financial periods', () => {
     const release = { ...offset, incomeTax: money.cents(offset.incomeTax - 5000), netIncome: offset.netIncome + 5000 };
     expect(impactBetween(path, { ...path, reports: [release] })).toMatchObject({ netIncome: 50, driver: 'incomeTax', incomeTax: -50 });
   });
+});
+
+it.each([0, 1, 6, 12, 13])('distinguishes annualized run losses from complete-year policy income at %i closes', count => {
+  const summaries = Array.from({ length: count }, (_, i) => ({ ...sample, netIncome: money.cents(i === 0 ? -409 : 17) }));
+  const total = summaries.slice(-12).reduce((sum, m) => sum + m.netIncome, 0);
+  expect(yearIncome(summaries)).toBe(count ? total * 12 / Math.min(count, 12) : 0);
+  expect(lastYearIncome({ ...game, summaries })).toBe(count < 12 ? null : total);
 });

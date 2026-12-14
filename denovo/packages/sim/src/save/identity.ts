@@ -1,0 +1,43 @@
+import type { BankConfig } from '@denovo/config';
+import type { SaveIdentity } from '@denovo/data-schema';
+import { fingerprint } from '../core/hash';
+import type { EngineAssets } from '../game/state';
+
+// Raise for incompatible engine semantics that do not appear in config or in the state layout.
+export const RULE_VERSION = 1;
+
+const encoder = new TextEncoder();
+
+/** Object construction order may differ in the CLI and browser. Array order is significant,
+ * including every ID, county FIPS, branch row, seed column and product position. */
+function digest(input: unknown, config = false): string {
+  const json = JSON.stringify(input, (key, value: unknown) => {
+    if (ArrayBuffer.isView(value)) {
+      return [value.constructor.name, value.byteLength, fingerprint(new Uint8Array(value.buffer, value.byteOffset, value.byteLength))];
+    }
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+    const record = value as Record<string, unknown>;
+    const result: Record<string, unknown> = {};
+    for (const field of Object.keys(record).sort()) {
+      if (config) {
+        if (['label', 'description', 'name', 'what', 'termsSource', 'guaranteeSource', 'surveyName'].includes(field) && typeof record[field] === 'string') continue;
+        // Deposit source is an economic classification. Other source fields cite evidence.
+        if (field === 'source' && !('offered' in record)) continue;
+        if (key === 'game' && (field === 'budgets' || field === 'profit')) continue;
+      }
+      result[field] = record[field];
+    }
+    return result;
+  });
+  return fingerprint(encoder.encode(json));
+}
+
+export function saveIdentity(config: BankConfig, assets?: EngineAssets): SaveIdentity {
+  return {
+    rules: RULE_VERSION,
+    config: digest(config, true),
+    dataVersion: assets?.dataVersion ?? null,
+    economy: digest([assets?.macro, assets?.regional]),
+    markets: digest([assets?.industry, assets?.markets]),
+  };
+}

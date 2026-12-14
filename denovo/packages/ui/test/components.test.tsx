@@ -107,6 +107,17 @@ describe('DataTable', () => {
     expect(names().slice(0, 4)).toEqual(['Juniper Ridge Bank', 'Prairie Valley Bank', 'Harbor Hollow Bank', 'Cedar Fork Savings Bank']);
   });
 
+  it('keeps filtered ties stable, ignores numeric matches and sorts missing figures last', () => {
+    const rows = [
+      { id: 'a', name: 'Branch 10', assets: null, roa: 0.1 },
+      { id: 'b', name: 'OTHER', assets: 10, roa: 0.1 },
+      { id: 'c', name: 'Branch 2', assets: 80, roa: 0.1 },
+      { id: 'd', name: 'Branch 12', assets: 80, roa: 0.1 },
+    ];
+    table({ rows, view: { sort: [{ id: 'assets', desc: true }, { id: 'name', desc: false }], hidden: [], filter: ' BRANCH ' } });
+    expect(names()).toEqual(['Branch 2', 'Branch 12', 'Branch 10', 'Total']);
+  });
+
   it('filters on text and recomputes the count and totals', async () => {
     const user = userEvent.setup();
     table({ filterPlaceholder: 'Filter banks' });

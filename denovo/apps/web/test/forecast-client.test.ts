@@ -70,3 +70,11 @@ it('settles worker errors, rejects a failed handover and can start again', async
   await expect(read(1)).rejects.toThrow(/no save/);
   expect((await read(1)).failure?.month.period).toBe(11);
 });
+
+it('settles unanswered concurrent requests immediately when the game is replaced', async () => {
+  forecastSnapshot.mockReturnValueOnce(new Promise(() => undefined));
+  const waiting = Promise.allSettled([read(1), read(1)]);
+  forgetForecastGame();
+  expect(await Promise.race([waiting, new Promise(resolve => setTimeout(resolve, 100))]))
+    .toEqual(Array(2).fill(expect.objectContaining({ status: 'rejected' })));
+});

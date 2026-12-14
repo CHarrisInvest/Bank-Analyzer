@@ -8920,3 +8920,63 @@ efficiency 7/7, quiet years 2.2 failures, forced liquidity failure.
 Initial filing misses remain (22 §4.1). The timed game measured 259.12 ms
 per month, 108 ms forecast and 110 ms preview. H2 volume and H5 earnings
 tests passed. No bands, budgets, snapshots or verification changes.
+
+### 2026-12-14 — Phase 7.5 stage 8 — Performance and maintenance
+
+P75.8.1–8, recommended under §8.8. See the [measurements](phase_75_stage_8.md)
+for controls, tails, instrument boundaries, limitations and reproduction.
+No change to the economic assumptions, registration, streams, data or pins.
+
+- Reject changed costs, rules, releases and same-sized reorders before
+  decompression. Policy and product text remains compatible. Version 57
+  for the new header. W9 refuses the prior export and keeps its bytes.
+- Leave the v2 list and the three-point atomic rotation in place. The
+  old payload-listing estimate predates Stage 1. Reuse the snapshot
+  allocation and let a separate worker compress the captured revision.
+- Reject pending requests on reported worker failure and projections
+  on replacement. Retry a projection with the current inputs. Reload a
+  stopped live engine. Preserve the forecast approximation.
+- Keep every statement. Transport opening and required lookbacks to
+  the forecast worker. Share trailing income without annualizing policy
+  earnings. Separate the net deferred benefit from gross allowance change.
+- An initial 152 ms strict forecast prompted a CPU profile. Reuse fixed
+  seasoning odds and long-run multipliers. Retain every scheduled step.
+  Cache county fills on software renderers and keep exact picking.
+  Avoid constructing heavy row objects for the 75,000-branch grid.
+- Pin the shipped Consumer at 24 and 120 months. On release or dispatch
+  run independent layers and portable checks. Keep timing under W13,
+  the push shards, discovery and the consolidated check.
+
+| Measure | Stage 7 | Stage 8 |
+|---|---:|---:|
+| Quarter to month 36 / month 45 benefit | $86,073.42 / $912,450.62 | unchanged |
+| Year five ROA / year seven provision | 1.201% / $4,066,119.70 | unchanged |
+| Ten-year provision / pretax / NI, $M | 13.991 / 12.209 / 10.808 | unchanged |
+| Assets / loans / CET1, $M | 386.96 / 210.28 / 38.78 | unchanged |
+| Hash after 24 / 120 months | `00f3fbbcb76053f3` / `5ab1509f217e512c` | unchanged |
+| Ten-year save, bytes | 24,901,705 | 24,901,852 |
+| Mean month, final strict ms | 299.98 / 265.90 / 263.72 | 262.71 / 289.72 / 271.84 |
+| Worst quarter-end ms | unreported | 494 / 460 / 548 |
+| Forecast medians ms | 103 / 117 / 126 | 124 / 137 / 124 |
+| Preview medians ms | 107 / 139 / 128 | 114 / 127 / 117 |
+| 50-year handover, bytes / ms | 303,681 / 182.1 | 68,515 / 56.9 |
+
+Linux x64 AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, data
+`2026-06-30-ba8e91da0b`. All six final alternating runs passed strict.
+Month, forecast and preview medians moved +2.23%, +5.98% and −8.59%.
+W13 met without changing thresholds. No inference of faster headless
+forecasting. Linux inspection covered the touched screens. Stage 9 owns
+M6, the general interface review including Workouts at 1280 and W12 on
+Windows Edge. Stage 10 owns acceptance. H4 remains a Phase 8 prerequisite.
+
+The first chain passed 13/14. A treasury test still required v56. Require
+57 for P75.8.1 with unchanged round-trip and continuation assertions. The
+first five-sample forecast took 187 ms, within the stage allowance.
+Final Linux `pnpm verify` passed 14/14 in 710.250 s. Discovery matched
+1,791 tests in 142 files and 60 browser tests exactly once. All eight
+layers passed including both replays. Severe 216 closures, 2.48% worst
+year and 3.12% peak NCO. Standard 53 closures. Extended 78, ROA above
+1.5% in 17 of 60 years. Timed game 272.11 ms mean, 574 ms worst
+quarter-end, forecast 130 ms, preview 138 ms. Plan during saving fell
+from 2380 to 424 ms cold and 2347 to 867 ms warm. Full completion still
+takes seconds. SwiftShader missed 60 fps. Confirm on accelerated hardware.

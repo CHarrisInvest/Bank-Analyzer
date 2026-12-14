@@ -2,6 +2,11 @@
 
 ## 1. New game flow
 
+On the title and Settings lists, identify earlier or incompatible slots,
+distinguish a pending check, and allow original-file export. Title Continue
+picks a compatible active slot. Loading or importing validates the file again.
+A previous build's file remains available for use with that build.
+
 1. **Start date**: July 1, 2026 (data as of June 30, 2026). Future data vintages add more
    start dates; the selector is built now with one option.
 2. **Settings**: economic volatility (Calm / Historical / Turbulent), competitor aggressiveness

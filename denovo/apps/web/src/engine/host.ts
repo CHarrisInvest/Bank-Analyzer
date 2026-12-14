@@ -24,6 +24,7 @@ import {
   countyHazards,
   countyLabel,
   createEngine,
+  encodeCheckpoint,
   compareTenures,
   networkView,
   officeQuote,
@@ -63,7 +64,7 @@ import {
 import type { CharterComparison, EngineApi, ForecastApi, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
 
-const IMPACT_MONTHS = 12;
+const IMPACT_MONTHS = bankConfig.game.budgets.previewMonths;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
 const OFFICE_PLAN_YEARS = 5;
 
@@ -110,7 +111,9 @@ function found(engine: Engine, request: NewGameRequest, observe?: (path: Forecas
   return state;
 }
 
-export function createHost(options: HostOptions): EngineApi {
+export function createHost(options: HostOptions): EngineApi & {
+  checkpoint(savedAt: string): Promise<ReturnType<EngineApi['saveGame']>>;
+} {
   // The engine is built again when the starting data arrives or changes; the catalog and calendar do not depend on it.
   let engine = buildEngine(options);
   const { catalog, calendar } = engine;
@@ -130,6 +133,10 @@ export function createHost(options: HostOptions): EngineApi {
     if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
     return game();
   };
+  function saved(bytes: Uint8Array, revision: number, identity: ReturnType<EngineApi['identity']>) {
+    const header = readSaveHeader(bytes);
+    return { revision, identity, saveVersion: header.saveVersion, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
+  }
   const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
   const changed = (): Snapshot => {
     revision += 1;
@@ -152,8 +159,8 @@ export function createHost(options: HostOptions): EngineApi {
   const ownFigures = (current: GameState) => playerFigures(catalog, current, engine.creditQuality(current));
 
   return {
-    setStartingData(macro, regional, industry, markets) {
-      engine = buildEngine({ ...options, assets: { macro, ...(regional ? { regional } : {}), ...(industry ? { industry } : {}), ...(industry && markets ? { markets } : {}) } });
+    setStartingData(macro, regional, industry, markets, dataVersion) {
+      engine = buildEngine({ ...options, assets: { macro, ...(dataVersion ? { dataVersion } : {}), ...(regional ? { regional } : {}), ...(industry ? { industry } : {}), ...(industry && markets ? { markets } : {}) } });
     },
     newGame(request) {
       state = found(engine, request);
@@ -202,6 +209,7 @@ export function createHost(options: HostOptions): EngineApi {
         };
       });
     },
+    identity: () => engine.identity(),
     loadGame(bytes) {
       try {
         state = engine.load(bytes);
@@ -213,9 +221,13 @@ export function createHost(options: HostOptions): EngineApi {
       return { ok: true, value: changed() };
     },
     saveGame(savedAt) {
-      const bytes = engine.save(whole(), savedAt);
-      const header = readSaveHeader(bytes);
-      return { revision, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
+      return saved(engine.save(whole(), savedAt), revision, engine.identity());
+    },
+    async checkpoint(savedAt) {
+      const captured = revision;
+      const identity = engine.identity();
+      const bytes = await encodeCheckpoint(catalog, whole(), savedAt, identity);
+      return saved(bytes, captured, identity);
     },
     closeGame() {
       state = null;
@@ -229,7 +241,7 @@ export function createHost(options: HostOptions): EngineApi {
     // The counties are most of a save and no forecast reads them.
     forecastSnapshot(expectedRevision) {
       if (expectedRevision !== undefined && revision !== expectedRevision) throw new Error('The game has changed.');
-      return engine.save(engine.forecastState(whole()));
+      return engine.forecastPacket(whole());
     },
     advance(request) {
       const current = whole();
@@ -498,7 +510,7 @@ export function createForecastHost(): ForecastApi {
       baseline = null;
     },
     setGame(bytes, revision) {
-      held = { state: engine.load(bytes), revision };
+      held = { state: engine.loadForecast(bytes), revision };
       baseline = null;
     },
     clearGame() {

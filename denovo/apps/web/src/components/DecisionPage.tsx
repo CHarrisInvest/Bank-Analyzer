@@ -103,6 +103,8 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
           <p className={styles.muted}>Change a setting to see what it would do over the next 12 months.</p>
         ) : problem ? (
           <p className={styles.muted}>Fix the entry marked on the left to see a projection.</p>
+        ) : impact.retry ? (
+          <p role="alert">Preview unavailable. <Button onClick={impact.retry}>Retry preview</Button></p>
         ) : !view ? (
           <p className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
         ) : (

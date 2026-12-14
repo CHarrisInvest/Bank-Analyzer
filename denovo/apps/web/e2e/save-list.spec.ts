@@ -73,3 +73,72 @@ test('a failed metadata write rolls back rotation and the new payload together',
   });
   expect(keys).toEqual([[1, 2, 3], [1, 2, 3]]);
 });
+
+test('an incompatible slot is identified before load and exports the stored bytes unchanged', async ({ page }) => {
+  await prepare(page);
+  await foundBank(page);
+  await expect(page.getByRole('banner').getByText('Saved', { exact: true })).toBeVisible();
+  const fingerprint = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => {
+      const request = indexedDB.open('de-novo');
+      request.onsuccess = () => resolve(request.result);
+    });
+    const bytes = await new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
+      const tx = db.transaction(['slots', 'saves'], 'readwrite');
+      let file: Uint8Array<ArrayBuffer>;
+      for (const name of ['slots', 'saves']) {
+        const store = tx.objectStore(name);
+        const query = store.get(1);
+        query.onsuccess = () => {
+          const row = query.result;
+          row.identity.rules += 1;
+          if (row.bytes) {
+            file = row.bytes;
+            const at = new TextDecoder().decode(file.slice(0, 512)).indexOf('"rules":') + 8;
+            file[at] = String(row.identity.rules).charCodeAt(0);
+          }
+          store.put(row);
+        };
+      }
+      tx.oncomplete = () => resolve(file);
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+  });
+  await page.goto('');
+  await page.reload();
+  await expect(page.getByText('Incompatible game rules')).toBeVisible();
+  await page.getByRole('button', { name: /^Load / }).click();
+  await expect(page.getByRole('alert')).toContainText('cannot be opened');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Export / }).click();
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  expect([...createHash('sha256').update(readFileSync(await (await download).path())).digest()]).toEqual(fingerprint);
+});
+
+test('a stopped live worker reports an interrupted turn and reload opens the committed revision', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, options?: StructuredSerializeOptions | Transferable[]) {
+      if (message.path?.[0] === 'advance' && !sessionStorage.getItem('stopped')) {
+        sessionStorage.setItem('stopped', 'yes');
+        this.dispatchEvent(new Event('messageerror'));
+        return;
+      }
+      Reflect.apply(send, this, [message, options]);
+    };
+  });
+  await foundBank(page);
+  const banner = page.getByRole('banner');
+  await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Reload the page');
+  await page.reload();
+  await page.getByRole('button', { name: /^Load .*July 2026/ }).click();
+  await expect(banner).toContainText('July 2026');
+  await playMonth(page);
+  await expect(banner).toContainText('August 2026');
+});

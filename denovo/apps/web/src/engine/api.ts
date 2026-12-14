@@ -4,7 +4,7 @@
  * in dollars.
  */
 import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
-import type { MacroInitialState } from '@denovo/data-schema';
+import type { MacroInitialState, SaveIdentity } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
   playerFigures,
@@ -135,6 +135,8 @@ export interface Snapshot {
 export interface SavedGame {
   /** The host revision captured with these bytes. Local to the worker, never part of the file. */
   readonly revision: number;
+  readonly saveVersion: number;
+  readonly identity: SaveIdentity;
   readonly bytes: Uint8Array;
   readonly bankName: string;
   readonly monthIndex: number;
@@ -337,7 +339,8 @@ export interface EngineApi {
    * need it; a save from before the economy was simulated gets its economy from it when opened.
    * With the regional data (`markets/regional.*`) new games have counties too.
    */
-  setStartingData(macro: MacroInitialState, regional?: RegionalAssets, industry?: NonNullable<EngineAssets['industry']>, markets?: NonNullable<EngineAssets['markets']>): void;
+  setStartingData(macro: MacroInitialState, regional?: RegionalAssets, industry?: NonNullable<EngineAssets['industry']>, markets?: NonNullable<EngineAssets['markets']>, dataVersion?: string): void;
+  identity(): SaveIdentity;
   loadGame(bytes: Uint8Array): Outcome<Snapshot>;
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;

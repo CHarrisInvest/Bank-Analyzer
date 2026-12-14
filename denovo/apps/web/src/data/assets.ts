@@ -159,6 +159,7 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
   const current = await fetchJson(fetcher, 'current.json', currentDataSchema);
   const root = current.dataVersion;
   const manifest = await fetchJson(fetcher, current.manifest, assetManifestSchema);
+  if (manifest.dataVersion !== root) throw new DataError(current.manifest, 'invalid', 'The data release does not match its manifest.');
   const listed = new Set(manifest.assets.map((asset) => asset.path));
   const at = (path: string) => {
     if (!listed.has(path)) throw new DataError(path, 'missing', `The data set ${root} does not list ${path}.`);

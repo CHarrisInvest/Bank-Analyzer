@@ -193,6 +193,10 @@ capital) plus peer ranges and a plain-language explanation.
 
 ### 4.4 Plan: forecast
 
+After a forecast worker error offer retry on Plan and in decision guidance.
+Hide stale answers on edits, game replacement or failure. If the live worker
+fails, explain how to reload a committed game and the risk to unsaved changes.
+
 Scenario selector, horizon, statement view or metric view, fan chart on demand, plan vs
 consensus vs last month's plan, driver tree (NIM → yields, costs, mix; NI → NII, fees, opex,
 provision, tax).
@@ -210,6 +214,11 @@ quarterly report document (cover with seal, narrative generated from results, st
 KPIs, walks); export CSV.
 
 ## 5. Tables (core component)
+
+For flat data, keep TanStack sorting controls, column state and virtualization.
+Match the trimmed filter against text columns. Sort row indices by the requested
+keys with stable ties and missing values last. Selection, totals and export use
+the same ordered rows. Avoid constructing a complete table object per branch.
 
 Virtualized; sticky header and first column; column chooser with saved views; multi-sort;
 quick filters and an advanced filter builder; inline sparklines; conditional formatting

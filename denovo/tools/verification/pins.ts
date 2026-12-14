@@ -1,0 +1,38 @@
+// Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
+export const pinned = {
+  seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
+  early: '00f3fbbcb76053f3', final: '5ab1509f217e512c',
+};
+
+export function inspectRun(output: string) {
+  const matches = [...output.matchAll(/^Replay (\S+) (\S+) (\d+) ([a-f0-9]+)$/gm)];
+  const expected = [24, pinned.months];
+  const checks = matches.map(([, seed, data, months, hash], i) => ({
+    seed, data, months: Number(months), hash,
+    ok: seed === pinned.seed && data === pinned.data && Number(months) === expected[i] && hash === (i ? pinned.final : pinned.early),
+  }));
+  const final = [...output.matchAll(/^State hash (\S+)$/gm)];
+  return { checks, ok: checks.length === expected.length && checks.every(c => c.ok) && final.length === 1 && final[0]?.[1] === pinned.final };
+}
+
+/** A marked observation can coexist with a passing layer. The CLI owns its held bands. */
+export function outcome(code: number | null, output: string, layer: boolean) {
+  const diagnostics = output.split(/\r?\n/).filter(line => /^\s*miss\b|\d%?\*|\sOVER$/i.test(line));
+  return { ok: code === 0 && (!layer || /^PASS:/m.test(output)), diagnostics };
+}
+
+export function timings(output: string) {
+  const read = (pattern: RegExp) => {
+    const value = pattern.exec(output)?.[1];
+    return value ? Number(value) : undefined;
+  };
+  return {
+    meanMonthMs: read(/([\d.]+) ms a month/),
+    slowestQuarterEndMs: read(/Slowest quarter-end month\s+(\d+)/),
+    runsPerMedian: read(/middle of (\d+) runs/),
+    forecastMedianMs: read(/A forecast of \d+ months\s+(\d+)/),
+    previewMedianMs: read(/A preview of a change[^\n]*?\)\s+(\d+)/),
+    saveMB: read(/The save after \d+ months\s+([\d.]+)/),
+    saveBytes: read(/Compressed save: (\d+) bytes/),
+  };
+}

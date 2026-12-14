@@ -81,7 +81,7 @@ export const useGame = create<GameStore>((set, get) => {
       const id = await writeSave({
         gameId, kind, name, bankName: saved.bankName, charterNumber: shell.charterNumber,
         monthIndex: saved.monthIndex, year: saved.month.year, monthOfYear: saved.month.monthOfYear,
-        status: saved.status, savedAt, stateHash: saved.stateHash, bytes: saved.bytes,
+        status: saved.status, savedAt, stateHash: saved.stateHash, identity: saved.identity, saveVersion: saved.saveVersion, bytes: saved.bytes,
       });
       if (auto && get().gameId === gameId && get().revision === saved.revision) set({ savedId: id, autosave: 'saved' });
       return true;

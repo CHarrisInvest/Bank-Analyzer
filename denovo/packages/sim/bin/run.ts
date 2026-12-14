@@ -156,6 +156,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { releaseBenefit } from './earnings';
 import { incomeAssets } from './income-assets';
 import { financialPeriod, reportingMonth } from '../src/game/reporting';
 import { annualized, trailingYear } from '../src/accounting/period';
@@ -315,6 +316,7 @@ const { values: args } = parseArgs({
     lenders: { type: 'string' },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
+    checkpoints: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
@@ -401,6 +403,7 @@ function startingData(): EngineAssets {
   const loanTam = loanFeeTamMetaSchema.parse(read(`${current.dataVersion}/markets/loan-fee-tam.json`));
   const loanFootprint = loanFootprintMetaSchema.parse(read(`${current.dataVersion}/institutions/loan-footprint.json`));
   return {
+    dataVersion: current.dataVersion,
     markets: {
       geo: geoIndexSchema.parse(read(`${current.dataVersion}/geo/geo-index.json`)),
       states: geoStatesSchema.parse(read(`${current.dataVersion}/geo/states.json`)),
@@ -794,6 +797,8 @@ const profitQuarter = { income: 0, months: 0 };
 
 const started = performance.now();
 let aside = 0;
+let worstQuarter = 0;
+const checkpoints = { quarter36: 0, release45: 0, year5Income: 0, year5Assets: 0, year7Provision: 0, provision: 0, pretax: 0, income: 0 };
 let ran = 0;
 let alerts = 0;
 /** Over the game, dollars: certificates broken early, the penalties kept, and money moved between the bank's own kinds of account. */
@@ -861,7 +866,10 @@ while (ran < months && state.status === 'active') {
     state.runs.panic = 1;
     console.log(`${engine.calendar.monthLabel(state.meta.monthIndex).padEnd(16)}depositors everywhere take fright (the alarm is set to its full height)`);
   }
+  const reserved = state.bank.tax.valuationAllowanceInPlace;
+  const turnStart = performance.now();
   const turn = driven && drivenLeft > 0 ? (engine.playAlong(state, driven, 1, { runs: true })[0] as ReturnType<typeof engine.advanceMonth>) : engine.advanceMonth(state);
+  if (turn.quarterEnd) worstQuarter = Math.max(worstQuarter, performance.now() - turnStart);
   if (drivenLeft > 0) drivenLeft -= 1;
   {
     const summary = state.summaries[state.summaries.length - 1];
@@ -912,6 +920,28 @@ while (ran < months && state.status === 'active') {
   for (const change of turn.changes) if (change.control.startsWith('approval.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('approval.', 'approval ').replace('.', ': ')}`);
   for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
+  if (args.checkpoints) {
+    const s = turn.summary;
+    if (ran > 33 && ran <= 36) checkpoints.quarter36 += s.netIncome;
+    if (ran === 45) checkpoints.release45 = releaseBenefit(reserved, state.bank.tax);
+    if (ran > 48 && ran <= 60) {
+      checkpoints.year5Income += s.netIncome;
+      checkpoints.year5Assets += s.totalAssets;
+    }
+    if (ran > 72 && ran <= 84) checkpoints.year7Provision += s.provision;
+    checkpoints.provision += s.provision;
+    checkpoints.pretax += s.pretaxIncome;
+    checkpoints.income += s.netIncome;
+    if (ran === 120) console.log('Default replay checkpoints (cents, decimal ROA)', JSON.stringify({
+      ...checkpoints, roa: annualized(checkpoints.year5Income, 12) / (checkpoints.year5Assets / 12),
+      assets: s.totalAssets, loans: s.loans, cet1: state.bank.capital?.cet1,
+    }));
+  }
+  if (args.checkpoints && (ran === 24 || ran === 120)) {
+    const start = performance.now();
+    console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+    aside += performance.now() - start;
+  }
   for (let i = 0; i < state.bank.deposits.balance.length; i++) {
     moved.broken += (state.bank.deposits.brokenEarly[i] as number) / 100;
     moved.penalties += (state.bank.deposits.penalties[i] as number) / 100;
@@ -1442,6 +1472,11 @@ if (profitQuarter.months === 3 || args.profit) {
   if (args.profit && profitQuarter.months < 3) fail(`the game did not play the quarter to ${end}, which --profit checks`);
   if (args.profit && !(profitQuarter.income > 0)) fail(`no profit in the quarter to ${end}`);
 }
+if (args.checkpoints && !args.budgets) {
+  const bytes = engine.save(state);
+  console.log(`Compressed save: ${bytes.length} bytes`);
+  if (bytes.length > gameConfig.budgets.saveBytes) fail('over budget: compressed save');
+}
 if (args.budgets) {
   // The game as it ends, against the budgets of game.json: a forecast, a preview of a change as the app makes one, a month and the save.
   // At a stage each timed figure is held to its budget times the stage's allowance; with --strict (a phase's acceptance) to the budget itself, over more runs (the owner, 2026-12-12). The save is held to its budget either way.
@@ -1466,8 +1501,9 @@ if (args.budgets) {
     console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${ceiling}${measured > held ? '   OVER' : ''}`);
     if (measured > held) over.push(what);
   };
-  console.log(`Budgets (game.json), on the game as it ends, ${strict ? `as at a phase's acceptance: each timed figure the middle of ${runs} runs` : `as at a stage: each timed figure the middle of ${runs} runs, held to ${budgets.stageAllowance} times its budget`}:`);
-  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0, budgets.monthMs * allowance);
+  console.log(`Budgets (game.json), on the game as it ends, ${strict ? `as at a phase's acceptance: forecast and preview each the middle of ${runs} runs` : `as at a stage: forecast and preview each the middle of ${runs} runs, held to ${budgets.stageAllowance} times its budget`}:`);
+  line('Slowest quarter-end month', worstQuarter, budgets.quarterEndMs, 'ms', 0, budgets.quarterEndMs * allowance);
+  line('Mean month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0, budgets.monthMs * allowance);
   if (state.status === 'active') {
     const months = state.macro ? Math.min(budgets.forecastMonths, outlookConfig.pathMonths) : budgets.forecastMonths;
     line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0, budgets.forecastMs * allowance);

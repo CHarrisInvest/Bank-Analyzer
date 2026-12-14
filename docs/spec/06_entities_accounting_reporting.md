@@ -85,6 +85,11 @@ use the same CoA but post aggregated monthly journal summaries rather than line-
 
 ## 3. Financial statements produced
 
+Keep every closed period for statements, including opening balances, in the
+authoritative ledger and exported game. Detailed postings and summary objects
+roll off after their configured windows (24 months each). A projection packet
+carries only required lookbacks under 01 §6. Missing history is never a zero.
+
 | Statement | Entity | Frequency |
 |---|---|---|
 | Balance sheet, income statement, comprehensive income, equity changes, cash flows (indirect) | Each bank, each nonbank sub, parent-only, consolidated | Monthly (management), quarterly (official) |

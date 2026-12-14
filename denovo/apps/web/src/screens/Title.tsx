@@ -19,7 +19,7 @@ export function TitleScreen() {
   const [displayOpen, setDisplayOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const savesList = useRef<HTMLDivElement>(null);
-  const latest = saves?.find((s) => s.status === 'active');
+  const latest = saves?.find((s) => s.status === 'active' && s.compatibility === 'Compatible');
 
   const load = async (run: () => Promise<keyof typeof LOAD_PROBLEMS | null>) => {
     setBusy(true);

@@ -37,6 +37,7 @@ import type { RegionalModel } from '../regional/model';
 import type { FranchiseModel } from './franchise';
 import { newLoanReturns } from './lending-views';
 import { lendingCapacityOf } from './staffing';
+import { recentIncome } from '../accounting/period';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { fundingStandingOf } from './sales';
 import type { GameState } from './state';
@@ -137,11 +138,8 @@ export function complianceSignals(catalog: Catalog, state: GameState): Complianc
 
 /** The bank's net income over the last twelve months, cents; null before it has had twelve. */
 export function yearIncome(state: GameState): number | null {
-  const kept = state.summaries;
-  if (kept.length < MONTHS_PER_YEAR) return null;
-  let total = 0;
-  for (let i = kept.length - MONTHS_PER_YEAR; i < kept.length; i++) total += (kept[i] as GameState['summaries'][number]).netIncome;
-  return total;
+  const { total, count } = recentIncome(state.summaries, MONTHS_PER_YEAR);
+  return count < MONTHS_PER_YEAR ? null : total;
 }
 
 /** What the staffing rule reads (26 §2): the last year's income, and whether the de novo period of the business plan is over. */

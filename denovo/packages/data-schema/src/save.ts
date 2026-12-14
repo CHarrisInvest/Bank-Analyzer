@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+const digest = z.string().regex(/^[0-9a-f]{16}$/);
+const identitySchema = z.strictObject({
+  rules: z.number().int().positive(),
+  config: digest,
+  dataVersion: z.string().nullable(),
+  economy: digest,
+  markets: digest,
+});
+export type SaveIdentity = z.infer<typeof identitySchema>;
+
 export const SAVE_FORMAT = 'denovo-save';
 
 /**
@@ -8,8 +18,11 @@ export const SAVE_FORMAT = 'denovo-save';
  */
 export const saveHeaderSchema = z.strictObject({
   format: z.literal(SAVE_FORMAT),
-  /** Version of the state layout; older versions are migrated on load. */
+  /** Version of the save. Pre-beta builds refuse earlier files. */
   saveVersion: z.number().int().nonnegative(),
+  // Optional for reading older headers only. Never open a file without an identity.
+  identity: identitySchema.optional(),
+  projection: z.literal(true).optional(),
   bankName: z.string().min(1),
   seed: z.string(),
   /** The month about to be played (MonthIndex 0 is the first month of play). */

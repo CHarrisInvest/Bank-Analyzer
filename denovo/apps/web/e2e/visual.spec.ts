@@ -407,7 +407,7 @@ for (const theme of THEMES) {
   test(`a closed bank's post-mortem, ${theme}`, async ({ page }) => {
     const setup = { theme, density: 'comfortable' } as const;
     await prepare(page, setup);
-    await openSave(page, closedBankSave());
+    await openSave(page, await closedBankSave());
     await expect(page.getByRole('dialog', { name: 'Doomed Bank has been closed' })).toBeVisible();
     await shot(page, 'closed', setup);
     await page.getByRole('button', { name: 'Read the post-mortem' }).click();

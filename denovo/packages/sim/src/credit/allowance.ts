@@ -84,12 +84,11 @@ export function readForecast(model: CreditModel, source: (ahead: number) => Seri
 /** Working arrays of the allowance's pass; never part of a state. */
 export interface AllowanceWork {
   readonly economy: Float64Array;
-  readonly age: Float64Array;
   readonly odds: Float64Array;
 }
 
-export function createAllowanceWork(model: CreditModel): AllowanceWork {
-  return { economy: new Float64Array(HORIZON), age: new Float64Array(model.buckets), odds: new Float64Array(LATE_SLOTS) };
+export function createAllowanceWork(_model: CreditModel): AllowanceWork {
+  return { economy: new Float64Array(HORIZON), odds: new Float64Array(LATE_SLOTS) };
 }
 
 /** How a product's loans come to their end on a vintage grid, by product: quarters of interest only at the start of a loan's life, and the quarter a balloon comes due (0 for none). */
@@ -129,13 +128,15 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
     // No further than the product's loans can last.
     const balloonAt = lives.balloonQuarter[p] as number;
     const furthest = Math.min(HORIZON, balloonAt > 0 ? balloonAt + 1 : (lives.interestOnlyQuarters[p] as number) + Math.ceil((longest + 1) / MONTHS_PER_QUARTER) + 1);
-    for (let j = 0; j < furthest; j++) {
-      let answer = longRun;
-      if (j < forecastQuarters) answer = sharp * (forecast.cycle[p * forecastQuarters + j] as number);
-      else if (j < forecastQuarters + reversionQuarters) answer = lastForecast + ((longRun - lastForecast) * (j - forecastQuarters + 1)) / (reversionQuarters + 1);
+    const varying = Math.min(furthest, forecastQuarters + reversionQuarters);
+    for (let j = 0; j < varying; j++) {
+      const answer = j < forecastQuarters
+        ? sharp * (forecast.cycle[p * forecastQuarters + j] as number)
+        : lastForecast + ((longRun - lastForecast) * (j - forecastQuarters + 1)) / (reversionQuarters + 1);
       work.economy[j] = exp(answer);
     }
-    for (let k = 0; k < buckets; k++) work.age[k] = exp(model.seasoning[p * buckets + k] as number);
+    if (varying < furthest) work.economy.fill(exp(longRun), varying, furthest);
+    const ageOffset = p * buckets;
 
     const smm = lives.smm[p] as number;
     const stay = (1 - smm) * (1 - smm) * (1 - smm);
@@ -199,7 +200,7 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
           // A whole year at a time once the forecast and the way back are behind, where a year is left.
           const year = j >= BY_QUARTER && life - j >= QUARTERS_PER_YEAR;
           const span = year ? QUARTERS_PER_YEAR : 1;
-          const odds = base * (work.economy[j] as number) * (work.age[Math.min(k + j, last)] as number);
+          const odds = base * (work.economy[j] as number) * (model.seasoningOdds[ageOffset + Math.min(k + j, last)] as number);
           const yearly = odds / (1 + odds);
           // A quarter's probability from a year's: 1 - (1 - p)^(1/4), to the second order.
           const quarterly = year ? yearly : Math.min(1, yearly * 0.25 * (1 + 0.375 * yearly));

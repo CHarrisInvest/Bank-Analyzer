@@ -79,6 +79,10 @@ heads may **recommend** these (inbox item with a pro forma), never execute them.
 
 ## 5. Reporting on automated decisions
 
+A rule requiring last year's actual income receives no signal until there
+are twelve closed months. The annualized short record used for run risk does
+not substitute for it (20 §2.1). A checkpoint includes only applied changes.
+
 - **Delegation digest** in the month briefing: what each delegated or policy area changed, why
   (one line each), and the estimated effect. Collapsible; filter by area.
 - Every automated change is in the log with the rule or policy that caused it.

@@ -109,7 +109,7 @@ test('shows the banks the FDIC has closed and the regulators’ public record, w
 test('opens a bank its regulator closed on its post-mortem', async ({ page }) => {
   test.setTimeout(120_000);
   await prepare(page);
-  await openSave(page, closedBankSave());
+  await openSave(page, await closedBankSave());
   await expect(page.getByRole('dialog', { name: 'Doomed Bank has been closed' })).toBeVisible();
   await page.getByRole('button', { name: 'Read the post-mortem' }).click();
   await expect(page.getByRole('heading', { name: 'Post-mortem' })).toBeVisible();

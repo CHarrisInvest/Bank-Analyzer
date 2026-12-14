@@ -127,7 +127,9 @@ the main teaching tool and must be accurate in expectation for the player's own 
 
 Every control that changes economics shows an inline preview: Δ next 12 months NI, Δ NIM,
 Δ provision, Δ CET1/leverage, Δ liquidity ratio, and a one-line explanation of the main driver.
-Previews update after a short debounce (250 ms) using the forecast worker.
+Previews update after a 200 ms debounce using the forecast worker. Include this
+wait in end-to-end measurements. A retry targets only the current draft and
+revision. The 300 ms headless budget covers the paired projection calculation.
 
 ### 5.4 Forecast honesty
 

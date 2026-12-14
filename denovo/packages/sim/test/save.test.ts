@@ -452,3 +452,38 @@ describe('a save and the catalog it is opened on', () => {
   });
 
 });
+
+it('checks economic assumptions before inflation, but accepts editorial changes', () => {
+  const state = played(3);
+  const bytes = engine.save(state);
+  const wording = createEngine({ ...config, loanProducts: config.loanProducts.map(p => ({ ...p, name: p.name + ' (loan)' })) }, { checkInvariants: true });
+  expect(wording.hash(wording.load(bytes))).toBe(engine.hash(state));
+  expect(codeOf(() => costly.load(bytes))).toBe('incompatible');
+  expect(codeOf(() => costly.load(bytes.subarray(0, bytes.length - 100)))).toBe('incompatible');
+});
+
+it('refuses a missing identity or another rule revision and distinguishes deposit sources from citations', () => {
+  const state = played(1);
+  const header = withoutHash(readSaveHeader(engine.save(state)));
+  if (!header.identity) throw new Error('No identity');
+  const { identity, ...missing } = header;
+  expect(codeOf(() => engine.load(packSave(missing, state)))).toBe('incompatible');
+  expect(codeOf(() => engine.load(packSave({ ...header, identity: { ...identity, rules: identity.rules + 1 } }, state)))).toBe('incompatible');
+  const product = depositProducts[0];
+  if (!product) throw new Error('No deposit products');
+  const changed = createEngine({ ...config, depositProducts: [{ ...product, source: product.source === 'customers' ? 'publicFunds' : 'customers' }, ...depositProducts.slice(1)] }, { checkInvariants: true });
+  expect(changed.identity().config).not.toBe(identity.config);
+  const copy = createEngine({ ...config, tax: { ...config.tax, source: 'Editorial correction' } }, { checkInvariants: true });
+  expect(copy.identity()).toEqual(identity);
+});
+
+it('keeps policy guidance edits compatible but checks the policy calculation', () => {
+  const changed = structuredClone(config);
+  const appetite = changed.policies.lending.appetites[0];
+  if (!appetite) throw Error('Missing appetite');
+  appetite.what += ' Revised wording.';
+  const edited = createEngine(changed, { checkInvariants: true });
+  expect(edited.identity()).toEqual(engine.identity());
+  appetite.perTightening += 0.1;
+  expect(createEngine(changed, { checkInvariants: true }).identity()).not.toEqual(engine.identity());
+});

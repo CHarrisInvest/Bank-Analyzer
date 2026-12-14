@@ -24,7 +24,7 @@ import { resolve } from 'node:path';
 import { financialPeriod, reportingMonth } from '../src/game/reporting';
 import { trailingYear } from '../src/accounting/period';
 import { branchEconomics, costLevel, createEngine, createIndustryCosts, money, monthIndex, peerGroup, peerGroupOf, spaceIndex, type DecisionPatch, type EngineAssets, type GameState, type OfficeOrder } from '../src/index';
-import { bridge, earnings, opening, playerClose } from './earnings';
+import { bridge, earnings, opening, playerClose, releaseBenefit } from './earnings';
 
 export interface OperationsOptions {
   readonly earnings?: boolean;
@@ -208,7 +208,7 @@ export function runOperations(options: OperationsOptions, fail: (message: string
         }
       }
       // Separate recognition of the closing DTA from the earnings of the franchise.
-      if (before.reserved && !game.bank.tax.valuationAllowanceInPlace) releases.push({ month: ran + 1, benefit: -game.bank.tax.deferredExpense });
+      if (before.reserved && !game.bank.tax.valuationAllowanceInPlace) releases.push({ month: ran + 1, benefit: releaseBenefit(before.reserved, game.bank.tax) });
       if (!(turn.yearEnd || ran === MONTHS - 1)) continue;
       const month: number = turn.month;
       // Match the filed comparison on book NII (7.11.3). Costs are annualized even in the opening half-year.

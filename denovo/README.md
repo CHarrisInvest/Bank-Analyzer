@@ -17,6 +17,10 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
                   # the ten-year game to the budgets themselves, as at a phase's acceptance, where a
                   # stage holds the timed ones to game.json's stage allowance)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
+pnpm verify --release  # portable eight-layer check and pinned shipped replay, no timing gate
+pnpm sim:run --months 120 --checkpoints
+                  # Full-state hashes after 24 and 120 closes and default financial checkpoints.
+                  # Also enforces compressed save size. Add --profit for the month-36 gate.
 pnpm sim:run      # headless game: --seed, --months, --save, --load. The annual summary includes tax-equivalent
                   # margin, ROA and net charge-offs over average loans (latest 12 closes or available months,
                   # annualized, spec 20 §2.1). --industry for lines each year on what the other
@@ -94,7 +98,7 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load. The annual 
                   # '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development too:
                   # '{"communityReinvestment":{"outreach":2}}'); --charter for the charter the bank opens with
                   # (national, stateMember, stateNonmember) and --convert (charter@month) for a conversion
-pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
+pnpm sim:calibrate # the economy over many seeds against its calibration bands (uses the committed data)
                   # --layer industry (the banks as filed: their capital, the problem banks and their ratings
                   # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank,
                   # the banks it closes among it), failures (the game's economy on three seeds of ten years, the failures
@@ -139,7 +143,7 @@ pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts
                   # pre-migration exposure for 25 AI books to player credit replays.
                   # own and ai.late use LATE slots 0..4 (missed, troubled, 60, 90,
                   # liquidation). Amounts in dollars. No raw data or simulated saves.
-pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
+pnpm web          # the game at http://localhost:5173/game/de-novo/ (uses the committed data)
 pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
                   # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)
 pnpm e2e          # browser tests and screenshots of every screen (see below)
@@ -185,7 +189,52 @@ For a single shard use `pnpm test --shard=1/2` or `pnpm e2e --shard=1/2`, replac
 (dynamic cases require runtime collection) or `pnpm e2e --list`. The final **check** needs
 all five successes and compares actual passes against discovery with `tools/partitions.ts`.
 Inspect the failing job's log, JSON reports and browser failure screenshots in Actions.
-Calibrations and timing remain local.
+Ordinary push jobs stay independent of hardware timings and the release replay.
+
+To compare an unsharded local run with discovery after `pnpm verify`, run from here:
+
+```sh
+pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
+PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json
+node tools/partitions.ts --local
+```
+
+`pnpm verify --release` runs all eight independent calibration commands even after a
+failed layer. It also runs the shipped Consumer game with invariants, profit, file
+size and the two ordered hashes in `tools/verification/pins.ts`. A published release
+or manual dispatch runs this command in **De Novo release replay** and keeps the
+summary and logs. Compare marked observations with the relevant layer's held checks.
+The usual full chain requires the same pins. A deliberate re-pin requires evidence
+and a dated reason in the change. Never rebuild raw assets to run these checks.
+
+### Reproducing the Stage 8 measurements
+
+Use Node 24 and the pinned pnpm. On an otherwise idle machine run
+`pnpm sim:run --months 120 --budgets --strict` alternately on the preceding
+commit and the candidate, three times each. Compare medians across invocations
+under W13. Quarter-end is the maximum of the actual quarter-end steps. The
+stage allowance remains 1.5 times the time limits and strict uses the limits
+themselves. A regression of 20% or more on forecast or preview fails the stage.
+
+```sh
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts
+pnpm sim:run --months 120 --save /tmp/ten.denovo
+pnpm web:build
+cd apps/web
+CHROMIUM=/usr/bin/chromium node e2e/table-profile.ts
+CHROMIUM=/usr/bin/chromium node e2e/profile.ts /tmp/ten.denovo 1
+```
+
+The history fixture checks every full-year statement, reload, forecast equality and
+next close. It reports bytes and milliseconds separately. The grid fixture builds
+only in ignored test output and needs no shipped data. Set `CHROMIUM` to a local
+Chromium executable, or omit it to use Playwright's browser. Profiles start
+a temporary preview on port 4173 and use disposable browser storage. The last
+argument is the number of interaction pairs per slot count. Use `PREVIOUS` for
+the prior build's export to check refusal, `LOOK` for a screenshot directory,
+`SKIP_MAP=1` to isolate other interactions, and `ONE=1` for a three-slot pilot.
+Timing distribution, memory sampling and limitations are in the
+[measurement notes](../docs/spec/phase_75_stage_8.md).
 
 For a test that needs only a default Balanced bank, `existingBank(page, setup)` in
 `apps/web/e2e/opening.ts` founds it on first use per worker and data set. Subsequent
@@ -202,7 +251,11 @@ a Web Worker; saves are kept in the browser (IndexedDB) and can be downloaded as
 Applied decisions and completed turns autosave. Wait for **Saved** before closing the tab.
 Settings keeps the last three distinct autosaves per game and all named saves. Opening a file
 starts a separate game. If storage fails, retry in Settings or download a file before leaving.
-A draft stays out of saves until you apply it.
+A draft stays out of saves until you apply it. Earlier and incompatible games
+remain in storage. Use the row's **Export** to retain the original file. Changes
+to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
+already covered by the header, raise `RULE_VERSION` in the simulation's save
+identity. W9 refuses incompatible files without migration.
 
 The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
 
@@ -222,6 +275,6 @@ Stages, in build order: geography (`../data/processed/geo/`), institutions (`../
 to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions, and `deposits.html` for how each bank's deposits were moved, the banks not treated as branch banks, and the credit union joins, and `loan-fee-tam.html` for the size of every loan market and fee pool, how each is spread over counties, and the config figures they rest on, and `bank-seeds.html` for tie-out, loan books, where the loans are, the revealed parameters and the holding companies, and `macro.html` for where every national series stands at the start, the stage of the business cycle, and the series estimated past the end of their source, and `assets.html` for what ships, how large it is and the scan for real names.
 `../data/processed/private/` and `reports/` contain real institution names and are never shipped.
 
-The last stage copies the shipped files to `apps/web/public/data/<dataVersion>/` with their `manifest.json`, and writes `apps/web/public/data/current.json` naming that version. It copies nothing if a real name is found in any shipped file or the initial load is over budget. Which files ship is `tools/data-pipeline/config/shipping.json`; a new file in `../data/processed/` stops the build until it is listed there as shipped or kept back. The shipped folder is not committed.
+The last stage copies the shipped files to `apps/web/public/data/<dataVersion>/` with their `manifest.json`, and writes `apps/web/public/data/current.json` naming that version. It copies nothing if a real name is found in any shipped file or the initial load is over budget. Which files ship is `tools/data-pipeline/config/shipping.json`; a new file in `../data/processed/` stops the build until it is listed there as shipped or kept back. The shipped folder is committed.
 
 `pnpm data:snapshot-listing` refreshes `../data/raw/market/public_banks_listing.csv` (which holding companies are public, and on which exchange) from the BankSift screener data. It is run by hand, once; the build only reads the snapshot.

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { boundaryBank } from '../test/forecast-fixture';
-import { openSave, prepare, rail } from './support';
+import { fixtureAssets, openSave, prepare, rail } from './support';
 
 test('the closing statement and guidance agree through edits, discard and Apply', async ({ page }) => {
-  const { engine, game } = boundaryBank();
+  const { engine, game } = boundaryBank(undefined, undefined, await fixtureAssets());
   await prepare(page);
   await openSave(page, Buffer.from(engine.save(game)));
   await rail(page, 'Plan').click();
@@ -41,7 +41,7 @@ test('the closing statement and guidance agree through edits, discard and Apply'
 });
 
 test('a first-month closure has a statement but no survivor range', async ({ page }) => {
-  const { engine, game } = boundaryBank(2_500_000);
+  const { engine, game } = boundaryBank(2_500_000, undefined, await fixtureAssets());
   await prepare(page, { theme: 'ledger', density: 'compact' });
   await openSave(page, Buffer.from(engine.save(game)));
   await rail(page, 'Plan').click();
@@ -58,4 +58,27 @@ test('a first-month closure has a statement but no survivor range', async ({ pag
   await page.getByRole('link', { name: 'Interest-rate risk', exact: true }).click();
   await page.getByRole('button', { name: 'Show as the forecast has the bank grow' }).click();
   await expect(page.getByRole('row', { name: /^Unmoved/ }).first()).toContainText('Bank closes in month 1 for lack of cash');
+});
+
+test('a stopped forecast worker can retry the same request without replacing the live game', async ({ page }) => {
+  await prepare(page);
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    let stop = true;
+    Worker.prototype.postMessage = function (message, options?: StructuredSerializeOptions | Transferable[]) {
+      if (stop && message.path?.[0] === 'forecast') {
+        stop = false;
+        this.dispatchEvent(new Event('messageerror'));
+        return;
+      }
+      Reflect.apply(send, this, [message, options]);
+    };
+  });
+  const { engine, game } = boundaryBank(undefined, undefined, await fixtureAssets());
+  await openSave(page, Buffer.from(engine.save(game)));
+  await rail(page, 'Plan').click();
+  await page.getByRole('button', { name: 'Retry forecast' }).click();
+  await expect(page.getByText(/closed in June 2027 for lack of cash/)).toBeVisible();
+  await rail(page, 'Home').click();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
 });

@@ -360,7 +360,7 @@ export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
 export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
 export { arraySections, regroupBytes, type ArraySection } from './save/codec';
-export { decodeSave, encodeSave, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type SaveErrorCode } from './save/save';
+export { decodeSave, encodeSave, encodeCheckpoint, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type SaveErrorCode } from './save/save';
 export {
   decisionsView,
   fanView,

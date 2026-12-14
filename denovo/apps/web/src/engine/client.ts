@@ -6,21 +6,38 @@ export type EngineClient = Remote<EngineApi>;
 let client: EngineClient | null = null;
 let failureHandler: (() => void) | null = null;
 
-/**
- * Registers what to do when the worker itself fails (its script does not load, or it throws
- * outside a call). Calls already waiting on it never answer, so the app has to say so.
- */
 export function onEngineFailure(handler: () => void): void {
   failureHandler = handler;
 }
 
-/** The engine, started on first use. */
+/** A dead live worker cannot resume from a partial month. Settle the command queue
+ * and require reload from storage, including for requests arriving after the error. */
 export function engine(): EngineClient {
-  if (!client) {
-    const worker = new Worker(new URL('../workers/engine.worker.ts', import.meta.url), { type: 'module', name: 'de-novo-engine' });
-    worker.addEventListener('error', () => failureHandler?.());
-    worker.addEventListener('messageerror', () => failureHandler?.());
-    client = wrap<EngineApi>(worker);
-  }
+  if (client) return client;
+  const worker = new Worker(new URL('../workers/engine.worker.ts', import.meta.url), { type: 'module', name: 'de-novo-engine' });
+  const remote = wrap<EngineApi>(worker);
+  const pending = new Set<(error: Error) => void>();
+  let stopped: Error | null = null;
+  const failed = () => {
+    if (stopped) return;
+    stopped = new Error('The game engine stopped. Reload to open a saved game.');
+    worker.terminate();
+    for (const reject of pending) reject(stopped);
+    pending.clear();
+    failureHandler?.();
+  };
+  worker.addEventListener('error', failed);
+  worker.addEventListener('messageerror', failed);
+  client = new Proxy(remote, {
+    get(target, key) {
+      if (typeof key !== 'string' || key === 'then') return Reflect.get(target, key);
+      return (...args: unknown[]) => new Promise((resolve, reject) => {
+        if (stopped) return reject(stopped);
+        pending.add(reject);
+        Promise.resolve().then(() => Reflect.apply(Reflect.get(target, key), target, args))
+          .then(resolve, reject).finally(() => pending.delete(reject));
+      });
+    },
+  });
   return client;
 }

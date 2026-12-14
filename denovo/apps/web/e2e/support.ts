@@ -1,6 +1,7 @@
-import { createEngine, marketRatesFromMacro, money } from '@denovo/sim';
+import { createEngine, money } from '@denovo/sim';
 import { expect, type Page } from '@playwright/test';
-import { COSTLY } from '../../../packages/sim/test/costly-config';
+import { bankConfig } from '@denovo/config';
+import { loadGameData } from '../src/data/assets';
 import { buildFixtureData, buildMarketFixtureData } from '../test/fixture-data';
 
 const files = buildFixtureData();
@@ -132,9 +133,19 @@ export async function walkSection(page: Page, section: string, tabs: readonly st
   }
 }
 
-/** A save of a bank its regulator closed: one that spends three times what it should on a small capital fails within its first years. */
-export function closedBankSave(): Buffer {
-  const engine = createEngine(COSTLY, { checkInvariants: false });
+// Generate imported files against the exact browser release, including its regional columns.
+export async function fixtureAssets() {
+  const data = await loadGameData(async path => {
+    const file = files.get(path);
+    if (!file) throw new Error(path);
+    return new Response(file.body.slice().buffer, { headers: { 'content-type': file.contentType } });
+  });
+  return { macro: data.macro, dataVersion: data.dataVersion, ...(data.regional ? { regional: data.regional } : {}) };
+}
+
+/** A small bank closed by its regulator, using the same rules as its reader. */
+export async function closedBankSave(): Promise<Buffer> {
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets: await fixtureAssets() });
   const game = engine.newGame({
     seed: 'POST-MORTEM',
     bankName: 'Doomed Bank',
@@ -143,7 +154,6 @@ export function closedBankSave(): Buffer {
     commonStock: money.fromDollars(300_000),
     surplus: money.fromDollars(2_700_000),
     preOpeningCosts: money.fromDollars(1_500_000),
-    rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 }),
   });
   // No business plan: what holds a new bank to its plan is not what this save is for.
   game.plan = null;

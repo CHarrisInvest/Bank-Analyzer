@@ -41,6 +41,11 @@
 
 ### 2.1 Operating reports in the single-bank game (P75.3)
 
+Use the same trailing net income sum in cents and count for the plan quarter,
+automated decisions and run risk. Only the last annualizes a short year. In
+attribution show the deferred benefit when the valuation allowance releases,
+distinct from the gross reduction of the allowance.
+
 Use the same inclusive set of closed operating months for every flow and its balance
 base. Keep the opening column separate. Home and Credit Quality show the last month.
 KPIs use the latest 12 closes or all available if fewer. YTD begins in January or at

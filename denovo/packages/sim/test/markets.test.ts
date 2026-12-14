@@ -609,6 +609,18 @@ describe('a game with county markets', () => {
     return rest;
   };
 
+  it.each(['banks', 'counties', 'credit unions', 'release'])('refuses a same-sized change to %s', kind => {
+    const assets = { ...fixtureAssets(), industry: industryFixture(), markets: marketsFixture(), dataVersion: 'release-a' };
+    const original = createEngine(config, { checkInvariants: true, assets });
+    const bytes = original.save(original.newGame(setup));
+    if (kind === 'banks') assets.industry.banks.banks.reverse();
+    if (kind === 'counties') assets.markets.geo.counties.reverse();
+    if (kind === 'credit unions') assets.markets.creditUnions.creditUnions.reverse();
+    if (kind === 'release') assets.dataVersion = 'release-b';
+    const changed = createEngine(config, { checkInvariants: true, assets });
+    expect(codeOf(() => changed.load(bytes))).toBe('incompatible');
+  });
+
   it('starts with the markets when it has the banks to put in them, and without when it has not', () => {
     expect(engine.markets?.holders).toBe(18);
     expect(engine.newGame(setup).markets?.deposits).toHaveLength(18 * S);

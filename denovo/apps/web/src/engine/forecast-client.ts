@@ -75,6 +75,8 @@ export function askForecaster<T>(revision: number, ask: (target: ForecastClient)
 }
 
 export function forgetForecastGame(): void {
+  for (const reject of pending) reject(new Error('The forecast has been superseded.'));
+  pending.clear();
   snapshot = null;
-  if (client) void client.clearGame();
+  if (client) void Promise.resolve(client.clearGame()).catch(() => undefined);
 }

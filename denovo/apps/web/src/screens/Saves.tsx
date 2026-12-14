@@ -8,16 +8,7 @@ import { useGame } from '../state/game';
 import { useSaves } from '../state/use-saves';
 import styles from './Settings.module.css';
 
-/** Hands the browser a file to download. */
-export function downloadBytes(fileName: string, bytes: Uint8Array): void {
-  const url = URL.createObjectURL(new Blob([bytes.slice().buffer], { type: 'application/octet-stream' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // Some browsers start the download after this function returns.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { downloadBytes } from '../persist/download';
 
 export function SavesScreen() {
   const gameId = useGame((s) => s.gameId);

@@ -227,6 +227,11 @@ Each county gets scores (0–100) recomputed monthly:
 
 ## 8. Map and list (Markets section)
 
+Deck retains the camera, controls and office/selection outlines. On software
+renderers, rasterize the original rings once per shading and redraw the visible
+detail after zoom. Resolve pointer hits against the original polygons including
+holes. Hardware continues to draw and pick the polygon layer directly.
+
 - Choropleth by any metric (TAM, growth, share, HHI, deposits per branch, income, unemployment,
   HPI, opportunity scores, your share, competitor's share, disaster risk). Quantile, equal
   interval, or diverging bins; colorblind-safe palettes.

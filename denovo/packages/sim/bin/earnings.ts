@@ -9,6 +9,11 @@ import type { IndustryAccrual } from '../src/industry/month';
 import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type ResultLine } from '../src/industry/state';
 import type { Engine, GameState, IndustryModel, IndustryState } from '../src/index';
 
+/** Cents. A release recognizes the current deferred asset, which can change during the month. */
+export function releaseBenefit(reserved: boolean, tax: Pick<GameState['bank']['tax'], 'valuationAllowanceInPlace' | 'deferredExpense'>) {
+  return reserved && !tax.valuationAllowanceInPlace ? -tax.deferredExpense : 0;
+}
+
 export function amounts() {
   return {
     assets: 0, equity: 0, earning: 0, loans: 0, securities: 0, cash: 0, other: 0,
@@ -125,10 +130,8 @@ export function playerClose(engine: Engine, game: GameState, { reserved, special
   a.penalties = line(roles.civilMoneyPenalties);
   a.incidents = game.incidents.tail;
   a.special = special;
-  if (reserved !== tax.valuationAllowanceInPlace) {
-    if (reserved) a.release = -tax.deferredExpense;
-    else a.restoration = tax.deferredExpense;
-  }
+  a.release = releaseBenefit(reserved, tax);
+  if (!reserved && tax.valuationAllowanceInPlace) a.restoration = tax.deferredExpense;
   reconcile(a, 0); // exact cents
   for (const k of keys) a[k] /= 100;
   return { credit: { ...quality, products }, amounts: a, detail, adjustment: report.adjustment === null ? null : report.adjustment / 100,

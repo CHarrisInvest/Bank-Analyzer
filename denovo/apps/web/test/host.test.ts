@@ -1137,3 +1137,32 @@ describe('financial reporting against closed records', () => {
     expect(impact.netInterestIncome - impact.provision + impact.noninterestIncome + impact.securitiesGains - impact.noninterestExpense - impact.incomeTax).toBeCloseTo(impact.netIncome, 8);
   });
 });
+
+it('captures one exact revision before asynchronous compression and recovers its original bytes', async () => {
+  const host = createHost({ checkInvariants: true });
+  host.newGame(request());
+  const original = host.saveGame('then');
+  const writing = host.checkpoint('then');
+  host.advance({ target: { months: 1 }, stopOn: [] });
+  const earlier = await writing;
+  expect(earlier.revision).toBe(original.revision);
+  expect(Buffer.compare(earlier.bytes, original.bytes)).toBe(0);
+  expect(host.saveGame('now').revision).toBeGreaterThan(earlier.revision);
+});
+
+it('keeps a long ledger intact and hands over only calculation history', () => {
+  const host = createHost({ checkInvariants: true });
+  host.newGame(request());
+  host.advance({ target: { months: 72 }, stopOn: [] });
+  const file = host.saveGame('archive');
+  const live = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+  const state = live.load(file.bytes);
+  expect(state.bank.ledger.periods).toHaveLength(73);
+  const packet = host.forecastSnapshot();
+  expect(host.loadGame(packet)).toEqual({ ok: false, code: 'incompatible' });
+  const copy = live.loadForecast(packet);
+  expect(copy.bank.ledger.periods.filter(Boolean)).toHaveLength(37);
+  expect(copy.bank.ledger.journal).toHaveLength(0);
+  expect(live.forecast(copy, { months: 24 })).toEqual(live.forecast(state, { months: 24 }));
+  expect(host.saveGame('after').stateHash).toBe(file.stateHash);
+});

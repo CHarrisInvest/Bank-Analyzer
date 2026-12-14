@@ -1022,3 +1022,19 @@ No calibration target, judgment figure, enforcement threshold or save layout cha
 | P75.7.4 | Bound closing funded ACL by surviving principal, including final runoff. Retain the existing partial outlook response and 6.13.6 ceiling. A $1K book could carry $2.04M of reserves. | Leave stranded allowance, or change response speeds, record weights or the fitted institutional factor | 14 §4.6, industry/month, industry/books.json |
 | P75.7.5 | Advance the player recovery calendar before individual restructurings and post due cash in credit. A $150K B-note collection stream started one month early. | Move the posting phase or change all recovery lags | 03, 07 §8, bank/loan-book |
 | P75.7.6 | Keep the all-bank delinquency calibration and distinguish simple missed payments, migration and low-base amplification. H5 explains the discrepancy but supplies no new conditional small-bank curve. Keep W9 version 56 because the calendar and records retain their representations. | Fit to a cross-sectional median, add a loss floor, or store diagnostic history in every game | 22 §5.2, 4.11.2, 6.13.6, P75.6.6 |
+
+## Phase 7.5 stage 8 — Performance and maintenance
+
+2026-12-14. Recommended defaults taken under §8.8 for reconsideration.
+See the [measurements](phase_75_stage_8.md). No new economic judgments.
+
+| ID | Decision and reason | Alternative | Where |
+|---|---|---|---|
+| P75.8.1 | Require a version 57 header with rule, configuration, release and ordered content fingerprints. Equal-length swaps and changed costs previously opened. Treat policy wording and evidence citations as editorial. Keep W9 refusal and original-byte export. | Trust lengths or a release name alone, invalidate every wording change, or migrate | 01 §7, 02 §1, 21 §1, appendix A §3 |
+| P75.8.2 | Preserve the v2 slot index and atomic writes. Snapshot one exact revision, reuse the hashed allocation and compress off the live worker. No bulk save payload read appeared on listing. Compression held up new requests. | Change stores again, introduce deltas, or move the mutable game | 01 §7, P75.1.1–4 |
+| P75.8.3 | Reject outstanding calls when a worker reports failure and projections on replacement. Retry projections from current inputs. Require reload after losing live state, since an interrupted month may be incomplete. | Automatically replay a possibly accepted command, or leave callers waiting | 01 §6, 03 §5, 19 §4.4 |
+| P75.8.4 | Keep all authoritative period records. Send opening and required lookbacks to the forecast, preserving the original indices. Half a century of old postings and statements added no forecast information. | Truncate statements, share mutable records, or page history to another store | 01 §6, 06 §3 |
+| P75.8.5 | Share the trailing income sum and the net deferred benefit calculation. Preserve distinct period and unit contracts. A short record is valid for run risk but cannot supply trailing-year policy earnings. | Duplicate the arithmetic or impose annualization on all users | 20 §2.1, 26 §5 |
+| P75.8.6 | Require shipped hashes at months 24 and 120 and independent layer outcomes. Run portable verification on release or dispatch, with W13 timing separate. Keep the normal two-plus-two shards and consolidated check. | Add machine-sensitive CI gates, run without pins, or stop at the first layer | 01 §§8–9, 22 §6.1, P75.MA.1–4 |
+| P75.8.7 | Reuse fixed seasoning odds and the long-run multiplier after profiling a strict 152 ms forecast. Keep the same deterministic math and the complete horizon. | Relax the ceiling, shorten the tail or approximate powers | 07 §9, W13 |
+| P75.8.8 | Cache county fills on software renderers and pick the original geometry. Use a flat filtered row list and stable index sort with TanStack view controls and virtualization. The full map stalled and 75k numeric sorts exceeded 150 ms. | Reduce map accuracy, rewrite the hardware path or truncate the table | 05 §8, 19 §5, 01 §8 |

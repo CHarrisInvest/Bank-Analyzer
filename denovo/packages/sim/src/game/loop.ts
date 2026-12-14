@@ -40,8 +40,10 @@ import { satisfactionView, type SatisfactionView } from './satisfaction';
 import { materialLoansView, type MaterialLoansView } from './material-views';
 import { countyProcesses, workoutsView, type WorkoutsView } from './workouts';
 import type { Invariant } from '../core/invariants';
-import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
+import { createCalendar, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseTiming, type TickMode } from '../core/tick';
+import type { SaveIdentity } from '@denovo/data-schema';
+import { saveIdentity } from '../save/identity';
 import { decodeSave, encodeSave, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationResult } from './decisions';
@@ -192,6 +194,10 @@ export interface Engine {
    */
   playAlong(state: GameState, path: MacroPath, months: number, options?: { readonly runs?: boolean; readonly failures?: boolean }): TurnResult[];
   /** A save file of the game as it stands; `savedAt` is the host's timestamp for the save list. */
+  identity(): SaveIdentity;
+  /** Private, reduced transport between the live and projection workers. */
+  forecastPacket(state: GameState): Uint8Array;
+  loadForecast(bytes: Uint8Array): GameState;
   save(state: GameState, savedAt?: string | null): Uint8Array;
   /** Opens a save file; throws `SaveError` if it cannot be opened. */
   load(bytes: Uint8Array): GameState;
@@ -279,6 +285,9 @@ export interface Engine {
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
   const catalog = buildCatalog(config);
+  // Engine inputs are immutable. Hash lazily, once, outside the month loop.
+  let signature: SaveIdentity | undefined;
+  const identity = () => signature ??= Object.freeze(saveIdentity(config, options.assets));
   const calendar = createCalendar(config.game.startDate);
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
@@ -598,8 +607,21 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         automatedChanges: outcomes.reduce((n, t) => n + t.changes.filter((c) => c.mode !== 'manual').length, 0),
       };
     },
-    save: (state, savedAt = null) => encodeSave(catalog, state, savedAt),
-    load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets),
+    identity,
+    forecastPacket(state) {
+      const { ledger } = state.bank;
+      // Opening capital, tax lookback, current quarter, trailing income and display history.
+      // Keep original period numbers. No projection reads a past journal entry.
+      const keep = Math.max(config.tax.valuationAllowance.lookbackMonths, config.player.summaryMonths, MONTHS_PER_YEAR);
+      const periods = ledger.periods.length > keep + 1
+        ? ledger.periods.slice(0, 1).concat(ledger.periods.slice(-keep)) : ledger.periods;
+      const compact = { ...ledger, periods, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
+      const copy = forecastState({ ...state, bank: { ...state.bank, ledger: compact } });
+      return encodeSave(catalog, copy, null, identity(), true);
+    },
+    loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true),
+    save: (state, savedAt = null) => encodeSave(catalog, state, savedAt, identity()),
+    load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets, identity()),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
     forecast,

@@ -32,11 +32,12 @@ interface UnitFile {
 }
 const unitId = (file: string, name: string) => `${relative('.', file)}: ${name}`;
 const discovery: { file: string; name: string }[] = read('unit-list');
-const units = [1, 2].map((index) => {
-  const report = read(`unit-${index}`);
+const shards = process.argv.includes('--local') ? [''] : ['-1', '-2'];
+const units = shards.map((suffix, index) => {
+  const report = read('unit' + suffix);
   assert.equal(report.success, true);
   const files: UnitFile[] = report.testResults;
-  console.log(`Unit shard ${index} ran ${files.length} files`);
+  console.log(`Unit shard ${index + 1} ran ${files.length} files`);
   return files.flatMap((file) => {
     assert.equal(file.status, 'passed', file.name);
     return file.assertionResults.map((test) => {
@@ -69,4 +70,4 @@ function browsers(name: string, executed: boolean) {
   ]);
   return visit(report.suites);
 }
-complete('Playwright', browsers('browser-list', false), [1, 2].map((index) => browsers(`browser-${index}`, true)));
+complete('Playwright', browsers('browser-list', false), shards.map(suffix => browsers('browser' + suffix, true)));

@@ -45,6 +45,8 @@ export interface CreditModel {
   readonly scale: Float64Array;
   /** Product × bucket: what a loan's age adds to the logit. Over a product's ordinary book the odds it multiplies average one. */
   readonly seasoning: Float64Array;
+  /** Same buckets in odds space for lifetime losses. Preserve the log/exp round trip. */
+  readonly seasoningOdds: Float64Array;
   /** Per product: the index its collateral is valued by (position in `COLLATERAL_INDEXES`, -1 for none), and for commercial real estate the property type (the number of types for their average). */
   readonly collateral: Int8Array;
   readonly propertyType: Int8Array;
@@ -227,6 +229,7 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
     intercept: new Float64Array(products * tierCount),
     scale: new Float64Array(products),
     seasoning: new Float64Array(products * buckets),
+    seasoningOdds: new Float64Array(products * buckets),
     collateral: new Int8Array(products).fill(-1),
     propertyType: new Int8Array(products).fill(propertyTypes.length),
     propertyTypes,
@@ -341,7 +344,9 @@ export function buildCreditModel(config: CreditConfig, loans: readonly LoanProdu
       }
       // A bucket the ordinary book has nothing in takes the curve at its first month.
       const here = weight > 0 ? sum / weight : seasoningMultiple(curve, from);
-      model.seasoning[i * buckets + k] = log(here / average);
+      const adjustment = log(here / average);
+      model.seasoning[i * buckets + k] = adjustment;
+      model.seasoningOdds[i * buckets + k] = exp(adjustment);
     }
 
     // What is recovered at a cover of one, set so that the ordinary book's defaults lose the product's loss in ordinary times.

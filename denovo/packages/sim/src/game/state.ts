@@ -47,6 +47,7 @@ import { cents } from '../core/money';
 
 /** The data a game starts from, built by the data pipeline and loaded by the host. */
 export interface EngineAssets {
+  readonly dataVersion?: string;
   /** Where the national economy stands at the start (`macro/initial-state.json`). */
   readonly macro: MacroInitialState;
   /** How each county responds to the nation, and its hazards (`markets/regional.*`). Without it a game has no regional economy. */

@@ -247,6 +247,11 @@ policy per product (simple mode) and a per-loan choice for material loans.
 
 ## 9. CECL allowance
 
+The fixed model carries both log seasoning and its deterministic exponential.
+Compute the constant long-run multiplier once per product and scenario after
+reversion. Retain every cohort, schedule, quarter and annual tail step and the
+same operation order within the loss calculation.
+
 ```
 ACL = Σ_cohorts  balance × remaining_lifetime_PD(R&S forecast + reversion) × LGD × (1 + Q-factor)
       + unfunded_commitment_reserve

@@ -168,7 +168,7 @@ export function ForecastScreen() {
   const months = Number(horizon);
   const home = useAsk((engine) => engine.home(), shell ? 'history' : '', 0).value;
   const active = shell?.status === 'active';
-  const { value: forecast, pending, failed } = useProjection(
+  const { value: forecast, pending, failed, retry } = useProjection(
     (revision) => askForecaster(revision, (worker) => worker.forecast({ months, scenario })),
     active ? `${scenario}|${months}` : '',
   );
@@ -218,8 +218,8 @@ export function ForecastScreen() {
       </div>
 
       {!active ? <p className={styles.warning}>The bank is closed, so there is nothing to forecast.</p> : null}
-      {failed ? <p className={styles.warning} role="alert">Forecast unavailable. Choose a scenario or horizon to try again.</p> : null}
-      {fan.failed && mode === 'metric' ? <p className={styles.warning} role="alert">Range unavailable. Hide and show the range to try again.</p> : null}
+      {failed ? <p className={styles.warning} role="alert">Forecast unavailable. <Button onClick={retry}>Retry forecast</Button></p> : null}
+      {fan.failed && mode === 'metric' ? <p className={styles.warning} role="alert">Range unavailable. <Button onClick={fan.retry}>Retry range</Button></p> : null}
       {forecast?.failure ? (
         <p className={styles.warning} role="status">
           On this path the bank is closed in {monthName(forecast.failure.month)} for lack of {forecast.failure.reason === 'capital' ? 'capital' : 'cash'}. The figures include that month and stop there (month {forecast.months.length} of {forecast.requestedMonths}).

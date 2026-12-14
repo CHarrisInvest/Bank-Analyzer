@@ -6,6 +6,7 @@ export interface Answer<T> {
   readonly value: T | null;
   readonly pending: boolean;
   readonly failed: boolean;
+  readonly retry: () => void;
 }
 
 /** A new request hides its predecessor at render time, even during debounce.
@@ -13,7 +14,9 @@ export interface Answer<T> {
 export function useProjection<T>(ask: (revision: number) => Promise<T>, key: string, delay = 0): Answer<T> {
   const revision = useGame((s) => s.revision);
   const game = useGame((s) => s.gameId);
-  const request = useMemo(() => ({ game, revision, key }), [game, revision, key]);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt(n => n + 1);
+  const request = useMemo(() => ({ game, revision, key, attempt }), [game, revision, key, attempt]);
   const [result, setResult] = useState<{ request: typeof request; value: T | null; failed: boolean } | null>(null);
   useEffect(() => {
     if (!request.key) return;
@@ -36,8 +39,8 @@ export function useProjection<T>(ask: (revision: number) => Promise<T>, key: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, delay]);
   return result?.request === request
-    ? { value: result.value, pending: false, failed: result.failed }
-    : { value: null, pending: Boolean(key), failed: false };
+    ? { value: result.value, pending: false, retry, failed: result.failed }
+    : { value: null, pending: Boolean(key), retry, failed: false };
 }
 
 export function useAsk<T>(ask: (client: EngineClient) => Promise<T>, key: string, delay = 200): Answer<T> {

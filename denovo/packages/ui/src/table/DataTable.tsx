@@ -6,7 +6,7 @@
  * What the user has arranged (sort, hidden columns, filter) is one plain `TableView` value, so
  * a screen can keep it, and saved views are a list of them.
  */
-import { getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
+import { getCoreRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '../components/Button';
@@ -149,14 +149,10 @@ export function DataTable<T>({
     () =>
       columns.map((column, index) => ({
         id: column.id,
-        // Missing values are `undefined` to the sorter, which keeps them last in either direction.
         accessorFn: (row: T) => column.value(row) ?? undefined,
         enableSorting: column.sortable !== false,
         enableHiding: index > 0 && column.hideable !== false,
-        enableGlobalFilter: column.kind !== 'number',
-        sortUndefined: 'last' as const,
         sortDescFirst: column.kind === 'number',
-        sortingFn: column.kind === 'number' ? ('basic' as const) : (a, b, id) => collator.compare(String(a.getValue(id)), String(b.getValue(id))),
       })),
     [columns],
   );
@@ -170,19 +166,45 @@ export function DataTable<T>({
     state: { sorting, columnVisibility, globalFilter: view.filter },
     getRowId: rowId,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getColumnCanGlobalFilter: (column) => column.columnDef.enableGlobalFilter !== false,
-    globalFilterFn: (row, columnId, query: string) => {
-      const value = row.getValue(columnId);
-      return value !== undefined && String(value).toLowerCase().includes(query.trim().toLowerCase());
-    },
+    manualSorting: true,
+    manualFiltering: true,
     enableMultiSort: true,
     isMultiSortEvent: () => true,
     onSortingChange: (updater) => setView({ ...view, sort: typeof updater === 'function' ? updater(sorting) : updater }),
   });
 
-  const modelRows = table.getRowModel().rows;
+  // The flat grid needs the filtered rows in order, not a cloned row model
+  // with every TanStack method copied for each of 75,000 branches.
+  const filtered = useMemo(() => {
+    const query = view.filter.trim().toLowerCase();
+    const searchable = columns.filter(c => c.kind !== 'number');
+    const matches = query ? rows.filter(row => searchable.some(column => {
+      const value = column.value(row);
+      return value !== null && String(value).toLowerCase().includes(query);
+    })) : rows;
+    return matches.map(original => ({ original, id: rowId(original) }));
+  }, [rows, columns, rowId, view.filter]);
+  const modelRows = useMemo(() => {
+    if (!sorting.length) return filtered;
+    const keys = sorting.flatMap(({ id, desc }) => {
+      const column = byId.get(id);
+      if (!column || column.sortable === false) return [];
+      return [{ desc, numeric: column.kind === 'number', values: filtered.map(row => column.value(row.original)) }];
+    });
+    const order = filtered.map((_, i) => i);
+    order.sort((a, b) => {
+      for (const { values, desc, numeric } of keys) {
+        const left = values[a], right = values[b];
+        if (left === right) continue;
+        if (left === null || left === undefined) return 1;
+        if (right === null || right === undefined) return -1;
+        const diff = numeric ? Number(left) - Number(right) : collator.compare(String(left), String(right));
+        if (diff) return desc ? -diff : diff;
+      }
+      return 0;
+    });
+    return order.map(i => filtered[i] as typeof filtered[number]);
+  }, [filtered, sorting, byId]);
   const shown = table.getVisibleLeafColumns().map((c) => byId.get(c.id) as DataColumn<T>);
   const widths = shown.map((c) => widthOf(c, columns.indexOf(c)));
   const tableWidth = widths.reduce((a, b) => a + b, 0);

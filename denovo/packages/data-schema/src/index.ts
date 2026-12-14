@@ -103,7 +103,7 @@ export {
   type MacroUnit,
   type RegimeState,
 } from './macro';
-export { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from './save';
+export { SAVE_FORMAT, saveHeaderSchema, type SaveIdentity, type SaveHeader } from './save';
 export {
   REGIONAL_HAZARDS,
   REGIONAL_SECTORS,

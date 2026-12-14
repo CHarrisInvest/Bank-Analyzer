@@ -3,6 +3,11 @@ import { monthIndex } from '../core/ids';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 
 export const trailingYear = <T>(history: readonly T[]) => history.slice(-MONTHS_PER_YEAR);
+/** Sum the last available closes in order. The caller chooses whether to require a full span. */
+export function recentIncome(history: readonly { readonly netIncome: number }[], span: number) {
+  const months = history.slice(-span);
+  return { total: months.reduce((sum, month) => sum + month.netIncome, 0), count: months.length };
+}
 export const annualized = (flow: number, months: number) => months > 0 ? (flow * MONTHS_PER_YEAR) / months : 0;
 export const ratio = (amount: number, base: number) => base > 0 ? amount / base : null;
 

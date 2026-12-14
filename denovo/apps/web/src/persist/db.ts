@@ -2,6 +2,7 @@
  * Saved games in IndexedDB (01_architecture.md §7). A save's bytes are the engine's own file,
  * already compressed; the fields beside them only describe it for the list.
  */
+import type { SaveIdentity } from '@denovo/data-schema';
 import Dexie, { type Table } from 'dexie';
 
 export interface SaveRecord {
@@ -22,6 +23,9 @@ export interface SaveRecord {
   /** ISO timestamp. */
   savedAt: string;
   stateHash: string;
+  /** Absent in slots written before version 57. */
+  saveVersion?: number;
+  identity?: SaveIdentity;
   bytes: Uint8Array;
 }
 

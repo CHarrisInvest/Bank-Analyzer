@@ -735,6 +735,22 @@ profits and capital deductions. For the default seed sum closed NI for
 months 34–36 (indices 33–35), including tax benefits, and disclose the
 portion from releasing the reserve. Keep the positive quarter gate.
 
+### 6.1 Committed-data replay (P75.8)
+
+On publication of a release, or by manual dispatch, the replay workflow runs
+`pnpm verify --release`. Use the shipped assets and both historical windows.
+Report the agent, industry, severe, credit, deposit, forced-run, failure and
+operations checks independently, including diagnostic misses. A successful
+layer requires a completed passing report and a successful exit. Its own
+held checks govern. An asterisk on a comparison does not add a gate.
+
+Pin seed, data release and full-state hashes after 24 and 120 months for the
+default Consumer bank in `tools/verification/pins.ts`. The ten-year run also
+checks invariants, profit in the quarter through month 36 and compressed size.
+Report the revision, runtime, machine, counts and times. Preserve logs even
+after failure. Keep hardware timing under W13 on the comparison machine and
+the 30 × 20 exercise at Stage 10.
+
 ## 7. Tuning workflow
 
 - All parameters in config with comments on source/target.
