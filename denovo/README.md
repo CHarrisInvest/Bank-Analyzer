@@ -229,7 +229,7 @@ the pinned 24- and 120-month states, reports exact compressed bytes with
 
 ```sh
 node --expose-gc --import tsx packages/sim/bin/history-profile.ts
-pnpm sim:run --months 120 --save /tmp/ten.denovo
+pnpm sim:run --months 120 --save /tmp/ten.denovo --checkpoints
 pnpm web:build
 cd apps/web
 CHROMIUM=/usr/bin/chromium node e2e/table-profile.ts
@@ -249,6 +249,75 @@ See [Stage 8](../docs/spec/phase_75_stage_8.md) and
 for timing distributions, memory sampling and limitations. Check the
 actual renderer when measuring the map. The Linux software path leaves
 accelerated Chrome drag and zoom to verify on the reference laptop.
+
+#### Accelerated laptop evidence (01 §8)
+
+Use the specified mid-range laptop with hardware acceleration enabled. Record
+the commit, data version, model, CPU, RAM, OS build, GPU, driver, refresh rate
+and Chrome version. Start with a clean shell, the shipped assets and Node 24.
+From `denovo/` in PowerShell, check each exit before continuing.
+
+```powershell
+pnpm install --frozen-lockfile
+$game = Join-Path $env:TEMP 'ten.denovo'
+pnpm sim:run --months 120 --save $game --checkpoints
+pnpm web:build
+Set-Location apps/web
+$env:DENOVO_PROFILE_CHROME = '1'
+node e2e/table-profile.ts
+node e2e/profile.ts $game 1
+```
+
+Both scripts request installed Chrome with a visible window and no software
+rendering switches in this mode. Keep the window visible. Check the logged
+map canvas renderer against Chrome's GPU status. A software or unknown
+renderer leaves acceleration unverified. Keep the raw results for all seven
+grid trials and both visits at each of 3, 10 and 30 slots. Separate title
+readiness from opening the export. Check list reads between the list markers
+for any save bodies. Compare RPC times with actions through paint, including
+the preview, independent fan and Plan requested during an automatic save.
+
+The cold total sums `encodedBodySize` through Home including HTML. Inspect
+`cold resource timing` and the Network panel for caching, missing requests and
+uncompressed files. Vite preview serves binary data as supplied. For a
+separate compressed transfer run in the same directory, enable local gzip
+level 6 on those same binaries. The profiler stops after cold open at each
+slot count. Keep both totals separate from the Stage 10 estimate (manifest
+`gzipBytes` plus gzip level 6 on other files) and from deployed network results.
+
+```powershell
+$env:DENOVO_PROFILE_GZIP = '1'
+node e2e/profile.ts $game 1
+Remove-Item Env:DENOVO_PROFILE_GZIP
+```
+
+On a separate pass record Chrome Performance with source maps. In the Frames
+track count presented frames over the marked drag and zoom intervals separately.
+Check for dropped frames and confirm the map actually moved. For non-drag
+hover inspect deck.gl's pick through the result delivered to the hover callback,
+including any asynchronous wait. The script reports animation callbacks and
+mouse handler time. Neither measures completed GPU work. Retain the trace.
+
+Sample worker memory separately, in the same shell and directory.
+
+```powershell
+$env:DENOVO_PROFILE_MEMORY = '1'
+$env:ONE = '1'
+$env:SKIP_MAP = '1'
+node e2e/profile.ts $game 1
+Remove-Item Env:DENOVO_PROFILE_MEMORY, Env:ONE, Env:SKIP_MAP, Env:DENOVO_PROFILE_CHROME
+Set-Location ../..
+```
+
+Use `sample` lines for load, named save, Plan, fan, Continue and concurrent
+Plan. Report maximum observed `usedSize + backingStorageSize` per worker and
+operation, including blob workers, in decimal MB. Each round waits for replies
+then sleeps 100 ms. After a sampling error the profiler checks for worker
+exit for up to 500 ms. A live target still fails the run. Note exits, gaps
+and missed short-lived workers. Discard
+this pass's timings. Capture a memory trace covering load through final
+commit, identify the workers and account for native allocations before making
+a peak claim. Samples alone cannot establish a peak.
 
 For a test that needs only a default Balanced bank, `existingBank(page, setup)` in
 `apps/web/e2e/opening.ts` founds it on first use per worker and data set. Subsequent
@@ -294,13 +363,44 @@ Review both themes, first close, the six signed effects in `earnings-bridge`,
 the limits in `earnings-detail`, closure detail, and compact and touch
 tables. The interface checks also exercise both 1280 × 800 and 1440 × 900 at all
 three densities, keyboard scrolling, long names, double text size and reduced motion.
-On the owner's Windows Edge reference machine only, leave `DENOVO_LOOK` unset.
-For the outstanding W12 refresh clear the old files under `apps/web/e2e/snapshots/`,
-run `pnpm --filter @denovo/web e2e:update`, inspect every new image against
-19 §§1.7, 10–11 and the Phases 5–7 and 7.5 list in `../docs/spec/STATUS.md`.
-Correct defects and repeat the capture and review. Run `pnpm e2e` with
-comparison enabled (outside CI). Commit the reviewed Edge references
-including obsolete-file removals.
+
+### Windows Edge reference refresh (W12)
+
+Only on the owner's Windows machine with Edge installed, outside CI, start
+from clean `de-novo` in `denovo/`. Leave `CI`, `DENOVO_LOOK` and
+`DENOVO_BROWSER` unset. The Windows default is Edge. Record the commit,
+Windows build and Edge version. In PowerShell, stop on any failed command.
+
+```powershell
+if ($env:OS -ne 'Windows_NT' -or $env:CI -or $env:DENOVO_LOOK -or $env:DENOVO_BROWSER) { throw 'Check reference environment' }
+pnpm install
+Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Remove-Item
+pnpm --filter @denovo/web e2e:update
+Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
+```
+
+Expect 256 images across Vault and Ledger. Each theme has the following
+inventory in `visual.spec.ts`. The interface tests exercise both widths at
+every density. The reference suite selects representative dense views.
+
+| Per theme | 1280 × 800 | 1440 × 900 |
+|---|---:|---:|
+| Comfortable | 115 | 1 |
+| Compact | 4 | 2 |
+| Touch | 4 | 2 |
+
+Inspect **every image** against 19 §§1.7, 10–11 and the complete
+[Phases 5–7 and 7.5 checklist](../docs/spec/STATUS.md#owed-on-the-owners-machine).
+Include `home-first-close`, `earnings-bridge`, `earnings-detail`, both
+`closure-cost` widths, and compact and touch `modifications`, `loan-pricing-wide`
+and `gap-wide`. In `modifications`, check that the first loan and its program
+are clear of the action bar. In Edge exercise keyboard and focus, names, dialogs,
+contrast, non-color cues, chart tables, 200% text, reduced motion, long names,
+financial explanations, applied and proposed settings, closure and recovery.
+Record defects, reproduce them before fixing, delete affected images and
+repeat capture and inspection. Run `pnpm e2e` in that shell with comparisons
+enabled. Check the diff and commit only reviewed references and obsolete-file
+removals with any verified fixes on `de-novo`.
 
 `apps/web/e2e/tour.ts` walks the game against the real data and saves a screenshot of every
 screen for a person to look over. For a local production tour run

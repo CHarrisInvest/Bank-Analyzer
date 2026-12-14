@@ -23,6 +23,7 @@ import {
   type NewGameSetup,
 } from '../src/index';
 import { derivedRng } from '../src/core/rng';
+import { payingCellsRead } from '../src/bank/material';
 import { fixtureAssets } from './macro-fixture';
 
 const config = bankConfig;
@@ -103,6 +104,28 @@ describe('making loans one at a time', () => {
     }
     return { book, lent };
   };
+
+  it('reads each modified or individually tracked cohort once, in grid order, on each pass', () => {
+    const { grid, material } = createLoanBook(catalog);
+    const { modified } = grid;
+    if (!modified) throw Error('Expected the player vintage grid');
+    expect(payingCellsRead(grid, material)).toEqual([]);
+    const last = grid.cells - 1;
+    modified[last] = 1;
+    modified[0] = 2;
+    expect(payingCellsRead(grid, material)).toEqual([0, last]);
+
+    const { book } = form({ cre_owner_occ: $(900_000) }, { months: 36 });
+    const loan = book.loans[0];
+    if (!loan) throw Error('Expected an individually tracked loan');
+    const cell = cellOf(grid, book, loan);
+    modified[cell] = 3;
+    book.loans.push({ ...loan, id: loan.id + 1000 });
+    const individual = new Set(book.loans.map(item => cellOf(grid, book, item)));
+    expect(payingCellsRead(grid, book)).toEqual([0, ...[...individual].sort((a, b) => a - b), last]);
+    modified.fill(0);
+    expect(payingCellsRead(grid, book)).toEqual([...individual].sort((a, b) => a - b));
+  });
 
   it('leaves a product lent as a pool as it closed', () => {
     const month = closing({ auto_direct: $(700_000) });

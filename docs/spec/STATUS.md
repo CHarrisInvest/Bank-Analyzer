@@ -20,7 +20,9 @@ at `7d42b02a`. Stage 6 passed [GitHub verification](https://github.com/CHarrisIn
 at `6fcc76a1`. Stage 7 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49222650175/job/151428621823)
 at `0d2944c8`. Stage 8 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49304969702/job/151708933359)
 at `cff63af4`. Stage 9 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49331177199/job/151802716606)
-at `1dc4ed7d`. See the [Stage 10 acceptance record](phase_75_stage_10.md)
+at `1dc4ed7d`. Stage 10 passed the [consolidated GitHub check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675)
+at `3460dc1e` with all 1,805 Vitest and 72 Playwright cases passing exactly once.
+See the [Stage 10 acceptance record](phase_75_stage_10.md)
 and [Next](#next) for the handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
@@ -144,6 +146,16 @@ for the July reporting fix, 199 high-ROA years, 7 high margins, stressed
 single-seed efficiency misses, outliers and P75.10.1–6. Keep Phase 7.5
 open for W12 and laptop verification. Linux software panning reached
 34.0–41.9 fps against 60.
+
+**Reference follow-up (2026-12-14).** A 152 ms isolated forecast failed
+the strict budget. After removing redundant loan cohort work,
+`pnpm verify --acceptance` passed 14/14 in 717.141 s. All 1,806 unit
+and property cases and 72 browser cases passed exactly once. Mean month
+268.13 ms, maximum quarter-end 489 ms, forecast and preview both 103 ms.
+Same hashes, financial checkpoints, save size and calibration diagnostics.
+Corrected the position of the dense modifications captures. See
+[P75.10.7–10 and measurements](phase_75_stage_10.md#reference-follow-up-14-december-2026).
+Both owner-machine checks remain open.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -330,7 +342,7 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Stop after Stage 10.** Complete the Windows Edge and accelerated laptop
+**Phase 7.5 remains open.** Complete the Windows Edge and accelerated laptop
 checks [owed below](#owed-on-the-owners-machine) before signing off the remaining
 reference work. Phase 8 starts separately on the owner's instruction. Preserve
 both historical replays, H2 and H5 coverage, W9 and the shipped pins. Automation
@@ -403,7 +415,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 **Phase 7.5.** No pending policy choices through stage 10. See P75.1.1–4, P75.MA.1–4,
 P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8,
-P75.9.1–7 and P75.10.1–6 for reconsideration. Owner-machine checks remain below.
+P75.9.1–7 and P75.10.1–10 for reconsideration. Owner-machine checks remain below.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -800,14 +812,15 @@ reasons, or because a step could not run, is listed here until it is done.
 
 - **Accelerated hardware (01 §8, due at acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
-  browser and renderer. Repeat the production checks in `denovo/README.md`
-  with the Stage 10 data and export. Verify 60 fps during drag and zoom,
+  OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
+  with the Stage 10 data and export. Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
   memory. Resolve misses and record the results before clearing this item.
 - **Phase 7.5 screenshots (W12, due now).** On the owner's Windows machine,
-  from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, remove
+  from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
+  `pnpm install` then remove
   the old files in `apps/web/e2e/snapshots/`, run
   `pnpm --filter @denovo/web e2e:update`, inspect every image, correct any
   defects, run `pnpm e2e` with comparisons enabled and commit the reviewed
@@ -817,7 +830,9 @@ reasons, or because a step could not run, is listed here until it is done.
   `home-first-close`, `earnings-bridge` (Stage 10), `earnings-detail`, `closure-cost-1280` and
   `closure-cost-1440`, and compact and touch `modifications`,
   `loan-pricing-wide` and `gap-wide`. Use 19 §§1.7, 10–11, repeat capture
-  after corrections and run outside CI. Linux review left Edge files untouched.
+  after corrections and run outside CI. Follow the [W12 commands and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12).
+  All 106 existing names recur in the 256 expected images. The other 150 are
+  new. Linux review left Edge files untouched.
 - **Earlier Phase 7.5 changes to inspect in that refresh.** Stage 1 changes save status, lists, recovery
   messages and the route back to saves from the title or founding flow. Stage 2 affects Plan,
   decision guidance, Network, dynamic interest-rate risk and founding projections. Stage 3

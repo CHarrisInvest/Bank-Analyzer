@@ -176,11 +176,20 @@ export function payingByCell(grid: LoanGrid, out: Float64Array): Float64Array {
  * these is what keeps a month's payments quick (`payingAt`).
  */
 export function payingCellsRead(grid: LoanGrid, book: MaterialBook): number[] {
-  const cells = new Set<number>();
-  for (const loan of book.loans) cells.add(cellOf(grid, book, loan));
+  // Modified balances are already in cell order. Merge individual loans
+  // into that scan, even when several share a modified cohort.
   const { modified } = grid;
-  if (modified) for (let cell = 0; cell < modified.length; cell++) if ((modified[cell] as number) !== 0) cells.add(cell);
-  return [...cells].sort((a, b) => a - b);
+  const cells: number[] = [];
+  if (book.loans.length === 0) {
+    if (modified) for (let cell = 0; cell < modified.length; cell++) if (modified[cell] !== 0) cells.push(cell);
+    return cells;
+  }
+  const individual = new Uint8Array(grid.cells);
+  for (const loan of book.loans) individual[cellOf(grid, book, loan)] = 1;
+  for (let cell = 0; cell < grid.cells; cell++) {
+    if (individual[cell] || (modified && modified[cell] !== 0)) cells.push(cell);
+  }
+  return cells;
 }
 
 /** `payingByCell` at the cells given alone; the rest of `out` is left as it was. */

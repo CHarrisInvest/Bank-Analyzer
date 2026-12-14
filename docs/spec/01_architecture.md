@@ -215,6 +215,11 @@ from engine calls. See the [Stage 8 measurements](phase_75_stage_8.md) and
 [Stage 10 verification](phase_75_stage_10.md). With `--checkpoints`, record
 the exact length of the same compressed byte array the budget checks.
 Keep software rendering observations separate from accelerated laptop results.
+For [laptop verification](../../denovo/README.md#accelerated-laptop-evidence-01-8)
+record the actual map renderer. Check presented frames for drag and zoom
+separately and include completion of the county pick. Distinguish delivered
+bytes from compression estimates and sampled worker heap plus backing storage
+from peak memory during loading, projection and persistence.
 The tick runner has a clock hook. A dev overlay remains a design goal.
 
 ## 9. Determinism and testing infrastructure

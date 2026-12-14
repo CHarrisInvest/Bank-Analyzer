@@ -304,12 +304,18 @@ color alone; text resize to 200% without loss; reduced motion honored.
 
 For the single-bank pass cover every screen at comfortable density and
 representative dense screens in compact and touch in Vault and Ledger.
-Use the W12 procedure in `denovo/README.md` for reference updates. Include
+Use the [W12 procedure and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12)
+for reference updates. Include
 first close, decision detail, closure costs and both desktop widths.
 Check the earnings total and all six signed effects together with the banner
 visible (`earnings-bridge`), then the limits separately (`earnings-detail`).
+In compact and touch `modifications` keep the first loan, its program and
+column headings visible together above the action bar with the banner in view.
 On the supplied-data tour wait for the rendered forecast and statement.
 Keep temporary Linux review separate from Windows Edge comparisons (W12).
+Inspect each regenerated image and exercise keyboard, focus, accessible
+names, dialogs, chart alternatives and recovery in Edge. Test 200% text,
+long names and reduced motion alongside the screenshots.
 
 Playwright visual-regression snapshots for every screen in both themes and three densities;
 a manual checklist per release against §1.7 and §10.

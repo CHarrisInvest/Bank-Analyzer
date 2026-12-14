@@ -4,8 +4,8 @@
 
 **Verdict.** All local software gates passed. Keep Phase 7.5 open for
 the Windows Edge reference comparison and accelerated laptop checks.
-Confirm the consolidated GitHub check for the commit introducing this
-record. The economic diagnostics below need follow-up before relying
+The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675)
+passed for `3460dc1e`. The economic diagnostics below need follow-up before relying
 on long-run outliers for valuation. Stop here under CLAUDE.md §8.10.
 
 This is the final stage of the [authorized plan](24_design_decisions_and_realism_notes.md#2026-12-13--phase-75-plan--stabilization-and-financial-integrity).
@@ -831,8 +831,9 @@ The accelerated path requires separate hardware.
 - **M7.** Maintenance A still runs independent discovery, parallel jobs and
   two shards per suite. The consolidated GitHub check requires all five
   jobs and compares actual passes with discovery. Pin and layer checks
-  remain portable. Read the push run for this revision before closing the
-  stage. It cannot be attested by a pre-push commit.
+  remain portable. The [Stage 10 push](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413)
+  passed all six jobs. The consolidated log confirms each of 1,805 Vitest and
+  72 Playwright cases passed exactly once.
 
 ## Visual and operational review
 
@@ -861,10 +862,216 @@ and disclose frozen competition and excluded shocks. Failure, retry and
 recovery paths use controlled fixtures. These targeted checks leave
 release-wide accessibility review and the full reference matrix outstanding.
 
+## Reference follow-up, 14 December 2026
+
+**Still open.** Started on clean `de-novo` at the verified remote
+`3460dc1e745358d109f750c59d4efb62167726c8`. The available host was Debian 13
+on the Linux configuration above. It had packaged Chromium, no Windows
+Edge and no exposed GPU device or reference Chrome laptop. Neither
+reference verdict can be issued here. See P75.10.7–10 and the
+[profiling procedure](../../denovo/README.md#accelerated-laptop-evidence-01-8).
+
+**Initial software verification.** The first `pnpm verify --acceptance` run
+passed 14/14 in 768.812 s. The summary records local changes to the
+profilers and documentation during the run. This was the Stage 10
+engine and test suite. Independent discovery matched all 1,805 Vitest
+and 72 Playwright passes exactly once. Both replays and all
+eight layers passed. The logs retain the two as-filed misses, six marked
+rows on the standard failure panel and four in operations. Forced severe
+again closed 216 banks with a 2.48% worst year and 3.12% peak annualized
+quarterly net charge-offs. The standard panel closed 53. Retain the
+30-seed evidence and its diagnostics above without repeating that exercise.
+
+The 120 invariant-checked months averaged 275.78 ms. The slowest quarter-end
+took 645 ms. Forecast and preview medians over 15 runs were **149 and
+124 ms**. The v57 save was 24,901,852 bytes. Ordered hashes
+`00f3fbbcb76053f3` and `5ab1509f217e512c` matched on `2026-06-30-ba8e91da0b`.
+Income for the quarter ending in month 36 was $86,073.42, the month 45
+benefit was $912,450.62 and year five ROA was 1.201%. Total provisions
+$13,990,657.36, net income $10,807,537.90, ending assets $386,959,298.99
+and CET1 $38,779,950.38 all matched.
+
+**W13 investigation.** That 149 ms forecast left little headroom. Repeated
+the isolated comparison above with a detached control at `3460dc1e`.
+The initial forecast runs were 117/111/123 vs 106/104/**152** ms and
+preview runs 128/110/142 vs 105/141/144 ms. The relative medians passed
+but the last candidate command exited 1. The engine at this point was
+identical to the control. Keep the miss and the 150 ms ceiling.
+
+Profiled 100 forecasts of the reloaded ten-year export with V8. Lifetime
+losses and deterministic powers dominated individual functions. A smaller
+cost was collecting cells for payments and commitment draws. The export
+had no loans tracked individually and 646 modified cells out of 7,995.
+A probe comparing the list and counting sorts failed on one unnecessary
+sort per call. Scan in ascending order, marking individual loans only
+when present. Reuse the indices during repayment. Neither runoff nor
+draws can create a modification between reads. The probe returned the
+same list with zero sorts. The new test covers overlaps, repeated loans,
+the first and last cells and clearing prior modifications. All 56 focused
+cases passed. The 24-month projection serialized identically before and
+after the change, both cold and after repeated calls. No new financial
+assumption, arithmetic change, stream change or re-pin.
+
+Repeated the three isolated alternating pairs on the corrected engine.
+Each invocation of `pnpm sim:run --months 120 --budgets --strict` sampled
+both forecasts and previews 15 times. All six exited 0, with the same 125
+alerts, every invariant checked and the same ten-year hash. The medians
+across runs are below the W13 regression threshold of +20% for both.
+
+| Measure, ms | Control runs | Corrected runs | Median change |
+|---|---|---|---:|
+| Forecast | 118, 117, 116 | 98, 92, 93 | 117 → 93 (−20.5%) |
+| Preview | 105, 137, 139 | 109, 111, 117 | 137 → 111 (−19.0%) |
+| Mean month | 257.52, 256.54, 250.10 | 267.40, 254.23, 273.22 | 256.54 → 267.40 (+4.2%) |
+| Slowest quarter-end | 441, 538, 468 | 482, 454, 519 | 468 → 482 (+3.0%) |
+
+The earlier comparison of identical code shows the variability of these
+timings. The differences do not establish the size of a general speedup.
+
+**Final software verification.** After the correction `pnpm verify --acceptance`
+passed 14/14 in 717.141 s. Compared `.verify/summary.json` and the step
+logs with the initial run. The financial and calibration logs differ
+only in timing, including all twelve marked rows. Both historical backtests
+and all eight layers passed. Vite still warns about large chunks. Against
+independent discovery, `node tools/partitions.ts --local` confirmed every
+one of 1,806 unit and property cases in 144 files and 72 Playwright cases
+in 10 files passed exactly once. The summary identifies the parent plus
+local changes. Preserve the separate consolidated GitHub check on push.
+
+| Strict measure | Result | Limit |
+|---|---:|---:|
+| Mean month, 120 invariant-checked closes | 268.13 ms | 1,500 ms |
+| Slowest quarter-end | 489 ms | 3,000 ms |
+| 24-month forecast, median of 15 | 103 ms | 150 ms |
+| Preview, median of 15 | 103 ms | 300 ms |
+| Compressed v57 save | 24,901,852 bytes | 40,000,000 bytes |
+
+Re-exported the same default bank with `--save /tmp/ten-after.denovo` and
+`--checkpoints`. The 24- and 120-month hashes and all checkpoint fields
+above matched. `cmp /tmp/ten.denovo /tmp/ten-after.denovo` found identical
+bytes (SHA-256 `109c6de846b004345e09e69cbafd02d32b8812963a5787bfa970c3177281366f`).
+CLI save/load took 1,782/897 ms. The separate 10/30/50-year archive fixture
+retained all three state hashes and packet sizes above. Handover medians
+were 57.6/51.7/80.6 ms. Reload, statements, forecast and next close matched.
+
+**W12 inventory.** The [Windows procedure](../../denovo/README.md#windows-edge-reference-refresh-w12)
+expects 128 images per theme, 123 at 1280 × 800 and five at 1440 × 900.
+The old set contains 106 of the same names across the themes. Remove
+those on Windows first to force replacement even within screenshot
+tolerance. No committed image was removed, regenerated or approved here.
+The 22 visual tests exercised the flows with comparisons disabled on Linux.
+The nine interface tests included all 12 theme, density and viewport
+combinations for dense tables. The double-size, long-name and motion
+checks have narrower coverage. Save recovery, stale proposals, forecast
+retry, closure costs and export also passed.
+
+Reviewed 112 temporary Linux images across both themes using the command
+below. They include all eight named targets in the handoff. In both compact
+`modifications` images the heading was visible while the action bar covered
+the loan data. A new first-row assertion failed in Vault at 47.46% viewport
+intersection. Centered the header for the capture and required the banner,
+heading, columns, first row and program control. Repeated the four dense
+tests and inspected all four replacements. Compact and touch now show the
+first loan and program with the proposed change and the action bar. The
+other 20 dense images matched byte for byte. No application layout change.
+
+```sh
+DENOVO_LOOK=/tmp/p75-visual pnpm --filter @denovo/web exec playwright test visual --update-snapshots --workers=2 -g 'every screen,|closure table and export,|dense screens,'
+DENOVO_LOOK=/tmp/p75-dense pnpm --filter @denovo/web exec playwright test visual --update-snapshots --workers=2 -g 'dense screens,'
+```
+
+### Linux production measurements after correction
+
+Ran the [README procedures](../../denovo/README.md#reproducing-the-stage-8-and-acceptance-measurements)
+with the verified export. Used packaged Chromium 156.0.8078.79 at
+1440 × 900 and three full slot counts (3, 10, 30). Median / nearest-rank
+p95 in ms across three visits per column, including actionability and
+paint. Cold and warm in the game mean first and repeat visits.
+
+| Interaction | Cold | Warm |
+|---|---:|---:|
+| Title including list | 435 / 645 | 392 / 475 |
+| Open save through Home | 3,167 / 3,256 | 3,005 / 3,556 |
+| Named save | 2,527 / 2,655 | 2,445 / 2,513 |
+| Map entry | 2,068 / 2,122 | 388 / 1,301 |
+| 24-month Plan | 1,932 / 1,932 | 266 / 267 |
+| Independent 50-path fan | 5,416 / 5,934 | 4,916 / 4,917 |
+| Edit | 76 / 81 | 51 / 66 |
+| Edit through preview | 913 / 945 | 380 / 383 |
+| Continue through enabled control | 1,396 / 1,438 | 886 / 910 |
+| Plan during automatic save | 867 / 883 | 965 / 996 |
+
+**Storage and forecasting.** Cold/warm lists read only metadata in 36/11,
+12/8 and 21/21 ms by slot count. All six turns retained three distinct
+rolling hashes and the expected count. Plan rendered before the save RPC
+returned each time. Turn through Plan and commit took 4,021/4,540 ms
+median/p95. For 21 saves the RPC took 1,843/2,111 ms and payload insertion
+through commit 150/429 ms. Nine snapshot requests took 88–300 ms.
+Median/p95 RPC times in ms were 123/369 for forecast, 130/233 for preview
+and 4,640/5,492 for the fan. The displayed preview includes delay and
+rendering. Full persistence and the fan still take seconds.
+
+**Transfer.** An initial pilot reused cached responses despite disabling
+cache. Discarded those measurements and cleared the temporary browser's
+cache before each cold visit. Each ordinary visit through Home delivered
+20,202,401 encoded body bytes across 29 responses including HTML. Vite
+preview leaves seven binary assets uncompressed. In a separate three-slot
+pass serving those binaries with local gzip, the same 26,887,658 decoded
+bytes arrived in **12,217,031** encoded bytes (Resource Timing transfer
+size 12,225,731). The manifest-based estimate was 12,128,815. Only the
+compressed result is within 15 MB. These are local measurements. Verify
+compression on the reference setup. No deployment change or WAN claim.
+
+**Grid and map.** Seven checked 75,000-row sorts took 50/96 ms median/p95
+and filters 33/62 ms with 275 hits. All six map visits reported
+`ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`.
+During 30 input steps, animation callbacks ranged from 31.7 to 39.1/s
+for dragging and 26.2 to 35.3/s for zoom. Both fall short of 60.
+The 78 non-drag handlers including the software pick took 0.3/0.9 ms,
+maximum 2.2 ms. Hardware frames presented and complete GPU picks remain
+unmeasured. See 01 §8.
+
+**Worker samples.** The following passes used the same build, default
+export and three slots. From `denovo/apps/web/`, after the ordinary
+3/10/30-slot timings, run each separately.
+
+```sh
+CHROMIUM=/usr/bin/chromium DENOVO_PROFILE_GZIP=1 ONE=1 node e2e/profile.ts /tmp/ten.denovo 1
+CHROMIUM=/usr/bin/chromium DENOVO_PROFILE_MEMORY=1 ONE=1 SKIP_MAP=1 node e2e/profile.ts /tmp/ten.denovo 1
+```
+
+The first memory pass stopped during a named save. Chromium detached the
+compression worker before removing its target. A delayed-exit probe
+reproduced the error. After the strict chain, changed only the standalone
+profiler to recheck the target for up to 500 ms. The probe then logged
+the delayed exit and still failed for a persistent target as required.
+Targeted lint, web typecheck and the complete memory pass succeeded.
+
+Maximum observed V8 used heap plus backing storage in decimal MB per
+worker type and operation in the completed pass follows. Dashes mean no
+identified sample. Observations in a row can be at different times.
+
+| Operation | Engine | Forecast | Compression |
+|---|---:|---:|---:|
+| Open | 265.2 | — | — |
+| Named save | 270.5 | — | 86.5 |
+| Plan | 194.5 | 128.8 | — |
+| Independent fan | 194.5 | 129.0 | — |
+| Continue | 205.6 | 89.7 | — |
+| Plan during save | 201.3 | 120.6 | 87.0 |
+
+The incomplete pass observed **342.3 MB** on the engine during save.
+Keep that higher reading too. The completed pass had 77 engine, 41
+forecast and four compression samples, including checkpoints. Two
+early samples lacked URLs and four workers exited during sampling.
+Polling waits for replies before sleeping 100 ms. Sample starts were
+up to 4,347 ms apart during the fan. Short-lived allocations and native
+memory can be missed. These samples cannot prove the 600 MB peak bound.
+
 ## What remains
 
 1. **W12.** On the owner's Windows Edge machine, from `denovo/`, unset
-   `DENOVO_LOOK` and run outside CI. Clear the old files under
+   `DENOVO_LOOK` and run outside CI. Run `pnpm install`. Clear the old files under
    `apps/web/e2e/snapshots/`. Run `pnpm --filter @denovo/web e2e:update`.
    Inspect every image against 19 §§1.7, 10–11 and the full
    [Phases 5–7 and 7.5 checklist](STATUS.md#owed-on-the-owners-machine).

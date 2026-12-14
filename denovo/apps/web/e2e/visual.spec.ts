@@ -551,7 +551,16 @@ for (const theme of THEMES) {
       await visit(page, 'Lending', 'Workouts and OREO');
       await page.getByRole('radio', { name: 'Manual', exact: true }).first().check();
       await expect(page.getByText('Over the next 12 months, against leaving things as they are.')).toBeVisible();
-      await page.getByRole('heading', { name: 'Modifications, by loan type' }).scrollIntoViewIfNeeded();
+      // The heading can already be visible with every data row behind the sticky action bar.
+      const rows = page.getByRole('table').filter({
+        has: page.getByRole('columnheader', { name: 'Program for loans 60 days late' }),
+      }).getByRole('row');
+      await rows.first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect(page.getByRole('heading', { name: 'Modifications, by loan type' })).toBeInViewport({ ratio: 1 });
+      await expect(rows.first()).toBeInViewport({ ratio: 1 });
+      await expect(rows.nth(1)).toBeInViewport({ ratio: 1 });
+      await expect(rows.nth(1).getByRole('combobox')).toBeVisible();
+      await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
       await shot(page, 'modifications', setup);
       await page.setViewportSize({ width: 1440, height: 900 });
       await visit(page, 'Lending', 'Pricing and standards');

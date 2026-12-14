@@ -9110,3 +9110,46 @@ The asset base for a fixed yield grows with retained earnings. Validate it befor
 relying on outliers in valuation. General fitting stays in Phase 12. See STATUS
 for the Edge checklist, hardware evidence and the H4 sequencing constraints.
 No Phase 8 work or launch.
+
+### 2026-12-14 — Phase 7.5 reference checks after Stage 10
+
+**Open.** Verified the clean remote `de-novo` commit `3460dc1e` and
+[its GitHub check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675).
+Windows Edge and the accelerated Chrome laptop were unavailable. Preserved
+all references and documented the Windows inventory and laptop procedure.
+See the [acceptance record](phase_75_stage_10.md#reference-follow-up-14-december-2026)
+for the observations, sample sizes, diagnostic limits and commands.
+
+**Recommended and taken by default** (W6, alternatives in OWNER_DECISIONS).
+
+- P75.10.7 Measure the renderer on the map itself, separate drag and zoom and
+  clear the disposable browser cache before measuring encoded responses.
+  Check presented frames and completed hover picks separately on the laptop.
+- P75.10.8 Sample worker heap and backing storage during operations, including
+  compression workers, apart from timings. Record gaps and leave peak use open.
+- P75.10.9 An isolated forecast took 152 ms and failed. Collect loan cells in
+  order once per payment or draw and reuse them during repayment. Preserve
+  every cohort, calculation, named stream, invariant and save field.
+- P75.10.10 Two compact screenshots omitted the loan data. Reproduced with
+  a first-row assertion and centered the header in the test. The four new
+  dense captures show the loan program. The interface is unchanged.
+
+**Measured.** Debian 13 x64, AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3,
+pnpm 12.26.0, Chromium 156, data `2026-06-30-ba8e91da0b`. No changes to
+judgment figures or budgets in `packages/config/data/game.json`.
+
+| Check | Result |
+|---|---|
+| Final strict `pnpm verify --acceptance` | 14/14 in 717.141 s, 1,806 Vitest in 144 files and 72 Playwright in 10, each once |
+| Strict timings, ms | 268.13 mean month, 489 slowest quarter-end, 103 forecast and 103 preview (15 samples each) |
+| Isolated alternating, three each | Forecast 117 → 93 ms and preview 137 → 111 ms |
+| Replay | `00f3fbbcb76053f3`, `5ab1509f217e512c`, identical financial checkpoints and v57 export, 24,901,852 bytes |
+| Two historical backtests and eight layers | Unchanged outcomes and retained diagnostics including 216 forced severe closures and 53 standard |
+| Linux captures | Reviewed 112 temporary images and the four replacements. 256 Edge images still due. |
+| Linux production build | Local compressed bodies 12,217,031 bytes, title ≤645 ms, grid sort/filter maxima 96/62 ms |
+| SwiftShader | Drag 31.7–39.1 and zoom 26.2–35.3 animation callbacks/s, handler maximum 2.2 ms |
+| Sampled worker memory | Engine up to 342.3 MB including interrupted pass, forecast 129.0 MB, compression 87.0 MB. Peak unknown. |
+
+**Limits.** No new economic behavior. Preserved the Stage 10 long-run evidence
+without repeating the 600 years. Keep W12 and 01 §8 open. Stop under §8.10.
+H4 remains required before dependent Phase 8 work. No launch.

@@ -6,8 +6,11 @@ import { resolve } from 'node:path';
 const outDir = 'e2e/.results/grid';
 await build({ publicDir: false, build: { outDir, sourcemap: false, rollupOptions: { input: resolve('e2e/table-profile.html') } } });
 const server = await preview({ build: { outDir } });
-const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+const browser = await chromium.launch(process.env.DENOVO_PROFILE_CHROME === '1'
+  ? { channel: 'chrome', headless: false }
+  : process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 try {
+  console.log('browser', browser.version(), process.platform, process.arch);
   const page = await browser.newPage();
   page.on('pageerror', console.error);
   await page.goto('http://localhost:4173/game/de-novo/e2e/table-profile.html');
