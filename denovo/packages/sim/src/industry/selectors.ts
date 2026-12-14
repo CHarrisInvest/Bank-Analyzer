@@ -2,11 +2,32 @@
  * Read models of the industry (01_architecture.md §5): totals, and the checks the seeded
  * industry must pass at the start of a game (22_calibration_and_validation.md §2).
  */
+import { ratio } from '../accounting/period';
+import { MONTHS_PER_YEAR } from '../core/time';
 import type { IndustryModel } from './model';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
 
-const MONTHS_IN_YEAR = 12;
+// Industry history holds monthly dollar flows and month-end assets, but only today's loans.
+// Recoveries are already netted in the loss month. See 20 §2 for the comparable player basis.
+export function bankYear(model: IndustryModel, state: IndustryState, bank: number) {
+  const sum = { interest: 0, income: 0, expense: 0, earning: 0, net: 0, assets: 0, fees: 0, costs: 0, lost: 0 };
+  for (let slot = 0; slot < RESULT_MONTHS; slot++) {
+    const from = (slot * model.count + bank) * RESULT_LINES.length;
+    const income = state.results[from + RESULT_AT.interestIncome] as number;
+    const expense = state.results[from + RESULT_AT.interestExpense] as number;
+    sum.income += income;
+    sum.expense += expense;
+    sum.interest += income - expense;
+    sum.earning += state.results[from + RESULT_AT.earningAssets] as number;
+    sum.net += state.results[from + RESULT_AT.netIncome] as number;
+    sum.assets += state.results[from + RESULT_AT.assets] as number;
+    sum.fees += state.results[from + RESULT_AT.noninterestIncome] as number;
+    sum.costs += state.results[from + RESULT_AT.noninterestExpense] as number;
+    sum.lost += state.results[from + RESULT_AT.chargeOffs] as number;
+  }
+  return sum;
+}
 
 export interface IndustryTotals {
   readonly banks: number;
@@ -225,14 +246,14 @@ export function industryResults(model: IndustryModel, state: IndustryState, mont
   let loans = 0;
   for (let b = 0; b < n; b++) for (const book of books) loans += state.sheet[b * L + book.line] as number;
   // Sums of month-end balances over the months: dividing a sum of monthly flows by them gives a monthly rate.
-  const yearly = (flow: number, balances: number) => (balances > 0 ? (flow / balances) * MONTHS_IN_YEAR : 0);
+  const yearly = (flow: number, balances: number) => (balances > 0 ? (flow / balances) * MONTHS_PER_YEAR : 0);
   return {
     months,
     netInterestMargin: yearly(total.interest, total.earning),
     communityBankNetInterestMargin: yearly(community.interest, community.earning),
     returnOnAssets: yearly(total.net, total.assets),
     efficiencyRatio: total.interest + total.fees > 0 ? total.costs / (total.interest + total.fees) : 0,
-    chargeOffRate: loans > 0 ? ((total.lost / months) * MONTHS_IN_YEAR) / loans : 0,
+    chargeOffRate: loans > 0 ? ((total.lost / months) * MONTHS_PER_YEAR) / loans : 0,
     netIncome: total.net,
     dividends: total.dividends,
   };
@@ -247,17 +268,17 @@ export interface BankFigures {
   readonly equity: number;
   /** Net income of the latest twelve months. */
   readonly netIncome: number;
-  readonly netInterestMargin: number;
-  readonly returnOnAssets: number;
+  readonly netInterestMargin: number | null;
+  readonly returnOnAssets: number | null;
   /** Noninterest expense over net interest income plus noninterest income; null where there is no revenue to set it against. */
   readonly efficiencyRatio: number | null;
-  readonly chargeOffRate: number;
+  readonly chargeOffRate: number | null;
   /** Shares of its loans: 30 to 89 days past due; and 90 days late, written down and waiting on collateral, or not accruing. */
-  readonly pastDueShare: number;
-  readonly noncurrentShare: number;
+  readonly pastDueShare: number | null;
+  readonly noncurrentShare: number | null;
   /** Its credit standards level, from 1 (very loose) to the tightest. */
   readonly standards: number;
-  readonly equityToAssets: number;
+  readonly equityToAssets: number | null;
   /** Null for a bank with no deposits. */
   readonly loansToDeposits: number | null;
 }
@@ -267,18 +288,7 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
   if (!Number.isInteger(bank) || bank < 0 || bank >= model.count) throw new RangeError(`no bank ${bank}`);
   const { sheet, books } = model;
   const at = bank * sheet.count;
-  const R = RESULT_LINES.length;
-  const sum = { interest: 0, earning: 0, net: 0, assets: 0, fees: 0, costs: 0, lost: 0 };
-  for (let slot = 0; slot < RESULT_MONTHS; slot++) {
-    const from = (slot * model.count + bank) * R;
-    sum.interest += (state.results[from + RESULT_AT.interestIncome] as number) - (state.results[from + RESULT_AT.interestExpense] as number);
-    sum.earning += state.results[from + RESULT_AT.earningAssets] as number;
-    sum.net += state.results[from + RESULT_AT.netIncome] as number;
-    sum.assets += state.results[from + RESULT_AT.assets] as number;
-    sum.fees += state.results[from + RESULT_AT.noninterestIncome] as number;
-    sum.costs += state.results[from + RESULT_AT.noninterestExpense] as number;
-    sum.lost += state.results[from + RESULT_AT.chargeOffs] as number;
-  }
+  const sum = bankYear(model, state, bank);
   const lines = (list: readonly number[]) => list.reduce((total, line) => total + (state.sheet[at + line] as number), 0);
   const assets = bankAssets(model, state, bank);
   const loans = lines(books.map((book) => book.line));
@@ -306,14 +316,14 @@ export function bankFigures(model: IndustryModel, state: IndustryState, bank: nu
     deposits,
     equity,
     netIncome: sum.net,
-    netInterestMargin: sum.earning > 0 ? (sum.interest / sum.earning) * RESULT_MONTHS : 0,
-    returnOnAssets: sum.assets > 0 ? (sum.net / sum.assets) * RESULT_MONTHS : 0,
+    netInterestMargin: ratio(sum.interest * MONTHS_PER_YEAR, sum.earning),
+    returnOnAssets: ratio(sum.net * MONTHS_PER_YEAR, sum.assets),
     efficiencyRatio: revenue > 0 ? sum.costs / revenue : null,
-    chargeOffRate: loans > 0 ? sum.lost / loans : 0,
-    pastDueShare: loans > 0 ? early / loans : 0,
-    noncurrentShare: loans > 0 ? noncurrent / loans : 0,
+    chargeOffRate: ratio(sum.lost, loans),
+    pastDueShare: ratio(early, loans),
+    noncurrentShare: ratio(noncurrent, loans),
     standards: state.standards[bank] as number,
-    equityToAssets: assets > 0 ? equity / assets : 0,
+    equityToAssets: ratio(equity, assets),
     loansToDeposits: deposits > 0 ? loans / deposits : null,
   };
 }

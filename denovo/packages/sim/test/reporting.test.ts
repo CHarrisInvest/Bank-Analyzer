@@ -1,0 +1,92 @@
+import { bankConfig } from '@denovo/config';
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { createEngine, forecastView, impactBetween, leafOf, money } from '../src/index';
+import { financialPeriod, reportingMonth, type ReportingMonth } from '../src/game/reporting';
+import { trailingYear } from '../src/accounting/period';
+import { macroFixture } from './macro-fixture';
+
+const engine = createEngine(bankConfig, { checkInvariants: true, assets: { macro: macroFixture() } });
+const { calendar, catalog } = engine;
+const game = engine.newGame({
+  seed: 'REPORT-3', bankName: 'Reporting Bank', homeState: 'AR', countyDeposits: 3_000_000_000,
+  commonStock: money.fromDollars(3_000_000), surplus: money.fromDollars(27_000_000),
+  preOpeningCosts: money.fromDollars(1_500_000), style: 'handsOn',
+});
+const path = engine.forecast(game, { months: 1 });
+const sample = path.reports[0] as ReportingMonth;
+const month = (loans: number, netChargeOffs: number) => ({ ...sample, loans, netChargeOffs });
+
+describe('financial periods', () => {
+  it('retains a single loss through eleven quiet closes and drops it at the thirteenth', () => {
+    const year = [month(100, 10), ...Array.from({ length: 11 }, () => month(1000, 0))];
+    expect(financialPeriod(year).chargeOffRate).toBeCloseTo(10 / 925, 12);
+    const next = financialPeriod(trailingYear([...year, month(1000, -5)]));
+    expect(next.chargeOffRate).toBe(-0.005);
+    expect(next.annualLoss).toBe(-5);
+  });
+
+  it('reports missing bases separately from zero flows and permits negative net interest', () => {
+    for (const months of [[], [{ ...month(0, -5), earningAssets: 0, totalAssets: 0, netInterestIncome: 0, adjustment: 0, noninterestIncome: money.cents(0) }]]) {
+      expect(financialPeriod(months)).toMatchObject({ chargeOffRate: null, costRatio: null, returnOnAssets: null, netInterestMargin: null, efficiencyRatio: null });
+    }
+    const loss = { ...month(100, 0), earningAssets: 1200, netInterestIncome: -10, adjustment: 0, noninterestIncome: money.cents(0) };
+    expect(financialPeriod([loss])).toMatchObject({ chargeOffRate: 0, efficiencyRatio: null, netInterestMargin: -0.1 });
+    expect(impactBetween(path, { ...path, reports: [{ ...sample, earningAssets: 0 }] }).netInterestMargin).toBeNull();
+  });
+
+  it('weights balances through growth and includes flows even on months with a zero close', () => {
+    fc.assert(fc.property(fc.array(fc.record({ balance: fc.integer({ min: 0, max: 1e9 }), flow: fc.integer({ min: -1e6, max: 1e6 }) }), { minLength: 1, maxLength: 12 }), rows => {
+      const months = rows.map(({ balance, flow }) => ({ ...month(balance, flow), netInterestIncome: flow, earningAssets: balance, adjustment: 0 }));
+      const period = financialPeriod(months);
+      const total = rows.reduce((sum, r) => sum + r.balance, 0);
+      if (total > 0) {
+        const rate = (12 * rows.reduce((sum, r) => sum + r.flow, 0)) / total;
+        expect(Math.abs((period.netInterestMargin ?? NaN) - rate)).toBeLessThan(1e-12 * Math.max(1, Math.abs(rate)));
+      }
+      expect(period.chargeOffRate).toBe(period.netInterestMargin);
+    }));
+  });
+
+  it('uses a partial quarter and sums the next quarter before dividing, including both municipal classes', () => {
+    const state = engine.load(engine.save(game));
+    engine.advanceMonth(state);
+    const orders = ['muni_go_bq', 'muni_go'].map(id => ({ kind: 'buy' as const, classIndex: catalog.securities.findIndex(c => c.id === id), designation: 'afs' as const, maturityMonths: 120, amount: money.fromDollars(500_000) }));
+    expect(engine.submitDecisions(state, { orders }).ok).toBe(true);
+    const hash = engine.hash(state);
+    const ahead = engine.forecast(state, { months: 6 });
+    const view = forecastView(catalog, calendar, state, ahead);
+    expect(view.periods.map(p => p.label)).toEqual(['Q3 2026, 2 mo', 'Q4 2026', 'Q1 2027, 1 mo']);
+    expect(ahead.reports[0]?.exemptInterest).toBeGreaterThan(0);
+    const sums = ahead.reports.slice(2, 5);
+    const rate = bankConfig.tax.federalRate;
+    const te = sums.reduce((sum, s) => sum + s.netInterestIncome + s.exemptInterest * rate / (1 - rate), 0);
+    expect(view.periods[1]?.margin).toBeCloseTo(12 * te / sums.reduce((sum, s) => sum + s.earningAssets, 0), 12);
+    for (const p of view.periods) expect(p.interest - p.provision + p.other + p.gains - p.expense - p.tax).toBeCloseTo(p.net, 7);
+    expect(engine.hash(state)).toBe(hash);
+    const restored = engine.load(engine.save(state));
+    expect(engine.forecast(restored, { months: 6 }).reports).toEqual(ahead.reports);
+    engine.advanceMonth(state);
+    engine.advanceMonth(restored);
+    expect(engine.hash(restored)).toBe(engine.hash(state));
+  });
+
+  it('counts remunerated balances outside cash, loans and securities and excludes unused cash accounts', () => {
+    const state = engine.load(engine.save(game));
+    engine.advanceMonth(state);
+    const summary = state.summaries[0];
+    const record = state.bank.ledger.periods[1];
+    if (!summary || !record) throw new Error('missing first close');
+    const original = reportingMonth(catalog, state.bank.ledger, summary);
+    const codes = ['1210', '1630', '1632', '1640', '1810', '1110', '1610', '1642'];
+    for (const code of codes) record.closing[leafOf(catalog.chart, code)] = (record.closing[leafOf(catalog.chart, code)] ?? 0) + 1000;
+    expect(reportingMonth(catalog, state.bank.ledger, summary).earningAssets).toBe(original.earningAssets + 5000);
+  });
+
+  it('keeps offsetting income and expense and signed tax releases in the preview inputs', () => {
+    const offset = { ...sample, noninterestExpense: sample.noninterestExpense + 1000, noninterestIncome: money.cents(sample.noninterestIncome + 1000) };
+    expect(impactBetween(path, { ...path, reports: [offset] })).toMatchObject({ netIncome: 0, driver: 'none', noninterestExpense: 10, noninterestIncome: 10 });
+    const release = { ...offset, incomeTax: money.cents(offset.incomeTax - 5000), netIncome: offset.netIncome + 5000 };
+    expect(impactBetween(path, { ...path, reports: [release] })).toMatchObject({ netIncome: 50, driver: 'incomeTax', incomeTax: -50 });
+  });
+});

@@ -157,7 +157,10 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { incomeAssets } from './income-assets';
-import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
+import { financialPeriod, reportingMonth } from '../src/game/reporting';
+import { annualized, trailingYear } from '../src/accounting/period';
+import { MONTHS_PER_YEAR } from '../src/core/time';
+import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -766,11 +769,11 @@ const tally = (into: CreditTally): void => {
   into.modified += worked.modified;
   into.property += worked.carrying;
   into.nonperforming += worked.nonperformingAssets;
-  into.chargedOff += quality.chargedOff - quality.recovered;
+  into.chargedOff += quality.netChargeOffs;
 };
 const creditLine = (t: CreditTally): string => {
-  const of = (amount: number, over: number) => `${over > 0 ? ((amount / over) * 100).toFixed(2) : '0.00'}%`;
-  return `30 to 89 days late ${of(t.late30, t.loans)}, 90 days or not accruing ${of(t.noncurrent, t.loans)}, in foreclosure ${of(t.foreclosure, t.loans)}, on modified terms ${of(t.modified, t.loans)}, property held ${of(t.property, t.loans + t.property)}, nonperforming assets ${of(t.nonperforming, t.loans + t.property)}, charged off ${of(t.chargedOff * 12, t.loans)} a year`;
+  const of = (amount: number, over: number) => over > 0 ? `${((amount / over) * 100).toFixed(2)}%` : 'n/a';
+  return `30 to 89 days late ${of(t.late30, t.loans)}, 90 days or not accruing ${of(t.noncurrent, t.loans)}, in foreclosure ${of(t.foreclosure, t.loans)}, on modified terms ${of(t.modified, t.loans)}, property held ${of(t.property, t.loans + t.property)}, nonperforming assets ${of(t.nonperforming, t.loans + t.property)}, net charged off ${of(t.chargedOff * MONTHS_PER_YEAR, t.loans)} a year`;
 };
 
 // A year of rising rates forced on the game, and the month depositors everywhere take fright in.
@@ -798,7 +801,6 @@ const moved = { broken: 0, penalties: 0, shifted: 0 };
 /** Fees on deposits over the game and over the year so far, dollars: service charges, interchange, and what the cards and the reciprocal network cost. */
 const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, year: { charges: 0, interchange: 0, cardCosts: 0, network: 0 } };
 const alertsByKind = new Map<string, number>();
-let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
   if (conversion && conversion.after === ran) {
     const result = engine.submitDecisions(state, { filings: { charter: conversion.charter } });
@@ -965,13 +967,16 @@ while (ran < months && state.status === 'active') {
   }
   alerts += turn.alerts.length;
   for (const alert of turn.alerts) alertsByKind.set(alert.kind, (alertsByKind.get(alert.kind) ?? 0) + 1);
-  trailing = [...trailing, turn.summary].slice(-12);
   if (turn.yearEnd || ran === months || turn.failed) {
     const s = turn.summary;
-    const income = trailing.reduce((sum, m) => sum + m.netIncome, 0);
+    const trailing = trailingYear(state.summaries);
+    const period = financialPeriod(trailing.map(m => reportingMonth(engine.catalog, state.bank.ledger, m)));
+    const income = period.netIncome;
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
     const mark = state.macro?.inRecession ? '  recession' : '';
     console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
+    const rateText = (rate: number | null) => rate === null ? 'n/a' : `${(100 * rate).toFixed(3)}%`;
+    console.log(`${''.padEnd(16)}last ${trailing.length} mo, annualized: tax-equivalent margin ${rateText(period.netInterestMargin)}, ROA ${rateText(period.returnOnAssets)}, net charge-offs / average loans ${rateText(period.chargeOffRate)}`);
     // With --funnel: the month's applications, approvals and loans, and how much of what its lenders can close was used.
     if (args.funnel) {
       const view = engine.lending(state);
@@ -993,11 +998,9 @@ while (ran < months && state.status === 'active') {
     if (args.costs) {
       const from = Math.max(0, turn.month - trailing.length + 1);
       const year = incomeStatement(engine.catalog.chart, state.bank.ledger, from, turn.month);
-      const average = trailing.reduce((sum, m) => sum + m.totalAssets, 0) / trailing.length;
-      const share = (amount: number) => `${((amount / average) * 100).toFixed(2)}%`;
+      const share = (amount: number) => period.averageAssets > 0 ? `${((annualized(amount, trailing.length) / period.averageAssets) * 100).toFixed(2)}%` : 'n/a';
       const lines = year.noninterestExpense.filter((line) => line.amount !== 0 && line.code.length === 4).map((line) => `${line.code} ${share(line.amount)}`).join(', ');
-      const revenue = year.totals.netInterestIncome + year.totals.noninterestIncome;
-      console.log(`${''.padEnd(16)}costs: ${share(year.totals.noninterestExpense)} of average assets ($${(year.totals.noninterestExpense / 1e8).toFixed(2)}M), efficiency ${revenue > 0 ? `${((year.totals.noninterestExpense / revenue) * 100).toFixed(0)}%` : 'n/a'}; ${lines}`);
+      console.log(`${''.padEnd(16)}annualized costs: ${share(period.expense)} of average assets ($${(period.expense / 1e8).toFixed(2)}M in period), TE efficiency ${rateText(period.efficiencyRatio)}; ${lines}`);
       const view = engine.operations(state);
       const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
       console.log(`${''.padEnd(16)}       a year at the month's pace: ${view.parts.filter((part) => part.annual > 0).map((part) => `${part.id} ${k(part.annual)}`).join(', ')}; head office ${view.headOffice.seats} seats for ${view.headOffice.people.toFixed(1)} people${view.headOffice.coming.length > 0 ? ` (${view.headOffice.coming.reduce((sum, lease) => sum + lease.seats, 0)} more leased)` : ''}, space at ${view.headOffice.spaceIndex.toFixed(2)} of the nation's price; ${Math.round(view.platforms.accounts)} accounts, ${view.platforms.origination.map((entry) => `${entry.family} ${entry.applications.toFixed(0)} applications`).join(', ')}; board of ${view.board.directors}; ${view.backOffice.map((entry) => `${entry.id} ${entry.sourcing === 'inHouse' ? `in-house (${entry.people.toFixed(1)} people)` : 'bought'} ${k(entry.annual)}`).join(', ')}`);

@@ -96,6 +96,22 @@ use the same CoA but post aggregated monthly journal summaries rather than line-
 Reports are rendered in the Reports section with the same line numbering as the real forms
 (labels paraphrased, no copied form text), drill-down to postings, and export to CSV.
 
+### 3.1 Closed records in the single-bank game (P75.3)
+
+Use the ledger's period activity for income and the closing balances for stocks.
+The monthly summary and income statement share the chart's signed class totals.
+Book pretax = RI 1 interest income − RI 2 interest expense − provision + RI 5 other
+income + RI 6 realized securities gains/losses − RI 7 other expense. Subtract signed
+current and deferred income tax for net income. Add OCI only for comprehensive income.
+An account's class governs even on a reversal. The reporting adjustment in 20 §2.1
+changes neither the ledger nor retained earnings.
+
+For RI-B style amounts use gross losses and actual recoveries in the loan book.
+Keep their signed difference in the monthly summary. To reconstruct gross over
+several closes add the period's recovery credits to the allowance back to that net
+amount. Show the split only with complete journal coverage. The net figure survives
+journal trimming. See 07 §9 for the roll-forward.
+
 ## 4. Consistency across bank / BHC / FHC
 
 One CoA, one ledger per legal entity, one consolidation engine:

@@ -1,4 +1,4 @@
-import { credit, debit, impactBetween, money, post } from '@denovo/sim';
+import { credit, debit, entriesBetween, grossLoans, impactBetween, incomeStatement, leafOf, money, periodRecord, playerExamFigures, post, totalAssets } from '@denovo/sim';
 import { applicationsConfig, newGameConfig, officesConfig, operationsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
@@ -903,6 +903,7 @@ describe('the markets and the other banks, through the host', () => {
   it('lists the other banks and sets the bank beside those of its size', () => {
     const host = among();
     host.newGame(founded);
+    expect(host.peers()?.assets).toBe(host.home().opening.totalAssets);
     expect(host.peers()).toMatchObject({ months: 0, own: { netInterestMargin: null, returnOnAssets: null } });
     host.advance({ target: { months: 6 }, stopOn: [] });
     const banks = host.competitors() ?? [];
@@ -910,6 +911,8 @@ describe('the markets and the other banks, through the host', () => {
     expect(banks[1]?.assets ?? 0).toBeGreaterThan(banks[0]?.assets ?? Infinity);
     expect(banks[0]?.netInterestMargin ?? 0).toBeGreaterThan(0.01);
     const peers = host.peers();
+    expect(peers?.own).toEqual(host.kpis().own);
+    expect(peers?.comparable).toEqual(host.kpis().comparable);
     expect(peers?.months).toBe(6);
     // The invented banks come in two size groups; a new bank is in the smaller.
     expect(peers?.group).toMatchObject({ group: 0, label: 'Under $1 billion' });
@@ -1018,5 +1021,119 @@ describe('Phase 7’s screens, through the host', () => {
     alone.newGame(founded);
     expect(alone.officeActionPlan([{ office: 0, action: 'remodel' }])).toBeNull();
     expect(alone.kpis()).toMatchObject({ group: null, industry: null });
+  });
+});
+
+describe('financial reporting against closed records', () => {
+  it('reconciles OAK-7 through growth and drops the oldest month from a full year', () => {
+    const host = createHost({ checkInvariants: true });
+    const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+    host.newGame(request());
+    let played = 0;
+    for (const end of [1, 6, 12, 13, 24]) {
+      host.advance({ target: { months: end - played }, stopOn: [] });
+      played = end;
+      const saved = host.saveGame('test');
+      const game = engine.load(saved.bytes);
+      const span = game.summaries.slice(-12);
+      const { chart, roles } = engine.catalog;
+      const { ledger } = game.bank;
+      const from = end - span.length;
+      const totals = incomeStatement(chart, ledger, from, end - 1).totals;
+      const sum = (pick: (closing: Float64Array) => number) => span.reduce((total, s) => total + pick(periodRecord(ledger, s.month).closing), 0);
+      const assets = sum(c => totalAssets(engine.catalog, c));
+      const loans = sum(c => grossLoans(engine.catalog, c));
+      const earning = loans + sum(c => ['1120', '1210', '1310', '1315', '1320', '1325', '1630', '1632', '1640', '1810'].reduce((total, code) => total + (c[leafOf(chart, code)] as number), 0));
+      const losses = entriesBetween(ledger, from, end - 1).filter(e => ['loans.chargedOff', 'loans.forgiven', 'loans.soldInDefault', 'loans.recovered'].includes(e.source));
+      const net = losses.flatMap(e => e.lines).reduce((sum, line) => sum + (line.account === leafOf(chart, roles.allowance) ? line.amount : 0), 0);
+      expect(net).toBe(span.reduce((total, s) => total + s.netChargeOffs, 0));
+      const kpis = host.kpis();
+      expect(kpis.months).toBe(span.length);
+      expect(kpis.detail?.losses).toEqual({ chargedOff: net / 100, recovered: 0, net: net / 100 });
+      expect(kpis.detail?.averageLoans).toBe(loans / span.length / 100);
+      expect(kpis.own.chargeOffRate).toBeCloseTo(12 * net / loans, 12);
+      expect(kpis.comparable.chargeOffRate).toBeCloseTo(12 * net / span.length / grossLoans(engine.catalog, ledger.balances), 12);
+      expect(kpis.own.netInterestMargin).toBeCloseTo(12 * totals.netInterestIncome / earning, 12);
+      expect(kpis.own.returnOnAssets).toBeCloseTo(12 * totals.netIncome / assets, 12);
+      expect(kpis.costs.ratio).toBeCloseTo(12 * totals.noninterestExpense / assets, 12);
+      expect(kpis.own.efficiencyRatio).toBeCloseTo(totals.noninterestExpense / (totals.netInterestIncome + totals.noninterestIncome), 12);
+      const exam = playerExamFigures(engine.catalog, game, end);
+      expect(exam?.returnOnAssets).toBe(kpis.own.returnOnAssets);
+      const products = host.creditQuality().products;
+      const expected = engine.catalog.loans.reduce((sum, product) => {
+        const held = products.find(row => row.id === product.id)?.balance ?? 0;
+        return sum + held * 100 * product.credit.ttcNco;
+      }, 0);
+      expect(exam?.chargeOffs).toBeCloseTo(12 * net / span.length / expected, 10);
+      expect(host.saveGame('test').stateHash).toBe(saved.stateHash);
+    }
+  });
+
+  it.each([-1, 1])('keeps a signed securities realization (%i) out of efficiency', sign => {
+    const host = createHost({ checkInvariants: true });
+    const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+    host.newGame(request());
+    const state = engine.load(host.saveGame('test').bytes);
+    const amount = money.fromDollars(20_000);
+    const [dr, cr] = sign > 0 ? [engine.catalog.roles.cash, '7510'] : ['7520', engine.catalog.roles.cash];
+    post(engine.catalog.chart, state.bank.ledger, { period: 0, phase: 'funding', source: 'test.sale', lines: [debit(dr, amount), credit(cr, amount)] });
+    expect(host.loadGame(engine.save(state)).ok).toBe(true);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const s = host.home().history[0];
+    if (!s) throw new Error('missing first close');
+    const ratio = s.noninterestExpense / (s.pretaxIncome + s.provision + s.noninterestExpense - sign * 20_000);
+    const closed = engine.load(host.saveGame('closed').bytes);
+    const examiner = playerExamFigures(engine.catalog, closed, engine.catalog.config.exams.cycle.deNovoMonths);
+    expect(examiner?.efficiency).toBeCloseTo(s.noninterestExpense / (s.pretaxIncome + s.provision + s.noninterestExpense), 10);
+    expect.soft(s.efficiencyRatio).toBeCloseTo(ratio, 10);
+    expect(host.kpis().own.efficiencyRatio).toBeCloseTo(ratio, 10);
+  });
+
+  it('reports a recovery when the product has no remaining balance and the month has no new losses', () => {
+    const host = createHost({ checkInvariants: true });
+    const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+    host.newGame(request());
+    expect.soft(host.creditQuality().chargeOffRate).toBeNull();
+    const game = engine.load(host.saveGame('x').bytes);
+    game.bank.loans.recoveries[engine.catalog.credit.config.recoveries.toMonth] = 12345;
+    expect(host.loadGame(engine.save(game)).ok).toBe(true);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const view = host.creditQuality();
+    expect(view).toMatchObject({ chargedOff: 0, recovered: 123.45 });
+    expect(host.kpis().detail?.losses).toEqual({ chargedOff: 0, recovered: 123.45, net: -123.45 });
+    expect(host.home().credit).toMatchObject({ chargeOffsLastMonth: 0, recovered: 123.45, netChargeOffs: -123.45 });
+    expect(view.chargeOffRate).toBe(host.kpis().own.chargeOffRate);
+    expect.soft(view.products.reduce((sum, p) => sum + p.recovered, 0)).toBe(123.45);
+    expect.soft(host.kpis().own.chargeOffRate).toBeCloseTo(-123.45 * 12 / view.loans, 12);
+  });
+
+  it('distinguishes exempt interest from book NII and separates the income drivers of a preview', () => {
+    const host = createHost({ checkInvariants: true });
+    const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+    host.newGame(request());
+    const game = engine.load(host.saveGame('x').bytes);
+    const base = engine.forecast(game, { months: 1 });
+    const add = (account: string, dollars: number) => {
+      const amount = money.fromDollars(dollars);
+      post(engine.catalog.chart, game.bank.ledger, { period: 0, phase: 'accrual', source: 'test.income', lines: [debit(engine.catalog.roles.cash, amount), credit(account, amount)] });
+    };
+    add('7110', 20000);
+    add('7510', 10000);
+    add('4224', 5000);
+    const changed = engine.forecast(game, { months: 1 });
+    const impact = impactBetween(base, changed);
+    expect.soft(impact).toMatchObject({ noninterestIncome: 20000, securitiesGains: 10000, driver: 'noninterestIncome' });
+    expect(host.loadGame(engine.save(game)).ok).toBe(true);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const s = host.home().history[0];
+    if (!s) throw new Error('missing first close');
+    const { federalRate } = engine.catalog.config.tax;
+    const adjustment = 5000 * federalRate / (1 - federalRate);
+    const kpis = host.kpis();
+    expect(kpis.detail?.adjustment).toBeCloseTo(adjustment, 10);
+    expect(kpis.own.netInterestMargin).toBeCloseTo(12 * (s.netInterestIncome + adjustment) / (s.loans + s.cash + s.securities), 12);
+    expect(kpis.comparable.netInterestMargin).toBeCloseTo(12 * s.netInterestIncome / (s.loans + s.cash + s.securities), 12);
+    expect(kpis.own.efficiencyRatio).toBeCloseTo(s.noninterestExpense / (s.netInterestIncome + adjustment + (kpis.detail?.noninterestIncome ?? 0)), 12);
+    expect(impact.netInterestIncome - impact.provision + impact.noninterestIncome + impact.securitiesGains - impact.noninterestExpense - impact.incomeTax).toBeCloseTo(impact.netIncome, 8);
   });
 });

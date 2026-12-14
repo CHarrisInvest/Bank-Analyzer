@@ -111,6 +111,22 @@ Composite = weighted judgment (not a simple average; management and asset qualit
 weak). Ratings are confidential to the bank (the player sees their own; AI ratings are hidden but
 inferable from enforcement actions and behavior).
 
+**Current scoring inputs (P75.3).** Take the latest 12 closed months or the player's
+shorter operating history. Annualize flows by 12 / months. Player ROA uses book net
+income including one-time items over average month-end assets. The loss score is a
+multiple. Divide annualized net charge-offs by the sum of closing product balances
+times their through-cycle annual loss rates, scaled by the industry loss factor.
+That factor is open filers' annual net losses divided by their through-cycle losses,
+defaulting to one without a positive observation. Keep the existing scoring zero
+where there is no exposure. Do not interpret this multiple as the NCO rate in 20.
+
+Player supervisory efficiency divides noninterest expense by book pretax income +
+provision + noninterest expense. This includes RI 6 realizations. Other banks use
+the revenue lines available in their monthly series (book NII + noninterest income).
+Leave efficiency unjudged on nonpositive revenue and during the qualifying de novo
+exemption. Retain the existing capitalization conditions on that exemption and the
+separate capital, leverage and size threshold observation windows.
+
 ### 6.2 Exam cycle
 
 - 12 months standard; 18 months for well-capitalized, well-managed (composite 1–2) banks below
@@ -154,6 +170,10 @@ board sentiment, and public reputation if public.
 | Capital distribution under restriction | 1–2 months | Buffer, enforcement status |
 
 ## 8. FDIC deposit insurance assessments
+
+The player's pretax return for assessment pricing uses annualized book pretax income
+over the mean of the same month-end assets as §6.1. Keep the existing zero before
+the first observation. The assessment base has its own definition.
 
 - Assessment base: average consolidated total assets − average tangible equity (not deposits).
 - Established small institutions (insured ≥ 5 years, < $10B): initial base rate from a

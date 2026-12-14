@@ -125,6 +125,7 @@ describe('the banks’ credit model', () => {
     expect(before.pastDueShare).toBeCloseTo((0.02 * 300) / 650, 9);
     expect(before.noncurrentShare).toBeCloseTo((0.01 * 300) / 650, 9);
     expect(before.standards).toBe(3);
+    if (before.pastDueShare === null || before.noncurrentShare === null) throw new Error('expected loans outstanding');
     month.resolve(s, quiet);
     const after = bankFigures(reported, s, 0);
     expect(after.pastDueShare).toBeGreaterThan(0.5 * before.pastDueShare);

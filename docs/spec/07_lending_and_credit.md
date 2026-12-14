@@ -264,6 +264,14 @@ Provision = ACL_t − ACL_{t−1} + net charge-offs_t
   management component suffers.
 - Disclosure: ACL by product, coverage ratios, roll-forward.
 
+For the funded loan roll-forward, ending ACL = opening ACL + funded provision −
+gross charge-offs + actual recoveries. Exclude the separate unfunded provision
+and reserve. Include principal forgiven and the loss on a note sold in default
+with ordinary write-downs. Retain a product with loss or recovery activity even
+if no balance remains. The expected loss on today's performing book and the
+through-cycle benchmark are prospective annual rates. Keep them separate from
+realized net losses and the vintage's cumulative experience (20 §2.1).
+
 ## 10. Material loan review
 
 For commercial products (CRE, construction, C&I, ag, multifamily, SBA) and jumbo mortgages,

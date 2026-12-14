@@ -3,6 +3,7 @@
  * ask of a game (a month, a run of months, a forecast, a save, the screens' read models). The
  * month's own steps are in `month/`, an area to a file; a setting is declared in `decisions/`.
  */
+import { reportingMonth, type ReportingMonth } from './reporting';
 import type { OfficeKind } from '@denovo/config';
 import { type PolicySignals } from '../agents/assemble';
 import { policySignals } from './policy';
@@ -118,6 +119,8 @@ interface Projection extends ForecastOutcome {
 }
 
 export interface Forecast extends Projection {
+  /** Closed ledger detail, in the same order as months. Kept outside game and save state. */
+  readonly reports: readonly ReportingMonth[];
   readonly economy: MacroPath | null;
 }
 
@@ -467,8 +470,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const months = checkedMonths(state, request.months);
     const scenario = request.scenario ?? 'consensus';
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
-    const projected = along(state, economy, months);
-    return { ...projected, economy: economy && firstMonths(economy, months) };
+    const reports: ReportingMonth[] = [];
+    const projected = along(state, economy, months, (copy) => {
+      reports.push(reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary));
+    });
+    return { ...projected, reports, economy: economy && firstMonths(economy, months) };
   }
 
   return {

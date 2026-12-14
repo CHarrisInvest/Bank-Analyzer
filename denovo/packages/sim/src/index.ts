@@ -742,3 +742,4 @@ export { runsView, type RunsView, type RunTermView } from './game/run-views';
 export { alarm, createRunsState, noteMarketStress, stepAlarm, yearIncome, type PlayerRun, type RunsState } from './game/runs';
 export { createIndustryRuns, type IndustryFundingParts, type IndustryRuns, type RunsMonth } from './industry/runs';
 export type { DepositRuns } from './markets/clearing';
+export { playerFigures } from './game/reporting';

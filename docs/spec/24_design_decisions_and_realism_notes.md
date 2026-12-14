@@ -8573,3 +8573,75 @@ build and 56 browser tests (+2, no skips or retries). Same hash and profit. Stag
 236 ms mean month, 99/100 ms forecast/preview medians of five and 24.9 MB. Every bank
 tied under severe stress. Three ten-year seeds had 53 failures. The consolidated GitHub
 check on this commit verifies execution against discovery.
+
+### 2026-12-14 — Phase 7.5 stage 3 — Financial reporting reconciliation
+
+**H1, M5 and M6 inputs.** At `1c146da8` the new host regressions failed against
+closed records. The host called the last month's gross losses net for a year, averaged
+monthly margins, missed exempt interest and counted securities realizations in
+efficiency. A paid-off product disappeared even in a recovery month. The decision
+preview put fees and securities gains in the expense and tax residual.
+
+- P75.3.1–3, owner confirmed. Equal-weight closed balances, TE at the configured
+  rate on recognized exempt interest, management efficiency on TE NII plus RI 5.
+  No tax, accrual, provisioning, scoring or behavior change. See 20 §2.1.
+- P75.3.4–6. Read the same signed classes for statements and summaries. Reconcile
+  net losses to loan ACL postings, show the split with complete journal coverage,
+  distinguish a missing base from zero. Rank the separate player comparison on
+  peers' available book and ending-loan bases. Keep the different exam and filed
+  comparisons explicit. The current Industry view still uses simulated results.
+- P75.3.7. Carry projected close detail outside the save. Group actual and forecast
+  spans by calendar and sum the signed lines through the common preview cutoff.
+  The full explanation remains for stage 9. No new screen, state or judgment figure.
+
+**OAK-7, consumer, macro fixture, dollars.** Independently summed loan principal,
+earning balances and total assets at each close, and journal losses against the
+allowance. No recoveries or TE adjustment on this path. At 1, 6, 12, 13 and 24
+months, the former loss rates in percent were 0, .010465, .068530, .092507 and
+.133541. They become 0, .005567, .047500, .056834 and .123004. At 12 and 24 the
+last year's net losses were $1,045.11 and $17,755.40, average loans $2,200,246.04
+and $14,434,826.60. The ending books ($5,881,632.65 and $23,295,502.05) reproduce
+the separate .017769% and .076218% diagnostic in 27. At 24 the exam reads 0.3101
+times cycle losses with a neutral peer factor.
+
+At 12 and 24, NIM moved from 4.32313% and 4.53665% to 4.26784% and 4.44871%.
+At 24, $2,397,737.17 NII / $53,897,372.32 average earning assets. Add $133,444.58
+in RI 5 for the denominator of efficiency ($2,675,544.46 / $2,531,181.75 =
+105.7034%). Subtract expenses, $281,549.64 provision and $1,055.10 tax for
+−$426,967.45. Against $54,649,007.91 average assets ROA is −0.78129% and expense
+4.89587%. The separate $237,879.04 OCI stays outside earnings.
+
+**Controlled first closes.** A $123.45 recovery without gross losses on $20,988.61
+of loans changes 0% to −7.05811% annualized. A $20,000 securities gain or loss gave
+145.4518% or 228.3257% efficiency. Management reads 177.5801% or 177.8184%
+(cash affects interest), with the former readings retained for exam scoring when
+applicable. With $5,000 exempt interest, $95,526.27 book NII gains $1,211.18 for
+TE only. Margin rises from 4.14547% to 4.19803% on $27,652,211.92. The forecast
+change ties at $5,113.51 book NII + $20,000 fees + $10,000 securities gains −
+$15.71 expenses = $35,097.80, with zero provision and tax changes.
+
+Also tested abrupt growth, one loss aging out, nonpositive bases, real municipal
+orders, partial quarters, signed tax and offsetting flows, peer exclusions, save
+and continuation. Inspected both themes on Linux. W12 follows stage 9.
+
+**W13.** Three isolated alternating pairs of strict ten-year DE-NOVO runs, preceding
+commit first each time. Each forecast and preview figure is the median of 15.
+All six held every invariant, earned $0.07M in the quarter to June 2029 and ended at
+`f45c599913f8170e`, save version 55. No re-pins or changes to the verification gates.
+
+| Isolated measurement | 1c146da8 | Stage 3 | Median change | Budget / stage limit |
+|---|---|---|---:|---:|
+| Mean month, ms | 226.48, 231.76, 229.67 | 225.22, 239.99, 232.40 | +1.2% | 1,500 / 2,250 |
+| 24-month forecast, ms | 90, 94, 90 | 92, 97, 91 | +2.2% | 150 / 225 |
+| Decision preview, ms | 96, 94, 90 | 97, 96, 117 | +3.2% | 300 / 450 |
+| Ten-year save, MB | 24.9 each | 24.9 each | 0.0% | 40 / 40 |
+
+**Stage checks.** Linux x64, AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3,
+pnpm 12.26.0, data `2026-06-30-ba8e91da0b`. Full `pnpm verify` passed 14/14
+in 609.9 s. Lint and types clean, 1,699 tests in 135 files (+12), all eight
+calibrations, production build (large bundle warning) and 57 browser tests (+1,
+no skips or retries). Every bank balanced under severe stress. The three failure
+seeds had 53 failures. Costs and efficiency were within filed quartiles 7/7
+years for the default bank. Same hash and profit. Stage run 227 ms mean month,
+104/103 ms forecast/preview medians of five, 24.9 MB. GitHub's consolidated
+check compares the executed inventory to discovery for this commit.

@@ -109,12 +109,12 @@ export function HomeScreen() {
           <Figure label="Net interest income" value={money(last.netInterestIncome)} title={formatMoneyFull(last.netInterestIncome)}>
             <Sparkline values={series(history, (p) => p.netInterestIncome)} />
           </Figure>
-          <Figure label="Net interest margin" value={formatPercent(last.netInterestMargin)}>
+          <Figure label={`Tax-equivalent margin, ${month} annualized`} value={formatPercent(last.netInterestMargin)}>
             <Sparkline values={series(history, (p) => p.netInterestMargin)} />
           </Figure>
           <Figure label="Noninterest expense" value={money(last.noninterestExpense)} title={formatMoneyFull(last.noninterestExpense)} />
           <Figure label="Provision for credit losses" value={money(last.provision)} title={formatMoneyFull(last.provision)} />
-          <Figure label="Efficiency ratio" value={last.efficiencyRatio === null ? 'No revenue yet' : ratio(last.efficiencyRatio)}>
+          <Figure label={`Efficiency ratio, ${month} (TE)`} value={last.efficiencyRatio === null ? 'No positive revenue' : ratio(last.efficiencyRatio)}>
             {last.efficiencyRatio !== null && last.efficiencyRatio > 1 ? <span>Expenses exceed revenue</span> : null}
           </Figure>
         </Figures>
@@ -160,7 +160,9 @@ export function HomeScreen() {
         <Figures>
           <Figure label="Allowance for credit losses" value={formatMoney(view.credit.allowance)} title={formatMoneyFull(view.credit.allowance)} />
           <Figure label="Allowance to loans" value={view.credit.allowanceToLoans === null ? 'No loans yet' : formatPercent(view.credit.allowanceToLoans)} />
-          <Figure label={`Charge-offs, ${month}`} value={formatMoney(view.credit.chargeOffsLastMonth)} title={formatMoneyFull(view.credit.chargeOffsLastMonth)} />
+          <Figure label={`Gross charge-offs, ${month}`} value={formatMoney(view.credit.chargeOffsLastMonth)} title={formatMoneyFull(view.credit.chargeOffsLastMonth)} />
+          <Figure label={`Recoveries, ${month}`} value={formatMoney(view.credit.recovered)} title={formatMoneyFull(view.credit.recovered)} />
+          <Figure label={`Net charge-offs, ${month}`} value={formatMoney(view.credit.netChargeOffs)} title={formatMoneyFull(view.credit.netChargeOffs)} />
         </Figures>
       </Panel>
 

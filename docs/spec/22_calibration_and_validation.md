@@ -40,6 +40,11 @@ produces an HTML report with pass/fail against targets.
    (how far a bank follows rate cuts) is derived from one they can, not left at zero.
 4. Compare to reported 2026Q2 per bank: core NIM ±15 bps, efficiency ±4 pts, loan growth ±4 pts,
    deposit growth ±4 pts, NCO rate ±15 bps, leverage ±50 bps.
+   The replay uses the simulated book basis of 14 §2.1. The filed side estimates
+   average earning assets as reported average assets × closing earning assets /
+   closing assets. It weights reported product loss rates by ending loan balances.
+   The final book's run-rate yield diagnostic is separate from realized annual NIM.
+   The operations comparison uses 13 §8. See 20 §2.1 for the player's management basis.
 5. Pass (restated by the owner on 2026-12-05; it was ≥ 80% of banks by count and ≥ 90% by assets
    in band): on every figure of step 4 the median bank's gap is inside the band, and at least as
    many banks are inside it as a no-change forecast would put there (each bank's ratios as they

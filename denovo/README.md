@@ -17,13 +17,15 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
                   # the ten-year game to the budgets themselves, as at a phase's acceptance, where a
                   # stage holds the timed ones to game.json's stage allowance)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
-pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry for lines each year on what the other
+pnpm sim:run      # headless game: --seed, --months, --save, --load. The annual summary includes tax-equivalent
+                  # margin, ROA and net charge-offs over average loans (latest 12 closes or available months,
+                  # annualized, spec 20 §2.1). --industry for lines each year on what the other
                   # banks earned and spent (their costs by line, people, pay and spending posture, and each size's
                   # efficiency beside its banks' as filed), --funnel for a line each year on the
                   # month's applications, approvals and loans, --staff for a line each year on the
                   # bank's people by function, its lenders and their pay (--posture, --freeze and
                   # --lenders set its staffing), --costs for a line each year on its operating costs by
-                  # line over its average assets, its efficiency ratio and what each part of what it runs
+                  # line annualized over average assets, its tax-equivalent efficiency ratio and what each part of what it runs
                   # on costs (--back-office names the functions it runs in-house), --customers for a line each
                   # year on its customers by kind, products each, the primary share, won, lost and sold, what
                   # relationships do and what one is worth, --satisfaction for a line each year on the retail and
@@ -51,7 +53,7 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # lending and the compliance rule; staffing, fees, marketing, the branch network and
                   # technology: each rule, what is in force and what it would do now) and a count of
                   # what policies and department heads did, --credit for a line
-                  # each year on late and modified loans, property held and charge-offs, --budgets to
+                  # each year on late and modified loans, property held and annualized net charge-offs, --budgets to
                   # time a forecast and a preview and hold the game to the budgets of game.json (within the stage
                   # allowance; --strict to the budgets themselves, over more runs), --profit to stop
                   # with an error unless the bank earns a profit in the quarter that ends in its 36th month, --deposits

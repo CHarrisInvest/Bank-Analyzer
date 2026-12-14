@@ -39,7 +39,65 @@
 | Satisfaction | Retail and commercial scores, NPS-like, complaint rate |
 | Market | Deposit share by county/MSA/state; origination share; rank |
 
+### 2.1 Operating reports in the single-bank game (P75.3)
+
+Use the same inclusive set of closed operating months for every flow and its balance
+base. Keep the opening column separate. Home and Credit Quality show the last month.
+KPIs use the latest 12 closes or all available if fewer. YTD begins in January or at
+opening if later. Statements and Plan group by calendar boundaries and identify short
+periods, including a short first year. Balance sheets show the last close. Decision
+comparisons use the common span through the first closure (03 §5.5).
+
+Let **A** be 12 divided by the number of included months. Sum flows in cents, multiply
+by A only where shown and use the arithmetic mean of all included closing balances,
+including zeros. An individual month has one closing balance. Never average monthly
+ratios. No observations or a nonpositive denominator leaves the reported ratio
+unavailable. A zero numerator with a positive base gives zero. Retain signed reversals
+and net recoveries. Round for display only. The accrual conventions of 03 are separate.
+
+| Management figure | Numerator for the period | Denominator |
+|---|---|---|
+| Gross charge-offs, recoveries, net | Loan ACL debits for losses, credits for collections, debits less credits respectively (06 §3, 07 §9) | Dollar totals, no scaling |
+| Net charge-off rate | A × net charge-offs | Average gross loans held for investment, before fees and allowance |
+| Net interest margin | A × tax-equivalent net interest income | Average earning assets |
+| Efficiency | All RI 7 noninterest expense | Tax-equivalent net interest income + RI 5 noninterest income |
+| Operating expense ratio | A × RI 7 | Average balance sheet assets |
+| Return on assets | A × book net income including realizations, provision and taxes | Average balance sheet assets |
+| Noncurrent share, loan ACL coverage | 90+ days still accruing plus nonaccrual, or funded allowance respectively | Closing gross loans |
+| Equity/assets, loans/deposits | Closing book equity or gross loans | Closing assets or total deposits respectively |
+
+**Tax equivalent (TE).** Start from RI 1 less RI 2. Add recognized federally exempt
+municipal securities interest × r / (1 − r), with r the configured federal rate
+(currently 19.5%). Count each exempt account once across classes (4224). Keep any
+fractional cent until presentation. The adjustment is independent of profitability,
+effective tax, state taxes and carry disallowance. Never post it or add it to the
+earnings walk. RI 5 includes fees and signed gains on loans sold, other real estate,
+discontinued hedges and premises (7110–7190). Keep RI 6 securities gains
+and losses out of efficiency in either direction. Include all RI 7 expenses, including
+assessments, commissions and one-time operating charges. Provision, tax and OCI are separate.
+See 06 §3 for ledger sources and 13 §8 for the book comparison.
+
+**Earning assets.** Include positive reserve balances (1120), federal funds sold (1210),
+gross investment loans, securities at closing carrying amounts (1310, 1315, 1320,
+1325), bank stocks (1630, 1632), interest-bearing collateral (1640) and loans held
+for sale (1810). Nonaccruals remain in gross principal. Exclude vault cash, negative
+cash on closure, accrued interest, loan fee and hedge basis adjustments, derivative
+marks and notionals. Securities valuation affects carrying amounts, never interest
+income by itself. Use the total assets of the statement for returns and costs.
+
+**Comparable column.** Match both sides to the available peer records. Use ordinary
+book NII in margin and efficiency, and annualized net losses over ending loans. Use
+this column for ranking, including Industry. Report the player's observed span and
+the peers' 12 months separately. See 14 §2.1 for the industry history, 13 §8 for the
+cost sample and 10 §6.1 for the separate supervisory scores.
+
 ## 3. Net income and EPS walks
+
+The existing decision preview supplies signed changes in book line amounts on the same
+months (P75.3). Reconcile ΔNI = ΔNII − Δprovision + ΔRI 5 + ΔRI 6 − ΔRI 7 − Δtax,
+including tax benefits. Retain offsets even when ΔNI is zero. The short explanation names
+the largest absolute line change, or no driver for unchanged NI. Stage 9 covers the
+fuller preview explanation. The following describes the eventual report.
 
 Walks between any two periods (month, quarter, year) and versus plan/forecast/consensus:
 
@@ -97,6 +155,11 @@ provision (expected loss for new business, actual for book), pre-tax, capital, R
 and peer reference where available.
 
 ## 6. Peer group
+
+The current Industry view shows simulated open banks by size (14 §2.1), with undefined
+observations omitted per metric. For a sorted series of n observations pick index
+floor(q × n), counting from zero, for q = 0.25, 0.50, 0.75. The following describes
+the future published peer reports.
 
 - Default peers: 8–10 institutions selected by similarity score: total assets (log distance),
   loan mix vector (cosine), deposit mix, fee orientation, geography (same/adjacent states,

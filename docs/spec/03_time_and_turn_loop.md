@@ -140,6 +140,12 @@ complete observation with a closure warning. An incomplete span has no full-span
 The expansion table separately compares the listed offices against opening none. Its
 decision preview includes any queue already in force in the baseline.
 
+For the preview and projection statements, select calendar spans and operating periods
+as in 20 §2.1. Compare the two annualized TE margins over the common months. A missing
+margin leaves the change unavailable. Sum each signed book line for the earnings
+comparison (20 §3). Derive the reporting detail in the private projection at each
+close, without adding it to the saved history.
+
 The fan samples separate random economies, independent of the selected scenario. Count
 each path closed from its failure month inclusive. At each month end the denominator for
 closure is all paths. The population for financial P10, P50 and P90 is the paths still

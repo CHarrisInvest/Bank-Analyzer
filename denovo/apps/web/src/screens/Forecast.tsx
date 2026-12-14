@@ -40,7 +40,7 @@ const METRICS: readonly Metric[] = [
   { id: 'cumulativeNetIncome', label: 'Net income from today, running total', kind: 'money', fan: 'cumulativeNetIncome', pick: (p) => p.netIncome },
   { id: 'netInterestIncome', label: 'Net interest income a month', kind: 'money', fan: 'netInterestIncome', pick: (p) => p.netInterestIncome },
   { id: 'provision', label: 'Provision for credit losses a month', kind: 'money', fan: 'provision', pick: (p) => p.provision },
-  { id: 'netInterestMargin', label: 'Net interest margin', kind: 'rate', pick: (p) => p.netInterestMargin },
+  { id: 'netInterestMargin', label: 'Tax-equivalent margin, annualized by month', kind: 'rate', pick: (p) => p.netInterestMargin },
   { id: 'totalAssets', label: 'Total assets', kind: 'money', fan: 'totalAssets', pick: (p) => p.totalAssets },
   { id: 'loans', label: 'Loans', kind: 'money', fan: 'loans', pick: (p) => p.loans },
   { id: 'deposits', label: 'Deposits', kind: 'money', fan: 'deposits', pick: (p) => p.deposits },
@@ -50,25 +50,6 @@ const METRICS: readonly Metric[] = [
 const HISTORY_MONTHS = 12;
 const show = (metric: Metric, value: number) => (metric.kind === 'money' ? formatMoney(value) : metric.kind === 'ratio' ? formatPercent(value, { kind: 'ratio' }) : formatPercent(value));
 
-interface Period {
-  readonly label: string;
-  readonly months: readonly MonthPoint[];
-}
-
-/** Quarters for a short forecast, calendar years for a long one. A part period at either end is labeled as one. */
-function periods(months: readonly MonthPoint[], byYear: boolean): Period[] {
-  const out: { key: string; label: string; months: MonthPoint[] }[] = [];
-  for (const point of months) {
-    const quarter = Math.floor((point.month.monthOfYear - 1) / 3) + 1;
-    const key = byYear ? String(point.month.year) : `${point.month.year}-${quarter}`;
-    const last = out[out.length - 1];
-    if (last?.key === key) last.months.push(point);
-    else out.push({ key, label: byYear ? String(point.month.year) : `Q${quarter} ${point.month.year}`, months: [point] });
-  }
-  const whole = byYear ? 12 : 3;
-  return out.map((period) => ({ label: period.months.length < whole ? `${period.label}, ${period.months.length} mo` : period.label, months: period.months }));
-}
-
 interface Line {
   readonly id: string;
   readonly label: string;
@@ -77,20 +58,19 @@ interface Line {
   readonly values: readonly (number | null)[];
 }
 
-function statementLines(list: readonly Period[]): Line[] {
-  const sum = (pick: (p: MonthPoint) => number) => list.map((period) => period.months.reduce((total, p) => total + pick(p), 0));
-  const end = (pick: (p: MonthPoint) => number | null) => list.map((period) => pick(period.months[period.months.length - 1] as MonthPoint));
-  const average = (pick: (p: MonthPoint) => number | null) =>
-    list.map((period) => {
-      const values = period.months.map(pick).filter((v): v is number => v !== null);
-      return values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null;
-    });
+function statementLines(list: ForecastView['periods']): Line[] {
+  const end = (pick: (p: MonthPoint) => number | null) => list.map(period => pick(period.end));
+  const flow = (id: string, label: string, key: 'interest' | 'provision' | 'other' | 'gains' | 'expense' | 'pretax' | 'tax' | 'net'): Line =>
+    ({ id, label, section: 'Income for the period', kind: 'money', values: list.map(p => p[key]) });
   return [
-    { id: 'nii', label: 'Net interest income', section: 'Income for the period', kind: 'money', values: sum((p) => p.netInterestIncome) },
-    { id: 'provision', label: 'Provision for credit losses', section: 'Income for the period', kind: 'money', values: sum((p) => p.provision) },
-    { id: 'expense', label: 'Noninterest expense', section: 'Income for the period', kind: 'money', values: sum((p) => p.noninterestExpense) },
-    { id: 'pretax', label: 'Income before tax', section: 'Income for the period', kind: 'money', values: sum((p) => p.pretaxIncome) },
-    { id: 'net', label: 'Net income', section: 'Income for the period', kind: 'money', values: sum((p) => p.netIncome) },
+    flow('nii', 'Net interest income', 'interest'),
+    flow('provision', 'Provision for credit losses', 'provision'),
+    flow('other', 'Noninterest income', 'other'),
+    flow('gains', 'Securities gains and losses', 'gains'),
+    flow('expense', 'Noninterest expense', 'expense'),
+    flow('pretax', 'Income before tax', 'pretax'),
+    flow('tax', 'Income tax', 'tax'),
+    flow('net', 'Net income', 'net'),
     { id: 'cash', label: 'Cash', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.cash) },
     { id: 'securities', label: 'Securities', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.securities) },
     { id: 'loans', label: 'Loans', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.loans) },
@@ -98,7 +78,7 @@ function statementLines(list: readonly Period[]): Line[] {
     { id: 'deposits', label: 'Deposits', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.deposits) },
     { id: 'borrowed', label: 'Borrowings', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.borrowed) },
     { id: 'equity', label: 'Equity', section: 'Balance sheet at its end', kind: 'money', values: end((p) => p.equity) },
-    { id: 'nim', label: 'Net interest margin, average', section: 'Ratios', kind: 'rate', values: average((p) => p.netInterestMargin) },
+    { id: 'nim', label: 'Annualized TE margin', section: 'Ratios', kind: 'rate', values: list.map(p => p.margin) },
     { id: 'leverage', label: 'Tier 1 leverage ratio, at its end', section: 'Ratios', kind: 'ratio', values: end((p) => p.leverageRatio) },
   ];
 }
@@ -195,8 +175,7 @@ export function ForecastScreen() {
   // The random economies are independent of the selected scenario.
   const fan = useProjection((revision) => askForecaster(revision, (worker) => worker.fan(months)), active && fanAsked ? String(months) : '');
   const metric = METRICS.find((m) => m.id === metricId) ?? (METRICS[0] as Metric);
-  const byYear = months > 24;
-  const list = useMemo(() => (forecast ? periods(forecast.months, byYear) : []), [forecast, byYear]);
+  const list = useMemo(() => forecast?.periods ?? [], [forecast]);
   const lines = useMemo(() => statementLines(list), [list]);
   const columns = useMemo(
     (): DataColumn<Line>[] => [
@@ -207,7 +186,7 @@ export function ForecastScreen() {
           id: `p${i}`,
           header: period.label,
           kind: 'number',
-          width: 120,
+          width: period.label.includes(',') ? 156 : 120,
           sortable: false,
           value: (line) => line.values[i] ?? null,
           render: (line) => (line.values[i] === null || line.values[i] === undefined ? '—' : line.kind === 'money' ? formatMoney(line.values[i]) : line.kind === 'ratio' ? formatPercent(line.values[i], { kind: 'ratio' }) : formatPercent(line.values[i])),
@@ -312,6 +291,7 @@ export function ForecastScreen() {
           <Guidance title="What it affects">
             <ul>
               <li>Nothing in the game: a forecast is read-only</li>
+              <li>Margin uses annualized tax-equivalent (TE) net interest income over average month-end earning assets. The chart shows each month separately. Income lines use booked amounts.</li>
               <li>The projected effect beside each decision uses the consensus scenario over twelve months</li>
             </ul>
           </Guidance>

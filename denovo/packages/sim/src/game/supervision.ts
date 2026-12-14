@@ -8,6 +8,7 @@
  * month's work begun. A forecast holds the schedule and pays for the exam, and finds what the
  * bank was last rated: nothing a forecast reads turns on new ratings yet.
  */
+import { bookPeriod, trailingYear } from '../accounting/period';
 import { CAMELS_COMPONENTS, FINDING_KINDS, RATE_RISK_MEASURES, type CamelsComponent, type Charter, type FindingKind } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import { examCycle, judgeExam, ratingsFrom, RATING_SLOTS, scoreExam, storeRatings, type ExamFigures, type ExamScores, type Ratings } from '../bank/camels';
@@ -85,7 +86,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   if (!capital) return null;
   const { exams } = catalog.config;
   const { roles } = catalog;
-  const year = state.summaries.slice(-MONTHS_PER_YEAR);
+  const year = trailingYear(state.summaries);
   const last = year[year.length - 1];
   if (!last) return null;
   const decisions = decisionsOf(state);
@@ -97,16 +98,12 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const balances = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, balances);
   const expected = catalog.loans.reduce((total, product, i) => total + (balances[i] as number) * product.credit.ttcNco, 0);
-  const chargedOff = (year.reduce((total, s) => total + s.netChargeOffs, 0) * MONTHS_PER_YEAR) / year.length;
+  const period = bookPeriod(year);
   const concentration = bankConcentration(catalog, state);
   const guidance = catalog.config.credit.concentration;
   // Management: the months it stood outside a limit of the board's; and, past its de novo period, how fast it grew and what it spends to earn; a function held short for long and the back office's quality, below.
   const breaches = state.supervision.breaches.reduce((total, flag) => total + flag, 0);
   const yearAgo = state.summaries[state.summaries.length - 1 - MONTHS_PER_YEAR];
-  const revenue = year.reduce((total, s) => total + s.pretaxIncome + s.provision + s.noninterestExpense, 0);
-  const costs = year.reduce((total, s) => total + s.noninterestExpense, 0);
-  const averageAssets = year.reduce((total, s) => total + s.totalAssets, 0) / year.length;
-  const earned = (year.reduce((total, s) => total + s.netIncome, 0) * MONTHS_PER_YEAR) / year.length;
   // Liquidity, as the board's limits read it.
   const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, state), decisions.waterfall, true);
   // Sensitivity: how much of each of the board's limits on interest-rate risk the worst move takes, while they are judged; and what the marks take of capital.
@@ -125,12 +122,12 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
     totalRatio: capital.riskWeightedAssets > 0 ? capital.totalRatio : null,
     tangibleEquityAllIn: capital.tangibleEquityAllInRatio,
     classified: capital.tier1 + allowance > 0 ? (pastDue + oreo) / (capital.tier1 + allowance) : 0,
-    chargeOffs: expected > 0 ? chargedOff / (expected * peer) : 0,
+    chargeOffs: expected > 0 ? period.annualLoss / (expected * peer) : 0,
     concentration: Math.max(concentration.commercialRealEstate / guidance.commercialRealEstate.ofCapital, concentration.construction / guidance.construction.ofCapital),
     breaches,
     growth: deNovo || !yearAgo || !(yearAgo.totalAssets > 0) ? null : last.totalAssets / yearAgo.totalAssets - 1,
-    efficiency: deNovo || !(revenue > 0) ? null : costs / revenue,
-    returnOnAssets: averageAssets > 0 ? earned / averageAssets : 0,
+    efficiency: deNovo ? null : period.supervisoryEfficiency,
+    returnOnAssets: period.returnOnAssets ?? 0,
     liquidAssets: measures.liquidityRatio ?? 0,
     wholesale: measures.wholesaleShare ?? 0,
     uninsured: measures.uninsuredShare ?? 0,

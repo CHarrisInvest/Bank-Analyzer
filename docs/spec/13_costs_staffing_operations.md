@@ -135,8 +135,17 @@ Comparison of build vs buy vs lease NPV.
 
 ## 8. Efficiency metrics
 
-- Efficiency ratio = noninterest expense / (net interest income + noninterest income).
-- Operating expense ratio = noninterest expense / average assets (from the notes).
+- Book efficiency for filed comparisons = RI 7 noninterest expense / (book NII + RI 5
+  noninterest income). Use the same basis in the operations calibration. Management
+  uses tax-equivalent NII in this denominator (20 §2.1). Both exclude RI 6 securities
+  gains and losses. The examiner's separate score is defined in 10 §6.1.
+- Operating expense ratio = annualized noninterest expense / average assets.
+  Use the latest 12 month ends, or the available shorter span for a new player.
+  Keep staffing, pay and spending at the current run rate separate from actual costs.
+- Current cost medians group open filers by present size. The filed comparison groups
+  established filers by size at filing, with the filed cost rate and valid efficiency
+  observations. For even samples use the midpoint of the middle two observations.
+  The broader Industry quartiles in 20 §6 include open banks without filings.
 - Revenue per FTE, assets per FTE, deposits per branch, cost per account, cost to originate by
   product, servicing cost per loan.
 - Peer percentiles and decomposition of the gap to peers (comp, occupancy, tech, professional

@@ -581,7 +581,11 @@ describe('the projected effect of a change', () => {
     const month = (netIncome: number, loans: number) => ({ netIncome, netInterestIncome: netIncome, provision: 0, loans, deposits: 0, leverageRatio: 0.1 }) as unknown as Parameters<typeof impactBetween>[0]['months'][number];
     const base = Array.from({ length: 12 }, () => month(-100_00, 5_000_00));
     const closes = [month(-300_00, 9_000_00), month(-300_00, 9_500_00)];
-    const path = (months: typeof base, failure: GameState['failure'] = null) => ({ months, requestedMonths: 12, simulatedMonths: months.length, economy: null, failure });
+    const path = (months: typeof base, failure: GameState['failure'] = null) => ({
+      months, requestedMonths: 12, simulatedMonths: months.length, economy: null, failure,
+      reports: months.map(m => ({ ...m, earningAssets: m.loans + (m.cash ?? 0), adjustment: 0, exemptInterest: 0,
+        noninterestIncome: money.cents(0), securitiesGains: money.cents(0), incomeTax: money.cents(m.netInterestIncome - m.provision - m.netIncome) })),
+    });
     const impact = impactBetween(path(base), path(closes, { month: 1, reason: 'liquidity' }));
     expect(impact.months).toBe(2);
     expect(impact.closesBank).toBe(true);

@@ -17,6 +17,7 @@
  * A replay of the banks' past never builds them: every bank's costs keep their share of its assets
  * as filed (`filedRate`).
  */
+import { bankYear } from './selectors';
 import type { IndustryCostsConfig } from '@denovo/config';
 import { exp, log } from '../core/dmath';
 import type { IndustryModel } from './model';
@@ -337,15 +338,10 @@ export function industryCostsView(model: IndustryModel, config: IndustryCostsCon
     if (!(assets > 0)) continue;
     const entry = lists[groupOf(assets)] as (typeof lists)[number];
     entry.banks += 1;
-    let revenue = 0;
-    let spent = 0;
-    let averageAssets = 0;
-    for (let m = 0; m < RESULT_MONTHS; m++) {
-      const at = (m * n + b) * R;
-      revenue += (state.results[at + RESULT_AT.interestIncome] as number) - (state.results[at + RESULT_AT.interestExpense] as number) + (state.results[at + RESULT_AT.noninterestIncome] as number);
-      spent += state.results[at + RESULT_AT.noninterestExpense] as number;
-      averageAssets += (state.results[at + RESULT_AT.assets] as number) / RESULT_MONTHS;
-    }
+    const year = bankYear(model, state, b);
+    const revenue = year.interest + year.fees;
+    const spent = year.costs;
+    const averageAssets = year.assets / RESULT_MONTHS;
     if (revenue > 0) entry.efficiency.push(spent / revenue);
     if (averageAssets > 0) entry.cost.push(spent / averageAssets);
     const marketing = (state.marketingRate[b] as number) * assets;

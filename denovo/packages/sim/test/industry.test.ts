@@ -683,6 +683,29 @@ describe('a month of the banks', () => {
     for (const bank of [0, 1, 2, 3]) expect(Math.abs(result(merged.banks, bank, 'netIncome') - result(apart.banks, bank, 'netIncome'))).toBeLessThan(1e-2 * Math.max(1e4, Math.abs(result(apart.banks, bank, 'netIncome'))));
   });
 
+  it('uses the last twelve booked peer flows, including net recoveries, and excludes missing ratios', () => {
+    const { banks: s } = fresh();
+    s.results.fill(0);
+    for (let slot = 0; slot < 12; slot++) {
+      const at = slot * model.count * R;
+      s.results[at + RESULT_AT.earningAssets] = slot === 0 ? 100 : 1000;
+      s.results[at + RESULT_AT.interestIncome] = 5;
+      s.results[at + RESULT_AT.interestExpense] = 1;
+      s.results[at + RESULT_AT.noninterestExpense] = 2;
+      s.results[at + RESULT_AT.noninterestIncome] = 1;
+      s.results[at + RESULT_AT.chargeOffs] = slot === 0 ? 20 : -1;
+    }
+    const row = bankFigures(model, s, 0);
+    expect(row.chargeOffRate).toBe(9 / row.loans);
+    expect(row.netInterestMargin).toBeCloseTo(48 / 925, 12);
+    expect(row.efficiencyRatio).toBe(0.4);
+    expect(row.returnOnAssets).toBeNull();
+    for (const book of model.books) s.sheet[book.line] = 0;
+    expect(bankFigures(model, s, 0).chargeOffRate).toBeNull();
+    s.results.fill(0);
+    expect(peerGroup(model, s, bankAssets(model, s, 0)).figures).toMatchObject({ netInterestMargin: null, efficiencyRatio: null });
+  });
+
   it('adds up what the banks earned over their latest months', () => {
     const { banks: s, month } = fresh();
     // Before any month is played: the year each bank reported.

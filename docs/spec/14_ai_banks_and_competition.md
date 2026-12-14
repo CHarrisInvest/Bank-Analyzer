@@ -22,6 +22,19 @@ cycle, competitor moves, player actions, distress), and then gradually.
   releases/builds above trend, DTA valuation swings, bargain purchase gains.
 - Stock vs flow: balance items period-end (and averages where reported); income annualized.
 
+**Reporting from the simulation (P75.3).** Each bank has a rolling year in dollars.
+Seed 12 slots with one twelfth of annual flows and opening balance proxies. Replace
+one slot per month. The starting loss estimate applies each book's nonnegative
+reported loss rate to its opening balance. Simulated losses include the modeled
+recovery immediately. The series has no separate realized recovery stream, exempt
+interest detail or month-end loan history.
+
+For each bank use annual book NII over average earning assets (loans, debt securities,
+cash and other earning lines), net income over average assets, expenses over book
+NII plus noninterest income and net losses over closing loans. Use the same available
+bases for the player comparison (20 §2.1). Preserve the original aggregate calibration
+ratios of sums and their zero defaults separately from individual bank quartiles.
+
 ### 2.2 Revealed parameters
 
 | Parameter | Derivation |

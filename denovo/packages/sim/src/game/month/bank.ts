@@ -3,8 +3,8 @@
  * closed and measured, and the month's summary written.
  */
 import { workoutCosts } from '../../bank/workouts';
-import { incomeStatement } from '../../accounting/selectors';
-import { closePeriod, trimJournal } from '../../accounting/ledger';
+import { incomeTotals } from '../../accounting/selectors';
+import { closePeriod, periodRecord, trimJournal } from '../../accounting/ledger';
 import { LIQUIDITY_LIMITS } from '@denovo/config';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { borrowedMoney } from '../../bank/borrowing';
@@ -50,7 +50,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   function summarize(state: GameState, month: MonthIndex): MonthSummary {
     const { bank } = state;
     const closing = bank.ledger.balances;
-    const income = incomeStatement(chart, bank.ledger, month, month).totals;
+    const income = incomeTotals(chart, periodRecord(bank.ledger, month).activity);
     const securities = securitiesCost(catalog, bank.securities);
     const capital = bank.capital;
     if (!capital) throw new Error('the month summary is written after capital is measured');
@@ -113,7 +113,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const { bank } = state;
     const book = bank.deposits;
     const alert = (a: Omit<Alert, 'month'>) => state.alerts.push({ ...a, month });
-    const interest = incomeStatement(chart, bank.ledger, month, month).totals.netInterestIncome;
+    const interest = incomeTotals(chart, periodRecord(bank.ledger, month).activity).netInterestIncome;
     const before = state.summaries[state.summaries.length - 1];
     if (interest < 0 && (!before || before.netInterestIncome >= 0)) alert({ kind: 'netInterestNegative', severity: 'red', amount: -interest });
     let held = 0;

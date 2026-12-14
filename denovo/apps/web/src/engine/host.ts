@@ -55,7 +55,7 @@ import {
   type HedgeOrder,
   type ImpactView,
   type OfficeOrder,
-  type PeerFigure,
+  playerFigures,
   type MonthRef,
   type MonthSummary,
   type NewGameSetup,
@@ -64,8 +64,6 @@ import type { CharterComparison, EngineApi, ForecastApi, OfficePlan, NewGameRequ
 import { splitCapital } from './split-capital';
 
 const IMPACT_MONTHS = 12;
-/** Months of the bank's own results set against its peers' latest year. */
-const PEER_MONTHS = 12;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
 const OFFICE_PLAN_YEARS = 5;
 
@@ -151,30 +149,7 @@ export function createHost(options: HostOptions): EngineApi {
     return { period, year: calendar.year(m), monthOfYear: calendar.monthOfYear(m) };
   };
 
-  /** The bank's own figures over its last twelve months (or those it has played), as its peers' are measured. */
-  const ownFigures = (current: GameState) => {
-    const home = homeView(catalog, calendar, current);
-    const quality = engine.creditQuality(current);
-    const year = home.history.slice(-PEER_MONTHS);
-    const last = year[year.length - 1];
-    const mean = (values: readonly number[]) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null);
-    const sumOf = (pick: (point: (typeof year)[number]) => number) => year.reduce((total, point) => total + pick(point), 0);
-    const assets = last?.totalAssets ?? 0;
-    const averageAssets = mean(year.map((point) => point.totalAssets));
-    // Revenue before the provision: what is left of pretax income once the provision and the expenses are put back.
-    const revenue = sumOf((point) => point.pretaxIncome + point.provision + point.noninterestExpense);
-    const yearly = year.length > 0 ? PEER_MONTHS / year.length : 0;
-    const figures: Readonly<Record<PeerFigure, number | null>> = {
-      netInterestMargin: mean(year.flatMap((point) => (point.netInterestMargin === null ? [] : [point.netInterestMargin]))),
-      returnOnAssets: averageAssets ? (sumOf((point) => point.netIncome) * yearly) / averageAssets : null,
-      efficiencyRatio: revenue > 0 ? sumOf((point) => point.noninterestExpense) / revenue : null,
-      chargeOffRate: last && last.loans > 0 ? (home.credit.chargeOffsLastMonth * PEER_MONTHS) / last.loans : null,
-      noncurrentShare: quality.loans > 0 ? (quality.days90 + quality.nonaccrual) / quality.loans : null,
-      equityToAssets: last && last.totalAssets > 0 ? last.equity / last.totalAssets : null,
-      loansToDeposits: last?.loansToDeposits ?? null,
-    };
-    return { assets, months: year.length, figures, costRatio: averageAssets ? (sumOf((point) => point.noninterestExpense) * yearly) / averageAssets : null };
-  };
+  const ownFigures = (current: GameState) => playerFigures(catalog, current, engine.creditQuality(current));
 
   return {
     setStartingData(macro, regional, industry, markets) {
@@ -410,7 +385,7 @@ export function createHost(options: HostOptions): EngineApi {
       const model = engine.industry;
       if (!model || !current.industry) return null;
       const own = ownFigures(current);
-      return { group: peerGroup(model, current.industry, own.assets), assets: own.assets, months: own.months, own: own.figures };
+      return { group: peerGroup(model, current.industry, own.assets), assets: own.assets, months: own.months, own: own.figures, comparable: own.comparable };
     },
     kpis() {
       const current = game();
@@ -423,6 +398,8 @@ export function createHost(options: HostOptions): EngineApi {
         assets: own.assets,
         months: own.months,
         own: own.figures,
+        comparable: own.comparable,
+        detail: own.detail,
         costs: { ratio: own.costRatio, staffPerMillion: staff.total.perMillionAssets, payEach: staff.total.payEach },
         group,
         industry: costs && group ? { costs, group: group.group } : null,

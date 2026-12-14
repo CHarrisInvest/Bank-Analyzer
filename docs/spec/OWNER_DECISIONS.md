@@ -948,3 +948,18 @@ as recommended, for reconsideration. The ten-stage plan stands.
 | P75.2.3 | Count closures over all draws, including the closing month. Condition every percentile on being open at that month end. Leave an empty band null. Keep the fan independent of the selected path. | Include the closed bank in that month's band, fill zeros or condition earlier figures on survival to the end | `fan`, `fanView`, Forecast and UI economy notes |
 | P75.2.4 | Invalidate answers at request change, bind handover to revision and identity, reject superseded work and settle errors. Preserve the current workers and debounce. | Dim old results while waiting, queue every snapshot in series or replace the worker design now | Web `state/use-ask.ts`, `engine/forecast-client.ts`, host and consumers |
 | P75.2.5 | In the private synchronous projection, append to a separate list of the ledger's read-only closed periods. Keep all lookbacks. Public snapshots own their records. Time both forecasts and the impact calculation in the existing preview benchmark. | Deep-copy every historical period for every draw or shorten history | Simulation `along`, `forecastState`, `bin/run.ts` |
+
+## Phase 7.5 stage 3 — Financial reporting reconciliation
+
+Log, 2026-12-14. The owner accepted the recommendations in P75.3.1–3 expressly.
+P75.3.4–7 were taken by default as recommended under §8.8, for reconsideration.
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| P75.3.1 | For TE reporting gross up recognized exempt municipal interest once at the configured federal rate. Carry disallowance stays in tax accounting. This settles no tax rule for stage 4. | Substitute 21% now or net disallowance against interest | 20 §2.1, simulation `reportingMonth` |
+| P75.3.2 | Weight closed month ends equally. Annualize summed flows by 12 divided by observed months where applicable. Retain separate accrual conventions. | Use opening and ending pairs or average monthly rates | 03 §5.5, 20 §2.1, `bookPeriod`, `financialPeriod` |
+| P75.3.3 | For management efficiency divide RI 7 by TE NII + RI 5, excluding RI 6 gains and losses. Preserve the labeled supervisory and filed bases. | Apply a single book revenue definition to all three | 10 §6.1, 13 §8, 20 §2.1 |
+| P75.3.4 | Read the ledger's signed income classes and earning balances at close, including earning stocks, funds sold, collateral and held-for-sale loans. Derive gross from summary net and actual recovery credits with complete journal coverage. | Grow the save or infer charge-offs from provision | 06 §3.1, 07 §9, `incomeTotals`, `lossDetail`, `reportingMonth` |
+| P75.3.5 | Compare the player separately on the available peer basis of book interest and ending loans. Show the windows and immediate peer recoveries. Preserve distinct cost and supervisory samples. | Rank the management values against peers lacking exempt and loan history detail | 14 §2.1, 20 §§2.1, 6, `bankYear`, `playerFigures`, KPIs and Industry |
+| P75.3.6 | Keep signed net recoveries and zero flows. Show missing individual ratios with no positive base and omit them from quartiles. Keep scoring and calibration defaults. | Substitute zero in displays and samples or drop activity on paid-off products | 20 §2.1, `ratio`, Credit Quality and peer selectors |
+| P75.3.7 | Supply signed book changes for interest, provision, RI 5, RI 6, expense and income tax through the common cutoff. Name the largest absolute change and leave an exact offset neutral. Keep the full explanation for stage 9. | Combine other revenue with expenses and taxes or change forecast economics | 03 §5.5, 20 §3, `impactBetween`, Plan and DecisionPage |

@@ -21,7 +21,9 @@ import { bankConfig, gameConfig, MARKETING_TARGETS, newGameConfig, playerDefault
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, regionalMetaSchema } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { branchEconomics, costLevel, createEngine, createIndustryCosts, incomeStatement, money, monthIndex, peerGroup, peerGroupOf, spaceIndex, type EngineAssets, type GameState, type MonthSummary, type OfficeOrder } from '../src/index';
+import { financialPeriod, reportingMonth } from '../src/game/reporting';
+import { trailingYear } from '../src/accounting/period';
+import { branchEconomics, costLevel, createEngine, createIndustryCosts, money, monthIndex, peerGroup, peerGroupOf, spaceIndex, type EngineAssets, type GameState, type OfficeOrder } from '../src/index';
 
 export interface OperationsOptions {
   readonly dataRoot: string;
@@ -156,7 +158,6 @@ export function runOperations(options: OperationsOptions, fail: (message: string
       charter: newGameConfig.defaultCharter,
     });
     const years: YearMeasured[] = [];
-    let trailing: MonthSummary[] = [];
     for (let ran = 0; ran < MONTHS && game.status === 'active'; ran++) {
       const due = offices.filter((entry) => entry.after === ran).map((entry) => entry.order);
       if (due.length > 0) {
@@ -164,12 +165,10 @@ export function runOperations(options: OperationsOptions, fail: (message: string
         if (!result.ok) return fail(`the offices of month ${ran} were refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
       }
       const turn = engine.advanceMonth(game);
-      trailing = [...trailing, turn.summary].slice(-MONTHS_PER_YEAR);
       if (!(turn.yearEnd || ran === MONTHS - 1)) continue;
       const month: number = turn.month;
-      const year = incomeStatement(engine.catalog.chart, game.bank.ledger, month - trailing.length + 1, month);
-      const revenue = year.totals.netInterestIncome + year.totals.noninterestIncome;
-      const average = trailing.reduce((sum, entry) => sum + entry.totalAssets, 0) / trailing.length;
+      // Match the filed comparison on book NII (7.11.3). Costs are annualized even in the opening half-year.
+      const period = financialPeriod(trailingYear(game.summaries).map(s => reportingMonth(engine.catalog, game.bank.ledger, s)));
       const assetsNow = turn.summary.totalAssets / 100;
       const view = engine.marketing(game);
       // The year's spend in dollars of the start: deflated at the year's middle month.
@@ -179,8 +178,8 @@ export function runOperations(options: OperationsOptions, fail: (message: string
         month,
         assets: assetsNow,
         group: peerGroupOf(model, assetsNow),
-        efficiency: revenue > 0 ? year.totals.noninterestExpense / revenue : null,
-        costs: average > 0 ? year.totals.noninterestExpense / average : 0,
+        efficiency: period.peerEfficiency,
+        costs: period.costRatio ?? 0,
         peers: game.industry ? peerGroup(model, game.industry, assetsNow).figures.efficiencyRatio : null,
         cac: view.targets.map((target) => ({ id: target.id, cac: target.yearWon > 0 ? target.yearSpent / level / target.yearWon : null, won: target.yearWon, value: target.value, payback: target.paybackMonths })),
         breakEven: Object.fromEntries((['home', 'median'] as const).map((where) => {

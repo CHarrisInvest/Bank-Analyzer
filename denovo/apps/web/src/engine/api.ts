@@ -7,6 +7,7 @@ import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platf
 import type { MacroInitialState } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
+  playerFigures,
   Alert,
   ApplicationsView,
   BusinessPlanView,
@@ -208,15 +209,18 @@ export interface PeersView {
   readonly months: number;
   /** Null where the bank has nothing to measure yet. */
   readonly own: Readonly<Record<PeerFigure, number | null>>;
+  readonly comparable: Readonly<Record<PeerFigure, number | null>>;
 }
 
 /** Bank > KPIs: the bank's own figures over its last twelve months, its costs, and beside them the banks of its size. */
 export interface KpisView {
+  readonly detail: ReturnType<typeof playerFigures>['detail'];
   /** The bank's assets, dollars, and how many months of its own its figures cover (up to twelve). */
   readonly assets: number;
   readonly months: number;
   /** Null where the bank has nothing to measure yet. */
   readonly own: Readonly<Record<PeerFigure, number | null>>;
+  readonly comparable: Readonly<Record<PeerFigure, number | null>>;
   /** Noninterest expense over average assets, a year; people for each $1 million of assets; pay and benefits for each, a year. */
   readonly costs: { readonly ratio: number | null; readonly staffPerMillion: number | null; readonly payEach: number | null };
   /** The banks of its size; null in a game without the other banks. */

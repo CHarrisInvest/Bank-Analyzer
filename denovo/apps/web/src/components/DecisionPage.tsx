@@ -28,9 +28,12 @@ export interface DecisionPageProps {
 
 /** One line on what accounts for most of the change in net income. */
 const DRIVER_TEXT = {
-  netInterestIncome: 'Most of the change in net income comes from net interest income.',
-  provision: 'Most of the change in net income comes from the provision for credit losses.',
-  other: 'Most of the change in net income comes from expenses and taxes.',
+  netInterestIncome: 'The largest change is in net interest income.',
+  provision: 'The largest change is in the provision for credit losses.',
+  noninterestExpense: 'The largest change is in noninterest expense.',
+  incomeTax: 'The largest change is in income tax.',
+  noninterestIncome: 'The largest change is in noninterest income, including fees.',
+  securitiesGains: 'The largest change is in realized securities gains and losses.',
 } as const;
 
 /** A change in a ratio, in percentage points. */
@@ -64,7 +67,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
   // Changes too small to show are shown as none.
   const shown = (ratio: number | undefined) => (ratio !== undefined && Math.abs(ratio) >= 0.00005 ? ratio : 0);
   const leverage = shown(view?.leverageRatio);
-  const margin = shown(view?.netInterestMargin);
+  const margin = shown(view?.netInterestMargin ?? undefined);
   const liquidity = shown(view?.cashToDeposits);
   return (
     <div className={styles.page}>
@@ -127,7 +130,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
               <Effect label="Loans at the end" value={view.loans} text={formatMoney(view.loans, { signed: true })} good="none" />
               <Effect label="Deposits at the end" value={view.deposits} text={formatMoney(view.deposits, { signed: true })} good="none" />
               <Effect label="Leverage ratio at the end" good={closure ? 'none' : 'up'} value={leverage} text={points(leverage)} />
-              <Effect label="Net interest margin" good={closure ? 'none' : 'up'} value={margin} text={points(margin)} />
+              <Effect label="Tax-equivalent margin" good={closure || view.netInterestMargin === null ? 'none' : 'up'} value={margin} text={view.netInterestMargin === null ? '—' : points(margin)} />
               <Effect label="Cash to deposits at the end" value={liquidity} text={points(liquidity)} good="none" />
             </dl>
             {view.driver !== 'none' ? <p className={styles.muted}>{DRIVER_TEXT[view.driver]}</p> : null}
