@@ -22,8 +22,10 @@ import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateS
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createEngine, createIndustryCapital, industryResults, money, openBanks, type EngineAssets, type FailedBank, type IndustryCapital, type IndustryModel, type IndustryState } from '../src/index';
+import { bridge, earnings, industryTrace, type IndustryClose } from './earnings';
 
 export interface FailuresOptions {
+  readonly earnings?: boolean;
   readonly dataRoot: string;
   readonly dataVersion: string;
   /** The county markets as shipped. */
@@ -107,7 +109,8 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
     regional: { meta: regionalMeta, table: decodeColumns(bytes(`markets/${regionalMeta.file}`)) },
     ...(options.markets ? { markets: options.markets } : {}),
   };
-  const engine = createEngine(bankConfig, { checkInvariants: true, assets });
+  const trace = options.earnings ? industryTrace() : null;
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets, ...(trace && { observeIndustry: trace.observe }) });
   const model = engine.industry;
   if (!model) return fail('the engine was built without the banks');
   const capital = createIndustryCapital(model, capitalConfig);
@@ -137,11 +140,14 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
     if (!game.industry || !game.macro) return fail('the game was started without the banks or an economy');
     let open: { from: number; severity: string; type: string } | null = null;
     let lastRecessionYear = Number.NEGATIVE_INFINITY;
+    let base: ReturnType<typeof earnings> | undefined;
     for (let year = 0; year < years; year++) {
+      const closes: (IndustryClose & { policy: number })[] = [];
       let worst: string | null = null;
       for (let month = 0; month < MONTHS_PER_YEAR; month++) {
         if (game.status !== 'active') return fail(`the player's bank, which lends nothing, was closed in month ${game.failure?.month} on seed ${seed}`);
         engine.advanceMonth(game);
+        if (trace) closes.push({ ...trace.close(model, game.industry), policy: game.rates.fedFunds });
         const macro = game.macro;
         const severity = macro.inRecession ? (macro.recession?.severity ?? 'mild') : null;
         if (severity && (worst === null || (rank.get(severity) ?? 0) > (rank.get(worst) ?? 0))) worst = severity;
@@ -157,6 +163,17 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
       const problems = engine.supervision(game).industry?.problemBanks ?? 0;
       const leverage = leverageOf(model, capital, game.industry);
       const costs = engine.industryCosts(game);
+      if (trace) {
+        const period = earnings(closes);
+        const history = earnings(closes.map(c => ({ amounts: c.stored })));
+        if (Math.abs(history.net - results.netIncome) > 0.01 || history.margin === null || history.roa === null ||
+          Math.abs(history.margin - results.netInterestMargin) > 1e-12 || Math.abs(history.roa - results.returnOnAssets) > 1e-12) return fail('Industry earnings do not tie');
+        base ??= period;
+        console.log('H5 ' + JSON.stringify({ seed, year: year + 1, worst, failures: closed.length,
+          policy: closes.map(c => c.policy), leverage, period, historyRounding: history.net - period.net, fromFirst: bridge(base, period),
+          sizes: model.peerGroups.map((group, g) => ({ size: group.label,
+            period: earnings(closes.map(c => ({ amounts: c.groups[g] as typeof c.amounts }))) })) }));
+      }
       if (costs && !filed) filed = costs.groups.map((group) => ({ label: group.label, efficiency: group.filedEfficiency }));
       played.push({ seed, year, failures: closed.length, assets: closed.reduce((total, entry) => total + entry.assets, 0), cost: closed.reduce((total, entry) => total + entry.cost, 0), recession: worst, after: worst === null && year - lastRecessionYear <= 2, margin: results.netInterestMargin, returnOnAssets: results.returnOnAssets, chargeOffs: results.chargeOffRate, open: openBanks(game.industry), problems, leverage: leverage.leverage, leverageTenth: leverage.tenth, efficiency: costs ? costs.groups.map((group) => group.efficiency) : [] });
       if (worst !== null) lastRecessionYear = year;

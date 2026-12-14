@@ -995,3 +995,16 @@ returns”). P75.5.2–7 were taken as recommended under §8.8 and can be recons
 | P75.5.5 | Apply contraction beyond churn to remaining liquid balances in both actuals and projections. The old rule removed $21,668 from a locked $1M. | Force sales of unbroken certificates or let projections omit the contraction | 05, markets/guest |
 | P75.5.6 | Exclude unavailable product shares before growth room. Leave refusals with peers by pull. Allocate accepted cents cumulatively so gains tie. A county previously lost money on a public deposit the bank never offered. | Drop unbookable funds or force them into a substitute product | 05, 08, game/franchise |
 | P75.5.7 | Hold price response at fixed supply separately from balance paths under regulation. Keep paired resets, gross flows and actual-mix cost diagnostics. Preserve both historical gates and version 56 since the new terms are transient. | Require monotonic constrained stocks or hard-code the diagnostic player beta as a new gate | 22 §3.2, deposit-volume, deposit-backtest |
+
+## Phase 7.5 stage 6 — Profitability and earnings integrity
+
+2026-12-14. Taken as recommended by default under §8.8. No new judgment figures.
+
+| # | Decision and evidence | Alternative considered | Where it lives |
+|---|---|---|---|
+| P75.6.1 | Reprice AI borrowing and other earning assets from each initial rate and cumulative policy change. A cut through zero and reversal turned 50 and 100 bp into 217.8 bp each. Floor only the result. | Compound from the floored rate and lose the starting spread, or add a new lag | 14 §4.1, industry/month, industry.test |
+| P75.6.2 | Observe actual closes outside the save. Reconcile player cents, AI dollar accruals and the separately rounded AI history. Keep final operating results on failure. | Approximate income from ending coupons, or expand every save to retain diagnostics | 20 §3.1, industry/month, bin/earnings |
+| P75.6.3 | Scale both sides by earning assets, change mix at old rates, then reprice. Separate hedges and flows without a base. A 38 bp margin gain includes −4 bp mix in seed 1 year 9. | Use a residual for all mix or treat runoff as repricing | 20 §3.1, bin/earnings |
+| P75.6.4 | Report recurring pretax and switch-adjusted NI separately. The commercial release alone adds 88 bp of year-five ROA. Keep actual taxes, OCI and capital. | Apply a marginal tax rate to every exceptional flow despite losses and recognition changes | 17 §4, 20 §3.1, bin/operations |
+| P75.6.5 | Use six shipped strategies, paired fixture interventions and the three-seed long failure calibration. Distinguish current-size peers from opening cohorts and controlled replays from actual games. | Compare dissimilar paths or promote the year-five reference to a gate | 22 §§4.1, 5.1, bin/failures, bin/profitability |
+| P75.6.6 | Retain bands, betas, acquisition, cost and credit assumptions. High-return years show higher costs over assets, stronger NII and lower provisions. Revisit credit in stage 7, distribution in stage 10, empirical fits in Phase 12. | Raise expenses or lower yields to suppress 17 high years in 60 | 22 §§3–6, STATUS, 7.8.8 |

@@ -15,7 +15,8 @@ Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Ana
 Stage 2 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49190261316)
 at `1c146da8`. Stage 3 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
 at `0a8ae7c4`. Stage 4 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49203396744)
-at `275ae0b6`. See [Next](#next) for the fresh-session handoff.
+at `275ae0b6`. Stage 5 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49210207560)
+at `7d42b02a`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -83,6 +84,15 @@ $912,679.50. Ten-year NI is $10,806,743.83. Linux `pnpm verify` passed 14/14 in
 10 min 16 s with 1,743 unit and property tests in 137 files, 57 browser tests,
 both replays and all eight calibration layers. W13 passed. Ten-year hash
 `7e7204955976e6be`, save version 56, 24.9 MB. W12 remains below.
+
+**Phase 7.5 stage 6 (H5 earnings, 2026-12-14).** Corrected path-dependent
+AI borrowing costs and other earning-asset yields after policy reversals.
+See 14 §4.1, 20 §3.1, 22 §§4.1 and 5.1, P75.6.1–6 and the stage log.
+The default earns $85,998.21 in months 34–36 and 1.203% ROA in year five.
+Five high industry returns in 30 years persist. Linux `pnpm verify` passed
+14/14 in 592.664 s with 1,757 unit and property tests in 138 files, 57
+browser tests and eight calibrations. W13 passed. Hash `29b541b5073754b9`,
+save version 56, 24.9 MB. W12 remains below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -269,17 +279,22 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 stage 6 only, on the owner's instruction in a fresh session — H5 profitability.**
-Start at the latest `de-novo` and verify stage 5's consolidated GitHub result.
-Use the approved plan, P75 decisions, 20 §2, 22 and H5 in 27 and 28. Compare
-matched strategies, seeds and cycles on the revised deposit paths. Separate
-mix, pricing, funding and costs, high-ROA years and failed gates. Recheck
-capital, failure and the default profit quarter. Isolate allowance releases
-from operating results (17 §4). H4 remains a Phase 8 prerequisite.
+**Phase 7.5 stage 7 only, on the owner's instruction in a fresh session — H5 credit.**
+Verify the Stage 6 commit and consolidated GitHub result on `de-novo`.
+Use the approved plan, 07, 22 §§3–6, H5 in 27 and 28 and P75.6.1–6.
+Match vintages and product mix before comparing arrears, transitions,
+cures, recoveries, losses and allowances. Distinguish early small-bank
+arrears from stress amplification on books with tiny initial losses.
+Recheck the default year-seven $4.047M provision and the H5-A severe
+consumer year-five $103K after tracing the full path. Preserve both
+replays and the earnings panel, default quarter, market conservation,
+and stress and failure gates. Leave 30 × 20 and strict acceptance for
+stage 10. H4 remains a Phase 8 prerequisite.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
-With P75.4 taxes it ends at $383.2M and after P75.5 at $386.1M. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
+With P75.4 taxes it ends at $383.2M and after P75.5 and P75.6 at $386.1M.
+The P75.6 growth rerun ends at $843.94M, 5.24% leverage. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -290,7 +305,8 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
 - Phase 11: a department head's recommendations of what always asks through the inbox (a branch that falls short, a core outgrown), a single
   function, channel or office taken over from its rule by hand (7.9.11).
 - Phase 12: the other banks' margin, which rises over a long game (3.0% as filed, 3.8% on the first seed's second decade) and takes their
-  return over `22` §4's 1.5% in its years of a high margin, their efficiency at their medians as filed (7.8.8). Later phases: the other
+  return over `22` §4's 1.5% in its years of a high margin (7.8.8). See 22 §4.1
+  for the measured effects of repricing, mix, turnover and provisions after P75.6. Later phases: the other
   banks opening and closing branches and their hiring plans (14 §4.2), incentive pay against a plan (Phase 8) (7.8.10).
 - Phase 10: a branch sold with its loans, a branch bought from another bank, an office moved to another county (7.7.12).
 - Phase 9 and Phase 11: a vendor's and a partner's failure, disasters in the bank's counties, beside the rumour that starts a run
@@ -327,8 +343,8 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending choices through stage 5. See P75.1.1–4, P75.MA.1–4,
-P75.2.1–5, P75.3.1–7, P75.4.1–8 and P75.5.1–7 for reconsideration.
+**Phase 7.5.** No pending choices through stage 6. See P75.1.1–4, P75.MA.1–4,
+P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7 and P75.6.1–6 for reconsideration.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -729,7 +745,8 @@ reasons, or because a step could not run, is listed here until it is done.
   changes Home, KPIs, income statements, Credit Quality, Exams, Industry, Plan and decision
   previews. Stage 4 changes founding tax, Securities, statements and tax-sensitive
   projections, KPIs, capital and results. Stage 5 changes county deposit flows, survey
-  coverage and resulting balances and forecasts. Linux inspection cannot refresh Windows Edge references.
+  coverage and resulting balances and forecasts. Stage 6 changes simulation
+  figures in markets after policy moves, with no layout change. Linux inspection cannot refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,

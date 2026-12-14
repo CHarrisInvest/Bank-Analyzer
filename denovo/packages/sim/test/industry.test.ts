@@ -318,6 +318,22 @@ describe('a month of the banks', () => {
   const result = (s: IndustryState, bank: number, id: keyof typeof RESULT_AT, monthsBack = 1) => s.results[((((s.resultsAt - monthsBack) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * model.count * R + bank * R + RESULT_AT[id]] as number;
   const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
 
+  it('restores nondeposit rates after a policy round trip through their floors', () => {
+    const thin = { ...model, rates: { ...model.rates,
+      borrowings: new Float64Array(model.count).fill(0.005),
+      otherAssets: new Float64Array(model.count).fill(0.01),
+    } };
+    const s = createIndustryState(thin, rates);
+    const month = createIndustryMonth(thin);
+    const start = [s.borrowingRate[0], s.otherAssetYield[0]];
+    for (const fedFunds of [0, 0]) {
+      month.decide(s, { ...rates, fedFunds });
+      expect([s.borrowingRate[0], s.otherAssetYield[0]]).toEqual([0, 0]);
+    }
+    month.decide(s, rates);
+    expect([s.borrowingRate[0], s.otherAssetYield[0]]).toEqual(start);
+  });
+
   it('moves what a bank offers on deposits by its own betas, more on the way up than down, and unwinds what a cut leaves', () => {
     const { banks: s, month } = fresh();
     const before = Array.from(s.depositOffered.subarray(0, D));

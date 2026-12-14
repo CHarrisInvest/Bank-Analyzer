@@ -50,7 +50,7 @@ import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { monthIndex } from '../core/ids';
 import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
-import { createIndustryMonth, depositAnchors } from '../industry/month';
+import { createIndustryMonth, depositAnchors, type IndustryAccrual } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
 import { buildMediaModel } from '../markets/media';
@@ -146,6 +146,8 @@ export const FAN_FIGURES = ['netIncome', 'cumulativeNetIncome', 'netInterestInco
 export type FanFigure = (typeof FAN_FIGURES)[number];
 
 export interface EngineOptions {
+  /** Calibration only. Receives no simulation references and is absent in a forecast. */
+  readonly observeIndustry?: (line: IndustryAccrual) => void;
   /** Assert every invariant at each month end: on in dev and test builds. */
   readonly checkInvariants: boolean;
   readonly clock?: () => number;
@@ -281,7 +283,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts }) : null;
+  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts }, options.observeIndustry) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   /** The media markets marketing is bought in, and the other banks' budgets (11 §4.2, §5). */

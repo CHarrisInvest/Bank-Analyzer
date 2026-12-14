@@ -207,6 +207,97 @@ pool and service rules. Validate elasticities later with observed flows.
   high-duration banks, and the 2023-style archetype (long-duration securities + uninsured
   deposits + rate shock) can fail.
 
+### 4.1 Profitability panel, 2026-12-14 (P75.6)
+
+Reproduce with the failures layer in the workspace README, with markets,
+three seeds and 20 years. Same FAILURES-1 through -3, inert player, every
+bank, invariant and existing gate on both versions. First decade is the
+usual 30 observations. The original 7.8.8 observations are historical.
+The pre-change replication here is at `7d42b02a`. Compare July–June
+operating years, each a ratio of sums. Average annual ratios only to
+describe a set of years. Dollar components use 20 §3.1. Sizes here follow
+the opening group, so migration does not change membership. The peer
+quartiles of individual banks instead follow current size.
+
+| Seed | First decade ROA | Second decade ROA before → after | Second decade NIM | Years above 1.5% after |
+|---|---:|---:|---:|---|
+| 1 | 1.415% | 1.53 → 1.528% | 3.851% | 3, 6, 9, 10, 11, 14, 16–20 |
+| 2 | 1.332% | 1.25 → 1.244% | 3.220% | None |
+| 3 | 1.310% | 1.45 → 1.438% | 3.407% | 5, 14, 17–20 |
+
+Before figures average the printed annual percentages. The earlier 1.41%
+second-decade mean reproduces to two decimals before the correction and
+becomes 1.40%. Both first decades have five high years (peak 1.63%) and
+53 failures. The second has twelve high years in each version and 24 → 25
+failures. Closures shifted in years 12–13 and 16–17 on seed 2 and 17–19 on
+seed 3. Across all 60 corrected years margin spans 2.87–3.91%, ROA
+0.76–1.68%. No industry margin misses. All 17 high years are outside a
+current recession, including aftermath. Quiet years average 1.3 failures
+across 31 observations. The frequency and size-efficiency gates pass.
+These diagnostics do not substitute for Stage 10's 30 seeds.
+
+| Years | NIM | NII/assets | RI 5/assets | Costs/assets | Provision/assets | Tax/assets | ROA |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| High (17) | 3.740% | 3.614% | 1.428% | 2.717% | 0.307% | 0.431% | 1.587% |
+| Remaining (43) | 3.408% | 3.244% | 1.416% | 2.589% | 0.422% | 0.353% | 1.295% |
+| Recession (14) | 3.479% | 3.317% | 1.408% | 2.648% | 0.584% | 0.319% | 1.174% |
+| Other (46) | 3.509% | 3.358% | 1.423% | 2.618% | 0.330% | 0.392% | 1.440% |
+
+The first split shows 37 bp more NII/assets and 11.5 bp less provision,
+partly offset by **higher** costs and taxes. The second shows why high
+margin alone cannot diagnose the cycle. Run credit attribution separately.
+In seed 1 year 6 the opening groups under $100M, $300M–$1B and $250B+
+earn 4.24/1.41%, 4.43/1.86% and 3.53/1.53% NIM/ROA respectively, up
+from 3.79/0.98%, 3.93/1.40% and 3.02/1.28%. Group results are informative,
+not the national band test. Aggregate leverage ends years 20 at 10.55%,
+10.32% and 10.61%. Seed 1 year 9 retains $305.85B of $645.31B after
+dividends. Payout and growth reactions depend on each bank's capital plan.
+Closures and acquired balances also change the population.
+
+**Seed 1 versus its first year.** Policy averages 3.78%, 3.36% and 2.13%
+in years 1, 6 and 9. Security yield moves 3.37 → 4.35 → 4.14% on
+23.0 → 27.4 → 32.1% of earning assets. Maturities of $0.84T, $0.84T
+and $1.18T on mean securities of $5.77T, $8.49T and $12.16T leave old
+coupons in place. Purchases follow the seeded maturity mix at Treasury
+yields plus spread. Loan cohorts reset and turn over separately. Borrowing
+falls from 6.14% to 3.18% of earning assets by year 9. Deposit cost falls
+from 1.74% to 0.91% as offers adjust and term balances roll.
+
+- Year 6 gains 48.9 bp of margin, 0.3 from mix and 48.6 from rates,
+  including 26.6 from securities. Efficiency is 53.70% vs 54.71%.
+- Year 9 gains 38.0 bp, −4.3 mix and +42.2 rates. Loan, security, cash
+  and other yield effects are −36.0, +24.7, −16.1 and −6.0 bp. Time,
+  other paying deposits and borrowings add 19.5, 52.2 and 3.9 bp.
+  Yield on all earning assets falls from 5.125 to 4.646%, while expense
+  on that base falls from 1.771 to 0.912%. Provision/assets falls from
+  0.341 to 0.193%. Efficiency is 54.27%.
+- Year 16 still gains 49.8 bp, 4.6 mix and 45.2 rates. A high spread
+  persists beyond a single repricing interval. The 14 §4.1 floor defect
+  explains little of it. No evidence here justifies targeting median
+  earnings, raising operating costs or fitting a new deposit beta.
+
+**Bases for the comparison.** The seeded industry reports 3.23% NIM.
+The historical “3.0% as filed” is an approximate reference, not year
+one of the forward game or the 3.32% published target. The startup
+report flags community NIM 3.66% vs 3.81% and core ROA 1.27% vs 1.37%
+at full precision. The held first simulated quarter with unchanged
+rates gives 3.26% overall, 3.74% community and 1.28% ROA, all in band.
+The forced severe calibration closes 9/79/101/24 banks by year. Worst
+year 2.38%, peak annualized quarterly net charge-offs 3.16%. These
+are separate from the stochastic years above.
+
+**Independent check on the explanation.** The agents replay compares
+3,973 banks. Annual book NIM 3.33% vs 3.17% filed reflects income 5.15%
+vs 5.31% and expense 1.82% vs 2.14% of earning assets. Community median
+gaps are −14/−27 bp, larger banks −17/−18. Ending run-rate margin is
+3.48% vs 3.14%, with deposits costing 1.67% vs 1.81% and borrowed money
+5.4% vs 6.9% of earning assets at 4.33% vs 4.81%. Further validation
+should distinguish funding volumes from their prices. The replay fixes
+cost rates, excludes takeovers, has different growth controls and lacks
+the full history of local economies. Its NIM coverage 31.6% vs unchanged
+15.8% and leverage 37.8% vs 38.6% pass §3, the latter by the one-point
+rule. Neither demonstrates precision for valuing an individual bank.
+
 ## 5. Player-path tests (scripted strategies)
 
 Scripted bots play standard strategies for 10 years over multiple seeds and must land in
@@ -219,6 +310,149 @@ plausible ranges (and be distinguishable):
 - Failed-bank buyer in a crisis → bargain gains and franchise growth.
 Results also guard against dominant strategies (no strategy should beat all others across
 all macro paths).
+
+### 5.1 Matched earnings, P75.6
+
+Run the operations strategies command in the workspace README on the
+committed data. Same DE-NOVO seed, Balanced, San Benito, $30M capital,
+$1.5M opening costs. Consumer is the control. Conservative changes only
+lending appetite. Growth orders the 7.11.4 offices after months 36 and 60.
+Commercial changes founding model. Above and Manual repeat the P75.5
+policies. Follow actual regulation and the endogenous county responses.
+Operating year five is months 49–60, not the December observation half
+a year earlier. Six scenarios, no changes to coefficients or bands.
+
+| Path | First positive quarter ending month | NI at 34–36 | Y5 ROA | Y10 NIM / ROA / ROE | Y10 book efficiency |
+|---|---:|---:|---:|---|---:|
+| Consumer | 21 | $85,998 | 1.203% | 3.399 / 0.795 / 7.74% | 64.88% |
+| Conservative | 21 | $40,389 | 1.173% | 3.219 / 0.779 / 6.70% | 67.90% |
+| Growth | 21 | $85,998 | 0.705% | 3.201 / 0.619 / 11.40% | 65.82% |
+| Commercial | 27 | −$164,350 | 1.556% | 3.216 / 0.777 / 6.87% | 65.87% |
+| Above | 21 | $79,380 | 0.869% | 2.391 / 0.336 / 7.82% | 74.78% |
+| Manual | 21 | $101,823 | 0.475% | 1.753 / −0.268 / −7.68% | 107.78% |
+
+Only positive **default** NI in the quarter to 36 is held. Its first
+profit was intermittent (−$60,320 at 33). That quarter at 36 made
+$93,341.69 pretax before any release. Year four NI $1,734,987 includes
+$912,679.66 at 45, leaving $822,307 excluding the switch. Commercial's
+$1,029,422 release at 60 lifts fifth-year ROA from 0.678%. Above releases
+$930,538 at 45. Manual releases $971,682 at 42 and restores $3,528,189
+at 93. Its ten-year current tax is $1.370M, net deferred expense zero.
+Compare pretax across these paths, retaining intervening tax expense
+and separate OCI and capital treatment in the books.
+
+| Path | Assets | Deposits | Loans | Cash | Securities | CET1 | Leverage | CET1 / total risk ratios | Months held |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| Consumer | 386.10 | 346.38 | 209.29 | 30.90 | 145.64 | 38.78 | 10.10% | 21.26 / 22.51% | 0 |
+| Conservative | 340.02 | 300.47 | 173.16 | 27.21 | 138.85 | 38.75 | 11.44% | 26.62 / 27.87% | 0 |
+| Growth | 843.94 | 798.43 | 422.05 | 67.54 | 353.40 | 43.91 | 5.24% | 12.58 / 13.83% | 0 |
+| Commercial | 318.08 | 282.92 | 196.21 | 25.47 | 96.30 | 34.43 | 10.90% | 15.89 / 17.14% | 0 |
+| Above | 852.86 | 814.32 | 340.44 | 68.25 | 444.25 | 35.46 | 4.17% | 12.19 / 13.44% | 5 |
+| Manual | 597.62 | 576.13 | 223.13 | 47.82 | 330.85 | 20.12 | 3.37% | 10.88 / 12.13% | 25 |
+
+Stocks in $M at month 120. Held counts monthly growth restrictions
+(`enforcement.held`). All survive. Growth earns higher ROE on thinner
+capital. Buying rate-sensitive deposits can exhaust leverage headroom
+even with adequate risk ratios. Survival is not an assurance of safety.
+A separate 2023-style rate shock drives all-in
+equity to −2.0% of assets at the vulnerable bank. It loses $115.8M in
+the run and closes for liquidity. The ordinary control remains open.
+Capital exhaustion in the fixture ends attribution on the loss itself.
+
+| Ten years, $M | NII | RI 5 | Provision | RI 7 | Pretax | Recurring pretax | Tax | NI |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Consumer | 71.814 | 6.516 | 13.918 | 52.214 | 12.207 | 12.327 | 1.400 | 10.807 |
+| Conservative | 63.350 | 6.301 | 8.583 | 48.740 | 12.334 | 12.455 | 1.513 | 10.821 |
+| Growth | 117.495 | 10.361 | 22.520 | 87.019 | 18.325 | 18.454 | 1.827 | 16.498 |
+| Commercial | 55.483 | 2.917 | 8.954 | 42.528 | 6.921 | 7.038 | 0.732 | 6.189 |
+| Above | 93.867 | 8.127 | 19.930 | 74.315 | 7.756 | 7.894 | −1.224 | 8.979 |
+| Manual | 74.641 | 7.891 | 18.019 | 71.520 | −7.005 | −6.457 | 1.370 | −8.376 |
+
+Pretax also includes $2,503–8,487 RI 6. Recurring uses 20 §3.1. Tail
+incidents cost $121K–147K and Manual incurred $405K of penalties.
+Above's $4.353M deferred benefit exceeds $3.129M current expense.
+For Consumer the $55.412M loan, $24.849M securities, $2.448M cash and
+$0.089M other interest plus $0.696M net hedge settlements less $11.602M
+deposits and $0.077M borrowing explain NII. Debit interchange contributes
+$5.950M of RI 5 and account service charges $0.504M. The rest includes
+loan sales +$75K and OREO −$13K. The bank retains all NI. Opening costs
+and accumulated OCI explain why equity differs from $30M plus earnings.
+
+| NII change from Consumer, $M, sum of annual walks | Volume | Mix | Realized rate | Unbased | Hedges | ΔNII |
+|---|---:|---:|---:|---:|---:|---:|
+| Conservative | −5.899 | 0.013 | −2.913 | 0 | 0.335 | −8.464 |
+| Growth | 51.107 | −2.694 | −3.113 | −0.008 | 0.389 | 45.681 |
+| Commercial | −14.865 | 3.317 | −5.548 | −0.097 | 0.862 | −16.332 |
+| Above | 53.553 | −19.607 | −11.395 | −0.017 | −0.481 | 22.053 |
+| Manual | 47.574 | −16.672 | −26.721 | −0.614 | −0.740 | 2.826 |
+
+- Consumer and Conservative exceed the year-five reference by 10.3 and
+  7.3 bp without allowance releases that year. Consumer earns 5.337%
+  on earning assets, pays 0.878% on deposits (0.701% funding drag) and
+  receives $39,498 of net hedge income. Margin 4.661% vs peer median
+  4.157%, efficiency 63.14% vs 63.90%, ROA 1.203% vs 1.393%. Provision
+  is $488K on $153.87M mean assets. By year seven provision is $4.047M,
+  margin 3.847%, pretax −$313K. At ten the bank earns 3.638% before
+  hedges, including 5.298% on loans and 2.202% on securities. Book NIM
+  and ROA trail peer medians 3.590% and 1.204%. This is a period-specific
+  advantage, sensitive to deployment, credit costs and funding.
+- Conservative saves $5.336M provision and $3.474M operating costs. The
+  gain over Consumer is just $14K net. Growth adds $34.805M costs, of
+  which $16.430M compensation, $4.248M occupancy, $4.364M processing and
+  $2.193M marketing. Consumer spends $25.182M, $4.881M, $7.289M and
+  $3.112M on these. All-in acquisition costs in opening dollars in years
+  2–10 are $331–418 checking, $201–267 savings, $1,567–1,870 mortgages
+  and $533–879 small business. The filed efficiency and cost gates hold
+  7/7 for Consumer. The cost check uses calendar closes and its own sample.
+- Above and Manual pay $32.952M and $44.273M on deposits. Year ten
+  noninterest/time shares are 21/40% and 23/37% against Consumer's
+  37/23%. Time costs 1.58%, 2.48% and 1.28% respectively. Expense over
+  earning assets is 0.761%, 1.376% and 0.323%. More securities at low
+  replacement yields dilute the return on extra volume. Manual earns
+  $2.826M more NII but incurs $19.306M extra RI 7 and $4.101M more
+  provision. The Stage 5 fixed-field and reset experiment remains separate.
+
+#### Matched fixtures
+
+`bin/profitability.ts` uses H2's invented Fir footprint and $30M setup,
+ordinary staffing and marketing. Same six strategies except Growth applies
+for a Larch branch at 37, plus a commercial Above buyer. Two seeds H5-A/B
+times seven strategies times seven paths. Run stochastic games for 120
+months. For controlled comparisons run 60 months (consensus horizon),
+holding the entire initial macro row flat or using the same consensus,
+up, down, adverse and severely adverse scenario APIs for each strategy.
+Driven games allow failures, omit runs and drawn incidents, and use replay
+rules for AI costs and growth. Compare within path. The four competitors
+are synthetic, not a national calibration. All 98 paths survived.
+
+| H5-A year five | Consumer NIM / ROA | Industry NIM / ROA | Manual ROA |
+|---|---|---|---:|
+| Game | 3.83 / 1.40% | 4.18 / 0.86% | −0.46% |
+| Flat | 4.39 / 1.67% | 4.73 / 1.53% | 1.05% |
+| Consensus | 4.28 / 1.69% | 4.71 / 1.53% | 0.56% |
+| Rates up | 6.08 / 2.02% | 5.93 / 2.51% | 2.06% |
+| Rates down | 2.51 / −0.99% | 3.45 / 0.55% | −2.02% |
+| Adverse | 3.37 / −0.03% | 3.95 / 0.98% | −1.12% |
+| Severely adverse | 2.28 / −1.33% | 2.93 / 0.34% | −2.55% |
+
+Consumer's asset yields up/down are 7.12/3.20%, funding drag 1.04/0.70%
+and CD cost 4.45/2.31%. Game, flat and consensus year five include
+$1.01M, $1.18M and $1.02M allowance releases. Compare book figures with
+the pretax series before attributing differences to strategy. Incumbents
+start with seasoned assets, fee and cost franchises, effective tax rates
+and payout targets. They have neither this founding burn nor the player's
+explicit tax recognition schedule.
+
+On A/B in the stochastic games, Consumer earns $2.62M/$12.48M over ten
+years, Growth $0.69M/$14.11M and Manual −$16.42M/+$14.36M (ending
+leverage 3.48/12.96%, 60/0 months held). Growth on A loses $1.25M
+pretax despite positive NI. Conservative year-five ROA is 1.34/0.79%.
+The commercial buyer ends with $67.01M/$82.13M deposits vs commercial
+$57.65M/$85.53M. On B the buyer is held 23 months. Rate bidding need
+not raise constrained balances. No universal winner or reliable estimate
+of failure probabilities follows from this sample. Stage 7 should revisit
+the year-seven provision spike and the low year-five severe-path charge
+after tracing vintages. Retain the earnings panel for Stage 10.
 
 ## 6. Accounting and invariant tests
 

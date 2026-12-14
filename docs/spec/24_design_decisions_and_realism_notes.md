@@ -8798,3 +8798,62 @@ filing diagnostics still miss on community margin (3.66% vs 3.81%) and ROA
 102/118 ms forecast/preview (five each). Inspected both Linux themes for
 pricing, county survey, composition, betas, liquidity and funding. W12 stays
 with the Windows Edge refresh after stage 9. Stage 6 follows on request.
+
+### 2026-12-14 — Phase 7.5 stage 6 — Profitability and earnings integrity
+
+H5 earnings only. Started clean at `7d42b02a`, Stage 5 GitHub check passed.
+P75.6.1–6 taken as recommended. For the matched evidence, rate and mix
+walks, assumptions and command lines see 14 §4.1, 20 §3.1, 22 §§4.1 and
+5.1 and the workspace README.
+
+A failing fixture cut policy from 3.63% to zero, held and restored it.
+Borrowing at 50 bp and other assets at 100 bp both came back at 217.8 bp.
+Applying pass-through to an already floored Float32 rate discarded the
+spread and accumulated rounding on smaller moves. Now take the full
+change from the opening reference against each starting rate. Both return
+exactly. No change to deposit pricing, security yields, credit, taxes,
+costs, decision lags, draws, order, gates or judgment figures.
+
+The resulting AI income and capital differences feed back through
+competitors in the county markets. Default ten-year ΔNI is +$554.57 NII
++ $96.00 RI 5 − $80.37 provision − $461.68 expense − $8.12 tax = +$100.40.
+RI 6 is unchanged. The quarter to 36 changes by −$0.19 before release.
+The calibration trace copies scalars, stores nothing in a game and ties
+to each AI result at its stored precision. No change to version 56, the
+24.9 MB save budget result, or the pinned tests. No migration or re-pin.
+
+| DE-NOVO, dollars unless indicated | Stage 5 | Stage 6 |
+|---|---:|---:|
+| NI quarter to 36 / benefit at 45 | 85,998.40 / 912,679.50 | 85,998.21 / 912,679.66 |
+| Cumulative pretax / NI | 12,206,594.60 / 10,806,743.83 | 12,206,703.12 / 10,806,844.23 |
+| Assets / CET1 | 386,055,716.88 / 38,775,811.69 | 386,095,720.01 / 38,775,904.58 |
+| Deposits / loans | 346,339,488.82 / 209,280,745.30 | 346,379,430.89 / 209,291,330.12 |
+| Growth / commercial NI | 16,498,665.81 / 6,188,789.22 | 16,498,489.91 / 6,188,895.88 |
+| Above / Manual NI, $M | 8.98 / −8.38 | 8.98 / −8.38 |
+| Three seeds, ROA >1.5% / failures through 10 years | 5 of 30 / 53 | 5 of 30 / 53 |
+| Same through 20 years | 17 of 60 / 77 | 17 of 60 / 78 |
+| State hash | `7e7204955976e6be` | `29b541b5073754b9` |
+| Strict ms/month, alternating | 227.27 / 238.28 / 244.37 | 228.80 / 246.81 / 259.62 |
+| Forecast ms | 119 / 106 / 93 | 94 / 105 / 92 |
+| Preview ms | 139 / 103 / 90 | 90 / 104 / 99 |
+
+W13 on Linux AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, data
+`2026-06-30-ba8e91da0b`. All six strict runs pass, medians +3.58% month,
+−11.32% forecast and −3.88% preview. Inspected Linux statements, KPIs,
+peers and capital in both themes. W12 stays with Windows after stage 9.
+
+The corrected floor does little to explain high years. Funding reprices
+down while old securities keep earning, and provisions are smaller in
+high years. Industry replay accuracy still limits valuation inferences.
+Growth earns more on less leverage headroom. The conservative fifth year
+is above reference, and Manual loses money despite surviving. No winner
+across the 98 paired fixture paths. Keep provisional assumptions. Stage 7
+takes the credit side of H5 separately. The 30-seed test is Stage 10's.
+
+Linux `pnpm verify` passed 14/14 in 592.664 s. Matched independent
+discovery exactly once for all 1,757 unit and property tests in 138
+files and 57 browser tests. All eight layers passed, including both
+historical replays, 2.2 failures per quiet year, severe worst year
+2.38%, forced liquidity closure and default efficiency and costs 7/7.
+Initial filing misses remain in 22 §4.1. The chain measured 242.20 ms
+per month and 106/115 ms forecast/preview. Stage 5 volume checks held.

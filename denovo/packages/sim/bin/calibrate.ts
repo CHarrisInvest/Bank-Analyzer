@@ -68,6 +68,8 @@ const { values: args } = parseArgs({
     setting: { type: 'string', default: 'historical' },
     data: { type: 'string' },
     out: { type: 'string' },
+    earnings: { type: 'boolean', default: false },
+    strategies: { type: 'boolean', default: false },
     detail: { type: 'boolean', default: false },
     backtest: { type: 'string' },
     markets: { type: 'boolean', default: false },
@@ -82,6 +84,8 @@ function fail(message: string): never {
   process.exit(1);
 }
 if (args.layer !== 'macro' && args.layer !== 'industry' && args.layer !== 'agents' && args.layer !== 'credit' && args.layer !== 'stress' && args.layer !== 'deposits' && args.layer !== 'runs' && args.layer !== 'failures' && args.layer !== 'operations') fail(`--layer must be macro, industry, agents, credit, stress, deposits, runs, failures or operations, got "${args.layer}"`);
+if (args.strategies && args.layer !== 'operations') fail('--strategies requires --layer operations');
+if (args.earnings && args.layer !== 'operations' && args.layer !== 'failures') fail('--earnings requires --layer operations or failures');
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.setting)) fail(`--setting must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 const setting = args.setting as EconomicVolatility;
 
@@ -245,11 +249,11 @@ if (args.layer === 'failures') {
   };
   const seeds = count('seeds');
   const years = count('years');
-  const passed = runFailures({ dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}), ...(seeds !== undefined ? { seeds } : {}), ...(years !== undefined ? { years } : {}) }, fail);
+  const passed = runFailures({ earnings: args.earnings, dataRoot: root, dataVersion: current.dataVersion, detail: args.detail, ...(args.markets ? { markets: marketAssets() } : {}), ...(seeds !== undefined ? { seeds } : {}), ...(years !== undefined ? { years } : {}) }, fail);
   process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'operations') {
-  const passed = runOperations({ dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
+  const passed = runOperations({ earnings: args.earnings || args.strategies, strategies: args.strategies, dataRoot: root, dataVersion: current.dataVersion, ...(args.markets ? { markets: marketAssets() } : {}) }, fail);
   process.exit(passed ? 0 : 1);
 }
 if (args.layer === 'agents') {

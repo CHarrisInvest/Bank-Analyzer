@@ -23,9 +23,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { financialPeriod, reportingMonth } from '../src/game/reporting';
 import { trailingYear } from '../src/accounting/period';
-import { branchEconomics, costLevel, createEngine, createIndustryCosts, money, monthIndex, peerGroup, peerGroupOf, spaceIndex, type EngineAssets, type GameState, type OfficeOrder } from '../src/index';
+import { branchEconomics, costLevel, createEngine, createIndustryCosts, money, monthIndex, peerGroup, peerGroupOf, spaceIndex, type DecisionPatch, type EngineAssets, type GameState, type OfficeOrder } from '../src/index';
+import { bridge, earnings, opening, playerClose } from './earnings';
 
 export interface OperationsOptions {
+  readonly earnings?: boolean;
+  readonly strategies?: boolean;
   readonly dataRoot: string;
   readonly dataVersion: string;
   /** The county markets as shipped: without them marketing wins no one and the bank has no peers' prices of space. */
@@ -141,7 +144,15 @@ export function runOperations(options: OperationsOptions, fail: (message: string
     return found >= 0 ? found : fail(`the county ${fips} is not in the data`);
   };
 
-  const play = (businessModel: BusinessModel, offices: readonly { readonly after: number; readonly order: OfficeOrder }[]): Played => {
+  // The same all-in real cost as the calendar check, also available on operating anniversaries.
+  const acquisition = (game: GameState, month: number) => {
+    const level = costLevel(engine.catalog, Math.max(0, month - MONTHS_PER_YEAR / 2));
+    return engine.marketing(game).targets.map(target => ({ id: target.id,
+      cac: target.yearWon > 0 ? target.yearSpent / level / target.yearWon : null,
+      won: target.yearWon, value: target.value, payback: target.paybackMonths }));
+  };
+  const baseline: ReturnType<typeof earnings>[] = [];
+  const play = (businessModel: BusinessModel, offices: readonly { readonly after: number; readonly order: OfficeOrder }[], strategy: string = offices.length ? 'growth' : businessModel, patch?: DecisionPatch): Played => {
     const commonStock = money.fromDollars(OPENING.capital / 10);
     const game = engine.newGame({
       seed: OPENING.seed,
@@ -158,6 +169,11 @@ export function runOperations(options: OperationsOptions, fail: (message: string
       volatility: newGameConfig.defaultVolatility,
       charter: newGameConfig.defaultCharter,
     });
+    if (patch) {
+      const result = engine.submitDecisions(game, patch);
+      if (!result.ok) return fail(JSON.stringify(result.issues));
+    }
+    const closes: ReturnType<typeof playerClose>[] = [];
     const years: YearMeasured[] = [];
     const releases: { month: number; benefit: number }[] = [];
     for (let ran = 0; ran < MONTHS && game.status === 'active'; ran++) {
@@ -166,18 +182,38 @@ export function runOperations(options: OperationsOptions, fail: (message: string
         const result = engine.submitDecisions(game, { offices: due });
         if (!result.ok) return fail(`the offices of month ${ran} were refused: ${result.issues.map((issue) => `${issue.control} ${issue.code}`).join(', ')}`);
       }
-      const reserved = game.bank.tax.valuationAllowanceInPlace;
+      const before = opening(game);
       const turn = engine.advanceMonth(game);
+      if (options.earnings) {
+        const close = playerClose(engine, game, before);
+        closes.push(close);
+        if (closes.length % MONTHS_PER_YEAR === 0 || game.failure) {
+          const year = Math.ceil(closes.length / MONTHS_PER_YEAR);
+          const rows = closes.slice((year - 1) * MONTHS_PER_YEAR);
+          const period = earnings(rows);
+          const base = baseline[year - 1];
+          if (!base && strategy === newGameConfig.defaultBusinessModel) baseline.push(period);
+          const end = { ...close, cet1Capital: (game.bank.capital?.cet1 ?? 0) / 100 };
+          console.log('H5 ' + JSON.stringify({ strategy, year, period, end, failure: game.failure,
+            changes: base && base.months === period.months ? bridge(base, period) : null,
+            acquisition: rows.length === MONTHS_PER_YEAR ? acquisition(game, turn.month) : null,
+            held: rows.filter(c => c.held).length,
+            peers: game.industry ? peerGroup(model, game.industry, close.amounts.assets).figures : null,
+            quarters: [0, 3, 6, 9].filter(i => i + 3 <= rows.length).map(i => {
+              const p = earnings(rows.slice(i, i + 3));
+              return { net: p.net, pretax: p.pretax, recurring: p.recurringPretax };
+            }),
+            switches: rows.filter(c => c.amounts.release || c.amounts.restoration).map(c =>
+              ({ month: c.month, release: c.amounts.release, restoration: c.amounts.restoration })) }));
+        }
+      }
       // Separate recognition of the closing DTA from the earnings of the franchise.
-      if (reserved && !game.bank.tax.valuationAllowanceInPlace) releases.push({ month: ran + 1, benefit: -game.bank.tax.deferredExpense });
+      if (before.reserved && !game.bank.tax.valuationAllowanceInPlace) releases.push({ month: ran + 1, benefit: -game.bank.tax.deferredExpense });
       if (!(turn.yearEnd || ran === MONTHS - 1)) continue;
       const month: number = turn.month;
       // Match the filed comparison on book NII (7.11.3). Costs are annualized even in the opening half-year.
       const period = financialPeriod(trailingYear(game.summaries).map(s => reportingMonth(engine.catalog, game.bank.ledger, s)));
       const assetsNow = turn.summary.totalAssets / 100;
-      const view = engine.marketing(game);
-      // The year's spend in dollars of the start: deflated at the year's middle month.
-      const level = costLevel(engine.catalog, Math.max(0, month - MONTHS_PER_YEAR / 2));
       years.push({
         label: engine.calendar.monthLabel(monthIndex(month)),
         month,
@@ -186,7 +222,7 @@ export function runOperations(options: OperationsOptions, fail: (message: string
         efficiency: period.peerEfficiency,
         costs: period.costRatio ?? 0,
         peers: game.industry ? peerGroup(model, game.industry, assetsNow).figures.efficiencyRatio : null,
-        cac: view.targets.map((target) => ({ id: target.id, cac: target.yearWon > 0 ? target.yearSpent / level / target.yearWon : null, won: target.yearWon, value: target.value, payback: target.paybackMonths })),
+        cac: acquisition(game, month),
         breakEven: Object.fromEntries((['home', 'median'] as const).map((where) => {
           const found = branchEconomics(engine.catalog, engine.markets, game, where === 'home' ? home : median, 'branch', 'lease')?.breakEvenMidCycle ?? null;
           return [where, found === null ? null : found / costLevel(engine.catalog, month)];
@@ -290,6 +326,13 @@ export function runOperations(options: OperationsOptions, fail: (message: string
   efficiencyTable(lender);
   cacTable(lender);
 
+  if (options.strategies) {
+    play('consumer', [], 'conservative', { lendingPolicy: { appetite: 'conservative' } });
+    play('consumer', [], 'above', { depositPolicy: { posture: {
+      ib_transaction: 'above', savings: 'above', mmda: 'above', time: 'above',
+    } } });
+    play('consumer', [], 'manual', { modes: { depositPricing: 'manual' } });
+  }
   const passed = missed === 0;
   console.log(`\n${passed ? 'PASS: the default bank wins its customers within appendix B §8’s anchors and stands between its size’s quartiles, a leased branch breaks even within 13 §7.2’s range, and the bank scripted to grow stands between the quartiles in the middle of its years' : `${missed} of the checks miss`} (${((performance.now() - started) / 1000).toFixed(0)} s; the profit by month ${gameConfig.profit.byMonth} is the ten-year game's own check).`);
   return passed;

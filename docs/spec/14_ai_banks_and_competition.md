@@ -111,6 +111,14 @@ on a new entrant’s level premium does not rescale incumbent growth targets
 or their historical betas. A competitor paying more can increase switching
 and reduce another bank’s share of those switching at the same time.
 
+**Nondeposit repricing (P75.6.1).** For borrowed money and other earning
+assets separately, take the initial yield from each bank's model and add
+the configured borrowing pass-through times the change in the policy
+rate from the opening reference. Floor the result at zero. Retain the
+same decision lag, emergency spread, deposit anchors, deposit adjustment
+speeds, resetting loan cohorts and securities ladder. A fall through the
+floor cannot reset the spread on the way back up. See 22 §4.1.
+
 ### 4.2 Quarterly (operational)
 
 Dividends (target payout, buffer constraints), buybacks (if public and excess capital),

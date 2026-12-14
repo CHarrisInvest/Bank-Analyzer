@@ -80,6 +80,37 @@ export interface IndustryFlows {
   readonly loanFactor: Float64Array;
 }
 
+/** Optional calibration trace. Scalar copies only, before any month-end resolution. */
+export interface IndustryAccrual {
+  bank: number;
+  loans: number;
+  securities: number;
+  cash: number;
+  other: number;
+  deposits: number;
+  time: number;
+  nib: number;
+  borrowing: number;
+  equity: number;
+  loanIncome: number;
+  securityIncome: number;
+  cashIncome: number;
+  otherIncome: number;
+  depositCost: number;
+  timeCost: number;
+  borrowingCost: number;
+  maturing: number;
+  special: number;
+  assets: number;
+  earning: number;
+  fees: number;
+  expense: number;
+  provision: number;
+  tax: number;
+  dividends: number;
+  net: number;
+}
+
 export interface IndustryMonth {
   /**
    * Before the month: each bank sets what it offers and its pace of growth from what it knew at
@@ -131,7 +162,7 @@ export function depositAnchors(model: IndustryModel, state: IndustryState, polic
   return out;
 }
 
-export function createIndustryMonth(model: IndustryModel, funding?: IndustryFundingParts): IndustryMonth {
+export function createIndustryMonth(model: IndustryModel, funding?: IndustryFundingParts, observe?: (line: IndustryAccrual) => void): IndustryMonth {
   const runs = funding ? createIndustryRuns(model, funding) : null;
   const emergencySpread = funding ? funding.runs.otherBanks.emergencySpread : 0;
   const { count: n, sheet, books, cohortTiers: T, buckets: K, config } = model;
@@ -266,10 +297,12 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     if (moved !== 0) {
       const betas = moved > 0 ? model.betaRising : model.betaFalling;
       for (let i = 0; i < n * D; i++) state.depositOffered[i] = Math.min(config.rates.maxDepositRate, Math.max(0, (state.depositOffered[i] as number) + (betas[i] as number) * moved));
-      const passed = behavior.borrowings.passThrough * moved;
+      // These lines have symmetric pass-through and no renewal lag. A floor
+      // limits this month's rate, not the spread when policy recovers (P75.6).
+      const passed = behavior.borrowings.passThrough * (rates.fedFunds - state.depositReference);
       for (let b = 0; b < n; b++) {
-        state.borrowingRate[b] = Math.max(0, (state.borrowingRate[b] as number) + passed);
-        state.otherAssetYield[b] = Math.max(0, (state.otherAssetYield[b] as number) + passed);
+        state.borrowingRate[b] = Math.max(0, (model.rates.borrowings[b] as number) + passed);
+        state.otherAssetYield[b] = Math.max(0, (model.rates.otherAssets[b] as number) + passed);
       }
       state.policyRate = rates.fedFunds;
     }
@@ -533,6 +566,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       // Brokered deposits not renewed: where no market cleared them, they leave the balance sheet here.
       const unrenewed = env.depositLineFactor ? 0 : (brokeredLeaving[b] as number);
       let interestExpense = 0;
+      let timeCost = 0;
       let depositsBefore = 0;
       let depositsAfter = 0;
       let domesticBefore = 0;
@@ -553,7 +587,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         depositsAfter += after;
         if (domestic) domesticBefore += Math.max(0, before);
         fled += taken;
-        interestExpense += ((before * rateBefore + after * (state.depositRate[b * D + d] as number)) / 2) * year;
+        const accrued = ((before * rateBefore + after * (state.depositRate[b * D + d] as number)) / 2) * year;
+        interestExpense += accrued;
+        if (observe && isTime[d]) timeCost += accrued;
       }
       depositFactor[b] = depositsBefore > 0 ? depositsAfter / depositsBefore : 1;
       // What is still brokered, as a share of what is left.
@@ -606,11 +642,16 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       // Interest on securities, cash and the other earning assets; interest on borrowed money.
       let earnedAfter = 0;
       for (let q = 0; q < Q; q++) earnedAfter += (state.securities[b * Q + q] as number) * (state.securitiesYield[b * Q + q] as number);
-      interestIncome += ((earnedBefore + earnedAfter) / 2) * year;
-      interestIncome += Math.max(0, state.sheet[cashAt] as number) * rates.iorb * (state.cashYieldShare[b] as number) * year;
+      const loanIncome = interestIncome;
+      const depositCost = interestExpense;
+      const securityIncome = ((earnedBefore + earnedAfter) / 2) * year;
+      const cashIncome = Math.max(0, state.sheet[cashAt] as number) * rates.iorb * (state.cashYieldShare[b] as number) * year;
+      interestIncome += securityIncome;
+      interestIncome += cashIncome;
       let other = 0;
       for (const line of otherAssets) other += state.sheet[at + line] as number;
-      interestIncome += other * (state.otherAssetYield[b] as number) * year;
+      const otherIncome = other * (state.otherAssetYield[b] as number) * year;
+      interestIncome += otherIncome;
       let borrowed = 0;
       for (const line of sheet.borrowings) borrowed += state.sheet[at + line] as number;
       interestExpense += borrowed * (state.borrowingRate[b] as number) * year;
@@ -731,6 +772,22 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       results[out + RESULT_AT.dividends] = dividends;
       results[out + RESULT_AT.assets] = assetsEnd;
       results[out + RESULT_AT.earningAssets] = earning;
+      if (observe) {
+        let time = 0;
+        let nib = 0;
+        let equity = 0;
+        let borrowing = 0;
+        for (const entry of sheet.deposits) {
+          if (entry.type === 'time') time += state.sheet[at + entry.line] as number;
+          if (entry.type === 'nib') nib += state.sheet[at + entry.line] as number;
+        }
+        for (const line of sheet.equity) equity += state.sheet[at + line] as number;
+        for (const line of sheet.borrowings) borrowing += state.sheet[at + line] as number;
+        observe({ bank: b, loans: earning - other - debtAfter - cash, securities: debtAfter, cash, other,
+          deposits: depositsAfter, time, nib, equity, borrowing, loanIncome, securityIncome, cashIncome,
+          otherIncome, depositCost, timeCost, borrowingCost: interestExpense - depositCost, maturing: due, special,
+          assets: assetsEnd, earning, fees, expense: spent, provision, tax, dividends, net });
+      }
     }
     state.resultsAt = (slot + 1) % RESULT_MONTHS;
     return { depositFactor, loanFactor };

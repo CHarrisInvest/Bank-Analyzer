@@ -129,6 +129,49 @@ EPS walk adds: preferred dividends, share count changes (issuance, buybacks, dil
 ```
 Rendered as a waterfall chart plus a table; each bar drills into its components.
 
+### 3.1 Realized earnings bridge for validation (P75.6)
+
+Use 2.1 and 2.2 with equal observed spans. Report annualized NI over
+average equity for ROE. Match each interest flow to its closing balance
+series. Include HFS in the loan line, collateral, earning stocks and funds
+sold in other, and the customer's repo sweep in the player's product book.
+Separate CD, other paying product, noninterest and borrowing balances.
+Show interest before hedge settlements, funding cost on the interest
+and noninterest funding base and funding expense over earning assets
+separately. Asset yield less that last drag plus net hedge contribution
+equals book NIM. TE stays in the separate management column.
+
+For a line's signed interest F and average balance B, scale the old book
+by s = new average earning assets / old average earning assets.
+
+- Volume = (s − 1) × old F. Mix = (new B − s × old B) × old F / old B.
+  Together these give §3's balance effect. Liability interest is negative.
+- Rate = new B × change in realized F/B. This includes day count, accrual
+  timing, within-line mix, fee amortization and changes in coupons. It
+  does not estimate a causal elasticity. Keep flows without a positive
+  base separate, with no invented rate. Sum line effects and the change
+  in net hedge settlements. There is no hedge notional in earning assets.
+- Divide annualized mix, rate and unbased effects by new earning assets
+  and add the change in hedge contribution to explain the NIM change.
+  Scale cancels. Add the signed RI changes in §3 to explain NI. Report
+  expense, provision and tax increases as reductions. Keep any buyer's
+  direct bargain gain separate. Retained flow is NI less dividends.
+- Show recurring pretax as a diagnostic. Remove RI 6, branch and premises
+  gains, discontinued hedge marks and direct buyer gains. Add back tail
+  incidents, civil penalties and special FDIC levies. Keep ordinary losses,
+  credit costs, ordinary loan sales, assessments and conversion costs.
+  Also show NI excluding only the signed deferred tax expense or benefit
+  in allowance switch months (17 §4). No synthetic tax on unusual entries
+  or adjustment to the ledger, capital or profit test. This is not a
+  counterfactual tax return or a complete after-tax core ROA.
+
+Use the calibration trace for earnings detail unavailable in saved
+histories. AI records use operating closes before resolution, including
+the failed bank's last result. Count changes to buyer NI at the precision
+of the rolling results. Compare the other lines individually after Float32
+conversion, keeping unrounded dollar accruals for decomposition. The
+player's component sums must tie in cents before conversion to dollars.
+
 ## 4. Forecast vs actual
 
 Quarterly variance table: each major line's miss attributed to (a) macro deviation from the

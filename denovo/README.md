@@ -117,6 +117,19 @@ pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
                   # fixed local household CD contest, 24-month offer + 12-month reset, then
                   # one-at-a-time suburban controls. Money in cents except fixed pull and gain
                   # and segmentsDollars in dollars. Rates and shares are decimals. See 22 §3.2.
+pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings
+                  # H5. Annual realized results, walk from year one, opening size groups,
+                  # closing leverage, monthly policy rates, closure counts and history rounding.
+pnpm sim:calibrate --layer operations --markets --strategies
+                  # The three operations paths plus conservative, above and manual.
+                  # Use --earnings instead for just the usual three paths with attribution.
+                  # Both layers prefix diagnostic JSON lines with "H5 ". Dollars, decimal
+                  # rates, July-June years. Average stocks in period, final close in end.
+                  # detail gives signed contributions by account code. See 20 §3.1, 22 §§4–5.
+pnpm --filter @denovo/sim exec tsx bin/profitability.ts
+                  # Pure JSON lines. H5-A/B on invented markets. Seven strategies, ten
+                  # stochastic years or five years per controlled path. Rows stop at
+                  # closure. Compare changes only over equal periods. No raw inputs.
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
                   # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)
