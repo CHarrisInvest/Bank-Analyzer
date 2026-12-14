@@ -224,6 +224,8 @@ export interface MonthSummary {
   /** Everything borrowed that is not a deposit: federal funds, repurchase agreements, advances and the discount window. */
   readonly borrowed: number;
   readonly equity: number;
+  /** Combined marginal tax rate at close, independent of exemptions and NOL use. */
+  readonly taxRate: number;
   readonly netInterestIncome: number;
   readonly provision: number;
   readonly noninterestExpense: number;
@@ -360,7 +362,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
   const main = addOffice(catalog, premises, { id: premises.nextId++, county: homeCounty ?? -1, kind: 'branch', tenure: firstBranch === 'lease' ? 'lease' : 'own', opened: 0, main: true, modularUntil: built > 0 ? built : -1 }, 0);
   const premisesCost = capitalizePremises(catalog.config.offices, premises, main.id, outlay, 0, built, firstBranch === 'lease' ? catalog.config.offices.leaseMonths : 0);
   const bank = createPlayerBank(catalog, setup.bankName);
-  capitalize(catalog, bank, { commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts, premises: cents(premisesCost) });
+  capitalize(catalog, bank, { homeState: setup.homeState, commonStock: setup.commonStock, surplus: setup.surplus, preOpeningCosts: setup.preOpeningCosts, premises: cents(premisesCost) });
   // Its depositors' holdings are as the markets were measured, at the policy rate the game starts with: money moves between kinds of account as rates move from there.
   bank.deposits.shiftReference = rates.fedFunds;
   // What a card purchase and its fees come to rises with consumer prices from the day the bank opens.

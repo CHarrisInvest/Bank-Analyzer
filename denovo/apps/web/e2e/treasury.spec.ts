@@ -104,6 +104,9 @@ test('runs the treasury by hand: trades securities, borrows, orders the continge
   for (let i = 0; i < 2; i++) await playMonth(page);
   await rail(page, 'Treasury').click();
 
+  await expect(page.getByRole('row', { name: /^Treasury bills/ }).filter({ hasText: 'Exempt from state tax' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Municipal revenue bonds/ }).filter({ hasText: 'Exempt from federal tax' })).toBeVisible();
+
   // The investing rule on a ladder, and the investment policy's longest duration.
   const method = page.getByRole('combobox', { name: 'How maturities are chosen' });
   await method.focus();

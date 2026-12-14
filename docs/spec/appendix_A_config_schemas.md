@@ -37,8 +37,8 @@ packages/config/
   regulation/exams.json
   regulation/thresholds.json
   regulation/applications.json
-  regulation/states.json        # per-state: tax, judicial foreclosure, entry costs, small-place insurance rule
-  tax/federal.json
+  regulation/states.json        # per-state foreclosure, entry and insurance rules
+  tax/rates.json                # federal rate, net state additions, carry, losses and settlement (17)
   corporate/capital-markets.json
   corporate/valuation.json
   corporate/ratings.json

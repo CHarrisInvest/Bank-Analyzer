@@ -17,6 +17,7 @@ export function reportingMonth(catalog: Catalog, ledger: Ledger, s: MonthSummary
   const { securitiesGains, noninterestIncome, incomeTax } = incomeTotals(chart, activity);
   // Both kinds of municipal debt credit the same RI memo account. Count it only once.
   const exempt = new Set(catalog.securities.filter(c => c.tax !== 'taxable').map(c => c.interestIncome));
+  exempt.add(roles.municipalLoanInterest);
   let exemptInterest = 0;
   for (const code of exempt) exemptInterest -= activity[leafOf(chart, code)] as number;
   const rate = catalog.config.tax.federalRate;

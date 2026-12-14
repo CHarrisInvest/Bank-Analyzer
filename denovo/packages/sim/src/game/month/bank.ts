@@ -3,6 +3,9 @@
  * closed and measured, and the month's summary written.
  */
 import { workoutCosts } from '../../bank/workouts';
+import { ratePositions } from '../../bank/rate-positions';
+import { incomeWork, staticIncome } from '../../bank/rate-risk';
+import { roundHalfAway } from '../../core/money';
 import { incomeTotals } from '../../accounting/selectors';
 import { closePeriod, periodRecord, trimJournal } from '../../accounting/ledger';
 import { LIQUIDITY_LIMITS } from '@denovo/config';
@@ -21,9 +24,9 @@ import { programCosts } from '../programs';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../../bank/measures';
 import { accrueDepositInsurance, addCosts, payOperatingExpenses, type AddedCosts } from '../../bank/opex';
 import { beginSecuritiesMonth, heldToMaturityGain, securitiesCost } from '../../bank/securities-book';
-import { accrueIncomeTax, payIncomeTax, taxRate } from '../../bank/tax';
+import { accrueIncomeTax, payIncomeTax } from '../../bank/tax';
 import type { MonthIndex } from '../../core/ids';
-import { MONTHS_PER_QUARTER } from '../../core/time';
+import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../../core/time';
 import { officeCosts } from '../network';
 import { examCosts } from '../supervision';
 import { underCapitalDirective } from '../enforcement';
@@ -34,6 +37,7 @@ import { charterCosts } from '../charter';
 import { thresholdCosts } from '../thresholds';
 import { specialAssessmentDue } from '../assessments';
 import { remediatedThisMonth } from '../findings';
+import { apportionedRate, taxGeography } from '../tax-geography';
 import { reconcileFranchise } from '../franchise';
 import { primaryBySegment, primaryCardSpending } from '../customers';
 import { depositAccountCount } from '../staffing';
@@ -46,6 +50,25 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const { chart } = catalog;
   const { loanPlan, depositPlan } = work;
   const quarterStart = (month: MonthIndex) => (calendar.monthOfYear(month) - 1) % MONTHS_PER_QUARTER === 0;
+
+  /** Independent of tax and of the outer scenario's future draws. Reprice today's
+   * positions at unchanged market rates. Repeat the latest year's net operating
+   * costs and provision, excluding securities realizations and tax benefits. */
+  function forecastPretax(state: GameState, month: MonthIndex): number {
+    const decisions = decisionsOf(state);
+    const positions = ratePositions(catalog, state.bank, state.rates, month + 1, decisions.depositAssumptions,
+      decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
+    const span = catalog.config.tax.valuationAllowance.forecastMonths;
+    const interest = staticIncome(catalog, positions, incomeWork(positions, span), state.rates, span, null);
+    const { ledger } = state.bank;
+    const observed = Math.min(month + 1, MONTHS_PER_YEAR);
+    let other = 0;
+    for (let i = 0; i < observed; i++) {
+      const result = incomeTotals(chart, i === 0 ? ledger.balances : periodRecord(ledger, month - i).activity);
+      other += result.noninterestIncome - result.noninterestExpense - result.provision;
+    }
+    return roundHalfAway(interest + other * span / observed);
+  }
 
   function summarize(state: GameState, month: MonthIndex): MonthSummary {
     const { bank } = state;
@@ -63,6 +86,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       deposits: totalDeposits(catalog, closing),
       borrowed: borrowedMoney(bank),
       equity: netAssets(catalog, closing),
+      taxRate: bank.tax.rate,
       netInterestIncome: income.netInterestIncome,
       provision: income.provision,
       noninterestExpense: income.noninterestExpense,
@@ -215,11 +239,15 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     tax: [
       (state, ctx) => {
+        // After funding (including brokered money), before tax. Forecasts have the
+        // same customer books and fixed geography even without the industry state.
+        if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets);
         accrueIncomeTax(catalog, state.bank, ctx.month, {
-          rate: taxRate(catalog, { [state.setup.homeState]: 1 }),
+          rate: apportionedRate(catalog, state.setup.homeState, taxGeography(parts, state)),
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),
           nondeductible: state.compliance.penaltyPaid,
+          forecastPretax: () => forecastPretax(state, ctx.month),
         });
       },
     ],
@@ -279,8 +307,6 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     reports: [
       (state, ctx) => {
-        // The bank's place in each county's markets, read back from its books now that the month is closed.
-        if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets);
         state.summaries.push(summarize(state, ctx.month));
         const keep = catalog.config.player.summaryMonths;
         if (state.summaries.length > keep) state.summaries.splice(0, state.summaries.length - keep);

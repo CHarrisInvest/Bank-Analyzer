@@ -1,7 +1,8 @@
 {
-  "schemaVersion": 2,
-  "source": "data/raw/tax/bank_tax_rates_2026_final.csv",
-  "federalRate": 0.195,
+  "schemaVersion": 3,
+  "source": "P75.4.1 and 17 sections 1-2. Federal statutory rate. State add-ons only from the owner's data/raw/tax/bank_tax_rates_2026_final.csv, already net.",
+  "federalRate": 0.21,
+  "fdicPhaseOut": { "startDollars": 10000000000, "fullDollars": 50000000000 },
   "stateRates": {
     "AL": 0.035,
     "AK": 0.05,
@@ -58,13 +59,14 @@
     "GU": 0.01,
     "VI": 0.02
   },
+  "refundMonth": 4,
   "nolUsageLimit": 0.8,
   "valuationAllowance": {
     "lookbackMonths": 36,
-    "recentMonths": 12
+    "forecastMonths": 12
   },
   "exemptInterest": {
     "disallowedCarry": { "exemptQualified": 0.2, "exempt": 1 },
-    "source": "17 §2: interest on municipal securities is exempt from federal tax, and the interest the bank pays to carry them is not deducted: a fifth of it for bank-qualified issues, all of it for the rest. What it costs to carry them is the bank's interest expense, by the share of its assets the bonds are."
+    "source": "17 §2: interest on municipal securities is exempt from federal tax, and the interest the bank pays to carry them is not deducted: a fifth of it for bank-qualified issues, all of it for the rest including municipal loans. What it costs to carry them is the bank's interest expense, by the share of its assets the bonds are."
   }
 }

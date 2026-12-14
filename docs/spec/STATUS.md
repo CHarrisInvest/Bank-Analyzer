@@ -13,7 +13,8 @@ The deployment workflow includes the unlisted game at `/game/de-novo/` under W14
 governs. Maintenance A passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49183112697) at `a965364f`.
 Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848) at `d2817ceb`.
 Stage 2 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49190261316)
-at `1c146da8`. See [Next](#next) for the fresh-session handoff.
+at `1c146da8`. Stage 3 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
+at `0a8ae7c4`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -61,6 +62,16 @@ book changes separately. See 20 §§2.1, 3, P75.3.1–7 and the stage log. Linux
 files, 57 browser tests and all eight calibrations. W13 passed. Ten-year hash
 `f45c599913f8170e`, $0.07M profit in the quarter to month 36, save version 55,
 24.9 MB. W12 remains listed below.
+
+**Phase 7.5 stage 4 (H3, 2026-12-14).** Actuals and forecasts apportion the
+state rate across closing deposits and held loans. Separate tax bases, losses,
+cash settlements and a forward test for releasing the allowance follow 17 and
+P75.4.1–8. See the stage log for the ledger bridge. The default bank earns
+$71,211.75 in the quarter to month 36, up $1,532.34 before any allowance release.
+Linux `pnpm verify` passed 14/14 in 9 min 57 s with 1,722 unit and property tests
+in 136 files, 57 browser tests and all eight calibrations. W13 passed. Ten-year
+hash `f5e8fd0f372c3cf9`, save version 56, 24.9 MB. W9 excludes migrations.
+The Windows Edge reference update remains under W12 below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -247,17 +258,17 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 stage 4 only, on the owner's instruction in a fresh session — H3 tax.**
-Start at the latest `de-novo` and check stage 3's consolidated GitHub result. Read
-`CLAUDE.md`, this status, the approved plan, P75 decisions, 17, the Phase 1 log and H3
-in 27 and 28. Resolve 19.5% vs 21%, deposit vs combined weights and exemptions with
-the owner before adopting a rule. P75.3.1 uses the configured rate for reporting
-only. Follow the plan's tax cases, recheck the profit milestone and tie the earnings
-bridge to the ledger. No new plan approval is needed. H4 remains a Phase 8 prerequisite.
+**Phase 7.5 stage 5 only, on the owner's instruction in a fresh session — H2 deposits.**
+Start at the latest `de-novo` and check stage 4's consolidated GitHub result.
+Read the approved plan, P75 decisions, 05, 08 and H2 in 27 and 28. Use stage 4's
+tax and reporting bases for the paired experiments. Separate pricing from volume
+and retain both replays and conservation checks. No new approval cycle.
+H4 remains a Phase 8 prerequisite. For stage 6 attribution, the default bank's
+month-45 allowance release is a one-time benefit. See 17 §4 for limitations.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
-leverage, with no way to raise new capital. The default game earned $0.07M in the quarter to June 2029 and
-ended ten years at $383.5M of assets. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
+leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
+With P75.4 taxes it ends at $383.2M. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -307,9 +318,8 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending choices through stage 3. See P75.1.1–4, P75.MA.1–4,
-P75.2.1–5 and P75.3.1–7 for reconsideration.
-Stage 4 must resolve the conflicting tax specifications before adopting a rule.
+**Phase 7.5.** No pending choices through stage 4. See P75.1.1–4, P75.MA.1–4,
+P75.2.1–5, P75.3.1–7 and P75.4.1–8 for reconsideration.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -654,8 +664,8 @@ each month on the balance sheet held as it is, and tell without binding; 5.7.8 h
 a forecast follow the policy rate, which changes forecasts and no game; 5.7.9 makes one lever
 of a loan's term and its amortization and leaves a balloon's date its product's; 5.7.13 leaves
 the loan term that requires a deposit relationship to Phase 7;
-5.6.4 has no security default or lose its rating, 5.6.9 leaves the owner's tax table as it is
-though municipal interest is now exempted for the bank that earns it, and 5.6.11 keeps the other
+5.6.4 has no security default or lose its rating, P75.4 revises 5.6.9 for explicit exemptions
+and statutory federal tax, and 5.6.11 keeps the other
 banks' marks out of their equity; 5.5.1 opens a bank outside the Federal
 Home Loan Bank, 5.5.4 says what funds lending, and 5.5.5 cuts other banks' lines in stressed
 markets; 5.1.1 changes what a new bank opens with, 5.3.1 and 5.3.2 refit three
@@ -709,7 +719,8 @@ reasons, or because a step could not run, is listed here until it is done.
   messages and the route back to saves from the title or founding flow. Stage 2 affects Plan,
   decision guidance, Network, dynamic interest-rate risk and founding projections. Stage 3
   changes Home, KPIs, income statements, Credit Quality, Exams, Industry, Plan and decision
-  previews. Linux inspection cannot refresh Windows Edge references.
+  previews. Stage 4 changes founding tax, Securities, statements and tax-sensitive
+  projections, KPIs, capital and results. Linux inspection cannot refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,

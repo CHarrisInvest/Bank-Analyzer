@@ -407,16 +407,18 @@ describe('journal retention', () => {
 // in the Balanced style and outside the county markets, has then lost money for a year past its de novo period, and the department head
 // that now runs staffing runs every function but lending lean. The state gained five areas' modes and policies and what their rules carry.
 describe('golden hashes', () => {
+  // Re-pinned 2026-12-14 for P75.4. The new accounts, opening reserve, paired tax schedules and
+  // closing rates change saved state. Treasury relief, OCI remeasurement and the release test change earnings.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a64a44ba4e1e778a"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"2c39d993b8aa18bb"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0636e4487f6fe936"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"73eb836eddf6fd01"`);
   });
 });
 

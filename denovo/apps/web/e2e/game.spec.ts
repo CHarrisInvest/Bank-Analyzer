@@ -22,6 +22,8 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await page.getByPlaceholder('Filter counties').fill('Cedar');
   await page.getByText('Cedar County', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Cedar County, AR' })).toBeVisible();
+  await expect(page.getByText('Opening income tax rate, federal and state')).toBeVisible();
+  await expect(page.getByText('23.5%', { exact: true })).toBeVisible();
   await next(page);
 
   // Name and charter

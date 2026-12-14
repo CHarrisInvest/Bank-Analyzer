@@ -287,6 +287,12 @@ sell the loan/participation, exit at maturity, pursue workout. Loan review spend
 outsourced) improves early detection of migration (fewer surprise downgrades, better exam
 outcomes).
 
+**Tax basis (P75.4).** Municipal loans earn federal-exempt interest in 4141,
+including interest collected on cure. The product carries no bank-qualified
+designation. Include gross held principal in the county loan factor, with
+partner and other unplaced principal at home. Sales are ordinary. See 17
+for carry costs, tax timing of actual credit losses and eligibility limits.
+
 ## 11. Held-for-sale, loan sales, and secondary marketing
 
 - Mortgages can be originated for sale (HFS) or held (HFI) by policy (e.g., "sell all

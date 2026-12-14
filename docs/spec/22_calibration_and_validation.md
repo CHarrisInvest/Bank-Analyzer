@@ -102,6 +102,14 @@ RI ties to RC equity roll-forward, consolidation eliminations net to zero, CECL 
 (begin + provision − NCO = end), tax provision ties to effective-rate walk, FTP nets to zero
 across segments including Treasury.
 
+**Tax regression (P75.4).** Reconcile signed current and deferred expense
+to ledger activity and to changes in net tax assets, with cash settlements
+and OCI accounted for separately. Check county entry and runoff, changing
+weights, the initial stub, reversals, year boundaries, projected vs observed
+profits and capital deductions. For the default seed sum closed NI for
+months 34–36 (indices 33–35), including tax benefits, and disclose the
+portion from releasing the reserve. Keep the positive quarter gate.
+
 ## 7. Tuning workflow
 
 - All parameters in config with comments on source/target.

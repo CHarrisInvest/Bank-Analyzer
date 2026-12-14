@@ -11,8 +11,8 @@
     "realizedGainsHeldToMaturity": "7520"
   },
   "classes": [
-    { "id": "ust_bill", "name": "Treasury bills", "sector": "treasury", "yield": { "spread": 0, "widening": 0 }, "minMaturityMonths": 1, "maxMaturityMonths": 12, "riskWeight": 0, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4220" },
-    { "id": "ust_note", "name": "Treasury notes", "sector": "treasury", "yield": { "spread": 0, "widening": 0 }, "minMaturityMonths": 13, "maxMaturityMonths": 120, "riskWeight": 0, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4220" },
+    { "id": "ust_bill", "name": "Treasury bills", "sector": "treasury", "yield": { "spread": 0, "widening": 0 }, "minMaturityMonths": 1, "maxMaturityMonths": 12, "riskWeight": 0, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4221" },
+    { "id": "ust_note", "name": "Treasury notes", "sector": "treasury", "yield": { "spread": 0, "widening": 0 }, "minMaturityMonths": 13, "maxMaturityMonths": 120, "riskWeight": 0, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4221" },
     { "id": "agency_debt", "name": "Agency debentures", "sector": "agency", "yield": { "spread": 0.0025, "widening": 0.5 }, "minMaturityMonths": 12, "maxMaturityMonths": 120, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4220" },
     { "id": "agency_mbs_30", "name": "Agency mortgage pass-throughs, 30-year", "sector": "mortgage", "yield": { "benchmark": "mortgage30y", "spread": -0.0065, "widening": 0 }, "minMaturityMonths": 360, "maxMaturityMonths": 360, "pool": { "cpr": 0.06, "response": "mortgage" }, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4222" },
     { "id": "agency_mbs_15", "name": "Agency mortgage pass-throughs, 15-year", "sector": "mortgage", "yield": { "benchmark": "mortgage30y", "spread": -0.0125, "widening": 0 }, "minMaturityMonths": 180, "maxMaturityMonths": 180, "pool": { "cpr": 0.07, "response": "mortgage" }, "riskWeight": 0.2, "tax": "taxable", "dayCount": "30/360", "interestIncome": "4222" },

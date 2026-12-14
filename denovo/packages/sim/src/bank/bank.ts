@@ -19,7 +19,7 @@ import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
 import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
-import { createTaxState, openTaxYear, type TaxState } from './tax';
+import { accrueIncomeTax, createTaxState, openTaxYear, taxRate, type TaxState } from './tax';
 import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
@@ -78,6 +78,8 @@ export interface Capitalization {
   readonly preOpeningCosts: Cents;
   /** The first branch's premises bought before opening (its fit-out, a building), cents: capitalized, not spent. */
   readonly premises?: Cents;
+  /** A standalone fixture may supply its rate only at the first monthly provision. */
+  readonly homeState?: string;
 }
 
 /**
@@ -99,9 +101,12 @@ export function capitalize(catalog: Catalog, bank: PlayerBank, capital: Capitali
     lines: [debit(roles.preOpeningCosts, capital.preOpeningCosts), credit(roles.cash, capital.preOpeningCosts)],
   });
   if (capital.premises && capital.premises > 0) post(chart, bank.ledger, { period: OPENING_PERIOD, phase: 'opening', source: 'opening.premises', lines: [debit(roles.premisesCost, capital.premises), credit(roles.cash, capital.premises)] });
+  if (capital.homeState) accrueIncomeTax(catalog, bank, OPENING_PERIOD, {
+    rate: taxRate(catalog, { [capital.homeState]: 1 }), quarterEnd: false, yearEnd: false,
+  });
   closePeriod(chart, bank.ledger);
   bank.cashBegin = cashBalance(catalog, bank);
-  openTaxYear(catalog, bank);
+  if (!capital.homeState) openTaxYear(catalog, bank);
 }
 
 /** Call first each month, before anything moves cash. */
@@ -299,6 +304,10 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('hedges with a loss', hedged.losses, catalog.roles.hedgeLosses, -1);
   tie('what fair-value hedges set against the hedged loans', hedged.adjustment, catalog.roles.hedgeAdjustment, 1);
   tie('cash posted for hedges', bank.hedges.collateral, catalog.roles.hedgeCollateral, 1);
+  tie('income taxes receivable', tax.receivable, catalog.roles.taxesReceivable, 1);
+  if (tax.refundDue < 0 || tax.payable !== Math.max(0, tax.federalUnpaid) + Math.max(0, tax.stateUnpaid)
+    || tax.receivable !== tax.refundDue - Math.min(0, tax.federalUnpaid) - Math.min(0, tax.stateUnpaid)
+    || tax.ytdCurrentTax !== tax.federalCurrent + tax.stateCurrent) failures.push('inconsistent income tax settlement balances');
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
   tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);

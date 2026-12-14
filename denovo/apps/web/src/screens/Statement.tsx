@@ -92,6 +92,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'hedges.collateralPosted': 'Cash posted with the dealer for hedges',
   'hedges.collateralReturned': 'Cash returned by the dealer',
   'hedges.collateralInterest': 'Interest on cash posted for hedges',
+  'tax.refund': 'Prior-year income tax refund',
   'tax.paid': 'Income tax paid',
 };
 

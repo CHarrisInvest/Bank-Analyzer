@@ -16,7 +16,8 @@
   - Summary of Deposits snapshot: June 30 each year (official market-share tables refresh in
     the July turn; live estimates update monthly).
   - FDIC assessment invoices: quarterly, paid in the last month of the following quarter.
-  - Tax: estimated payments in Apr, Jun, Sep, Dec; annual true-up in the following March/April.
+  - Tax (P75.4): settle the prior quarter in Jan, Apr, Jul and Oct before funding.
+    Refund prior-year overpayments in April. See 17 §1.
   - Exams: scheduled per exam cycle; preceded by a "first-day letter" one month ahead.
   - Annual events: budget/plan (Dec), proxy/annual meeting (Apr–May for public), ETF/index
     reconstitution (June), CRA exam cycle, comp/hiring cycle (Jan merit increases).
@@ -41,7 +42,7 @@ another's same-month decisions).
 | 10 | Interest accrual | Income/expense from average balances (beginning + end)/2, day-count by product |
 | 11 | Operating expenses | Staffing (hire/fire lags), occupancy, tech, marketing, professional fees, FDIC assessment accrual, regulatory step costs, M&A costs |
 | 12 | Funding & liquidity | Cash position; contingency waterfall to cover shortfalls; auto-invest excess per policy; collateral encumbrance |
-| 13 | Tax | Monthly provision using estimated annual effective rate; deferred taxes |
+| 13 | Tax | Reconcile closing county holdings, accrue on YTD actuals and remeasure deferred taxes (17 §1) |
 | 14 | Posting & capital | Ledger posting; consolidation; regulatory capital and ratios (monthly internal; official at quarter end) |
 | 15 | Risk checks | Liquidity stress, run triggers, PCA category, CBLR status, limit breaches, failure determination |
 | 16 | Corporate | Stock prices (monthly), dividends/buybacks executed; at quarter end + 1 month: earnings releases, analyst revisions, rating reviews |

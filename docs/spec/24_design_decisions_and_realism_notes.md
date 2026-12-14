@@ -668,7 +668,7 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 
 ### 2026-12-05 — Phase 1 operating expenses, tax and capital (`13`, `17`, `10`)
 
-- **Tax rates: the owner's simplified table (owner decision).** `17_tax.md` §1-§2 call for a 21%
+- **Tax rates: the owner's simplified table (owner decision, superseded by P75.4 on 2026-12-14).** `17_tax.md` §1-§2 call for a 21%
   federal rate, per-state bank taxes by apportionment, and separately modelled permanent
   differences and credits. Instead `tax/rates.json` (from
   `data/raw/tax/bank_tax_rates_2026_final.csv`) carries a 19.5% federal rate that already
@@ -8645,3 +8645,79 @@ seeds had 53 failures. Costs and efficiency were within filed quartiles 7/7
 years for the default bank. Same hash and profit. Stage run 227 ms mean month,
 104/103 ms forecast/preview medians of five, 24.9 MB. GitHub's consolidated
 check compares the executed inventory to discovery for this commit.
+
+### 2026-12-14 — Phase 7.5 stage 4 — Tax and multistate financial integrity (H3)
+
+At `0a8ae7c4`, GitHub [49195570811](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
+passed. Reproduced 25.5% home vs 24% deposit-only at 75% CA and 25% WY
+($15,000 per $1M). A fixture branch entering WY actually stayed at 25.5%.
+Red tests also showed a first-stub release, a $382,500 negative liability,
+failure to exclude municipal loans, and incorrect carry. An additional case
+caught federal tax offsetting a state refund. All now have regressions.
+
+The owner answered “Handle as recommended” on P75.4.1–5. See 17 for formulas.
+- P75.4.1–3 replace the Phase 1 embedded discount and revise 5.6.9. Use 21%
+  plus net state additions, equal shares of both populated books and explicit
+  relief. Reconcile county holdings once before tax, including forecasts.
+  New accounts separate exempt income. Keep P75.3 TE reporting independent of
+  carry and keep realized income in the signed bridge. No changes to AI tax.
+- P75.4.4–5 retain YTD actuals and next-quarter payment, with April refunds,
+  full three-year history and forward profitability for release.
+- P75.4.6–8 by default. Forecast static NII plus trailing operating results,
+  avoiding recursive forecasts. Pool states separately from federal, use
+  average exposure for carry and prior December assets for FDIC disallowance.
+  `tax/rates.json` holds the settings. No inferred rural eligibility, credit
+  or §382 event. Bank-wide profitability can recognize state losses whose
+  use depends on future state income. Jurisdiction-specific forecasts are
+  outside H3. Future group returns still require H4 before Phase 8.
+
+**DE-NOVO, Balanced, San Benito CA.** Rebuilt NI, equity, both tax accruals,
+OCI and CET1 for all 120 closes on each version. Dollars, expenses positive.
+
+| Ledger or measure | Before | Stage 4 |
+|---|---:|---:|
+| Months 34–36 NII less provision | 1,069,045.44 − 149,449.07 | 1,069,083.07 − 149,450.00 |
+| RI 5 + RI 6 − RI 7 | 85,021.93 + 0 − 926,414.04 | 85,022.29 + 0 − 926,421.89 |
+| Pretax − current − deferred = NI | 78,204.26 − 8,524.85 − 0 = 69,679.41 | 78,233.47 − 7,021.72 − 0 = 71,211.75 |
+| Month 45 allowance benefit | 633,073.29 | 920,474.69 |
+| Ten-year pretax / NI | 12,247,977.48 / 9,507,243.22 | 12,296,839.28 / 10,903,439.62 |
+| Current / deferred | 4,106,175.02 / −1,365,440.76 | 3,389,908.32 / −1,996,508.66 |
+| Net paid / closing payable | 3,914,162.76 / 192,012.26 | 3,231,099.34 / 158,808.98 |
+| Ending cash / retained earnings | 30,697,995.09 / 8,007,243.22 | 30,670,065.58 / 9,403,439.62 |
+| AOCI / OCI loss DTA | −736,371.13 / 252,046.50 | −715,434.76 / 264,612.86 |
+| Ending equity / CET1 | 37,270,872.09 / 38,007,243.22 | 38,688,004.86 / 38,838,911.02 |
+| Strict mean month ms, three runs | 244.42 / 229.64 / 232.88 | 249.33 / 224.36 / 229.46 |
+| Forecast ms (15 per run) | 104 / 93 / 89 | 89 / 98 / 100 |
+| Preview ms (15 per run) | 114 / 96 / 89 | 105 / 100 / 99 |
+
+The first mark costs $47.77 more tax in OCI. August insurance rises one cent,
+then cash, funding, investment and volume diverge. No change to RNG or deposit rules.
+June 2029 YTD federal base $344,162.34 less 80% usage gives $14,454.82 tax
+less March $7,433.10. State YTD is −$283,249.16. Release at month 45 on $297,167.51
+trailing and $1,589,073.31 projected pretax includes $567,936.29 loss DTA,
+deducted from CET1. December 2032's $702.06 refund clears in April.
+At fixed Stage 3 books the federal rate and separate rounding take quarter NI
+to $69,177.96. Treasury relief takes it to $71,183.80. Feedback adds $27.95.
+The same ten-year steps are −$161,219.65, +$1,522,754.95 and +$34,661.10.
+Ten-year NI rises $48,861.80 pretax plus $1,347,334.60 lower tax. Of the
+$1,396,196.40 gain, $564,528.60 is excluded from CET1 as state loss DTA
+on $9,408,810.01 of unused state losses. The AOCI opt-out removes the mark.
+
+W9 save 56 adds accounts, state and settlement schedules, carry exposures,
+review evidence and rate history. One re-pin after comparing both fixtures
+at 24/120 months. Cumulative NI changes by −$0.88 / +$2,806,601.62 frozen
+and −$20.38 / −$49,231.57 with economy. Frozen ends with $4,085,143.58
+recognized loss DTA vs $1,287,135.02. The economy fixture still reserves it all.
+W13 isolated alternating pairs
+on Linux AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, data `2026-06-30-ba8e91da0b`.
+Forecast median +5.38%, preview +4.17%. Every run met strict budgets.
+
+Linux `pnpm verify` passed 14/14 in 597.47 s on the second run. The first
+caught a stale version-55 assertion in treasury policies, now pinned to 56.
+All 1,722 unit and property tests in 136 files and 57 browser cases passed
+once each. All eight calibrations passed, every stressed bank balanced,
+53 failures across three seeds, costs and efficiency inside quartiles 7/7 years.
+Full game `f45c599913f8170e` → `f5e8fd0f372c3cf9`, 228.26 ms mean month,
+99/95 ms forecast/preview medians of five, 24.9 MB. Inspected Linux captures
+of founding, statements, securities, capital and forecasts. W12 remains with
+the phase's Windows Edge refresh. The next session starts at stage 5 on request.

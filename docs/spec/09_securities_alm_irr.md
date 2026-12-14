@@ -22,6 +22,13 @@ Pricing: yield = Treasury curve at duration + sector spread (OAS-like; stochasti
 stress) + liquidity premium. MBS cash flows use a prepayment model (refi S-curve on rate
 incentive, turnover, burnout, seasoning), giving negative convexity.
 
+**Tax recognition (P75.4).** Apply the table to interest only, including
+half-month exposure on purchase and sale. Use 4221 for Treasury coupons,
+4220 for agencies and 4224 for both municipal treatments. The qualification
+split comes from the holdings. Carry allocation, ordinary realizations and
+release of tax on OCI follow 17. Repricing for the allowance release test
+uses the existing static NII projection described in §5.
+
 ## 2. Portfolio actions
 
 - **Buy**: by class, maturity/duration, amount, designation (AFS/HTM). Ladder builder (spread

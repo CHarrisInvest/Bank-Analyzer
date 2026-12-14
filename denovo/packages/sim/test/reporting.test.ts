@@ -71,6 +71,18 @@ describe('financial periods', () => {
     expect(engine.hash(restored)).toBe(engine.hash(state));
   });
 
+  it('grosses up municipal loan and bond interest once, never Treasury, agency or other loan interest', () => {
+    const state = engine.load(engine.save(game));
+    const { summary } = engine.advanceMonth(state);
+    const ledger = state.bank.ledger;
+    const record = ledger.periods[1];
+    if (!record) throw new Error('missing first close');
+    for (const code of ['4141', '4224', '4221', '4220', '4140']) record.activity[leafOf(catalog.chart, code)] = -395_000;
+    const report = reportingMonth(catalog, ledger, summary);
+    expect(report.exemptInterest).toBe(790_000);
+    expect(report.adjustment).toBeCloseTo(210_000, 8);
+  });
+
   it('counts remunerated balances outside cash, loans and securities and excludes unused cash accounts', () => {
     const state = engine.load(engine.save(game));
     engine.advanceMonth(state);

@@ -67,8 +67,9 @@ and net recoveries. Round for display only. The accrual conventions of 03 are se
 | Equity/assets, loans/deposits | Closing book equity or gross loans | Closing assets or total deposits respectively |
 
 **Tax equivalent (TE).** Start from RI 1 less RI 2. Add recognized federally exempt
-municipal securities interest × r / (1 − r), with r the configured federal rate
-(currently 19.5%). Count each exempt account once across classes (4224). Keep any
+municipal securities and municipal loan interest × r / (1 − r), with r the
+configured federal rate (21% under P75.4). Count 4224 and 4141 once each.
+Treasury interest is federally taxable and adds nothing to this adjustment. Keep any
 fractional cent until presentation. The adjustment is independent of profitability,
 effective tax, state taxes and carry disallowance. Never post it or add it to the
 earnings walk. RI 5 includes fees and signed gains on loans sold, other real estate,

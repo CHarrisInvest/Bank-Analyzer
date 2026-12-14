@@ -37,24 +37,25 @@ export const opexConfigSchema = versioned(1, {
 export type OpexConfig = z.infer<typeof opexConfigSchema>;
 export const opexConfig: OpexConfig = parseConfig('costs/opex.json', opexConfigSchema, opexRaw);
 
-/**
- * Income tax (17_tax.md). Rates are the owner's simplified table: one federal rate that already
- * reflects tax-exempt income and credits, plus an add-on for each state, weighted by where the
- * organization's deposits are.
- */
-export const taxConfigSchema = versioned(2, {
+/** Federal statute plus net state additions, with explicit permanent differences (17). */
+export const taxConfigSchema = versioned(3, {
+  fdicPhaseOut: z.strictObject({ startDollars: z.number().nonnegative(), fullDollars: z.number().positive() })
+    .refine(v => v.fullDollars > v.startDollars),
   source: z.string().min(1),
   federalRate: share,
   /** Add-on rate by state or territory abbreviation, decimal. */
   stateRates: z.record(z.string().regex(/^[A-Z]{2}$/), share),
   /** Share of a year's taxable income that loss carryforwards may offset. */
   nolUsageLimit: share,
+  /** Quarter opening when the prior year is settled. */
+  refundMonth: z.literal([1, 4, 7, 10]),
   valuationAllowance: z.strictObject({
     /** Deferred tax assets are recognized once pre-tax income summed over this many months is positive... */
     lookbackMonths: z.number().int().min(1),
-    /** ...and so is pre-tax income over this many of the latest months. */
-    recentMonths: z.number().int().min(1),
-  }),  /**
+    /** ...and so is projected pre-tax income over the coming months. */
+    forecastMonths: z.number().int().min(1),
+  }),
+  /**
    * Interest exempt from federal tax (17 §2): the share of what it costs to carry such a security
    * that may not be deducted, for a bank-qualified municipal bond and for any other.
    */

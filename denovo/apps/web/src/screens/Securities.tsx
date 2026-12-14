@@ -29,7 +29,7 @@ const TOPICS = {
 const house = playerDefaults.securitiesPolicy;
 const HOUSE_LIMITS = investmentConfig.limits;
 const DESIGNATION_NAMES = { afs: 'Available for sale', htm: 'Held to maturity' } as const;
-const TAX_NAMES: Record<string, string> = { taxable: 'Taxable', exemptQualified: 'Exempt from federal tax, bank-qualified', exemptOther: 'Exempt from federal tax' };
+const TAX_NAMES: Record<string, string> = { taxable: 'Taxable', exemptQualified: 'Exempt from federal tax, bank-qualified', exempt: 'Exempt from federal tax' };
 const years = (value: number) => `${value.toFixed(1)} years`;
 
 interface Draft {
@@ -397,7 +397,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                   </td>
                   <td>{quoteRange(c)}</td>
                   <td className={table.num}>{share(c.riskWeight)}</td>
-                  <td className={table.prose}>{TAX_NAMES[c.tax] ?? c.tax}</td>
+                  <td className={table.prose}>{c.sector === 'treasury' ? 'Exempt from state tax' : TAX_NAMES[c.tax] ?? c.tax}</td>
                 </tr>
               ))}
             </tbody>

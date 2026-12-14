@@ -977,6 +977,8 @@ while (ran < months && state.status === 'active') {
     console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
     const rateText = (rate: number | null) => rate === null ? 'n/a' : `${(100 * rate).toFixed(3)}%`;
     console.log(`${''.padEnd(16)}last ${trailing.length} mo, annualized: tax-equivalent margin ${rateText(period.netInterestMargin)}, ROA ${rateText(period.returnOnAssets)}, net charge-offs / average loans ${rateText(period.chargeOffRate)}`);
+    const tax = state.bank.tax;
+    console.log(`${''.padEnd(16)}closing month tax: combined ${rateText(s.taxRate)}, current $${(tax.currentExpense / 100).toFixed(2)}, deferred $${(tax.deferredExpense / 100).toFixed(2)}, payable $${(tax.payable / 100).toFixed(2)}, receivable $${(tax.receivable / 100).toFixed(2)}, federal/state losses $${(tax.nol / 100).toFixed(2)}/$${(tax.stateNol / 100).toFixed(2)}, valuation allowance $${(tax.valuationAllowance / 100).toFixed(2)}`);
     // With --funnel: the month's applications, approvals and loans, and how much of what its lenders can close was used.
     if (args.funnel) {
       const view = engine.lending(state);

@@ -147,7 +147,7 @@ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; rea
           <Figure label="Population growth a year" value={selected.populationGrowth === null ? 'Not reported' : formatPercent(selected.populationGrowth, { kind: 'ratio', signed: true })} />
           <Figure label="Households" value={formatNumber(selected.households)} />
           <Figure label="Banks based here" value={formatNumber(selected.banksBased)} />
-          <Figure label="Income tax rate, federal and state" value={formatPercent(taxConfig.federalRate + stateRate, { kind: 'ratio' })} />
+          <Figure label="Opening income tax rate, federal and state" value={formatPercent(taxConfig.federalRate + stateRate, { kind: 'ratio' })} />
         </Figures>
         <p className={styles.note}>The bank opens its first office here. The size of the deposit market sets how fast deposits and loans can be gathered.</p>
       </Panel>

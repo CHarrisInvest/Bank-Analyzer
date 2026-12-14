@@ -31,6 +31,16 @@ Tier 2 = subordinated debt (original maturity ≥ 5y; amortized 20%/yr for capit
 Total capital = CET1 + AT1 + Tier 2
 ```
 
+**Single bank (P75.4).** Deduct recognized federal and pooled state loss
+DTAs in full. An equal valuation allowance leaves nothing to deduct.
+Deduct only the excess timing DTA above the configured share of CET1
+after loss deductions. Risk weight the remainder at 250%. Deducted assets
+leave RWA and the leverage denominator. AOCI opt-out excludes after-tax OCI
+from capital and removes securities marks and related OCI DTA from exposure.
+The OCI DTL stays with that mark. All-in capital restores after-tax AOCI
+and adds the unbooked HTM difference after tax at the closing combined rate.
+Current tax receivables remain in other assets.
+
 ## 3. Risk-weighted assets (standardized approach)
 
 Defaults (config table): cash 0%; U.S. Treasuries 0%; balances at Fed 0%; GSE debt/MBS 20%;

@@ -13,6 +13,10 @@ carry their own brand and density effects. Digital and national channels overlay
 | State/territory | 56 + freely associated | Legal/regulatory unit, state tax, multi-state overhead |
 | National | 1 | Digital, corporate, card, custodial pools |
 
+For player tax (P75.4), map closing county balances through the supplied
+state index. The player's guest records do not include the AI banks' national
+pools. See 17 §1 for controls, unplaced business and the headquarters fallback.
+
 ## 2. Market state per county × product
 
 For each product family `p` (deposit segments, loan products, fee pools):

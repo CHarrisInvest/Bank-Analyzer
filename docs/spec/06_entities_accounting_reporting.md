@@ -112,6 +112,17 @@ several closes add the period's recovery credits to the allowance back to that n
 amount. Show the split only with complete journal coverage. The net figure survives
 journal trimming. See 07 §9 for the roll-forward.
 
+**Income tax (P75.4, 17 §1).** At opening the cost in period −1 enters both tax
+bases once. A gross loss DTA and equal reserve leave opening equity unchanged.
+At each close RI includes 9010 current and 9020 deferred expense (benefits negative).
+A current accrual credits 2330. A reversal beyond unpaid estimates debits 1615
+in other assets, cleared against cash on refund or subsequent liability for the
+same return and year. Payments debit 2330 and credit cash. Increases in 1620
+are debits, increases in contra-asset 1625 and liability 2340 are credits.
+Use 9520 for tax on OCI only. Accounts 4141 and 4221 separate municipal loan
+and Treasury interest without changing their RI categories. 4220 retains agency
+interest. Statement detail and projections use the same postings.
+
 ## 4. Consistency across bank / BHC / FHC
 
 One CoA, one ledger per legal entity, one consolidation engine:

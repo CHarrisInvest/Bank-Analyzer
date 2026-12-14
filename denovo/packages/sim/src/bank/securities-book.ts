@@ -41,6 +41,8 @@ export interface SecuritiesMonth {
   prepaid: number;
   /** Interest exempt from federal tax: on bank-qualified municipal bonds, and on the others. */
   exemptQualified: number;
+  openingQualified: number;
+  openingOther: number;
   exemptOther: number;
   /** Gains less losses realized on sales. */
   realized: number;
@@ -49,7 +51,7 @@ export interface SecuritiesMonth {
   reclassified: number;
 }
 
-const noMonth = (): SecuritiesMonth => ({ scheduled: 0, prepaid: 0, exemptQualified: 0, exemptOther: 0, realized: 0, transferred: 0, reclassified: 0 });
+const noMonth = (): SecuritiesMonth => ({ scheduled: 0, prepaid: 0, exemptQualified: 0, exemptOther: 0, openingQualified: 0, openingOther: 0, realized: 0, transferred: 0, reclassified: 0 });
 
 export interface SecuritiesBook {
   /** Par by month due; ladder = class × 2 + (0 available for sale, 1 held to maturity). */
@@ -261,6 +263,9 @@ export function beginSecuritiesMonth(catalog: Catalog, book: SecuritiesBook, led
   book.month = noMonth();
   // The month's opening holdings, bonds about to be repaid included.
   ladderTotals(book.ladder, book.par, book.weightedBegin);
+  const opening = municipalPar(catalog, book);
+  book.month.openingQualified = opening.qualified;
+  book.month.openingOther = opening.other;
   // What is frozen of a security that comes due is amortized with it; the rest moves a month closer with its holding.
   let amortized = 0;
   const { offsets, months, balance } = book.ladder;
@@ -746,6 +751,10 @@ export function securitiesCost(catalog: Catalog, book: SecuritiesBook): { afs: n
 /** Cost of the holdings whose interest is exempt from federal tax, cents: bank-qualified municipal bonds, and the others. */
 export function exemptHoldings(catalog: Catalog, book: SecuritiesBook): { qualified: number; other: number } {
   ladderTotals(book.ladder, book.par, book.weightedEnd);
+  return municipalPar(catalog, book);
+}
+
+function municipalPar(catalog: Catalog, book: SecuritiesBook) {
   let qualified = 0;
   let other = 0;
   catalog.securities.forEach((c, classIndex) => {

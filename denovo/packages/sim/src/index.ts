@@ -251,7 +251,7 @@ export {
 } from './bank/investing';
 export { securitiesView, type InvestmentLimitView, type SecuritiesView, type SecurityClassView, type SecurityLotView } from './game/securities-views';
 export { mixText } from './game/decisions/securities';
-export { exemptInterestAdjustment } from './bank/tax';
+export { municipalAdjustment } from './bank/tax';
 export {
   createDepositPlan,
   createLoanPlan,

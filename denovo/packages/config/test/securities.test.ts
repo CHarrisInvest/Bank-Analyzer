@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coaConfig, INVEST_METHODS, investmentConfig, investmentConfigSchema, liquidityConfig, playerDefaults, prepaymentConfig, securitiesConfig, securitiesConfigSchema, SECURITY_SECTORS, taxConfig } from '../src/index';
+import { coaConfig, INVEST_METHODS, investmentConfig, investmentConfigSchema, liquidityConfig, loanProducts, playerDefaults, prepaymentConfig, securitiesConfig, securitiesConfigSchema, SECURITY_SECTORS, taxConfig } from '../src/index';
 
 describe('the securities a bank can hold (09 §1)', () => {
   const { classes, ledger } = securitiesConfig;
@@ -17,6 +17,13 @@ describe('the securities a bank can hold (09 §1)', () => {
     // Interest exempt from federal tax has an account of its own.
     const exempt = new Set(classes.filter((c) => c.tax !== 'taxable').map((c) => c.interestIncome));
     for (const c of classes) if (c.tax === 'taxable') expect(exempt.has(c.interestIncome), c.id).toBe(false);
+  });
+
+  it('isolates exempt interest from taxable credits on the same report lines', () => {
+    for (const c of classes) expect(c.interestIncome === coaConfig.roles.treasuryInterest).toBe(c.sector === 'treasury');
+    for (const p of loanProducts) expect(p.ledger.interestIncome === coaConfig.roles.municipalLoanInterest).toBe(p.id === 'municipal_loans');
+    expect(taxConfig.federalRate).toBe(0.21);
+    expect(taxConfig.valuationAllowance).toEqual({ lookbackMonths: 36, forecastMonths: 12 });
   });
 
   it('carries the risk weights of 10 §3 and spreads inside appendix B §5', () => {
