@@ -194,7 +194,7 @@ export function runOperations(options: OperationsOptions, fail: (message: string
           const base = baseline[year - 1];
           if (!base && strategy === newGameConfig.defaultBusinessModel) baseline.push(period);
           const end = { ...close, cet1Capital: (game.bank.capital?.cet1 ?? 0) / 100 };
-          console.log('H5 ' + JSON.stringify({ strategy, year, period, end, failure: game.failure,
+          console.log('H5 ' + JSON.stringify({ strategy, year, period, credit: rows.map(c => c.credit), end, failure: game.failure,
             changes: base && base.months === period.months ? bridge(base, period) : null,
             acquisition: rows.length === MONTHS_PER_YEAR ? acquisition(game, turn.month) : null,
             held: rows.filter(c => c.held).length,

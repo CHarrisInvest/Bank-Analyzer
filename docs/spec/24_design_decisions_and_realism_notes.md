@@ -8857,3 +8857,66 @@ historical replays, 2.2 failures per quiet year, severe worst year
 2.38%, forced liquidity closure and default efficiency and costs 7/7.
 Initial filing misses remain in 22 §4.1. The chain measured 242.20 ms
 per month and 106/115 ms forecast/preview. Stage 5 volume checks held.
+
+### 2026-12-14 — Phase 7.5 stage 7 — Credit realism and loss integrity
+
+H5 credit. Started clean at `6fcc76a1` on `de-novo`. The consolidated
+[Stage 6 check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49214890481)
+verified 1,757 and 57 passes exactly once. P75.7.1–6 taken as recommended.
+See 07 §17, 14 §4.6 and 20 §3.1. Reproduction, matched results and
+limitations in 22 §5.2 and the workspace README.
+
+- Recorded the same 48 vintage paths, six shipped strategies, 98 fixture
+  runs and three 20-year industry seeds before correction. Match principal,
+  tier shares, age and conditions at migration. Keep the separate pipelines.
+  Reconcile player provision per product to the cent and observe operating
+  ACL changes before AI resolution. No new saved observations.
+- Red tests before correction. A proportional 50% first payment doubled
+  the record from 1.4952 to 2.9904. Weight the modeled loss and record on
+  the same principal. Take simple misses after trouble as on the player
+  grid ($2,078 excess in the fixture). Retire arrears on full runoff.
+- Over $2M ACL survived on $1K or zero loans. Limit the resulting funded
+  balance to principal, releasing excess through provision. No new speed,
+  loss floor or multiplier. Individual A/B notes paid in months 5–23.
+  Age existing dues before scheduling. Collect the same $150K in 6–24.
+- Leave 4.11.2 and 6.13.6 in force. Simple misses and cure times explain
+  most of the early gap. Institutional sharpness and the common factor
+  can still take modeled losses above 200×. Only one monthly maximum
+  passed 30× in the long panel. It affects the reserve target alone.
+  Keep general fitting in Phase 12. No change to judgment figures.
+- The year-seven build precedes the year-eight charge-offs. In H5-A
+  severe year five, $374K losses less $271K released explains $103K
+  expense. Commercial is especially sensitive to individual CRE losses.
+  No automatic normalization or strategy ranking. Preserve both replays.
+
+| Same setup, DE-NOVO unless noted | Stage 6 | Stage 7 |
+|---|---:|---:|
+| Month 36 quarter NI | $85,998.21 | $86,073.42 |
+| Month 45 tax valuation benefit | $912,679.66 | $912,450.62 |
+| Year five ROA / provision | 1.203% / $488K | 1.201% / $491K |
+| Year seven NCO / reserve movement, $M | .916 / 3.132 | .921 / 3.145 |
+| Cumulative provision, $M | 13.918 | 13.991 |
+| Pretax / NI in ten years, $M | 12.207 / 10.807 | 12.209 / 10.808 |
+| Ending assets / loans / CET1, $M | 386.10 / 209.29 / 38.78 | 386.96 / 210.28 / 38.78 |
+| Severe closures / worst year / peak NCO | 213 / 2.38% / 3.16% | 216 / 2.48% / 3.12% |
+| 60 years, high ROA count / provision advantage | 17 / 11.51 bp | 17 / 11.16 bp |
+| Ten-year hash | `29b541b5073754b9` | `5ab1509f217e512c` |
+| Strict ms/month, alternating | 228.12 / 234.05 / 231.61 | 233.03 / 236.84 / 231.13 |
+| Forecast ms | 90 / 93 / 96 | 99 / 92 / 91 |
+| Preview ms | 92 / 96 / 103 | 100 / 101 / 103 |
+
+W13 Linux x64 AMD EPYC 9V74, Node 24.22.3, data `2026-06-30-ba8e91da0b`.
+All six passed. Medians +0.61%, −1.08%, +5.21%. The AI opening record
+and stages change from month one, then market shares and portfolio paths.
+No pinned test moved. W9 version 56, 24.9 MB. Reviewed Linux Credit
+quality, Portfolio and vintages, Material loans and Workouts. No interface
+changes. Stage 9 retains width review and W12. Stage 10 retains strict
+acceptance. H4 still gates Phase 8.
+
+Linux `pnpm verify` passed 14/14 in 641.108 s. Independent discovery
+matched 1,770 unit and property tests in 139 files and 57 browser tests
+exactly once. All eight calibrations passed, both replays, default
+efficiency 7/7, quiet years 2.2 failures, forced liquidity failure.
+Initial filing misses remain (22 §4.1). The timed game measured 259.12 ms
+per month, 108 ms forecast and 110 ms preview. H2 volume and H5 earnings
+tests passed. No bands, budgets, snapshots or verification changes.

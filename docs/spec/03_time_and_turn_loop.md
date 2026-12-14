@@ -63,6 +63,12 @@ Notes:
 - Day count: actual/365 for consumer and most commercial; 30/360 for securities where
   conventional; display APY vs rate distinctions only in UI.
 
+P75.7.5. At loan-book opening, set aside the existing schedule's due
+recoveries and shift future slots before scheduling any individual
+workout. The credit phase posts due cash and the ACL credit once, then
+measures provision. The current month's actions first become collectible
+at the same future lag as pooled actions (07 §17).
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

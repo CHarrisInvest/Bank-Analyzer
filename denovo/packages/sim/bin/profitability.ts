@@ -15,7 +15,7 @@ for (const seed of ['H5-A', 'H5-B']) {
         const period = earnings(rows);
         if (strategy === 'consumer') base.push(period);
         const before = base[year - 1];
-        console.log(JSON.stringify({ seed, cycle, strategy, year, period,
+        console.log(JSON.stringify({ seed, cycle, strategy, year, period, credit: rows.map(c => c.credit),
           changes: before && before.months === period.months ? bridge(before, period) : null,
           industry: earnings(run.rivals.slice(at, at + 12)), policy: rows.map(c => c.policy),
           recession: rows.filter(c => c.recession).length, held: rows.filter(c => c.held).length,

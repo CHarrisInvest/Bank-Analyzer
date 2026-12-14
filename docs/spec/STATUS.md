@@ -16,7 +16,8 @@ Stage 2 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analy
 at `1c146da8`. Stage 3 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
 at `0a8ae7c4`. Stage 4 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49203396744)
 at `275ae0b6`. Stage 5 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49210207560)
-at `7d42b02a`. See [Next](#next) for the fresh-session handoff.
+at `7d42b02a`. Stage 6 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49214890481)
+at `6fcc76a1`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -93,6 +94,17 @@ Five high industry returns in 30 years persist. Linux `pnpm verify` passed
 14/14 in 592.664 s with 1,757 unit and property tests in 138 files, 57
 browser tests and eight calibrations. W13 passed. Hash `29b541b5073754b9`,
 save version 56, 24.9 MB. W12 remains below.
+
+**Phase 7.5 stage 7 (H5 credit, 2026-12-14).** Aligned the other banks'
+opening credit records and missed-payment base, cleared arrears and
+excess allowances on runoff, and corrected the player's individual
+B-note recovery calendar. See 07 §17, 14 §4.6, 20 §3.1, 22 §5.2 and
+P75.7.1–6 for the matched vintages and provision bridges. The default
+earns $86,073.42 in the quarter to month 36 and $10,807,537.90 over
+ten years. Keep 4.11.2 and 6.13.6. Linux `pnpm verify` passed 14/14
+in 641.108 s with 1,770 unit and property tests in 139 files, 57 browser
+tests, both replays and all eight calibration layers. W13 passed. Ten-year hash
+`5ab1509f217e512c`, save version 56, 24.9 MB. W12 remains below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -279,27 +291,26 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 stage 7 only, on the owner's instruction in a fresh session — H5 credit.**
-Verify the Stage 6 commit and consolidated GitHub result on `de-novo`.
-Use the approved plan, 07, 22 §§3–6, H5 in 27 and 28 and P75.6.1–6.
-Match vintages and product mix before comparing arrears, transitions,
-cures, recoveries, losses and allowances. Distinguish early small-bank
-arrears from stress amplification on books with tiny initial losses.
-Recheck the default year-seven $4.047M provision and the H5-A severe
-consumer year-five $103K after tracing the full path. Preserve both
-replays and the earnings panel, default quarter, market conservation,
-and stress and failure gates. Leave 30 × 20 and strict acceptance for
-stage 10. H4 remains a Phase 8 prerequisite.
+**Phase 7.5 stage 8 only, on the owner's instruction in a fresh session.**
+Confirm the Stage 7 commit and consolidated GitHub result on `de-novo`.
+Use the approved plan and 01 §8 for M1–M5 and M7 as assigned to Stage 8.
+Preserve both historical replays, H2 volume responses, H5 earnings and
+credit attribution (22 §§4.1, 5.1–2), save integrity and all thresholds.
+Keep the loan book recovery calendar before new restructurings. The
+credit observations are transient and the forecast contains no AI banks.
+No Phase 12 fitting. Stage 9 owns the interface review including horizontal
+overflow on Workouts at 1280 and W12. Stage 10 owns 30 × 20 and strict
+acceptance. H4 remains a Phase 8 prerequisite.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
 With P75.4 taxes it ends at $383.2M and after P75.5 and P75.6 at $386.1M.
-The P75.6 growth rerun ends at $843.94M, 5.24% leverage. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
+The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
-The Phase 7.5 plan brings examination of the earlier deposit, profitability and credit
-observations below into stages 5–7. Phase 12 still owns final calibration.
+Phase 7.5 stages 5–7 examined the earlier deposit, profitability and credit
+observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final calibration.
 
 - Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
 - Phase 11: a department head's recommendations of what always asks through the inbox (a branch that falls short, a core outgrown), a single
@@ -343,8 +354,8 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending choices through stage 6. See P75.1.1–4, P75.MA.1–4,
-P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7 and P75.6.1–6 for reconsideration.
+**Phase 7.5.** No pending choices through stage 7. See P75.1.1–4, P75.MA.1–4,
+P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6 and P75.7.1–6 for reconsideration.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -746,7 +757,9 @@ reasons, or because a step could not run, is listed here until it is done.
   previews. Stage 4 changes founding tax, Securities, statements and tax-sensitive
   projections, KPIs, capital and results. Stage 5 changes county deposit flows, survey
   coverage and resulting balances and forecasts. Stage 6 changes simulation
-  figures in markets after policy moves, with no layout change. Linux inspection cannot refresh Windows Edge references.
+  figures in markets after policy moves, with no layout change. Stage 7 changes credit
+  and financial figures and the timing of individual B-note recoveries. Linux inspection
+  cannot refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,

@@ -243,7 +243,9 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.chargedOff.fill(0);
   book.provision.fill(0);
   book.interest.fill(0);
-  book.recovered.fill(0);
+  // Roll the calendar before individual workouts schedule new recoveries.
+  // Their cash still posts with all other recoveries in the credit phase.
+  collectRecoveries(catalog.credit, book.recoveries, book.recovered);
   book.liquidated.fill(0);
   book.curedInterest.fill(0);
   book.provisionUnfunded.fill(0);
@@ -642,7 +644,6 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const model = catalog.credit;
   const products = catalog.loans.length;
   const flows = createDelinquencyFlows(products);
-  collectRecoveries(model, book.recoveries, book.recovered);
   const { workouts } = book;
   const stock = inForeclosure(catalog, book.grid, new Float64Array(products));
   const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock);

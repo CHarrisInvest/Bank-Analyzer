@@ -170,7 +170,7 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
           Math.abs(history.margin - results.netInterestMargin) > 1e-12 || Math.abs(history.roa - results.returnOnAssets) > 1e-12) return fail('Industry earnings do not tie');
         base ??= period;
         console.log('H5 ' + JSON.stringify({ seed, year: year + 1, worst, failures: closed.length,
-          policy: closes.map(c => c.policy), leverage, period, historyRounding: history.net - period.net, fromFirst: bridge(base, period),
+          outlooks: closes.map(c => c.peak), policy: closes.map(c => c.policy), leverage, period, historyRounding: history.net - period.net, fromFirst: bridge(base, period),
           sizes: model.peerGroups.map((group, g) => ({ size: group.label,
             period: earnings(closes.map(c => ({ amounts: c.groups[g] as typeof c.amounts }))) })) }));
       }

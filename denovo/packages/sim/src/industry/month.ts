@@ -106,6 +106,10 @@ export interface IndustryAccrual {
   fees: number;
   expense: number;
   provision: number;
+  /** Largest uncapped expectation ratio, on the first observation only. */
+  peak?: { book: number; multiple: number };
+  nco: number;
+  reserveChange: number;
   tax: number;
   dividends: number;
   net: number;
@@ -236,6 +240,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const shiftStep = new Float64Array(model.shifts.length);
   /** By bank: the month's provision, exact (the results kept for display are single precision). */
   const provisionOf = new Float64Array(n);
+  const creditClose = observe ? new Float64Array(n * 2) : null;
   /** By bank × deposit line: where the level of the policy rate puts its rate offered this month. */
   const anchors = new Float32Array(n * D);
   const repaid = new Float64Array(n * B);
@@ -379,6 +384,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   }
 
   function resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows {
+    let reportedPeak = false;
     const { rates, cycle } = env;
     if (!ranOff) runOff(state, env);
     ranOff = false;
@@ -391,7 +397,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     if (env.quarterEnd) for (let b = 0; b < n; b++) payoutCap[b] = (state.closed[b] as number) >= 0 || (turnaround && turned(state, b)) ? 0 : runs ? runs.capital.measure(state, b).maxPayoutShare : 1;
 
     // ---- Loans: new loans replace what was repaid and charged off, as the markets cleared or at the bank's own pace ----
-    const allowanceShare = behavior.credit.allowanceAdjustmentPerMonth;
+
     for (let b = 0; b < n; b++) {
       let provision = 0;
       let lostByBank = 0;
@@ -467,14 +473,16 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         loanFactor[bp] = after / before;
         // The allowance takes the charge-off, and the provision restores it and moves it toward what the book's loss rate calls for.
         const held = state.allowance[bp] as number;
-        // The allowance looks through to part of what the credit model now expects the book to lose against the start, read as no more than so many times it.
-        const target = (state.allowanceRate[bp] as number) * after * Math.max(0, 1 + behavior.credit.allowanceShare * (Math.min(behavior.credit.allowanceOutlookMost, credit.outlook[p] as number) - 1));
-        const provided = Math.max(lost - held, lost + allowanceShare * (target - held));
+        const provided = bookProvision(held, lost, after, state.allowanceRate[bp] as number, credit.outlook[p] as number, behavior.credit);
         state.allowance[bp] = held - lost + provided;
         provision += provided;
         lostByBank += lost;
       }
       for (let p = 0; p < B; p++) reserved += state.allowance[b * B + p] as number;
+      if (creditClose) {
+        creditClose[b] = lostByBank;
+        creditClose[n + b] = reserved - (state.sheet[b * L + sheet.allowance] as number);
+      }
       state.sheet[b * L + sheet.allowance] = reserved;
       provisionOf[b] = provision;
       results[(slot * n + b) * R + RESULT_AT.provision] = provision;
@@ -772,7 +780,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       results[out + RESULT_AT.dividends] = dividends;
       results[out + RESULT_AT.assets] = assetsEnd;
       results[out + RESULT_AT.earningAssets] = earning;
-      if (observe) {
+      if (observe && creditClose) {
         let time = 0;
         let nib = 0;
         let equity = 0;
@@ -783,10 +791,13 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         }
         for (const line of sheet.equity) equity += state.sheet[at + line] as number;
         for (const line of sheet.borrowings) borrowing += state.sheet[at + line] as number;
-        observe({ bank: b, loans: earning - other - debtAfter - cash, securities: debtAfter, cash, other,
+        const multiple = reportedPeak ? 0 : Math.max(...credit.outlook);
+        observe({ ...(!reportedPeak && { peak: { book: credit.outlook.indexOf(multiple), multiple } }),
+          bank: b, nco: creditClose[b] as number, reserveChange: creditClose[n + b] as number, loans: earning - other - debtAfter - cash, securities: debtAfter, cash, other,
           deposits: depositsAfter, time, nib, equity, borrowing, loanIncome, securityIncome, cashIncome,
           otherIncome, depositCost, timeCost, borrowingCost: interestExpense - depositCost, maturing: due, special,
           assets: assetsEnd, earning, fees, expense: spent, provision, tax, dividends, net });
+        reportedPeak = true;
       }
     }
     state.resultsAt = (slot + 1) % RESULT_MONTHS;
@@ -794,4 +805,14 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   }
 
   return { decide, runOff, resolve, runs, brokeredLeaving, payoutHeld, costs };
+}
+
+/** The filed coverage follows a share of the capped outlook (6.13.6).
+ * A gradual adjustment cannot leave more funded ACL than remaining
+ * principal. Release even the last dollar when the book runs off. */
+export function bookProvision(held: number, lost: number, after: number, rate: number, outlook: number,
+  settings: IndustryModel['config']['behavior']['credit']): number {
+  const target = rate * after * Math.max(0, 1 + settings.allowanceShare * (Math.min(settings.allowanceOutlookMost, outlook) - 1));
+  const provided = lost + settings.allowanceAdjustmentPerMonth * (target - held);
+  return Math.max(lost - held, Math.min(provided, lost - held + after));
 }

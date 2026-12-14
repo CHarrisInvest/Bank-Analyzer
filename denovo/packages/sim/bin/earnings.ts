@@ -18,7 +18,7 @@ export function amounts() {
     interest: 0, expense: 0, fees: 0, gains: 0, provision: 0, tax: 0, net: 0, dividends: 0,
     // Memo items within the above, except bargain gains added directly to AI NI.
     special: 0, bargain: 0, property: 0, discontinued: 0, penalties: 0, incidents: 0,
-    release: 0, restoration: 0,
+    release: 0, restoration: 0, nco: 0, reserveChange: 0,
   };
 }
 type Amounts = ReturnType<typeof amounts>;
@@ -40,12 +40,12 @@ function reconcile(a: Amounts, tolerance: number) {
 
 /** The insurance step consumes a month before any new levy, the tax step may switch basis. */
 export function opening(game: GameState) {
-  return { reserved: game.bank.tax.valuationAllowanceInPlace,
+  return { commitments: game.bank.loans.unfunded.slice(), reserved: game.bank.tax.valuationAllowanceInPlace,
     special: game.insurance.specialMonths > 0 ? game.insurance.specialMonthly : 0 };
 }
 
 /** Call once after each advance, before the next close overwrites monthly detail. */
-export function playerClose(engine: Engine, game: GameState, { reserved, special }: ReturnType<typeof opening>) {
+export function playerClose(engine: Engine, game: GameState, { reserved, special, commitments }: ReturnType<typeof opening>) {
   const s = game.summaries.at(-1);
   if (!s) throw Error('No operating close');
   const { catalog } = engine;
@@ -99,6 +99,24 @@ export function playerClose(engine: Engine, game: GameState, { reserved, special
   a.fees = income.noninterestIncome;
   a.gains = income.securitiesGains;
   a.provision = s.provision;
+  // Check each product independently, including releases when the last balance leaves.
+  const book = game.bank.loans;
+  const quality = engine.creditQuality(game);
+  const products = catalog.loans.flatMap(({ id }, i) => {
+    const change = (book.allowance[i] as number) - (book.allowanceBegin[i] as number);
+    const liability = (book.unfunded[i] as number) - (commitments[i] as number);
+    const net = (book.chargedOff[i] as number) - (book.recovered[i] as number);
+    const provision = book.provision[i] as number;
+    if (liability !== book.provisionUnfunded[i] || net + change + liability !== provision)
+      throw Error(`Credit roll-forward: ${id} month ${s.month + 1}`);
+    a.nco += net;
+    a.reserveChange += change + liability;
+    const row = quality.products.find(p => p.id === id);
+    return row || provision || change || liability ? [{ ...row, id, provision: provision / 100,
+      change: change / 100, liability: liability / 100, originated: (book.flows.originated[i] as number) / 100,
+      scheduled: (book.flows.scheduled[i] as number) / 100, prepaid: (book.flows.prepaid[i] as number) / 100 }] : [];
+  });
+  if (a.nco !== s.netChargeOffs || a.nco + a.reserveChange !== a.provision) throw Error('Credit totals');
   a.expense = s.noninterestExpense;
   a.tax = income.incomeTax;
   a.net = s.netIncome;
@@ -113,7 +131,7 @@ export function playerClose(engine: Engine, game: GameState, { reserved, special
   }
   reconcile(a, 0); // exact cents
   for (const k of keys) a[k] /= 100;
-  return { amounts: a, detail, adjustment: report.adjustment === null ? null : report.adjustment / 100,
+  return { credit: { ...quality, products }, amounts: a, detail, adjustment: report.adjustment === null ? null : report.adjustment / 100,
     month: s.month + 1, leverage: s.leverageRatio, cet1: s.cet1Ratio, total: s.totalRatio,
     held: game.enforcement.held, policy: game.rates.fedFunds, recession: game.macro?.inRecession ?? false };
 }
@@ -121,6 +139,7 @@ export function playerClose(engine: Engine, game: GameState, { reserved, special
 export interface IndustryClose {
   amounts: Amounts;
   groups: Amounts[];
+  peak: { book: string; multiple: number; base: number };
   stored: Amounts;
 }
 
@@ -157,6 +176,8 @@ export function industryTrace() {
         const bargain = get('netIncome') - Math.fround(line.net);
         if (!(bargain >= 0)) throw Error('Unexpected NI adjustment');
         const a = { ...amounts(), ...line, interest: earned - paid, bargain, net: line.net + bargain };
+        check('chargeOffs', line.nco);
+        if (!(Math.abs(line.provision - line.reserveChange - line.nco) < 0.01)) throw Error('Industry reserve movement');
         reconcile(a, 0.01);
         stored.net += get('netIncome');
         stored.dividends += get('dividends');
@@ -168,8 +189,11 @@ export function industryTrace() {
         if (group) add(group, a);
       }
       if (!lines.length) throw Error('No industry close');
+      const peak = lines[0]?.peak;
+      if (!peak) throw Error('Missing industry credit outlook');
       lines.length = 0;
-      return { amounts: total, groups, stored };
+      return { amounts: total, groups, stored, peak: { book: (model.books[peak.book] as typeof model.books[number]).id,
+        multiple: peak.multiple, base: state.referenceLoss[peak.book] as number } };
     },
   };
 }

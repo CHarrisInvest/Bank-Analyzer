@@ -149,6 +149,35 @@ sell assets/branches/businesses (marketplace listings), raise capital (dilutive)
 dividends, seek a buyer. Mean reversion applies to unsustainable outliers (abnormal margins or
 loss rates drift toward peer norms over 4–8 quarters).
 
+### 4.6 Credit continuation (Phase 4.6, 6.13.6, P75.7)
+
+A book has
+one representative product, six seasoning buckets and, in games, a pooled
+tier mix and within-tier risk adjustment. Record means filed annual losses
+divided by modeled losses, within configured limits. Use the same surviving
+principal as the grid after the first payments, including in the peer pool
+and when initializing stages with filed excess. The asymmetric record fade
+in industry/books.json supersedes the generic 4–8 quarter rule above.
+Apply the record at initial conditions. Allocate extra cycle hazard by
+relative standing and concentration, normalized on paying exposures. A
+small book can experience discrete losses. Use simple misses on the
+remainder after troubled entries (07 §17). Runoff is book-wide. Scale
+stages back if needed and clear them on extinction before new production.
+
+Allocate initial allowance by balance and loss weights. The target starts
+at filed allocated coverage times closing principal. Multiply by
+1 + 0.25 × (min(30, outlook) − 1), where outlook is aggregate annualized
+modeled loss for this book divided by its starting expectation. Use one
+for a missing positive observation or denominator. This is a rate ratio,
+independent of the bank's record and subject to shifts in age and mix.
+Move a quarter of the distance monthly, bounding funded ACL between zero
+and surviving principal. Provision equals this change plus net losses.
+The cap changes neither migration nor loss severity. The bank-wide
+allowance filed without loans remains unallocated economically (kept on
+the first book per initialization). No new credit estimate is imputed.
+This approach cannot replicate detailed player lifetime CECL or simulate
+a separate recovery cash calendar. See 22 §5.2.
+
 ## 5. Failures (emergent)
 
 No scripted failures. Failures emerge from capital or liquidity breaches given heterogeneous

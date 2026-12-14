@@ -112,7 +112,7 @@ export function createReplayBook(model: CreditModel, setup: ReplaySetup): Replay
  * is lent of each product this month; a growing stream when left out. `monthOfQuarter` is 0 in
  * the first month of a quarter.
  */
-export function replayMonth(model: CreditModel, book: ReplayBook, conditions: BookConditions, monthOfQuarter: number, yearlyGrowth: number, lending?: ArrayLike<number>): void {
+export function replayMonth(model: CreditModel, book: ReplayBook, conditions: BookConditions, monthOfQuarter: number, yearlyGrowth: number, lending?: ArrayLike<number>, beforeMigration?: () => void): void {
   const { grid, flows } = book;
   const { products, tiers, buckets, balance } = grid;
   beginMonth(grid, flows);
@@ -138,6 +138,7 @@ export function replayMonth(model: CreditModel, book: ReplayBook, conditions: Bo
     for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) owed += balance[cell] as number;
     book.owed[p] = owed;
   }
+  beforeMigration?.();
   collectRecoveries(model, book.recoveries, book.recovered);
   stepDelinquency(model, grid, 0, book.rates, book.behind);
   scheduleRecoveries(model, book.recoveries, book.behind, false);

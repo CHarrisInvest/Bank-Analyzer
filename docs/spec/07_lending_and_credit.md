@@ -357,3 +357,43 @@ with the lead bank is strong.
 
 Fixed-rate loan hedging (pay-fixed swaps, portfolio-layer approach) is in
 `09_securities_alm_irr.md` §6; mortgage pipeline hedging (forward TBA sales) in §11 above.
+
+## 17. As built through P75.7 (clarifications to §§6–10)
+
+A new loan has no missed payment at closing. Among eligible payers,
+troubled entry is monthly hazard divided by the conditional chance of
+eventual charge-off from trouble, bounded by the paying balance. Apply
+simple misses to the remainder. Simple misses cure over time unless a
+workout induces migration. Troubled entrants reach 60 next month. At 60
+and 90, roll and cure compete and the rest stay. Recovered borrowers can
+miss again. The engine tracks aggregate stages and separate material
+records, not identities within a pool. The configured roll rates approximate
+§8.2 timing. They are not individual statutory countdowns.
+
+In the reports the product determines whether 90+ is still accruing.
+Pending liquidation is always nonaccrual. For interest income the player
+uses the average paying balance, leaving out all arrears and recognizing
+catch-up interest on cure. These conventions make the reported 90+
+accruing balance unsuitable as a measure of current interest receipts.
+
+Lines draw toward stressed utilization and construction draws in stages.
+Exclude fresh and past-due principal from incremental draws. The
+allowance distinguishes exposure on the funded balance and the converted
+undrawn amount. For guaranteed products use the product's loss severity
+once. Fees and the blend of guaranteed and residual risk weights are
+separate. No second recovery is due on the insured share.
+
+Collateral proceeds pay down principal. A foreclosure transfers property at
+the recoverable value with further shortfalls charged off. Subsequent OREO
+results are separate from loan losses. For whole charge-offs and the
+collectible share of A/B write-offs, age zero is the write-off month.
+Collect in months 6–24 inclusive, even when the individual action precedes
+the credit pass. Vintage loss nets scheduled collections at recognition.
+Use actual cash in the funded roll-forward, including on extinguished books.
+A modification can redefault. Its extra risk and the foreclosure shortfall
+enter the allowance separately. The pooled projection uses the configured
+forecast, reversion, amortization, prepayment and seasoning over remaining
+life and separates future draws. Individual rating and collateral actions
+affect realized outcomes. The cohort allowance is not a new appraisal of
+each material borrower. See 14 §4.6 for AI approximations and 22 §5.2
+for matched evidence and limitations.

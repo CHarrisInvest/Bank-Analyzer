@@ -172,6 +172,17 @@ of the rolling results. Compare the other lines individually after Float32
 conversion, keeping unrounded dollar accruals for decomposition. The
 player's component sums must tie in cents before conversion to dollars.
 
+**Credit detail (P75.7).** For each player product check signed provision
+against gross write-offs less actual collections plus the separate changes
+in funded ACL and commitment liability. Include zero-balance exits. Sum to
+the month's recorded NCO and provision in cents. For each AI operating
+close check the unrounded provision against the movement in balance-sheet
+ACL and immediate net loss before resolution. Compare stored NCO at its
+own precision. Resolution transfers, including the buyer's loan discount,
+are outside operating provision. Report the highest uncapped outlook each
+month with book and denominator. Do not infer delinquency or realized
+losses from a provision or confuse releases with tax valuation changes.
+
 ## 4. Forecast vs actual
 
 Quarterly variance table: each major line's miss attributed to (a) macro deviation from the

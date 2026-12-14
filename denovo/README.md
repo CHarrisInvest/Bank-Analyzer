@@ -119,7 +119,9 @@ pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
                   # and segmentsDollars in dollars. Rates and shares are decimals. See 22 §3.2.
 pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings
                   # H5. Annual realized results, walk from year one, opening size groups,
-                  # closing leverage, monthly policy rates, closure counts and history rounding.
+                  # closing leverage, policy rates, closure counts and history rounding.
+                  # outlooks gives each month's highest raw AI cycle ratio, book and base.
+                  # Both earnings panels split provision into nco and reserveChange.
 pnpm sim:calibrate --layer operations --markets --strategies
                   # The three operations paths plus conservative, above and manual.
                   # Use --earnings instead for just the usual three paths with attribution.
@@ -130,6 +132,13 @@ pnpm --filter @denovo/sim exec tsx bin/profitability.ts
                   # Pure JSON lines. H5-A/B on invented markets. Seven strategies, ten
                   # stochastic years or five years per controlled path. Rows stop at
                   # closure. Compare changes only over equal periods. No raw inputs.
+                  # Like operations --strategies, credit holds each monthly close with
+                  # product flows, risk, aging and reserve detail (dollars, annual rates).
+pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts
+                  # 22 §5.2. Redirect JSON lines to a temporary file. Each month matches
+                  # pre-migration exposure for 25 AI books to player credit replays.
+                  # own and ai.late use LATE slots 0..4 (missed, troubled, 60, 90,
+                  # liquidation). Amounts in dollars. No raw data or simulated saves.
 pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
 pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
                   # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)

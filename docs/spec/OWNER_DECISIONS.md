@@ -1008,3 +1008,17 @@ returns”). P75.5.2–7 were taken as recommended under §8.8 and can be recons
 | P75.6.4 | Report recurring pretax and switch-adjusted NI separately. The commercial release alone adds 88 bp of year-five ROA. Keep actual taxes, OCI and capital. | Apply a marginal tax rate to every exceptional flow despite losses and recognition changes | 17 §4, 20 §3.1, bin/operations |
 | P75.6.5 | Use six shipped strategies, paired fixture interventions and the three-seed long failure calibration. Distinguish current-size peers from opening cohorts and controlled replays from actual games. | Compare dissimilar paths or promote the year-five reference to a gate | 22 §§4.1, 5.1, bin/failures, bin/profitability |
 | P75.6.6 | Retain bands, betas, acquisition, cost and credit assumptions. High-return years show higher costs over assets, stronger NII and lower provisions. Revisit credit in stage 7, distribution in stage 10, empirical fits in Phase 12. | Raise expenses or lower yields to suppress 17 high years in 60 | 22 §§3–6, STATUS, 7.8.8 |
+
+## Phase 7.5 stage 7 — Credit realism and loss integrity
+
+2026-12-14. Taken as recommended by default under §8.8 for reconsideration.
+No calibration target, judgment figure, enforcement threshold or save layout changes.
+
+| ID | Decision and reason | Alternative | Where |
+|---|---|---|---|
+| P75.7.1 | Compare migrating exposures on identical surviving vintages. Separately trace actual closes through failure. A de novo and a seasoned incumbent have different initial conditions. | Infer credit quality from the earnings or early arrears of unmatched banks | 22 §5.2, credit-experiment, earnings |
+| P75.7.2 | Measure the AI opening record, peer weights and pipeline on principal after payments, like the risk grid. Removing half of each tier and age had doubled a record. Retain the reported anchor, asymmetric fade and additive stress allocation of 4.6.1–4. | Divide surviving expected losses by opening principal or recalibrate persistence | 14 §4.6, industry/credit |
+| P75.7.3 | Allocate simple misses from the remainder after troubled entry, as the detailed pass does. Clear stages when no exposure survives. A $100M auto book overstated new misses by $2,078 in the test. | Keep independent full-base counts or alter all-bank late and cure coefficients to hit the small-bank median | 07 §8, industry/credit |
+| P75.7.4 | Bound closing funded ACL by surviving principal, including final runoff. Retain the existing partial outlook response and 6.13.6 ceiling. A $1K book could carry $2.04M of reserves. | Leave stranded allowance, or change response speeds, record weights or the fitted institutional factor | 14 §4.6, industry/month, industry/books.json |
+| P75.7.5 | Advance the player recovery calendar before individual restructurings and post due cash in credit. A $150K B-note collection stream started one month early. | Move the posting phase or change all recovery lags | 03, 07 §8, bank/loan-book |
+| P75.7.6 | Keep the all-bank delinquency calibration and distinguish simple missed payments, migration and low-base amplification. H5 explains the discrepancy but supplies no new conditional small-bank curve. Keep W9 version 56 because the calendar and records retain their representations. | Fit to a cross-sectional median, add a loss floor, or store diagnostic history in every game | 22 §5.2, 4.11.2, 6.13.6, P75.6.6 |

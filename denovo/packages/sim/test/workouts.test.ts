@@ -4,6 +4,7 @@ import {
   absorption,
   accrueLoanInterest,
   actOnLoans,
+  actOnMaterialLoans,
   assessLoans,
   beginLoanMonth,
   buildCatalog,
@@ -651,6 +652,30 @@ describe('a large loan on real property', () => {
     return { bank, cell, loan };
   };
   const draws = (seed: string, month: number) => derivedRng(parseSeed(seed), 'credit', 3, month);
+
+  it('collects an individual B note in months 6 through 24 after the write-off', () => {
+    const { bank } = withLoan();
+    const book = bank.loans;
+    const { fromMonth, toMonth } = catalog.credit.config.recoveries;
+    let collected = 0;
+    for (let age = 0; age <= toMonth; age++) {
+      const month = age + 1;
+      beginLoanMonth(catalog, book, bank.ledger, month, false, params);
+      if (!age) actOnMaterialLoans(catalog, book, bank.ledger, month, defaultMaterialSettings(catalog),
+        [{ loan: 1, action: 'restructure', program: 'abNote' }], null);
+      const rates = quietRates(bank, 0.3);
+      chargeOffLoans(catalog, book, bank.ledger, month, rates, draws('note', month));
+      provideForLoans(catalog, book, bank.ledger, month, rates);
+      expect(book.chargedOff[OFFICE]).toBe(age ? 0 : $(500_000));
+      const back = book.recovered[OFFICE] as number;
+      if (age < fromMonth) expect(back).toBe(0);
+      else expect(back).toBeGreaterThan(0);
+      collected += back;
+      closeMonth(bank);
+    }
+    expect(collected).toBe($(150_000));
+    expect(sum(book.recoveries)).toBe(0);
+  });
 
   it('is foreclosed on as one loan, and its property is held as one property', () => {
     let seen = 0;

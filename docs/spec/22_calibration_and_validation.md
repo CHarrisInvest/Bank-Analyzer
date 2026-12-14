@@ -454,6 +454,272 @@ of failure probabilities follows from this sample. Stage 7 should revisit
 the year-seven provision spike and the low year-five severe-path charge
 after tracing vintages. Retain the earnings panel for Stage 10.
 
+### 5.2 Credit evidence, P75.7, 2026-12-14
+
+Use the commands in the workspace README. Compare with `6fcc76a1` on
+the committed data, replaying the same six strategies and both H5 seeds
+with the extra observations. The §4.1 and §5.1 results above record Stage 6.
+Keep those historical panels, their gate distinctions and the H2 volume
+experiment. No new targets here. All dollar figures below use operating
+months and 20 §§2–3. Stocks in rates are averages of monthly closes except
+the explicitly stated closing or matched exposure bases.
+
+#### Matched credit passes
+
+`bin/credit-pairs.ts` runs 48 synthetic paths of 72 months each on
+25 AI books (86,400 book-months). Each is an isolated origination at
+the reference coupon using the book's actual stand-in, including indirect
+auto, the C&I term proxy and the repeated proxies in 4.6.2. Use $1M
+and $1B per product and standards 1/3/5. Select tiers from Appendix B
+applicant shares times approval, divided by total approval. Apply the
+same log PD shift. The player also retains the LGD term. No pricing
+premium, channel, capacity, concentration or legacy credit advantage.
+Use smooth conditional means here. Scale alone should not change those
+rates. Actual games add capacity, risks by county and lumpy events.
+
+H5-A/B draw the onset at indices 11/17 using a separate seeded generator. Months are
+indexed from zero for the ramp. Flat holds prices and unemployment
+at their initial levels. Mild and severe raise unemployment from 4.5%
+by 1.5 and 5.5 points over 12 months. Severe cuts property prices 39%
+and other collateral indexes 30%, mild proportionately. Hold six months
+then reverse over 24. Prolonged keeps the full shock. These are diagnostic
+paths, independent of the required stress replay. The repeated severity
+labels describe the imposed shocks. They do not estimate event frequency.
+
+Each month, after amortization, prepayment, balloons, draws and collateral
+changes, compress the player's surviving balances into the AI seasoning
+buckets and marginal tier mix. Pass the same economic history to both.
+Anchor AI to its own opening model expectation, neutralize the initial
+record and stages, and skip migration at closing. Then carry separate
+arrears, collateral collections and losses. The common principal resets
+each month. This isolates the credit pass from market and runoff differences.
+It is not a second independent balance sheet. AI stages span each book,
+age and collateral are approximated, and risk shifts hazard rather than
+log odds directly. Start both with identical funded coverage. Compare
+AI continuation to player lifetime loss holding current drivers through
+the forecast then reverting. Actual games instead use their live forecasts
+and filed AI coverage. Those games include dynamic prepayment, origination,
+staffing, material decisions, workout policies and feedback.
+
+H5-A standard, $1M, six-year horizon. Each cell gives player / AI.
+Early and late are summed 30–89 and 90+ including pending collateral
+respectively over summed common pre-migration exposure. Net is cumulative
+realized net charge-offs over original lending, including only cash collected
+within the window for the player. ACL is maximum funded allowance as a
+percentage of original lending. Peaks need not coincide.
+
+| Path and book | Early % | Late % | Net % | Peak ACL % |
+|---|---:|---:|---:|---:|
+| Flat home | 1.77 / 1.75 | .58 / .59 | 1.30 / 1.04 | 1.60 / 3.61 |
+| Mild home | 1.89 / 1.87 | .95 / .97 | 2.11 / 1.89 | 3.71 / 8.83 |
+| Severe home | 3.23 / 3.41 | 4.54 / 5.07 | 12.23 / 13.34 | 22.79 / 10.46 |
+| Prolonged home | 4.88 / 5.26 | 7.42 / 8.55 | 23.08 / 24.60 | 22.79 / 10.46 |
+| Severe HELOC | 2.79 / 2.88 | 1.67 / 1.33 | 12.81 / 14.77 | 17.62 / 11.25 |
+| Severe auto | 3.09 / 3.13 | .51 / .53 | 4.35 / 4.44 | 4.20 / 4.13 |
+| Severe card | 2.99 / 3.08 | 1.55 / 1.64 | 5.49 / 6.09 | 1.37 / 1.37 |
+| Severe personal | 3.44 / 3.49 | .46 / .48 | 6.19 / 6.40 | 4.70 / 4.70 |
+| Severe C&I | 1.95 / 1.95 | 1.69 / 1.69 | 3.43 / 3.43 | 4.32 / 3.50 |
+| Severe office | 1.88 / 1.80 | 1.45 / 1.53 | 10.07 / 8.44 | 18.90 / 24.50 |
+| Severe farmland | 1.41 / 1.41 | 1.35 / 1.37 | 2.69 / 2.65 | 4.91 / 5.14 |
+| Severe municipal | 1.01 / 1.01 | .11 / .11 | .15 / .15 | .33 / .18 |
+| Severe fund finance | 1.06 / 1.06 | .24 / .24 | .16 / .16 | .28 / .08 |
+
+On a flat home vintage, entries totaled 50.90% of opening dollars and
+cures 46.55% on the player side. They include repeated episodes. In severe
+conditions these reach 79.75% and 58.11%. On prolonged deterioration
+entries exceed original principal. These are flows, not unique obligors.
+For unsecured installment loans originations in month 1 first charge off
+in month 5 and first pay back in month 11. On secured books collection
+of surviving principal is not an allowance recovery. Compare gross less
+collectible for an ultimate estimate, gross less recovered for the period.
+
+H5-B mild tests later onset and selection. Of consumer applicants at
+levels 1/3/5, 82.72/70.16/53.68% qualify. T4–5 take 20.31/12.97/4.43%
+of approvals. Equalize lent dollars *after* approval. Six-year personal
+NCO per $1M is $87,331/$47,012/$20,952 for the player and
+$81,162/$48,120/$24,520 for AI. Commercial approval is 82.48/69.18/50.70%.
+Office NCO per $1M is $51,959/$29,930/$15,814 vs $27,421/$18,023/$11,131.
+Both preserve underwriting order. Their magnitudes differ because of
+pooled seasoning, collateral, risk and the within-tier LGD treatment.
+In H5-A severe, personal gross $72,815 less $10,921 collected gives
+$61,894, compared with $63,948 net immediately for AI. Compare these
+to the full strategies separately. In those, volume, pricing and risk
+can move together.
+
+Under H5-B mild, the common start of deterioration is month index 17
+(11 on H5-A). Six-year net loss on $1M at standards 1 / 3 / 5, in $K.
+Tighter underwriting reduces losses on both passes. The remaining
+spread reflects differences in LGD, pooling and collateral treatment.
+
+| Book | Player | AI |
+|---|---:|---:|
+| Home | 44.13 / 22.46 / 9.44 | 36.20 / 20.51 / 9.85 |
+| Installment | 87.33 / 47.01 / 20.95 | 81.16 / 48.12 / 24.52 |
+| C&I | 28.19 / 16.28 / 8.62 | 24.78 / 16.31 / 10.09 |
+| Office | 51.96 / 29.93 / 15.81 | 27.42 / 18.02 / 11.13 |
+
+On H5-A severe at ordinary standards, installment gross write-offs
+of $72,815 produced $10,921 cash by month 72 vs $10,922 scheduled
+in total, leaving $61,894 net in the period. For programs without an
+AI equivalent, use the product replay. SBA 7(a) net losses were 0.45%
+through cycle and 1.20% at the crisis peak, vs 0.15% and 1.20% on
+504 first liens. See 07 §17 for treatment of guarantees and fees.
+
+#### Two separate diagnostics
+
+- **Early arrears.** In the shipped Consumer path years 4–10, 30–89
+  equals 2.184% of average loans, 90+ or nonaccrual 0.557%, previously
+  2.184% and 0.558%. The simple missed stock alone tends toward
+  0.8% / 0.5 = 1.6% of steady eligible mortgage payers, 1.2% / 0.55
+  = 2.18% for auto and installment. This largely explains the gap to
+  the historical 0.35–0.43% community medians without implying the same
+  multiple of defaults. On severe matched auto, AI early arrears move
+  3.136% to 3.126% after aligning simple entry. The historical all-bank
+  ordinary 30+ replay gives home 2.72% vs 2.84%, other consumer 2.93%
+  vs 2.52%. The community cross-section differs in date, composition and
+  weighting. No conditional small-bank series here justifies replacing
+  the all-bank calibration or overriding 4.11.2.
+- **Amplification.** Institutional PD uses a bounded combination of
+  unemployment change and gap, then a shared persistent factor and a
+  sharpness of about 3.2 on log odds. A small starting rate makes the
+  absolute loss modest even at a large multiple. The small denominator
+  alone does not generate the log-odds change. Matched municipal starts
+  near 1.02 bp annualized and peaks at 2.67× in mild conditions and
+  17.33× in severe without a common factor shock. The municipal T3 test
+  adds +0.9 after −0.5 to the mild driver. The ratio exceeds 200 while
+  expected annual loss stays under 1%. In the actual 720 months the
+  largest ratio was mortgage warehouse, 36.059× on 5.246 bp in seed 2,
+  year 12 month 3. Only that month exceeded 30. At 215×, 6.13.6 reduces
+  the target from 54.5 to 8.25 times assigned coverage. Three unchanged
+  months at that target starting at 1 bring coverage to 5.19 times
+  instead of 31.93. The historical 67 simultaneous closures are evidence
+  from before the cap, not a count reproduced in this sample.
+- **Limit.** A newly originated home-only book can have a low denominator
+  from seasoning alone. Its flat outlook reaches 10.10× and its severe
+  one 460.58×. The industry uses aggregate age mix across banks, not a
+  single isolated origination. The guard cannot remove this sensitivity
+  or cure a zero filed allocation. Keep the limit and distinguish filed
+  continuation from player CECL. Review factor fit, conditional arrears,
+  portfolio-age effects and recovery histories with Phase 12 data.
+
+#### Operating closes
+
+Consumer, $K. Opening reserves are zero. Δ includes the unfunded
+liability. Each product and the total reconcile before rounding.
+
+| Year | Gross | Back | Net | Δ reserves | Provision before → after | Pretax after |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 20 | 0 | 20 | 405 | 425 → 425 | −1,150 |
+| 2 | 114 | 2 | 112 | 182 | 294 → 294 | −384 |
+| 3 | 177 | 8 | 169 | 429 | 597 → 597 | 134 |
+| 4 | 333 | 16 | 317 | 672 | 988 → 990 | 857 |
+| 5 | 515 | 28 | 487 | 4 | 488 → 491 | 2,332 |
+| 6 | 482 | 39 | 443 | 761 | 1,196 → 1,204 | 2,352 |
+| 7 | 963 | 43 | 921 | 3,145 | 4,047 → 4,066 | −322 |
+| 8 | 2,121 | 72 | 2,048 | 674 | 2,711 → 2,722 | 1,557 |
+| 9 | 2,085 | 97 | 1,988 | −80 | 1,896 → 1,909 | 3,115 |
+| 10 | 2,049 | 71 | 1,977 | −684 | 1,276 → 1,294 | 3,718 |
+
+Year five ROA 1.203 → 1.201%. In year seven local unemployment rose
+4.86 points over twelve months vs 2.90 nationally and local home prices
+fell 6.14%. At close prospective losses rose from 0.515% a year before
+to 2.209%. Funded ACL rose from $2.351M to $5.304M (2.08 to 4.41%
+of loans), unfunded from $102K to $294K. First liens alone added $2.000M
+of funded reserves, $220K NCO. HELOC, installment and auto contributed
+$780K, $879K and $186K provision. The expense preceded the year-eight
+realizations. Actual year-seven pretax was −$321,929.84 and NI −$46,320.03.
+Between years six and seven, first lien weighted annual PD rose from
+0.25% to 3.31%, severity from 44.35% to 47.70% and the seasoning
+multiplier from 0.940 to 1.029 while the terms multiplier held at one.
+HELOC exposure at default went from 1.000 to 1.091 times its ordinary
+level. Over year seven $32.36M was originated, scheduled principal
+was $7.77M and prepayment $17.81M. Net draws rose to $1.61M.
+
+By year ten expected loss had fallen to 0.711% and coverage to 2.44%.
+Closing funded ACL was $5,134,508.06 and unfunded reserve $373,900.86
+on $56.40M undrawn. At the same close foreclosure balances moved
+$448K → $449K vs Stage 6, modifications $2.315M → $2.324M and OREO
+$829K → $830K. Nonperforming assets were still 0.95% of loans plus
+property. The default had no guaranteed credits or participations.
+
+H5-A severe Consumer, same basis. Only fixed first liens and direct
+auto, no unfunded reserve or unsecured collections. Tax expense was zero.
+
+| Year | Net losses | Δ ACL | Provision | Closing ACL | 90+ / loans | ROA |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 11 | 988 | 999 | 988 | .09% | −5.33% |
+| 2 | 291 | 975 | 1,266 | 1,964 | .96% | −3.78% |
+| 3 | 803 | −104 | 699 | 1,859 | 1.93% | −2.14% |
+| 4 | 685 | −487 | 197 | 1,372 | 1.45% | −1.61% |
+| 5 | 374 | −271 | 103 | 1,102 | .80% | −1.33% |
+
+Losses lag the build. Year five mortgage ACL fell $285K against
+$327K NCO. Auto built $14K and lost $47K. The original $103K result
+thus survives, with a 2.28% margin and continuing operating losses.
+Over five years NII $8.801M + other income $1.004M less $14.012M
+expenses and $3.265M provision gives −$7.473M NI. All 98 paired runs survived and
+remain illustrations of strategy and scenario differences.
+
+Ten-year games, $M, actual market feedback. Δ is cumulative reserve
+change. The individual B-note timing correction is irrelevant to the
+default path. Corrections to AI credit change rival earnings, capital,
+supply and market shares. No player pricing or risk coefficients changed.
+
+| Path | Provision before → after | NCO | Δ | NI before → after | Ending CET1 | Leverage | Held months |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Consumer | 13.918 → 13.991 | 8.482 | 5.508 | 10.807 → 10.808 | 38.780 | 10.08% | 0 |
+| Conservative | 8.583 → 8.620 | 5.325 | 3.294 | 10.821 → 10.832 | 38.766 | 11.42% | 0 |
+| Growth | 22.520 → 22.639 | 12.237 | 10.402 | 16.498 → 16.506 | 43.925 | 5.23% | 0 |
+| Commercial | 8.954 → 12.098 | 9.832 | 2.266 | 6.189 → 3.619 | 31.590 | 10.39% | 0 |
+| Above | 19.929 → 20.043 | 11.336 | 8.708 | 8.979 → 8.961 | 35.447 | 4.16% | 5 |
+| Manual | 18.019 → 18.052 | 11.484 | 6.567 | −8.376 → −8.550 | 19.950 | 3.35% | 25 |
+
+Consumer gross
+$8,857,705.78 less $375,457.34 collected plus $5,508,408.92 reserves
+gives $13,990,657.36. Additional NII $131,231 and RI 5 $13,686 less
+$7 lower RI 6, $70,047 extra RI 7 and $72,406 more provision lifted
+pretax $2,457. Tax rose $1,763.33. Conservative saves $5.371M
+provision with slower growth. The largest sensitivity is Commercial.
+Year-eight NCO moved from $1.288M to $5.388M including industrial CRE
+$469K → $2.528M and owner-occupied $0 → $1.598M. The year-seven C&I
+line loss had fallen from $1.324M to $41K. Individual large exposures
+are discrete, so the same random streams need not give the same losses
+when the underlying portfolio changes. No ranking follows from one seed.
+
+#### Industry and gates
+
+Both historical gates pass. Among 3,973 continuing banks NCO coverage
+84.7 → 84.5% vs 84.8% unchanged, median gap 0 bp. Leverage 37.8% vs
+38.6% unchanged, within the one-point rule. NIM 31.6% vs 15.8%.
+All five aggregates remain in band. Interest-bearing beta 0.39 up,
+0.24 down, nonpaying mix loss 3.8% per point. Credit fits unchanged.
+Severe annual closures 9/79/101/24 → 9/75/105/27, worst rate 2.38 →
+2.48%, peak annualized quarterly NCO 3.16 → 3.12%, peak noncurrent
+2.91 → 2.88%. Closed banks had 35.69% CRE vs 25.14% at entry. One
+insured payout, 215 whole-bank deals, 95 loss shares, $6.3B fund cost
+vs $10.8B earlier. The identity and composition of failures matter.
+
+Three seeds still give 53 closures in ten years, 78 in twenty. Quiet
+years average 1.4. Of 60 years, 17 exceed 1.5% ROA (peak 1.689%).
+In bp of average assets, high years have 29.52 NCO and −0.71 reserve
+movement vs 33.89 and +6.07 in the other 43. That explains 11.16 bp
+less provision (28.81 vs 39.97), formerly 11.51 bp. NII is 361.60
+vs 324.41 bp. Profitability remains a distribution diagnostic.
+The 30-seed exercise and strict acceptance remain Stage 10 work.
+
+On the default game, modified balances at month 120 moved from
+$2.315M to $2.324M, in foreclosure $448K to $449K, OREO $829K to
+$830K. Nonperforming assets stayed 0.95% of loans plus property.
+The bank sold $6.8M of mortgages outside the held book. It took no
+guaranteed, partner or purchased exposures. Use the programs, material,
+workouts and sales fixtures for those controls. They check eligibility,
+guarantee shares and fees, retained principal and collateral, sales,
+modification and OREO accounting. The supplied panel does not validate
+their prevalence. A separate terminal fixture moves eligible borrowers
+to 90 days with near-worthless collateral after 48 months. It fails
+after recognizing the expense and losing CET1 while its copy survives.
+This is a transmission test, not a forecast of default frequencies.
+
 ## 6. Accounting and invariant tests
 
 Per `CLAUDE.md` §5 plus: call report schedule cross-foots (RC totals tie to RC-C/RC-E/etc.),
