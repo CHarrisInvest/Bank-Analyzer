@@ -1,7 +1,9 @@
+import { credit, debit, impactBetween, money, post } from '@denovo/sim';
 import { applicationsConfig, newGameConfig, officesConfig, operationsConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import type { EngineApi, NewGameRequest } from '../src/engine/api';
-import { createForecastHost, createHost as createBareHost } from '../src/engine/host';
+import { buildEngine, createForecastHost, createHost as createBareHost } from '../src/engine/host';
+import { boundaryBank } from './forecast-fixture';
 import { splitCapital } from '../src/engine/split-capital';
 import { industryFixture } from '../../../packages/sim/test/industry-fixture';
 import { macroFixture } from '../../../packages/sim/test/macro-fixture';
@@ -48,6 +50,77 @@ describe('splitting the capital raised', () => {
 });
 
 describe('engine host', () => {
+  it('compares an actual twelve-month worker preview with the scenario before and after Apply', () => {
+    const { engine, game } = boundaryBank(4_500_000, 0.045);
+    const host = createHost({ checkInvariants: true });
+    expect(host.loadGame(engine.save(game)).ok).toBe(true);
+    const before = host.saveGame('x');
+    const worker = createForecastHost();
+    worker.setGame(host.forecastSnapshot(before.revision), before.revision);
+    const request = { months: 12, scenario: 'consensus' } as const;
+    expect(worker.forecast(request).failure).toBeNull();
+    const patch = { depositRates: { mmda: 0 } };
+    const warning = worker.previewImpact(patch);
+    const failure = { month: 11, reason: 'liquidity' };
+    expect(warning).toMatchObject({ months: 12, closesBank: true, baseline: { failure: null }, changed: { failure } });
+    expect(worker.previewImpact({ depositRates: { mmda: 0.4 } })).toBeNull();
+    expect(worker.previewImpact(patch)).toEqual(warning);
+    expect(host.saveGame('x').stateHash).toBe(before.stateHash);
+    expect(worker.forecast(request).failure).toBeNull();
+
+    const { snapshot } = host.submitDecisions(patch);
+    expect(() => host.forecastSnapshot(before.revision)).toThrow(/changed/);
+    worker.setGame(host.forecastSnapshot(snapshot.revision), snapshot.revision);
+    expect(worker.forecast(request).failure).toMatchObject({ month: { period: 11 }, reason: 'liquidity' });
+    expect(worker.previewImpact({ depositRates: { mmda: 0.045 } })).toMatchObject({ baseline: { failure }, changed: { failure: null } });
+    // Even before month one, applying a patch re-approves the plan. Compare with
+    // the actual applied forecast rather than assuming a repeated order has no effect.
+    const again = worker.previewImpact(patch);
+    expect(again).toMatchObject({ baseline: { failure }, changed: { failure } });
+    const income = () => worker.forecast(request).months.reduce((total, month) => total + month.netIncome, 0);
+    const previous = income();
+    const repeated = host.submitDecisions(patch).snapshot;
+    worker.setGame(host.forecastSnapshot(repeated.revision), repeated.revision);
+    expect(again?.netIncome).toBeCloseTo(income() - previous, 2);
+    worker.clearGame();
+    expect(() => worker.previewImpact(patch)).toThrow(/no game/);
+  });
+
+  it('retains both causes when a purchase changes a capital failure to a cash shortage', () => {
+    const { engine, game } = boundaryBank(10_000_000);
+    const base = engine.forecast(game, { months: 60 });
+    const copy = engine.forecastState(game);
+    const orders = [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: money.fromDollars(7_400_000) }] as const;
+    expect(engine.submitDecisions(copy, { orders }).ok).toBe(true);
+    const changed = engine.forecast(copy, { months: 60 });
+    const result = impactBetween(base, changed);
+    expect(result.baseline.failure).toEqual({ month: 42, reason: 'capital' });
+    expect(result.changed.failure?.reason).toBe('liquidity');
+    expect(result.months).toBeLessThan(43);
+    expect(result.months).toBe(changed.simulatedMonths);
+  });
+
+  it('does not present carried plan limits as later quarters after a founding failure', () => {
+    const host = createHost({ checkInvariants: true });
+    const plan = host.businessPlan(request({ style: 'handsOn', capital: 3_000_000, countyDeposits: 50_000_000 }));
+    expect(plan.approval.failure).not.toBeNull();
+    expect(plan.plan.quarters).toHaveLength(Math.floor(plan.approval.simulatedMonths / 3));
+    expect(plan.years).toHaveLength(Math.floor(plan.outcome.simulatedMonths / 12));
+  });
+
+  it('keeps first-month results and no empty-band zeros on the worker', () => {
+    const { engine, game } = boundaryBank(2_500_000);
+    const worker = createForecastHost();
+    worker.setGame(engine.save(game), 1);
+    const path = worker.forecast({ months: 12, scenario: 'consensus' });
+    expect(path.failure).toMatchObject({ month: { period: 0 }, reason: 'liquidity' });
+    expect(path.months).toHaveLength(1);
+    expect(worker.fan(1)).toMatchObject({ paths: 50, survivors: [0], shareClosed: 1, figures: { equity: { p50: [null] } } });
+    const rates = worker.rateRiskAhead();
+    expect(rates.base.dynamic).toEqual([null, null]);
+    expect(rates.outcomes?.base.failure).toEqual({ month: 0, reason: 'liquidity' });
+  });
+
   it('starts a game and describes it for the shell', () => {
     const host = createHost({ checkInvariants: true });
     const { shell, revision } = host.newGame(request());
@@ -704,6 +777,43 @@ describe('the bank’s offices, through the host', () => {
     expect(alone.officePlan([{ county: FIR, kind: 'branch' }])).toBeNull();
   });
 
+  it('reports both office paths closing and stops the five-year table', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture(), industry: industryFixture(), markets: marketsFixture() } });
+    const state = engine.load(host.saveGame('x').bytes);
+    const loss = money.cents((state.summaries.at(-1)?.equity ?? 0) + money.fromDollars(5_000_000));
+    post(engine.catalog.chart, state.bank.ledger, { period: 3, phase: 'opex', source: 'test.loss', lines: [debit('8390', loss), credit(engine.catalog.roles.cash, loss)] });
+    expect(host.loadGame(engine.save(state)).ok).toBe(true);
+    const failure = { reason: 'capital', month: 3 };
+    const impact = { months: 1, baseline: { failure }, changed: { failure } };
+    const plan = host.officePlan([{ county: FIR, kind: 'branch' }]);
+    expect(plan?.impact).toMatchObject(impact);
+    expect(plan?.years).toMatchObject({ baseline: { failure }, proposed: { failure }, with: [], without: [] });
+    expect(host.officeActionPlan([{ office: 0, action: 'remodel' }])?.impact).toMatchObject(impact);
+    expect(host.home().history).toHaveLength(3);
+  });
+
+  it('keeps a queued office as the impact baseline and compares the five-year table against none', () => {
+    const host = among();
+    host.newGame(founded);
+    host.advance({ target: { months: 3 }, stopOn: [] });
+    const offices = [{ county: FIR, kind: 'branch' }] as const;
+    expect(host.submitDecisions({ offices }).result.ok).toBe(true);
+    const saved = host.saveGame('unchanged');
+    expect(host.officePlan(offices)?.impact).toMatchObject({ months: 12, netIncome: 0 });
+    const cancel = host.officePlan([]);
+    expect(cancel?.impact?.netIncome).toBeGreaterThan(0);
+    expect(cancel?.years?.baseline.requestedMonths).toBe(60);
+    expect(cancel?.years?.with).toEqual(cancel?.years?.without);
+    expect(host.saveGame('unchanged').stateHash).toBe(saved.stateHash);
+    const control = among();
+    expect(control.loadGame(saved.bytes).ok).toBe(true);
+    for (const bank of [host, control]) bank.advance({ target: { months: 2 }, stopOn: [] });
+    expect(host.saveGame('end').stateHash).toBe(control.saveGame('end').stateHash);
+  });
+
   it('costs a list of offices, compares the bank with and without them, and leaves the game as it was', () => {
     const host = among();
     host.newGame(founded);
@@ -900,6 +1010,9 @@ describe('Phase 7’s screens, through the host', () => {
     // Queued, it is the player's own for the coming month.
     expect(host.submitDecisions({ officeActions: [{ office: 0, action: 'remodel' }] }).result.ok).toBe(true);
     expect(host.decisions().policies.branchNetwork.queued).toEqual([{ office: 0, action: 'remodel' }]);
+    const reversal = host.officeActionPlan([], { modes: { branchNetwork: 'manual' } });
+    expect(reversal?.impact?.netIncome).toBeGreaterThan(0);
+    expect(reversal?.impact?.changed.requestedMonths).toBe(12);
     const alone = createBareHost({ checkInvariants: true });
     alone.setStartingData(macroFixture());
     alone.newGame(founded);

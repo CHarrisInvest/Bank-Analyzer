@@ -27,6 +27,7 @@ const RECAP_ROWS: readonly { readonly label: string; readonly pick: (p: RecapPoi
 
 export function Shell() {
   const shell = useGame((s) => s.shell);
+  const gameId = useGame((s) => s.gameId);
   const advancing = useGame((s) => s.advancing);
   const switching = useGame((s) => s.switching);
   const recap = useGame((s) => s.recap);
@@ -190,7 +191,7 @@ export function Shell() {
           </div>
         ) : null}
         <div className={styles.content}>
-          <Outlet />
+          <Outlet key={gameId} />
         </div>
       </main>
 

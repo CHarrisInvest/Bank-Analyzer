@@ -636,6 +636,26 @@ describe('a game with the bank in its home county’s markets', () => {
     expect(premises(game) - premises(plain)).toBeCloseTo(2 * lease('lpo').fitOut * grown, 1);
   });
 
+  it('isolates every book, typed array and random stream while previewing a queued branch', () => {
+    const game = played(6, careful);
+    expect(engine.submitDecisions(game, { offices: [{ county: FIR, kind: 'branch' }] }).ok).toBe(true);
+    const before = structuredClone(game);
+    const bytes = engine.save(game);
+    const control = engine.load(bytes);
+    const draft = engine.forecastState(game);
+    expect(draft.bank.ledger.periods[0]?.closing.buffer).not.toBe(game.bank.ledger.periods[0]?.closing.buffer);
+    expect(engine.submitDecisions(draft, { depositRates: { mmda: 0.045 } }).ok).toBe(true);
+    const run = () => engine.forecast(game, { months: 12, scenario: 'adverse' });
+    const initial = run();
+    engine.forecast(draft, { months: 12 });
+    engine.fan(game, 2);
+    expect(run()).toEqual(initial);
+    expect(structuredClone(game)).toStrictEqual(before);
+    expect(Buffer.compare(engine.save(game), bytes)).toBe(0);
+    for (const state of [game, control]) engine.advance(state, { target: { months: 3 }, stopOn: [] });
+    expect(engine.hash(game)).toBe(engine.hash(control));
+  });
+
   it('forecasts a branch it has only queued: its cost at once, and the deposits of a county it has never been in', () => {
     const game = played(6, careful);
     const before = engine.forecast(game, { months: 36 });

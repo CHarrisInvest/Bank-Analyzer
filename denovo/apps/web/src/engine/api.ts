@@ -61,6 +61,7 @@ import type {
   FanView,
   FedView,
   ForecastView,
+  ForecastOutcome,
   HomeView,
   ImpactView,
   MarketRow,
@@ -114,6 +115,7 @@ export interface NewGameRequest {
 
 /** What the new-game flow's opening setup offers (21 §6): the first branch had each way in the home county, and the team the bank opens with. Dollars of the opening. */
 export interface OpeningSetup {
+  readonly failure: ForecastOutcome['failure'];
   /** Each way of having the first branch, compared over the planner's years. */
   readonly tenures: readonly TenureQuote[];
   /** The people each function's work calls for as the bank opens, and what they are paid a year. */
@@ -267,8 +269,8 @@ export interface OfficePlan {
   /** Dollars spent in the month the offices are started. */
   readonly spentAtOnce: number;
   /** Year ends of the bank's forecast without and with the offices; null where the list cannot be started. */
-  readonly years: { readonly without: readonly PlanYear[]; readonly with: readonly PlanYear[] } | null;
-  /** The first twelve months, with against without. */
+  readonly years: { readonly baseline: ForecastOutcome; readonly proposed: ForecastOutcome; readonly without: readonly PlanYear[]; readonly with: readonly PlanYear[] } | null;
+  /** The first twelve months against current orders, including any already queued. */
   readonly impact: ImpactView | null;
 }
 
@@ -296,6 +298,8 @@ export interface RateRuleView {
 
 /** The new-game flow's business plan: the three years the projection gives, and the plan the regulator approves from it, quarter by quarter. */
 export interface NewGamePlan {
+  readonly outcome: ForecastOutcome;
+  readonly approval: ForecastOutcome;
   readonly years: readonly PlanYear[];
   readonly plan: BusinessPlanView;
 }
@@ -335,7 +339,7 @@ export interface EngineApi {
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
   /** The game without its counties, as a save file: what the forecast worker plays forward. */
-  forecastSnapshot(): Uint8Array;
+  forecastSnapshot(expectedRevision?: number): Uint8Array;
   advance(request: AdvanceRequest): { readonly recap: RecapView; readonly snapshot: Snapshot };
   home(): HomeView;
   statement(kind: StatementKind, grouping: StatementGrouping, count: number): StatementView;
@@ -434,7 +438,7 @@ export interface EngineApi {
   /** What starting these offices this month would take and bring, and the same for one more being considered. Null in a game without the county markets. */
   officePlan(orders: readonly OfficeOrder[], candidate?: OfficeOrder): OfficePlan | null;
   /** What closing, selling, moving, remodelling or converting these offices this month would bring. Null in a game without the county markets. */
-  officeActionPlan(actions: readonly OfficeActionOrder[]): OfficeActionPlan | null;
+  officeActionPlan(actions: readonly OfficeActionOrder[], policy?: Pick<DecisionPatch, 'modes' | 'networkPolicy'>): OfficeActionPlan | null;
 }
 
 export interface ForecastRequest {

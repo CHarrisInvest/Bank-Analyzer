@@ -60,10 +60,6 @@
   color: var(--ink-muted);
 }
 
-.stale {
-  opacity: 0.55;
-}
-
 .warning {
   margin-bottom: var(--space-4);
   color: var(--negative);

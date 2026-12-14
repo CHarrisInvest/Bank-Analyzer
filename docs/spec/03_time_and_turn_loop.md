@@ -123,3 +123,26 @@ Previews update after a short debounce (250 ms) using the forecast worker.
   (P10–P90) from a quick Monte Carlo (50 paths, player-only, macro stochastic) on demand.
 - After each quarter, a **forecast vs actual** variance table attributes the miss to macro,
   competition, credit, and decisions changed (see `20_reports_metrics_analytics.md` §4).
+
+### 5.5 Closure and comparison (Phase 7.5 stage 2)
+
+A forecast reports the requested months, months played and the engine's failure record
+(absolute month index, capital or liquidity). No failure means survival through the horizon.
+Keep the closing month's statement and ratios, even in the first or last month. No later
+month has operating results. A displayed forecast month counts from one, relative to the
+start of the projection. A shorter window excludes failures beyond it.
+
+Compare the plan in force with the proposed settings on the same consensus path. Show
+both outcomes and their timing. Sum changes over the common months including the first
+closure, and compare balances and ratios at the same cutoff. Never annualize partial
+income to fill a missing period. A full year or rate-risk span ending in closure is a
+complete observation with a closure warning. An incomplete span has no full-span value.
+The expansion table separately compares the listed offices against opening none. Its
+decision preview includes any queue already in force in the baseline.
+
+The fan samples separate random economies, independent of the selected scenario. Count
+each path closed from its failure month inclusive. At each month end the denominator for
+closure is all paths. The population for financial P10, P50 and P90 is the paths still
+open then, including for accumulated income. Use the existing sorted sample at zero-based
+index floor(p × open count). With no open banks the band is unavailable. The scenario
+line and the band can end in different months.

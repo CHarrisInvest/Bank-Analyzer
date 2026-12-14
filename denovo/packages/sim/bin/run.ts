@@ -157,7 +157,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { incomeAssets } from './income-assets';
-import { incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
+import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -1282,9 +1282,10 @@ if (args['rate-risk']) {
   console.log(`  Not moved by rates: $${m(view.notSensitive.assets)}M of assets, $${m(view.notSensitive.liabilities)}M of liabilities; equity $${m(view.equity)}M.`);
   const spans = view.horizons.map((months) => `${months}m`);
   console.log(`Net interest income with the balance sheet held (${spans.join(', ')}), and the economic value of equity; then as the forecast has the bank grow:`);
+  const closure = (path?: ForecastOutcome) => path?.failure ? `   closed in forecast month ${path.simulatedMonths} (${path.failure.reason})` : '';
   const dynamicBase = view.base.dynamic ? `   forecast ${view.base.dynamic.map((amount) => (amount === null ? 'closed' : `$${m(amount)}M`)).join(', ')}` : '';
-  console.log(`  ${'rates unmoved'.padEnd(22)}${view.base.income.map((amount) => `$${m(amount)}M`).join(', ')}   value $${m(view.base.value)}M${dynamicBase}`);
-  for (const scenario of view.scenarios) console.log(`  ${scenario.id.padEnd(22)}${scenario.income.map((figure) => share(figure.changeShare).padStart(8)).join('')}   value ${(scenario.value ? share(scenario.value.changeShare) : 'n/a').padStart(7)}${scenario.dynamic ? `   forecast ${scenario.dynamic.map((figure) => (figure ? share(figure.changeShare) : 'closed').padStart(8)).join('')}` : ''}`);
+  console.log(`  ${'rates unmoved'.padEnd(22)}${view.base.income.map((amount) => `$${m(amount)}M`).join(', ')}   value $${m(view.base.value)}M${dynamicBase}${closure(view.outcomes?.base)}`);
+  for (const [i, scenario] of view.scenarios.entries()) console.log(`  ${scenario.id.padEnd(22)}${scenario.income.map((figure) => share(figure.changeShare).padStart(8)).join('')}   value ${(scenario.value ? share(scenario.value.changeShare) : 'n/a').padStart(7)}${scenario.dynamic ? `   forecast ${scenario.dynamic.map((figure) => (figure ? share(figure.changeShare) : 'n/a').padStart(8)).join('')}` : ''}${closure(view.outcomes?.moved[i])}`);
   console.log(`Limits over ${view.limitMonths} months${view.judged ? '' : ' (not judged yet)'}: ${view.limits.map((limit) => `${limit.id} ${share(limit.worst)} (no worse than -${(limit.limit * 100).toFixed(0)}%${limit.outside ? ', OUTSIDE' : ''})`).join('; ')}.`);
   const i = view.indicator;
   console.log(`Asset sensitivity: ${share(i.changeShare)} of a year's net interest income for ${i.scenario} ($${(i.change / 1e3).toFixed(0)}K); ${(i.loansWithinYear * 100).toFixed(0)}% of loans, ${(i.assetsWithinYear * 100).toFixed(0)}% of what earns and ${(i.liabilitiesWithinYear * 100).toFixed(0)}% of what costs reprice within a year; deposit betas average ${i.depositBeta.toFixed(2)}.`);
@@ -1471,8 +1472,8 @@ if (args.budgets) {
     line(`A preview of a change (two forecasts of ${budgets.previewMonths} months)`, timed(() => {
       const copy = structuredClone(held);
       if (!engine.submitDecisions(copy, { lendingPolicy: { appetite: other } }).ok) fail('the change to preview was refused');
-      engine.project(held, budgets.previewMonths);
-      engine.project(copy, budgets.previewMonths);
+      const request = { months: budgets.previewMonths };
+      impactBetween(engine.forecast(held, request), engine.forecast(copy, request));
     }), budgets.previewMs, 'ms', 0, budgets.previewMs * allowance);
   } else {
     console.log('  The bank has failed: there is nothing to forecast.');

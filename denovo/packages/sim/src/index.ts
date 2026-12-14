@@ -507,7 +507,7 @@ export type { AllowanceSettings } from './game/decisions';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
 export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
 export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
-export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
+export { FAN_FIGURES, outcomeThrough, type ForecastOutcome, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, type IndustryAssets, type IndustryCreditParts, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
 export { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type ConcentrationMeasure, type CreditConcentration, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';

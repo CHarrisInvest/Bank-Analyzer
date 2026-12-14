@@ -1,6 +1,7 @@
 import { guidanceConfig } from '@denovo/config';
 import { Button, Delta, formatMoney } from '@denovo/ui';
 import { useEffect, type ReactNode } from 'react';
+import { changeInClosure, forecastResult } from '../forecast-result';
 import { monthName } from '../labels';
 import { useGame } from '../state/game';
 import type { Impact } from '../state/use-impact';
@@ -58,7 +59,8 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
     setPendingDraft(pending ? applyLabel : null);
     return () => setPendingDraft(null);
   }, [pending, applyLabel, setPendingDraft]);
-  const view = impact.view;
+  const view = closed || impact.pending ? null : impact.view;
+  const closure = view?.baseline.failure || view?.changed.failure;
   // Changes too small to show are shown as none.
   const shown = (ratio: number | undefined) => (ratio !== undefined && Math.abs(ratio) >= 0.00005 ? ratio : 0);
   const leverage = shown(view?.leverageRatio);
@@ -101,23 +103,31 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
         ) : !view ? (
           <p className={styles.muted}>{impact.pending ? 'Calculating' : 'No projection is available.'}</p>
         ) : (
-          <div className={impact.pending ? styles.stale : undefined}>
-            {view.closesBank ? (
-              <p className={styles.warning} role="alert">
-                With these changes the bank is projected to be closed within {view.months} {view.months === 1 ? 'month' : 'months'}. The figures below compare those months only.
+          <div>
+            {closure ? (
+              <>
+                <p className={view.changed.failure ? styles.warning : undefined} role="status">
+                  {changeInClosure(view.baseline, view.changed)} On the current plan the bank {forecastResult(view.baseline)}. With your changes it {forecastResult(view.changed)}.
+                </p>
+                <p className={styles.muted}>
+                  {view.months === view.baseline.requestedMonths
+                    ? `The figures include the closing month and cover all ${view.months} months.`
+                    : `Figures cover only the first ${view.months} of ${view.baseline.requestedMonths} months, through the first closure.`}
+                </p>
+              </>
+            ) : (
+              <p className={styles.muted}>
+                Over the next {view.months} {view.months === 1 ? 'month' : 'months'}, against leaving things as they are.
               </p>
-            ) : null}
-            <p className={styles.muted}>
-              Over the next {view.months} {view.months === 1 ? 'month' : 'months'}, against leaving things as they are.
-            </p>
+            )}
             <dl className={styles.effects}>
-              <Effect label="Net income" value={view.netIncome} text={formatMoney(view.netIncome, { signed: true })} />
-              <Effect label="Net interest income" value={view.netInterestIncome} text={formatMoney(view.netInterestIncome, { signed: true })} />
-              <Effect label="Provision for credit losses" value={view.provision} text={formatMoney(view.provision, { signed: true })} good="down" />
+              <Effect label="Net income" good={closure ? 'none' : 'up'} value={view.netIncome} text={formatMoney(view.netIncome, { signed: true })} />
+              <Effect label="Net interest income" good={closure ? 'none' : 'up'} value={view.netInterestIncome} text={formatMoney(view.netInterestIncome, { signed: true })} />
+              <Effect label="Provision for credit losses" value={view.provision} text={formatMoney(view.provision, { signed: true })} good={closure ? 'none' : 'down'} />
               <Effect label="Loans at the end" value={view.loans} text={formatMoney(view.loans, { signed: true })} good="none" />
               <Effect label="Deposits at the end" value={view.deposits} text={formatMoney(view.deposits, { signed: true })} good="none" />
-              <Effect label="Leverage ratio at the end" value={leverage} text={points(leverage)} />
-              <Effect label="Net interest margin" value={margin} text={points(margin)} />
+              <Effect label="Leverage ratio at the end" good={closure ? 'none' : 'up'} value={leverage} text={points(leverage)} />
+              <Effect label="Net interest margin" good={closure ? 'none' : 'up'} value={margin} text={points(margin)} />
               <Effect label="Cash to deposits at the end" value={liquidity} text={points(liquidity)} good="none" />
             </dl>
             {view.driver !== 'none' ? <p className={styles.muted}>{DRIVER_TEXT[view.driver]}</p> : null}

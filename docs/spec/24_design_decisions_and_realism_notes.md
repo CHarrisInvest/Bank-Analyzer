@@ -8508,3 +8508,68 @@ quarter passed. The three ten-year seeds had 53 failures and five industry years
 1.5% ROA. Stage 8 retains pinned correctness runs on shipped data and full-size profiling.
 Revisit balancing and installation costs with a series of runs before Phase 12 scale tests.
 W12's Windows Edge reference work remains on the owner's machine. No screen changed here.
+
+### 2026-12-14 — Phase 7.5 stage 2 — Forecast closure and scenario consistency
+
+**C2 reproduced on a965364f before correction.** Hands-on OAK-7, COSTLY, $50M county,
+fed funds and sales only, class 1 held to maturity for 120 months. Both baselines survived.
+At $27M the preview warned in month 11. At $26.9M it missed month 12. Both paths recorded
+liquidity failure. ECON-1 after 30 months, a loss of equity plus $5M, failed for capital
+at index 30. Its one-month preview missed closure and its fan showed 0% closed over one
+month and 100% over two. The engine had included the closing statement. Both callers
+mistook a full series for survival.
+
+- P75.2.1–5 taken as recommended. See 03 §5.5. Keep failure, requested and actual months
+  together. Statements include the closing period. Dynamic rate paths label full spans
+  ending in closure and omit incomplete comparisons. Founding shows the approval path
+  separately where it closes. Carried regulatory limits remain in the game and save.
+- Both preview hosts show both outcomes. Deltas stop at the earlier closure, with neutral
+  coloring. Cancelling an office used to compare with no order. Preview the full draft
+  against applied orders, including simultaneous policy changes. The five-year table
+  keeps its separate comparison against none. Warn there even after month twelve.
+- The fan formerly included closing results, then filled empty bands with zeros. Count
+  closures over all draws and show ranges for open banks only. A selected path ending
+  early no longer truncates other paths. Display a lone closing value without requiring
+  a line. Show when and why paths closed, including with no range.
+- M3 in part. During debounce, loading or error, old answers could remain under new
+  inputs. A late handover could overwrite a newer game. Key answers to the game,
+  revision and input, check the revision at capture, and match handover identity before
+  installation, dispatch and display. Reject pending calls on a forecast worker error.
+  No automatic retries. Stage 8 retains full latency, contention and recovery work.
+- Regression coverage includes OAK-7 at months 11 and 12, ECON-1, the remaining 24/36/60
+  boundaries, different reasons and lifetimes, both web hosts, rate risk, offices, errors,
+  out-of-order replies, save bytes, typed arrays and continuation. The ordinary-cost
+  $4.5M OAK-7 in Chromium closes for cash in June 2027 at opening rates. A 4.50% money
+  market rate avoids closure through month 12. The $2.5M fixture closes on all 50 paths
+  in July 2026. The $27M COSTLY purchase with the macro fixture leaves 14 open after
+  month 11 and none after 12. Inspected both themes on Linux. W12 follows stage 9.
+- No change to economics, thresholds, RNG streams, version 55, dependencies or data.
+  H1 period definitions stay with stage 3 and M6 with stage 9. No new scenario controls.
+
+**W13.** Isolated alternating strict runs, three per version, each forecast and preview
+the median of 15. The first comparison missed at 113 vs 94 ms (+20.2%) for forecasts,
+107 vs 94 ms for previews. Profiling found costs spread across financial calculations
+and copying. The private projection now appends to its own list of closed periods without
+recopying their immutable contents, retaining every lookback. It reads the month summary
+directly. The preview benchmark includes the comparison after both simulations. Repeated
+all six runs starting with stage 2. Variation precludes assigning the difference solely
+to the change. Phase acceptance remains at stage 10.
+
+| Isolated strict runs on DE-NOVO | a965364f | Stage 2 | Change in median | Budget / stage limit |
+|---|---|---|---:|---:|
+| Mean month, ms | 242, 242, 237 | 255, 249, 233 | +2.9% | 1,500 / 2,250 |
+| 24-month forecast, ms | 100, 100, 104 | 117, 99, 94 | −1.0% | 150 / 225 |
+| Decision preview, ms | 105, 98, 108 | 120, 99, 100 | −4.8% | 300 / 450 |
+| Ten-year save, MB | 24.9 each | 24.9 each | 0.0% | 40 / 40 |
+
+All six runs checked every invariant, earned $0.07M in the quarter to June 2029
+and ended at `f45c599913f8170e`. June 2036 assets $383.5M, loans $206.5M, deposits
+$345.1M, equity $37.3M, leverage 9.9%. No new judgment figures or re-pins.
+
+**Stage checks.** Linux x64, AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0,
+data `2026-06-30-ba8e91da0b`. `pnpm verify` passed 14/14 in 636.8 s. Lint, types,
+1,687 tests in 134 files (+20), all eight calibrations, the ten-year game, production
+build and 56 browser tests (+2, no skips or retries). Same hash and profit. Stage run
+236 ms mean month, 99/100 ms forecast/preview medians of five and 24.9 MB. Every bank
+tied under severe stress. Three ten-year seeds had 53 failures. The consolidated GitHub
+check on this commit verifies execution against discovery.

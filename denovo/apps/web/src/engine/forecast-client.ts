@@ -5,55 +5,76 @@ import type { ForecastApi } from './api';
 import { engine } from './client';
 
 export type ForecastClient = Remote<ForecastApi>;
-
 let client: ForecastClient | null = null;
-/** The revision of the game the worker was last handed, and the hand-over in progress. */
-let sent: number | null = null;
-let sending: { revision: number; done: Promise<void> } | null = null;
-
-/** The starting data the worker needs before it can open a game of a bank in the county markets, and whether it has been sent. */
 let data: Parameters<ForecastApi['setStartingData']> | null = null;
 let dataSent: Promise<void> | null = null;
+let snapshot: { revision: number; ready: Promise<void> } | null = null;
+const pending = new Set<(error: Error) => void>();
 
 function worker(): ForecastClient {
   if (!client) {
-    client = wrap<ForecastApi>(new Worker(new URL('../workers/forecast.worker.ts', import.meta.url), { type: 'module', name: 'de-novo-forecast' }));
+    const thread = new Worker(new URL('../workers/forecast.worker.ts', import.meta.url), { type: 'module', name: 'de-novo-forecast' });
+    const target = wrap<ForecastApi>(thread);
+    const failed = () => {
+      if (client !== target) return;
+      thread.terminate();
+      client = null;
+      snapshot = null;
+      dataSent = null;
+      for (const reject of pending) reject(new Error('The forecast worker stopped.'));
+      pending.clear();
+    };
+    thread.addEventListener('error', failed);
+    thread.addEventListener('messageerror', failed);
+    client = target;
   }
   return client;
 }
 
-/** Keeps the starting data for the forecast worker, which is handed it before its first game. */
 export function giveForecasterData(macro: MacroInitialState, industry: NonNullable<EngineAssets['industry']> | null, markets: NonNullable<EngineAssets['markets']> | null): void {
+  forgetForecastGame();
   data = industry && markets ? [macro, industry, markets] : null;
   dataSent = null;
 }
 
-/**
- * The forecast worker, holding the game as it stands at `revision`. The game is handed over as
- * a save file the first time it is needed after a change; later calls at the same revision reuse it.
- */
-export async function forecaster(revision: number): Promise<ForecastClient> {
+/** One handover per revision. Check identity before installing bytes and before
+ * dispatching the query. A late snapshot must never replace a newer bank. */
+async function query<T>(revision: number, ask: (target: ForecastClient) => Promise<T>): Promise<T> {
+  if (snapshot && revision < snapshot.revision) throw new Error('The forecast has been superseded.');
   const target = worker();
-  if (sent === revision) return target;
-  if (sending?.revision !== revision) {
-    const done = (async () => {
+  if (snapshot?.revision !== revision) {
+    const send = async () => {
       if (data) await (dataSent ??= target.setStartingData(...data));
-      const bytes = await engine().forecastSnapshot();
+      const bytes = await engine().forecastSnapshot(revision);
+      if (snapshot !== entry) throw new Error('The forecast has been superseded.');
       await target.setGame(transfer(bytes, [bytes.buffer]), revision);
-      sent = revision;
-    })();
-    sending = { revision, done };
-    // A failed hand-over is tried again by the next caller.
-    done.catch(() => undefined).finally(() => {
-      if (sending?.done === done) sending = null;
+    };
+    const entry = { revision, ready: send() };
+    snapshot = entry;
+    entry.ready.catch(() => {
+      if (snapshot === entry) {
+        snapshot = null;
+        dataSent = null;
+      }
     });
   }
-  await sending.done;
-  return target;
+  const requested = snapshot;
+  await requested.ready;
+  if (snapshot !== requested) throw new Error('The forecast has been superseded.');
+  const result = await ask(target);
+  if (snapshot !== requested) throw new Error('The forecast has been superseded.');
+  return result;
 }
 
-/** Drops the worker's copy when the game is closed. */
+/** Comlink calls alone never settle after a worker error. Allow a new request to start fresh. */
+export function askForecaster<T>(revision: number, ask: (target: ForecastClient) => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    pending.add(reject);
+    void query(revision, ask).then(resolve, reject).finally(() => pending.delete(reject));
+  });
+}
+
 export function forgetForecastGame(): void {
-  sent = null;
+  snapshot = null;
   if (client) void client.clearGame();
 }

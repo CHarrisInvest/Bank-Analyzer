@@ -1,6 +1,6 @@
 import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
+import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
 const config = bankConfig;
@@ -288,4 +288,18 @@ describe('golden hashes, with an economy', () => {
     expect(state.meta.monthIndex).toBe(120);
     expect(engine.hash(state)).toMatchInlineSnapshot(`"4c7872e5b2d92efe"`);
   });
+});
+
+it('counts closure in the only forecast month', () => {
+  const state = played(30);
+  const base = engine.forecast(state, { months: 1 });
+  const loss = money.cents((state.summaries.at(-1)?.equity ?? 0) + $(5_000_000));
+  post(catalog.chart, state.bank.ledger, { period: 30, phase: 'opex', source: 'test.loss', lines: [debit('8390', loss), credit(catalog.roles.cash, loss)] });
+  const changed = engine.forecast(state, { months: 1 });
+  expect(base.failure).toBeNull();
+  expect(changed.failure).toEqual({ month: 30, reason: 'capital' });
+  expect(changed.months).toHaveLength(1);
+  expect.soft(impactBetween(base, changed).closesBank).toBe(true);
+  expect.soft(engine.fan(state, 1).shareClosed).toBe(1);
+  expect(engine.fan(state, 2).shareClosed).toBe(1);
 });

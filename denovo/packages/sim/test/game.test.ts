@@ -578,21 +578,22 @@ describe('the decisions view', () => {
 
 describe('the projected effect of a change', () => {
   it('compares the months both paths have, and says when the change closes the bank', () => {
-    const month = (netIncome: number, loans: number) => ({ netIncome, netInterestIncome: netIncome, provision: 0, loans, deposits: 0, leverageRatio: 0.1 }) as unknown as Parameters<typeof impactBetween>[0][number];
+    const month = (netIncome: number, loans: number) => ({ netIncome, netInterestIncome: netIncome, provision: 0, loans, deposits: 0, leverageRatio: 0.1 }) as unknown as Parameters<typeof impactBetween>[0]['months'][number];
     const base = Array.from({ length: 12 }, () => month(-100_00, 5_000_00));
     const closes = [month(-300_00, 9_000_00), month(-300_00, 9_500_00)];
-    const impact = impactBetween(base, closes);
+    const path = (months: typeof base, failure: GameState['failure'] = null) => ({ months, requestedMonths: 12, simulatedMonths: months.length, economy: null, failure });
+    const impact = impactBetween(path(base), path(closes, { month: 1, reason: 'liquidity' }));
     expect(impact.months).toBe(2);
     expect(impact.closesBank).toBe(true);
     // Two months against two months: not the changed path's two against the base's twelve.
     expect(impact.netIncome).toBe(-400);
     expect(impact.loans).toBe(4_500);
-    expect(impactBetween(base, base)).toMatchObject({ months: 12, closesBank: false, netIncome: 0, netInterestMargin: 0, cashToDeposits: 0, driver: 'none' });
+    expect(impactBetween(path(base), path(base))).toMatchObject({ months: 12, closesBank: false, netIncome: 0, netInterestMargin: 0, cashToDeposits: 0, driver: 'none' });
     // What accounts for most of a change is named.
     const lends = base.map((m) => ({ ...m, netIncome: m.netIncome + 900_00, netInterestIncome: m.netInterestIncome + 1_000_00, provision: m.provision + 100_00, cash: 1_000_00, loans: 9_000_00, securities: 0, deposits: 5_000_00 }));
-    expect(impactBetween(base, lends).driver).toBe('netInterestIncome');
+    expect(impactBetween(path(base), path(lends)).driver).toBe('netInterestIncome');
     const reserves = base.map((m) => ({ ...m, netIncome: m.netIncome - 700_00, provision: m.provision + 800_00 }));
-    expect(impactBetween(base, reserves).driver).toBe('provision');
+    expect(impactBetween(path(base), path(reserves)).driver).toBe('provision');
   });
 });
 
@@ -668,5 +669,20 @@ describe('whose the deposits are', () => {
     expect(view.uninsuredShare).toBeGreaterThan(0.05);
     expect(view.uninsuredShare).toBeLessThan(0.8);
     expect(view.accounts).toBeGreaterThan(0);
+  });
+});
+
+describe('decision closure at the preview boundary', () => {
+  it.each([[27_000_000, 11], [26_900_000, 12]] as const)('reports a purchase of %i closing the bank in month %i', (amount, month) => {
+    const state = costly.newGame(setup({ style: 'handsOn', countyDeposits: 50_000_000 }));
+    expect(costly.submitDecisions(state, { waterfall: LINES_ONLY }).ok).toBe(true);
+    const base = costly.forecast(state, { months: 12 });
+    const copy = costly.forecastState(state);
+    expect(costly.submitDecisions(copy, { orders: [{ kind: 'buy', classIndex: 1, designation: 'htm', maturityMonths: 120, amount: $(amount) }] }).ok).toBe(true);
+    const changed = costly.forecast(copy, { months: 12 });
+    expect(base.failure).toBeNull();
+    expect(changed.months).toHaveLength(month);
+    expect(changed.failure).toEqual({ month: month - 1, reason: 'liquidity' });
+    expect(impactBetween(base, changed).closesBank).toBe(true);
   });
 });

@@ -936,3 +936,15 @@ as recommended, for reconsideration. The ten-stage plan stands.
 | P75.MA.2 | Keep local pnpm store reuse and frozen installs. GitHub installation took 2.1 s in Stage 1. Reassess if that grows. | Transfer and maintain a separate store cache for each platform, toolchain and lock revision | Workflow, `tools/session-start.sh` |
 | P75.MA.3 | Reuse the default bank's current opening file in fresh browser contexts by data set. Compare opening and continuation. Preserve full founding and storage tests. Clone one fixed property input and construct only the loan book needed for repeated purchases. | Repeat all setup or share mutable state | Web `e2e/opening*`, simulation `game` and `programs` tests |
 | P75.MA.4 | Overlap lint and typechecks on machines with room. Use three local Linux browser workers there. Keep W13 isolated. Record timings, runtime, data and hash with detailed test reports. | Raise concurrency everywhere, time the engine under load or add a scheduled workflow now | `tools/verify.ts`, workspace README |
+
+## Phase 7.5 stage 2 — Forecast closure and comparison
+
+2026-12-14. Taken by default as recommended under W6, for reconsideration.
+
+| # | Decided | The other course | Where it lives |
+|---|---|---|---|
+| P75.2.1 | Keep the closing month's actual figures and record failure separately on each path, including the last month. Show completed spans with their outcome. Exclude later periods, including carried regulatory limits in founding projections. | Drop the closing observation or infer survival from a full statement | 03 §5.5, simulation `game/loop.ts`, rate-risk views and web host |
+| P75.2.2 | Compare through the earlier close inclusive. Show both reasons, timing and neutral changes. Use the applied queue for impact and no new offices for the expansion table. Include concurrent mode and policy edits. | Compare different lifetimes, drop all differences on failure or treat the queue as empty for a cancellation | `impactBetween`, web host, DecisionPage and Network |
+| P75.2.3 | Count closures over all draws, including the closing month. Condition every percentile on being open at that month end. Leave an empty band null. Keep the fan independent of the selected path. | Include the closed bank in that month's band, fill zeros or condition earlier figures on survival to the end | `fan`, `fanView`, Forecast and UI economy notes |
+| P75.2.4 | Invalidate answers at request change, bind handover to revision and identity, reject superseded work and settle errors. Preserve the current workers and debounce. | Dim old results while waiting, queue every snapshot in series or replace the worker design now | Web `state/use-ask.ts`, `engine/forecast-client.ts`, host and consumers |
+| P75.2.5 | In the private synchronous projection, append to a separate list of the ledger's read-only closed periods. Keep all lookbacks. Public snapshots own their records. Time both forecasts and the impact calculation in the existing preview benchmark. | Deep-copy every historical period for every draw or shorten history | Simulation `along`, `forecastState`, `bin/run.ts` |

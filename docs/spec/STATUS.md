@@ -10,7 +10,8 @@ The one page a new session reads to pick the work up. It is updated in every sta
 The deployment workflow includes the unlisted game at `/game/de-novo/` under W14. Launch is a separate decision.
 
 **Phase 7.5 is authorized (P75.P1).** The [ten-stage plan](24_design_decisions_and_realism_notes.md#2026-12-13--phase-75-plan--stabilization-and-financial-integrity)
-governs. Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848) at `d2817ceb`. See [Next](#next) for the fresh-session handoff.
+governs. Maintenance A passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49183112697) at `a965364f`.
+Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848) at `d2817ceb`. See [Next](#next) for the fresh-session handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -42,6 +43,13 @@ Vitest separately. All 1,667 unit tests, 54 browser tests and eight calibration 
 passed. The ten-year hash remains `f45c599913f8170e`, save version 55. GitHub's `check`
 requires all five jobs and verifies the combined test inventory. See the Maintenance A log
 and `denovo/README.md` for measurements and diagnostics. No new owner-machine work.
+
+**Phase 7.5 stage 2 (C2, part of M3, 2026-12-14).** Forecasts keep the closing month
+and report when and why the bank closed. Previews distinguish both outcomes, compare
+common months and reject stale answers. Fan ranges use only open banks. See 03 §5.5,
+P75.2.1–5 and the stage log. Linux `pnpm verify` passed 14/14 in 10 min 37 s with 1,687
+unit and property tests, 56 browser tests and eight calibrations. W13 passed. The
+ten-year hash stays `f45c599913f8170e`, save version 55. W12 is listed below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -228,18 +236,13 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 stage 2 only, in a fresh session — C2, forecast failure detection and scenario consistency.**
-Start at the latest `de-novo`. Check the Maintenance A commit’s consolidated `check` on GitHub. Read `CLAUDE.md`,
-this status, the plan and decisions (P75, separate from marketing's 7.5.x), 03 and the C2 cases in
-[27](27_development_assessment.md) and [28](28_assessment_validation.md). The owner has authorized all ten
-stages. No new plan approval is needed. Bring material financial assumptions, conflicts, gameplay
-choices and significant new scope to the owner.
-
-First pin the failure at the actual preview horizon (OAK-7, COSTLY, $26.9M vs $27M in 27) and
-the one-month fan case. Trace `along`, `fan`, `impactBetween`, the web hosts, decision guidance,
-forecast and office previews. Cover first, middle and last months, both paths failing, no survivors,
-live state isolation and stale answers. Keep all W13 performance checks. Stage 1 changed no
-forecast calculations. Stop after stage 2. H4 remains a Phase 8 prerequisite.
+**Phase 7.5 stage 3 only, on the owner's instruction in a fresh session — H1 reports.**
+Start at the latest `de-novo` and check stage 2's consolidated GitHub result. Read `CLAUDE.md`,
+this status, the approved ten-stage plan, P75 decisions, 06 and 20 §2 and the H1 evidence
+in 27 and 28. Reconcile report definitions and shared period selectors (M5) as specified
+in the plan. Stage 2 preserved existing margin definitions. No new plan approval is needed.
+Bring material financial assumptions, conflicts, gameplay choices and significant new scope
+to the owner. H4 remains a Phase 8 prerequisite.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The default game earned $0.07M in the quarter to June 2029 and
@@ -293,7 +296,7 @@ observations below into stages 5–7. Phase 12 still owns final calibration.
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending Stage 1 choices. P75.1.1–P75.1.4 are recorded for reconsideration.
+**Phase 7.5.** No pending stage 1 or 2 choices. See P75.1.1–4, P75.MA.1–4 and P75.2.1–5 for reconsideration.
 Stage 4 must resolve the conflicting tax specifications before adopting a rule.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -691,7 +694,8 @@ are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undo
 reasons, or because a step could not run, is listed here until it is done.
 
 - **Phase 7.5 screenshots (W12, after stage 9).** Stage 1 changes save status, lists, recovery
-  messages and the route back to saves from the title or founding flow. Linux inspection cannot
+  messages and the route back to saves from the title or founding flow. Stage 2 affects Plan,
+  decision guidance, Network, dynamic interest-rate risk and founding projections. Linux inspection cannot
   refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in

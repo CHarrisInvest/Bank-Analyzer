@@ -5,8 +5,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nameProblem, suggestNames, type CountyOption, type GameData } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
-import type { CharterComparison, NewGamePlan, NewGameRequest, OpeningSetup } from '../../engine/api';
-import { engine } from '../../engine/client';
+import type { CharterComparison, NewGamePlan, NewGameRequest } from '../../engine/api';
+import { useAsk } from '../../state/use-ask';
+import { forecastResult } from '../../forecast-result';
 import { splitCapital } from '../../engine/split-capital';
 import { CHARTER_FACTS, CHARTER_NAMES, LOAN_FAMILY_NAMES, MODEL_FACTS, MODEL_NAMES, PLATFORM_NAMES, STYLE_NAMES, STYLE_NOTES, TIER_NAMES, VOLATILITY_NAMES, VOLATILITY_NOTES, peopleText } from '../../labels';
 import { EXAMINER_NAMES } from '../../regulation';
@@ -81,35 +82,6 @@ function requestOf(choices: Choices, county: CountyOption): NewGameRequest {
   };
 }
 
-/** What the opening setup offers for the choices so far: asked when the step is open, and again shortly after they change. */
-function useOpening(request: NewGameRequest | null): OpeningSetup | null {
-  const key = request ? JSON.stringify({ ...request, bankName: '', charterNumber: 0 }) : '';
-  const [value, setValue] = useState<OpeningSetup | null>(null);
-  useEffect(() => {
-    if (!request) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      void engine()
-        .openingSetup(request)
-        .then(
-          (setup) => {
-            if (current) setValue(setup);
-          },
-          (error: unknown) => {
-            if (current) useGame.getState().report(`The opening setup could not be costed. ${error instanceof Error ? error.message : ''}`.trim());
-          },
-        );
-    }, 150);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-    // The key holds everything in the request that changes the setup.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return value;
-}
-
 /** What a platform's tier costs, as appendix B prices it: a fee a month and one for each account, user or application. */
 function tierPrice(platform: Platform, tier: PlatformTier): string {
   const prices = operationsConfig.platforms[platform][tier];
@@ -128,38 +100,6 @@ function tierEffect(platform: Platform, tier: PlatformTier): string {
     `outages ${config.outage[tier].toFixed(2)} times as likely`,
   ].filter((part) => part !== null);
   return tier === 'basic' ? `The cheapest: outages ${config.outage.basic.toFixed(2)} times as likely as on standard.` : `${parts.join(', ').replace(/^./, (c) => c.toUpperCase())}.`;
-}
-
-/** The business plan for the choices so far, recalculated shortly after they change. */
-function usePlan(request: NewGameRequest | null): { plan: NewGamePlan | null; pending: boolean } {
-  const key = request ? JSON.stringify({ ...request, bankName: '', charterNumber: 0, seed: request.seed }) : '';
-  const [state, setState] = useState<{ plan: NewGamePlan | null; pending: boolean }>({ plan: null, pending: false });
-  useEffect(() => {
-    if (!request) return;
-    let current = true;
-    setState((s) => ({ plan: s.plan, pending: true }));
-    const timer = setTimeout(() => {
-      void engine()
-        .businessPlan(request)
-        .then(
-          (plan) => {
-            if (current) setState({ plan, pending: false });
-          },
-          (error: unknown) => {
-            if (!current) return;
-            setState((s) => ({ plan: s.plan, pending: false }));
-            useGame.getState().report(`The business plan could not be calculated. ${error instanceof Error ? error.message : ''}`.trim());
-          },
-        );
-    }, 150);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-    // The key holds everything in the request that changes the plan.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return state;
 }
 
 const COUNTY_COLUMNS: readonly DataColumn<CountyOption>[] = [
@@ -272,24 +212,6 @@ const [START_YEAR = 2026, START_MONTH = 7] = gameConfig.startDate.split('-').map
 
 /** Sizes the charters' assessments are compared at, dollars of assets. */
 const COMPARED_AT = [100_000_000, 500_000_000, 1_000_000_000] as const;
-
-/** The three charters side by side for the capital chosen; asked again when the capital changes. */
-function useCharters(capital: number, wanted: boolean): readonly CharterComparison[] | null {
-  const [charters, setCharters] = useState<readonly CharterComparison[] | null>(null);
-  useEffect(() => {
-    if (!wanted) return;
-    let current = true;
-    void engine()
-      .charters(capital, COMPARED_AT)
-      .then((value) => {
-        if (current) setCharters(value);
-      });
-    return () => {
-      current = false;
-    };
-  }, [capital, wanted]);
-  return charters;
-}
 
 function CharterTable({ charters, capital }: { readonly charters: readonly CharterComparison[]; readonly capital: number }) {
   const rows: readonly { readonly label: string; readonly value: (c: CharterComparison) => string }[] = [
@@ -408,14 +330,16 @@ function Flow({ data }: { readonly data: GameData }) {
   const planRequest = useMemo(() => requestOf({ ...choices, name: 'Plan', seed: choices.seed.trim() || 'plan' }, county), [choices, county]);
   const index = STEPS.findIndex((s) => s.id === step);
   const needsPlan = step === 'capital' || step === 'plan';
-  const { plan, pending } = usePlan(needsPlan ? planRequest : null);
-  const setup = useOpening(step === 'opening' ? planRequest : null);
+  const key = JSON.stringify(planRequest);
+  const { value: plan, pending } = useAsk((client) => client.businessPlan(planRequest), needsPlan ? key : '', 150);
+  const { value: setup, pending: costing } = useAsk((client) => client.openingSetup(planRequest), step === 'opening' ? key : '', 150);
   const blocked = step === 'setup' ? seedError : step === 'charter' ? nameError : null;
   // A step is closed while an earlier one holds an entry that must be fixed, whichever step is open.
   const firstInvalid = seedError ? STEPS.findIndex((s) => s.id === 'setup') : nameError ? STEPS.findIndex((s) => s.id === 'charter') : STEPS.length;
   const { shares, commonStock, surplus } = splitCapital(choices.capital);
-  const lastYear = plan?.years[plan.years.length - 1];
-  const charters = useCharters(choices.capital, step === 'charter');
+  const lastYear = plan?.years[newGameConfig.planMonths / 12 - 1];
+  const warning = plan?.outcome.failure ? `In the projection the bank ${forecastResult(plan.outcome)}.` : '';
+  const charters = useAsk((client) => client.charters(choices.capital, COMPARED_AT), step === 'charter' ? String(choices.capital) : '', 0).value;
   const minimum = capitalConfig.deNovo.minLeverage;
   const minimumText = formatPercent(minimum, { decimals: 0 });
 
@@ -637,6 +561,7 @@ function Flow({ data }: { readonly data: GameData }) {
             </table>
             <p className={styles.note}>A better tier costs more and lets each person and lender do more, sells more and pleases customers; changed after opening, a platform is converted over months at a cost. Upgrades are bought later, under Operations.</p>
             <h3>The team it opens with</h3>
+            {setup?.failure ? <p role="status">In the opening month the bank closes for lack of {setup.failure.reason === 'capital' ? 'capital' : 'cash'}.</p> : null}
             {setup ? (
               <table className={styles.plan}>
                 <thead>
@@ -659,7 +584,7 @@ function Flow({ data }: { readonly data: GameData }) {
                 </tbody>
               </table>
             ) : (
-              <p className={styles.muted}>Calculating</p>
+              <p className={styles.muted}>{costing ? 'Calculating' : 'Opening figures unavailable.'}</p>
             )}
             <p className={styles.note}>
               {`You are the chief executive. The team is hired whole as the bank opens, as its work then calls for, with lenders: ${setup ? setup.lenders.map((entry) => `${peopleText(entry.people).replace(/\.0$/, '')} for ${((LOAN_FAMILY_NAMES as Record<string, string>)[entry.family] ?? entry.family).toLowerCase()}`).join(' and ') : 'among them'}. A fraction is a post shared or part-time. Internal audit, loan review, IT security, interest-rate risk modelling and payroll are bought from vendors to start, and can be brought in-house later.`}
@@ -710,10 +635,10 @@ function Flow({ data }: { readonly data: GameData }) {
                 <Figure label="Common stock, at par" value={formatMoney(commonStock)} title={formatMoneyFull(commonStock, { cents: false })} />
                 <Figure label="Surplus" value={formatMoney(surplus)} title={formatMoneyFull(surplus, { cents: false })} />
                 <Figure label="Equity on opening day" value={formatMoney(choices.capital - choices.preOpeningCosts)} title={formatMoneyFull(choices.capital - choices.preOpeningCosts, { cents: false })} />
-                <Figure label="Leverage ratio after three years" value={lastYear ? formatPercent(lastYear.leverageRatio, { kind: 'ratio' }) : 'Calculating'} />
+                <Figure label="Leverage ratio after three years" value={lastYear ? formatPercent(lastYear.leverageRatio, { kind: 'ratio' }) : pending ? 'Calculating' : 'Unavailable'} />
               </Figures>
               <p className={cx(styles.verdict, pending && styles.stale)} role="status">
-                {lastYear ? (lastYear.leverageRatio >= minimum ? `The plan keeps the leverage ratio above the ${minimumText} required of a new bank.` : `The plan takes the leverage ratio below the ${minimumText} required of a new bank. Raise more capital.`) : ''}
+                {warning || (lastYear ? (lastYear.leverageRatio >= minimum ? `The plan keeps the leverage ratio above the ${minimumText} required of a new bank.` : `The plan takes the leverage ratio below the ${minimumText} required of a new bank. Raise more capital.`) : '')}
               </p>
               <p className={styles.note}>A new bank must keep its Tier 1 leverage ratio at {minimumText} or more through its first three years. The figure is from the business plan on the next step.</p>
             </Panel>
@@ -728,12 +653,14 @@ function Flow({ data }: { readonly data: GameData }) {
             </p>
             {plan ? (
               <div className={cx(styles.stack, pending && styles.stale)}>
-                <PlanTable plan={plan.years} />
+                {warning ? <p role="status">{warning} Only full years are shown.</p> : null}
+                {plan.years.length ? <PlanTable plan={plan.years} /> : null}
+                {plan.approval.failure ? <p role="status">In the regulator’s original plan the bank {forecastResult(plan.approval)}. Only completed quarters are shown.</p> : null}
                 <PlanQuarters plan={plan} />
               </div>
             ) : (
               <p className={styles.muted} role="status">
-                Calculating the plan
+                {pending ? 'Calculating the plan' : 'Plan unavailable.'}
               </p>
             )}
             <p className={styles.note}>The plan assumes the economy follows its expected course from today, with no recession and no surprises, and the pricing the bank opens with. Results in play will differ.</p>

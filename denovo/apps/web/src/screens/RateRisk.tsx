@@ -1,19 +1,20 @@
 import { hedgesConfig, policiesConfig, rateRiskConfig, type ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, RateRiskView } from '@denovo/sim';
 import { Button, Figure, Figures, Panel, PointChart, SegmentedControl, TextField, cx, formatMoney, formatPercent } from '@denovo/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DecisionPage } from '../components/DecisionPage';
 import { LimitsEffect } from '../components/LimitsEffect';
 import { ModeControl } from '../components/ModeControl';
 import { NumberField, asPercent, readPercent } from '../components/NumberField';
 import { PolicyPanel, RuleStatus } from '../components/PolicyPanel';
 import { SetAll } from '../components/SetAll';
-import { forecaster } from '../engine/forecast-client';
+import { askForecaster } from '../engine/forecast-client';
 import type { RateRuleView } from '../engine/api';
 import { change, rate, readWhole, scenarioName, scenarioPoints, share, termText } from '../figures';
 import { HEDGE_NAMES, RATE_LINE_NAMES, rateRuleReason } from '../labels';
 import { useGame } from '../state/game';
-import { useAsk } from '../state/use-ask';
+import { forecastResult } from '../forecast-result';
+import { useAsk, useProjection } from '../state/use-ask';
 import { useDecision, useDraft, useTopics, useWhoDecides, type ModePatch } from '../state/use-decision';
 import { useView } from '../state/use-view';
 import table from './decision-table.module.css';
@@ -65,7 +66,8 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
   const [draft, setDraft, reset] = useDraft(EMPTY);
   const [guide, setTopic] = useTopics(TOPICS, 'rateRiskLimits');
   const [reading, setReading] = useState<'assumed' | 'contract'>('assumed');
-  const [ahead, setAhead] = useState<{ readonly revision: number; readonly view: RateRiskView | null } | null>(null);
+  const active = useGame((s) => s.shell?.status === 'active');
+  const [asked, setAsked] = useState<{ revision: number; attempt: number } | null>(null);
   const who = useWhoDecides('rateRisk', decisions.modes, draft.mode);
   const { mode } = who;
   const policy = decisions.policies.rateRisk;
@@ -138,17 +140,8 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
   const rule = useAsk((engine) => engine.rateRule(patch ?? undefined), ruleKey);
 
   // Net interest income as the forecast has the bank grow: a forecast for each scenario, so only when asked for.
-  useEffect(() => setAhead(null), [revision]);
-  const askAhead = () => {
-    setAhead({ revision, view: null });
-    void forecaster(revision)
-      .then((worker) => worker.rateRiskAhead())
-      .then(
-        (answer) => setAhead((current) => (current?.revision === revision ? { revision, view: answer } : current)),
-        () => setAhead(null),
-      );
-  };
-  const grown = ahead?.view ?? null;
+  const ahead = useProjection((at) => askForecaster(at, (worker) => worker.rateRiskAhead()), active && asked?.revision === revision ? String(asked.attempt) : '');
+  const grown = ahead.value;
 
   const indicator = view.scenarios.find((scenario) => scenario.id === view.indicator.scenario);
   const gap = reading === 'assumed' ? view.gap : view.gapByContract;
@@ -254,8 +247,8 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
         title="What a move in rates would do"
         flush
         actions={
-          <Button onClick={askAhead} disabled={ahead !== null}>
-            {ahead === null ? 'Show as the forecast has the bank grow' : grown ? 'Shown as the forecast has it' : 'Forecasting each move'}
+          <Button onClick={() => setAsked({ revision, attempt: (asked?.attempt ?? 0) + 1 })} disabled={!active || ahead.pending || !!grown}>
+            {!active ? 'Bank closed' : ahead.failed ? 'Forecast unavailable. Try again' : !ahead.pending && !grown ? 'Show as the forecast has the bank grow' : grown ? 'Shown as the forecast has it' : 'Forecasting each move'}
           </Button>
         }
       >
@@ -279,7 +272,10 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Unmoved</th>
+                <th scope="row" className={grown ? cx(table.wrap, table.prose) : undefined}>
+                  Unmoved
+                  {grown?.outcomes ? <div className={table.under}>Bank {forecastResult(grown.outcomes.base)}</div> : null}
+                </th>
                 {view.base.income.map((amount, h) => (
                   <td key={h} className={table.num}>
                     {formatMoney(amount)}
@@ -289,14 +285,17 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
                 {grown
                   ? (grown.base.dynamic ?? []).map((amount, h) => (
                       <td key={h} className={table.num}>
-                        {amount === null ? 'The bank is closed first' : formatMoney(amount)}
+                        {amount === null ? '—' : formatMoney(amount)}
                       </td>
                     ))
                   : null}
               </tr>
               {view.scenarios.map((scenario, at) => (
                 <tr key={scenario.id}>
-                  <th scope="row">{scenarioName(scenario)}</th>
+                  <th scope="row" className={grown ? cx(table.wrap, table.prose) : undefined}>
+                    {scenarioName(scenario)}
+                    {grown?.outcomes?.moved[at] ? <div className={table.under}>Bank {forecastResult(grown.outcomes.moved[at])}</div> : null}
+                  </th>
                   {scenario.income.map((figure, h) => (
                     <td key={h} className={cx(table.num, table.figure)}>
                       {change(figure.changeShare)}
@@ -310,7 +309,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
                   {grown
                     ? (grown.scenarios[at]?.dynamic ?? []).map((figure, h) => (
                         <td key={h} className={cx(table.num, table.figure)}>
-                          {figure === null ? '' : change(figure.changeShare)}
+                          {figure === null ? '—' : change(figure.changeShare)}
                           {figure === null ? null : <span className={table.under}>{formatMoney(figure.change, { signed: true })}</span>}
                         </td>
                       ))
@@ -321,6 +320,7 @@ function Editor({ view, decisions }: { readonly view: RateRiskView; readonly dec
           </table>
         </div>
         <p className={table.note}>
+          {grown ? 'A dash means one or both paths closed before the full period. Figures include the month of closure. ' : null}
           Each figure is the change from rates unmoved. The first columns hold the balance sheet as it is: what comes due is replaced by its like at the new rates. The forecast’s figures let the bank grow as its settings and its markets have it, on the consensus with the
           move laid over it; a forecast reviews no interest-rate risk, so it holds the bank’s hedges as they stand.
         </p>

@@ -41,7 +41,7 @@ import { leadClass } from '../bank/investing';
 import type { AllowanceSettings, HeadOfficeOrder, MarketingLine, OfficeActionOrder, SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
 import { APPROVAL } from './programs';
-import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
+import { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastOutcome, outcomeThrough } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
 const CENTS = 100;
@@ -1068,7 +1068,9 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 export interface ImpactView {
   /** Months compared: fewer than asked for when either path ends with the bank closed. */
   readonly months: number;
-  /** True when the change closes the bank sooner than leaving things as they are would. */
+  readonly baseline: ForecastOutcome;
+  readonly changed: ForecastOutcome;
+  /** True for any closure on the changed path, including an existing risk. */
   readonly closesBank: boolean;
   readonly netIncome: number;
   readonly netInterestIncome: number;
@@ -1083,21 +1085,26 @@ export interface ImpactView {
   readonly driver: 'netInterestIncome' | 'provision' | 'other' | 'none';
 }
 
-export function impactBetween(base: readonly MonthSummary[], changed: readonly MonthSummary[]): ImpactView {
-  // A path that ends early (the bank fails) is compared over the months both paths have.
-  const months = Math.min(base.length, changed.length);
+export function impactBetween(before: Forecast, after: Forecast, horizon = before.requestedMonths): ImpactView {
+  const baseline = outcomeThrough(before, horizon);
+  const changed = outcomeThrough(after, horizon);
+  // Include the last common operating month, never savings from closing early.
+  const months = Math.min(baseline.simulatedMonths, changed.simulatedMonths);
+  if (!months || before.months[0]?.month !== after.months[0]?.month) throw new RangeError('no common forecast origin');
+  const base = before.months;
+  const proposed = after.months;
   const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.slice(0, months).reduce((total, s) => total + pick(s), 0);
   const end = (list: readonly MonthSummary[]) => list[months - 1];
-  const [a, b] = [end(base), end(changed)];
+  const [a, b] = [end(base), end(proposed)];
   /** Net interest income at a yearly rate over the average of cash, loans and securities. */
   const margin = (list: readonly MonthSummary[]): number => {
     const earning = sum(list, (s) => s.cash + s.loans + s.securities) / Math.max(1, months);
     return earning > 0 ? (sum(list, (s) => s.netInterestIncome) * MONTHS_PER_YEAR) / Math.max(1, months) / earning : 0;
   };
   const liquidity = (s: MonthSummary | undefined): number => (s && s.deposits > 0 ? s.cash / s.deposits : 0);
-  const income = sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome);
-  const interest = sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome);
-  const provision = sum(changed, (s) => s.provision) - sum(base, (s) => s.provision);
+  const income = sum(proposed, (s) => s.netIncome) - sum(base, (s) => s.netIncome);
+  const interest = sum(proposed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome);
+  const provision = sum(proposed, (s) => s.provision) - sum(base, (s) => s.provision);
   // Before tax, income changes by the interest change less the provision change, and by whatever else moved.
   const parts = [
     ['netInterestIncome', Math.abs(interest)],
@@ -1107,8 +1114,10 @@ export function impactBetween(base: readonly MonthSummary[], changed: readonly M
   const largest = parts.reduce((best, part) => (part[1] > best[1] ? part : best));
   return {
     months,
-    closesBank: changed.length < base.length,
-    netInterestMargin: margin(changed) - margin(base),
+    baseline,
+    changed,
+    closesBank: changed.failure !== null,
+    netInterestMargin: margin(proposed) - margin(base),
     cashToDeposits: liquidity(b) - liquidity(a),
     driver: income === 0 || largest[1] === 0 ? 'none' : largest[0],
     netIncome: dollars(income),
@@ -1126,10 +1135,11 @@ export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
 
 /** The bank's months ahead on one economy, in dollars. */
 export interface ForecastView {
+  readonly requestedMonths: number;
   /** The last month end before the forecast; null at the start of a game. */
   readonly start: MonthPoint | null;
   readonly months: readonly MonthPoint[];
-  /** Set when the bank is closed before the last month asked for. */
+  /** Set on closure, including the last month requested. */
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
   readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
@@ -1162,6 +1172,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     };
   }
   return {
+    requestedMonths: forecast.requestedMonths,
     start: last ? point(calendar, last, state.summaries[state.summaries.length - 2]) : null,
     months,
     failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,
@@ -1179,24 +1190,22 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
 }
 
 /** The spread of outcomes over many random economies, in dollars: for each month the 10th, 50th and 90th percentile of each figure. */
-export interface FanView {
-  readonly paths: number;
+export interface FanView extends Omit<Fan, 'months'> {
   readonly months: readonly MonthRef[];
-  readonly figures: Readonly<Record<FanFigure, { readonly p10: readonly number[]; readonly p50: readonly number[]; readonly p90: readonly number[] }>>;
-  /** Share of the paths on which the bank is closed within the months. */
-  readonly shareClosed: number;
 }
 
 export function fanView(calendar: Calendar, fan: Fan): FanView {
   // Cents to dollars by dividing: multiplying by a hundredth is not the same figure to the last digit.
   const unit = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : CENTS);
   return {
+    survivors: fan.survivors,
+    failures: fan.failures,
     paths: fan.paths,
     months: fan.months.map((month) => monthRef(calendar, month)),
     figures: Object.fromEntries(
       FAN_FIGURES.map((figure) => {
         const band = fan.figures[figure];
-        const to = (values: readonly number[]) => values.map((value) => value / unit(figure));
+        const to = (values: readonly (number | null)[]) => values.map((value) => value === null ? null : value / unit(figure));
         return [figure, { p10: to(band.p10), p50: to(band.p50), p90: to(band.p90) }];
       }),
     ) as unknown as FanView['figures'],

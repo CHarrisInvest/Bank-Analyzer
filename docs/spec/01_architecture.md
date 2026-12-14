@@ -152,9 +152,13 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   competitor aggregates for the player's markets), not the whole industry.
 - Runs N months (default 24, max 60) in expectation mode using the consensus macro path, or a
   player-selected scenario (baseline, consensus, adverse, severely adverse, custom shocks).
-- `previewImpact` runs two forecasts (current plan vs plan + change) and returns deltas for key
-  metrics (NII, provision, NI, EPS, capital ratios, liquidity, NIM, efficiency) by month and
-  cumulative 12/24-month.
+- The current `previewImpact` compares two 12-month consensus forecasts. Keep the complete
+  applied path for the installed revision. Return both outcomes and compare only their
+  common operating months (03 §5.5). The fan runs independently of the scenario selection.
+- The game worker checks the requested revision when capturing a snapshot. Only the
+  current handover may install it, send a request or return its answer. Replacing the
+  game clears the snapshot and cached baseline. Screens bind each answer to the game,
+  revision and request inputs, and hide superseded answers during debounce and loading.
 - Target latency: 24-month player-only forecast < 150 ms; impact preview < 300 ms.
 
 ## 7. Persistence
