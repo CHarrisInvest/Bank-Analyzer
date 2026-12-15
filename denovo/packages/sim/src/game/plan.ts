@@ -11,6 +11,7 @@
  * allows it (`amendPlan`, an application of `applications.ts`). Falling short of the plan cannot be gated: examiners judge management on how far the
  * bank stands from it either way (`planDeviation`).
  */
+import { recentIncome } from '../accounting/period';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { Catalog } from '../bank/catalog';
 import { grossLoans, netAssets, totalAssets, totalDeposits } from '../bank/measures';
@@ -70,7 +71,7 @@ function figuresOf(catalog: Catalog, state: GameState, netIncome: number, into: 
 }
 
 /** The quarter's net income: the last three month summaries. */
-const quarterIncome = (state: GameState): number => state.summaries.slice(-MONTHS_PER_QUARTER).reduce((sum, s) => sum + s.netIncome, 0);
+const quarterIncome = (state: GameState): number => recentIncome(state.summaries, MONTHS_PER_QUARTER).total;
 
 /**
  * Builds the plan from a projection of the bank as it opens: `project` plays a copy forward

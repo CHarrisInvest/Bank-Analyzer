@@ -18,6 +18,11 @@ HQ county). Charter conversion later: application (3–6 months), legal cost, ex
 
 ## 2. Capital components
 
+On Home, distinguish Tier 1 leverage against adjusted quarter-to-date average
+assets from total capital against risk-weighted assets. Undeployed capital
+can produce exceptionally high ratios. Report the measured ratio without
+a display ceiling, or a dash for a missing risk-weighted base (19 §4.1).
+
 ```
 CET1 = common stock + surplus + retained earnings + AOCI (only if not opted out / Cat I–II)
      − goodwill and other intangibles (net of associated DTLs)
@@ -30,6 +35,16 @@ Tier 2 = subordinated debt (original maturity ≥ 5y; amortized 20%/yr for capit
      + ACL up to 1.25% of standardized RWA
 Total capital = CET1 + AT1 + Tier 2
 ```
+
+**Single bank (P75.4).** Deduct recognized federal and pooled state loss
+DTAs in full. An equal valuation allowance leaves nothing to deduct.
+Deduct only the excess timing DTA above the configured share of CET1
+after loss deductions. Risk weight the remainder at 250%. Deducted assets
+leave RWA and the leverage denominator. AOCI opt-out excludes after-tax OCI
+from capital and removes securities marks and related OCI DTA from exposure.
+The OCI DTL stays with that mark. All-in capital restores after-tax AOCI
+and adds the unbooked HTM difference after tax at the closing combined rate.
+Current tax receivables remain in other assets.
 
 ## 3. Risk-weighted assets (standardized approach)
 
@@ -92,6 +107,11 @@ forecasts and the board's capital comfort metric.
 - Dividends require regulator non-objection during the de novo period.
 - Deposit insurance pricing as a newly insured institution for 5 years (see §8).
 
+For the player, eligible county winnings spend the shared growth room before
+wholesale and borrowed funds. Offers on unavailable products spend none.
+Enforcement and plan restrictions can flatten the balance response to a
+higher offer even when it wins more of a fixed pool (05 §5.1, 22 §3.2).
+
 ## 6. Examinations and CAMELS
 
 ### 6.1 Ratings model
@@ -110,6 +130,22 @@ Each component rated 1–5 from metrics (with examiner judgment noise and memory
 Composite = weighted judgment (not a simple average; management and asset quality dominate when
 weak). Ratings are confidential to the bank (the player sees their own; AI ratings are hidden but
 inferable from enforcement actions and behavior).
+
+**Current scoring inputs (P75.3).** Take the latest 12 closed months or the player's
+shorter operating history. Annualize flows by 12 / months. Player ROA uses book net
+income including one-time items over average month-end assets. The loss score is a
+multiple. Divide annualized net charge-offs by the sum of closing product balances
+times their through-cycle annual loss rates, scaled by the industry loss factor.
+That factor is open filers' annual net losses divided by their through-cycle losses,
+defaulting to one without a positive observation. Keep the existing scoring zero
+where there is no exposure. Do not interpret this multiple as the NCO rate in 20.
+
+Player supervisory efficiency divides noninterest expense by book pretax income +
+provision + noninterest expense. This includes RI 6 realizations. Other banks use
+the revenue lines available in their monthly series (book NII + noninterest income).
+Leave efficiency unjudged on nonpositive revenue and during the qualifying de novo
+exemption. Retain the existing capitalization conditions on that exemption and the
+separate capital, leverage and size threshold observation windows.
 
 ### 6.2 Exam cycle
 
@@ -154,6 +190,10 @@ board sentiment, and public reputation if public.
 | Capital distribution under restriction | 1–2 months | Buffer, enforcement status |
 
 ## 8. FDIC deposit insurance assessments
+
+The player's pretax return for assessment pricing uses annualized book pretax income
+over the mean of the same month-end assets as §6.1. Keep the existing zero before
+the first observation. The assessment base has its own definition.
 
 - Assessment base: average consolidated total assets − average tangible equity (not deposits).
 - Established small institutions (insured ≥ 5 years, < $10B): initial base rate from a

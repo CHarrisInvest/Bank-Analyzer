@@ -19,7 +19,7 @@ import {
   createIndustryState,
   createPlayerBank,
   decisionsView,
-  exemptInterestAdjustment,
+  municipalAdjustment,
   heldToMaturityGain,
   heldToMaturityOpen,
   holdingPrice,
@@ -552,8 +552,6 @@ describe('the investment policy (09 §2)', () => {
 
 describe('interest exempt from federal tax (17 §2)', () => {
   it('comes off taxable income, less the cost of carrying the bonds that may not be deducted', () => {
-    const { federalRate } = bankConfig.tax;
-    const combined = federalRate + 0.06;
     const held = (id: string) => {
       const bank = newBank();
       begin(bank, 0);
@@ -562,13 +560,12 @@ describe('interest exempt from federal tax (17 §2)', () => {
       accrueSecuritiesInterest(catalog, bank.securities, bank.ledger, 0);
       return bank;
     };
-    expect(exemptInterestAdjustment(catalog, held('ust_note'), combined)).toBe(0);
+    expect(municipalAdjustment(catalog, held('ust_note'))).toEqual({ interest: 0, carry: 0 });
     const qualified = held('muni_go_bq');
     const interest = qualified.securities.month.exemptQualified;
     expect(interest).toBe(Math.round(($(5_000_000) * securityYield(catalog, rates, at('muni_go_bq'), 120)) / 24));
-    // A bank that pays no interest carries its bonds for nothing: the interest comes off in the proportion the federal rate is of the whole.
-    expect(exemptInterestAdjustment(catalog, qualified, combined)).toBe(Math.round(-interest * (federalRate / combined)));
-    expect(exemptInterestAdjustment(catalog, qualified, federalRate)).toBe(-interest);
+    // A bank that pays no interest carries its bonds for nothing. State tax is computed separately.
+    expect(municipalAdjustment(catalog, qualified)).toEqual({ interest, carry: 0 });
     expect(held('muni_go').securities.month.exemptOther).toBeGreaterThan(interest);
   });
 });

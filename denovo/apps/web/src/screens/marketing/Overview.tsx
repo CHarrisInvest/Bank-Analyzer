@@ -123,7 +123,7 @@ function Editor({ view, decisions, network }: { readonly view: MarketingView; re
         </Figures>
       </Panel>
 
-      <ModeControl area="marketing" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="marketing" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your marketing policy">
         <div className={table.fields} onFocus={() => setTopic('marketingRule')}>
           <NumberField label="The most months a customer won at the margin may take to pay back" hint="What a customer won with a tenth more spend costs, over its margin a month." error={ceilingError} suffix="months" inputMode="numeric" value={ceilingText} onChange={(text) => setDraft((d) => ({ ...d, ceiling: text }))} />

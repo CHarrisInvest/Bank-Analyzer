@@ -103,7 +103,29 @@ branch planner and branch P&L, operational losses.
 Acceptance: marketing response saturates and congests; CAC/LTV shown; satisfaction dynamics
 match spec; branch break-even outputs plausible; efficiency ratios by size near peer medians.
 
+## Phase 7.5 — Stabilization and financial integrity
+
+Authorized 2026-12-13 (P75.P1). See [the ten-stage plan in §7](24_design_decisions_and_realism_notes.md#2026-12-13--phase-75-plan--stabilization-and-financial-integrity)
+for dependencies and tests. Close C1–C2, reconcile reporting and tax before assessing deposits,
+profitability and credit, then check performance, interface and acceptance. Keep the existing
+calibrations, invariants and strict acceptance budgets. Report open findings before Phase 8.
+
+The owner authorized Maintenance A between stages 1 and 2 to speed verification (P75.MA).
+It is separate from the ten stages. Stage 8 adds the remaining M7 work on repeatable
+shipped-data checks (22 §6.1). See the [performance evidence](phase_75_stage_8.md)
+for M1–M5 and M7. Stage 9 covers M6 and the interface review. The
+[Stage 10 handoff](phase_75_stage_10.md) records strict acceptance results,
+the full stability panel and outstanding reference checks. See STATUS before
+starting another phase.
+
+Planning estimates only, to be broken down when each phase begins (87–114 stages including
+7.5). Phase 8 takes 12–15, 9A 12–16, 9B 15–20, 10 takes 12–15, 11 and 12 each take 10–14,
+and 13 takes 6–10.
+
 ## Phase 8 — Corporate structure and capital markets (L)
+
+Dependency H4 (27–28). Resolve bank and parent transaction timing against closing, capital
+and failure checks first. Prove separate books, cash constraints and eliminations before markets.
 
 Scope: BHC formation, FHC election, multi-entity ledger and consolidation, parent-only
 statements, double leverage, dividends (bank → parent → shareholders), equity actions, listings,

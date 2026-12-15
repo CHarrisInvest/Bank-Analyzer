@@ -157,6 +157,29 @@ describe('save and load', () => {
     expect(readSaveHeader(engine.save(state)).savedAt).toBeNull();
   });
 
+  it('refuses a valid body whose header describes a different bank or status', () => {
+    const state = played(3);
+    const header = withoutHash(readSaveHeader(engine.save(state)));
+    for (const change of [{ bankName: 'Other Bank' }, { status: 'failed' }] as const) {
+      expect.soft(codeOf(() => engine.load(packSave({ ...header, ...change }, state)))).toBe('corrupt');
+    }
+  });
+
+  it('requires closure to agree with the last close and the operating status', () => {
+    const state = played(3);
+    const header = withoutHash(readSaveHeader(engine.save(state)));
+    const failure = { month: 2, reason: 'capital' };
+    for (const broken of [
+      { ...state, failure },
+      { ...state, status: 'failed' as const, failure: null },
+      { ...state, status: 'failed' as const, failure: { ...failure, month: 1 } },
+      { ...state, status: 'failed' as const, failure: { ...failure, reason: 'unknown' } },
+    ]) {
+      const bytes = packSave({ ...header, status: broken.status }, broken);
+      expect.soft(codeOf(() => engine.load(bytes))).toBe('corrupt');
+    }
+  });
+
   it('stays small: ten years in well under a megabyte', () => {
     const bytes = engine.save(played(120));
     expect(bytes.length).toBeLessThan(400_000);
@@ -407,16 +430,18 @@ describe('journal retention', () => {
 // in the Balanced style and outside the county markets, has then lost money for a year past its de novo period, and the department head
 // that now runs staffing runs every function but lending lean. The state gained five areas' modes and policies and what their rules carry.
 describe('golden hashes', () => {
+  // Re-pinned 2026-12-14 for P75.4. The new accounts, opening reserve, paired tax schedules and
+  // closing rates change saved state. Treasury relief, OCI remeasurement and the release test change earnings.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a64a44ba4e1e778a"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"2c39d993b8aa18bb"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0636e4487f6fe936"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"73eb836eddf6fd01"`);
   });
 });
 
@@ -449,4 +474,39 @@ describe('a save and the catalog it is opened on', () => {
     expect(codeOf(() => engine.load(packSave(rest, short)))).toBe('corrupt');
   });
 
+});
+
+it('checks economic assumptions before inflation, but accepts editorial changes', () => {
+  const state = played(3);
+  const bytes = engine.save(state);
+  const wording = createEngine({ ...config, loanProducts: config.loanProducts.map(p => ({ ...p, name: p.name + ' (loan)' })) }, { checkInvariants: true });
+  expect(wording.hash(wording.load(bytes))).toBe(engine.hash(state));
+  expect(codeOf(() => costly.load(bytes))).toBe('incompatible');
+  expect(codeOf(() => costly.load(bytes.subarray(0, bytes.length - 100)))).toBe('incompatible');
+});
+
+it('refuses a missing identity or another rule revision and distinguishes deposit sources from citations', () => {
+  const state = played(1);
+  const header = withoutHash(readSaveHeader(engine.save(state)));
+  if (!header.identity) throw new Error('No identity');
+  const { identity, ...missing } = header;
+  expect(codeOf(() => engine.load(packSave(missing, state)))).toBe('incompatible');
+  expect(codeOf(() => engine.load(packSave({ ...header, identity: { ...identity, rules: identity.rules + 1 } }, state)))).toBe('incompatible');
+  const product = depositProducts[0];
+  if (!product) throw new Error('No deposit products');
+  const changed = createEngine({ ...config, depositProducts: [{ ...product, source: product.source === 'customers' ? 'publicFunds' : 'customers' }, ...depositProducts.slice(1)] }, { checkInvariants: true });
+  expect(changed.identity().config).not.toBe(identity.config);
+  const copy = createEngine({ ...config, tax: { ...config.tax, source: 'Editorial correction' } }, { checkInvariants: true });
+  expect(copy.identity()).toEqual(identity);
+});
+
+it('keeps policy guidance edits compatible but checks the policy calculation', () => {
+  const changed = structuredClone(config);
+  const appetite = changed.policies.lending.appetites[0];
+  if (!appetite) throw Error('Missing appetite');
+  appetite.what += ' Revised wording.';
+  const edited = createEngine(changed, { checkInvariants: true });
+  expect(edited.identity()).toEqual(engine.identity());
+  appetite.perTightening += 0.1;
+  expect(createEngine(changed, { checkInvariants: true }).identity()).not.toEqual(engine.identity());
 });

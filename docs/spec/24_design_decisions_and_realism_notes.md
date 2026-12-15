@@ -668,7 +668,7 @@ collide; `00_MANIFEST.txt` and `00_ALLOWLIST_DOMAINS.txt` (the data pull's own r
 
 ### 2026-12-05 — Phase 1 operating expenses, tax and capital (`13`, `17`, `10`)
 
-- **Tax rates: the owner's simplified table (owner decision).** `17_tax.md` §1-§2 call for a 21%
+- **Tax rates: the owner's simplified table (owner decision, superseded by P75.4 on 2026-12-14).** `17_tax.md` §1-§2 call for a 21%
   federal rate, per-state bank taxes by apportionment, and separately modelled permanent
   differences and credits. Instead `tax/rates.json` (from
   `data/raw/tax/bank_tax_rates_2026_final.csv`) carries a 19.5% federal rate that already
@@ -8365,3 +8365,823 @@ as the workflow runs them, then the game's three steps as written; the output se
 
 **What is left.** The two merges are the owner's (`STATUS.md`). Once the game is live, a deploy that changes saved state refuses the saves of the
 build before, since there are no migrations before the beta (W9). Launching it means removing the tag and its test and linking it from the site.
+
+### 2026-12-13 — Phase 7.5 plan — Stabilization and financial integrity
+
+The owner authorized the whole phase and the ten stages below (P75.P1). Each new session on
+`de-novo` takes the next stage on request, following `CLAUDE.md` §8, and stops after its report.
+Use P75.stage.decision here and in OWNER_DECISIONS (7.5.x is marketing). Read 27 with 28 for
+reproductions, limits and starting figures. They are evidence, not new targets.
+
+| Stage, in order | Depends on | Work and evidence for closing the stage |
+|---|---|---|
+| 1. C1 saves and recovery | 01 §7, W9 | Tie Saved to a committed game and revision. Keep Manual 4.50% through reload, new game, ordinary load and the August import in 28. Keep the file independent. Test drafts, refused/cancelled imports, delayed and failed writes, rapid months, retry, export and explicit discard. Keep three rolling points and named saves. Address metadata reads (M2). |
+| 2. C2 forecasts | 1, 03 | Use the failure record in projections, fan, both decision previews and branch plans. Test first, intermediate and final month (including 12), both paths closing, empty bands, survival counts, timing, reason and live state isolation. Check stale answers (M3). |
+| 3. H1 reports | 2, 06, 20 §2 | Share period selectors (M5). Reconcile gross, recoveries, net, average balances, tax-equivalent margin and efficiency across accounts, peers, supervision and displays. Test 1/6/12/13 months, rapid growth, zero bases and gains. Establish earnings bridge inputs (M6). |
+| 4. H3 tax | 3, 17, Phase 1 log | Resolve 19.5% vs 21%, deposit vs combined weights and exemptions with the owner before adopting a rule. Test CA/WY entry and exit, unassigned balances, YTD loss after payment, municipal income, allowance release, OCI and capital. Recheck profit milestone and bridge. |
+| 5. H2 deposits | 3–4, 05, 08 | Separate player and aggregate betas from volume. Pair 25/50/100 bp experiments across county types with fixed competitors, presence and marketing. Report share, mix, retention, cost, idle assets, leverage and failure. Hold conservation and both replays. |
+| 6. H5 profitability | 3–5, 22 | Attribute margins and returns to mix, pricing, funding and costs across matched strategies, seeds and cycles. Report high ROA years separately from failed gates. Check capital paths, failures and the default profit quarter. |
+| 7. H5 credit | 3, 6, 07 | Compare matched player and industry vintages, transitions, cures, recoveries, losses and reserves by segment. Explain small-bank arrears and low-loss stress outliers separately. Recheck severe stress, credit and profitability. |
+| 8. Performance and maintenance | 1–7, 01 §8 | M1 verify gameplay rules, data and ordered IDs including equal-size reorders and wording-only edits, show compatibility and keep export (W9). M2 profile 3/10/30 full saves. M3 measure cold/warm end-to-end median and p95 including map, save contention and 50 paths, test worker failure and retry. M4 profile history at 10/30/50 years, preserve replay and statements (multi-entity after Phase 8). M5 remove proven duplication. M7 make correctness checks repeatable on shipped data with pinned runs and per-layer results. |
+| 9. Interface and explanations | 2–8, 19, 26 | Screens pass (W11). Explain early ratios, periods and automation. Reconcile preview earnings (M6) for fees, sales, deferred tax and offsets, disclose scenario limits. Check keyboard and guidance, table overflow at 1280/1440, themes and densities. Keep Phase 11 automation there. |
+| 10. Acceptance and handoff | 1–9, 22 | Rerun both critical reproductions, financial ties and deterministic reloads across stress and year-end. Review 30 seeds × 20 years, strategy evidence and remaining misses. Run strict acceptance, tour both themes, reconcile docs and record W12 and H4 readiness. M7 record revision, data, runtime, hardware, seed, hash, mean month, medians and every miss. |
+
+Each stage first pins confirmed defects, keeps ledger and market invariants, units, RNG streams
+and order, tests deterministic continuation and records any intentional hash or save change
+(W9, no pre-beta migrations). Keep economic assumptions fixed until there is evidence and an
+owner decision on material assumptions, conflicting specs, gameplay choices or scope expansion.
+Use fixtures and calibration harnesses within §8.3. Run the full chain, W13 comparisons where
+applicable, and check GitHub on each commit. No relaxed budgets. Stage 10 uses
+`pnpm verify --acceptance` (15 timing samples). Fixes to existing screens accompany their
+defect where needed for safety. No new screens before stage 9.
+
+H4 gates Phase 8. Agree approvals, cash source, settlement and effective close before any parent
+transaction. The corporate tick currently follows capital and failure checks. Require independent
+bank and parent balances, consolidated eliminations, dividends and payout limits, downstream
+funding, fees, dilution, double leverage, a too-late rescue and unchanged standalone replay before
+valuation and markets depend on them. No parent implementation in 7.5.
+
+### 2026-12-13 — Phase 7.5 stage 1 — Save integrity, persistence and recovery
+
+**C1.** Before the fix, Chromium reopened the August game on Policy after an import, reload
+or new bank, and a storage failure still let July replace August. With a delayed write in the
+store test, the earlier month could report Saved after a new decision, or a bank could be
+replaced without the decision reaching storage.
+
+- An accepted decision or turn clears the local slot in the same update that shows the new
+  revision. The worker identifies the revision it serialized. A single autosave writer confirms
+  that game and revision only after commit. Rapid changes share the existing delay. Drafts
+  and refused decisions change neither the revision nor the file.
+- Switching drains accepted commands and outstanding writes and saves any remaining changes.
+  A failed checkpoint keeps the current game open. Retry, export or explicitly leave without
+  saving. Imports get their own identity. Local slot numbers and “This game” distinguish
+  copies even within one second. A slot rotated out during loading gets saved again.
+- Continue waits for an outstanding applied decision's checkpoint before risking a partial
+  month. This can add one save's latency after Apply. An interrupted month recovers the
+  selected point or the newest autosave. File-only play remains possible if storage fails.
+- **M2.** IndexedDB version 2 builds a metadata table from existing files one by one. Listing
+  and rotation read that index. Both tables change in one transaction. Retain three distinct
+  autosaves per game in insertion order, plus named saves. No change to the engine file
+  (version 55), state, economics, hashes, seeds or runtime dependencies.
+- **Limits.** Backgrounding starts pending writes. The browser can warn about leaving before
+  commit but cannot promise a write on forced exit. Wait for Saved or keep an export. There
+  is no cross-tab editing lock. M1 and full-size M2 profiling remain with stage 8. W12
+  references remain on Windows. Decisions P75.1.1–P75.1.4 taken as recommended.
+
+**Measured** on Linux, AMD EPYC 9V74, Node 24.22.3 and pnpm 12.26.0, from `6f3972fe`
+with the Stage 1 changes. Committed data `2026-06-30-ba8e91da0b`. No change to the
+simulation month or forecast, so no W13 paired speed comparison was needed.
+
+| Check | Result |
+|---|---|
+| Lint, typecheck and Vitest | Passed, 1,667 tests across 132 files, including seven store cases |
+| All eight calibration layers | Passed, 53 failures in the three ten-year seeds as before. The five industry years above 1.5% ROA still belong to H5 |
+| DE-NOVO Balanced, 120 months | Every invariant held. Same hash `f45c599913f8170e`, $383.5M assets and 9.9% leverage, $0.07M earned in the quarter to June 2029 |
+| Stage budgets | Mean month 231 ms. Median of five runs each, 24-month forecast 108 ms and preview 106 ms. Save 24.9 MB of 40 MB |
+| Production build and Chromium 156 | 52 browser tests passed, seven new. The import stays on Policy and the original on Manual at 4.50%. Upgrade, rotation, quota rollback, retry, export, discard and cancelled selection passed |
+| Full chain | `pnpm verify` passed 12/12 in 18.2 minutes. Inspected recovery in both themes on Linux, including a failed attempt to found another bank and a return to Manual at 4.50% |
+
+### 2026-12-14 — Phase 7.5 Maintenance A — Verification efficiency and CI
+
+The owner authorized this work on December 13 after stage 1 (`d2817ceb`, [checks passed](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848)).
+It sits outside the ten numbered stages. P75.MA.1–4 were taken as recommended.
+
+- Five jobs start independently. One lints, typechecks, builds and discovers both complete
+  suites. Two run Vitest by file and two run Playwright by test. The original `check` runs
+  even on a failed dependency and requires five successes. It compares fresh JSON results
+  with discovery and rejects missing, duplicate, skipped or unsuccessful cases. Vitest's
+  default static list found 1,625 tests, missing 42. Runtime discovery found all 1,667.
+  The job gate rejected failed, cancelled, skipped, missing and null results in local probes.
+- Keep native scheduling. Applying these shards to stage 1's GitHub logs splits recorded
+  test time about 53/47 for units and 44/56 for browsers before the two new browser checks.
+  Queueing and extra checkout time can offset gains. Keep the runner defaults for isolated
+  Vitest workers and Playwright contexts. Keep both builds because only the browser bundle
+  switches on invariants. No change to triggers, cancellation, permissions or deployment.
+- Keep the local pnpm store and every frozen install. The GitHub install took 2.1 seconds.
+  A cache must restore, unpack and link on five machines and may have competing cold writes.
+  No measured case for adding it. Revisit with OS, architecture, Node, pnpm and lockfile keys
+  if installs grow. No reuse of results, generated assets or builds across runs.
+- The default Balanced E2E-1 opening is generated by the browser in each worker for each
+  invented data set it needs. Only immutable file contents survive. Later tests use normal
+  file loading in fresh contexts with their own display settings. No fixture for custom
+  styles, other founding choices, persistence, recovery or file workflows. Both data sets
+  matched at opening and after one month in a second context, including a change of display.
+- A change-list property clones its untouched opening for all 25 samples and checks its
+  hash afterward. Each of 1,900 purchase samples now builds the same empty material loan
+  book directly. The ledger integration case still capitalizes a bank. The host, economic
+  replays, policy, workout and franchise tests retain their own games. Keep validated
+  config within each isolated file and recompute every forecast, plan change and month.
+- M7 in part. Local lint and typechecks overlap on 4+ CPUs with 8+ GiB. Linux there uses
+  three browser workers. The stage chain now reports 14 steps by separating lint, types
+  and tests. The summary and detailed timings stay in `.verify/`. The game runs alone.
+  W13's paired comparison did not apply because no simulation or forecast code changed.
+  No change to budgets, hashes, seeds, scenarios, save version 55, data or dependencies.
+
+**Measurements.** Linux AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0,
+Chromium 156, data `2026-06-30-ba8e91da0b`. Stage 1 totals are historical. Targeted
+times include ordinary run variation. The change-list property also varies its random draws.
+
+| Activity | Before | Maintenance A |
+|---|---|---|
+| Default opening vs restore, median across four pairs | 3.22 s | 1.95 s |
+| Nine browser cases, two vs three workers | 37.5 s | 31.6 s |
+| Change-list property and purchase sampling, single worker | 6.44 s and 1.41 s | 3.74 s and 0.055 s |
+| Lint and typecheck, elapsed | 87 s | 43 s (28 s lint in parallel) |
+| Vitest, all 1,667 in 132 files | 528 s | 256 s |
+| Eight calibration layers, concurrent with local checks | 454 s | 427 s, all passed |
+| DE-NOVO, Balanced, 120 months | 35 s | 38 s, all invariants held, $0.07M profit in quarter ending month 36 |
+| Hash and balance sheet | `f45c599913f8170e` | Same, $383.5M assets, $206.5M loans, $345.1M deposits, $37.3M equity, 9.9% leverage |
+| Mean month, five-run median forecast and preview, save | 231 / 108 / 106 ms, 24.9 MB | 251 / 95 / 108 ms, 24.9 MB |
+| Production build and browser suite | 3 + 439 s, 52 passed | 2 + 176 s, all 52 plus two equivalence tests passed |
+| Full local stage chain | 18.2 min | 10 min 44 s, 14/14 |
+| GitHub | 8.9 min | See the checks on this commit for runner and queue times |
+
+Local results matched the original inventory plus the two new cases. Splitting these reports
+by native assignments gave 865 and 802 units (66 files each) and 27 and 27 browser cases.
+The comparison rejected missing or empty reports, omissions, duplicates, substitutions,
+skips and failures for both suites. Ten files still account for 48% of unit case time.
+The slowest replays and forecast sampling retain every seed and horizon. Stage 1's machine
+allocation and competing load are uncertain. Do not attribute the whole difference to code.
+
+Existing diagnostics remain. Two as-filed industry figures missed before the simulated
+quarter passed. The three ten-year seeds had 53 failures and five industry years above
+1.5% ROA. Stage 8 retains pinned correctness runs on shipped data and full-size profiling.
+Revisit balancing and installation costs with a series of runs before Phase 12 scale tests.
+W12's Windows Edge reference work remains on the owner's machine. No screen changed here.
+
+### 2026-12-14 — Phase 7.5 stage 2 — Forecast closure and scenario consistency
+
+**C2 reproduced on a965364f before correction.** Hands-on OAK-7, COSTLY, $50M county,
+fed funds and sales only, class 1 held to maturity for 120 months. Both baselines survived.
+At $27M the preview warned in month 11. At $26.9M it missed month 12. Both paths recorded
+liquidity failure. ECON-1 after 30 months, a loss of equity plus $5M, failed for capital
+at index 30. Its one-month preview missed closure and its fan showed 0% closed over one
+month and 100% over two. The engine had included the closing statement. Both callers
+mistook a full series for survival.
+
+- P75.2.1–5 taken as recommended. See 03 §5.5. Keep failure, requested and actual months
+  together. Statements include the closing period. Dynamic rate paths label full spans
+  ending in closure and omit incomplete comparisons. Founding shows the approval path
+  separately where it closes. Carried regulatory limits remain in the game and save.
+- Both preview hosts show both outcomes. Deltas stop at the earlier closure, with neutral
+  coloring. Cancelling an office used to compare with no order. Preview the full draft
+  against applied orders, including simultaneous policy changes. The five-year table
+  keeps its separate comparison against none. Warn there even after month twelve.
+- The fan formerly included closing results, then filled empty bands with zeros. Count
+  closures over all draws and show ranges for open banks only. A selected path ending
+  early no longer truncates other paths. Display a lone closing value without requiring
+  a line. Show when and why paths closed, including with no range.
+- M3 in part. During debounce, loading or error, old answers could remain under new
+  inputs. A late handover could overwrite a newer game. Key answers to the game,
+  revision and input, check the revision at capture, and match handover identity before
+  installation, dispatch and display. Reject pending calls on a forecast worker error.
+  No automatic retries. Stage 8 retains full latency, contention and recovery work.
+- Regression coverage includes OAK-7 at months 11 and 12, ECON-1, the remaining 24/36/60
+  boundaries, different reasons and lifetimes, both web hosts, rate risk, offices, errors,
+  out-of-order replies, save bytes, typed arrays and continuation. The ordinary-cost
+  $4.5M OAK-7 in Chromium closes for cash in June 2027 at opening rates. A 4.50% money
+  market rate avoids closure through month 12. The $2.5M fixture closes on all 50 paths
+  in July 2026. The $27M COSTLY purchase with the macro fixture leaves 14 open after
+  month 11 and none after 12. Inspected both themes on Linux. W12 follows stage 9.
+- No change to economics, thresholds, RNG streams, version 55, dependencies or data.
+  H1 period definitions stay with stage 3 and M6 with stage 9. No new scenario controls.
+
+**W13.** Isolated alternating strict runs, three per version, each forecast and preview
+the median of 15. The first comparison missed at 113 vs 94 ms (+20.2%) for forecasts,
+107 vs 94 ms for previews. Profiling found costs spread across financial calculations
+and copying. The private projection now appends to its own list of closed periods without
+recopying their immutable contents, retaining every lookback. It reads the month summary
+directly. The preview benchmark includes the comparison after both simulations. Repeated
+all six runs starting with stage 2. Variation precludes assigning the difference solely
+to the change. Phase acceptance remains at stage 10.
+
+| Isolated strict runs on DE-NOVO | a965364f | Stage 2 | Change in median | Budget / stage limit |
+|---|---|---|---:|---:|
+| Mean month, ms | 242, 242, 237 | 255, 249, 233 | +2.9% | 1,500 / 2,250 |
+| 24-month forecast, ms | 100, 100, 104 | 117, 99, 94 | −1.0% | 150 / 225 |
+| Decision preview, ms | 105, 98, 108 | 120, 99, 100 | −4.8% | 300 / 450 |
+| Ten-year save, MB | 24.9 each | 24.9 each | 0.0% | 40 / 40 |
+
+All six runs checked every invariant, earned $0.07M in the quarter to June 2029
+and ended at `f45c599913f8170e`. June 2036 assets $383.5M, loans $206.5M, deposits
+$345.1M, equity $37.3M, leverage 9.9%. No new judgment figures or re-pins.
+
+**Stage checks.** Linux x64, AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0,
+data `2026-06-30-ba8e91da0b`. `pnpm verify` passed 14/14 in 636.8 s. Lint, types,
+1,687 tests in 134 files (+20), all eight calibrations, the ten-year game, production
+build and 56 browser tests (+2, no skips or retries). Same hash and profit. Stage run
+236 ms mean month, 99/100 ms forecast/preview medians of five and 24.9 MB. Every bank
+tied under severe stress. Three ten-year seeds had 53 failures. The consolidated GitHub
+check on this commit verifies execution against discovery.
+
+### 2026-12-14 — Phase 7.5 stage 3 — Financial reporting reconciliation
+
+**H1, M5 and M6 inputs.** At `1c146da8` the new host regressions failed against
+closed records. The host called the last month's gross losses net for a year, averaged
+monthly margins, missed exempt interest and counted securities realizations in
+efficiency. A paid-off product disappeared even in a recovery month. The decision
+preview put fees and securities gains in the expense and tax residual.
+
+- P75.3.1–3, owner confirmed. Equal-weight closed balances, TE at the configured
+  rate on recognized exempt interest, management efficiency on TE NII plus RI 5.
+  No tax, accrual, provisioning, scoring or behavior change. See 20 §2.1.
+- P75.3.4–6. Read the same signed classes for statements and summaries. Reconcile
+  net losses to loan ACL postings, show the split with complete journal coverage,
+  distinguish a missing base from zero. Rank the separate player comparison on
+  peers' available book and ending-loan bases. Keep the different exam and filed
+  comparisons explicit. The current Industry view still uses simulated results.
+- P75.3.7. Carry projected close detail outside the save. Group actual and forecast
+  spans by calendar and sum the signed lines through the common preview cutoff.
+  The full explanation remains for stage 9. No new screen, state or judgment figure.
+
+**OAK-7, consumer, macro fixture, dollars.** Independently summed loan principal,
+earning balances and total assets at each close, and journal losses against the
+allowance. No recoveries or TE adjustment on this path. At 1, 6, 12, 13 and 24
+months, the former loss rates in percent were 0, .010465, .068530, .092507 and
+.133541. They become 0, .005567, .047500, .056834 and .123004. At 12 and 24 the
+last year's net losses were $1,045.11 and $17,755.40, average loans $2,200,246.04
+and $14,434,826.60. The ending books ($5,881,632.65 and $23,295,502.05) reproduce
+the separate .017769% and .076218% diagnostic in 27. At 24 the exam reads 0.3101
+times cycle losses with a neutral peer factor.
+
+At 12 and 24, NIM moved from 4.32313% and 4.53665% to 4.26784% and 4.44871%.
+At 24, $2,397,737.17 NII / $53,897,372.32 average earning assets. Add $133,444.58
+in RI 5 for the denominator of efficiency ($2,675,544.46 / $2,531,181.75 =
+105.7034%). Subtract expenses, $281,549.64 provision and $1,055.10 tax for
+−$426,967.45. Against $54,649,007.91 average assets ROA is −0.78129% and expense
+4.89587%. The separate $237,879.04 OCI stays outside earnings.
+
+**Controlled first closes.** A $123.45 recovery without gross losses on $20,988.61
+of loans changes 0% to −7.05811% annualized. A $20,000 securities gain or loss gave
+145.4518% or 228.3257% efficiency. Management reads 177.5801% or 177.8184%
+(cash affects interest), with the former readings retained for exam scoring when
+applicable. With $5,000 exempt interest, $95,526.27 book NII gains $1,211.18 for
+TE only. Margin rises from 4.14547% to 4.19803% on $27,652,211.92. The forecast
+change ties at $5,113.51 book NII + $20,000 fees + $10,000 securities gains −
+$15.71 expenses = $35,097.80, with zero provision and tax changes.
+
+Also tested abrupt growth, one loss aging out, nonpositive bases, real municipal
+orders, partial quarters, signed tax and offsetting flows, peer exclusions, save
+and continuation. Inspected both themes on Linux. W12 follows stage 9.
+
+**W13.** Three isolated alternating pairs of strict ten-year DE-NOVO runs, preceding
+commit first each time. Each forecast and preview figure is the median of 15.
+All six held every invariant, earned $0.07M in the quarter to June 2029 and ended at
+`f45c599913f8170e`, save version 55. No re-pins or changes to the verification gates.
+
+| Isolated measurement | 1c146da8 | Stage 3 | Median change | Budget / stage limit |
+|---|---|---|---:|---:|
+| Mean month, ms | 226.48, 231.76, 229.67 | 225.22, 239.99, 232.40 | +1.2% | 1,500 / 2,250 |
+| 24-month forecast, ms | 90, 94, 90 | 92, 97, 91 | +2.2% | 150 / 225 |
+| Decision preview, ms | 96, 94, 90 | 97, 96, 117 | +3.2% | 300 / 450 |
+| Ten-year save, MB | 24.9 each | 24.9 each | 0.0% | 40 / 40 |
+
+**Stage checks.** Linux x64, AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3,
+pnpm 12.26.0, data `2026-06-30-ba8e91da0b`. Full `pnpm verify` passed 14/14
+in 609.9 s. Lint and types clean, 1,699 tests in 135 files (+12), all eight
+calibrations, production build (large bundle warning) and 57 browser tests (+1,
+no skips or retries). Every bank balanced under severe stress. The three failure
+seeds had 53 failures. Costs and efficiency were within filed quartiles 7/7
+years for the default bank. Same hash and profit. Stage run 227 ms mean month,
+104/103 ms forecast/preview medians of five, 24.9 MB. GitHub's consolidated
+check compares the executed inventory to discovery for this commit.
+
+### 2026-12-14 — Phase 7.5 stage 4 — Tax and multistate financial integrity (H3)
+
+At `0a8ae7c4`, GitHub [49195570811](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
+passed. Reproduced 25.5% home vs 24% deposit-only at 75% CA and 25% WY
+($15,000 per $1M). A fixture branch entering WY actually stayed at 25.5%.
+Red tests also showed a first-stub release, a $382,500 negative liability,
+failure to exclude municipal loans, and incorrect carry. An additional case
+caught federal tax offsetting a state refund. All now have regressions.
+
+The owner answered “Handle as recommended” on P75.4.1–5. See 17 for formulas.
+- P75.4.1–3 replace the Phase 1 embedded discount and revise 5.6.9. Use 21%
+  plus net state additions, equal shares of both populated books and explicit
+  relief. Reconcile county holdings once before tax, including forecasts.
+  New accounts separate exempt income. Keep P75.3 TE reporting independent of
+  carry and keep realized income in the signed bridge. No changes to AI tax.
+- P75.4.4–5 retain YTD actuals and next-quarter payment, with April refunds,
+  full three-year history and forward profitability for release.
+- P75.4.6–8 by default. Forecast static NII plus trailing operating results,
+  avoiding recursive forecasts. Pool states separately from federal, use
+  average exposure for carry and prior December assets for FDIC disallowance.
+  `tax/rates.json` holds the settings. No inferred rural eligibility, credit
+  or §382 event. Bank-wide profitability can recognize state losses whose
+  use depends on future state income. Jurisdiction-specific forecasts are
+  outside H3. Future group returns still require H4 before Phase 8.
+
+**DE-NOVO, Balanced, San Benito CA.** Rebuilt NI, equity, both tax accruals,
+OCI and CET1 for all 120 closes on each version. Dollars, expenses positive.
+
+| Ledger or measure | Before | Stage 4 |
+|---|---:|---:|
+| Months 34–36 NII less provision | 1,069,045.44 − 149,449.07 | 1,069,083.07 − 149,450.00 |
+| RI 5 + RI 6 − RI 7 | 85,021.93 + 0 − 926,414.04 | 85,022.29 + 0 − 926,421.89 |
+| Pretax − current − deferred = NI | 78,204.26 − 8,524.85 − 0 = 69,679.41 | 78,233.47 − 7,021.72 − 0 = 71,211.75 |
+| Month 45 allowance benefit | 633,073.29 | 920,474.69 |
+| Ten-year pretax / NI | 12,247,977.48 / 9,507,243.22 | 12,296,839.28 / 10,903,439.62 |
+| Current / deferred | 4,106,175.02 / −1,365,440.76 | 3,389,908.32 / −1,996,508.66 |
+| Net paid / closing payable | 3,914,162.76 / 192,012.26 | 3,231,099.34 / 158,808.98 |
+| Ending cash / retained earnings | 30,697,995.09 / 8,007,243.22 | 30,670,065.58 / 9,403,439.62 |
+| AOCI / OCI loss DTA | −736,371.13 / 252,046.50 | −715,434.76 / 264,612.86 |
+| Ending equity / CET1 | 37,270,872.09 / 38,007,243.22 | 38,688,004.86 / 38,838,911.02 |
+| Strict mean month ms, three runs | 244.42 / 229.64 / 232.88 | 249.33 / 224.36 / 229.46 |
+| Forecast ms (15 per run) | 104 / 93 / 89 | 89 / 98 / 100 |
+| Preview ms (15 per run) | 114 / 96 / 89 | 105 / 100 / 99 |
+
+The first mark costs $47.77 more tax in OCI. August insurance rises one cent,
+then cash, funding, investment and volume diverge. No change to RNG or deposit rules.
+June 2029 YTD federal base $344,162.34 less 80% usage gives $14,454.82 tax
+less March $7,433.10. State YTD is −$283,249.16. Release at month 45 on $297,167.51
+trailing and $1,589,073.31 projected pretax includes $567,936.29 loss DTA,
+deducted from CET1. December 2032's $702.06 refund clears in April.
+At fixed Stage 3 books the federal rate and separate rounding take quarter NI
+to $69,177.96. Treasury relief takes it to $71,183.80. Feedback adds $27.95.
+The same ten-year steps are −$161,219.65, +$1,522,754.95 and +$34,661.10.
+Ten-year NI rises $48,861.80 pretax plus $1,347,334.60 lower tax. Of the
+$1,396,196.40 gain, $564,528.60 is excluded from CET1 as state loss DTA
+on $9,408,810.01 of unused state losses. The AOCI opt-out removes the mark.
+
+W9 save 56 adds accounts, state and settlement schedules, carry exposures,
+review evidence and rate history. One re-pin after comparing both fixtures
+at 24/120 months. Cumulative NI changes by −$0.88 / +$2,806,601.62 frozen
+and −$20.38 / −$49,231.57 with economy. Frozen ends with $4,085,143.58
+recognized loss DTA vs $1,287,135.02. The economy fixture still reserves it all.
+W13 isolated alternating pairs
+on Linux AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, data `2026-06-30-ba8e91da0b`.
+Forecast median +5.38%, preview +4.17%. Every run met strict budgets.
+
+Linux `pnpm verify` passed 14/14 in 597.47 s on the second run. The first
+caught a stale version-55 assertion in treasury policies, now pinned to 56.
+All 1,722 unit and property tests in 136 files and 57 browser cases passed
+once each. All eight calibrations passed, every stressed bank balanced,
+53 failures across three seeds, costs and efficiency inside quartiles 7/7 years.
+Full game `f45c599913f8170e` → `f5e8fd0f372c3cf9`, 228.26 ms mean month,
+99/95 ms forecast/preview medians of five, 24.9 MB. Inspected Linux captures
+of founding, statements, securities, capital and forecasts. W12 remains with
+the phase's Windows Edge refresh. The next session starts at stage 5 on request.
+
+### 2026-12-14 — Phase 7.5 stage 5 — Deposit pricing, volume and competitive integrity (H2)
+
+Started clean at `275ae0b6` after [Stage 4's check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49203396744).
+Replayed 27/28 and 5.13.4 before changing volume. See 22 §3.2 for the
+paired matrix, fixed contests, separate controls and settlement-only comparison.
+The owner approved diminishing returns (P75.5.1). P75.5.2–7 follow §8.8.
+Reuse the judgment scale in `markets/dynamics.json`. Held coefficients, channels,
+random streams, phase order, taxes and ledger conventions fixed.
+
+Pinned failures before repair. A closed counter won $5,145,833 on residual
+stock and leads. Twice the stock doubled the rate increment. A limited opening
+missed the survey. Public funds lost $24.61 without a product. Household CDs
+gained $1,842.35 beyond growth in a month with no exit. Contraction took
+$21,668.27 of locked principal. The office rule, eligible mix, private ladder
+and common live and forecast loss calculation correct these (03, 05, 08).
+Book interest, money-fund leakage, runs and treasury still reconcile separately.
+
+On 4,249 banks both historical replays pass. The middle bank's interest-bearing
+beta stays .39/.24 rising/falling against .36/.20 filed. The follower's fixed
+ending mix gives .39/.27. Checking remains .53/.43 against .11/.02, a local
+diagnostic. Actual-mix interest-bearing quote, installed and accrued betas
+are .48/.44/.51 rising and .31/.23/.20 falling. CDs lag their quotes.
+
+Balanced DE-NOVO, one California office, July 2026 through June 2036.
+Above sets all four Policy postures one step above the median. Manual keeps opening quotes.
+All six paths survive. Strategy dollars in millions except default amounts.
+
+| Measure | Stage 4 | Stage 5 |
+|---|---:|---:|
+| Above deposits / loans at 96 | 711.71 / 186.07 | 562.12 / 183.49 |
+| Above ending deposits / loans | 774.23 / 339.65 | 814.29 / 340.42 |
+| Above cash / securities / leverage | 64.84 / 406.64 / 3.96% | 68.25 / 444.24 / 4.17% |
+| Above gross deposit interest / pretax / NI | 38.98 / 3.42 / 5.95 | 32.95 / 7.76 / 8.98 |
+| Manual ending deposits / loans | 549.44 / 210.12 | 576.13 / 223.13 |
+| Manual cash / securities / leverage | 45.56 / 317.85 / 3.30% | 47.82 / 330.86 / 3.37% |
+| Manual gross deposit interest / pretax / NI | 52.72 / −8.81 / −9.64 | 44.27 / −7.01 / −8.38 |
+| Default quarter NI at 36 / release benefit at 45 | 71,211.75 / 920,474.69 | 85,998.40 / 912,679.50 |
+| Ten-year pretax / NI | 12,296,839.28 / 10,903,439.62 | 12,206,594.60 / 10,806,743.83 |
+| Current / deferred tax | 3,389,908.32 / −1,996,508.66 | 3,408,072.39 / −2,008,221.62 |
+| Net paid / payable | 3,231,099.34 / 158,808.98 | 3,247,652.33 / 160,420.06 |
+| Assets / CET1 | 383,166,988.25 / 38,838,911.02 | 386,055,716.88 / 38,775,811.69 |
+| Strict ms/month, alternating | 228.04 / 226.24 / 229.33 | 235.75 / 234.69 / 237.04 |
+| Forecast ms (15 per run) | 94 / 97 / 88 | 96 / 96 / 110 |
+| Preview ms (15 per run) | 98 / 90 / 103 | 102 / 106 / 93 |
+
+Neither the old $585M/$93M nor Manual failure recurred. Above ended with
+$308M of household time against $381M before, yet its share rose from
+46.7% to 68.0%. The old clearing put locked funds into circulation again
+and again. Its segment grew to $816M vs $453M corrected. Peak monthly shares
+went from 65.0% to 69.3% Above and 57.8% to 50.5% Manual. Above ended with
+$28M in rate money vs $80M before. Other segments and later growth more than
+offset the reduction in CDs. High concentration and low leverage remain real
+risks. Pretax separates operations from releases and restorations. Above released at 45. Manual
+released at 42 and reinstated at 93. The default profit quarter precedes release.
+
+Opening deposits still total $606,459.91. Cent allocation moves two cents
+between segments. Subsequent switching and maturity alter cost and deployment.
+Ten-year default gross interest falls $281,983.74. NI falls $90,244.68 pretax
+plus $6,451.11 higher tax. Full hash `f5e8fd0f372c3cf9` → `7e7204955976e6be`.
+No-market ledger and summaries match at all 120 closes. No re-pin or new
+saved fields (W9 version 56, 24.9 MB). W13 on Linux AMD EPYC 9V74, Node
+24.22.3, pnpm 12.26.0, data `2026-06-30-ba8e91da0b`. Median changes
++3.38% month, +2.13% forecast, +4.08% preview, all six strict runs passed.
+
+The first local chain was interrupted during browser tests. The complete
+Linux `pnpm verify` rerun passed 14/14 in 615.956 s. Discovery matched all
+1,743 unit and property tests in 137 files and 57 browser cases exactly once.
+All eight calibrations passed, including 3,973 banks compared in the AI replay,
+3.8% NIB share loss per point, a $115.8M run closing the vulnerable bank while
+the ordinary one lived, 53 failures on three seeds and costs and efficiency
+in quartile range 7/7 years. The first simulated quarter passed. Opening
+filing diagnostics still miss on community margin (3.66% vs 3.81%) and ROA
+(1.27% vs 1.37%). The ten-year check took 232.62 ms/month,
+102/118 ms forecast/preview (five each). Inspected both Linux themes for
+pricing, county survey, composition, betas, liquidity and funding. W12 stays
+with the Windows Edge refresh after stage 9. Stage 6 follows on request.
+
+### 2026-12-14 — Phase 7.5 stage 6 — Profitability and earnings integrity
+
+H5 earnings only. Started clean at `7d42b02a`, Stage 5 GitHub check passed.
+P75.6.1–6 taken as recommended. For the matched evidence, rate and mix
+walks, assumptions and command lines see 14 §4.1, 20 §3.1, 22 §§4.1 and
+5.1 and the workspace README.
+
+A failing fixture cut policy from 3.63% to zero, held and restored it.
+Borrowing at 50 bp and other assets at 100 bp both came back at 217.8 bp.
+Applying pass-through to an already floored Float32 rate discarded the
+spread and accumulated rounding on smaller moves. Now take the full
+change from the opening reference against each starting rate. Both return
+exactly. No change to deposit pricing, security yields, credit, taxes,
+costs, decision lags, draws, order, gates or judgment figures.
+
+The resulting AI income and capital differences feed back through
+competitors in the county markets. Default ten-year ΔNI is +$554.57 NII
++ $96.00 RI 5 − $80.37 provision − $461.68 expense − $8.12 tax = +$100.40.
+RI 6 is unchanged. The quarter to 36 changes by −$0.19 before release.
+The calibration trace copies scalars, stores nothing in a game and ties
+to each AI result at its stored precision. No change to version 56, the
+24.9 MB save budget result, or the pinned tests. No migration or re-pin.
+
+| DE-NOVO, dollars unless indicated | Stage 5 | Stage 6 |
+|---|---:|---:|
+| NI quarter to 36 / benefit at 45 | 85,998.40 / 912,679.50 | 85,998.21 / 912,679.66 |
+| Cumulative pretax / NI | 12,206,594.60 / 10,806,743.83 | 12,206,703.12 / 10,806,844.23 |
+| Assets / CET1 | 386,055,716.88 / 38,775,811.69 | 386,095,720.01 / 38,775,904.58 |
+| Deposits / loans | 346,339,488.82 / 209,280,745.30 | 346,379,430.89 / 209,291,330.12 |
+| Growth / commercial NI | 16,498,665.81 / 6,188,789.22 | 16,498,489.91 / 6,188,895.88 |
+| Above / Manual NI, $M | 8.98 / −8.38 | 8.98 / −8.38 |
+| Three seeds, ROA >1.5% / failures through 10 years | 5 of 30 / 53 | 5 of 30 / 53 |
+| Same through 20 years | 17 of 60 / 77 | 17 of 60 / 78 |
+| State hash | `7e7204955976e6be` | `29b541b5073754b9` |
+| Strict ms/month, alternating | 227.27 / 238.28 / 244.37 | 228.80 / 246.81 / 259.62 |
+| Forecast ms | 119 / 106 / 93 | 94 / 105 / 92 |
+| Preview ms | 139 / 103 / 90 | 90 / 104 / 99 |
+
+W13 on Linux AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, data
+`2026-06-30-ba8e91da0b`. All six strict runs pass, medians +3.58% month,
+−11.32% forecast and −3.88% preview. Inspected Linux statements, KPIs,
+peers and capital in both themes. W12 stays with Windows after stage 9.
+
+The corrected floor does little to explain high years. Funding reprices
+down while old securities keep earning, and provisions are smaller in
+high years. Industry replay accuracy still limits valuation inferences.
+Growth earns more on less leverage headroom. The conservative fifth year
+is above reference, and Manual loses money despite surviving. No winner
+across the 98 paired fixture paths. Keep provisional assumptions. Stage 7
+takes the credit side of H5 separately. The 30-seed test is Stage 10's.
+
+Linux `pnpm verify` passed 14/14 in 592.664 s. Matched independent
+discovery exactly once for all 1,757 unit and property tests in 138
+files and 57 browser tests. All eight layers passed, including both
+historical replays, 2.2 failures per quiet year, severe worst year
+2.38%, forced liquidity closure and default efficiency and costs 7/7.
+Initial filing misses remain in 22 §4.1. The chain measured 242.20 ms
+per month and 106/115 ms forecast/preview. Stage 5 volume checks held.
+
+### 2026-12-14 — Phase 7.5 stage 7 — Credit realism and loss integrity
+
+H5 credit. Started clean at `6fcc76a1` on `de-novo`. The consolidated
+[Stage 6 check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49214890481)
+verified 1,757 and 57 passes exactly once. P75.7.1–6 taken as recommended.
+See 07 §17, 14 §4.6 and 20 §3.1. Reproduction, matched results and
+limitations in 22 §5.2 and the workspace README.
+
+- Recorded the same 48 vintage paths, six shipped strategies, 98 fixture
+  runs and three 20-year industry seeds before correction. Match principal,
+  tier shares, age and conditions at migration. Keep the separate pipelines.
+  Reconcile player provision per product to the cent and observe operating
+  ACL changes before AI resolution. No new saved observations.
+- Red tests before correction. A proportional 50% first payment doubled
+  the record from 1.4952 to 2.9904. Weight the modeled loss and record on
+  the same principal. Take simple misses after trouble as on the player
+  grid ($2,078 excess in the fixture). Retire arrears on full runoff.
+- Over $2M ACL survived on $1K or zero loans. Limit the resulting funded
+  balance to principal, releasing excess through provision. No new speed,
+  loss floor or multiplier. Individual A/B notes paid in months 5–23.
+  Age existing dues before scheduling. Collect the same $150K in 6–24.
+- Leave 4.11.2 and 6.13.6 in force. Simple misses and cure times explain
+  most of the early gap. Institutional sharpness and the common factor
+  can still take modeled losses above 200×. Only one monthly maximum
+  passed 30× in the long panel. It affects the reserve target alone.
+  Keep general fitting in Phase 12. No change to judgment figures.
+- The year-seven build precedes the year-eight charge-offs. In H5-A
+  severe year five, $374K losses less $271K released explains $103K
+  expense. Commercial is especially sensitive to individual CRE losses.
+  No automatic normalization or strategy ranking. Preserve both replays.
+
+| Same setup, DE-NOVO unless noted | Stage 6 | Stage 7 |
+|---|---:|---:|
+| Month 36 quarter NI | $85,998.21 | $86,073.42 |
+| Month 45 tax valuation benefit | $912,679.66 | $912,450.62 |
+| Year five ROA / provision | 1.203% / $488K | 1.201% / $491K |
+| Year seven NCO / reserve movement, $M | .916 / 3.132 | .921 / 3.145 |
+| Cumulative provision, $M | 13.918 | 13.991 |
+| Pretax / NI in ten years, $M | 12.207 / 10.807 | 12.209 / 10.808 |
+| Ending assets / loans / CET1, $M | 386.10 / 209.29 / 38.78 | 386.96 / 210.28 / 38.78 |
+| Severe closures / worst year / peak NCO | 213 / 2.38% / 3.16% | 216 / 2.48% / 3.12% |
+| 60 years, high ROA count / provision advantage | 17 / 11.51 bp | 17 / 11.16 bp |
+| Ten-year hash | `29b541b5073754b9` | `5ab1509f217e512c` |
+| Strict ms/month, alternating | 228.12 / 234.05 / 231.61 | 233.03 / 236.84 / 231.13 |
+| Forecast ms | 90 / 93 / 96 | 99 / 92 / 91 |
+| Preview ms | 92 / 96 / 103 | 100 / 101 / 103 |
+
+W13 Linux x64 AMD EPYC 9V74, Node 24.22.3, data `2026-06-30-ba8e91da0b`.
+All six passed. Medians +0.61%, −1.08%, +5.21%. The AI opening record
+and stages change from month one, then market shares and portfolio paths.
+No pinned test moved. W9 version 56, 24.9 MB. Reviewed Linux Credit
+quality, Portfolio and vintages, Material loans and Workouts. No interface
+changes. Stage 9 retains width review and W12. Stage 10 retains strict
+acceptance. H4 still gates Phase 8.
+
+Linux `pnpm verify` passed 14/14 in 641.108 s. Independent discovery
+matched 1,770 unit and property tests in 139 files and 57 browser tests
+exactly once. All eight calibrations passed, both replays, default
+efficiency 7/7, quiet years 2.2 failures, forced liquidity failure.
+Initial filing misses remain (22 §4.1). The timed game measured 259.12 ms
+per month, 108 ms forecast and 110 ms preview. H2 volume and H5 earnings
+tests passed. No bands, budgets, snapshots or verification changes.
+
+### 2026-12-14 — Phase 7.5 stage 8 — Performance and maintenance
+
+P75.8.1–8, recommended under §8.8. See the [measurements](phase_75_stage_8.md)
+for controls, tails, instrument boundaries, limitations and reproduction.
+No change to the economic assumptions, registration, streams, data or pins.
+
+- Reject changed costs, rules, releases and same-sized reorders before
+  decompression. Policy and product text remains compatible. Version 57
+  for the new header. W9 refuses the prior export and keeps its bytes.
+- Leave the v2 list and the three-point atomic rotation in place. The
+  old payload-listing estimate predates Stage 1. Reuse the snapshot
+  allocation and let a separate worker compress the captured revision.
+- Reject pending requests on reported worker failure and projections
+  on replacement. Retry a projection with the current inputs. Reload a
+  stopped live engine. Preserve the forecast approximation.
+- Keep every statement. Transport opening and required lookbacks to
+  the forecast worker. Share trailing income without annualizing policy
+  earnings. Separate the net deferred benefit from gross allowance change.
+- An initial 152 ms strict forecast prompted a CPU profile. Reuse fixed
+  seasoning odds and long-run multipliers. Retain every scheduled step.
+  Cache county fills on software renderers and keep exact picking.
+  Avoid constructing heavy row objects for the 75,000-branch grid.
+- Pin the shipped Consumer at 24 and 120 months. On release or dispatch
+  run independent layers and portable checks. Keep timing under W13,
+  the push shards, discovery and the consolidated check.
+
+| Measure | Stage 7 | Stage 8 |
+|---|---:|---:|
+| Quarter to month 36 / month 45 benefit | $86,073.42 / $912,450.62 | unchanged |
+| Year five ROA / year seven provision | 1.201% / $4,066,119.70 | unchanged |
+| Ten-year provision / pretax / NI, $M | 13.991 / 12.209 / 10.808 | unchanged |
+| Assets / loans / CET1, $M | 386.96 / 210.28 / 38.78 | unchanged |
+| Hash after 24 / 120 months | `00f3fbbcb76053f3` / `5ab1509f217e512c` | unchanged |
+| Ten-year save, bytes | 24,901,705 | 24,901,852 |
+| Mean month, final strict ms | 299.98 / 265.90 / 263.72 | 262.71 / 289.72 / 271.84 |
+| Worst quarter-end ms | unreported | 494 / 460 / 548 |
+| Forecast medians ms | 103 / 117 / 126 | 124 / 137 / 124 |
+| Preview medians ms | 107 / 139 / 128 | 114 / 127 / 117 |
+| 50-year handover, bytes / ms | 303,681 / 182.1 | 68,515 / 56.9 |
+
+Linux x64 AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, data
+`2026-06-30-ba8e91da0b`. All six final alternating runs passed strict.
+Month, forecast and preview medians moved +2.23%, +5.98% and −8.59%.
+W13 met without changing thresholds. No inference of faster headless
+forecasting. Linux inspection covered the touched screens. Stage 9 owns
+M6, the general interface review including Workouts at 1280 and W12 on
+Windows Edge. Stage 10 owns acceptance. H4 remains a Phase 8 prerequisite.
+
+The first chain passed 13/14. A treasury test still required v56. Require
+57 for P75.8.1 with unchanged round-trip and continuation assertions. The
+first five-sample forecast took 187 ms, within the stage allowance.
+Final Linux `pnpm verify` passed 14/14 in 710.250 s. Discovery matched
+1,791 tests in 142 files and 60 browser tests exactly once. All eight
+layers passed including both replays. Severe 216 closures, 2.48% worst
+year and 3.12% peak NCO. Standard 53 closures. Extended 78, ROA above
+1.5% in 17 of 60 years. Timed game 272.11 ms mean, 574 ms worst
+quarter-end, forecast 130 ms, preview 138 ms. Plan during saving fell
+from 2380 to 424 ms cold and 2347 to 867 ms warm. Full completion still
+takes seconds. SwiftShader missed 60 fps. Confirm on accelerated hardware.
+
+### 2026-12-14 — Phase 7.5 stage 9 — Interface and explanations
+
+**W11 and M6.** Started on clean `de-novo` at `cff63af4` after confirming
+[check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49304969702/job/151708933359).
+Took P75.9.1–7 as recommended by default. No economic judgment, rule,
+saved field, data, band, budget, pin or workflow change.
+
+- Before correction the preview failed the realized line check and six
+  cases lacked memo detail. Keep Stage 3's signed inputs and common months.
+  Show ΔNII − Δprovision + ΔRI 5 + ΔRI 6 − ΔRI 7 − Δtax in cents converted
+  to dollars. Name the largest absolute change, even if it opposes ΔNI.
+  Distinguish exact offsets from six zeros. Show charges and the net
+  deferred credit within their lines. Check private closes, calendar
+  periods, sales, a release, unchanged replay and shortened comparisons.
+- The first close showed “Over 1,000%” and no usable trend. Explain the
+  early balance sheet and startup costs, short periods, denominators,
+  annualization and book peer basis. Keep measured ratios. Identify first
+  month and missing bases. A partial staffing alert now measures FTE.
+- Show mode in force alongside edits, reserved choices and approval.
+  Explain rate units, lags and projection limits. Retain failure timing,
+  common cutoffs, independent paths and survivor bands including no survivors.
+- At 1280 × 800 in comfortable density, modifications and programs overran
+  by 14 and 71 px, loan pricing by 15 and deposit accounts by 96. Wrap
+  within the panels. The repricing gap needed another 429 px. Keep the
+  buckets, reveal scrolling and pin the label. End focused an invisible
+  bank grid cell at 100% and 200%. Reveal it and scale the virtual grid.
+  Test a resolved competitor through sort, filter, payoff and CSV download.
+- Use the same layout checks at 1440 × 900 and in both themes and three
+  densities. Check named controls, focus return, long names, reduced motion,
+  chart data and AA token contrasts. This does not certify every assistive
+  technology. Linux `DENOVO_LOOK` review covered 254 visual captures.
+  Also inspected 18 supplemental captures for worker errors, recovery,
+  closure and earnings detail. Two Ledger setup waits timed out under load.
+  Both passed separately, including original-byte export. Updated the
+  old “wash” wording in assertions and tour to “band”. W12 remains due on
+  Windows Edge, including Phases 5–7. See STATUS for the procedure.
+
+**W13.** Linux, AMD EPYC 9V74, Node 24.22.3, pnpm 12.26.0, DE-NOVO,
+`2026-06-30-ba8e91da0b`. Six isolated alternating
+`pnpm sim:run --months 120 --budgets --strict` runs with 15 projection
+samples per run. Month is the 120-month mean. All figures in milliseconds.
+
+| Measure | Stage 8 | Stage 9 | Median change |
+|---|---|---|---|
+| Mean month | 268.18, 248.17, 264.89 | 266.09, 276.66, 252.99 | 264.89 → 266.09 (+0.45%) |
+| Slowest quarter-end | 565, 463, 842 | 556, 612, 518 | 565 → 556 |
+| 24-month forecast | 106, 114, 104 | 136, 92, 107 | 106 → 107 (+0.94%) |
+| Decision preview | 138, 127, 120 | 100, 101, 111 | 127 → 101 (−20.47%) |
+
+All six passed with hash `5ab1509f217e512c` and a 24.9 MB save. Neither
+projection regressed by 20%. Headless results do not establish browser
+latency. Stage 8's variable preview times, roughly five-second fan and
+expensive complete saves remain relevant. SwiftShader's 29–39 fps leaves
+60 fps on accelerated hardware to check. Phase 11 retains new automation,
+Phase 12 broader control-level peer ranges. Stage 10 owns acceptance,
+the two-theme supplied-data tour and 30 × 20. H4 still gates Phase 8.
+
+**Committed inputs.** Both shipped hashes match at 24 and 120 months
+(`00f3fbbcb76053f3`, `5ab1509f217e512c`). All ten financial checkpoints
+match Stage 8, including $86,073.42 in the quarter through month 36 and
+$912,450.62 of benefit in month 45. Version 57, 24.9 MB against 40 MB.
+The timed chain prints rounded size. Mean month 293.45 ms, worst quarter-end
+506 ms, five-sample forecast and preview medians 107 and 135 ms. All eight
+layers passed. Severe 216 closures, worst annual rate 2.48%, peak annualized
+quarterly net charge-offs 3.12%. Standard 53 closures. Keep the two as-filed
+industry misses, five ROA observations above 1.5%, a size efficiency miss
+and four marked operations rows distinct from the held checks. Stage 8's
+extended diagnostics were not rerun.
+
+Linux `pnpm verify` passed 14/14 in 774.281 seconds on the base plus
+working changes. Compared actual passes with fresh discovery. All 1,802
+unit and property tests across 143 files and 71 browser tests across 10
+files ran exactly once. No skipped, flaky or failed browser tests.
+
+### 2026-12-14 — Phase 7.5 stage 10 — Acceptance and handoff
+
+**Disposition.** Stop after this stage. See the [acceptance record](phase_75_stage_10.md)
+for the 27–28 reconciliation, commands, inventories, all misses, year and seed tables,
+extremes and remaining checks. W12 Windows Edge comparisons and the specified
+accelerated laptop remain outstanding. Keep Phase 7.5 open for reference sign-off.
+
+**Changes.** The original C1 and C2 cases pass. Added an ordinary July load and
+return to August Manual 4.50%, paired continuation at a December run and January
+recovery, and actual closure after private projections. The recession report failed
+a new June boundary test. It included a third aftermath year when expansion began
+in July. Corrected the report only. Compared every shared H5 field over 600 years,
+all individual resolutions and annual printed data with 1dc4ed7d. They match.
+Only the recession end years on seeds 18, 19 and 22 changed. The worst counts did
+not. No model, RNG, judgment figure, calibration band, golden or save format change.
+Budgets remain in `packages/config/data/game.json`.
+
+**Recommended and taken by default** (W6, alternatives in OWNER_DECISIONS).
+
+- P75.10.1 Count the last affected year and two aftermath years under 6.12.5.
+- P75.10.2 Record HHI and paid rate tails annually outside the tick. Report exact
+  checkpoint bytes from the compressed file already used for the budget.
+- P75.10.3 Keep the positive load control and whole-state stress comparisons.
+- P75.10.4 Wait for the real chart and statement. Capture all six signed earnings
+  effects together in each theme and keep the limits image.
+- P75.10.5 Preserve the held bands and document persistent high returns, fee
+  concentration, low-base losses and the differences between severe draws.
+- P75.10.6 Separate local checks from owner-machine obligations. Keep H4 first
+  in Phase 8, with no parent transactions implemented here.
+
+**Measured.** Linux x64, EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0,
+Chromium 156, shipped `2026-06-30-ba8e91da0b`. Parent 1dc4ed7d passed GitHub
+run 49331177199. Verify this commit's consolidated push check separately.
+
+| Check | Result |
+|---|---|
+| Strict `pnpm verify --acceptance` | 14/14 in 759.225 s, 1,805 Vitest in 144 files, 72 browser in 10, each exactly once |
+| DE-NOVO, balanced Consumer | 24 months `00f3fbbcb76053f3`, 120 `5ab1509f217e512c`, v57, 24,901,852 bytes |
+| W13 strict, ms | 284.10 mean, 460 slowest quarter-end, 119 forecast and 133 preview (15 samples each) |
+| Isolated alternating, three each | Forecast 102 → 99 ms, preview 105 → 103 ms |
+| Financial ties | Q36 $86,073.42 before release at 45, Y5 ROA 1.201%, Y7 provision $4,066,119.70, ten-year NI $10,807,537.90 |
+| Experiments | 58 volume rows, 560 fixture years, 86,400 matched credit rows, six ten-year shipped strategies |
+| Both backtests and all eight layers | Passed. Severe 216, peak 2.48%, peak annualized quarterly net losses 3.12%. Standard 53. |
+| FAILURES-1…30 × 20 years | 7,200 invariant closes, 1,558 failures, 1.354 per quiet year, worst mild 5, moderate 23, severe 3–267 |
+| Diagnostics | 199 ROA and 7 NIM highs, four small-bank efficiency marks in the full panel, all held size means pass |
+| Browser | 95 supplied screens per theme without console or page errors, 256 Linux visual images reviewed |
+| Responsiveness | Grid sort/filter maxima 56/41 ms, 34–42 fps software map, 50 paths about 5 s, persistence still takes seconds |
+
+**Limits.** Individual seed 7 and 30 replays miss 13 and two held-size efficiency
+cells respectively when run alone. Keep these beside the cross-seed check. On
+seed 4 five banks supply 82.94% of an opening cohort's year-20 noninterest income.
+The asset base for a fixed yield grows with retained earnings. Validate it before
+relying on outliers in valuation. General fitting stays in Phase 12. See STATUS
+for the Edge checklist, hardware evidence and the H4 sequencing constraints.
+No Phase 8 work or launch.
+
+### 2026-12-14 — Phase 7.5 reference checks after Stage 10
+
+**Open.** Verified the clean remote `de-novo` commit `3460dc1e` and
+[its GitHub check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675).
+Windows Edge and the accelerated Chrome laptop were unavailable. Preserved
+all references and documented the Windows inventory and laptop procedure.
+See the [acceptance record](phase_75_stage_10.md#reference-follow-up-14-december-2026)
+for the observations, sample sizes, diagnostic limits and commands.
+
+**Recommended and taken by default** (W6, alternatives in OWNER_DECISIONS).
+
+- P75.10.7 Measure the renderer on the map itself, separate drag and zoom and
+  clear the disposable browser cache before measuring encoded responses.
+  Check presented frames and completed hover picks separately on the laptop.
+- P75.10.8 Sample worker heap and backing storage during operations, including
+  compression workers, apart from timings. Record gaps and leave peak use open.
+- P75.10.9 An isolated forecast took 152 ms and failed. Collect loan cells in
+  order once per payment or draw and reuse them during repayment. Preserve
+  every cohort, calculation, named stream, invariant and save field.
+- P75.10.10 Two compact screenshots omitted the loan data. Reproduced with
+  a first-row assertion and centered the header in the test. The four new
+  dense captures show the loan program. The interface is unchanged.
+
+**Measured.** Debian 13 x64, AMD EPYC 9V74, 4 CPUs, 16 GiB, Node 24.22.3,
+pnpm 12.26.0, Chromium 156, data `2026-06-30-ba8e91da0b`. No changes to
+judgment figures or budgets in `packages/config/data/game.json`.
+
+| Check | Result |
+|---|---|
+| Final strict `pnpm verify --acceptance` | 14/14 in 717.141 s, 1,806 Vitest in 144 files and 72 Playwright in 10, each once |
+| Strict timings, ms | 268.13 mean month, 489 slowest quarter-end, 103 forecast and 103 preview (15 samples each) |
+| Isolated alternating, three each | Forecast 117 → 93 ms and preview 137 → 111 ms |
+| Replay | `00f3fbbcb76053f3`, `5ab1509f217e512c`, identical financial checkpoints and v57 export, 24,901,852 bytes |
+| Two historical backtests and eight layers | Unchanged outcomes and retained diagnostics including 216 forced severe closures and 53 standard |
+| Linux captures | Reviewed 112 temporary images and the four replacements. 256 Edge images still due. |
+| Linux production build | Local compressed bodies 12,217,031 bytes, title ≤645 ms, grid sort/filter maxima 96/62 ms |
+| SwiftShader | Drag 31.7–39.1 and zoom 26.2–35.3 animation callbacks/s, handler maximum 2.2 ms |
+| Sampled worker memory | Engine up to 342.3 MB including interrupted pass, forecast 129.0 MB, compression 87.0 MB. Peak unknown. |
+
+**Limits.** No new economic behavior. Preserved the Stage 10 long-run evidence
+without repeating the 600 years. Keep W12 and 01 §8 open. Stop under §8.10.
+H4 remains required before dependent Phase 8 work. No launch.
+
+### 2026-12-15 — Phase 7.5 independent validation
+
+Reviewed the implementation at `a17f400d` against assessments 27 and 28.
+Reproductions, dispositions and the owner-machine handoff are in the
+[independent report](phase_75_independent_validation.md). The original
+decision-loss and terminal-forecast cases stayed fixed.
+
+**Decisions under §8.8.** P75.10.11 rejects a save if the bank, status or
+closure contradicts its contents. P75.10.12 shows the closing month on a
+failed bank while preserving the saved calendar. P75.10.13 protects the
+readability of compatibility text. P75.10.14–15 keep focused actions
+visible and wrap long title labels at 200%. Reproduced each before correction.
+No new judgment figures or changes to monthly execution, forecasting or
+random streams. The W13 limits in `game.json` and the prior isolated
+cohort comparison stand.
+
+| Check | Measurement |
+|---|---|
+| Final `pnpm verify --acceptance` | 14/14 in 591.558 s. Exactly once for all 1,808 unit cases in 144 files and 72 browser cases in 10 files. |
+| Shipped data, v57 | `2026-06-30-ba8e91da0b`, 24,901,852 bytes, hashes `00f3fbbcb76053f3` and `5ab1509f217e512c` |
+| Independent reconciliation | 121 ledger periods, 72 deposit periods, 620 strategy years, 86,400 paired credit observations |
+| Strict timing on Linux | Mean month 232.70 ms, quarter-end maximum 545 ms, forecast 89 ms and preview 87 ms over 15 samples each |
+| Eight layers including two historical windows | Passed. 216 forced severe and 53 standard closures. Preserve diagnostic misses and the original long panel. |
+| Linux production | 12,217,401 body bytes with local gzip, 20,202,771 on ordinary preview, slowest title 351 ms, grid maxima 130/37 ms |
+| SwiftShader | Drag 40.2–47.3 and zoom 38.3–46.2 callbacks/s, actual hardware rendering and picks unresolved |
+| Worker samples | Engine 309.8 MB, forecast 136.9 MB, compression 87.4 MB. Keep previous 342.3 MB engine observation. Peak unknown. |
+| Temporary captures | All 256 names and dimensions accounted for. Selected views inspected in both themes. No reference changes. |
+
+**Disposition.** Withhold acceptance until W12 on Windows Edge and 01 §8
+on accelerated hardware are verified. Neither environment was available.
+Preserve H4 before dependent work. Stop here under §8.10.

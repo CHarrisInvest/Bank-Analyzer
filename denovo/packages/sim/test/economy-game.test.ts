@@ -1,6 +1,6 @@
 import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
+import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
 import { fixtureAssets } from './macro-fixture';
 
 const config = bankConfig;
@@ -279,13 +279,29 @@ describe('golden hashes, with an economy', () => {
   // Re-pinned 2026-12-12 with Policy and Delegated modes for Phase 7's areas (docs/spec/24, Phase 7 stage 9): results changed from the 37th
   // month, where this bank, losing money past its de novo period, is run lean by the department head of staffing; the same to the cent
   // through the 36th (the comment in save.test.ts).
+  // Re-pinned 2026-12-14 for P75.4. The new accounts, opening reserve, paired tax schedules and
+  // closing rates change saved state. Treasury relief, OCI remeasurement and the release test change earnings.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"7db12afa8e1fac4f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6e0c0c5f29c52a29"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"4c7872e5b2d92efe"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"8521a2c8bb9ff526"`);
   });
+});
+
+it('counts closure in the only forecast month', () => {
+  const state = played(30);
+  const base = engine.forecast(state, { months: 1 });
+  const loss = money.cents((state.summaries.at(-1)?.equity ?? 0) + $(5_000_000));
+  post(catalog.chart, state.bank.ledger, { period: 30, phase: 'opex', source: 'test.loss', lines: [debit('8390', loss), credit(catalog.roles.cash, loss)] });
+  const changed = engine.forecast(state, { months: 1 });
+  expect(base.failure).toBeNull();
+  expect(changed.failure).toEqual({ month: 30, reason: 'capital' });
+  expect(changed.months).toHaveLength(1);
+  expect.soft(impactBetween(base, changed).closesBank).toBe(true);
+  expect.soft(engine.fan(state, 1).shareClosed).toBe(1);
+  expect(engine.fan(state, 2).shareClosed).toBe(1);
 });

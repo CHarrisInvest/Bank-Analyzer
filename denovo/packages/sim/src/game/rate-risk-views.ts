@@ -1,3 +1,4 @@
+import type { Forecast, ForecastOutcome } from './loop';
 /**
  * Read model for Treasury > Interest-rate risk and the ALCO summary (09_securities_alm_irr.md
  * §4, §5, §7; 19_ui_ux_spec.md §3): the gap report, net interest income and the economic value
@@ -36,7 +37,7 @@ export interface RateScenarioView {
   readonly income: readonly ShockedFigure[];
   /** The economic value of equity at once after the move; null for a ramp, which is no single move. */
   readonly value: ShockedFigure | null;
-  /** Net interest income over each span as the forecast has the bank grow, on the consensus with the move laid over it; null where it was not asked for or the game's rates are frozen, and a span is null where the bank is closed before its end. */
+  /** Net interest income over each span as the forecast has the bank grow, on the consensus with the move laid over it; null where it was not asked for or the game's rates are frozen, and a span is null where either path closed before its end. */
   readonly dynamic: readonly (ShockedFigure | null)[] | null;
 }
 
@@ -92,6 +93,8 @@ export interface DepositAssumptionView {
 }
 
 export interface RateRiskView {
+  /** Present only with dynamic income. Paths are in scenario order. */
+  readonly outcomes?: { readonly base: ForecastOutcome; readonly moved: readonly ForecastOutcome[] };
   readonly buckets: readonly { readonly id: string; readonly label: string; readonly toMonths: number | null }[];
   readonly lines: readonly RateLineView[];
   readonly gap: GapView;
@@ -285,13 +288,18 @@ export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'bank' | '
 
 /**
  * The view with net interest income as the forecast has it, on the consensus and on each
- * scenario's economy: `base` and `byScenario` are cents over each span of the view's horizons, a
- * span null where the bank is closed before its end.
+ * scenario's economy. Show a full span including any terminal closure, labelled
+ * with its outcome. Never compare incomplete spans.
  */
-export function withDynamicIncome(view: RateRiskView, base: readonly (number | null)[], byScenario: readonly (readonly (number | null)[])[]): RateRiskView {
+export function withDynamicIncome(view: RateRiskView, consensus: Forecast, moved: readonly Forecast[]): RateRiskView {
+  const outcome = ({ requestedMonths, simulatedMonths, failure }: Forecast): ForecastOutcome => ({ requestedMonths, simulatedMonths, failure });
+  const spans = (path: Forecast) => view.horizons.map((months) => path.simulatedMonths >= months ? path.months.slice(0, months).reduce((sum, month) => sum + month.netInterestIncome, 0) : null);
+  const base = spans(consensus);
+  const byScenario = moved.map(spans);
   const dollars = (amount: number | null) => (amount === null ? null : amount / CENTS);
   return {
     ...view,
+    outcomes: { base: outcome(consensus), moved: moved.map(outcome) },
     base: { ...view.base, dynamic: base.map(dollars) },
     scenarios: view.scenarios.map((scenario, i) => ({
       ...scenario,

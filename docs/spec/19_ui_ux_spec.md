@@ -146,6 +146,11 @@ Elsewhere motion only responds to actions (expanding rows, opening panels, confi
 
 ### 4.1 Home dashboard (customizable)
 
+In the opening year, explain cash awaiting deployment, the small risk-weighted
+base, startup costs and short history. Keep the actual ratios, even above
+1,000%. Distinguish first close, insufficient observations, zero and missing
+bases. Link to the management and peer conventions on KPIs (20 §2.1).
+
 Widget library: headline figures with sparklines, NIM and drivers, loan/deposit growth vs
 plan, capital and liquidity gauges with limits, credit quality trend, rate sensitivity summary,
 inbox digest, upcoming calendar (FOMC, maturities, exams, deal deadlines), market share movers,
@@ -193,6 +198,15 @@ capital) plus peer ranges and a plain-language explanation.
 
 ### 4.4 Plan: forecast
 
+Label the scenario, horizon, limits, closure timing and cause (03 §§5.4–5.5).
+Explain the survivor band separately from closures out of all fifty paths.
+Give a table alternative. Show book earnings over the labeled period, end
+balances, annualized tax-equivalent margin and the included memos in 20 §3.
+
+After a forecast worker error offer retry on Plan and in decision guidance.
+Hide stale answers on edits, game replacement or failure. If the live worker
+fails, explain how to reload a committed game and the risk to unsaved changes.
+
 Scenario selector, horizon, statement view or metric view, fan chart on demand, plan vs
 consensus vs last month's plan, driver tree (NIM → yields, costs, mix; NI → NII, fees, opex,
 provision, tax).
@@ -211,12 +225,30 @@ KPIs, walks); export CSV.
 
 ## 5. Tables (core component)
 
+Keep Workouts, loan pricing and deposit policy controls within their panels
+at 1280 × 800 and 1440 × 900 across densities at normal text size. Allow
+headers and descriptions to wrap. Wider ledgers such as the repricing gap
+need a named, focusable scroll region, instructions and a fixed row label.
+Identify each closure by bank while scrolling to the cost. Keep focused
+grid cells clear of the pinned name and remeasure virtual rows on text resize.
+
+For flat data, keep TanStack sorting controls, column state and virtualization.
+Match the trimmed filter against text columns. Sort row indices by the requested
+keys with stable ties and missing values last. Selection, totals and export use
+the same ordered rows. Avoid constructing a complete table object per branch.
+
 Virtualized; sticky header and first column; column chooser with saved views; multi-sort;
 quick filters and an advanced filter builder; inline sparklines; conditional formatting
 (subtle, tokenized); totals rows; keyboard navigation; copy to clipboard; CSV export; density
 toggle. Numbers right-aligned with tabular figures; units in headers ($M, %, bps).
 
 ## 6. Decision guidance pattern (every control)
+
+The current guidance shows the applied mode when a change is proposed, the
+comparison basis and the reconciled impact (03 §5.3, 20 §3, 26 §5). Keep
+the guidance keyboard scrollable and announce calculation and result. Report
+actual peer bases where available. Broader control-level peer bands and the
+full drill-down pattern below remain future work (7.10.10).
 
 1. **What it is** (one sentence, plain language).
 2. **What it affects** (linked list of metrics).
@@ -236,6 +268,11 @@ $ with magnitude suffixes ($812K, $24.1M, $3.42B) and full precision on hover; p
 toggle). Dates: "July 2026", "Q3 2026", "FY2026".
 
 ## 8. Accessibility
+
+A trend needs two observations. Give the sparkline's months and values in
+its accessible name. Name the decision area and mode on each rail badge.
+Keep a visible keyboard outline, contain dialog focus and return it on
+dismissal. Preserve long names and access to actions when text doubles.
 
 WCAG 2.2 AA contrast in both themes; full keyboard operation (rail: Alt+1…9; Continue:
 Ctrl/Cmd+Enter; search: "/"); visible brass focus rings; ARIA for tabs/menus/dialogs; charts
@@ -264,6 +301,27 @@ color alone; text resize to 200% without loss; reduced motion honored.
   the journey truly begins."
 
 ## 11. Visual QA
+
+For the single-bank pass cover every screen at comfortable density and
+representative dense screens in compact and touch in Vault and Ledger.
+Use the [W12 procedure and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12)
+for reference updates. Include
+first close, decision detail, closure costs and both desktop widths.
+Check the earnings total and all six signed effects together with the banner
+visible (`earnings-bridge`), then the limits separately (`earnings-detail`).
+In compact and touch `modifications` keep the first loan, its program and
+column headings visible together above the action bar with the banner in view.
+On the supplied-data tour wait for the rendered forecast and statement.
+Keep temporary Linux review separate from Windows Edge comparisons (W12).
+Inspect each regenerated image and exercise keyboard, focus, accessible
+names, dialogs, chart alternatives and recovery in Edge. Test 200% text,
+long names and reduced motion alongside the screenshots.
+For a closed bank compare the banner, post-mortem, save list, accessible
+action names, default save name and current download date with the month
+of closure. For an active bank keep the upcoming month. Check that the
+compatibility message remains readable beside a long name. At double text
+size keep keyboard-focused list actions visible and let title buttons wrap
+the full name (P75.10.12–15).
 
 Playwright visual-regression snapshots for every screen in both themes and three densities;
 a manual checklist per release against §1.7 and §10.

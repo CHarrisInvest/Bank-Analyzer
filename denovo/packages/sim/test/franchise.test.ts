@@ -500,6 +500,57 @@ describe('a game with the bank in its home county’s markets', () => {
   /** Fir is a large county with far more borrowers than savers: a bank that enters it prices its loans up to lend no more than it can fund. */
   const careful = (game: GameState) => engine.submitDecisions(game, { loanPricingLevel: { ci_term: 4, auto_direct: 4, res_1st_fixed30: 4 } });
 
+  it('taxes the closing footprint including new Wyoming business in both the game and projection', () => {
+    const markets = marketsFixture();
+    const states = markets.states;
+    if (!states) throw new Error('missing states');
+    const wyoming = { ...states, states: states.states.map(s => s.idx === 1 ? { ...s, abbr: 'WY' } : s) };
+    const sim = createEngine(config, { checkInvariants: true, assets: { ...assets, markets: { ...markets, states: wyoming } } });
+    const game = sim.newGame(setup);
+    expect(game.bank.tax).toMatchObject({ rate: 0.27, nol: $(1_500_000), stateNol: $(1_500_000), valuationAllowance: $(405_000) });
+    expect(sim.submitDecisions(game, { offices: [{ county: MAPLE, kind: 'branch' }] }).ok).toBe(true);
+    sim.advance(game, { target: { months: 6 }, stopOn: [] });
+    const home = bankConfig.tax.federalRate + 0.06;
+    expect(game.bank.tax.rate).toBeCloseTo(home, 12);
+    const before = sim.hash(game);
+    const projected = sim.forecast(game, { months: 6 });
+    expect(sim.hash(game)).toBe(before);
+    const replay = sim.load(sim.save(game));
+    const rates = new Set<number>();
+    for (let m = 0; m < 6; m++) {
+      const { summary } = sim.advanceMonth(game);
+      sim.advanceMonth(replay);
+      const guest = game.franchise;
+      if (!guest) throw new Error('missing holdings');
+      const k = guest.counties.indexOf(MAPLE);
+      const deposits = sum(Array.from(guest.deposits.slice(k * S, (k + 1) * S))) * 100;
+      const loans = sum(Array.from(guest.loans.slice(k * LM, (k + 1) * LM))) * 100;
+      expect(deposits).toBeGreaterThan(0);
+      expect(game.bank.tax.rate).toBeCloseTo(home - 0.03 * (deposits / summary.deposits + loans / summary.loans), 11);
+      rates.add(game.bank.tax.rate);
+    }
+    expect(rates.size).toBe(6);
+    expect(sim.hash(game)).toBe(sim.hash(replay));
+    expect(sim.forecast(sim.load(sim.save(game)), { months: 6 })).toEqual(sim.forecast(game, { months: 6 }));
+    expect(projected.months).toHaveLength(6);
+    for (const m of projected.months) expect(m.taxRate).toBeLessThan(home);
+
+    // Exit the only WY office. Selling deposits does not sell the outstanding loans.
+    expect(sim.submitDecisions(game, { officeActions: [{ office: 1, action: 'sell' }] }).ok).toBe(true);
+    const sold = sim.advanceMonth(game);
+    expect(sold.changes.some(c => c.control === 'office.sold.branch')).toBe(true);
+    const guest = game.franchise;
+    if (!guest) throw new Error('missing balances after sale');
+    const k = guest.counties.indexOf(MAPLE);
+    expect(k).toBeGreaterThanOrEqual(0);
+    expect(guest.branches[k]).toBe(0);
+    const deposits = sum(guest.deposits.slice(k * S, (k + 1) * S)) * 100;
+    const loans = sum(guest.loans.slice(k * LM, (k + 1) * LM)) * 100;
+    expect(loans).toBeGreaterThan(0);
+    expect(sold.summary.taxRate).toBeCloseTo(home - 0.03 * (deposits / sold.summary.deposits + loans / sold.summary.loans), 11);
+    expect(sold.summary.taxRate).toBeGreaterThan(replay.bank.tax.rate);
+  });
+
   it('starts an office when the month is advanced, opens it when its months are up, and pays for both', () => {
     const game = played(0, careful);
     const plain = played(0, careful);
@@ -634,6 +685,26 @@ describe('a game with the bank in its home county’s markets', () => {
     engine.advanceMonth(plain);
     expect(expense(game) - expense(plain)).toBeCloseTo(newState.oneTime * grown, -3);
     expect(premises(game) - premises(plain)).toBeCloseTo(2 * lease('lpo').fitOut * grown, 1);
+  });
+
+  it('isolates every book, typed array and random stream while previewing a queued branch', () => {
+    const game = played(6, careful);
+    expect(engine.submitDecisions(game, { offices: [{ county: FIR, kind: 'branch' }] }).ok).toBe(true);
+    const before = structuredClone(game);
+    const bytes = engine.save(game);
+    const control = engine.load(bytes);
+    const draft = engine.forecastState(game);
+    expect(draft.bank.ledger.periods[0]?.closing.buffer).not.toBe(game.bank.ledger.periods[0]?.closing.buffer);
+    expect(engine.submitDecisions(draft, { depositRates: { mmda: 0.045 } }).ok).toBe(true);
+    const run = () => engine.forecast(game, { months: 12, scenario: 'adverse' });
+    const initial = run();
+    engine.forecast(draft, { months: 12 });
+    engine.fan(game, 2);
+    expect(run()).toEqual(initial);
+    expect(structuredClone(game)).toStrictEqual(before);
+    expect(Buffer.compare(engine.save(game), bytes)).toBe(0);
+    for (const state of [game, control]) engine.advance(state, { target: { months: 3 }, stopOn: [] });
+    expect(engine.hash(game)).toBe(engine.hash(control));
   });
 
   it('forecasts a branch it has only queued: its cost at once, and the deposits of a county it has never been in', () => {

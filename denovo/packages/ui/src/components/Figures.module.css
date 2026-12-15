@@ -38,3 +38,23 @@
   color: var(--ink-muted);
   white-space: nowrap;
 }
+
+/* At large type sizes put the explanation under its figure. */
+@container (max-width: 31em) {
+  dl.list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .context {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 14em;
+  }
+}

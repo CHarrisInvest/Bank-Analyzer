@@ -73,7 +73,7 @@ function Editor({ view, network, decisions }: { readonly view: OperationsView; r
           <Figure label="Seats" value={formatNumber(hq.seats + hq.owned)}>
             <span>{`${formatNumber(hq.seats)} leased, ${formatNumber(hq.owned)} owned; ${formatNumber(hq.squareFeet)} square feet`}</span>
           </Figure>
-          <Figure label="People who work there" value={hq.people.toFixed(1)}>
+          <Figure label="Full-time equivalents on site" value={hq.people.toFixed(1)}>
             <span>{hq.crowding > 0.005 ? `${share(hq.crowding)} over its seats: they get less done, and more of them leave` : 'within its seats'}</span>
           </Figure>
           <Figure label="Rent, a square foot a year" value={formatMoney(hq.rent, { decimals: 2 })}>
@@ -84,7 +84,7 @@ function Editor({ view, network, decisions }: { readonly view: OperationsView; r
           ))}
         </Figures>
       </Panel>
-      <ModeControl area="the branch network" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="the branch network" value={who.mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <RuleStatus>{who.mode === 'delegated' && who.inForce ? `The head office ${policy.headOffice.inForce === 'lease' ? 'is grown by lease as its people fill it' : 'is held to the space ordered'}.` : null}</RuleStatus>
       <Panel title="How it grows">
         <div className={table.stack}>

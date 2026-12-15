@@ -7,6 +7,10 @@ The pipeline in `tools/data-pipeline` is run offline (`pnpm data:build`), writes
 
 ## 1. Outputs
 
+Both the browser and CLI pass the committed release identity to the engine.
+Preserve the order of institution IDs, credit unions, county FIPS, office records
+and seed columns. Equal lengths do not imply interchangeable rows. See 01 §7.
+
 | Asset | Content | Format |
 |---|---|---|
 | `geo/counties.topo.json` | County polygons pre-projected to a composite Albers USA layout with insets (AK, HI, PR, GU/MP, AS, VI); two LODs | TopoJSON |

@@ -152,17 +152,45 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   competitor aggregates for the player's markets), not the whole industry.
 - Runs N months (default 24, max 60) in expectation mode using the consensus macro path, or a
   player-selected scenario (baseline, consensus, adverse, severely adverse, custom shocks).
-- `previewImpact` runs two forecasts (current plan vs plan + change) and returns deltas for key
-  metrics (NII, provision, NI, EPS, capital ratios, liquidity, NIM, efficiency) by month and
-  cumulative 12/24-month.
-- Target latency: 24-month player-only forecast < 150 ms; impact preview < 300 ms.
+- The current `previewImpact` compares two 12-month consensus forecasts. Keep the complete
+  applied path for the installed revision. Return both outcomes and compare only their
+  common operating months (03 §5.5). The fan runs independently of the scenario selection.
+- The game worker checks the requested revision when capturing a snapshot. Only the
+  current handover may install it, send a request or return its answer. Replacing the
+  game clears the snapshot and cached baseline. Screens bind each answer to the game,
+  revision and request inputs, and hide superseded answers during debounce and loading.
+- A worker handover carries opening capital and the longest of the trailing year, summary
+  retention and tax lookback. It preserves absolute period numbers and drops past journal
+  detail. Private copies may share immutable closed periods only within a synchronous call.
+  Public snapshots and saved games retain their full archives. Never open a forecast packet
+  as a player's save. The projection has no simulated AI industry.
+- On worker error or message deserialization failure reject all pending calls. On game
+  replacement reject outstanding projections. A forecast retry installs a fresh snapshot
+  if needed. A lost live engine requires page reload from committed storage.
+- Headless limits are 150 ms for the 24-month forecast and 300 ms for a decision preview.
+  Report the user-visible wait, including debounce, handover and rendering, separately.
 
 ## 7. Persistence
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
-  month, settings, checksum) + typed array blobs, compressed with fflate (deflate level 6).
-- Autosave after each month (rolling 3 slots) plus named manual slots; optional "single save"
-  (ironman) setting.
+  month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
+- Check the header before decompressing. Require the current layout (57), rule revision,
+  gameplay configuration, ordered catalogs, data release and content fingerprints including
+  the ordered external keys (appendix A §3). Refuse mismatches under W9. Let the player
+  export the original bytes of any slot. No migration or automatic deletion on refusal.
+- On load match the bank name in the header, setup and books and match the stored
+  status, seed and month to the header. An active bank has a null failure record.
+  A failed bank must have closed for capital or liquidity in the last completed
+  month. The stored calendar advances once even on that close (P75.10.11–12).
+- Capture the live revision, header and state bytes together. Regroup into the hashed
+  buffer and transfer it to a short-lived fflate worker for compression. Preserve the same
+  synchronous codec for CLI use. A newer revision cannot claim an older write.
+- Autosave applied decisions and completed turns (rolling 3 distinct points per game), plus
+  named manual slots. Rapid turns may share a checkpoint. An unapplied draft stays on its
+  screen. “Saved” means the displayed revision has a committed local slot. Keep the current
+  game before switching or require explicit discard. An import starts an independent game.
+  IndexedDB indexes list metadata separately in the same transaction as the file. See
+  P75.1.1–P75.1.4. Optional single-save mode (ironman) remains a design goal.
 - Event log older than 24 months is paged into a separate IndexedDB store keyed by game ID.
 - Export/import `.denovo` files for moving between devices (until accounts exist).
 - Migrations: `packages/data-schema/migrations/*` transform old save versions forward; a save
@@ -182,7 +210,21 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 | Save size | ≤ 40 MB compressed after 10 years of play |
 | Memory (worker) | ≤ 600 MB |
 
-Profiling hooks: each tick phase reports elapsed time to a dev overlay.
+Measure full-industry mean month and maximum quarter-end, then repeated medians
+of the forecast and preview. W13 uses five samples at a stage, fifteen at strict
+acceptance. Apply the configured stage allowance only to timed engine budgets. The
+save size cap is unconditional. Use alternating isolated comparisons for regression
+decisions. For browser medians and p95, count completed interactions separately
+from engine calls. See the [Stage 8 measurements](phase_75_stage_8.md) and
+[Stage 10 verification](phase_75_stage_10.md). With `--checkpoints`, record
+the exact length of the same compressed byte array the budget checks.
+Keep software rendering observations separate from accelerated laptop results.
+For [laptop verification](../../denovo/README.md#accelerated-laptop-evidence-01-8)
+record the actual map renderer. Check presented frames for drag and zoom
+separately and include completion of the county pick. Distinguish delivered
+bytes from compression estimates and sampled worker heap plus backing storage
+from peak memory during loading, projection and persistence.
+The tick runner has a clock hook. A dev overlay remains a design goal.
 
 ## 9. Determinism and testing infrastructure
 
@@ -192,7 +234,9 @@ Profiling hooks: each tick phase reports elapsed time to a dev overlay.
 - Property tests for formulas (amortization, accrual, CECL, beta math, purchase accounting).
 - Calibration test suite (see `22_calibration_and_validation.md`) runs headless from the CLI:
   `pnpm sim:calibrate`.
-- Headless CLI runner: `pnpm sim:run --seed 42 --months 120 --out run.json` for balancing.
+- On committed data, `pnpm verify` and `pnpm verify --release` compare ordered 24-
+  and 120-month checkpoints, seed, data version and final hash. Review changes in the
+  same commit as any justified re-pin. See 22 and the workspace README.
 
 ## 10. Mobile readiness
 

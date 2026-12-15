@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fixtureBankName } from '../test/fixture-data';
 import { foundBank, next, playMonth, prepare, rail, walkSection } from './support';
+import { existingBank } from './opening';
 
 test('founds a bank, plays it, and finds the game again after a reload', async ({ page }) => {
   await prepare(page);
@@ -21,6 +22,8 @@ test('founds a bank, plays it, and finds the game again after a reload', async (
   await page.getByPlaceholder('Filter counties').fill('Cedar');
   await page.getByText('Cedar County', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Cedar County, AR' })).toBeVisible();
+  await expect(page.getByText('Opening income tax rate, federal and state')).toBeVisible();
+  await expect(page.getByText('23.5%', { exact: true })).toBeVisible();
   await next(page);
 
   // Name and charter
@@ -206,8 +209,7 @@ test('remembers the display settings', async ({ page }) => {
 });
 
 test('asks before playing over changes not applied, and recaps a run of several months', async ({ page }) => {
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   await rail(page, 'Deposits').click();
   await expect(page).toHaveTitle('Products and rates, Deposits – Quarry Lane Bank – De Novo');
 
@@ -243,8 +245,7 @@ test('asks before playing over changes not applied, and recaps a run of several 
 });
 
 test('shows the economy as published, with what is driving it, by keyboard as well as pointer', async ({ page }) => {
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   for (let i = 0; i < 4; i++) await playMonth(page);
 
   // Alt+9 is the Customers section, the ninth in the rail; the sections after it are reached by Tab.
@@ -303,8 +304,7 @@ test('shows the economy as published, with what is driving it, by keyboard as we
 });
 
 test('forecasts the bank on a chosen scenario and horizon, with the range of outcomes on request', async ({ page }) => {
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
   await rail(page, 'Plan').click();
   await expect(page.getByRole('heading', { name: 'Net income a month, consensus scenario' })).toBeVisible();
@@ -330,7 +330,7 @@ test('forecasts the bank on a chosen scenario and horizon, with the range of out
   await page.getByRole('radio', { name: 'One figure' }).check();
   await page.getByRole('radio', { name: '12 months' }).check();
   await page.getByRole('button', { name: 'Show the range of outcomes' }).click();
-  await expect(page.getByText(/random economies\. The wash covers/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/random economies\. The band covers/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('list', { name: 'Series' })).toContainText('Middle 80% of the random economies');
 
   // A decision's projected effect now comes from the same worker.
@@ -342,8 +342,7 @@ test('forecasts the bank on a chosen scenario and horizon, with the range of out
 });
 
 test('sets a modification program and how property taken is sold, and lists both in the month’s changes', async ({ page }) => {
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   await playMonth(page);
   await rail(page, 'Lending').click();
   await page.getByRole('link', { name: 'Workouts and OREO', exact: true }).click();
@@ -408,8 +407,7 @@ test('sets a modification program and how property taken is sold, and lists both
 
 test('opens a loan production office in another county from the Network screen', async ({ page }) => {
   // The data set with the other banks and the county markets in it: three counties.
-  await prepare(page, { markets: true });
-  await foundBank(page);
+  await existingBank(page, { markets: true });
   await rail(page, 'Network').click();
   await expect(page).toHaveTitle('Branches and offices, Network – Quarry Lane Bank – De Novo');
   const offices = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Offices', exact: true }) });
@@ -449,8 +447,7 @@ test('opens a loan production office in another county from the Network screen',
 });
 
 test('shows the county markets and the other banks', async ({ page }) => {
-  await prepare(page, { markets: true });
-  await foundBank(page);
+  await existingBank(page, { markets: true });
   await playMonth(page);
 
   // Markets opens on the map: every county shaded by its deposits, with what each shade stands for.
@@ -502,8 +499,7 @@ test('shows the county markets and the other banks', async ({ page }) => {
 
 test('makes mortgages to be sold, applies for an approval, takes on a partner and buys part of a loan', async ({ page }) => {
   test.setTimeout(120_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
   await rail(page, 'Lending').click();
 
@@ -588,8 +584,7 @@ test('makes mortgages to be sold, applies for an approval, takes on a partner an
 
 test('sets policies for lending and credit, hands the rest to department heads, and reads what they did', async ({ page }) => {
   test.setTimeout(120_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   await playMonth(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
   await rail(page, 'Lending').click();
@@ -681,8 +676,7 @@ test('sets policies for lending and credit, hands the rest to department heads, 
 
 test('works every Lending tab by keyboard: each control can be reached, has a name, and is explained', async ({ page }) => {
   test.setTimeout(180_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
   // The screens that only show the bank (its pipeline, its portfolio) have nothing to apply; every other decides something, and has its guidance beside it.
   await walkSection(page, 'Lending', ['Products', 'Pricing and standards', 'Tier allocation', 'Pipeline', 'Portfolio and vintages', 'Credit quality', 'Material loans', 'Workouts and OREO', 'Loan sales', 'Programs', 'Participations'], ['Pipeline', 'Portfolio and vintages']);

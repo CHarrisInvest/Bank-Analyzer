@@ -2,6 +2,11 @@
 
 ## 1. New game flow
 
+On the title and Settings lists, identify earlier or incompatible slots,
+distinguish a pending check, and allow original-file export. Title Continue
+picks a compatible active slot. Loading or importing validates the file again.
+A previous build's file remains available for use with that build.
+
 1. **Start date**: July 1, 2026 (data as of June 30, 2026). Future data vintages add more
    start dates; the selector is built now with one option.
 2. **Settings**: economic volatility (Calm / Historical / Turbulent), competitor aggressiveness
@@ -27,10 +32,12 @@ Every step offers recommended defaults so a player can start in under two minute
   "Low competition near a metro").
 - Clicking a county shows its card: demographics, deposit TAM (adjusted) and growth, loan
   demand by product, competitors and shares, rates in market, CU share, cost index, disaster
-  risk, state tax, and a **de novo viability estimate** (projected deposits/loans by year for
+  risk, opening federal plus home-state income tax rate (17 §1), and a **de novo viability estimate** (projected deposits/loans by year for
   each business model, break-even month, capital needed) from a quick expectation-mode run.
 - List view with the same metrics, filters, and saved views.
-- Select → confirm prompt.
+- Select → confirm prompt. The opening rate precedes exemptions, losses and
+  geographic expansion. The projected business plan uses each simulated close's
+  mix and signed tax expense (P75.4).
 
 ## 3. Charter and identity
 
@@ -105,6 +112,12 @@ LMI lending); milestones; timeline with key decisions; comparison against peers 
 same time (AI de novos).
 
 ## 9. Onboarding and guidance
+
+Opening setup labels staffing in full-time equivalents. At opening explain
+what cash remains after startup costs and investment in the first office.
+After the first close explain the different leverage and risk-based capital
+denominators, limited operating history and the effect on early returns.
+Show “First month” until a trend can be drawn (19 §4.1).
 
 - Month briefing in the first year explains what typically matters at that stage (deposit
   gathering, first loans, CECL day-1, burn rate, plan adherence, first exam, path to

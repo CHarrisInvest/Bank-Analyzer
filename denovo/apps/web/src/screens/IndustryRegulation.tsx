@@ -28,8 +28,8 @@ function Failures({ view }: { readonly view: FailuresView }) {
   const now = shell?.month ?? { period: 0, year: 2026, monthOfYear: 7 };
   const rows: Closed[] = view.latest.map((entry) => ({ ...entry, when: monthShortAt(now, entry.month), buyerName: entry.buyer?.name ?? '' }));
   const columns: readonly DataColumn<Closed>[] = [
-    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 104 },
     { id: 'name', header: 'Bank', value: (row) => row.name, width: 240, hideable: false },
+    { id: 'when', header: 'Closed', value: (row) => row.month, render: (row) => row.when, exportValue: (row) => row.when, width: 104 },
     { id: 'reason', header: 'For want of', value: (row) => FAILURE_REASON_NAMES[row.reason], width: 120 },
     { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 112 },
     { id: 'kind', header: 'Resolved', value: (row) => `${RESOLUTION_NAMES[row.kind]}${row.lossShare ? ', with loss share' : ''}${row.systemic ? ', under the exception' : ''}`, width: 230 },
@@ -96,6 +96,7 @@ function Failures({ view }: { readonly view: FailuresView }) {
       ) : null}
 
       <Panel title="The latest closures" flush>
+        {rows.length ? <p className={table.note}>Scroll across for resolution costs or use the arrow keys in the table. End moves to the payoff estimate.</p> : null}
         {rows.length > 0 ? (
           <div className={styles.tableBox}>
             <DataTable label="Banks closed" rows={rows} columns={columns} rowId={(row) => `${String(row.bank)}-${String(row.month)}`} defaultView={{ sort: [{ id: 'when', desc: true }], hidden: [], filter: '' }} filterPlaceholder="Filter by bank" exportName="closed-banks" emptyText="No bank matches the filter." height="100%" />

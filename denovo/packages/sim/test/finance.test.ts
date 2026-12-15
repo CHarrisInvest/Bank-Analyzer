@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { bankConfig, taxConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import { totalAssets } from '../src/bank/measures';
 import {
   accrueCashInterest,
   accrueDepositInsurance,
@@ -41,9 +43,11 @@ import {
   payOperatingExpenses,
   planDeposits,
   planLoans,
+  periodRecord,
   post,
   provideForLoans,
   runOffLoans,
+  sellSecurities,
   taxRate,
   type MarketRates,
   type PlayerBank,
@@ -73,11 +77,11 @@ const monthsIntoQuarter = (m: number) => ((calendar.monthOfYear(monthIndex(m)) -
 const check = (bank: PlayerBank) => expect(checkBank(catalog, bank)).toEqual([]);
 
 /** A month whose only business is a given pre-tax result, then tax and the close. */
-function plainMonth(bank: PlayerBank, m: number, pretaxDollars: number, rate = california) {
+function plainMonth(bank: PlayerBank, m: number, pretaxDollars: number, rate = california, projected = 1) {
   const amount = $(Math.abs(pretaxDollars));
   if (flags(m).quarterStart) payIncomeTax(catalog, bank, m);
   post(chart, bank.ledger, { period: m, phase: 'opex', source: 'test.result', lines: pretaxDollars >= 0 ? [debit(roles.cash, amount), credit('7190', amount)] : [debit('8390', amount), credit(roles.cash, amount)] });
-  accrueIncomeTax(catalog, bank, m, { rate, ...flags(m) });
+  accrueIncomeTax(catalog, bank, m, { rate, ...flags(m), forecastPretax: () => projected });
   const record = closePeriod(chart, bank.ledger);
   measureCapital(catalog, bank, m, { monthsIntoQuarter: monthsIntoQuarter(m), monthsOpen: m });
   check(bank);
@@ -85,92 +89,275 @@ function plainMonth(bank: PlayerBank, m: number, pretaxDollars: number, rate = c
 }
 
 describe('tax rate', () => {
-  it('is the federal rate plus state add-ons weighted by deposits', () => {
-    expect(taxRate(catalog, { WY: 1 })).toBe(0.195);
-    expect(california).toBeCloseTo(0.255, 12);
-    expect(taxRate(catalog, { CA: 300, WY: 100 })).toBeCloseTo(0.195 + 0.06 * 0.75, 12);
-    expect(taxRate(catalog, {})).toBe(0.195);
+  it('is the federal rate plus state add-ons weighted by supplied shares', () => {
+    expect(taxRate(catalog, { WY: 1 })).toBe(0.21);
+    expect(california).toBeCloseTo(0.27, 12);
+    expect(taxRate(catalog, { CA: 300, WY: 100 })).toBeCloseTo(0.21 + 0.06 * 0.75, 12);
+    expect(taxRate(catalog, {})).toBe(0.21);
     expect(() => taxRate(catalog, { ZZ: 1 })).toThrow(/no rate for ZZ/);
     expect(Object.keys(taxConfig.stateRates).length).toBe(54);
   });
 });
 
 describe('income tax', () => {
+  it('keeps the reserve through a profitable first stub year', () => {
+    const bank = newBank();
+    for (let m = 0; m < 6; m++) plainMonth(bank, m, 600_000);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+  });
+
+  it('reports a loss after payment as a receivable, settling separately next spring', () => {
+    const bank = newBank();
+    for (let m = 0; m < 3; m++) plainMonth(bank, m, 1_000_000);
+    const paid = $(1_500_000 * california);
+    expect(bank.tax.payable).toBe(paid);
+    const cash = cashBalance(catalog, bank);
+    plainMonth(bank, 3, -2_000_000);
+    expect(cashBalance(catalog, bank)).toBe(cash - paid - $(2_000_000));
+    expect(bank.tax.currentExpense).toBe(-paid);
+    expect(bank.tax.payable).toBe(0);
+    expect(bank.tax).toMatchObject({ receivable: paid });
+    expect(ledgerBalance(catalog, bank.ledger, roles.taxesReceivable)).toBe(paid);
+    expect(ledgerBalance(catalog, bank.ledger, roles.taxesPayable)).toBe(0);
+    for (let m = 4; m <= 8; m++) plainMonth(bank, m, m < 6 ? 0 : 1_000_000);
+    const due = $(2_500_000 * california);
+    expect(bank.tax.payable).toBe(due);
+    const march = cashBalance(catalog, bank);
+    plainMonth(bank, 9, 0);
+    expect(cashBalance(catalog, bank) - march).toBe(paid - due);
+    expect(bank.tax).toMatchObject({ payable: 0, receivable: 0, currentExpense: 0 });
+  });
+
+  it('requires the full operating history and a forward profit, then deducts recognized NOL assets', () => {
+    const bank = newBank();
+    // $1.5M opening cost is deductible but is not a month of operations.
+    for (let m = 0; m < 30; m++) plainMonth(bank, m, -10_000);
+    for (let m = 30; m < 35; m++) plainMonth(bank, m, 100_000);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+    plainMonth(bank, 35, 100_000, california, 0);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+    plainMonth(bank, 36, 100_000);
+    plainMonth(bank, 37, 100_000);
+    const release = plainMonth(bank, 38, 100_000);
+    const recognized = $(1_080_000 * california);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(false);
+    expect(bank.tax.nol).toBe($(1_080_000));
+    expect(bank.tax.deferredExpense).toBe(-recognized);
+    expect(release.netIncome).toBe($(100_000 - 20_000 * california) + recognized);
+    expect(bank.capital?.deductedLossCarryforwardDta).toBe(recognized);
+    expect(bank.capital?.cet1).toBe((bank.capital?.tangibleEquity ?? 0) - recognized);
+    plainMonth(bank, 39, 100_000);
+    expect(bank.tax.deferredExpense).toBe($(80_000 * california));
+  });
+
+  it('keeps municipal, Treasury and fully taxable interest distinct, including penalties', () => {
+    const bank = newBank();
+    const muni = catalog.loans.find(p => p.id === 'municipal_loans')?.ledger.interestIncome;
+    const treasury = catalog.securities.find(c => c.id === 'ust_note')?.interestIncome;
+    const agency = catalog.securities.find(c => c.id === 'agency_debt')?.interestIncome;
+    if (!muni || !treasury || !agency) throw new Error('missing product');
+    post(chart, bank.ledger, { period: 0, phase: 'accrual', source: 'test.mix', lines: [
+      credit(muni, $(100_000)), credit(treasury, $(60_000)), credit(agency, $(40_000)),
+      credit('4140', $(1_800_000)), debit('8390', $(10_000)), debit(roles.cash, $(1_990_000)),
+    ] });
+    accrueIncomeTax(catalog, bank, 0, { rate: california, ...flags(0), nondeductible: $(10_000) });
+    // $2M ordinary less $1.5M opening, then $100K federally exempt and $60K state-exempt.
+    expect(bank.tax.ytdTaxableIncome).toBe($(400_000));
+    expect(bank.tax).toMatchObject({ stateYtdTaxableIncome: $(440_000), currentExpense: $(110_400) });
+    expect(closePeriod(chart, bank.ledger).netIncome).toBe($(1_879_600));
+    // Wyoming remeasures only state tax. No reversal of the federal exemption.
+    plainMonth(bank, 1, 0, taxRate(catalog, { WY: 1 }));
+    expect(bank.tax.currentExpense).toBe($(-26_400));
+    expect(bank.tax.ytdCurrentTax).toBe($(84_000));
+    plainMonth(bank, 2, 0);
+    expect(bank.tax.currentExpense).toBe($(26_400));
+  });
+
+  it.each([['muni_go_bq', 0.2], ['muni_go', 1]] as const)('allocates carry on %s even in a sale month, and releases OCI', (id, share) => {
+    const classIndex = catalog.securities.findIndex(c => c.id === id);
+    for (const shock of [-0.01, 0.01]) {
+      const bank = newBank();
+      const { ledger, securities } = bank;
+      const moved = { ...rates, curveYields: rates.curveYields.map(y => y + shock) };
+      for (let m = 0; m <= 1; m++) {
+        beginSecuritiesMonth(catalog, securities, ledger, m);
+        if (m === 0) buySecurities(catalog, securities, ledger, m, rates, { classIndex, designation: 'afs', maturityMonths: 120, amount: $(5_000_000) });
+        else sellSecurities(catalog, securities, ledger, m, moved, classIndex, 1);
+        markSecurities(catalog, securities, ledger, m, moved);
+        accrueSecuritiesInterest(catalog, securities, ledger, m);
+        post(chart, ledger, { period: m, phase: 'accrual', source: 'test.cost', lines: [debit('5110', $(20_000)), credit(roles.cash, $(20_000))] });
+        const interest = securities.month.exemptQualified + securities.month.exemptOther;
+        const gain = securities.month.realized;
+        const assets = (totalAssets(catalog, periodRecord(ledger, m - 1).closing) + totalAssets(catalog, ledger.balances)) / 2;
+        const carry = Math.round($(20_000) * $(2_500_000) * share / assets);
+        accrueIncomeTax(catalog, bank, m, { rate: california, ...flags(m) });
+        const record = closePeriod(chart, ledger);
+        measureCapital(catalog, bank, m, { monthsIntoQuarter: m + 1, monthsOpen: m });
+        expect(bank.tax.taxableIncome).toBe(gain - $(20_000) + carry);
+        expect(bank.tax.stateTaxableIncome).toBe(gain - $(20_000) + interest);
+        expect(record.netIncome).toBe(gain + interest - $(20_000));
+        if (m === 0) expect(Math.sign(record.otherComprehensiveIncome)).toBe(-Math.sign(shock));
+        else {
+          expect(Math.sign(gain)).toBe(-Math.sign(shock));
+          expect(incomeStatement(chart, ledger, 1, 1).totals.securitiesGains).toBe(gain);
+          expect(bank.tax.dtaUnrealizedLosses + bank.tax.dtlUnrealizedGains).toBe(0);
+          expect(bank.capital?.accumulatedOci).toBe(0);
+          expect(bank.capital?.cet1).toBe($(28_500_000) + incomeStatement(chart, ledger, 0, 1).totals.netIncome);
+        }
+        check(bank);
+      }
+    }
+  });
+
+  it('does not pay a federal liability with an unpaid state refund after geographic exit', () => {
+    const bank = newBank();
+    for (let m = 0; m < 3; m++) plainMonth(bank, m, 1_000_000);
+    plainMonth(bank, 3, 100_000, taxRate(catalog, { WY: 1 }));
+    // Federal tax rises by $21k but the state no longer claims its $90k.
+    expect(bank.tax.currentExpense).toBe($(-69_000));
+    expect(bank.tax.payable).toBe($(21_000));
+    expect(bank.tax.receivable).toBe($(90_000));
+    for (let m = 4; m <= 5; m++) plainMonth(bank, m, 0, taxRate(catalog, { WY: 1 }));
+    const before = cashBalance(catalog, bank);
+    plainMonth(bank, 6, 0);
+    expect(cashBalance(catalog, bank)).toBe(before - $(21_000));
+    expect(bank.tax.refundDue).toBe($(90_000));
+  });
+
+  it.each([[10, 0], [30, 50_000], [50, 100_000], [60, 100_000]])('phases out only federal deductibility of FDIC premiums at $%iB', (billions, addback) => {
+    const bank = newBank();
+    bank.fees.yearEndAssets = $(billions * 1e9);
+    post(chart, bank.ledger, { period: 0, phase: 'opex', source: 'test.premium', lines: [
+      debit(roles.depositInsurance, $(100_000)), credit(roles.cash, $(100_000)),
+    ] });
+    plainMonth(bank, 0, 2_000_000);
+    expect(bank.tax.disallowedPremium).toBe($(addback));
+    expect(bank.tax.currentExpense).toBe($(108_000 + addback * 0.21));
+  });
+
+  it('carries separate losses, uses the annual limit, then restores the loss on reversal', () => {
+    const bank = newBank();
+    post(chart, bank.ledger, { period: 0, phase: 'accrual', source: 'test.state', lines: [
+      credit(roles.treasuryInterest, $(500_000)), debit(roles.cash, $(500_000)),
+    ] });
+    for (let m = 0; m < 6; m++) plainMonth(bank, m, 0);
+    expect(bank.tax.nolAtYearStart).toBe($(1_000_000));
+    expect(bank.tax.stateNolAtYearStart).toBe($(1_500_000));
+    expect(bank.tax.dtaLossCarryforward).toBe($(300_000));
+    plainMonth(bank, 6, 1_500_000);
+    expect(bank.tax.currentExpense).toBe($(123_000));
+    expect(bank.tax.stateNol).toBe($(300_000));
+    plainMonth(bank, 7, -1_500_000);
+    expect(bank.tax.currentExpense).toBe($(-123_000));
+    expect(bank.tax.dtaLossCarryforward).toBe($(300_000));
+    expect(bank.tax.payable).toBe(0);
+  });
+
+  it('releases at exactly 36 positive operating observations, excluding opening costs', () => {
+    const bank = newBank();
+    for (let m = 0; m < 35; m++) plainMonth(bank, m, 1_000);
+    expect(bank.tax.trailingPretax).toBeNull();
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
+    plainMonth(bank, 35, 1_000);
+    expect(bank.tax.trailingPretax).toBe($(36_000));
+    expect(bank.tax.deferredExpense).toBe(-bank.tax.dtaLossCarryforward);
+    expect(bank.tax.valuationAllowance).toBe(0);
+    expect(bank.tax.deferredExpense).toBeLessThan(0);
+  });
+
+  it('ties cumulative tax expense and cash to both sides of settlement through two year ends', () => {
+    fc.assert(fc.property(fc.array(fc.integer({ min: -500_000, max: 1_500_000 }), { minLength: 21, maxLength: 21 }), results => {
+      const bank = newBank();
+      const opening = cashBalance(catalog, bank);
+      let pretax = 0;
+      let current = 0;
+      let earnings = 0;
+      results.forEach((dollars, m) => {
+        const record = plainMonth(bank, m, dollars, m % 2 === 0 ? california : bankConfig.tax.federalRate);
+        pretax += $(dollars);
+        current += bank.tax.currentExpense;
+        earnings += record.netIncome;
+        // No deferred benefit before 36 months, no income accrued outside cash here.
+        expect(earnings).toBe(pretax - current);
+        expect(cashBalance(catalog, bank) + bank.tax.receivable - bank.tax.payable).toBe(opening + earnings);
+        expect(bank.ledger.balances[chart.retainedEarnings]).toBe($(1_500_000) - earnings);
+      });
+    }), { numRuns: 20 });
+  });
+
   it('books no tax on early losses, carries them forward, and reserves the deferred tax asset in full', () => {
     const bank = newBank();
     for (let m = 0; m <= 5; m++) expect(plainMonth(bank, m, -200_000).netIncome).toBe($(-200_000));
     // 2026: 1.5M of pre-opening costs and 1.2M of operating losses.
     expect(bank.tax.nolAtYearStart).toBe($(2_700_000));
     expect(bank.tax.ytdTaxableIncome).toBe(0);
-    expect(bank.tax.dtaLossCarryforward).toBe($(688_500));
-    expect(bank.tax.valuationAllowance).toBe($(688_500));
+    expect(bank.tax.dtaLossCarryforward).toBe($(729_000));
+    expect(bank.tax.valuationAllowance).toBe($(729_000));
     expect(bank.tax.valuationAllowanceInPlace).toBe(true);
     const sheet = balanceSheet(chart, bank.ledger, 5);
-    expect(sheet.assets.find((l) => l.code === '1620')?.amount).toBe($(688_500));
-    expect(sheet.assets.find((l) => l.code === '1625')?.amount).toBe($(-688_500));
+    expect(sheet.assets.find((l) => l.code === '1620')?.amount).toBe($(729_000));
+    expect(sheet.assets.find((l) => l.code === '1625')?.amount).toBe($(-729_000));
     expect(sheet.totalEquity).toBe($(27_300_000));
     expect(incomeStatement(chart, bank.ledger, 0, 5).totals.incomeTax).toBe(0);
   });
 
-  it('lets carryforwards offset only 80% of taxable income, pays quarterly, and releases the reserve once profits are sustained', () => {
+  it('lets carryforwards offset only 80% of taxable income, pays quarterly, and keeps the reserve until the minimum history', () => {
     const bank = newBank();
     for (let m = 0; m <= 5; m++) plainMonth(bank, m, -200_000);
 
     // 2027: 150K a month. A fifth of it is taxed even with losses to use.
     plainMonth(bank, 6, 150_000);
-    expect(bank.tax.currentExpense).toBe($(7_650));
+    expect(bank.tax.currentExpense).toBe($(8_100));
     expect(bank.tax.nol).toBe($(2_700_000 - 120_000));
     plainMonth(bank, 7, 150_000);
     plainMonth(bank, 8, 150_000);
-    expect(bank.tax.payable).toBe($(22_950));
+    expect(bank.tax.payable).toBe($(24_300));
     const cash = cashBalance(catalog, bank);
     plainMonth(bank, 9, 150_000);
     // April: the first quarter's tax is paid.
-    expect(cashBalance(catalog, bank) - cash).toBe($(150_000 - 22_950));
-    expect(bank.tax.payable).toBe($(7_650));
+    expect(cashBalance(catalog, bank) - cash).toBe($(150_000 - 24_300));
+    expect(bank.tax.payable).toBe($(8_100));
     for (let m = 10; m <= 17; m++) plainMonth(bank, m, 150_000);
-    expect(incomeStatement(chart, bank.ledger, 6, 17).totals.incomeTax).toBe($(91_800));
+    expect(incomeStatement(chart, bank.ledger, 6, 17).totals.incomeTax).toBe($(97_200));
     expect(bank.tax.nolAtYearStart).toBe($(1_260_000));
     expect(bank.tax.valuationAllowanceInPlace).toBe(true); // three-year result is still a loss
 
-    // 2028: 250K a month. The three-year result turns positive in June.
+    // June 2028 used to release the allowance after only 24 months.
     for (let m = 18; m <= 22; m++) plainMonth(bank, m, 250_000);
-    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
-    expect(bank.tax.deferredExpense).toBe(0);
     const june = plainMonth(bank, 23, 250_000);
-    expect(bank.tax.valuationAllowanceInPlace).toBe(false);
+    expect(bank.tax.valuationAllowanceInPlace).toBe(true);
     expect(bank.tax.nol).toBe($(60_000));
-    expect(bank.tax.valuationAllowance).toBe(0);
-    expect(bank.tax.deferredExpense).toBe($(-15_300)); // the one-time benefit
-    expect(june.netIncome).toBe($(250_000 - 12_750 + 15_300));
-    expect(bank.capital?.deductedLossCarryforwardDta).toBe($(15_300));
-    expect(bank.capital?.cet1).toBe((bank.capital?.tangibleEquity ?? 0) - $(15_300));
+    expect(bank.tax.valuationAllowance).toBe($(60_000 * california));
+    expect(bank.tax.deferredExpense).toBe(0);
+    expect(june.netIncome).toBe($(250_000 - 50_000 * california));
+    expect(bank.capital?.deductedLossCarryforwardDta).toBe(0);
+    expect(bank.capital?.cet1).toBe(bank.capital?.tangibleEquity);
 
-    // July: the rest of the carryforward is used, and its deferred tax asset with it.
+    // July uses the rest of the carryforward. Gross DTA and reserve fall together.
     plainMonth(bank, 24, 250_000);
     expect(bank.tax.nol).toBe(0);
-    expect(bank.tax.deferredExpense).toBe($(15_300));
-    expect(bank.tax.ytdCurrentTax).toBe($(124_950));
+    expect(bank.tax.deferredExpense).toBe(0);
+    expect(bank.tax.ytdCurrentTax).toBe($(490_000 * california));
     expect(ledgerBalance(catalog, bank.ledger, roles.deferredTaxAsset)).toBe(0);
   });
 
   it('reverses the year\'s accrual when later months lose money, and restores the reserve after sustained losses', () => {
     const bank = newBank();
-    for (let m = 0; m <= 5; m++) plainMonth(bank, m, 600_000); // 2026 ends 2.1M ahead after pre-opening costs
+    for (let m = 0; m <= 41; m++) plainMonth(bank, m, 600_000); // a full positive window, through December 2029
     expect(bank.tax.nolAtYearStart).toBe(0);
     expect(bank.tax.valuationAllowanceInPlace).toBe(false);
-    plainMonth(bank, 6, 400_000);
-    expect(bank.tax.currentExpense).toBe($(102_000));
-    plainMonth(bank, 7, -300_000);
-    expect(bank.tax.currentExpense).toBe($(-76_500));
-    plainMonth(bank, 8, -500_000);
+    plainMonth(bank, 42, 400_000);
+    expect(bank.tax.currentExpense).toBe($(108_000));
+    plainMonth(bank, 43, -300_000);
+    expect(bank.tax.currentExpense).toBe($(-81_000));
+    plainMonth(bank, 44, -500_000);
     // The year is now a loss: nothing is owed for it and the loss becomes a carryforward.
     expect(bank.tax.ytdCurrentTax).toBe(0);
     expect(bank.tax.payable).toBe(0);
     expect(bank.tax.nol).toBe($(400_000));
-    expect(bank.tax.dtaLossCarryforward).toBe($(102_000));
+    expect(bank.tax.dtaLossCarryforward).toBe($(108_000));
     expect(bank.tax.valuationAllowance).toBe(0);
-    for (let m = 9; m <= 14; m++) plainMonth(bank, m, -400_000);
+    for (let m = 45; m <= 68; m++) plainMonth(bank, m, -400_000);
     expect(bank.tax.valuationAllowanceInPlace).toBe(true);
     expect(bank.tax.valuationAllowance).toBe(bank.tax.dtaLossCarryforward);
   });
@@ -279,7 +466,7 @@ describe('operating expenses and deposit insurance', () => {
 });
 
 describe('regulatory capital', () => {
-  function sized(depositsDollars: number, lossDollars: number, loansDollars = 0): PlayerBank {
+  function sized(depositsDollars: number, lossDollars: number, loansDollars = 0, reserved = true): PlayerBank {
     const bank = newBank();
     const inflow = new Float64Array(catalog.deposits.length);
     inflow[0] = $(depositsDollars);
@@ -294,6 +481,7 @@ describe('regulatory capital', () => {
       originateLoans(catalog, bank.loans, bank.ledger, 0, volume, new Float64Array(volume.length).fill(0.07), new Float64Array(volume.length));
       provideForLoans(catalog, bank.loans, bank.ledger, 0);
     }
+    bank.tax.valuationAllowanceInPlace = reserved;
     if (lossDollars > 0) post(chart, bank.ledger, { period: 0, phase: 'opex', source: 'test.loss', lines: [debit('8390', $(lossDollars)), credit(roles.cash, $(lossDollars))] });
     accrueIncomeTax(catalog, bank, 0, { rate: california, ...flags(0) });
     closePeriod(chart, bank.ledger);
@@ -308,6 +496,21 @@ describe('regulatory capital', () => {
     expect(capital.leverageRatio).toBe(1);
     expect(capital.category).toBe('wellCapitalized');
     expect(capital.deNovoLeverageShortfall).toBe(false);
+    check(bank);
+  });
+
+  it('deducts NOL assets first, then timing assets over 25% and risk weights the balance', () => {
+    const bank = sized(200_000_000, 26_000_000, 160_000_000, false);
+    const capital = measureCapital(catalog, bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
+    const loss = $(27_500_000 * 0.27);
+    expect(capital.deductedLossCarryforwardDta).toBe(loss);
+    const before = capital.tangibleEquity - loss;
+    const kept = Math.round(before * 0.25);
+    expect(capital.deductedTimingDta).toBeGreaterThan(0);
+    expect(capital.deductedTimingDta).toBe(bank.tax.dtaTimingDifferences - kept);
+    expect(capital.items.find(i => i.id === 'deferredTaxAssets')).toMatchObject({ exposure: kept, weight: 2.5 });
+    expect(capital.cet1).toBe(before - capital.deductedTimingDta);
+    expect(capital.leverageAssets).toBe(capital.totalAssets - loss - capital.deductedTimingDta);
     check(bank);
   });
 

@@ -9,10 +9,11 @@ const MODES = {
 export type ControlModeName = keyof typeof MODES;
 
 /** The control mode of a decision area, as one letter (26_automation_and_delegation.md). */
-export function ModeBadge({ mode, className }: { readonly mode: ControlModeName; readonly className?: string }) {
+export function ModeBadge({ mode, area, className }: { readonly area?: string; readonly mode: ControlModeName; readonly className?: string }) {
   const { letter, name } = MODES[mode];
+  const label = area ? `${area} — ${name}` : name;
   return (
-    <span className={cx(styles.mode, className)} data-mode={mode} role="img" aria-label={name} title={name}>
+    <span className={cx(styles.mode, className)} data-mode={mode} role="img" aria-label={label} title={label}>
       {letter}
     </span>
   );

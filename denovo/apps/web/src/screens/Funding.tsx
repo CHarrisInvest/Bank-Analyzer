@@ -180,7 +180,7 @@ function Editor({ view, funding, wholesale }: { readonly view: DecisionsView; re
         </Figures>
       </Panel>
 
-      <ModeControl area="funding" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="funding" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your funding rule">
         <div className={table.stack} onFocus={() => setTopic('fundingRule')}>
           <Checkbox checked={rule.joinHomeLoanBank} onCheckedChange={(checked) => setDraft((d) => ({ ...d, rule: { ...d.rule, joinHomeLoanBank: checked } }))} label="Join the Federal Home Loan Bank once the bank has had to borrow overnight, or stands short of a limit" />

@@ -26,8 +26,8 @@ import { marketingStateProblem } from '../game/marketing';
 import { technologyStateProblem } from '../game/technology';
 import { incidentsStateProblem } from '../game/incidents';
 import { OFFICE_KINDS, TENURES } from '@denovo/config';
-import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader } from '@denovo/data-schema';
-import { unzlibSync, zlibSync } from 'fflate';
+import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader, type SaveIdentity } from '@denovo/data-schema';
+import { unzlibSync, zlib, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { fingerprint } from '../core/hash';
@@ -51,7 +51,7 @@ import { applicationsStateProblem } from '../game/applications';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 55;
+export const SAVE_VERSION = 57;
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;
@@ -109,9 +109,20 @@ export function stateHash(state: GameState): string {
  * exists for tests, which pack a state or a header that no game would write.
  */
 export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown): Uint8Array {
+  const { headerBytes, body } = prepare(header, tree);
+  return assemble(headerBytes, zlibSync(body, { level: 3 }));
+}
+
+function prepare(header: Omit<SaveHeader, 'stateHash'>, tree: unknown) {
   const { json, binary } = encodeTree(tree);
-  const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(layOut(json, binary)) } satisfies SaveHeader));
-  const compressed = zlibSync(layOut(json, regroupBytes(binary, arraySections(json), false)), { level: 3 });
+  const body = layOut(json, binary);
+  const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(body) } satisfies SaveHeader));
+  // Reuse the hashed layout as the compression buffer, retaining the original binary as source.
+  regroupBytes(binary, arraySections(json), false, body.subarray(body.length - binary.length));
+  return { headerBytes, body };
+}
+
+function assemble(headerBytes: Uint8Array, compressed: Uint8Array) {
   const out = new Uint8Array(PREFIX + headerBytes.length + compressed.length);
   out.set(MAGIC, 0);
   out[MAGIC.length] = CONTAINER_VERSION;
@@ -122,20 +133,33 @@ export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown): 
 }
 
 /** `savedAt` is the host's timestamp for the save list; the engine has no clock of its own. */
-export function encodeSave(catalog: Catalog, state: GameState, savedAt: string | null = null): Uint8Array {
-  return packSave(
-    {
-      format: SAVE_FORMAT,
-      saveVersion: SAVE_VERSION,
-      bankName: state.setup.bankName,
-      seed: state.meta.seed,
-      monthIndex: state.meta.monthIndex,
-      status: state.status,
-      savedAt,
-      catalog: catalogSignature(catalog),
-    },
-    state,
-  );
+export function encodeSave(catalog: Catalog, state: GameState, savedAt: string | null, identity: SaveIdentity, projection = false): Uint8Array {
+  return packSave(headerOf(catalog, state, savedAt, identity, projection), state);
+}
+
+/** Freeze all bytes synchronously. Only this detached copy travels to fflate's short-lived
+ * compression worker. Another decision or month may start while compression is running. */
+export function encodeCheckpoint(catalog: Catalog, state: GameState, savedAt: string, identity: SaveIdentity): Promise<Uint8Array> {
+  const { headerBytes, body } = prepare(headerOf(catalog, state, savedAt, identity), state);
+  return new Promise((resolve, reject) => {
+    zlib(body, { level: 3, consume: true }, (error, compressed) => {
+      if (error) reject(error);
+      else resolve(assemble(headerBytes, compressed));
+    });
+  });
+}
+
+function headerOf(catalog: Catalog, state: GameState, savedAt: string | null, identity: SaveIdentity, projection = false) {
+  return {
+    format: SAVE_FORMAT, identity, ...(projection ? { projection: true as const } : {}),
+    saveVersion: SAVE_VERSION,
+    bankName: state.setup.bankName,
+    seed: state.meta.seed,
+    monthIndex: state.meta.monthIndex,
+    status: state.status,
+    savedAt,
+    catalog: catalogSignature(catalog),
+  } satisfies Omit<SaveHeader, 'stateHash'>;
 }
 
 function split(bytes: Uint8Array): { header: SaveHeader; compressed: Uint8Array } {
@@ -287,16 +311,41 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (unset !== null) return { code: 'corrupt', message: `the save does not hold a setting for every product (${unset})` };
   const decided = state.decisions;
   if (decided && (!Array.isArray(decided.depositRates) || decided.depositRates.length !== catalog.deposits.length || !Array.isArray(decided.loanPricingLevel) || decided.loanPricingLevel.length !== catalog.loans.length)) return { code: 'corrupt', message: 'the save does not hold a decision for every product' };
-  if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed) return { code: 'corrupt', message: 'the save header does not describe the game inside it' };
+  if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed ||
+      state.setup.bankName !== header.bankName || state.bank.name !== header.bankName || state.status !== header.status) {
+    return { code: 'corrupt', message: 'the save header does not describe the game inside it' };
+  }
+  // The calendar advances past the closing month, even for a terminal close.
+  const { failure } = state;
+  if (state.status === 'active' ? failure !== null :
+      !failure || failure.month !== header.monthIndex - 1 || failure.month < 0 ||
+      (failure.reason !== 'capital' && failure.reason !== 'liquidity')) {
+    return { code: 'corrupt', message: 'the closure record disagrees with the bank status or calendar' };
+  }
   // One period for opening and one for each month played.
   if (state.bank.ledger.periods.length !== state.meta.monthIndex + 1) return { code: 'corrupt', message: 'the ledger and the calendar of the save disagree' };
   return null;
 }
 
-export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null = null, industry: IndustryModel | null = null, markets: MarketModel | null = null): GameState {
+export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: RegionalModel | null, industry: IndustryModel | null, markets: MarketModel | null, identity: SaveIdentity, forecast = false): GameState {
   const { header, compressed } = split(bytes);
   if (header.saveVersion > SAVE_VERSION) throw new SaveError('newerVersion', 'this save was written by a newer version of the game');
   if (header.saveVersion < SAVE_VERSION) throw new SaveError('olderVersion', OLDER);
+  // The catalog the save was written on must be today's, product for product and account for account.
+  const now = catalogSignature(catalog);
+  for (const [key, what] of [['loans', 'loans'], ['deposits', 'deposits'], ['securities', 'securities'], ['accounts', 'accounts'], ['macro', 'economic series']] as const) {
+    if (!same(header.catalog[key] ?? [], now[key] ?? [])) throw new SaveError('incompatible', `this save was made with a different set of ${what}`);
+  }
+  const prior = header.identity;
+  if (!forecast && prior && prior.economy !== identity.economy) {
+    throw new SaveError('incompatible', regional
+      ? 'this save was made with a different set of counties or starting economic data'
+      : 'the starting economy does not match this build without regional data');
+  }
+  if (!prior || prior.rules !== identity.rules || prior.config !== identity.config || prior.markets !== identity.markets ||
+      (!forecast && (header.projection || prior.dataVersion !== identity.dataVersion))) {
+    throw new SaveError('incompatible', 'this file requires different rules or starting data');
+  }
   let wire: Uint8Array;
   try {
     wire = unzlibSync(compressed);
@@ -318,16 +367,19 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
     if (error instanceof CodecError || error instanceof TypeError || error instanceof RangeError) throw new SaveError('corrupt', 'the save file is damaged');
     throw error;
   }
-  // The catalog the save was written on must be today's, product for product and account for account.
-  const now = catalogSignature(catalog);
-  for (const [key, what] of [['loans', 'loans'], ['deposits', 'deposits'], ['securities', 'securities'], ['accounts', 'accounts'], ['macro', 'economic series']] as const) {
-    if (!same(header.catalog[key] ?? [], now[key] ?? [])) throw new SaveError('incompatible', `this save was made with a different set of ${what}`);
-  }
   const state = tree as unknown as GameState;
   // The books must be laid out as today's catalog lays them out, and tie exactly as they did when the save was written.
   let failures: string[];
   let problem: ReturnType<typeof stateProblem>;
   try {
+    if (header.projection) {
+      // Preserve absolute indexing for periodRecord and openPeriod. Unavailable periods
+      // stay absent so an unexpected lookback throws instead of returning a false zero.
+      const { periods } = state.bank.ledger;
+      const restored = new Array<typeof periods[number]>(header.monthIndex + 1);
+      for (const record of periods) restored[record.period + 1] = record;
+      state.bank.ledger.periods = restored;
+    }
     problem = stateProblem(catalog, header, state, regional, industry, markets);
     failures = problem ? [] : checkBank(catalog, state.bank);
   } catch {

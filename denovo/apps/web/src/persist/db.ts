@@ -2,6 +2,7 @@
  * Saved games in IndexedDB (01_architecture.md §7). A save's bytes are the engine's own file,
  * already compressed; the fields beside them only describe it for the list.
  */
+import type { SaveIdentity } from '@denovo/data-schema';
 import Dexie, { type Table } from 'dexie';
 
 export interface SaveRecord {
@@ -22,6 +23,9 @@ export interface SaveRecord {
   /** ISO timestamp. */
   savedAt: string;
   stateHash: string;
+  /** Absent in slots written before version 57. */
+  saveVersion?: number;
+  identity?: SaveIdentity;
   bytes: Uint8Array;
 }
 
@@ -30,10 +34,20 @@ export type SaveInfo = Omit<SaveRecord, 'bytes'> & { id: number; size: number };
 
 class SaveDatabase extends Dexie {
   saves!: Table<SaveRecord, number>;
+  slots!: Table<SaveInfo, number>;
 
   constructor() {
     super('de-novo');
     this.version(1).stores({ saves: '++id, gameId, savedAt, [gameId+kind]' });
+    // Index the existing files once, one at a time. Their keys, version and bytes stay as they were.
+    this.version(2).stores({ slots: 'id, savedAt, [gameId+kind]' }).upgrade(async (tx) => {
+      const slots = tx.table<SaveInfo, number>('slots');
+      const saves = tx.table<SaveRecord, number>('saves');
+      for (const id of await saves.toCollection().primaryKeys()) {
+        const record = await saves.get(id);
+        if (record) await slots.add(info(record));
+      }
+    });
   }
 }
 
@@ -49,37 +63,48 @@ const info = (record: SaveRecord): SaveInfo => {
 };
 
 export async function listSaves(): Promise<SaveInfo[]> {
-  const records = await db().saves.orderBy('savedAt').reverse().toArray();
-  return records.map(info);
+  return db().slots.orderBy('savedAt').reverse().toArray();
 }
 
 export async function readSave(id: number): Promise<SaveRecord | undefined> {
   return db().saves.get(id);
 }
 
-export async function deleteSave(id: number): Promise<void> {
-  await db().saves.delete(id);
+export async function hasSave(id: number): Promise<boolean> {
+  return (await db().slots.get(id)) !== undefined;
 }
 
-/** The newest autosave of a game, if it has one. */
+export async function deleteSave(id: number): Promise<void> {
+  const { saves, slots } = db();
+  await db().transaction('rw', saves, slots, async () => {
+    await saves.delete(id);
+    await slots.delete(id);
+  });
+}
+
+/** The newest autosave of a game, if it has one. Read only that file, in the same transaction. */
 export async function latestAutosave(gameId: string): Promise<SaveRecord | undefined> {
-  const autos = await db().saves.where('[gameId+kind]').equals([gameId, 'auto']).sortBy('savedAt');
-  return autos[autos.length - 1];
+  const { saves, slots } = db();
+  return db().transaction('r', saves, slots, async () => {
+    const newest = await slots.where('[gameId+kind]').equals([gameId, 'auto']).last();
+    return newest && saves.get(newest.id);
+  });
 }
 
 export async function writeSave(record: Omit<SaveRecord, 'id'>): Promise<number> {
-  return db().transaction('rw', db().saves, async () => {
+  const { saves, slots } = db();
+  return db().transaction('rw', saves, slots, async () => {
     if (record.kind === 'auto') {
-      // An autosave of a state already autosaved replaces it, so the slots hold different points of the game.
-      const same = await db().saves.where('[gameId+kind]').equals([record.gameId, 'auto']).filter((r) => r.stateHash === record.stateHash).primaryKeys();
-      await db().saves.bulkDelete(same);
+      // Equal index keys are ordered by increasing primary key. Keep the two newest
+      // distinct predecessors even if the clock moved backwards or two timestamps tie.
+      const previous = await slots.where('[gameId+kind]').equals([record.gameId, 'auto']).reverse().toArray();
+      const keep = previous.filter((slot) => slot.stateHash !== record.stateHash).slice(0, AUTOSAVE_SLOTS - 1);
+      const drop = previous.filter((slot) => !keep.includes(slot)).map((slot) => slot.id);
+      await saves.bulkDelete(drop);
+      await slots.bulkDelete(drop);
     }
-    const id = await db().saves.add(record);
-    if (record.kind === 'auto') {
-      const autos = await db().saves.where('[gameId+kind]').equals([record.gameId, 'auto']).sortBy('savedAt');
-      const extra = autos.slice(0, Math.max(0, autos.length - AUTOSAVE_SLOTS));
-      await db().saves.bulkDelete(extra.map((r) => r.id as number));
-    }
+    const id = await saves.add(record);
+    await slots.add(info({ ...record, id }));
     return id;
   });
 }

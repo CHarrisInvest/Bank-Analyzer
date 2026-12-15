@@ -1,5 +1,10 @@
 # 03 — Time, Turn Loop, and Forecasting
 
+P75.5 preserves phase order. Before dividing county flows, preview CD settlement
+on private ladder arrays using the decision survey. Post once at runoff. The
+projection uses the same eligibility, contraction and office rules against its
+held field (05 §5.1, 08 §3.4).
+
 ## 1. Calendar
 
 - One turn = one calendar month. Turn 1 = July 2026. The player makes decisions for the month,
@@ -16,7 +21,8 @@
   - Summary of Deposits snapshot: June 30 each year (official market-share tables refresh in
     the July turn; live estimates update monthly).
   - FDIC assessment invoices: quarterly, paid in the last month of the following quarter.
-  - Tax: estimated payments in Apr, Jun, Sep, Dec; annual true-up in the following March/April.
+  - Tax (P75.4): settle the prior quarter in Jan, Apr, Jul and Oct before funding.
+    Refund prior-year overpayments in April. See 17 §1.
   - Exams: scheduled per exam cycle; preceded by a "first-day letter" one month ahead.
   - Annual events: budget/plan (Dec), proxy/annual meeting (Apr–May for public), ETF/index
     reconstitution (June), CRA exam cycle, comp/hiring cycle (Jan merit increases).
@@ -41,7 +47,7 @@ another's same-month decisions).
 | 10 | Interest accrual | Income/expense from average balances (beginning + end)/2, day-count by product |
 | 11 | Operating expenses | Staffing (hire/fire lags), occupancy, tech, marketing, professional fees, FDIC assessment accrual, regulatory step costs, M&A costs |
 | 12 | Funding & liquidity | Cash position; contingency waterfall to cover shortfalls; auto-invest excess per policy; collateral encumbrance |
-| 13 | Tax | Monthly provision using estimated annual effective rate; deferred taxes |
+| 13 | Tax | Reconcile closing county holdings, accrue on YTD actuals and remeasure deferred taxes (17 §1) |
 | 14 | Posting & capital | Ledger posting; consolidation; regulatory capital and ratios (monthly internal; official at quarter end) |
 | 15 | Risk checks | Liquidity stress, run triggers, PCA category, CBLR status, limit breaches, failure determination |
 | 16 | Corporate | Stock prices (monthly), dividends/buybacks executed; at quarter end + 1 month: earnings releases, analyst revisions, rating reviews |
@@ -56,6 +62,12 @@ Notes:
   `(begin + end) / 2` per account class, which is accurate enough monthly.
 - Day count: actual/365 for consumer and most commercial; 30/360 for securities where
   conventional; display APY vs rate distinctions only in UI.
+
+P75.7.5. At loan-book opening, set aside the existing schedule's due
+recoveries and shift future slots before scheduling any individual
+workout. The credit phase posts due cash and the ACL credit once, then
+measures provision. The current month's actions first become collectible
+at the same future lag as pooled actions (07 §17).
 
 ## 3. Cadence of decisions
 
@@ -113,13 +125,58 @@ the main teaching tool and must be accurate in expectation for the player's own 
 
 ### 5.3 Impact preview
 
+In the single-bank game the guidance panel compares the draft with the applied
+plan, including automatic rules. Report the six signed **effects on earnings**
+and the actual change in book net income in dollars and cents (20 §3).
+Explain a fee or allowance release inside its line. Give end balances separately.
+Use percentage points for changes in ratios. Cash to deposits needs a positive
+deposit base on both paths. Use the common period in §5.5 throughout.
+
 Every control that changes economics shows an inline preview: Δ next 12 months NI, Δ NIM,
 Δ provision, Δ CET1/leverage, Δ liquidity ratio, and a one-line explanation of the main driver.
-Previews update after a short debounce (250 ms) using the forecast worker.
+Previews update after a 200 ms debounce using the forecast worker. Include this
+wait in end-to-end measurements. A retry targets only the current draft and
+revision. The 300 ms headless budget covers the paired projection calculation.
 
 ### 5.4 Forecast honesty
+
+Plan describes the approximation and a draft links the same qualifications to
+its preview (P75.9). Competitors make no new decisions. The projection uses a
+frozen local view with rate assumptions for deposit quotes, omits marketing
+reviews and automatic hedge adjustments, and draws no new runs, operational
+incidents or exam findings. The bank can still fail. Scenario choices carry no
+probabilities. Forecast versus actual attribution below remains future reporting.
 
 - Forecast error grows with horizon because the macro path will differ; the UI shows a fan
   (P10–P90) from a quick Monte Carlo (50 paths, player-only, macro stochastic) on demand.
 - After each quarter, a **forecast vs actual** variance table attributes the miss to macro,
   competition, credit, and decisions changed (see `20_reports_metrics_analytics.md` §4).
+
+### 5.5 Closure and comparison (Phase 7.5 stage 2)
+
+A forecast reports the requested months, months played and the engine's failure record
+(absolute month index, capital or liquidity). No failure means survival through the horizon.
+Keep the closing month's statement and ratios, even in the first or last month. No later
+month has operating results. A displayed forecast month counts from one, relative to the
+start of the projection. A shorter window excludes failures beyond it.
+
+Compare the plan in force with the proposed settings on the same consensus path. Show
+both outcomes and their timing. Sum changes over the common months including the first
+closure, and compare balances and ratios at the same cutoff. Never annualize partial
+income to fill a missing period. A full year or rate-risk span ending in closure is a
+complete observation with a closure warning. An incomplete span has no full-span value.
+The expansion table separately compares the listed offices against opening none. Its
+decision preview includes any queue already in force in the baseline.
+
+For the preview and projection statements, select calendar spans and operating periods
+as in 20 §2.1. Compare the two annualized TE margins over the common months. A missing
+margin leaves the change unavailable. Sum each signed book line for the earnings
+comparison (20 §3). Derive the reporting detail in the private projection at each
+close, without adding it to the saved history.
+
+The fan samples separate random economies, independent of the selected scenario. Count
+each path closed from its failure month inclusive. At each month end the denominator for
+closure is all paths. The population for financial P10, P50 and P90 is the paths still
+open then, including for accumulated income. Use the existing sorted sample at zero-based
+index floor(p × open count). With no open banks the band is unavailable. The scenario
+line and the band can end in different months.

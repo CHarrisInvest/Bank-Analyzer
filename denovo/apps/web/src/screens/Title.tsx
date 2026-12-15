@@ -11,6 +11,7 @@ import styles from './Title.module.css';
 
 export function TitleScreen() {
   const navigate = useNavigate();
+  const current = useGame((s) => s.shell);
   const { saves, failed, remove } = useSaves();
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -18,7 +19,7 @@ export function TitleScreen() {
   const [displayOpen, setDisplayOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const savesList = useRef<HTMLDivElement>(null);
-  const latest = saves?.find((s) => s.status === 'active');
+  const latest = saves?.find((s) => s.status === 'active' && s.compatibility === 'Compatible');
 
   const load = async (run: () => Promise<keyof typeof LOAD_PROBLEMS | null>) => {
     setBusy(true);
@@ -50,6 +51,9 @@ export function TitleScreen() {
           <Button variant="primary" onClick={() => void navigate({ to: '/new' })} disabled={busy}>
             Found a new bank
           </Button>
+          {current ? (
+            <Button onClick={() => void navigate({ to: '/play/settings/saves' })} disabled={busy}>Return to {current.bankName} and saves</Button>
+          ) : null}
           {latest ? (
             <Button onClick={() => open(latest)} disabled={busy}>
               Continue {latest.bankName}, {formatMonth({ year: latest.year, month: latest.monthOfYear })}
@@ -94,7 +98,7 @@ export function TitleScreen() {
         open={toDelete !== null}
         onOpenChange={(isOpen) => (isOpen ? undefined : setToDelete(null))}
         title="Delete this save"
-        description={toDelete ? `${toDelete.bankName}, ${toDelete.kind === 'auto' ? 'autosave' : toDelete.name}. This cannot be undone.` : ''}
+        description={toDelete ? `${toDelete.bankName}, ${toDelete.kind === 'auto' ? 'autosave' : toDelete.name} #${toDelete.id}. This cannot be undone.` : ''}
         width="narrow"
         footer={
           <>

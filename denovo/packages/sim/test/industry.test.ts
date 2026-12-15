@@ -318,6 +318,22 @@ describe('a month of the banks', () => {
   const result = (s: IndustryState, bank: number, id: keyof typeof RESULT_AT, monthsBack = 1) => s.results[((((s.resultsAt - monthsBack) % RESULT_MONTHS) + RESULT_MONTHS) % RESULT_MONTHS) * model.count * R + bank * R + RESULT_AT[id]] as number;
   const up = { ...rates, fedFunds: rates.fedFunds + 0.01, prime: rates.prime + 0.01 };
 
+  it('restores nondeposit rates after a policy round trip through their floors', () => {
+    const thin = { ...model, rates: { ...model.rates,
+      borrowings: new Float64Array(model.count).fill(0.005),
+      otherAssets: new Float64Array(model.count).fill(0.01),
+    } };
+    const s = createIndustryState(thin, rates);
+    const month = createIndustryMonth(thin);
+    const start = [s.borrowingRate[0], s.otherAssetYield[0]];
+    for (const fedFunds of [0, 0]) {
+      month.decide(s, { ...rates, fedFunds });
+      expect([s.borrowingRate[0], s.otherAssetYield[0]]).toEqual([0, 0]);
+    }
+    month.decide(s, rates);
+    expect([s.borrowingRate[0], s.otherAssetYield[0]]).toEqual(start);
+  });
+
   it('moves what a bank offers on deposits by its own betas, more on the way up than down, and unwinds what a cut leaves', () => {
     const { banks: s, month } = fresh();
     const before = Array.from(s.depositOffered.subarray(0, D));
@@ -681,6 +697,29 @@ describe('a month of the banks', () => {
     // of cohorts has one mix of tiers at every age, where the tiers of a book kept apart change with the loans made each month.
     merged.banks.sheet.forEach((amount, at) => expect(Math.abs(amount - (apart.banks.sheet[at] as number))).toBeLessThan(5e-3 * Math.max(1e6, Math.abs(amount))));
     for (const bank of [0, 1, 2, 3]) expect(Math.abs(result(merged.banks, bank, 'netIncome') - result(apart.banks, bank, 'netIncome'))).toBeLessThan(1e-2 * Math.max(1e4, Math.abs(result(apart.banks, bank, 'netIncome'))));
+  });
+
+  it('uses the last twelve booked peer flows, including net recoveries, and excludes missing ratios', () => {
+    const { banks: s } = fresh();
+    s.results.fill(0);
+    for (let slot = 0; slot < 12; slot++) {
+      const at = slot * model.count * R;
+      s.results[at + RESULT_AT.earningAssets] = slot === 0 ? 100 : 1000;
+      s.results[at + RESULT_AT.interestIncome] = 5;
+      s.results[at + RESULT_AT.interestExpense] = 1;
+      s.results[at + RESULT_AT.noninterestExpense] = 2;
+      s.results[at + RESULT_AT.noninterestIncome] = 1;
+      s.results[at + RESULT_AT.chargeOffs] = slot === 0 ? 20 : -1;
+    }
+    const row = bankFigures(model, s, 0);
+    expect(row.chargeOffRate).toBe(9 / row.loans);
+    expect(row.netInterestMargin).toBeCloseTo(48 / 925, 12);
+    expect(row.efficiencyRatio).toBe(0.4);
+    expect(row.returnOnAssets).toBeNull();
+    for (const book of model.books) s.sheet[book.line] = 0;
+    expect(bankFigures(model, s, 0).chargeOffRate).toBeNull();
+    s.results.fill(0);
+    expect(peerGroup(model, s, bankAssets(model, s, 0)).figures).toMatchObject({ netInterestMargin: null, efficiencyRatio: null });
   });
 
   it('adds up what the banks earned over their latest months', () => {

@@ -4,21 +4,28 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-10, Phase 6 is complete** (stages 1 to 13: capital in full; CAMELS and examinations; compliance programs,
-concentrations and findings; enforcement, prompt corrective action and the de novo period; CRA; applications and charters;
-assessments, the fund, thresholds and step costs; failure and resolution; the tail of the other banks' losses in a downturn;
-Policy and Delegated modes; screens; acceptance; the other banks' capital over a long game), all merged into `de-novo` (pull requests
-#377 to #387; #387 as `f47da31`). **The Phase 7 plan is written and answered** (the log, "Phase 7 plan" and "Owner's decisions on the
-Phase 7 plan", 2026-12-10: eleven stages, ten decisions each taken as recommended, `OWNER_DECISIONS.md` 7.P1 to 7.P10). **Phase 7
-stages 1 to 9, staff, premises, vendors and back office, customers, satisfaction, fees and features, marketing and brand, technology,
-operational losses and incidents, branches and facilities, the other banks' costs, and Policy and Delegated modes,** are merged into `de-novo`
-(pull requests #388 to #396; #396 as `f0de0d2`, with the change of 2026-12-12 to how speed is checked: `CLAUDE.md` §8.3, `OWNER_DECISIONS.md`
-W13). **Phase 7 stage 10, screens,** is merged into `de-novo` (pull request #397, as `ca3d2df`). **Phase 7 stage 11, acceptance, is done, and
-with it Phase 7** (the log, "Phase 7 stage 11: acceptance"): every criterion of the roadmap met and every budget held strictly; it waits in pull
-request #398 into `de-novo` to be merged; its checks passed on GitHub. The same pull request prepares **the game's deployment with the site**
-(the owner, 2026-12-13; `OWNER_DECISIONS.md` W14): once it is in `de-novo` and `de-novo` is merged into `main`, the site's deploy serves the game at
-`banksift.org/game/de-novo/`, linked from nowhere and kept out of search engines' indexes. **Next is the Phase 8 plan** (corporate structure and capital
-markets), in a fresh session, on the owner's word.
+**As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
+`de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
+`de-novo` into `main` in [#399](https://github.com/CHarrisInvest/Bank-Analyzer/pull/399) (`5873b5ec`).
+The deployment workflow includes the unlisted game at `/game/de-novo/` under W14. Launch is a separate decision.
+
+**Phase 7.5 is authorized (P75.P1).** The [ten-stage plan](24_design_decisions_and_realism_notes.md#2026-12-13--phase-75-plan--stabilization-and-financial-integrity)
+governs. Maintenance A passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49183112697) at `a965364f`.
+Stage 1 passed locally and on [GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49177624848) at `d2817ceb`.
+Stage 2 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49190261316)
+at `1c146da8`. Stage 3 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
+at `0a8ae7c4`. Stage 4 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49203396744)
+at `275ae0b6`. Stage 5 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49210207560)
+at `7d42b02a`. Stage 6 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49214890481)
+at `6fcc76a1`. Stage 7 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49222650175/job/151428621823)
+at `0d2944c8`. Stage 8 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49304969702/job/151708933359)
+at `cff63af4`. Stage 9 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49331177199/job/151802716606)
+at `1dc4ed7d`. Stage 10 passed the [consolidated GitHub check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675)
+at `3460dc1e` with all 1,805 Vitest and 72 Playwright cases passing exactly once.
+The [reference follow-up](phase_75_stage_10.md#reference-follow-up-14-december-2026)
+at `a17f400d` passed the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49381078136/job/151981630308)
+with 1,806 Vitest and 72 Playwright cases passing exactly once.
+See the [independent validation](phase_75_independent_validation.md) and [Next](#next) for the handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -36,7 +43,129 @@ one pass for each phase.
 | 4 Lending and credit depth | Complete (acceptance record in the log) |
 | 5 Deposits, liquidity, asset and liability management | Complete (acceptance record in the log, "Phase 5 stage 12") |
 | 6 Regulation | Complete (acceptance record in the log, "Phase 6 stage 12", closed by "Phase 6 stage 13") |
-| 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; stages 1 to 10 merged, #388 to #397; stage 11 waiting to be merged, #398) |
+| 7 Customers, marketing, operations | Complete (acceptance record in the log, "Phase 7 stage 11"; all eleven stages merged, #388 to #398) |
+
+**Phase 7.5 stage 1 (C1, M2).** Applied changes autosave by game and revision. A failed
+checkpoint blocks replacement. Settings offers retry, export and explicit discard. IndexedDB
+version 2 adds a metadata index. Engine saves stay at 55. See P75.1.1–P75.1.4 and the stage log.
+Linux `pnpm verify` passed all 12 steps with 1,667 unit tests, 52 browser tests and all eight
+calibrations. The ten-year hash is unchanged (`f45c599913f8170e`).
+
+**Phase 7.5 Maintenance A (P75.MA.1–4, 2026-12-14).** Separate verification work after
+stage 1. Linux `pnpm verify` passed in 10 min 44 s. Its 14 steps report lint, typecheck and
+Vitest separately. All 1,667 unit tests, 54 browser tests and eight calibration layers
+passed. The ten-year hash remains `f45c599913f8170e`, save version 55. GitHub's `check`
+requires all five jobs and verifies the combined test inventory. See the Maintenance A log
+and `denovo/README.md` for measurements and diagnostics. No new owner-machine work.
+
+**Phase 7.5 stage 2 (C2, part of M3, 2026-12-14).** Forecasts keep the closing month
+and report when and why the bank closed. Previews distinguish both outcomes, compare
+common months and reject stale answers. Fan ranges use only open banks. See 03 §5.5,
+P75.2.1–5 and the stage log. Linux `pnpm verify` passed 14/14 in 10 min 37 s with 1,687
+unit and property tests, 56 browser tests and eight calibrations. W13 passed. The
+ten-year hash stays `f45c599913f8170e`, save version 55. W12 is listed below.
+
+**Phase 7.5 stage 3 (H1, M5 and M6 inputs, 2026-12-14).** Management, exam and peer
+figures use explicit periods and accounting bases. KPIs show gross, recovered and net
+losses, average balances and the TE adjustment. Forecast comparisons carry signed
+book changes separately. See 20 §§2.1, 3, P75.3.1–7 and the stage log. Linux
+`pnpm verify` passed 14/14 in 10 min 10 s with 1,699 unit and property tests in 135
+files, 57 browser tests and all eight calibrations. W13 passed. Ten-year hash
+`f45c599913f8170e`, $0.07M profit in the quarter to month 36, save version 55,
+24.9 MB. W12 remains listed below.
+
+**Phase 7.5 stage 4 (H3, 2026-12-14).** Actuals and forecasts apportion the
+state rate across closing deposits and held loans. Separate tax bases, losses,
+cash settlements and a forward test for releasing the allowance follow 17 and
+P75.4.1–8. See the stage log for the ledger bridge. The default bank earns
+$71,211.75 in the quarter to month 36, up $1,532.34 before any allowance release.
+Linux `pnpm verify` passed 14/14 in 9 min 57 s with 1,722 unit and property tests
+in 136 files, 57 browser tests and all eight calibrations. W13 passed. Ten-year
+hash `f5e8fd0f372c3cf9`, save version 56, 24.9 MB. W9 excludes migrations.
+The Windows Edge reference update remains under W12 below.
+
+**Phase 7.5 stage 5 (H2, 2026-12-14).** Office reach now limits incremental
+rate attraction with diminishing returns. Unavailable offers and locked CDs no
+longer create false flows. See 05 §5.1, 08 §3.4, the paired evidence in 22
+§3.2, P75.5.1–7 and the stage log. Keep checking betas separate from volume.
+The default quarter to month 36 earns $85,998.40. The month-45 benefit is
+$912,679.50. Ten-year NI is $10,806,743.83. Linux `pnpm verify` passed 14/14 in
+10 min 16 s with 1,743 unit and property tests in 137 files, 57 browser tests,
+both replays and all eight calibration layers. W13 passed. Ten-year hash
+`7e7204955976e6be`, save version 56, 24.9 MB. W12 remains below.
+
+**Phase 7.5 stage 6 (H5 earnings, 2026-12-14).** Corrected path-dependent
+AI borrowing costs and other earning-asset yields after policy reversals.
+See 14 §4.1, 20 §3.1, 22 §§4.1 and 5.1, P75.6.1–6 and the stage log.
+The default earns $85,998.21 in months 34–36 and 1.203% ROA in year five.
+Five high industry returns in 30 years persist. Linux `pnpm verify` passed
+14/14 in 592.664 s with 1,757 unit and property tests in 138 files, 57
+browser tests and eight calibrations. W13 passed. Hash `29b541b5073754b9`,
+save version 56, 24.9 MB. W12 remains below.
+
+**Phase 7.5 stage 7 (H5 credit, 2026-12-14).** Aligned the other banks'
+opening credit records and missed-payment base, cleared arrears and
+excess allowances on runoff, and corrected the player's individual
+B-note recovery calendar. See 07 §17, 14 §4.6, 20 §3.1, 22 §5.2 and
+P75.7.1–6 for the matched vintages and provision bridges. The default
+earns $86,073.42 in the quarter to month 36 and $10,807,537.90 over
+ten years. Keep 4.11.2 and 6.13.6. Linux `pnpm verify` passed 14/14
+in 641.108 s with 1,770 unit and property tests in 139 files, 57 browser
+tests, both replays and all eight calibration layers. W13 passed. Ten-year hash
+`5ab1509f217e512c`, save version 56, 24.9 MB. W12 remains below.
+
+**Phase 7.5 stage 8 (M1–M5 and M7, 2026-12-14).** Version 57 checks
+configuration, rule revision and ordered shipped inputs. W9 refuses v56 and
+keeps export. Compression runs separately, interrupted calls settle and
+forecast transport retains required lookbacks. See P75.8.1–8, 01 §§6–9,
+22 §6.1 and the [measurements](phase_75_stage_8.md). No economic change.
+Linux `pnpm verify` passed 14/14 in 710.250 s after correcting a v56
+test assertion. All 1,791 unit and property tests in 142 files and 60
+browser tests ran exactly once. Both replays and all eight layers passed.
+W13 passed. Ten-year hash `5ab1509f217e512c`, save 24.9 MB. Confirm the
+60 fps target on accelerated hardware at acceptance. W12 remains below.
+
+**Phase 7.5 stage 9 (W11, M6, 2026-12-14).** Guidance reconciles book
+earnings through the common operating period, including offsets, service
+charges and deferred tax. Early ratios, modes in force, proposals and
+projection limits are explained. Dense tables retain their columns and
+row identifiers. See P75.9.1–7 and the log for regressions and W13.
+Linux `pnpm verify` passed 14/14 in 774.281 s. All 1,802 unit and property
+tests in 143 files, 71 browser tests in 10 files and eight calibration
+layers passed. Same 24- and 120-month hashes `00f3fbbcb76053f3` and
+`5ab1509f217e512c`, same financial checkpoints, save v57, 24.9 MB.
+Windows Edge references remain due under W12 below.
+
+**Phase 7.5 stage 10 (2026-12-14).** Linux `pnpm verify --acceptance` passed
+14/14 in 759.225 s. All 1,805 unit and property tests in 144 files and
+72 browser tests in 10 files ran once. Both historical replays, all eight
+layers and both shipped pins passed. Same v57 save, 24,901,852 bytes.
+Mean month 284.10 ms, slowest quarter-end 460 ms, strict forecast and
+preview medians 119 and 133 ms. Both supplied-data tours passed. The
+30 × 20 run closed 1,558 banks. Quiet years averaged 1.354. All held
+bands passed on the prescribed panel. See [the record](phase_75_stage_10.md)
+for the July reporting fix, 199 high-ROA years, 7 high margins, stressed
+single-seed efficiency misses, outliers and P75.10.1–6. Keep Phase 7.5
+open for W12 and laptop verification. Linux software panning reached
+34.0–41.9 fps against 60.
+
+**Reference follow-up (2026-12-14).** A 152 ms isolated forecast failed
+the strict budget. After removing redundant loan cohort work,
+`pnpm verify --acceptance` passed 14/14 in 717.141 s. All 1,806 unit
+and property cases and 72 browser cases passed exactly once. Mean month
+268.13 ms, maximum quarter-end 489 ms, forecast and preview both 103 ms.
+Same hashes, financial checkpoints, save size and calibration diagnostics.
+Corrected the position of the dense modifications captures. See
+[P75.10.7–10 and measurements](phase_75_stage_10.md#reference-follow-up-14-december-2026).
+Both owner-machine checks remain open.
+
+**Independent validation (2026-12-15).** [Report and reproductions](phase_75_independent_validation.md).
+The original decision-loss and forecast-closure cases stayed fixed.
+P75.10.11–15 tighten load checks and correct the closure date, list wrapping,
+keyboard focus and long names at 200% text. Final Linux `pnpm verify --acceptance`
+passed 14/14 in 591.558 s with 1,808 unit cases and 72 browser cases each
+passing once. No changes to replay or economics. Keep both owner-machine
+checks open.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -97,7 +226,7 @@ Phase 7 follows the plan in the log, "Phase 7 plan" (2026-12-10), as the owner a
 | 8 | The other banks' costs: salaries, premises and the rest built from what each filed, moving with its size in dollars of the start at the seeds' own powers, pay raised each January and the rest with prices, marketing a line of its own; a spending posture that follows each bank's own efficiency, its budget tied to its earnings; a turning bank aiming at its peers' median; a buyer taking over a failed bank's costs; replays as filed; the failure check holding each size's efficiency from $100 million to $10 billion within 5 points of its median as filed | `1e0b9bd` (pull request #395, merged as `9e7d729`) |
 | 9 | Policy and Delegated modes: marketing, staffing, fees and features, the branch network, technology and the back office as decision areas, Balanced running marketing and fees by policy and the rest by department heads; staffing lean while the bank loses money past its de novo years, reviewed each quarter; fees cut a preset while customers stand under a floor, a department head keeping the house's preset and flagging; marketing's budget held to a ceiling on payback at the margin, a department head weighing targets by worth for cost and refreshing creative; offices remodelled as they wear and branches that contribute too little flagged; refreshes, sourcing, and a department head's tiers and upgrades as the bank grows; what always asks the player's in every mode | `0c71a9e` (pull request #396, merged as `f0de0d2`) |
 | 10 | Screens: Customers (Satisfaction, Segments and households, Cross-sell, Fees and features), Marketing (Overview, Budget planner, Campaigns, Brand, Results and attribution), Operations (Staffing, Technology and systems, Back office and outsourcing, Vendors, Incidents), Network's four tabs (each office's economics and actions, the planner with every kind and tenure, Facilities and HQ, ATMs), Bank > KPIs, the other banks' costs by size, the new game's opening setup; the five areas' modes, policies, guidance and previews, Delegation's rows leading to them | `cd3da4f` (pull request #397, merged as `ca3d2df`) |
-| 11 | Acceptance: Phase 7's check in the chain (`--layer operations`): the default bank's cost to win each kind of customer, all in and in dollars of the start, within appendix B §8's anchors each year (savings, mortgages and small businesses tuned to them), its efficiency and costs over assets between its size's quartiles as filed from $100 million and its fifth year, a bank scripted to grow between them in the middle of its years, a leased branch breaking even at $45 million to $49 million in a county at the median price of space | `4319555` (pull request #398, waiting to be merged) |
+| 11 | Acceptance: Phase 7's check in the chain (`--layer operations`): the default bank's cost to win each kind of customer, all in and in dollars of the start, within appendix B §8's anchors each year (savings, mortgages and small businesses tuned to them), its efficiency and costs over assets between its size's quartiles as filed from $100 million and its fifth year, a bank scripted to grow between them in the middle of its years, a leased branch breaking even at $45 million to $49 million in a county at the median price of space | `4319555` (pull request #398, merged as `5d150a91`) |
 
 The checks on GitHub passed for stage 1's commit (`7fb7149`) on pull request #388: "De Novo checks" and "Checks". They passed for
 stage 2's commit (`cdda030`) on pull request #389: "De Novo checks" and "Checks". For stage 3 "De Novo checks" failed on its first
@@ -223,26 +352,48 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**The Phase 8 plan** (`23_roadmap.md`, Phase 8: corporate structure and capital markets), in a fresh session (`CLAUDE.md` §8.10) on the owner's
-word: a plan entry in the log with its scope, order of work and decisions for the owner, which proceeds once the owner has answered (§8.2). What
-Phase 7 leaves it: a bank that grows past its capital has no way to raise more (7.11.4: the default bank scripted to grow ends ten years at $845M
-on its $30M, at 5.1% leverage), and the items under "Left for later phases" marked Phase 8. The default bank earns $0.07M in the quarter to June
-2029 and ends ten years at $383.5M. Where a setting, a step of the month, a config file and a decision screen are added is in `CLAUDE.md` §8.7.
+**Phase 7.5 remains open.** Complete the Windows Edge and accelerated laptop
+checks [owed below](#owed-on-the-owners-machine) before signing off the remaining
+reference work. Phase 8 starts separately on the owner's instruction. Preserve
+both historical replays, H2 and H5 coverage, W9 and the shipped pins. Automation
+extensions stay in Phase 11 and general fitting in Phase 12.
+
+**H4 gates Phase 8.** Resolve bank and parent approvals, cash sources, settlement
+and the effective close first. The corporate slot follows capital and failure.
+Prove separate balances and consolidated eliminations, payout limits, dividends,
+downstream funding, fees, dilution, double leverage, a rescue arriving too late
+and unchanged standalone replay before dependent valuation and markets work.
+
+**Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
+leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
+With P75.4 taxes it ends at $383.2M and after P75.5 and P75.6 at $386.1M.
+The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
+
+Phase 7.5 stages 5–7 examined the earlier deposit, profitability and credit
+observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final calibration.
+
+- **Business modeling and Phase 12.** On FAILURES-4 in year 20 five banks
+  generate 82.94% of noninterest income in the opening $1B–3B cohort.
+  A fixed filing yield on growing assets compounds even when loans grow
+  slowly. See the [Stage 10 sensitivity](phase_75_stage_10.md#persistent-fee-outlier).
+  Revisit volume, costs and distributions before relying on outliers for
+  valuation. Keep the original observations in stability results.
 
 - Phase 11: department heads' recommendations of what always asks, through the inbox (6.10.5).
 - Phase 11: a department head's recommendations of what always asks through the inbox (a branch that falls short, a core outgrown), a single
   function, channel or office taken over from its rule by hand (7.9.11).
 - Phase 12: the other banks' margin, which rises over a long game (3.0% as filed, 3.8% on the first seed's second decade) and takes their
-  return over `22` §4's 1.5% in its years of a high margin, their efficiency at their medians as filed (7.8.8). Later phases: the other
+  return over `22` §4's 1.5% in its years of a high margin (7.8.8). See 22 §4.1
+  for the measured effects of repricing, mix, turnover and provisions after P75.6. Later phases: the other
   banks opening and closing branches and their hiring plans (14 §4.2), incentive pay against a plan (Phase 8) (7.8.10).
 - Phase 10: a branch sold with its loans, a branch bought from another bank, an office moved to another county (7.7.12).
 - Phase 9 and Phase 11: a vendor's and a partner's failure, disasters in the bank's counties, beside the rumour that starts a run
   (7.6.13).
 - Phase 9: a credit card's cost to win against appendix B §8's anchor once cards are a target of their own, with the card businesses (7.11.7).
 - Phase 8 and Phase 12: a bank scripted to grow outruns its capital (7.11.4: two branches more take the default bank to $845M at 5.1%
-  leverage): capital raised is Phase 8's, the deposit draw behind it 5.13.4's, Phase 12's.
+  leverage): capital raised is Phase 8's, empirical fitting after P75.5 belongs to Phase 12.
 - Phase 9: card rewards, wealth features and safe deposit boxes with their businesses, and per-business scores of satisfaction for
   wealth and insurance (7.P6, 7.4.9).
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
@@ -266,22 +417,22 @@ on its $30M, at 5.1% leverage), and the items under "Left for later phases" mark
   `19` §6 on every control; a new bank's return on assets by its fifth year (`22` §5: 0.6% to
   1.1%; the default bank earns 1.6%, its equity a quarter of its assets) with the scripted
   strategies; the figures Phase 5 set aside for its acceptance, which stand as written
-  (5.12.7; the log, "Phase 5 stage 12", names them); and what a rate over the market draws
-  (5.13.4): a policy a step above the middle takes in six times the deposits it lends, and the
-  bank left to price by hand most of its county's certificate money. Recommended: hold what the
-  player's rates draw to what its offices can carry, as its standing is, and set the deposit
-  price sensitivities against evidence of how deposits move between banks; both backtests check it.
+  (5.12.7; the log, "Phase 5 stage 12", names them); empirical price sensitivity
+  and distribution capacity against observed flows (5.13.4, P75.5). The office
+  rule is in place. High local concentrations remain possible.
 
 ## Waiting on the owner
 
-**Two merges, in this order** (the owner's plan, 2026-12-13; W14): pull request #398 into `de-novo`, then `de-novo` into `main`, which deploys the game
-with the site at `banksift.org/game/de-novo/`, unlisted and `noindex`, BankCEO at `/game` as it is. `de-novo` with #398 merges into `main` without a
-conflict as of 2026-12-13, and the deploy was rehearsed on that merge (the log, "The game deployed with the site, unlisted"). Once it is live, a later
-deploy that changes saved state refuses the saves of the build before (no migrations before the beta, W9). Launching it means removing the
-`noindex` tag and its test (`apps/web/index.html`, `apps/web/test/page.test.ts`) and linking it from the site.
+**Phase 7.5.** No pending policy choices through stage 10. See P75.1.1–4, P75.MA.1–4,
+P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8,
+P75.9.1–7 and P75.10.1–15 for reconsideration. Owner-machine checks remain below.
+
+**Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
+the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
+The pre-beta save policy (W9) still applies. A release that changes the save version rejects incompatible saves.
 
 The Phase 7 plan's ten decisions were answered by the owner, each as recommended (2026-12-10; `OWNER_DECISIONS.md` 7.P1 to 7.P10).
-**Phase 7 stage 11 waits in pull request #398 into `de-novo` to be merged; its checks passed on GitHub.** It took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
+**Phase 7 stage 11** (merged as `5d150a91`) took seven decisions as it recommended (`OWNER_DECISIONS.md` 7.11.1
 to 7.11.7), which are the owner's to read and to overturn. The first to read:
 
 - **7.11.1: the cost to win a customer is judged all in and in dollars of the start**, each year of the default game from its second, against
@@ -293,8 +444,7 @@ to 7.11.7), which are the owner's to read and to overturn. The first to read:
   branch opens and in a recession; it outgrows its capital, which Phase 8 and Phase 12 take up.
 
 The others: 7.11.3 the player's efficiency held between its size's quartiles as filed from $100 million and its fifth year; 7.11.5 a branch's
-break-even checked on the supplied data; 7.11.6 the check a step of the chain; 7.11.7 what is left. **The Phase 8 plan begins on the owner's word**,
-in a fresh session.
+break-even checked on the supplied data; 7.11.6 the check a step of the chain; 7.11.7 what is left.
 
 Phase 7 stage 10 (merged as `ca3d2df`) took ten decisions as it recommended (`OWNER_DECISIONS.md` 7.10.1 to 7.10.10), none of which changes a game,
 all about where a screen shows something and where a control sits, which are the owner's to read and to overturn. The first to read:
@@ -587,8 +737,7 @@ answered the Phase 6 plan's seven decisions on 2026-12-08, each as recommended
 (`OWNER_DECISIONS.md` 6.P1 to 6.P7). The owner approved acceptance's recommendation of a stage 13 (5.12.6) on 2026-12-08.
 Stage 13 took four decisions as it recommended (`OWNER_DECISIONS.md` 5.13.1 to 5.13.4), which are
 the owner's to read and to overturn: 5.13.2 sets how fast a cut's lag unwinds (4% a month, the
-fastest the beta backtest leaves room for), and 5.13.4 leaves what a rate over the market draws to
-Phase 12.
+fastest the beta backtest leaves room for), and 5.13.4 is revisited in P75.5. Phase 12 retains empirical fitting.
 
 Stage 12 took six decisions as it recommended (`OWNER_DECISIONS.md` 5.12.1 to 5.12.5 and 5.12.7),
 which are the owner's to read and to overturn: 5.12.1 fits operating costs to the seeds with a new
@@ -620,8 +769,8 @@ each month on the balance sheet held as it is, and tell without binding; 5.7.8 h
 a forecast follow the policy rate, which changes forecasts and no game; 5.7.9 makes one lever
 of a loan's term and its amortization and leaves a balloon's date its product's; 5.7.13 leaves
 the loan term that requires a deposit relationship to Phase 7;
-5.6.4 has no security default or lose its rating, 5.6.9 leaves the owner's tax table as it is
-though municipal interest is now exempted for the bank that earns it, and 5.6.11 keeps the other
+5.6.4 has no security default or lose its rating, P75.4 revises 5.6.9 for explicit exemptions
+and statutory federal tax, and 5.6.11 keeps the other
 banks' marks out of their equity; 5.5.1 opens a bank outside the Federal
 Home Loan Bank, 5.5.4 says what funds lending, and 5.5.5 cuts other banks' lines in stressed
 markets; 5.1.1 changes what a new bank opens with, 5.3.1 and 5.3.2 refit three
@@ -671,6 +820,48 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
+- **Accelerated hardware (01 §8, due at acceptance).** Use Chrome on the
+  specified mid-range laptop with hardware acceleration. Record hardware,
+  OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
+  with the Stage 10 data and export. Verify 60 fps during drag and zoom separately,
+  county picking within 16 ms and a responsive first screen within 4 seconds.
+  Check compressed transfer, the 75k-row grid and worker memory against §8.
+  Keep actual hardware evidence separate from Linux SwiftShader and sampled
+  memory. Resolve misses and record the results before clearing this item.
+- **Phase 7.5 screenshots (W12, due now).** On the owner's Windows machine,
+  from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
+  `pnpm install` then remove
+  the old files in `apps/web/e2e/snapshots/`, run
+  `pnpm --filter @denovo/web e2e:update`, inspect every image, correct any
+  defects, run `pnpm e2e` with comparisons enabled and commit the reviewed
+  references and removals. Include both themes, the outstanding Phases
+  5–7 below and all of 7.5. Stage 9 changes guidance, mode labels, staffing,
+  Home, KPIs, Plan, dialogs and tables. Check the new comfortable captures
+  `home-first-close`, `earnings-bridge` (Stage 10), `earnings-detail`, `closure-cost-1280` and
+  `closure-cost-1440`, and compact and touch `modifications`,
+  `loan-pricing-wide` and `gap-wide`. Use 19 §§1.7, 10–11, repeat capture
+  after corrections and run outside CI. Follow the [W12 commands and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12).
+  All 106 existing names recur in the 256 expected images. The other 150 are
+  new. Linux review left Edge files untouched.
+- **Independent validation changes in that refresh.** Check `closed`,
+  `post-mortem`, `post-mortem-record`, `saves` and the title. With Doomed
+  Bank verify February 2027 throughout, including the list action names,
+  default name and current download. Exercise compatibility text beside
+  long names on the title and in Settings at both normal and double text size.
+  Tab through Load, Export and Delete and verify the complete focus outline.
+  Check that long Continue and Return actions fit the title screen.
+- **Earlier Phase 7.5 changes to inspect in that refresh.** Stage 1 changes save status, lists, recovery
+  messages and the route back to saves from the title or founding flow. Stage 2 affects Plan,
+  decision guidance, Network, dynamic interest-rate risk and founding projections. Stage 3
+  changes Home, KPIs, income statements, Credit Quality, Exams, Industry, Plan and decision
+  previews. Stage 4 changes founding tax, Securities, statements and tax-sensitive
+  projections, KPIs, capital and results. Stage 5 changes county deposit flows, survey
+  coverage and resulting balances and forecasts. Stage 6 changes simulation
+  figures in markets after policy moves, with no layout change. Stage 7 changes credit
+  and financial figures and the timing of individual B-note recoveries. Stage 8 affects the
+  title, save rows, worker error and retry states, Plan, decision guidance,
+  software map, grid behavior and the closed-bank test fixture. Linux inspection
+  cannot refresh Windows Edge references.
 - **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,

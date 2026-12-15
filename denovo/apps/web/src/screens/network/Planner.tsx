@@ -1,12 +1,13 @@
 import { officesConfig, type OfficeKind, type Tenure } from '@denovo/config';
 import type { OfficeOrder, ValidationResult } from '@denovo/sim';
 import { Button, DataTable, Field, Figure, Figures, Panel, SegmentedControl, Select, cx, formatCount, formatMoney, formatPercent, type DataColumn } from '@denovo/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DecisionPage } from '../../components/DecisionPage';
 import type { CountyOption } from '../../data/assets';
 import { useGameData } from '../../data/use-game-data';
-import type { NetworkScreen as NetworkView, OfficePlan } from '../../engine/api';
-import { engine } from '../../engine/client';
+import type { NetworkScreen as NetworkView } from '../../engine/api';
+import { useAsk } from '../../state/use-ask';
+import { forecastResult } from '../../forecast-result';
 import { share } from '../../figures';
 import { monthName, TENURE_NAMES } from '../../labels';
 import { useGame } from '../../state/game';
@@ -51,37 +52,6 @@ function problemText(issues: ValidationResult['issues']): string | null {
   return 'One of the offices on the list cannot be opened. Take it off the list and add it again.';
 }
 
-/** What the listed offices would take and bring, asked of the engine once the list has settled. */
-function useOfficePlan(orders: readonly OfficeOrder[], candidate: OfficeOrder): { readonly plan: OfficePlan | null; readonly pending: boolean } {
-  const revision = useGame((s) => s.revision);
-  const key = JSON.stringify([orders, candidate]);
-  const [state, setState] = useState<{ plan: OfficePlan | null; pending: boolean }>({ plan: null, pending: true });
-  useEffect(() => {
-    let current = true;
-    setState((s) => ({ plan: s.plan, pending: true }));
-    const timer = setTimeout(() => {
-      const [list, considered] = JSON.parse(key) as [OfficeOrder[], OfficeOrder];
-      void engine()
-        .officePlan(list, considered)
-        .then(
-          (plan) => {
-            if (current) setState({ plan, pending: false });
-          },
-          (error: unknown) => {
-            if (!current) return;
-            setState((s) => ({ plan: s.plan, pending: false }));
-            useGame.getState().report(`The offices could not be costed. ${error instanceof Error ? error.message : ''}`.trim());
-          },
-        );
-    }, SETTLE_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [key, revision]);
-  return state;
-}
-
 function Planner({ view, counties, states }: { readonly view: NetworkView; readonly counties: readonly CountyOption[]; readonly states: readonly { readonly abbr: string; readonly name: string }[] }) {
   const submit = useGame((s) => s.submit);
   const queued = useMemo(() => view.queued.map(({ county, kind, tenure }) => ({ county, kind, ...(tenure !== 'lease' ? { tenure } : {}) })), [view.queued]);
@@ -94,7 +64,8 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
   const [guide, setTopic] = useTopic('officeOrder', 'Opening an office');
   const orders = draft ?? queued;
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(queued);
-  const { plan, pending } = useOfficePlan(orders, { county, kind, ...(tenureHere !== 'lease' ? { tenure: tenureHere } : {}) });
+  const considered = { county, kind, ...(tenureHere !== 'lease' ? { tenure: tenureHere } : {}) };
+  const { value: plan, pending, failed } = useAsk((client) => client.officePlan(orders, considered), JSON.stringify([orders, considered]), SETTLE_MS);
   const here = useMemo(() => new Map(view.counties.map((entry) => [entry.county, entry])), [view.counties]);
   const rows = useMemo(() => (state === ALL_STATES ? counties : counties.filter((c) => c.state === state)), [counties, state]);
   const columns = useMemo<readonly DataColumn<CountyOption>[]>(
@@ -189,7 +160,7 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
                 ) : null}
               </>
             ) : (
-              <p className={styles.note}>{pending ? 'Calculating' : 'No figures are available for this county.'}</p>
+              <p className={styles.note}>{pending ? 'Calculating' : failed ? 'Office forecast unavailable. Change the selection to try again.' : 'No figures are available for this county.'}</p>
             )}
             {refusal ? (
               <p className={styles.refusal} role="status">
@@ -309,6 +280,12 @@ function Planner({ view, counties, states }: { readonly view: NetworkView; reado
 
       {orders.length > 0 && years ? (
         <Panel title="The bank with these offices, and without" flush>
+          {years.baseline.failure || years.proposed.failure ? (
+            <p className={table.note} role="status">
+              Without new offices the bank {forecastResult(years.baseline)}. With this list it {forecastResult(years.proposed)}.
+              Only full years are shown. Differences require a full year on both paths.
+            </p>
+          ) : null}
           <div className={table.scroll}>
             <table className={table.table}>
               <thead>

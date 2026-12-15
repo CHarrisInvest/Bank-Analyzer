@@ -145,6 +145,10 @@ export function runDepositBacktest(options: DepositBacktestOptions, fail: (messa
   /** Quarter × bank × group: the sum over its months of the rate paid, and of the group's share of the bank's assets. */
   const paid = new Float64Array(quarters.length * n * G);
   const held = new Float64Array(quarters.length * n * G);
+  // Diagnostics only. Hold the same balance weights for offers and the installed book.
+  // Interest accrued is a flow, annualized over the quarter's three closing balances.
+  const quoted = new Float64Array(quarters.length * G);
+  const accrued = new Float64Array(quarters.length * G);
   const own = { paid: new Float64Array(quarters.length * G), balance: new Float64Array(quarters.length * G) };
   const groupOf = engine.catalog.deposits.map((product) => GROUPS.map((group) => (group.kinds as readonly string[]).includes(product.type)));
   const shareOfChecking = (banksNow: IndustryState): number => {
@@ -191,6 +195,9 @@ export function runDepositBacktest(options: DepositBacktestOptions, fail: (messa
     engine.catalog.deposits.forEach((_, i) => {
       for (let g = 0; g < G; g++) {
         if (!groupOf[i]?.[g]) continue;
+        const cell = q * G + g;
+        quoted[cell] = (quoted[cell] as number) + (book.balance[i] as number) * (book.rate[i] as number);
+        accrued[cell] = (accrued[cell] as number) + (book.interest[i] as number) - (book.penalties[i] as number);
         own.paid[q * G + g] = (own.paid[q * G + g] as number) + (book.balance[i] as number) * paidRate(engine.catalog, book, i);
         own.balance[q * G + g] = (own.balance[q * G + g] as number) + (book.balance[i] as number);
       }
@@ -284,6 +291,21 @@ export function runDepositBacktest(options: DepositBacktestOptions, fail: (messa
   } else {
     console.log(`\nA bank opened in ${geo?.counties[home]?.name ?? 'its county'}, ${cfg.follower.state}, pricing every deposit at the middle of its market (its beta on all of them at the mix it ends each window with):`);
     follower.forEach(print);
+    console.log('  Player diagnostics, quarter mix as observed. Changes in bp and betas vs policy, without clipping:');
+    for (const [side, move] of moves.entries()) {
+      GROUPS.forEach((group, g) => {
+        const a = side * 2 * G + g;
+        const z = a + G;
+        const first = own.balance[a] as number;
+        const last = own.balance[z] as number;
+        const change = (sum: Float64Array, factor = 1) => {
+          if (!(first > 0 && last > 0)) return 'n/a';
+          const delta = factor * ((sum[z] as number) / last - (sum[a] as number) / first);
+          return `${(delta * 10000).toFixed(1)} bp (beta ${move ? (delta / move).toFixed(2) : 'n/a'})`;
+        };
+        console.log(`    ${side === 0 ? 'Rising' : 'Falling'} ${group.label}: quote ${change(quoted)}, book ${change(own.paid)}, accrued cost ${change(accrued, MONTHS_PER_YEAR)}`);
+      });
+    }
   }
   if (untied.length > 0) console.log(`\nBanks that do not tie after the replay:\n  ${untied.slice(0, 10).join('\n  ')}`);
   const passed = missed === 0 && untied.length === 0;

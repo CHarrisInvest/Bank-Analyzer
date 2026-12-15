@@ -78,6 +78,10 @@ Pricing adverse selection: +6% PD per +50 bps above market median (cap +30%).
 
 ## 4. Deposit segments
 
+These indicative repricing and attrition figures do not identify the volume
+won at a premium. See 05 §5.1 for the office allowance and 22 §3.2 for the
+separate volume experiment. P75.5 adds no coefficient to the table.
+
 | Segment | Beta rising / falling | Base attrition (monthly) | Rate-gap sensitivity κ | Insured share | Avg balance |
 |---|---|---|---|---|---|
 | Primary consumer | 0.15 / 0.10 | 0.6% | 0.3 | 95% | $9K |

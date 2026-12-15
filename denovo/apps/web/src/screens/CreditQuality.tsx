@@ -40,7 +40,7 @@ const COLUMNS: readonly DataColumn<CreditProductView>[] = [
   { id: 'chargedOff', header: 'Charged off, month', kind: 'number', value: (row) => row.chargedOff, format: money, width: 150, description: 'Principal taken off the books in the month just played.' },
   { id: 'recovered', header: 'Recovered, month', kind: 'number', value: (row) => row.recovered, format: money, width: 150, description: 'Collected in the month on loans charged off earlier.' },
   { id: 'allowance', header: 'Allowance', kind: 'number', value: (row) => row.allowance, format: money, width: 110, description: 'What is held against the losses expected on these loans over the rest of their lives.' },
-  { id: 'coverage', header: 'Allowance to loans', kind: 'number', value: (row) => (row.balance > 0 ? row.allowance / row.balance : 0), format: (v) => rate(v as number), width: 150 },
+  { id: 'coverage', header: 'Allowance to loans', kind: 'number', value: (row) => (row.balance > 0 ? row.allowance / row.balance : null), format: (v) => rate(v as number), width: 150 },
   { id: 'unfunded', header: 'Reserve, undrawn lines', kind: 'number', value: (row) => row.unfunded, format: money, width: 176, description: 'Held against losses on what borrowers may yet draw on their lines. A liability, apart from the allowance.' },
   { id: 'undrawn', header: 'Undrawn', kind: 'number', value: (row) => row.undrawn, format: money, width: 110, description: 'What borrowers may still draw: the rest of their lines of credit, and the part of construction loans not yet lent.' },
   { id: 'drawn', header: 'Drawn, month', kind: 'number', value: (row) => row.drawn, format: (v) => formatMoney(v as number, { signed: true }), width: 130, description: 'What borrowers drew on their commitments in the month just played, less what they paid their lines down.' },
@@ -177,9 +177,9 @@ function Editor({ view, decisions }: { readonly view: CreditQualityView; readonl
           <Figure label="30 to 89 days past due" value={ofLoans(pastDue, view.loans)} />
           <Figure label="90 days or more past due, still accruing" value={ofLoans(view.days90, view.loans)} />
           <Figure label="Not accruing" value={ofLoans(view.nonaccrual, view.loans)} />
-          <Figure label="Net charge-offs, month" value={`${formatMoney(view.chargedOff - view.recovered)} (${rate(view.chargeOffRate)} a year)`} />
-          <Figure label="Expected of the paying loans as things stand, a year" value={rate(view.expectedRate)} />
-          <Figure label="Over the cycle, for these loans" value={rate(view.overCycle)} />
+          <Figure label="Net charge-offs, month" value={`${formatMoney(view.netChargeOffs)}${view.chargeOffRate === null ? '' : ` (${rate(view.chargeOffRate)} annualized)`}`} />
+          <Figure label="Expected of the paying loans as things stand, a year" value={view.expectedRate === null ? '—' : rate(view.expectedRate)} />
+          <Figure label="Over the cycle, for these loans" value={view.loans > 0 ? rate(view.overCycle) : '—'} />
         </Figures>
       </Panel>
       <Panel title="Allowance for credit losses">
@@ -198,7 +198,7 @@ function Editor({ view, decisions }: { readonly view: CreditQualityView; readonl
             cycle. A loan is provided for in full the month it is made. The reserve for unfunded commitments is held against what borrowers have yet to draw on their lines, which they draw harder in a downturn, and on construction loans, which are lent in parts
             as the building goes up.
           </p>
-          <ModeControl area="the allowance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+          <ModeControl saved={who.saved} area="the allowance" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
           {mode === 'policy' ? (
             <div className={table.inlineField} onFocus={() => setTopic('allowanceRule')}>
               <Field label="Rule" hint={rule?.what ?? ''}>

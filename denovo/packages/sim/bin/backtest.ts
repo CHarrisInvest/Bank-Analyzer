@@ -26,7 +26,8 @@ import {
 import { bankSeedsMetaSchema, banksFileSchema, decodeColumns, macroInitialStateSchema, type MacroInitialState } from '@denovo/data-schema';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bankAssets, buildIndustryModel, industryCreditParts, createEngine, createIndustryState, createMacroState, industryFailures, industryTotals, marketRatesOf, money, RESULT_AT, RESULT_LINES, RESULT_MONTHS, type BankConfig, type EngineAssets, type IndustryModel, type IndustryState, type MacroPath } from '../src/index';
+import { bankYear } from '../src/industry/selectors';
+import { bankAssets, buildIndustryModel, industryCreditParts, createEngine, createIndustryState, createMacroState, industryFailures, industryTotals, marketRatesOf, money, RESULT_MONTHS, type BankConfig, type EngineAssets, type IndustryModel, type IndustryState, type MacroPath } from '../src/index';
 
 export interface BacktestOptions {
   /** Folder of the shipped data assets, and the version in it. */
@@ -202,18 +203,7 @@ function reported(model: IndustryModel, state: IndustryState, b: number): Figure
 function simulated(model: IndustryModel, state: IndustryState, b: number, was: Figures): Figures {
   const { sheet, books } = model;
   const at = b * sheet.count;
-  const R = RESULT_LINES.length;
-  const sum = { interest: 0, income: 0, expense: 0, earning: 0, fees: 0, costs: 0, lost: 0 };
-  for (let slot = 0; slot < RESULT_MONTHS; slot++) {
-    const from = (slot * model.count + b) * R;
-    sum.interest += (state.results[from + RESULT_AT.interestIncome] as number) - (state.results[from + RESULT_AT.interestExpense] as number);
-    sum.income += state.results[from + RESULT_AT.interestIncome] as number;
-    sum.expense += state.results[from + RESULT_AT.interestExpense] as number;
-    sum.earning += state.results[from + RESULT_AT.earningAssets] as number;
-    sum.fees += state.results[from + RESULT_AT.noninterestIncome] as number;
-    sum.costs += state.results[from + RESULT_AT.noninterestExpense] as number;
-    sum.lost += state.results[from + RESULT_AT.chargeOffs] as number;
-  }
+  const sum = bankYear(model, state, b);
   const assets = bankAssets(model, state, b);
   const loans = sumLines(state, at, books.map((book) => book.line));
   const equity = sumLines(state, at, sheet.equity);

@@ -243,7 +243,9 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
   book.chargedOff.fill(0);
   book.provision.fill(0);
   book.interest.fill(0);
-  book.recovered.fill(0);
+  // Roll the calendar before individual workouts schedule new recoveries.
+  // Their cash still posts with all other recoveries in the credit phase.
+  collectRecoveries(catalog.credit, book.recoveries, book.recovered);
   book.liquidated.fill(0);
   book.curedInterest.fill(0);
   book.provisionUnfunded.fill(0);
@@ -288,10 +290,11 @@ export function beginLoanMonth(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * Loans on modified terms are repaid with their cohort, in the same proportion: `before` and
  * `after` are the paying part of each cohort (`payingAt`) on either side of the month's payments. Draws do not add to them.
  */
-function repayModified(grid: LoanGrid, before: ArrayLike<number>, after: ArrayLike<number>): void {
+function repayModified(grid: LoanGrid, cells: readonly number[], before: ArrayLike<number>, after: ArrayLike<number>): void {
   const { modified } = grid;
   if (!modified) return;
-  for (let cell = 0; cell < grid.cells; cell++) {
+  // Neither runoff nor draws introduce new modifications between the reads.
+  for (const cell of cells) {
     const eased = modified[cell] as number;
     if (eased === 0) continue;
     const was = before[cell] as number;
@@ -458,7 +461,7 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
   if (before) {
     const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
-    repayModified(book.grid, before, after);
+    repayModified(book.grid, read, before, after);
   }
   const lines: PostingLine[] = [];
   let cashOut = 0;
@@ -537,7 +540,7 @@ export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, pe
   if (before) {
     const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
-    repayModified(book.grid, before, after);
+    repayModified(book.grid, read, before, after);
   }
   const lines: PostingLine[] = [];
   let cashIn = 0;
@@ -642,7 +645,6 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const model = catalog.credit;
   const products = catalog.loans.length;
   const flows = createDelinquencyFlows(products);
-  collectRecoveries(model, book.recoveries, book.recovered);
   const { workouts } = book;
   const stock = inForeclosure(catalog, book.grid, new Float64Array(products));
   const workout = workoutOf(catalog, workouts, plan.settings, plan.pace, stock);

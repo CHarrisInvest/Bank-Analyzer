@@ -27,6 +27,12 @@ features. The model must make both paths visible and make their costs and fragil
 | `baas_program` | Transaction | Fintech partner end users | Revenue share |
 | `correspondent_due_to` | Due to depository institutions | Respondent banks | Rate/fees |
 
+**Tax geography (P75.4).** Attribute deposits after funding using the
+reconciled customer balances, including digitally acquired money in a county.
+Wholesale and other dollars with no placement belong to headquarters. Use
+the deposit ledger total as control. Exclude borrowings. The factor changes
+no rates, flows, customer behavior or county market totals. See 17 §1.
+
 ## 2. Customer segments and behavior
 
 Deposits are held by customer segments with distinct behavior parameters
@@ -64,6 +70,21 @@ Each county has a rate survey per product (P10/median/P90 of providers present),
 digital benchmarks and the MMF yield. AI banks adjust rates with lags and partial adjustment;
 the player sees last month's survey (current month clears simultaneously).
 
+**Implemented survey (5.10.2, P75.5).** A bank counts once per county in the
+percentiles, including after taking another bank's offices. The separate survey
+level weights holders by balances. Weight counties by full counters plus
+in-store and limited counters at `limitedOfficeWeight`, including in lag estimates
+and forecasts of openings. ATMs and loan offices have zero weight. Policy uses
+the selected position plus offset and funding adjustment. Delegated uses the
+house position and funding rule. Manual holds the player's quotes. Regulatory
+rate limits still apply. The leverage target restrains automated funding premiums
+while mandates and the approved plan can constrain actual inflows.
+
+In guidance distinguish the annual quote, basis-point change and cost on
+balances actually repriced. For example, 25 bp on $1 million held for a
+year adds about $2,500 of interest before volume changes. Explain the
+renewal lag on term money and point to the local survey.
+
 ### 3.3 Realized beta (emergent)
 
 Betas are not set; they emerge from pricing decisions and segment mix. The UI shows:
@@ -84,6 +105,16 @@ balance_drift_seg  = system deposit growth + seasonality + income effects
 ```
 Rate-driven reallocation ("mix shift") is critical: in rising-rate regimes customers move from
 noninterest-bearing to interest-bearing and CDs even without leaving the bank.
+
+**Contest and settlement (P75.5).** Apply this attrition to liquid accounts
+only. Calculate certificate renewals and early exits with the offer and survey
+available for that decision. Use the same ladder and rate-money settlement in
+a private calculation before clearing and once on the live book at runoff.
+Only departing principal enters the contest. Its loss is excluded from ordinary
+account withdrawals. Unserved product shares stay with competitors. Spread
+accepted funds over the available mix once, carrying fractional cents through
+allocation. A promotional balance can settle into a relationship, so a change in
+the rate-money stock alone does not measure customer departures. See 05 §5.1.
 
 ## 4. Insured vs uninsured
 

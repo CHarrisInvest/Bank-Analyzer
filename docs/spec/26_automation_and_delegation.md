@@ -6,6 +6,16 @@ time, per area, without penalty for switching.
 
 ## 1. Control modes (per decision area)
 
+**Current single-bank controls (P75.9).** Delegation shows the applied mix,
+the proposed style and any per-area overrides. Hands-on sets Manual throughout.
+Balanced uses Policy for deposit and loan pricing, securities, funding, rate
+risk, mortgage sales, marketing and fees, delegating the other seven areas.
+Chair delegates all fifteen. See `player/defaults.json`. Manual keeps direct
+settings, Policy applies the player's rules, and Delegated uses house rules.
+Reserved actions stay with the player in every style, including office
+openings and closures, core tier changes and regulatory responses.
+The wider controls below remain the design for later phases.
+
 | Mode | Who decides each month | Player effort |
 |---|---|---|
 | **Manual** | Player sets every control (simple or advanced view) | High |
@@ -28,6 +38,10 @@ Rules:
   on the "always ask" list (§4).
 
 ## 2. Areas and their policies
+
+For the current deposit controls see 08 §3.2. The player’s offset belongs
+to Policy, Delegated uses house settings and Manual keeps explicit rates
+subject to regulatory limits. All three clear on identical terms in 05 §5.1.
 
 | Area | Policy-mode targets and guardrails | Delegated behavior |
 |---|---|---|
@@ -74,6 +88,16 @@ materiality threshold; responses to regulators; accepting an offer for the bank.
 heads may **recommend** these (inbox item with a pro forma), never execute them.
 
 ## 5. Reporting on automated decisions
+
+In the current game the rail names the applied mode for the section's main
+area. A section can contain several independently controlled areas. Use
+Delegation to check each area and last month's actions. Until Apply, the
+edited mode is a proposal. The projection does not commit it. The digest,
+takeover and scorecard extensions below stay in Phase 11.
+
+A rule requiring last year's actual income receives no signal until there
+are twelve closed months. The annualized short record used for run risk does
+not substitute for it (20 §2.1). A checkpoint includes only applied changes.
 
 - **Delegation digest** in the month briefing: what each delegated or policy area changed, why
   (one line each), and the estimated effect. Collapsible; filter by area.
@@ -141,6 +165,10 @@ Guidance level (Full / Standard / Minimal) controls how often suggestions appear
 - Keyboard shortcuts for all rail sections, Continue, search, and table operations.
 
 ## 10. Engine requirements
+
+The current projection follows the modes subject to 03 §5.4. In particular
+it omits marketing reviews and automatic hedge changes. Disclose these
+limits on Plan and in the preview.
 
 - A `ControlMode` per decision area in player state; decision assembly at tick phase 0 merges
   manual values, policy solvers, and delegated agent policies into one `PlayerDecisions` object.

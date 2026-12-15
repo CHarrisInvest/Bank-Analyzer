@@ -136,7 +136,7 @@ function Editor({ view, decisions }: { readonly view: LoanSalesView; readonly de
         </div>
       </Panel>
 
-      <ModeControl area="mortgage sales" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="mortgage sales" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your rule">
         <div className={table.stack} onFocus={() => setTopic('mortgageRule')}>
           <div className={table.fields}>

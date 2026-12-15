@@ -782,6 +782,28 @@ describe('runs in a game', () => {
     expect(second.alerts.some((alert) => alert.kind === 'runRiskElevated')).toBe(false);
   });
 
+  it('replays a December run across the tax reset and January recovery', () => {
+    const live = frozen.newGame(setup());
+    frozen.advance(live, { target: { months: 29 }, stopOn: [] });
+    expect(live.bank.tax.ytdTaxableIncome).not.toBe(0);
+    live.runs.player.score = runsConfig.score.certain + 1;
+    let resumed = frozen.load(frozen.save(live));
+    for (const event of ['depositRun', 'depositRunEnded']) {
+      const actual = frozen.advanceMonth(live);
+      expect(actual.alerts.map(alert => alert.kind)).toContain(event);
+      expect(frozen.advanceMonth(resumed)).toEqual(actual);
+      expect(frozen.hash(resumed)).toBe(frozen.hash(live));
+      expect(live.status).toBe('active');
+      if (event === 'depositRun') {
+        expect(live.runs.player.fled).toBeGreaterThan(0);
+        expect(live.bank.tax.ytdTaxableIncome).toBe(0);
+        resumed = frozen.load(frozen.save(resumed));
+      } else {
+        expect(live.bank.tax.ytdTaxableIncome).not.toBe(0);
+      }
+    }
+  });
+
   it('keeps the run in a save', () => {
     const game = frightened();
     frozen.advanceMonth(game);

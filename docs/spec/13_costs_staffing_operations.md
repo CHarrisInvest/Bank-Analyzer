@@ -18,6 +18,10 @@ platforms (core, digital, data) are cost pools allocated by driver share, never 
 
 ## 2. Staffing
 
+Display fractional staffing as full-time equivalents (FTEs) in founding,
+Operations, office plans, alerts and cost comparisons. Fractions measure
+work capacity. Use annual pay and benefits per FTE where that is the base.
+
 ### 2.1 Role library and templates
 
 Roles with base salary (regional wage index × national base, inflated annually by an
@@ -103,6 +107,11 @@ regional price parities). Data centers only for in-house core/large banks (other
 
 ## 7. Branches and offices
 
+Deposit reach uses open counters and their condition (05 §5.1). Coverage by
+staff against workload and digital service affect satisfaction (11). The
+distribution allowance applies to incremental rate demand alone. It sets
+neither a staff quota nor a maximum size for the office book.
+
 ### 7.1 Opening options
 
 | Type | Lead time | One-time cost (indicative) | Ongoing |
@@ -135,8 +144,17 @@ Comparison of build vs buy vs lease NPV.
 
 ## 8. Efficiency metrics
 
-- Efficiency ratio = noninterest expense / (net interest income + noninterest income).
-- Operating expense ratio = noninterest expense / average assets (from the notes).
+- Book efficiency for filed comparisons = RI 7 noninterest expense / (book NII + RI 5
+  noninterest income). Use the same basis in the operations calibration. Management
+  uses tax-equivalent NII in this denominator (20 §2.1). Both exclude RI 6 securities
+  gains and losses. The examiner's separate score is defined in 10 §6.1.
+- Operating expense ratio = annualized noninterest expense / average assets.
+  Use the latest 12 month ends, or the available shorter span for a new player.
+  Keep staffing, pay and spending at the current run rate separate from actual costs.
+- Current cost medians group open filers by present size. The filed comparison groups
+  established filers by size at filing, with the filed cost rate and valid efficiency
+  observations. For even samples use the midpoint of the middle two observations.
+  The broader Industry quartiles in 20 §6 include open banks without filings.
 - Revenue per FTE, assets per FTE, deposits per branch, cost per account, cost to originate by
   product, servicing cost per loan.
 - Peer percentiles and decomposition of the gap to peers (comp, occupancy, tech, professional

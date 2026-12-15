@@ -4,9 +4,10 @@
  * bank stands. The other banks' scores and runs are with their balance sheets
  * (`industry/state.ts`); the score and the run themselves are `bank/runs.ts`.
  */
+import { MONTHS_PER_YEAR } from '../core/time';
+import { annualized, recentIncome } from '../accounting/period';
 import { RUN_TERMS, type RunsConfig } from '@denovo/config';
 import type { Rng } from '../core/rng';
-import { MONTHS_PER_YEAR } from '../core/time';
 
 /** Where the player's bank stands with its depositors. Money in cents. */
 export interface PlayerRun {
@@ -86,7 +87,6 @@ export function noteMarketStress(config: RunsConfig, runs: RunsState, bankStress
 
 /** A bank's net income over its last twelve months, cents: a shorter record is brought to a year's pace. */
 export function yearIncome(summaries: readonly { readonly netIncome: number }[]): number {
-  const months = summaries.slice(-MONTHS_PER_YEAR);
-  if (months.length === 0) return 0;
-  return (months.reduce((sum, month) => sum + month.netIncome, 0) * MONTHS_PER_YEAR) / months.length;
+  const { total, count } = recentIncome(summaries, MONTHS_PER_YEAR);
+  return annualized(total, count);
 }

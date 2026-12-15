@@ -284,7 +284,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
   }
 
   /** The first month: each bank's record against the model, and its loans by stage from what it reported past due. */
-  function begin(state: IndustryState): void {
+  function begin(state: IndustryState, repaid: Float64Array): void {
     const G = model.peerGroups.length;
     const reportedBy = new Float64Array(G * B);
     const expectedBy = new Float64Array(G * B);
@@ -293,7 +293,9 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
       for (let p = 0; p < B; p++) {
         const bp = b * B + p;
         const book = books[p] as (typeof books)[number];
-        const held = state.sheet[b * L + book.line] as number;
+        // The age grid already reflects principal runoff. Use that same base
+        // for the record, its peer weights and the opening pipeline.
+        const held = (state.sheet[b * L + book.line] as number) - (repaid[bp] as number);
         state.record[bp] = 1;
         if (!(held > 0)) continue;
         bookRates(state, b, p, held);
@@ -350,7 +352,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
       state.startStress = met.stress;
     }
     readStart(state);
-    if (first) begin(state);
+    if (first) begin(state, repaid);
     const { standing } = settings.record;
     const { balance } = state.loans;
     // A bad record fades more slowly while the economy is bad: in proportion to how hard it is pressed, 0 in ordinary times to 1 in a severe recession.
@@ -419,7 +421,10 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
         const bp = b * B + p;
         chargedOff[bp] = 0;
         const held = heldAt[bp] as number;
-        if (!(held > 0)) continue;
+        if (!(held > 0)) {
+          if ((state.sheet[b * L + (books[p] as (typeof books)[number]).line] as number) > 0) state.late.fill(0, bp * LATE_SLOTS, (bp + 1) * LATE_SLOTS);
+          continue;
+        }
         const hazard = hazardAt[bp] as number;
         const loss = lossAt[bp] as number;
         const before = beforeAt[bp] as number;
@@ -485,7 +490,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
 
         // The month's paying loans: some miss a payment, and some are in trouble. Few enough of them, and it is this loan or that one.
         if (performing > 0) {
-          let troubled = (performing * defaults) / (credit.reaches[p] as number);
+          let troubled = Math.min(performing, (performing * defaults) / (credit.reaches[p] as number));
           if (env.rng && troubled > 0) {
             const size = Math.min(averageLoan[p] as number, performing);
             const expected = troubled / size;
@@ -494,7 +499,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
               troubled = Math.min(performing, poisson(expected, rng.uniform()) * size);
             }
           }
-          const missed = Math.min(performing - troubled, performing * (credit.late[p] as number));
+          const missed = (performing - troubled) * (credit.late[p] as number);
           state.late[at + LATE.troubled] = troubled;
           state.late[at + LATE.missed] = (state.late[at + LATE.missed] as number) + missed;
         }

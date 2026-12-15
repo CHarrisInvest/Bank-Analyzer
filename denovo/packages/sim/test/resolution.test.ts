@@ -23,10 +23,10 @@ import {
   SPECIAL_AT,
   type Bid,
   type FailingFigures,
-  type GameState,
   type NewGameSetup,
 } from '../src/index';
 import { COSTLY } from './costly-config';
+import { wipe } from './wipe-equity';
 import { industryFixture } from './industry-fixture';
 import { fixtureAssets } from './macro-fixture';
 import { marketsFixture } from './markets-fixture';
@@ -55,20 +55,6 @@ const FAILING: FailingFigures = {
   otherAssets: 2 * M,
 };
 const BID: Bid = { bidder: 7, premium: 0.01, margin: 0.03, fit: 1 };
-
-/** Takes a bank's equity away, owing it instead as another liability: its books tie and its tier 1 is gone. */
-function wipe(game: GameState, bank: number, engine: ReturnType<typeof createEngine>): void {
-  const model = engine.industry;
-  const state = game.industry;
-  if (!model || !state) throw new Error('no banks');
-  const L = model.sheet.count;
-  let equity = 0;
-  for (const line of model.sheet.equity) equity += state.sheet[bank * L + line] as number;
-  const other = model.sheet.columns.indexOf('otherLiabilities');
-  const shift = equity + 1 * M;
-  state.sheet[bank * L + model.sheet.retainedEarnings] = (state.sheet[bank * L + model.sheet.retainedEarnings] as number) - shift;
-  state.sheet[bank * L + other] = (state.sheet[bank * L + other] as number) + shift;
-}
 
 describe('the least-cost test', () => {
   it('costs each resolution as worked by hand, and takes the whole bank', () => {

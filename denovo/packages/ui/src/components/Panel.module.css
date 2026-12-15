@@ -37,3 +37,12 @@
 .flush {
   padding: 0;
 }
+
+.header, .actions {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.body {
+  container-type: inline-size;
+}

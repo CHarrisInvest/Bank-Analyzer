@@ -5,7 +5,7 @@ rules: `../CLAUDE.md`; where the build stands: `../docs/spec/STATUS.md`. This fo
 self-contained pnpm workspace and shares nothing with the BankSift site at the repo root.
 
 ```
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check        # lint, typecheck, unit tests
 pnpm verify       # everything a stage is checked with, in one run with one summary: check, the backtest, the start
                   # checks, the severe recession, the credit calibration, the deposit betas, the stress test of deposit runs, the
@@ -17,13 +17,19 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
                   # the ten-year game to the budgets themselves, as at a phase's acceptance, where a
                   # stage holds the timed ones to game.json's stage allowance)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
-pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry for lines each year on what the other
+pnpm verify --release  # portable eight-layer check and pinned shipped replay, no timing gate
+pnpm sim:run --months 120 --checkpoints
+                  # Full-state hashes after 24 and 120 closes and default financial checkpoints.
+                  # Also enforces compressed save size. Add --profit for the month-36 gate.
+pnpm sim:run      # headless game: --seed, --months, --save, --load. The annual summary includes tax-equivalent
+                  # margin, ROA and net charge-offs over average loans (latest 12 closes or available months,
+                  # annualized, spec 20 §2.1). --industry for lines each year on what the other
                   # banks earned and spent (their costs by line, people, pay and spending posture, and each size's
                   # efficiency beside its banks' as filed), --funnel for a line each year on the
                   # month's applications, approvals and loans, --staff for a line each year on the
                   # bank's people by function, its lenders and their pay (--posture, --freeze and
                   # --lenders set its staffing), --costs for a line each year on its operating costs by
-                  # line over its average assets, its efficiency ratio and what each part of what it runs
+                  # line annualized over average assets, its tax-equivalent efficiency ratio and what each part of what it runs
                   # on costs (--back-office names the functions it runs in-house), --customers for a line each
                   # year on its customers by kind, products each, the primary share, won, lost and sold, what
                   # relationships do and what one is worth, --satisfaction for a line each year on the retail and
@@ -51,7 +57,7 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # lending and the compliance rule; staffing, fees, marketing, the branch network and
                   # technology: each rule, what is in force and what it would do now) and a count of
                   # what policies and department heads did, --credit for a line
-                  # each year on late and modified loans, property held and charge-offs, --budgets to
+                  # each year on late and modified loans, property held and annualized net charge-offs, --budgets to
                   # time a forecast and a preview and hold the game to the budgets of game.json (within the stage
                   # allowance; --strict to the budgets themselves, over more runs), --profit to stop
                   # with an error unless the bank earns a profit in the quarter that ends in its 36th month, --deposits
@@ -92,7 +98,7 @@ pnpm sim:run      # headless game: --seed, --months, --save, --load, --industry 
                   # '{"compliancePrograms":{"bsaAml":0.7}}', and outreach and community development too:
                   # '{"communityReinvestment":{"outreach":2}}'); --charter for the charter the bank opens with
                   # (national, stateMember, stateNonmember) and --convert (charter@month) for a conversion
-pnpm sim:calibrate # the economy over many seeds against its calibration bands (needs pnpm data:build first)
+pnpm sim:calibrate # the economy over many seeds against its calibration bands (uses the committed data)
                   # --layer industry (the banks as filed: their capital, the problem banks and their ratings
                   # under the Community Reinvestment Act), agents (the backtest), stress (a severe recession forced on every bank,
                   # the banks it closes among it), failures (the game's economy on three seeds of ten years, the failures
@@ -110,7 +116,42 @@ pnpm sim:calibrate # the economy over many seeds against its calibration bands (
                   # check), and its efficiency and costs over assets against its size's quartiles as filed from
                   # $100 million and its fifth year (costs/operations.json, check); a bank scripted to grow and a
                   # commercial bank beside it) for the other layers
-pnpm web          # the game at http://localhost:5173/game/de-novo/ (needs pnpm data:build first)
+pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts
+                  # H2 on invented counties, no raw data. Prints JSON lines for each seed and
+                  # fixed local household CD contest, 24-month offer + 12-month reset, then
+                  # one-at-a-time suburban controls. Money in cents except fixed pull and gain
+                  # and segmentsDollars in dollars. Rates and shares are decimals. See 22 §3.2.
+pnpm sim:calibrate --layer failures --markets --seeds 3 --years 20 --earnings
+                  # H5. Annual realized results, walk from year one, opening size groups,
+                  # closing leverage, policy rates, closure counts and history rounding.
+                  # outlooks gives each month's highest raw AI cycle ratio, book and base.
+                  # Both earnings panels split provision into nco and reserveChange.
+pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail > /tmp/stability.log
+                  # Full 22 §4 panel, FAILURES-1 through FAILURES-30. Keep the
+                  # exit status and the text after the 600 H5 rows, including
+                  # held windows, year and size tables and resolution detail.
+                  # --earnings adds annual open and problem counts, net loss
+                  # rate, median funded county HHI and paid deposit rate tails
+                  # by line for open filers with positive balances. See
+                  # ../docs/spec/phase_75_stage_10.md for the audit and results.
+pnpm sim:calibrate --layer operations --markets --strategies
+                  # The three operations paths plus conservative, above and manual.
+                  # Use --earnings instead for just the usual three paths with attribution.
+                  # Both layers prefix diagnostic JSON lines with "H5 ". Dollars, decimal
+                  # rates, July-June years. Average stocks in period, final close in end.
+                  # detail gives signed contributions by account code. See 20 §3.1, 22 §§4–5.
+pnpm --filter @denovo/sim exec tsx bin/profitability.ts
+                  # Pure JSON lines. H5-A/B on invented markets. Seven strategies, ten
+                  # stochastic years or five years per controlled path. Rows stop at
+                  # closure. Compare changes only over equal periods. No raw inputs.
+                  # Like operations --strategies, credit holds each monthly close with
+                  # product flows, risk, aging and reserve detail (dollars, annual rates).
+pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts
+                  # 22 §5.2. Redirect JSON lines to a temporary file. Each month matches
+                  # pre-migration exposure for 25 AI books to player credit replays.
+                  # own and ai.late use LATE slots 0..4 (missed, troubled, 60, 90,
+                  # liquidation). Amounts in dollars. No raw data or simulated saves.
+pnpm web          # the game at http://localhost:5173/game/de-novo/ (uses the committed data)
 pnpm web:build    # production build of the game to apps/web/dist (the site's deploy on main builds it with
                   # DENOVO_SOURCEMAP=false and serves it at banksift.org/game/de-novo/, unlisted and noindex)
 pnpm e2e          # browser tests and screenshots of every screen (see below)
@@ -128,11 +169,177 @@ without the raw data (a cloud session started from claude.ai/code or the mobile 
 `tools/session-start.sh` prepares a cloud session (pnpm, dependencies, a browser) and is run for
 it by `../.claude/settings.json`; `../CLAUDE.md` §9 has the rest.
 
+## Verification and diagnostics
+
+Use the pnpm version in `package.json` and Node from `../.nvmrc`. The ordinary pnpm store
+reuses downloaded dependencies. Every runner still installs from the frozen lockfile.
+`pnpm check` remains the standalone lint, typecheck and unit chain.
+
+`pnpm verify` reports those three steps separately. On machines with at least four available
+CPUs and 8 GiB it overlaps lint and typechecking. Vitest starts after both pass. The eight
+calibrations run in order alongside those checks. The 120-month game runs alone, followed
+by the normal production build and then Playwright's fresh production build with invariants.
+On Linux at the same resource threshold verify uses three browser workers. Standalone
+`pnpm e2e` retains Playwright's default. All flags above keep their existing coverage.
+
+Look in the ignored `.verify/` for each step's log and `summary.json` for the revision,
+local edit flag, data version, machine, runtime, options and elapsed times. Overlapping
+steps do not add up to wall time. Use `unit.json` and `browser.json` for individual timings
+when those suites run. A previous run can leave files for steps the latest run did not reach.
+Compare engine speed only under W13. The month is a mean, forecast and preview are medians
+of five measurements each at a stage or fifteen at acceptance. Check the state hash against
+the previous stage. The save limit always applies in full.
+
+GitHub's **De Novo checks** runs five independent jobs. The build job lints, typechecks,
+builds and inventories both suites. Two Vitest and two Playwright jobs run native shards.
+For a single shard use `pnpm test --shard=1/2` or `pnpm e2e --shard=1/2`, replacing 1 with
+2 for the other half. For an inventory use `pnpm exec vitest list --no-static-parse`
+(dynamic cases require runtime collection) or `pnpm e2e --list`. The final **check** needs
+all five successes and compares actual passes against discovery with `tools/partitions.ts`.
+Inspect the failing job's log, JSON reports and browser failure screenshots in Actions.
+Ordinary push jobs stay independent of hardware timings and the release replay.
+
+To compare an unsharded local run with discovery after `pnpm verify`, run from here:
+
+```sh
+pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
+PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json
+node tools/partitions.ts --local
+```
+
+`pnpm verify --release` runs all eight independent calibration commands even after a
+failed layer. It also runs the shipped Consumer game with invariants, profit, file
+size and the two ordered hashes in `tools/verification/pins.ts`. A published release
+or manual dispatch runs this command in **De Novo release replay** and keeps the
+summary and logs. Compare marked observations with the relevant layer's held checks.
+The usual full chain requires the same pins. A deliberate re-pin requires evidence
+and a dated reason in the change. Never rebuild raw assets to run these checks.
+
+### Reproducing the Stage 8 and acceptance measurements
+
+Use Node 24 and the pinned pnpm. On an otherwise idle machine run
+`pnpm sim:run --months 120 --budgets --strict` alternately on the preceding
+commit and the candidate, three times each. Compare medians across invocations
+under W13. Quarter-end is the maximum of the actual quarter-end steps. The
+stage allowance remains 1.5 times the time limits and strict uses the limits
+themselves. A regression of 20% or more on forecast or preview fails the stage.
+For phase acceptance run `pnpm verify --acceptance` on its own. It checks
+the pinned 24- and 120-month states, reports exact compressed bytes with
+`--checkpoints` and uses fifteen samples for each of the two medians.
+
+```sh
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts
+pnpm sim:run --months 120 --save /tmp/ten.denovo --checkpoints
+pnpm web:build
+cd apps/web
+CHROMIUM=/usr/bin/chromium node e2e/table-profile.ts
+CHROMIUM=/usr/bin/chromium node e2e/profile.ts /tmp/ten.denovo 1
+```
+
+The history fixture checks every full-year statement, reload, forecast equality and
+next close. It reports bytes and milliseconds separately. The grid fixture builds
+only in ignored test output and needs no shipped data. Set `CHROMIUM` to a local
+Chromium executable, or omit it to use Playwright's browser. Profiles start
+a temporary preview on port 4173 and use disposable browser storage. The last
+argument is the number of interaction pairs per slot count. Use `PREVIOUS` for
+the prior build's export to check refusal, `LOOK` for a screenshot directory,
+`SKIP_MAP=1` to isolate other interactions, and `ONE=1` for a three-slot pilot.
+See [Stage 8](../docs/spec/phase_75_stage_8.md) and
+[Stage 10](../docs/spec/phase_75_stage_10.md#performance-and-operations)
+for timing distributions, memory sampling and limitations. Check the
+actual renderer when measuring the map. The Linux software path leaves
+accelerated Chrome drag and zoom to verify on the reference laptop.
+
+#### Accelerated laptop evidence (01 §8)
+
+Use the specified mid-range laptop with hardware acceleration enabled. Record
+the commit, data version, model, CPU, RAM, OS build, GPU, driver, refresh rate
+and Chrome version. Start with a clean shell, the shipped assets and Node 24.
+From `denovo/` in PowerShell, check each exit before continuing.
+
+```powershell
+pnpm install --frozen-lockfile
+$game = Join-Path $env:TEMP 'ten.denovo'
+pnpm sim:run --months 120 --save $game --checkpoints
+pnpm web:build
+Set-Location apps/web
+$env:DENOVO_PROFILE_CHROME = '1'
+node e2e/table-profile.ts
+node e2e/profile.ts $game 1
+```
+
+Both scripts request installed Chrome with a visible window and no software
+rendering switches in this mode. Keep the window visible. Check the logged
+map canvas renderer against Chrome's GPU status. A software or unknown
+renderer leaves acceleration unverified. Keep the raw results for all seven
+grid trials and both visits at each of 3, 10 and 30 slots. Separate title
+readiness from opening the export. Check list reads between the list markers
+for any save bodies. Compare RPC times with actions through paint, including
+the preview, independent fan and Plan requested during an automatic save.
+
+The cold total sums `encodedBodySize` through Home including HTML. Inspect
+`cold resource timing` and the Network panel for caching, missing requests and
+uncompressed files. Vite preview serves binary data as supplied. For a
+separate compressed transfer run in the same directory, enable local gzip
+level 6 on those same binaries. The profiler stops after cold open at each
+slot count. Keep both totals separate from the Stage 10 estimate (manifest
+`gzipBytes` plus gzip level 6 on other files) and from deployed network results.
+
+```powershell
+$env:DENOVO_PROFILE_GZIP = '1'
+node e2e/profile.ts $game 1
+Remove-Item Env:DENOVO_PROFILE_GZIP
+```
+
+On a separate pass record Chrome Performance with source maps. In the Frames
+track count presented frames over the marked drag and zoom intervals separately.
+Check for dropped frames and confirm the map actually moved. For non-drag
+hover inspect deck.gl's pick through the result delivered to the hover callback,
+including any asynchronous wait. The script reports animation callbacks and
+mouse handler time. Neither measures completed GPU work. Retain the trace.
+
+Sample worker memory separately, in the same shell and directory.
+
+```powershell
+$env:DENOVO_PROFILE_MEMORY = '1'
+$env:ONE = '1'
+$env:SKIP_MAP = '1'
+node e2e/profile.ts $game 1
+Remove-Item Env:DENOVO_PROFILE_MEMORY, Env:ONE, Env:SKIP_MAP, Env:DENOVO_PROFILE_CHROME
+Set-Location ../..
+```
+
+Use `sample` lines for load, named save, Plan, fan, Continue and concurrent
+Plan. Report maximum observed `usedSize + backingStorageSize` per worker and
+operation, including blob workers, in decimal MB. Each round waits for replies
+then sleeps 100 ms. After a sampling error the profiler checks for worker
+exit for up to 500 ms. A live target still fails the run. Note exits, gaps
+and missed short-lived workers. Discard
+this pass's timings. Capture a memory trace covering load through final
+commit, identify the workers and account for native allocations before making
+a peak claim. Samples alone cannot establish a peak.
+
+For a test that needs only a default Balanced bank, `existingBank(page, setup)` in
+`apps/web/e2e/opening.ts` founds it on first use per worker and data set. Subsequent
+tests import a new copy into a fresh context. Only immutable file contents are kept.
+Use `prepare` and the original flow for founding, different styles or choices, persistence,
+recovery, missing data and file tests. Keep the opening and first-month equivalence checks
+on both data sets when changing setup.
+
 ## The game (`apps/web`)
 
 The game reads its data from `apps/web/public/data/`, which `pnpm data:build` writes and which is
 committed. Without it the game opens and says which file it could not read. The engine runs in
 a Web Worker; saves are kept in the browser (IndexedDB) and can be downloaded as `.denovo` files.
+Applied decisions and completed turns autosave. Wait for **Saved** before closing the tab.
+Settings keeps the last three distinct autosaves per game and all named saves. Opening a file
+starts a separate game. If storage fails, retry in Settings or download a file before leaving.
+A draft stays out of saves until you apply it. Earlier and incompatible games
+remain in storage. Use the row's **Export** to retain the original file. Changes
+to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
+already covered by the header, raise `RULE_VERSION` in the simulation's save
+identity. W9 refuses incompatible files without migration.
+
 The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
 
 `pnpm e2e` builds the game with the accounting invariants switched on and drives it in a browser
@@ -144,13 +351,85 @@ intended change to a screen, run `pnpm --filter @denovo/web e2e:update` and look
 before committing them. On another machine, set `DENOVO_LOOK` to a folder outside the repository
 and run `pnpm --filter @denovo/web exec playwright test visual --update-snapshots`: that machine's
 screenshots are written there to be looked at, and the committed ones are left alone.
+
+For the Phase 7.5 screens pass, from `denovo/` on Linux use a fresh external directory.
+
+```sh
+DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots
+pnpm --filter @denovo/web exec playwright test interface
+```
+
+Review both themes, first close, the six signed effects in `earnings-bridge`,
+the limits in `earnings-detail`, closure detail, and compact and touch
+tables. The interface checks also exercise both 1280 × 800 and 1440 × 900 at all
+three densities, keyboard scrolling, long names, double text size and reduced motion.
+
+### Windows Edge reference refresh (W12)
+
+Only on the owner's Windows machine with Edge installed, outside CI, start
+from clean `de-novo` in `denovo/`. Leave `CI`, `DENOVO_LOOK` and
+`DENOVO_BROWSER` unset. The Windows default is Edge. Record the commit,
+Windows build and Edge version. In PowerShell, stop on any failed command.
+
+```powershell
+if ($env:OS -ne 'Windows_NT' -or $env:CI -or $env:DENOVO_LOOK -or $env:DENOVO_BROWSER) { throw 'Check reference environment' }
+pnpm install
+Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Remove-Item
+pnpm --filter @denovo/web e2e:update
+Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
+```
+
+Expect 256 images across Vault and Ledger. Each theme has the following
+inventory in `visual.spec.ts`. The interface tests exercise both widths at
+every density. The reference suite selects representative dense views.
+
+| Per theme | 1280 × 800 | 1440 × 900 |
+|---|---:|---:|
+| Comfortable | 115 | 1 |
+| Compact | 4 | 2 |
+| Touch | 4 | 2 |
+
+Inspect **every image** against 19 §§1.7, 10–11 and the complete
+[Phases 5–7 and 7.5 checklist](../docs/spec/STATUS.md#owed-on-the-owners-machine).
+Include `home-first-close`, `earnings-bridge`, `earnings-detail`, both
+`closure-cost` widths, and compact and touch `modifications`, `loan-pricing-wide`
+and `gap-wide`. In `modifications`, check that the first loan and its program
+are clear of the action bar. In Edge exercise keyboard and focus, names, dialogs,
+contrast, non-color cues, chart tables, 200% text, reduced motion, long names,
+financial explanations, applied and proposed settings, closure and recovery.
+For the closed-bank fixture compare the post-mortem with the banner, title
+and Settings lists, accessible Load and Delete names, blank-name default and
+current download. All should identify February 2027 as the last month.
+Include a long name and check that compatibility text wraps at word boundaries
+and that actions stay reachable. Tab through Load, Export and Delete at 200%
+and check the focus outline and the full Continue and Return labels on the
+title screen. An active game keeps its upcoming month.
+Record defects, reproduce them before fixing, delete affected images and
+repeat capture and inspection. Run `pnpm e2e` in that shell with comparisons
+enabled. Check the diff and commit only reviewed references and obsolete-file
+removals with any verified fixes on `de-novo`.
+
 `apps/web/e2e/tour.ts` walks the game against the real data and saves a screenshot of every
-screen for a person to look over.
+screen for a person to look over. For a local production tour run
+`pnpm web:build`, then `pnpm --filter @denovo/web exec vite preview --port 4174 --strictPort`.
+From another terminal in `denovo/` run both commands below. Set `CHROMIUM`
+only to select a local executable, for example `export CHROMIUM=/usr/bin/chromium`
+on Linux. Otherwise the tour looks for Edge then Chrome.
+
+```sh
+pnpm --filter @denovo/web exec tsx e2e/tour.ts /tmp/tour-vault http://localhost:4174/game/de-novo/ vault comfortable
+pnpm --filter @denovo/web exec tsx e2e/tour.ts /tmp/tour-ledger http://localhost:4174/game/de-novo/ ledger comfortable
+```
+
+Stop the preview after the tour. Inspect the images and both exit statuses.
+The tour fails on console errors and uncaught page errors. The bank is
+founded interactively, so names and figures can vary. Use the pinned CLI
+game for deterministic financial comparisons.
 
 Stages, in build order: geography (`../data/processed/geo/`), institutions (`../data/processed/institutions/`), county features (`../data/processed/markets/`), the deposit market with credit unions (both folders), the loan and fee markets (`../data/processed/markets/loan-fee-tam.*`) the bank seeds (`../data/processed/institutions/seeds.*`, `loan-footprint.*`, `hc-seeds.*`) the macro history and initial state with the charge-off history the credit model is calibrated on (`../data/processed/macro/`) and the asset manifest (`../data/processed/manifest.json`). Each stage writes a validation report
 to `../data/processed/reports/`; open `geography.html` for the map, `institutions.html` for names, remaps and structure checks, `county-features.html` for source coverage, estimated values and the figures that rest on config assumptions, and `deposits.html` for how each bank's deposits were moved, the banks not treated as branch banks, and the credit union joins, and `loan-fee-tam.html` for the size of every loan market and fee pool, how each is spread over counties, and the config figures they rest on, and `bank-seeds.html` for tie-out, loan books, where the loans are, the revealed parameters and the holding companies, and `macro.html` for where every national series stands at the start, the stage of the business cycle, and the series estimated past the end of their source, and `assets.html` for what ships, how large it is and the scan for real names.
 `../data/processed/private/` and `reports/` contain real institution names and are never shipped.
 
-The last stage copies the shipped files to `apps/web/public/data/<dataVersion>/` with their `manifest.json`, and writes `apps/web/public/data/current.json` naming that version. It copies nothing if a real name is found in any shipped file or the initial load is over budget. Which files ship is `tools/data-pipeline/config/shipping.json`; a new file in `../data/processed/` stops the build until it is listed there as shipped or kept back. The shipped folder is not committed.
+The last stage copies the shipped files to `apps/web/public/data/<dataVersion>/` with their `manifest.json`, and writes `apps/web/public/data/current.json` naming that version. It copies nothing if a real name is found in any shipped file or the initial load is over budget. Which files ship is `tools/data-pipeline/config/shipping.json`; a new file in `../data/processed/` stops the build until it is listed there as shipped or kept back. The shipped folder is committed.
 
 `pnpm data:snapshot-listing` refreshes `../data/raw/market/public_banks_listing.csv` (which holding companies are public, and on which exchange) from the BankSift screener data. It is run by hand, once; the build only reads the snapshot.

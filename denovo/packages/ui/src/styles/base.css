@@ -86,3 +86,8 @@ a {
     outline-color: Highlight;
   }
 }
+
+/* Keep the density's minimum hit area as text grows beyond the default size. */
+:root {
+  --control-size: max(var(--control-height), 1.7em);
+}

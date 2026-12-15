@@ -1,6 +1,7 @@
 /** Phase 7's screens: Customers, Marketing, Operations, the Network's tabs, Bank > KPIs and the new game's opening setup (23_roadmap.md Phase 7: "screens complete"). */
 import { expect, test, type Page } from '@playwright/test';
-import { foundBank, next, playMonth, prepare, rail, walkSection } from './support';
+import { next, playMonth, prepare, rail, walkSection } from './support';
+import { existingBank } from './opening';
 
 const tab = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).click();
 const applied = (page: Page) => expect(page.getByText('No changes to apply.')).toBeVisible();
@@ -8,8 +9,7 @@ const who = (page: Page, area: string) => page.getByRole('radiogroup', { name: `
 
 test('sets staffing, technology, the back office, fees and features, and marketing, each in the month’s changes', async ({ page }) => {
   test.setTimeout(180_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   await playMonth(page);
   const guidance = page.getByRole('complementary', { name: 'Guidance' });
 
@@ -98,8 +98,7 @@ test('sets staffing, technology, the back office, fees and features, and marketi
 
 test('works every Customers, Marketing and Operations tab, and Bank > KPIs, by keyboard: each control can be reached, has a name, and is explained', async ({ page }) => {
   test.setTimeout(300_000);
-  await prepare(page);
-  await foundBank(page);
+  await existingBank(page);
   for (let i = 0; i < 3; i++) await playMonth(page);
   await walkSection(page, 'Customers', ['Satisfaction', 'Segments and households', 'Cross-sell', 'Fees and features'], ['Satisfaction', 'Segments and households', 'Cross-sell']);
   await walkSection(page, 'Marketing', ['Overview', 'Budget planner', 'Campaigns', 'Brand', 'Results and attribution'], ['Brand', 'Results and attribution']);
@@ -167,4 +166,22 @@ test('opens a bank on a bought branch and better platforms, works its network by
   await page.keyboard.press('Escape');
   await rail(page, 'Network').click();
   await expect(page.getByRole('row', { name: /^Full-service branch/ })).toContainText('Remodelled by');
+});
+
+test('reconciles the KPI drill-down with the peer basis and labels the reporting period', async ({ page }) => {
+  await existingBank(page, { markets: true });
+  await playMonth(page);
+  await rail(page, 'Bank').click();
+  await tab(page, 'KPIs');
+  await expect(page.getByText(/Your last 1 month\./)).toBeVisible();
+  await page.getByText('Period totals and average balances').click();
+  for (const label of ['Gross charge-offs', 'Recoveries', 'Average earning assets', 'Tax-equivalent adjustment']) {
+    await expect(page.getByText(label, { exact: true })).toBeVisible();
+  }
+  const loss = page.getByRole('row', { name: /^Net charge-offs over loans/ });
+  const yours = await loss.getByRole('cell').nth(1).innerText();
+  await rail(page, 'Industry').click();
+  await tab(page, 'Peer group');
+  await expect(loss.getByRole('cell').first()).toHaveText(yours);
+  await expect(loss).toContainText('ending loans');
 });

@@ -24,12 +24,12 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'loans', header: 'Loans', kind: 'number', value: (row) => row.loans, format: (v) => formatMoney(v as number), width: 112 },
   { id: 'deposits', header: 'Deposits', kind: 'number', value: (row) => row.deposits, format: (v) => formatMoney(v as number), width: 112 },
   { id: 'offices', header: 'Offices', kind: 'number', value: (row) => row.offices, width: 92 },
-  { id: 'margin', header: 'Net interest margin', kind: 'number', value: (row) => row.netInterestMargin, format: (v) => rate(v as number), width: 160, description: 'Net interest income over the latest twelve months, over average earning assets.' },
+  { id: 'margin', header: 'Net interest margin', kind: 'number', value: (row) => row.netInterestMargin, format: (v) => rate(v as number), width: 160, description: 'Book net interest income for twelve months over average month-end earning assets.' },
   { id: 'return', header: 'Return on assets', kind: 'number', value: (row) => row.returnOnAssets, format: (v) => rate(v as number), width: 144, description: 'Net income over the latest twelve months, over average assets.' },
-  { id: 'efficiency', header: 'Efficiency ratio', kind: 'number', value: (row) => row.efficiencyRatio, format: (v) => ratio(v as number | null), width: 136, description: 'Noninterest expense over revenue. Lower is leaner.' },
+  { id: 'efficiency', header: 'Efficiency ratio', kind: 'number', value: (row) => row.efficiencyRatio, format: (v) => ratio(v as number | null), width: 136, description: 'Noninterest expense over book net interest income plus noninterest income.' },
   { id: 'equity', header: 'Equity to assets', kind: 'number', value: (row) => row.equityToAssets, format: (v) => ratio(v as number), width: 140 },
   { id: 'loansToDeposits', header: 'Loans to deposits', kind: 'number', value: (row) => row.loansToDeposits, format: (v) => ratio(v as number | null), width: 148 },
-  { id: 'chargeOffs', header: 'Net charge-offs', kind: 'number', value: (row) => row.chargeOffRate, format: (v) => rate(v as number), width: 136, description: 'Loans charged off over the latest twelve months, over loans.' },
+  { id: 'chargeOffs', header: 'Net charge-offs', kind: 'number', value: (row) => row.chargeOffRate, format: (v) => rate(v as number), width: 136, description: 'Net losses for twelve months over ending loans. Expected recoveries reduce losses immediately.' },
   { id: 'pastDue', header: '30 to 89 days late', kind: 'number', value: (row) => row.pastDueShare, format: (v) => rate(v as number), width: 156, description: 'Loans 30 to 89 days past due, over loans. Before a month is played, as the bank last reported them.' },
   { id: 'noncurrent', header: 'Noncurrent loans', kind: 'number', value: (row) => row.noncurrentShare, format: (v) => rate(v as number), width: 148, description: 'Loans 90 days late, written down and waiting on their collateral, or not accruing, over loans.' },
   { id: 'standards', header: 'Credit standards', kind: 'number', value: (row) => row.standards, format: (v) => (v as number).toFixed(1), width: 144, description: 'From 1, very loose, to 5, very tight. A bank tightens when lenders everywhere do and when its own losses rise.' },
@@ -78,16 +78,16 @@ export function CompetitorsScreen() {
           />
         </div>
       </Panel>
-      <p className={table.muted}>Each bank’s figures are its latest twelve months. Until a year has been played, the months before the game began are as the bank last reported them.</p>
+      <p className={table.muted}>Book results cover twelve months. Net losses use ending loans and include expected recoveries immediately. Until a year has been played, the months before the game began are as the bank last reported them.</p>
     </div>
   );
 }
 
 const FIGURES: readonly { readonly id: PeerFigure; readonly label: string; readonly kind: 'rate' | 'ratio'; readonly note: string }[] = [
-  { id: 'netInterestMargin', label: 'Net interest margin', kind: 'rate', note: 'Net interest income over average earning assets, a year.' },
-  { id: 'returnOnAssets', label: 'Return on assets', kind: 'rate', note: 'Net income over average assets, a year.' },
-  { id: 'efficiencyRatio', label: 'Efficiency ratio', kind: 'ratio', note: 'Noninterest expense over revenue. Lower is leaner.' },
-  { id: 'chargeOffRate', label: 'Net charge-offs over loans', kind: 'rate', note: 'Yours is the latest month at a yearly rate.' },
+  { id: 'netInterestMargin', label: 'Net interest margin', kind: 'rate', note: 'Annualized book net interest income over average month-end earning assets.' },
+  { id: 'returnOnAssets', label: 'Return on assets', kind: 'rate', note: 'Annualized income over average month-end assets.' },
+  { id: 'efficiencyRatio', label: 'Efficiency ratio', kind: 'ratio', note: 'Noninterest expense over book net interest income plus noninterest income.' },
+  { id: 'chargeOffRate', label: 'Net charge-offs over loans', kind: 'rate', note: 'Annualized net losses over ending loans. Peers recognize expected recoveries immediately.' },
   { id: 'noncurrentShare', label: 'Noncurrent loans over loans', kind: 'rate', note: 'Loans 90 days late, written down and waiting on their collateral, or not accruing.' },
   { id: 'equityToAssets', label: 'Equity to assets', kind: 'ratio', note: 'A new bank starts with far more capital than it will keep.' },
   { id: 'loansToDeposits', label: 'Loans to deposits', kind: 'ratio', note: 'How much of its deposits a bank has lent.' },
@@ -117,7 +117,7 @@ export function PeersScreen() {
               <tr>
                 <th scope="col">Figure</th>
                 <th scope="col" className={table.num}>
-                  Your bank
+                  Yours, peer basis
                 </th>
                 <th scope="col" className={table.num}>
                   Lower quarter
@@ -137,7 +137,7 @@ export function PeersScreen() {
                 return (
                   <tr key={figure.id}>
                     <th scope="row">{figure.label}</th>
-                    <td className={table.num}>{show(figure.kind, view.own[figure.id])}</td>
+                    <td className={table.num}>{show(figure.kind, view.comparable[figure.id])}</td>
                     <td className={table.num}>{range ? show(figure.kind, range.p25) : ''}</td>
                     <td className={table.num}>{range ? show(figure.kind, range.median) : ''}</td>
                     <td className={table.num}>{range ? show(figure.kind, range.p75) : ''}</td>
@@ -151,7 +151,7 @@ export function PeersScreen() {
       </Panel>
       <p className={table.muted}>
         Peers are the banks whose assets put them in the same size group today; a bank that grows moves up a group. A quarter of them are below the lower quarter and a quarter above the upper one. Their figures are their latest twelve months; yours are the months
-        you have played, up to twelve.
+        you have played, up to twelve. Bank KPIs also show tax-equivalent results and losses over average loans.
       </p>
       {answer.costs ? <IndustryCostsPanel view={answer.costs} mark={view.group.group} /> : null}
     </div>

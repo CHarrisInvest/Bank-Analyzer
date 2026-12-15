@@ -16,8 +16,13 @@ realistic economy that evolves through cycles of varying severity.
 
 ## How to use this pack with Claude Code
 
-Where the build stands, what is next and what waits on the owner: `STATUS.md`, kept current
-with every stage. The owner's decisions so far, kept for reconsidering: `OWNER_DECISIONS.md`.
+Start with [STATUS.md](STATUS.md) for the current build, next work and requests for the owner.
+[OWNER_DECISIONS.md](OWNER_DECISIONS.md) records decisions already taken. For the authorized stabilization
+work before Phase 8, read [the development assessment](27_development_assessment.md) together with
+[its independent validation](28_assessment_validation.md). See [Phase 7.5 in the roadmap](23_roadmap.md#phase-75--stabilization-and-financial-integrity) for the plan.
+For the comparison with Stage 7 and browser profiling, see the [Stage 8 measurements](phase_75_stage_8.md).
+Use the [Stage 10 acceptance record](phase_75_stage_10.md) for the disposition of each finding,
+the 30-seed stability exercise, strict checks and remaining reference work.
 
 1. Unzip the pack at the root of an empty repo. It already has the repo layout: `CLAUDE.md` at
    the root, this spec under `docs/spec/`, and empty `data/raw/` folders for the data files.
@@ -59,6 +64,8 @@ with every stage. The owner's decisions so far, kept for reconsidering: `OWNER_D
 | 24 | `24_design_decisions_and_realism_notes.md` | Decisions made, corrections to the original notes, open items |
 | 25 | `25_glossary.md` | Terms and abbreviations |
 | 26 | `26_automation_and_delegation.md` | Manual / policy / delegated control modes, standing orders, auto-advance, advisors, QoL tools |
+| 27 | [27_development_assessment.md](27_development_assessment.md) | Phase 7 architecture, critical defects, financial consistency, remaining features, testing and polish |
+| 28 | [28_assessment_validation.md](28_assessment_validation.md) | Independent reproductions, corrections, run baselines and the forecast timing caveat |
 | A | `appendix_A_config_schemas.md` | Config file layout and schema sketches |
 | B | `appendix_B_parameter_tables.md` | Starting parameter values (to be calibrated) |
 | — | `REQUIRED_DATA_FILES.md` | Every raw file to supply, where it comes from, where it goes |

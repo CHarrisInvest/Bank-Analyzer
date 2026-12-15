@@ -24,6 +24,7 @@ function columnLabel(kind: StatementKind, grouping: StatementGrouping, column: S
   const date = { year: column.to.year, month: column.to.monthOfYear };
   if (kind === 'balanceSheet' || grouping === 'month') return monthShort(column.to);
   const label = grouping === 'quarter' ? formatQuarter(date) : formatFiscalYear(date);
+  if (grouping === 'year' && column.from.monthOfYear !== 1) return `${label}, ${column.to.period - column.from.period + 1} mo`;
   return column.partial ? `${label} to date` : label;
 }
 
@@ -91,6 +92,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'hedges.collateralPosted': 'Cash posted with the dealer for hedges',
   'hedges.collateralReturned': 'Cash returned by the dealer',
   'hedges.collateralInterest': 'Interest on cash posted for hedges',
+  'tax.refund': 'Prior-year income tax refund',
   'tax.paid': 'Income tax paid',
 };
 

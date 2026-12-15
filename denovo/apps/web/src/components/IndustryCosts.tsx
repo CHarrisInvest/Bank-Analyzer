@@ -30,7 +30,7 @@ export function IndustryCostsPanel({ view, mark }: { readonly view: IndustryCost
                 As filed
               </th>
               <th scope="col" className={table.num}>
-                People for each $1 million
+                FTE per $1 million
               </th>
               <th scope="col" className={table.num}>
                 Pay each, a year
@@ -54,7 +54,7 @@ export function IndustryCostsPanel({ view, mark }: { readonly view: IndustryCost
         </table>
       </div>
       <p className={table.note}>
-        {`The middle bank of each size today, over its last twelve months, beside the banks of that size as they filed at the start. Every open bank together spends ${formatMoney(view.salaries)} a year on its ${formatNumber(Math.round(view.employees))} people, ${formatMoney(view.premises)} on premises, ${formatMoney(view.marketing)} on marketing and ${formatMoney(view.other)} on the rest; pay has risen ${share(view.pay - 1, 1)} and prices ${share(view.prices - 1, 1)} since the start.`}
+        {`Medians cover banks with filings. Current figures use the latest twelve months and current size. Filed figures use starting size and a year of filings. Efficiency uses book interest income net of interest expense, plus noninterest income. Every open bank together spends ${formatMoney(view.salaries)} a year on its ${formatNumber(Math.round(view.employees))} people, ${formatMoney(view.premises)} on premises, ${formatMoney(view.marketing)} on marketing and ${formatMoney(view.other)} on the rest; pay has risen ${share(view.pay - 1, 1)} and prices ${share(view.prices - 1, 1)} since the start.`}
       </p>
     </Panel>
   );

@@ -100,15 +100,16 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
   return (
     <DecisionPage {...guide} {...decision} applyLabel="Set staffing">
       <Panel title="The bank’s people">
+        <p className={table.muted}>One full-time equivalent (FTE) is the workload of one full-time employee. Two half-time posts add up to one FTE.</p>
         <Figures className={NOTED}>
-          <Figure label="On staff" value={peopleText(view.total.people)}>
+          <Figure label="Full-time equivalents" value={peopleText(view.total.people)}>
             <span>{view.total.perMillionAssets === null ? '' : `${view.total.perMillionAssets.toFixed(2)} for each $1 million of assets`}</span>
           </Figure>
           <Figure label="Paid a year, with benefits" value={formatMoney(view.total.annual)} title={formatMoneyFull(view.total.annual, { cents: false })}>
             <span>{view.total.payEach === null ? '' : `${formatMoney(view.total.payEach)} each`}</span>
           </Figure>
           <Figure label="Last month" value={formatMoney(view.month.pay)}>
-            <span>{`pay; ${formatMoney(view.month.commission)} of commissions, ${formatMoney(view.month.severance)} of severance; ${peopleText(view.month.hired)} hired and ${peopleText(view.month.cut)} let go`}</span>
+            <span>{`pay; ${formatMoney(view.month.commission)} of commissions, ${formatMoney(view.month.severance)} of severance; ${peopleText(view.month.hired)} FTE hired and ${peopleText(view.month.cut)} FTE let go`}</span>
           </Figure>
           <Figure label="Pay against opening" value={timesText(view.payIndex)}>
             <span>{`raised each January; pay where its people work stands at ${view.wageIndex.head.toFixed(2)} of the nation’s at the head office and ${view.wageIndex.offices.toFixed(2)} in the offices`}</span>
@@ -116,7 +117,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
         </Figures>
       </Panel>
 
-      <ModeControl area="staffing" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="staffing" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your staffing policy">
         <div onFocus={() => setTopic('staffingRule')}>
           <Checkbox checked={lean} onCheckedChange={(checked) => setDraft((d) => ({ ...d, lean: checked }))} label="Past the de novo years, run every function but lending lean while the bank loses money" />
@@ -145,7 +146,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
                   Its work calls for
                 </th>
                 <th scope="col" className={table.num}>
-                  On staff
+                  On staff, FTE
                 </th>
                 <th scope="col" className={table.num}>
                   Paid each, a year
@@ -206,7 +207,7 @@ function Editor({ view, decisions }: { readonly view: StaffView; readonly decisi
                   What borrowers ask calls for
                 </th>
                 <th scope="col" className={table.num}>
-                  On staff
+                  On staff, FTE
                 </th>
                 <th scope="col" className={table.num}>
                   Held by hand

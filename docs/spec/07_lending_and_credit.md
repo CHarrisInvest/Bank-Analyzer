@@ -116,6 +116,12 @@ yield, prepayment, deposit capture) and the UI shows the mapping.
 
 ### 3.4 Guidance shown with every pricing/standards control
 
+For the current single-bank table keep the borrower standard, market rate,
+quote, loss and return bases visible with the controls. Compare the draft
+with the applied plan including the earnings effect of provision (20 §3).
+Keep the modification terms beside their loan type in Workouts (19 §5).
+The fuller pricing breakdown below remains a design target.
+
 Expected monthly applications, approvals and booked volume by tier; average yield; expected
 lifetime loss rate; risk-adjusted margin after FTP, expected loss, servicing cost and capital
 charge (RAROC); 12-month Δ NI and Δ provision from the impact preview; peer median levels.
@@ -247,6 +253,11 @@ policy per product (simple mode) and a per-loan choice for material loans.
 
 ## 9. CECL allowance
 
+The fixed model carries both log seasoning and its deterministic exponential.
+Compute the constant long-run multiplier once per product and scenario after
+reversion. Retain every cohort, schedule, quarter and annual tail step and the
+same operation order within the loss calculation.
+
 ```
 ACL = Σ_cohorts  balance × remaining_lifetime_PD(R&S forecast + reversion) × LGD × (1 + Q-factor)
       + unfunded_commitment_reserve
@@ -264,6 +275,14 @@ Provision = ACL_t − ACL_{t−1} + net charge-offs_t
   management component suffers.
 - Disclosure: ACL by product, coverage ratios, roll-forward.
 
+For the funded loan roll-forward, ending ACL = opening ACL + funded provision −
+gross charge-offs + actual recoveries. Exclude the separate unfunded provision
+and reserve. Include principal forgiven and the loss on a note sold in default
+with ordinary write-downs. Retain a product with loss or recovery activity even
+if no balance remains. The expected loss on today's performing book and the
+through-cycle benchmark are prospective annual rates. Keep them separate from
+realized net losses and the vintage's cumulative experience (20 §2.1).
+
 ## 10. Material loan review
 
 For commercial products (CRE, construction, C&I, ag, multifamily, SBA) and jumbo mortgages,
@@ -278,6 +297,12 @@ additional collateral/guarantee (risk down, attrition risk up), restructure, pla
 sell the loan/participation, exit at maturity, pursue workout. Loan review spend (internal or
 outsourced) improves early detection of migration (fewer surprise downgrades, better exam
 outcomes).
+
+**Tax basis (P75.4).** Municipal loans earn federal-exempt interest in 4141,
+including interest collected on cure. The product carries no bank-qualified
+designation. Include gross held principal in the county loan factor, with
+partner and other unplaced principal at home. Sales are ordinary. See 17
+for carry costs, tax timing of actual credit losses and eligibility limits.
 
 ## 11. Held-for-sale, loan sales, and secondary marketing
 
@@ -343,3 +368,43 @@ with the lead bank is strong.
 
 Fixed-rate loan hedging (pay-fixed swaps, portfolio-layer approach) is in
 `09_securities_alm_irr.md` §6; mortgage pipeline hedging (forward TBA sales) in §11 above.
+
+## 17. As built through P75.7 (clarifications to §§6–10)
+
+A new loan has no missed payment at closing. Among eligible payers,
+troubled entry is monthly hazard divided by the conditional chance of
+eventual charge-off from trouble, bounded by the paying balance. Apply
+simple misses to the remainder. Simple misses cure over time unless a
+workout induces migration. Troubled entrants reach 60 next month. At 60
+and 90, roll and cure compete and the rest stay. Recovered borrowers can
+miss again. The engine tracks aggregate stages and separate material
+records, not identities within a pool. The configured roll rates approximate
+§8.2 timing. They are not individual statutory countdowns.
+
+In the reports the product determines whether 90+ is still accruing.
+Pending liquidation is always nonaccrual. For interest income the player
+uses the average paying balance, leaving out all arrears and recognizing
+catch-up interest on cure. These conventions make the reported 90+
+accruing balance unsuitable as a measure of current interest receipts.
+
+Lines draw toward stressed utilization and construction draws in stages.
+Exclude fresh and past-due principal from incremental draws. The
+allowance distinguishes exposure on the funded balance and the converted
+undrawn amount. For guaranteed products use the product's loss severity
+once. Fees and the blend of guaranteed and residual risk weights are
+separate. No second recovery is due on the insured share.
+
+Collateral proceeds pay down principal. A foreclosure transfers property at
+the recoverable value with further shortfalls charged off. Subsequent OREO
+results are separate from loan losses. For whole charge-offs and the
+collectible share of A/B write-offs, age zero is the write-off month.
+Collect in months 6–24 inclusive, even when the individual action precedes
+the credit pass. Vintage loss nets scheduled collections at recognition.
+Use actual cash in the funded roll-forward, including on extinguished books.
+A modification can redefault. Its extra risk and the foreclosure shortfall
+enter the allowance separately. The pooled projection uses the configured
+forecast, reversion, amortization, prepayment and seasoning over remaining
+life and separates future draws. Individual rating and collateral actions
+affect realized outcomes. The cohort allowance is not a new appraisal of
+each material borrower. See 14 §4.6 for AI approximations and 22 §5.2
+for matched evidence and limitations.

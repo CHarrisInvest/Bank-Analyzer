@@ -156,8 +156,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { releaseBenefit } from './earnings';
 import { incomeAssets } from './income-assets';
-import { incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type MonthSummary, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
+import { financialPeriod, reportingMonth } from '../src/game/reporting';
+import { annualized, trailingYear } from '../src/accounting/period';
+import { MONTHS_PER_YEAR } from '../src/core/time';
+import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, testRatingFor, decisionsView, industryDeposits, industryResults, industrySecurities, industryTotals, marketTotals, money, monthIndex, networkView, readSaveHeader, scenarioPath, type EngineAssets, type GameState, type HedgeOrder, type MacroPath, type OfficeOrder, type SecurityOrder, type OfficeActionOrder, type HeadOfficeOrder, type HeadOfficeGrowth } from '../src/index';
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
@@ -312,6 +316,7 @@ const { values: args } = parseArgs({
     lenders: { type: 'string' },
     credit: { type: 'boolean', default: false },
     budgets: { type: 'boolean', default: false },
+    checkpoints: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
@@ -398,6 +403,7 @@ function startingData(): EngineAssets {
   const loanTam = loanFeeTamMetaSchema.parse(read(`${current.dataVersion}/markets/loan-fee-tam.json`));
   const loanFootprint = loanFootprintMetaSchema.parse(read(`${current.dataVersion}/institutions/loan-footprint.json`));
   return {
+    dataVersion: current.dataVersion,
     markets: {
       geo: geoIndexSchema.parse(read(`${current.dataVersion}/geo/geo-index.json`)),
       states: geoStatesSchema.parse(read(`${current.dataVersion}/geo/states.json`)),
@@ -766,11 +772,11 @@ const tally = (into: CreditTally): void => {
   into.modified += worked.modified;
   into.property += worked.carrying;
   into.nonperforming += worked.nonperformingAssets;
-  into.chargedOff += quality.chargedOff - quality.recovered;
+  into.chargedOff += quality.netChargeOffs;
 };
 const creditLine = (t: CreditTally): string => {
-  const of = (amount: number, over: number) => `${over > 0 ? ((amount / over) * 100).toFixed(2) : '0.00'}%`;
-  return `30 to 89 days late ${of(t.late30, t.loans)}, 90 days or not accruing ${of(t.noncurrent, t.loans)}, in foreclosure ${of(t.foreclosure, t.loans)}, on modified terms ${of(t.modified, t.loans)}, property held ${of(t.property, t.loans + t.property)}, nonperforming assets ${of(t.nonperforming, t.loans + t.property)}, charged off ${of(t.chargedOff * 12, t.loans)} a year`;
+  const of = (amount: number, over: number) => over > 0 ? `${((amount / over) * 100).toFixed(2)}%` : 'n/a';
+  return `30 to 89 days late ${of(t.late30, t.loans)}, 90 days or not accruing ${of(t.noncurrent, t.loans)}, in foreclosure ${of(t.foreclosure, t.loans)}, on modified terms ${of(t.modified, t.loans)}, property held ${of(t.property, t.loans + t.property)}, nonperforming assets ${of(t.nonperforming, t.loans + t.property)}, net charged off ${of(t.chargedOff * MONTHS_PER_YEAR, t.loans)} a year`;
 };
 
 // A year of rising rates forced on the game, and the month depositors everywhere take fright in.
@@ -791,6 +797,8 @@ const profitQuarter = { income: 0, months: 0 };
 
 const started = performance.now();
 let aside = 0;
+let worstQuarter = 0;
+const checkpoints = { quarter36: 0, release45: 0, year5Income: 0, year5Assets: 0, year7Provision: 0, provision: 0, pretax: 0, income: 0 };
 let ran = 0;
 let alerts = 0;
 /** Over the game, dollars: certificates broken early, the penalties kept, and money moved between the bank's own kinds of account. */
@@ -798,7 +806,6 @@ const moved = { broken: 0, penalties: 0, shifted: 0 };
 /** Fees on deposits over the game and over the year so far, dollars: service charges, interchange, and what the cards and the reciprocal network cost. */
 const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, year: { charges: 0, interchange: 0, cardCosts: 0, network: 0 } };
 const alertsByKind = new Map<string, number>();
-let trailing: MonthSummary[] = [];
 while (ran < months && state.status === 'active') {
   if (conversion && conversion.after === ran) {
     const result = engine.submitDecisions(state, { filings: { charter: conversion.charter } });
@@ -859,7 +866,10 @@ while (ran < months && state.status === 'active') {
     state.runs.panic = 1;
     console.log(`${engine.calendar.monthLabel(state.meta.monthIndex).padEnd(16)}depositors everywhere take fright (the alarm is set to its full height)`);
   }
+  const reserved = state.bank.tax.valuationAllowanceInPlace;
+  const turnStart = performance.now();
   const turn = driven && drivenLeft > 0 ? (engine.playAlong(state, driven, 1, { runs: true })[0] as ReturnType<typeof engine.advanceMonth>) : engine.advanceMonth(state);
+  if (turn.quarterEnd) worstQuarter = Math.max(worstQuarter, performance.now() - turnStart);
   if (drivenLeft > 0) drivenLeft -= 1;
   {
     const summary = state.summaries[state.summaries.length - 1];
@@ -910,6 +920,28 @@ while (ran < months && state.status === 'active') {
   for (const change of turn.changes) if (change.control.startsWith('approval.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('approval.', 'approval ').replace('.', ': ')}`);
   for (const change of turn.changes) if (change.control.startsWith('office.')) console.log(`${engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16)}${change.control.replace('office.', '').replace('.', ' a ').replace('lpo', 'loan production office')} in ${String(change.to)}`);
   ran += 1;
+  if (args.checkpoints) {
+    const s = turn.summary;
+    if (ran > 33 && ran <= 36) checkpoints.quarter36 += s.netIncome;
+    if (ran === 45) checkpoints.release45 = releaseBenefit(reserved, state.bank.tax);
+    if (ran > 48 && ran <= 60) {
+      checkpoints.year5Income += s.netIncome;
+      checkpoints.year5Assets += s.totalAssets;
+    }
+    if (ran > 72 && ran <= 84) checkpoints.year7Provision += s.provision;
+    checkpoints.provision += s.provision;
+    checkpoints.pretax += s.pretaxIncome;
+    checkpoints.income += s.netIncome;
+    if (ran === 120) console.log('Default replay checkpoints (cents, decimal ROA)', JSON.stringify({
+      ...checkpoints, roa: annualized(checkpoints.year5Income, 12) / (checkpoints.year5Assets / 12),
+      assets: s.totalAssets, loans: s.loans, cet1: state.bank.capital?.cet1,
+    }));
+  }
+  if (args.checkpoints && (ran === 24 || ran === 120)) {
+    const start = performance.now();
+    console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+    aside += performance.now() - start;
+  }
   for (let i = 0; i < state.bank.deposits.balance.length; i++) {
     moved.broken += (state.bank.deposits.brokenEarly[i] as number) / 100;
     moved.penalties += (state.bank.deposits.penalties[i] as number) / 100;
@@ -965,13 +997,18 @@ while (ran < months && state.status === 'active') {
   }
   alerts += turn.alerts.length;
   for (const alert of turn.alerts) alertsByKind.set(alert.kind, (alertsByKind.get(alert.kind) ?? 0) + 1);
-  trailing = [...trailing, turn.summary].slice(-12);
   if (turn.yearEnd || ran === months || turn.failed) {
     const s = turn.summary;
-    const income = trailing.reduce((sum, m) => sum + m.netIncome, 0);
+    const trailing = trailingYear(state.summaries);
+    const period = financialPeriod(trailing.map(m => reportingMonth(engine.catalog, state.bank.ledger, m)));
+    const income = period.netIncome;
     const label = engine.calendar.monthLabel(monthIndex(turn.month)).padEnd(16);
     const mark = state.macro?.inRecession ? '  recession' : '';
     console.log(`${label}${millions(s.totalAssets)}${millions(s.loans)}${millions(s.deposits)}${millions(s.equity)}${millions(income)}${percent(s.leverageRatio)}${series('fedFundsEffective')}${series('treasury10y')}${series('unemploymentRate')}${mark}`);
+    const rateText = (rate: number | null) => rate === null ? 'n/a' : `${(100 * rate).toFixed(3)}%`;
+    console.log(`${''.padEnd(16)}last ${trailing.length} mo, annualized: tax-equivalent margin ${rateText(period.netInterestMargin)}, ROA ${rateText(period.returnOnAssets)}, net charge-offs / average loans ${rateText(period.chargeOffRate)}`);
+    const tax = state.bank.tax;
+    console.log(`${''.padEnd(16)}closing month tax: combined ${rateText(s.taxRate)}, current $${(tax.currentExpense / 100).toFixed(2)}, deferred $${(tax.deferredExpense / 100).toFixed(2)}, payable $${(tax.payable / 100).toFixed(2)}, receivable $${(tax.receivable / 100).toFixed(2)}, federal/state losses $${(tax.nol / 100).toFixed(2)}/$${(tax.stateNol / 100).toFixed(2)}, valuation allowance $${(tax.valuationAllowance / 100).toFixed(2)}`);
     // With --funnel: the month's applications, approvals and loans, and how much of what its lenders can close was used.
     if (args.funnel) {
       const view = engine.lending(state);
@@ -993,11 +1030,9 @@ while (ran < months && state.status === 'active') {
     if (args.costs) {
       const from = Math.max(0, turn.month - trailing.length + 1);
       const year = incomeStatement(engine.catalog.chart, state.bank.ledger, from, turn.month);
-      const average = trailing.reduce((sum, m) => sum + m.totalAssets, 0) / trailing.length;
-      const share = (amount: number) => `${((amount / average) * 100).toFixed(2)}%`;
+      const share = (amount: number) => period.averageAssets > 0 ? `${((annualized(amount, trailing.length) / period.averageAssets) * 100).toFixed(2)}%` : 'n/a';
       const lines = year.noninterestExpense.filter((line) => line.amount !== 0 && line.code.length === 4).map((line) => `${line.code} ${share(line.amount)}`).join(', ');
-      const revenue = year.totals.netInterestIncome + year.totals.noninterestIncome;
-      console.log(`${''.padEnd(16)}costs: ${share(year.totals.noninterestExpense)} of average assets ($${(year.totals.noninterestExpense / 1e8).toFixed(2)}M), efficiency ${revenue > 0 ? `${((year.totals.noninterestExpense / revenue) * 100).toFixed(0)}%` : 'n/a'}; ${lines}`);
+      console.log(`${''.padEnd(16)}annualized costs: ${share(period.expense)} of average assets ($${(period.expense / 1e8).toFixed(2)}M in period), TE efficiency ${rateText(period.efficiencyRatio)}; ${lines}`);
       const view = engine.operations(state);
       const k = (dollars: number) => `$${(dollars / 1e3).toFixed(0)}K`;
       console.log(`${''.padEnd(16)}       a year at the month's pace: ${view.parts.filter((part) => part.annual > 0).map((part) => `${part.id} ${k(part.annual)}`).join(', ')}; head office ${view.headOffice.seats} seats for ${view.headOffice.people.toFixed(1)} people${view.headOffice.coming.length > 0 ? ` (${view.headOffice.coming.reduce((sum, lease) => sum + lease.seats, 0)} more leased)` : ''}, space at ${view.headOffice.spaceIndex.toFixed(2)} of the nation's price; ${Math.round(view.platforms.accounts)} accounts, ${view.platforms.origination.map((entry) => `${entry.family} ${entry.applications.toFixed(0)} applications`).join(', ')}; board of ${view.board.directors}; ${view.backOffice.map((entry) => `${entry.id} ${entry.sourcing === 'inHouse' ? `in-house (${entry.people.toFixed(1)} people)` : 'bought'} ${k(entry.annual)}`).join(', ')}`);
@@ -1282,9 +1317,10 @@ if (args['rate-risk']) {
   console.log(`  Not moved by rates: $${m(view.notSensitive.assets)}M of assets, $${m(view.notSensitive.liabilities)}M of liabilities; equity $${m(view.equity)}M.`);
   const spans = view.horizons.map((months) => `${months}m`);
   console.log(`Net interest income with the balance sheet held (${spans.join(', ')}), and the economic value of equity; then as the forecast has the bank grow:`);
+  const closure = (path?: ForecastOutcome) => path?.failure ? `   closed in forecast month ${path.simulatedMonths} (${path.failure.reason})` : '';
   const dynamicBase = view.base.dynamic ? `   forecast ${view.base.dynamic.map((amount) => (amount === null ? 'closed' : `$${m(amount)}M`)).join(', ')}` : '';
-  console.log(`  ${'rates unmoved'.padEnd(22)}${view.base.income.map((amount) => `$${m(amount)}M`).join(', ')}   value $${m(view.base.value)}M${dynamicBase}`);
-  for (const scenario of view.scenarios) console.log(`  ${scenario.id.padEnd(22)}${scenario.income.map((figure) => share(figure.changeShare).padStart(8)).join('')}   value ${(scenario.value ? share(scenario.value.changeShare) : 'n/a').padStart(7)}${scenario.dynamic ? `   forecast ${scenario.dynamic.map((figure) => (figure ? share(figure.changeShare) : 'closed').padStart(8)).join('')}` : ''}`);
+  console.log(`  ${'rates unmoved'.padEnd(22)}${view.base.income.map((amount) => `$${m(amount)}M`).join(', ')}   value $${m(view.base.value)}M${dynamicBase}${closure(view.outcomes?.base)}`);
+  for (const [i, scenario] of view.scenarios.entries()) console.log(`  ${scenario.id.padEnd(22)}${scenario.income.map((figure) => share(figure.changeShare).padStart(8)).join('')}   value ${(scenario.value ? share(scenario.value.changeShare) : 'n/a').padStart(7)}${scenario.dynamic ? `   forecast ${scenario.dynamic.map((figure) => (figure ? share(figure.changeShare) : 'n/a').padStart(8)).join('')}` : ''}${closure(view.outcomes?.moved[i])}`);
   console.log(`Limits over ${view.limitMonths} months${view.judged ? '' : ' (not judged yet)'}: ${view.limits.map((limit) => `${limit.id} ${share(limit.worst)} (no worse than -${(limit.limit * 100).toFixed(0)}%${limit.outside ? ', OUTSIDE' : ''})`).join('; ')}.`);
   const i = view.indicator;
   console.log(`Asset sensitivity: ${share(i.changeShare)} of a year's net interest income for ${i.scenario} ($${(i.change / 1e3).toFixed(0)}K); ${(i.loansWithinYear * 100).toFixed(0)}% of loans, ${(i.assetsWithinYear * 100).toFixed(0)}% of what earns and ${(i.liabilitiesWithinYear * 100).toFixed(0)}% of what costs reprice within a year; deposit betas average ${i.depositBeta.toFixed(2)}.`);
@@ -1436,6 +1472,11 @@ if (profitQuarter.months === 3 || args.profit) {
   if (args.profit && profitQuarter.months < 3) fail(`the game did not play the quarter to ${end}, which --profit checks`);
   if (args.profit && !(profitQuarter.income > 0)) fail(`no profit in the quarter to ${end}`);
 }
+if (args.checkpoints && !args.budgets) {
+  const bytes = engine.save(state);
+  console.log(`Compressed save: ${bytes.length} bytes`);
+  if (bytes.length > gameConfig.budgets.saveBytes) fail('over budget: compressed save');
+}
 if (args.budgets) {
   // The game as it ends, against the budgets of game.json: a forecast, a preview of a change as the app makes one, a month and the save.
   // At a stage each timed figure is held to its budget times the stage's allowance; with --strict (a phase's acceptance) to the budget itself, over more runs (the owner, 2026-12-12). The save is held to its budget either way.
@@ -1460,8 +1501,9 @@ if (args.budgets) {
     console.log(`  ${what.padEnd(58)}${measured.toFixed(digits).padStart(8)} ${unit}   budget ${budget.toFixed(digits)} ${unit}${ceiling}${measured > held ? '   OVER' : ''}`);
     if (measured > held) over.push(what);
   };
-  console.log(`Budgets (game.json), on the game as it ends, ${strict ? `as at a phase's acceptance: each timed figure the middle of ${runs} runs` : `as at a stage: each timed figure the middle of ${runs} runs, held to ${budgets.stageAllowance} times its budget`}:`);
-  line('A month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0, budgets.monthMs * allowance);
+  console.log(`Budgets (game.json), on the game as it ends, ${strict ? `as at a phase's acceptance: forecast and preview each the middle of ${runs} runs` : `as at a stage: forecast and preview each the middle of ${runs} runs, held to ${budgets.stageAllowance} times its budget`}:`);
+  line('Slowest quarter-end month', worstQuarter, budgets.quarterEndMs, 'ms', 0, budgets.quarterEndMs * allowance);
+  line('Mean month, every bank and county market', elapsed / ran, budgets.monthMs, 'ms', 0, budgets.monthMs * allowance);
   if (state.status === 'active') {
     const months = state.macro ? Math.min(budgets.forecastMonths, outlookConfig.pathMonths) : budgets.forecastMonths;
     line(`A forecast of ${months} months`, timed(() => engine.forecast(state, { months })), budgets.forecastMs, 'ms', 0, budgets.forecastMs * allowance);
@@ -1471,13 +1513,14 @@ if (args.budgets) {
     line(`A preview of a change (two forecasts of ${budgets.previewMonths} months)`, timed(() => {
       const copy = structuredClone(held);
       if (!engine.submitDecisions(copy, { lendingPolicy: { appetite: other } }).ok) fail('the change to preview was refused');
-      engine.project(held, budgets.previewMonths);
-      engine.project(copy, budgets.previewMonths);
+      const request = { months: budgets.previewMonths };
+      impactBetween(engine.forecast(held, request), engine.forecast(copy, request));
     }), budgets.previewMs, 'ms', 0, budgets.previewMs * allowance);
   } else {
     console.log('  The bank has failed: there is nothing to forecast.');
   }
   saved ??= engine.save(state);
+  if (args.checkpoints) console.log(`Compressed save: ${saved.length} bytes`);
   line(`The save after ${ran} months`, saved.length / 1e6, budgets.saveBytes / 1e6, 'MB', 1);
   if (over.length > 0) fail(`over budget: ${over.join('; ')}`);
 }

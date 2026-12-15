@@ -251,7 +251,7 @@ export {
 } from './bank/investing';
 export { securitiesView, type InvestmentLimitView, type SecuritiesView, type SecurityClassView, type SecurityLotView } from './game/securities-views';
 export { mixText } from './game/decisions/securities';
-export { exemptInterestAdjustment } from './bank/tax';
+export { municipalAdjustment } from './bank/tax';
 export {
   createDepositPlan,
   createLoanPlan,
@@ -360,7 +360,7 @@ export * as dmath from './core/dmath';
 export { fingerprint } from './core/hash';
 export { CodecError, decodeTree, encodeTree, type EncodedTree } from './save/codec';
 export { arraySections, regroupBytes, type ArraySection } from './save/codec';
-export { decodeSave, encodeSave, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type SaveErrorCode } from './save/save';
+export { decodeSave, encodeSave, encodeCheckpoint, packSave, readSaveHeader, SAVE_VERSION, SaveError, stateHash, type SaveErrorCode } from './save/save';
 export {
   decisionsView,
   fanView,
@@ -507,7 +507,7 @@ export type { AllowanceSettings } from './game/decisions';
 export { cloneMacro, followPath, pathValue, projectPath, reshapePath, type MacroPath, type PathOptions, type PathStart } from './macro/path';
 export { consensusPath, forecasterBand, perceivedEconomy, publicationLag, publishedGrowth, updateOutlook, type FedProjections, type GdpRelease, type OutlookState } from './macro/outlook';
 export { fanPath, scenarioPath, SCENARIOS, type CustomShock, type Scenario, type ScenarioId } from './macro/scenarios';
-export { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
+export { FAN_FIGURES, outcomeThrough, type ForecastOutcome, type Fan, type FanFigure, type Forecast, type ForecastRequest } from './game/loop';
 export { againstBands, macroMeasures, type CalibrationRow } from './macro/calibration';
 export { buildIndustryModel, industryCreditParts, TIER_SETS, type BookModel, type IndustryAssets, type IndustryCreditParts, type IndustryModel, type SheetLayout, type TierSet } from './industry/model';
 export { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type ConcentrationMeasure, type CreditConcentration, type IndustryCredit, type IndustryCreditEnv, type Tightening } from './industry/credit';
@@ -742,3 +742,4 @@ export { runsView, type RunsView, type RunTermView } from './game/run-views';
 export { alarm, createRunsState, noteMarketStress, stepAlarm, yearIncome, type PlayerRun, type RunsState } from './game/runs';
 export { createIndustryRuns, type IndustryFundingParts, type IndustryRuns, type RunsMonth } from './industry/runs';
 export type { DepositRuns } from './markets/clearing';
+export { playerFigures } from './game/reporting';

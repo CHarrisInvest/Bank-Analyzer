@@ -1,48 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { engine, type EngineClient } from '../engine/client';
 import { useGame } from './game';
 
-const SETTLE_MS = 200;
-
 export interface Answer<T> {
-  /** Null while there is nothing to ask, or nothing has come back yet. */
   readonly value: T | null;
   readonly pending: boolean;
+  readonly failed: boolean;
+  readonly retry: () => void;
 }
 
-/**
- * A figure the engine reckons for a draft, asked for once the draft has settled: what a hedge
- * not yet ordered would do to the measures of interest-rate risk, what a rule not yet in force
- * would order. `key` says what is asked (the draft, as text); an empty key asks nothing. The
- * last answer stays on screen while the next is on its way.
- */
-export function useAsk<T>(ask: (client: EngineClient) => Promise<T>, key: string): Answer<T> {
+/** A new request hides its predecessor at render time, even during debounce.
+ * An empty key disables the request. Identity also separates A → B → A edits. */
+export function useProjection<T>(ask: (revision: number) => Promise<T>, key: string, delay = 0): Answer<T> {
   const revision = useGame((s) => s.revision);
-  const [state, setState] = useState<Answer<T>>({ value: null, pending: false });
+  const game = useGame((s) => s.gameId);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt(n => n + 1);
+  const request = useMemo(() => ({ game, revision, key, attempt }), [game, revision, key, attempt]);
+  const [result, setResult] = useState<{ request: typeof request; value: T | null; failed: boolean } | null>(null);
   useEffect(() => {
-    if (!key) {
-      setState({ value: null, pending: false });
-      return;
-    }
+    if (!request.key) return;
     let current = true;
-    setState((s) => ({ value: s.value, pending: true }));
-    const timer = setTimeout(() => {
-      ask(engine()).then(
-        (value) => {
-          if (current) setState({ value, pending: false });
-        },
-        // No figure is better than one that never finishes calculating.
-        () => {
-          if (current) setState({ value: null, pending: false });
-        },
-      );
-    }, SETTLE_MS);
+    const run = async () => {
+      try {
+        const value = await ask(request.revision);
+        if (current) setResult({ request, value, failed: false });
+      } catch {
+        if (current) setResult({ request, value: null, failed: true });
+      }
+    };
+    const timer = delay ? setTimeout(() => void run(), delay) : undefined;
+    if (!delay) void run();
     return () => {
       current = false;
       clearTimeout(timer);
     };
-    // `ask` is a fresh closure every render; what it reads is named by `key`.
+    // The caller includes every input of its fresh closure in the request key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, revision]);
-  return state;
+  }, [request, delay]);
+  return result?.request === request
+    ? { value: result.value, pending: false, retry, failed: result.failed }
+    : { value: null, pending: Boolean(key), retry, failed: false };
+}
+
+export function useAsk<T>(ask: (client: EngineClient) => Promise<T>, key: string, delay = 200): Answer<T> {
+  return useProjection(() => ask(engine()), key, delay);
 }

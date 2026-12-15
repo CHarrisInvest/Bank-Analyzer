@@ -259,6 +259,9 @@ describe('forecasts of the bank', () => {
     expect(engine.hash(state)).toBe(hash);
     expect(fan.paths).toBe(outlookConfig.fan.paths);
     expect(fan.months).toHaveLength(24);
+    expect(fan.shareClosed).toBe(0);
+    expect(fan.failures).toEqual([]);
+    expect(fan.survivors).toEqual(Array(24).fill(fan.paths));
     for (const figure of FAN_FIGURES) {
       const band = fan.figures[figure];
       band.p10.forEach((low, i) => {

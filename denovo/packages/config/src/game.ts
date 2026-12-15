@@ -16,6 +16,7 @@ export const gameConfigSchema = versioned(2, {
   budgets: z.strictObject({
     /** A month with every bank and county market, milliseconds. */
     monthMs: z.number().positive(),
+    quarterEndMs: z.number().positive(),
     /** A forecast of this many months, milliseconds. */
     forecastMonths: z.number().int().positive(),
     forecastMs: z.number().positive(),
@@ -25,9 +26,9 @@ export const gameConfigSchema = versioned(2, {
     /** A save of ten years of play, bytes. */
     saveBytes: z.number().int().positive(),
     /**
-     * How the timed budgets are held (the owner, 2026-12-12): at a stage, to `stageAllowance` times each budget, every figure
-     * the middle of `stageRuns` runs; at a phase's acceptance (`pnpm verify --acceptance`), to the budget itself, over
-     * `acceptanceRuns`. The save, which does not vary from run to run, is held to its budget at every stage.
+     * At a stage, allow `stageAllowance` times each timed budget. At acceptance hold the limit itself.
+     * Measure mean month and maximum quarter-end over the game. For forecast and preview take the median
+     * over `stageRuns` or `acceptanceRuns` as applicable. Always enforce the full save size limit.
      */
     stageAllowance: z.number().min(1).max(3),
     stageRuns: z.number().int().min(1).max(50),

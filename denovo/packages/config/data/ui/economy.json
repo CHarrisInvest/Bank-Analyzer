@@ -82,8 +82,8 @@
     "disasters": "The chance of at least one damaging event of each kind, in the month chosen and within a year. A hazard with a season has most of its chance in a few months.",
     "disasterSource": "Frequencies and losses are from the federal risk index. The freely associated states are not covered by it and use rough figures entered by hand.",
     "scenario": "The economy the forecast runs on. The consensus is what forecasters expect. The others move rates two points either way or put the economy through a recession, starting next month.",
-    "horizon": "How many months ahead to run. A forecast takes today's settings as fixed for the whole period.",
-    "fan": "Runs the bank on fifty randomly drawn economies and shows where the middle 80% of them land. It takes a few seconds.",
-    "forecast": "A forecast holds today's settings fixed and plays the bank forward with nothing random in the bank itself. It is a plan, not a prediction: the economy will not follow any one path."
+    "horizon": "Uncertainty grows with time. Scenarios illustrate possible paths and carry no odds.",
+    "fan": "The range uses fifty random economies drawn independently of the selected scenario. Each month shows the middle 80% of banks still open at month end. Closure percentages count all fifty paths. The range stops when none remain open.",
+    "forecast": "Projections use applied settings and their rules. A preview compares your draft with that plan on the same path. Competition is frozen at a local snapshot, with deposit quotes following rate assumptions. Rivals do not make new decisions. Marketing reviews and automatic hedge adjustments are held back. No new runs, operational incidents or exam findings are drawn. Losses can still close the bank."
   }
 }

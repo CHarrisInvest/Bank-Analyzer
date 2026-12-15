@@ -3,6 +3,7 @@
  * ask of a game (a month, a run of months, a forecast, a save, the screens' read models). The
  * month's own steps are in `month/`, an area to a file; a setting is declared in `decisions/`.
  */
+import { releaseBenefit, reportingMonth, type ReportingMonth } from './reporting';
 import type { OfficeKind } from '@denovo/config';
 import { type PolicySignals } from '../agents/assemble';
 import { policySignals } from './policy';
@@ -39,8 +40,10 @@ import { satisfactionView, type SatisfactionView } from './satisfaction';
 import { materialLoansView, type MaterialLoansView } from './material-views';
 import { countyProcesses, workoutsView, type WorkoutsView } from './workouts';
 import type { Invariant } from '../core/invariants';
-import { createCalendar, MONTHS_PER_QUARTER, type Calendar } from '../core/time';
+import { createCalendar, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { createTickRunner, type PhaseTiming, type TickMode } from '../core/tick';
+import type { SaveIdentity } from '@denovo/data-schema';
+import { saveIdentity } from '../save/identity';
 import { decodeSave, encodeSave, stateHash } from '../save/save';
 import { autoAdvance, type AdvanceRequest, type MonthOutcome, type StopCondition } from './advance';
 import { applyPatch, startFromLastDecided, type DecisionPatch, type ValidationResult } from './decisions';
@@ -49,7 +52,7 @@ import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { monthIndex } from '../core/ids';
 import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
-import { createIndustryMonth, depositAnchors } from '../industry/month';
+import { createIndustryMonth, depositAnchors, type IndustryAccrual } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
 import { buildMediaModel } from '../markets/media';
@@ -105,20 +108,38 @@ export interface ForecastRequest {
   readonly scenario?: Scenario;
 }
 
-/** The bank's months ahead on one economy, with nothing random in the bank or the economy. */
-export interface Forecast {
-  readonly months: readonly MonthSummary[];
-  /** The economy the forecast ran on; null in a game whose rates are frozen. */
-  readonly economy: MacroPath | null;
-  /** Set when the bank is closed before the last month asked for. */
-  readonly failure: { readonly month: number; readonly reason: 'liquidity' | 'capital' } | null;
+export interface ForecastOutcome {
+  readonly requestedMonths: number;
+  /** Includes the closing month. A full horizon alone does not imply survival. */
+  readonly simulatedMonths: number;
+  /** Absolute game month, inclusive. Null means the bank survived this horizon. */
+  readonly failure: Readonly<NonNullable<GameState['failure']>> | null;
 }
 
-/** The spread of outcomes over many random economies: for each month, the 10th, 50th and 90th percentile of each figure. */
+interface Projection extends ForecastOutcome {
+  readonly months: readonly MonthSummary[];
+}
+
+export interface Forecast extends Projection {
+  /** Closed ledger detail, in the same order as months. Kept outside game and save state. */
+  readonly reports: readonly ReportingMonth[];
+  readonly economy: MacroPath | null;
+}
+
+/** A shorter window of the same path cannot inherit a later closure. */
+export function outcomeThrough(path: ForecastOutcome, months = path.requestedMonths): ForecastOutcome {
+  if (!Number.isInteger(months) || months < 1 || months > path.requestedMonths) throw new RangeError('invalid comparison horizon');
+  return { requestedMonths: months, simulatedMonths: Math.min(months, path.simulatedMonths), failure: path.simulatedMonths <= months ? path.failure : null };
+}
+
+/** Bands condition on survival through each month end. Empty bands have no value. */
 export interface Fan {
+  readonly survivors: readonly number[];
+  /** One record for every closed path, in draw order. */
+  readonly failures: readonly NonNullable<ForecastOutcome['failure']>[];
   readonly paths: number;
   readonly months: readonly number[];
-  readonly figures: Readonly<Record<FanFigure, { readonly p10: readonly number[]; readonly p50: readonly number[]; readonly p90: readonly number[] }>>;
+  readonly figures: Readonly<Record<FanFigure, { readonly p10: readonly (number | null)[]; readonly p50: readonly (number | null)[]; readonly p90: readonly (number | null)[] }>>;
   /** Share of the paths on which the bank is closed within the months. */
   readonly shareClosed: number;
 }
@@ -127,6 +148,8 @@ export const FAN_FIGURES = ['netIncome', 'cumulativeNetIncome', 'netInterestInco
 export type FanFigure = (typeof FAN_FIGURES)[number];
 
 export interface EngineOptions {
+  /** Calibration only. Receives no simulation references and is absent in a forecast. */
+  readonly observeIndustry?: (line: IndustryAccrual) => void;
   /** Assert every invariant at each month end: on in dev and test builds. */
   readonly checkInvariants: boolean;
   readonly clock?: () => number;
@@ -146,9 +169,9 @@ export interface Engine {
   readonly industry: IndustryModel | null;
   /** The county markets' fixed layout; null when the engine was given no market data, or no banks to put in them. */
   readonly markets: MarketModel | null;
-  newGame(setup: NewGameSetup): GameState;
+  newGame(setup: NewGameSetup, onApproval?: (path: ForecastOutcome) => void): GameState;
   /** Changes the player's settings for the coming month. Nothing changes unless the whole patch is valid. */
-  submitDecisions(state: GameState, patch: DecisionPatch): ValidationResult;
+  submitDecisions(state: GameState, patch: DecisionPatch, onApproval?: (path: ForecastOutcome) => void): ValidationResult;
   advanceMonth(state: GameState): TurnResult;
   advance(state: GameState, request: AdvanceRequest): AdvanceRecap;
   /** The consensus forecast's months: `forecast` with the consensus, for callers that want only the bank's figures. */
@@ -171,6 +194,10 @@ export interface Engine {
    */
   playAlong(state: GameState, path: MacroPath, months: number, options?: { readonly runs?: boolean; readonly failures?: boolean }): TurnResult[];
   /** A save file of the game as it stands; `savedAt` is the host's timestamp for the save list. */
+  identity(): SaveIdentity;
+  /** Private, reduced transport between the live and projection workers. */
+  forecastPacket(state: GameState): Uint8Array;
+  loadForecast(bytes: Uint8Array): GameState;
   save(state: GameState, savedAt?: string | null): Uint8Array;
   /** Opens a save file; throws `SaveError` if it cannot be opened. */
   load(bytes: Uint8Array): GameState;
@@ -258,11 +285,14 @@ export interface Engine {
 
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
   const catalog = buildCatalog(config);
+  // Engine inputs are immutable. Hash lazily, once, outside the month loop.
+  let signature: SaveIdentity | undefined;
+  const identity = () => signature ??= Object.freeze(saveIdentity(config, options.assets));
   const calendar = createCalendar(config.game.startDate);
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts }) : null;
+  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts }, options.observeIndustry) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   /** The media markets marketing is bought in, and the other banks' budgets (11 §4.2, §5). */
@@ -408,22 +438,26 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return copy;
   }
-  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void): Forecast {
-    // The copy is played and thrown away: it takes none of the ledger's past postings, which are most of what there is to copy and which no month reads. Its own postings are numbered on from them.
+  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void): Projection {
+    // Only this synchronous, private simulation can borrow closed records. They
+    // are append-only. Keep all lookbacks, own the list and every writable balance.
+    // Public forecastState snapshots still deep-copy all records and typed arrays.
     const { ledger } = state.bank;
-    const copy = forecastState({ ...state, bank: { ...state.bank, ledger: { ...ledger, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length } } });
+    const opening = { ...ledger, periods: [], journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
+    const copy = forecastState({ ...state, bank: { ...state.bank, ledger: opening } });
+    copy.bank.ledger.periods = ledger.periods.slice();
     const projected: MonthSummary[] = [];
     projector.drive(economy);
     try {
       for (let i = 0; i < months && copy.status === 'active'; i++) {
-        const played = turn(projector, copy);
-        projected.push(played.summary);
+        const played = projector.advanceMonth(copy);
+        projected.push(copy.summaries[copy.summaries.length - 1] as MonthSummary);
         observe?.(copy, played.month);
       }
     } finally {
       projector.drive(null);
     }
-    return { months: projected, economy, failure: copy.failure };
+    return { requestedMonths: months, simulatedMonths: projected.length, months: projected, failure: copy.failure };
   }
   /**
    * How many months of an economy a projection of `months` reads: the allowance of its last
@@ -436,18 +470,24 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** A path's first `months`. */
   const firstMonths = (path: MacroPath, months: number): MacroPath => (months >= path.months ? path : { start: path.start, months, values: path.values.subarray(0, months * catalog.macro.layout.count), inRecession: path.inRecession.subarray(0, months) });
   /** The business plan the regulator approves with the charter (10 §5): the projection on the consensus of the bank as it opens, quarter by quarter. */
-  function approvePlan(state: GameState) {
+  function approvePlan(state: GameState, onApproval?: (path: ForecastOutcome) => void) {
     return buildPlan(catalog, state, (month) => calendar.isQuarterEnd(monthIndex(month)), (months, observe) => {
       const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, 'consensus'), 'consensus') : null;
-      along(state, economy, months, observe);
+      const path = along(state, economy, months, observe);
+      onApproval?.(outcomeThrough(path));
     });
   }
   function forecast(state: GameState, request: ForecastRequest): Forecast {
     const months = checkedMonths(state, request.months);
     const scenario = request.scenario ?? 'consensus';
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
-    const projected = along(state, economy, months);
-    return economy ? { ...projected, economy: firstMonths(economy, months) } : projected;
+    const reports: ReportingMonth[] = [];
+    let reserved = state.bank.tax.valuationAllowanceInPlace;
+    const projected = along(state, economy, months, (copy) => {
+      reports.push(reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax)));
+      reserved = copy.bank.tax.valuationAllowanceInPlace;
+    });
+    return { ...projected, reports, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -456,14 +496,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     regional,
     industry,
     markets,
-    newGame(setup) {
+    newGame(setup, onApproval) {
       const state = newGameState(catalog, setup, options.assets ?? null, regional, industry, markets);
       // Its marketing is priced in its home county's media market before the plan projects it.
       openingPrices(marketingParts, state);
-      state.plan = approvePlan(state);
+      state.plan = approvePlan(state, onApproval);
       return state;
     },
-    submitDecisions(state, patch) {
+    submitDecisions(state, patch, onApproval) {
       const { partners, participations, approvals } = state.programs;
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
         approvals: approvals.status,
@@ -485,7 +525,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       state.settings = settings;
       // What the bank decides before it opens is in the plan approved with its charter: projected again with it. A game with no plan keeps none.
-      if (state.plan && state.decisions === null) state.plan = approvePlan(state);
+      if (state.plan && state.decisions === null) state.plan = approvePlan(state, onApproval);
       return result;
     },
     policySignals: (state) => policySignals(catalog, calendar, regional, franchise, state, state.meta.monthIndex),
@@ -532,14 +572,9 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       }
       const { horizonsMonths, scenarios, twist } = config.rateRisk;
       const longest = Math.max(...horizonsMonths);
-      /** Net interest income over each span of a forecast, cents; null for a span the bank does not live through. */
-      const spans = (projected: Forecast) => horizonsMonths.map((months) => (projected.months.length >= months ? projected.months.slice(0, months).reduce((sum, month) => sum + month.netInterestIncome, 0) : null));
-      const base = spans(forecast(planned, { months: longest }));
-      return withDynamicIncome(
-        view,
-        base,
-        scenarios.map((scenario) => spans(forecast(planned, { months: longest, scenario: { rates: { move: scenario, twist } } }))),
-      );
+      const base = forecast(planned, { months: longest });
+      const moved = scenarios.map((move) => forecast(planned, { months: longest, scenario: { rates: { move, twist } } }));
+      return withDynamicIncome(view, base, moved);
     },
     hedges: (state) => hedgesView(catalog, state),
     runs: (state) => runsView(catalog, industry, state),
@@ -574,40 +609,54 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         automatedChanges: outcomes.reduce((n, t) => n + t.changes.filter((c) => c.mode !== 'manual').length, 0),
       };
     },
-    save: (state, savedAt = null) => encodeSave(catalog, state, savedAt),
-    load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets),
+    identity,
+    forecastPacket(state) {
+      const { ledger } = state.bank;
+      // Opening capital, tax lookback, current quarter, trailing income and display history.
+      // Keep original period numbers. No projection reads a past journal entry.
+      const keep = Math.max(config.tax.valuationAllowance.lookbackMonths, config.player.summaryMonths, MONTHS_PER_YEAR);
+      const periods = ledger.periods.length > keep + 1
+        ? ledger.periods.slice(0, 1).concat(ledger.periods.slice(-keep)) : ledger.periods;
+      const compact = { ...ledger, periods, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
+      const copy = forecastState({ ...state, bank: { ...state.bank, ledger: compact } });
+      return encodeSave(catalog, copy, null, identity(), true);
+    },
+    loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true),
+    save: (state, savedAt = null) => encodeSave(catalog, state, savedAt, identity()),
+    load: (bytes) => decodeSave(catalog, bytes, regional, industry, markets, identity()),
     hash: (state) => stateHash(state),
     project: (state, months) => forecast(state, { months }).months,
     forecast,
     forecastState,
     fan(state, months) {
       const paths = config.outlook.fan.paths;
-      const runs: (readonly MonthSummary[])[] = [];
+      checkedMonths(state, months);
+      const runs: Projection[] = [];
       const master = parseSeed(state.meta.seed);
       for (let k = 0; k < paths; k++) {
-        const economy = state.macro ? fanPath(catalog.macro, state.macro, startOf(state), checkedMonths(state, months), master, k) : null;
-        runs.push(along(state, economy, months).months);
+        const economy = state.macro ? fanPath(catalog.macro, state.macro, startOf(state), months, master, k) : null;
+        runs.push(along(state, economy, months));
       }
       const monthsAhead = Array.from({ length: months }, (_, i) => state.meta.monthIndex + i);
-      const at = (run: readonly MonthSummary[], i: number, figure: FanFigure): number | null => {
-        if (figure === 'cumulativeNetIncome') return run.length > i ? run.slice(0, i + 1).reduce((sum, s) => sum + s.netIncome, 0) : null;
-        return run[i]?.[figure] ?? null;
-      };
+      const failures = runs.flatMap((run) => run.failure ? [run.failure] : []);
+      const open = monthsAhead.map((month) => runs.filter((run) => !run.failure || run.failure.month > month));
+      const survivors = open.map((paths) => paths.length);
       const figures = Object.fromEntries(
         FAN_FIGURES.map((figure) => {
-          const band = { p10: [] as number[], p50: [] as number[], p90: [] as number[] };
-          for (let i = 0; i < months; i++) {
-            // A bank that has been closed has no figure for the month; the band is over the banks still open.
-            const found = runs.map((run) => at(run, i, figure)).filter((v): v is number => v !== null).sort((a, b) => a - b);
-            const pick = (q: number) => (found.length > 0 ? (found[Math.min(found.length - 1, Math.floor(q * found.length))] as number) : 0);
+          const band = { p10: [] as (number | null)[], p50: [] as (number | null)[], p90: [] as (number | null)[] };
+          open.forEach((paths, i) => {
+            const found = paths.map((run) => figure === 'cumulativeNetIncome'
+              ? run.months.slice(0, i + 1).reduce((sum, s) => sum + s.netIncome, 0)
+              : (run.months[i] as MonthSummary)[figure]).sort((a, b) => a - b);
+            const pick = (q: number) => found[Math.floor(q * found.length)] ?? null;
             band.p10.push(pick(0.1));
             band.p50.push(pick(0.5));
             band.p90.push(pick(0.9));
-          }
+          });
           return [figure, band];
         }),
       ) as unknown as Fan['figures'];
-      return { paths, months: monthsAhead, figures, shareClosed: runs.filter((run) => run.length < months).length / paths };
+      return { paths, months: monthsAhead, figures, survivors, failures, shareClosed: failures.length / paths };
     },
     playAlong(state, path, months, options) {
       runner.drive(path, options?.runs === true, options?.failures === true);

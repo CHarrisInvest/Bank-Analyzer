@@ -20,6 +20,7 @@ import {
   createEngine,
   createGuest,
   createLoanPlan,
+  createMaterialBook,
   createPartnerLending,
   createPlayerBank,
   createProgramsState,
@@ -562,7 +563,7 @@ describe('parts of loans', () => {
         state.participations.offers.push(partOf({ lemon }));
         state.participations.nextId = 2;
         const out = results();
-        buyParticipations(catalog, state, newBank().loans.material, [{ offer: 1, amount: $(1_000_000), diligence: diligenceAt(level) }], createClosings(catalog), june2026, CAPITAL, settings, $(20_000_000), 0, rngOf('PARTS-4', 8, n), [], out);
+        buyParticipations(catalog, state, createMaterialBook(P), [{ offer: 1, amount: $(1_000_000), diligence: diligenceAt(level) }], createClosings(catalog), june2026, CAPITAL, settings, $(20_000_000), 0, rngOf('PARTS-4', 8, n), [], out);
         if (out.declined > 0) {
           count += 1;
           expect(out).toMatchObject({ bought: 0, declined: $(1_000_000) });
@@ -583,7 +584,7 @@ describe('parts of loans', () => {
       const state = createProgramsState(catalog);
       state.participations.offers.push(partOf({ lemon }));
       state.participations.nextId = 2;
-      const book = newBank().loans.material;
+      const book = createMaterialBook(P);
       buyParticipations(catalog, state, book, [{ offer: 1, amount: $(1_000_000), diligence: diligenceAt(level) }], createClosings(catalog), june2026, CAPITAL, settings, $(20_000_000), 0, rngOf('PARTS-5', 8, n), [], results());
       return book.loans[0];
     };

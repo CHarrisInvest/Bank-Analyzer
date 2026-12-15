@@ -8,6 +8,7 @@ import { Deck, OrthographicView, type PickingInfo } from '@deck.gl/core';
 import { PolygonLayer } from '@deck.gl/layers';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CountyShape, CountyShapes } from '../data/shapes';
+import { countyTexture } from './county-texture';
 import styles from './CountyMap.module.css';
 
 type Rgb = readonly [number, number, number];
@@ -46,11 +47,17 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
   // A browser with no graphics support cannot draw the map; the reader is told so and sent to the list.
   const [failed, setFailed] = useState(false);
 
+  const [software, setSoftware] = useState<boolean | null>(null);
+  const texture = useMemo(() => software ? countyTexture(shapes) : null, [software, shapes]);
+  const [detail, setDetail] = useState<[number, number, number, number, number] | null>(null);
+  const base = useMemo(() => texture?.draw({ groups, fills, empty, border }, 2), [texture, groups, fills, empty, border]);
   const layers = useMemo(() => {
     const outlined = shapes.shapes.filter((shape) => marked.has(shape.county));
     const chosen = selected === null ? [] : shapes.shapes.filter((shape) => shape.county === selected);
+    if (software === null) return [];
+    const zoomed = texture && detail ? texture.draw({ groups, fills, empty, border }, ...detail) : null;
     return [
-      new PolygonLayer<CountyShape>({
+      base ?? new PolygonLayer<CountyShape>({
         id: 'counties',
         data: shapes.shapes as CountyShape[],
         getPolygon: (shape) => shape.polygon,
@@ -68,17 +75,20 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
         positionFormat: 'XY',
         updateTriggers: { getFillColor: [groups, fills, empty] },
       }),
+      zoomed,
       // Counties the bank has an office in, then the selected one on top: outlines, so that neither depends on a color.
       new PolygonLayer<CountyShape>({ id: 'marked', data: outlined, getPolygon: (shape) => shape.polygon, filled: false, stroked: true, getLineColor: [ink[0], ink[1], ink[2], 255], getLineWidth: 1.5, lineWidthUnits: 'pixels', positionFormat: 'XY' }),
       new PolygonLayer<CountyShape>({ id: 'selected', data: chosen, getPolygon: (shape) => shape.polygon, filled: false, stroked: true, getLineColor: [accent[0], accent[1], accent[2], 255], getLineWidth: 3, lineWidthUnits: 'pixels', positionFormat: 'XY' }),
     ];
-  }, [shapes, groups, fills, empty, border, ink, accent, selected, marked]);
+  }, [shapes, groups, fills, empty, border, ink, accent, selected, marked, base, texture, detail, software]);
 
   useEffect(() => {
     const parent = box.current;
     if (!parent) return undefined;
     const zoom = fit(shapes, parent.clientWidth, parent.clientHeight);
     let made: Deck<OrthographicView>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cpu = false;
     try {
       made = new Deck<OrthographicView>({
         parent,
@@ -86,8 +96,26 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
         initialViewState: { target: [shapes.width / 2, shapes.height / 2, 0], zoom, minZoom: zoom - 0.5, maxZoom: MAX_ZOOM },
         controller: { dragRotate: false, doubleClickZoom: true, keyboard: true },
         layers: [],
+        onDeviceInitialized: ({ info }) => {
+          cpu = info.gpu === 'software' || info.gpuType === 'cpu' || /swiftshader/i.test(info.renderer);
+          setSoftware(cpu);
+        },
+        onViewStateChange: () => {
+          if (!cpu) return;
+          clearTimeout(timer);
+          // Keep panning cheap. Redraw the visible area from the original rings once settled.
+          timer = setTimeout(() => {
+            const view = made.getViewports()[0];
+            if (!view || view.zoom <= 0) return setDetail(null);
+            const [x, y] = view.unproject([0, 0]);
+            const [endX, endY] = view.unproject([view.width, view.height]);
+            if (x !== undefined && y !== undefined && endX !== undefined && endY !== undefined) {
+              setDetail([2 * Math.pow(2, view.zoom), x, y, endX, endY]);
+            }
+          }, 120);
+        },
         getCursor: ({ isDragging, isHovering }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
-        onHover: (info: PickingInfo<CountyShape>) => handlers.current.onHover(info.object ? { county: info.object.county, x: info.x, y: info.y } : null),
+        onHover: (info: PickingInfo<CountyShape>) => !cpu && handlers.current.onHover(info.object ? { county: info.object.county, x: info.x, y: info.y } : null),
         onClick: (info: PickingInfo<CountyShape>) => {
           if (info.object) handlers.current.onSelect(info.object.county);
         },
@@ -100,6 +128,7 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
     deck.current = made;
     return () => {
       deck.current = null;
+      clearTimeout(timer);
       made.finalize();
       // The map leaves nothing of its own behind in the box, so that a new one starts clean.
       parent.replaceChildren();
@@ -109,6 +138,33 @@ export default function CountyMap({ label, shapes, groups, fills, empty, border,
   useEffect(() => {
     deck.current?.setProps({ layers });
   }, [layers]);
+
+  useEffect(() => {
+    const parent = box.current;
+    if (!texture || !parent) return;
+    let down: [number, number] | null = null;
+    const start = (event: MouseEvent) => { down = [event.clientX, event.clientY]; };
+    const locate = (event: MouseEvent) => {
+      if (down && Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 4) down = null;
+      if (event.buttons || (event.type === 'click' && !down)) return;
+      const rect = parent.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const point = deck.current?.getViewports()[0]?.unproject([x, y]);
+      const county = point ? texture.pick(point[0] as number, point[1] as number) : null;
+      if (event.type === 'click') {
+        if (county !== null) handlers.current.onSelect(county);
+      } else handlers.current.onHover(county === null ? null : { county, x, y });
+    };
+    parent.addEventListener('mousedown', start);
+    parent.addEventListener('mousemove', locate);
+    parent.addEventListener('click', locate);
+    return () => {
+      parent.removeEventListener('mousedown', start);
+      parent.removeEventListener('mousemove', locate);
+      parent.removeEventListener('click', locate);
+    };
+  }, [texture]);
 
   if (failed) return <p className={styles.unavailable}>This browser could not draw the map. Every county is in the List tab, with the same figures.</p>;
   return <div ref={box} className={styles.map} role="img" aria-label={label} onPointerLeave={() => handlers.current.onHover(null)} />;

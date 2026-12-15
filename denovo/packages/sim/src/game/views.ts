@@ -2,6 +2,8 @@
  * Read models for the screens (01_architecture.md §5): compact, already aggregated, with money
  * in dollars. The UI never reads the game state itself; it asks for these.
  */
+import { financialPeriod, reportingMonth, type ReportingMonth } from './reporting';
+import { calendarSpans } from '../accounting/period';
 import type { BenchmarkId, BusinessModel, Charter, ControlMode, DecisionArea, LoanFamily, LoanProduct, PcaCategory } from '@denovo/config';
 import { OPENING_PERIOD, journalFrom } from '../accounting/ledger';
 import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '../accounting/selectors';
@@ -41,7 +43,7 @@ import { leadClass } from '../bank/investing';
 import type { AllowanceSettings, HeadOfficeOrder, MarketingLine, OfficeActionOrder, SecuritiesPolicy } from './decisions';
 import { costOfAdding } from './products';
 import { APPROVAL } from './programs';
-import { FAN_FIGURES, type Fan, type FanFigure, type Forecast } from './loop';
+import { FAN_FIGURES, type Fan, type FanFigure, type Forecast, type ForecastOutcome, outcomeThrough } from './loop';
 import type { Alert, ChangeEntry, GameState, MonthSummary } from './state';
 
 const CENTS = 100;
@@ -150,9 +152,9 @@ export interface MonthPoint {
   readonly pretaxIncome: number;
   readonly netIncome: number;
   readonly leverageRatio: number;
-  /** Net interest income, annualized, over average earning assets. Null when there are none. */
+  /** Tax-equivalent NII, annualized, over month-end earning assets. Null when there are none. */
   readonly netInterestMargin: number | null;
-  /** Noninterest expense over revenue before provision. Null when revenue is not positive. */
+  /** Noninterest expense over tax-equivalent NII plus noninterest income. Null when revenue is not positive. */
   readonly efficiencyRatio: number | null;
   readonly loansToDeposits: number | null;
   readonly category: PcaCategory;
@@ -177,14 +179,12 @@ export interface HomeView {
     readonly totalRatio: number | null;
     readonly totalMinimum: number;
   };
-  readonly credit: { readonly allowance: number; readonly allowanceToLoans: number | null; readonly chargeOffsLastMonth: number };
+  readonly credit: { readonly allowance: number; readonly allowanceToLoans: number | null; readonly chargeOffsLastMonth: number; readonly recovered: number; readonly netChargeOffs: number };
   readonly liquidity: { readonly cashToDeposits: number | null; readonly minimumCashToDeposits: number };
 }
 
-function point(calendar: Calendar, s: MonthSummary, before: MonthSummary | undefined): MonthPoint {
-  const earning = (m: MonthSummary) => m.cash + m.loans + m.securities;
-  const average = before ? (earning(s) + earning(before)) / 2 : earning(s);
-  const revenue = s.pretaxIncome + s.provision + s.noninterestExpense;
+function point(calendar: Calendar, s: ReportingMonth): MonthPoint {
+  const { netInterestMargin, efficiencyRatio } = financialPeriod([s]);
   return {
     month: monthRef(calendar, s.month),
     totalAssets: dollars(s.totalAssets),
@@ -200,8 +200,8 @@ function point(calendar: Calendar, s: MonthSummary, before: MonthSummary | undef
     pretaxIncome: dollars(s.pretaxIncome),
     netIncome: dollars(s.netIncome),
     leverageRatio: s.leverageRatio,
-    netInterestMargin: average > 0 ? (s.netInterestIncome * MONTHS_PER_YEAR) / average : null,
-    efficiencyRatio: revenue > 0 ? s.noninterestExpense / revenue : null,
+    netInterestMargin,
+    efficiencyRatio,
     loansToDeposits: s.deposits > 0 ? s.loans / s.deposits : null,
     category: s.category,
     wellCapitalized: s.wellCapitalized,
@@ -214,7 +214,7 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
   const { bank } = state;
   const { chart, roles, config } = catalog;
   const leaf = (code: string) => bank.ledger.balances[chart.leafByCode.get(code) as number] as number;
-  const history = state.summaries.map((s, i) => point(calendar, s, state.summaries[i - 1]));
+  const history = state.summaries.map(s => point(calendar, reportingMonth(catalog, bank.ledger, s)));
   const last = state.summaries[state.summaries.length - 1];
   let yearToDate = 0;
   if (last) {
@@ -229,8 +229,8 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
   const loans = last ? last.loans : 0;
   const deposits = last ? last.deposits : 0;
   const allowance = -leaf(roles.allowance);
-  let chargeOffs = 0;
-  for (let i = 0; i < bank.loans.chargedOff.length; i++) chargeOffs += bank.loans.chargedOff[i] as number;
+  const recovered = last ? bank.loans.recovered.reduce((sum, value) => sum + value, 0) : 0;
+  const net = last?.netChargeOffs ?? 0;
   return {
     history,
     netIncomeYearToDate: dollars(yearToDate),
@@ -246,10 +246,10 @@ export function homeView(catalog: Catalog, calendar: Calendar, state: GameState)
       leverageMinimum: deNovoMonthsLeft > 0 ? config.capital.deNovo.minLeverage : (wellCapitalized?.leverage ?? 0),
       deNovoMonthsLeft,
       cblr: bank.capital ? bank.capital.cblr : null,
-      totalRatio: bank.capital ? bank.capital.totalRatio : null,
+      totalRatio: bank.capital && bank.capital.riskWeightedAssets > 0 ? bank.capital.totalRatio : null,
       totalMinimum: wellCapitalized?.total ?? 0,
     },
-    credit: { allowance: dollars(allowance), allowanceToLoans: loans > 0 ? allowance / loans : null, chargeOffsLastMonth: dollars(last ? chargeOffs : 0) },
+    credit: { allowance: dollars(allowance), allowanceToLoans: loans > 0 ? allowance / loans : null, chargeOffsLastMonth: dollars(net + recovered), recovered: dollars(recovered), netChargeOffs: dollars(net) },
     liquidity: { cashToDeposits: deposits > 0 && last ? last.cash / deposits : null, minimumCashToDeposits: state.settings.minimumCashShareOfDeposits },
   };
 }
@@ -293,25 +293,7 @@ export interface StatementView {
 
 function statementColumns(calendar: Calendar, state: GameState, kind: StatementKind, grouping: StatementGrouping, count: number): { from: number; to: number; partial: boolean }[] {
   const last = lastClosed(state);
-  const columns: { from: number; to: number; partial: boolean }[] = [];
-  const size = grouping === 'quarter' ? MONTHS_PER_QUARTER : MONTHS_PER_YEAR;
-  const groupOf = (m: number) => {
-    const mi = monthIndex(m);
-    return grouping === 'quarter' ? calendar.year(mi) * 4 + calendar.quarter(mi) : calendar.year(mi);
-  };
-  const groupEnd = (m: number) => (grouping === 'quarter' ? calendar.isQuarterEnd(monthIndex(m)) : calendar.isYearEnd(monthIndex(m)));
-  if (grouping === 'month') {
-    for (let m = OPENING_PERIOD; m <= last; m++) columns.push({ from: m, to: m, partial: false });
-  } else {
-    columns.push({ from: OPENING_PERIOD, to: OPENING_PERIOD, partial: false });
-    let start = 0;
-    for (let m = 0; m <= last; m++) {
-      if (m === last || groupOf(m + 1) !== groupOf(m)) {
-        columns.push({ from: start, to: m, partial: !groupEnd(m) || m - start + 1 > size });
-        start = m + 1;
-      }
-    }
-  }
+  const columns = [{ from: OPENING_PERIOD, to: OPENING_PERIOD, partial: false }, ...calendarSpans(calendar, 0, last, grouping)];
   const window = columns.slice(-Math.max(1, count));
   // A balance sheet is a date, not a span.
   return kind === 'balanceSheet' ? window.map((c) => ({ ...c, from: c.to })) : window;
@@ -1068,7 +1050,9 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 export interface ImpactView {
   /** Months compared: fewer than asked for when either path ends with the bank closed. */
   readonly months: number;
-  /** True when the change closes the bank sooner than leaving things as they are would. */
+  readonly baseline: ForecastOutcome;
+  readonly changed: ForecastOutcome;
+  /** True for any closure on the changed path, including an existing risk. */
   readonly closesBank: boolean;
   readonly netIncome: number;
   readonly netInterestIncome: number;
@@ -1077,43 +1061,61 @@ export interface ImpactView {
   readonly deposits: number;
   readonly leverageRatio: number;
   /** Change in the net interest margin over the months, and in cash to deposits at their end. */
-  readonly netInterestMargin: number;
+  readonly netInterestMargin: number | null;
   readonly cashToDeposits: number;
+  readonly hasDepositBase: boolean;
+  /** Memo changes already included in RI 5 and (as a credit) income tax, in dollars. */
+  readonly depositFees: number;
+  readonly releaseBenefit: number;
   /** What accounts for most of the change in net income. */
-  readonly driver: 'netInterestIncome' | 'provision' | 'other' | 'none';
+  readonly driver: 'netInterestIncome' | 'provision' | 'noninterestIncome' | 'securitiesGains' | 'noninterestExpense' | 'incomeTax' | 'none';
+  readonly noninterestIncome: number;
+  readonly securitiesGains: number;
+  readonly noninterestExpense: number;
+  readonly incomeTax: number;
 }
 
-export function impactBetween(base: readonly MonthSummary[], changed: readonly MonthSummary[]): ImpactView {
-  // A path that ends early (the bank fails) is compared over the months both paths have.
-  const months = Math.min(base.length, changed.length);
-  const sum = (list: readonly MonthSummary[], pick: (s: MonthSummary) => number) => list.slice(0, months).reduce((total, s) => total + pick(s), 0);
-  const end = (list: readonly MonthSummary[]) => list[months - 1];
-  const [a, b] = [end(base), end(changed)];
-  /** Net interest income at a yearly rate over the average of cash, loans and securities. */
-  const margin = (list: readonly MonthSummary[]): number => {
-    const earning = sum(list, (s) => s.cash + s.loans + s.securities) / Math.max(1, months);
-    return earning > 0 ? (sum(list, (s) => s.netInterestIncome) * MONTHS_PER_YEAR) / Math.max(1, months) / earning : 0;
-  };
+export function impactBetween(before: Forecast, after: Forecast, horizon = before.requestedMonths): ImpactView {
+  const baseline = outcomeThrough(before, horizon);
+  const changed = outcomeThrough(after, horizon);
+  // Include the last common operating month, never savings from closing early.
+  const months = Math.min(baseline.simulatedMonths, changed.simulatedMonths);
+  if (!months || before.months[0]?.month !== after.months[0]?.month) throw new RangeError('no common forecast origin');
+  const base = financialPeriod(before.reports.slice(0, months));
+  const proposed = financialPeriod(after.reports.slice(0, months));
+  const a = before.months[months - 1];
+  const b = after.months[months - 1];
   const liquidity = (s: MonthSummary | undefined): number => (s && s.deposits > 0 ? s.cash / s.deposits : 0);
-  const income = sum(changed, (s) => s.netIncome) - sum(base, (s) => s.netIncome);
-  const interest = sum(changed, (s) => s.netInterestIncome) - sum(base, (s) => s.netInterestIncome);
-  const provision = sum(changed, (s) => s.provision) - sum(base, (s) => s.provision);
-  // Before tax, income changes by the interest change less the provision change, and by whatever else moved.
-  const parts = [
-    ['netInterestIncome', Math.abs(interest)],
-    ['provision', Math.abs(provision)],
-    ['other', Math.abs(income - interest + provision)],
-  ] as const;
+  const income = proposed.netIncome - base.netIncome;
+  // Signed changes in statement amounts. Provision, expenses and tax subtract from earnings.
+  const change = {
+    netInterestIncome: proposed.interest - base.interest,
+    provision: proposed.provision - base.provision,
+    noninterestIncome: proposed.other - base.other,
+    securitiesGains: proposed.gains - base.gains,
+    noninterestExpense: proposed.expense - base.expense,
+    incomeTax: proposed.tax - base.tax,
+  };
+  const parts = (Object.keys(change) as (keyof typeof change)[]).map(key => [key, Math.abs(change[key])] as const);
   const largest = parts.reduce((best, part) => (part[1] > best[1] ? part : best));
   return {
     months,
-    closesBank: changed.length < base.length,
-    netInterestMargin: margin(changed) - margin(base),
+    baseline,
+    changed,
+    closesBank: changed.failure !== null,
+    netInterestMargin: proposed.netInterestMargin === null || base.netInterestMargin === null ? null : proposed.netInterestMargin - base.netInterestMargin,
+    depositFees: dollars(proposed.depositFees - base.depositFees),
+    releaseBenefit: dollars(proposed.releaseBenefit - base.releaseBenefit),
+    hasDepositBase: Boolean(a && b && a.deposits > 0 && b.deposits > 0),
     cashToDeposits: liquidity(b) - liquidity(a),
     driver: income === 0 || largest[1] === 0 ? 'none' : largest[0],
     netIncome: dollars(income),
-    netInterestIncome: dollars(interest),
-    provision: dollars(provision),
+    netInterestIncome: dollars(change.netInterestIncome),
+    provision: dollars(change.provision),
+    noninterestIncome: dollars(change.noninterestIncome),
+    securitiesGains: dollars(change.securitiesGains),
+    noninterestExpense: dollars(change.noninterestExpense),
+    incomeTax: dollars(change.incomeTax),
     loans: dollars((b?.loans ?? 0) - (a?.loans ?? 0)),
     deposits: dollars((b?.deposits ?? 0) - (a?.deposits ?? 0)),
     leverageRatio: (b?.leverageRatio ?? 0) - (a?.leverageRatio ?? 0),
@@ -1126,10 +1128,18 @@ export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
 
 /** The bank's months ahead on one economy, in dollars. */
 export interface ForecastView {
+  readonly requestedMonths: number;
   /** The last month end before the forecast; null at the start of a game. */
   readonly start: MonthPoint | null;
   readonly months: readonly MonthPoint[];
-  /** Set when the bank is closed before the last month asked for. */
+  /** Calendar periods of the statement, including partial periods at either end. */
+  readonly periods: readonly {
+    readonly label: string; readonly end: MonthPoint;
+    readonly interest: number; readonly provision: number; readonly other: number; readonly gains: number;
+    readonly depositFees: number; readonly releaseBenefit: number;
+    readonly expense: number; readonly pretax: number; readonly tax: number; readonly net: number; readonly margin: number | null;
+  }[];
+  /** Set on closure, including the last month requested. */
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   /** The economy the forecast ran on, month by month; null in a game whose rates are frozen. */
   readonly economy: Readonly<Record<ForecastEconomySeries, readonly number[]>> | null;
@@ -1139,7 +1149,22 @@ export interface ForecastView {
 
 export function forecastView(catalog: Catalog, calendar: Calendar, state: GameState, forecast: Forecast): ForecastView {
   const last = state.summaries[state.summaries.length - 1];
-  const months = forecast.months.map((s, i) => point(calendar, s, i === 0 ? last : forecast.months[i - 1]));
+  const months = forecast.reports.map(s => point(calendar, s));
+  const byYear = forecast.requestedMonths > 24;
+  const first = forecast.months[0]?.month ?? 0;
+  const periods = calendarSpans(calendar, first, first + months.length - 1, byYear ? 'year' : 'quarter').map(span => {
+    const end = months[span.to - first] as MonthPoint;
+    const period = financialPeriod(forecast.reports.slice(span.from - first, span.to - first + 1));
+    const label = byYear ? String(end.month.year) : calendar.quarterLabel(monthIndex(span.to));
+    return {
+      label: span.months === (byYear ? MONTHS_PER_YEAR : MONTHS_PER_QUARTER) ? label : `${label}, ${span.months} mo`,
+      end, interest: dollars(period.interest), provision: dollars(period.provision),
+      depositFees: dollars(period.depositFees), releaseBenefit: dollars(period.releaseBenefit),
+      other: dollars(period.other), gains: dollars(period.gains), expense: dollars(period.expense),
+      pretax: dollars(period.pretaxIncome), tax: dollars(period.tax), net: dollars(period.netIncome),
+      margin: period.netInterestMargin,
+    };
+  });
   const path = forecast.economy;
   let economy: ForecastView['economy'] = null;
   if (path && state.macro) {
@@ -1162,7 +1187,9 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
     };
   }
   return {
-    start: last ? point(calendar, last, state.summaries[state.summaries.length - 2]) : null,
+    requestedMonths: forecast.requestedMonths,
+    start: last ? point(calendar, reportingMonth(catalog, state.bank.ledger, last)) : null,
+    periods,
     months,
     failure: forecast.failure ? { month: monthRef(calendar, forecast.failure.month), reason: forecast.failure.reason } : null,
     economy,
@@ -1179,24 +1206,22 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
 }
 
 /** The spread of outcomes over many random economies, in dollars: for each month the 10th, 50th and 90th percentile of each figure. */
-export interface FanView {
-  readonly paths: number;
+export interface FanView extends Omit<Fan, 'months'> {
   readonly months: readonly MonthRef[];
-  readonly figures: Readonly<Record<FanFigure, { readonly p10: readonly number[]; readonly p50: readonly number[]; readonly p90: readonly number[] }>>;
-  /** Share of the paths on which the bank is closed within the months. */
-  readonly shareClosed: number;
 }
 
 export function fanView(calendar: Calendar, fan: Fan): FanView {
   // Cents to dollars by dividing: multiplying by a hundredth is not the same figure to the last digit.
   const unit = (figure: FanFigure) => (figure === 'leverageRatio' ? 1 : CENTS);
   return {
+    survivors: fan.survivors,
+    failures: fan.failures,
     paths: fan.paths,
     months: fan.months.map((month) => monthRef(calendar, month)),
     figures: Object.fromEntries(
       FAN_FIGURES.map((figure) => {
         const band = fan.figures[figure];
-        const to = (values: readonly number[]) => values.map((value) => value / unit(figure));
+        const to = (values: readonly (number | null)[]) => values.map((value) => value === null ? null : value / unit(figure));
         return [figure, { p10: to(band.p10), p50: to(band.p50), p90: to(band.p90) }];
       }),
     ) as unknown as FanView['figures'],

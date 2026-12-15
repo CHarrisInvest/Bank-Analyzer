@@ -83,3 +83,11 @@
     transform: translate(-50%, calc(-50% + 8px));
   }
 }
+
+.footer {
+  flex-wrap: wrap;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}

@@ -4,7 +4,7 @@ import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import type { RecapPoint } from '../engine/api';
-import { alertText, monthName, monthShort, STOP_TEXT } from '../labels';
+import { AREA_NAMES, alertText, monthName, monthShort, STOP_TEXT } from '../labels';
 import { SECTIONS, sectionOf } from '../sections';
 import { useGame } from '../state/game';
 import styles from './Shell.module.css';
@@ -27,7 +27,9 @@ const RECAP_ROWS: readonly { readonly label: string; readonly pick: (p: RecapPoi
 
 export function Shell() {
   const shell = useGame((s) => s.shell);
+  const gameId = useGame((s) => s.gameId);
   const advancing = useGame((s) => s.advancing);
+  const switching = useGame((s) => s.switching);
   const recap = useGame((s) => s.recap);
   const recapUnread = useGame((s) => s.recapUnread);
   const founding = useGame((s) => s.founding);
@@ -50,7 +52,7 @@ export function Shell() {
   const requestAdvance = useCallback(
     (request: AdvanceRequest) => {
       const now = useGame.getState();
-      if (!now.shell || now.shell.status !== 'active' || now.advancing) return;
+      if (!now.shell || now.shell.status !== 'active' || now.advancing || now.switching) return;
       if (now.pendingDraft) setHeld(request);
       else void advance(request);
     },
@@ -109,7 +111,7 @@ export function Shell() {
           <span className={styles.bankName} title={shell.bankName}>
             {shell.bankName}
           </span>
-          <span className={styles.month}>{monthName(shell.month)}</span>
+          <span className={styles.month}>{monthName(shell.failure?.month ?? shell.month)}</span>
         </div>
         <dl className={styles.figures}>
           <div>
@@ -129,7 +131,7 @@ export function Shell() {
           <span className={styles.status} role="status" title={status || undefined}>
             {status}
           </span>
-          {autosave === 'failed' ? (
+          {autosave === 'failed' || autosave === 'deleted' ? (
             <a href="#/play/settings/saves" className={cx(styles.autosave, styles.autosaveFailed)} role="status">
               Not saved. Keep a save file
             </a>
@@ -141,12 +143,12 @@ export function Shell() {
             <CountBadge count={shell.changes.length} label={`${counted(shell.changes.length, 'change', 'changes')} last month`} className={cx(styles.count)} />
           </Button>
           <div className={styles.continue}>
-            <Button variant="primary" disabled={!active || advancing} onClick={() => requestAdvance(ONE_MONTH)} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
+            <Button variant="primary" disabled={!active || advancing || switching} onClick={() => requestAdvance(ONE_MONTH)} title={active ? `Play ${monthName(shell.month)} (Ctrl+Enter)` : undefined}>
               Continue
             </Button>
             <Menu
               align="end"
-              trigger={<Button variant="primary" disabled={!active || advancing} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
+              trigger={<Button variant="primary" disabled={!active || advancing || switching} aria-label="More ways to continue" icon={<ChevronDownIcon size={14} />} className={styles.continueMore} />}
             >
               <MenuItem onSelect={() => requestAdvance({ target: { until: 'quarterEnd' }, stopOn: ['redAlert'] })}>Play to the quarter end</MenuItem>
               <MenuItem onSelect={() => requestAdvance({ target: { months: 12 }, stopOn: ['redAlert'] })}>Play 12 months</MenuItem>
@@ -165,7 +167,7 @@ export function Shell() {
                   <span>{s.label}</span>
                   {s.id === 'home' ? <CountBadge count={shell.alerts.length} label={counted(shell.alerts.length, 'alert', 'alerts')} /> : null}
                   {s.id === 'risk' ? <CountBadge count={shell.findings.open} label={`${counted(shell.findings.open, 'examiners’ finding', 'examiners’ findings')} to meet`} /> : null}
-                  {s.area ? <ModeBadge mode={shell.modes[s.area]} /> : null}
+                  {s.area ? <ModeBadge area={AREA_NAMES[s.area]} mode={shell.modes[s.area]} /> : null}
                 </a>
               </li>
             );
@@ -189,7 +191,7 @@ export function Shell() {
           </div>
         ) : null}
         <div className={styles.content}>
-          <Outlet />
+          <Outlet key={gameId} />
         </div>
       </main>
 

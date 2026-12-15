@@ -1,0 +1,51 @@
+/** Single bank at constant rates. Keep the archive, measure the worker handover separately. */
+import assert from 'node:assert/strict';
+import { bankConfig } from '@denovo/config';
+import { createEngine, encodeTree, incomeStatement, journalFrom, marketRatesFromMacro, money } from '../src/index';
+
+const engine = createEngine(bankConfig, { checkInvariants: true });
+const state = engine.newGame({
+  seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000,
+  commonStock: money.fromDollars(10_000_000), surplus: money.fromDollars(90_000_000), preOpeningCosts: money.fromDollars(1_500_000),
+  rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0421, treasury5y: 0.0411, treasury10y: 0.0447, treasury30y: 0.0495 }),
+});
+function median(run: () => unknown) {
+  run();
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    run();
+    return performance.now() - start;
+  });
+  return times.sort((a,b) => a-b)[2];
+}
+const size = (value: unknown) => {
+  const { json, binary } = encodeTree(value);
+  return Buffer.byteLength(json) + binary.length;
+};
+for (const years of [10, 30, 50]) {
+  const months = years * 12;
+  engine.advance(state, { target: { months: months - state.meta.monthIndex }, stopOn: [] });
+  assert.equal(state.meta.monthIndex, months);
+  const ledger = state.bank.ledger;
+  const hash = engine.hash(state);
+  const bytes = engine.save(state);
+  const copy = engine.load(bytes);
+  assert.equal(engine.hash(copy), hash);
+  const snapshot = () => engine.forecastPacket(state);
+  const held = engine.loadForecast(snapshot());
+  assert.deepEqual(engine.forecast(held, { months: 24 }), engine.forecast(state, { months: 24 }));
+  assert.equal(engine.hash(state), hash);
+  for (let from = 0; from < months; from += 12) {
+    const statement = (book: typeof ledger) => incomeStatement(engine.catalog.chart, book, from, from + 11);
+    assert.deepEqual(statement(copy.bank.ledger), statement(ledger));
+  }
+  global.gc?.();
+  const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
+  console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
+    archive: size(ledger.periods), journal: size(ledger.journal), retained: months - journalFrom(ledger),
+    summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
+    publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });
+  engine.advanceMonth(state);
+  engine.advanceMonth(copy);
+  assert.equal(engine.hash(copy), engine.hash(state));
+}

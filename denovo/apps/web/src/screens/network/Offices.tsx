@@ -82,10 +82,6 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
   const remodelAt = /^\d+$/.test(remodelText.trim()) && Number(remodelText) <= 100 ? Number(remodelText) / 100 : null;
   const minimumError = mode === 'policy' && minimum === null ? `Enter dollars a year from ${formatMoney(policy.contributionRange.lowest)} to ${formatMoney(policy.contributionRange.highest)}.` : undefined;
   const remodelError = mode === 'policy' && remodelAt === null ? 'Enter a share from 0% (never) to 100% of new.' : undefined;
-  const plan = useAsk((client) => client.officeActionPlan(orders), actionsChanged ? JSON.stringify(orders) : '');
-  const refused = plan.value && plan.value.issues.length > 0 ? 'One of the things chosen cannot be done with its office this month. Choose another, or none.' : null;
-  const problem = minimumError ?? remodelError ?? refused;
-
   const patch = useMemo<DecisionPatch | null>(() => {
     const next: ModePatch & { officeActions?: OfficeActionOrder[]; networkPolicy?: { minimumContribution?: number; remodelAt?: number } } = { ...who.patch };
     if (actionsChanged) next.officeActions = orders;
@@ -95,6 +91,10 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
     }
     return Object.keys(next).length > 0 ? next : null;
   }, [who.patch, actionsChanged, orders, mode, minimum, remodelAt, policy.rule]);
+  const plan = useAsk((client) => client.officeActionPlan(orders, patch ?? {}), actionsChanged && !minimumError && !remodelError ? JSON.stringify(patch) : '');
+  const refused = plan.value && plan.value.issues.length > 0 ? 'One of the things chosen cannot be done with its office this month. Choose another, or none.' : null;
+  const problem = minimumError ?? remodelError ?? refused;
+
   const decision = useDecision(actionsChanged ? null : patch, reset, { problem });
 
   const rule = policy.inForce ?? policy.house;
@@ -134,7 +134,7 @@ function Editor({ view, decisions, applications }: { readonly view: NetworkScree
         </Figures>
       </Panel>
 
-      <ModeControl area="the branch network" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="the branch network" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who} title="Your branch network policy">
         <div className={table.fields} onFocus={() => setTopic('networkRule')}>
           <NumberField label="The least a branch should contribute a year" hint="After transfer pricing. A branch open a year that contributes less is flagged each quarter." error={minimumError} prefix="$" value={minimumText} onChange={(text) => setDraft((d) => ({ ...d, minimum: text }))} />

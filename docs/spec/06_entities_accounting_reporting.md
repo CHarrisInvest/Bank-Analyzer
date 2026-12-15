@@ -85,6 +85,11 @@ use the same CoA but post aggregated monthly journal summaries rather than line-
 
 ## 3. Financial statements produced
 
+Keep every closed period for statements, including opening balances, in the
+authoritative ledger and exported game. Detailed postings and summary objects
+roll off after their configured windows (24 months each). A projection packet
+carries only required lookbacks under 01 §6. Missing history is never a zero.
+
 | Statement | Entity | Frequency |
 |---|---|---|
 | Balance sheet, income statement, comprehensive income, equity changes, cash flows (indirect) | Each bank, each nonbank sub, parent-only, consolidated | Monthly (management), quarterly (official) |
@@ -95,6 +100,35 @@ use the same CoA but post aggregated monthly journal summaries rather than line-
 
 Reports are rendered in the Reports section with the same line numbering as the real forms
 (labels paraphrased, no copied form text), drill-down to postings, and export to CSV.
+
+### 3.1 Closed records in the single-bank game (P75.3)
+
+Use the ledger's period activity for income and the closing balances for stocks.
+The monthly summary and income statement share the chart's signed class totals.
+Book pretax = RI 1 interest income − RI 2 interest expense − provision + RI 5 other
+income + RI 6 realized securities gains/losses − RI 7 other expense. Subtract signed
+current and deferred income tax for net income. Add OCI only for comprehensive income.
+An account's class governs even on a reversal. The reporting adjustment in 20 §2.1
+changes neither the ledger nor retained earnings. In the projected walk,
+identify the net credit on service charges (7110) inside RI 5 and the release
+benefit (17 §6) inside tax. Both are reporting detail only (20 §3).
+
+For RI-B style amounts use gross losses and actual recoveries in the loan book.
+Keep their signed difference in the monthly summary. To reconstruct gross over
+several closes add the period's recovery credits to the allowance back to that net
+amount. Show the split only with complete journal coverage. The net figure survives
+journal trimming. See 07 §9 for the roll-forward.
+
+**Income tax (P75.4, 17 §1).** At opening the cost in period −1 enters both tax
+bases once. A gross loss DTA and equal reserve leave opening equity unchanged.
+At each close RI includes 9010 current and 9020 deferred expense (benefits negative).
+A current accrual credits 2330. A reversal beyond unpaid estimates debits 1615
+in other assets, cleared against cash on refund or subsequent liability for the
+same return and year. Payments debit 2330 and credit cash. Increases in 1620
+are debits, increases in contra-asset 1625 and liability 2340 are credits.
+Use 9520 for tax on OCI only. Accounts 4141 and 4221 separate municipal loan
+and Treasury interest without changing their RI categories. 4220 retains agency
+interest. Statement detail and projections use the same postings.
 
 ## 4. Consistency across bank / BHC / FHC
 

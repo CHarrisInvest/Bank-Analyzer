@@ -1,3 +1,4 @@
+import { TableScroll } from '../components/TableScroll';
 import type { ControlMode } from '@denovo/config';
 import type { DecisionPatch, DecisionsView, PropertyView, WorkoutProductView, WorkoutsView } from '@denovo/sim';
 import { Field, Figure, Figures, Panel, Select, cx, formatMoney, formatMoneyFull, formatMonthShort, formatPercent } from '@denovo/ui';
@@ -140,7 +141,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         </div>
       </Panel>
 
-      <ModeControl area="credit administration" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
+      <ModeControl saved={who.saved} area="credit administration" value={mode} notes={modeNotes} onChange={(next) => setDraft((d) => ({ ...d, mode: next }))} onFocus={() => setTopic('mode')} />
       <PolicyPanel who={who}>
         <div className={table.fields}>
           <div onFocus={() => setTopic('workoutStance')}>
@@ -178,7 +179,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         {lent.length === 0 ? (
           <p className={table.note}>The bank offers no loans yet.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll label="Loan modifications">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -239,7 +240,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           A program is offered each month to the borrowers who are 60 days late. Those who take it pay again on the new terms; a loan that pays for {months(foreclosure.seasoningMonths)} is a loan like any other again. A change applies from the coming month, and
@@ -248,8 +249,8 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
       </Panel>
 
       <Panel title="The programs" flush>
-        <div className={table.scroll}>
-          <table className={table.table}>
+        <TableScroll label="Modification programs">
+          <table className={cx(table.table, table.wrapHead)}>
             <thead>
               <tr>
                 <th scope="col">Program</th>
@@ -276,7 +277,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
                 .filter((program) => program.takeUp > 0)
                 .map((program) => (
                   <tr key={program.id}>
-                    <th scope="row">{program.label}</th>
+                    <th scope="row" className={table.wrap}>{program.label}</th>
                     <td className={table.prose}>
                       {program.what}
                       {program.rateCut > 0 ? ` The rate comes down ${String(Math.round(program.rateCut * 1000) / 10)} percentage points.` : ''}
@@ -292,7 +293,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className={table.note}>
           Staff time is what working a loan out costs, as a share of what is put on the new terms. A program also keeps some borrowers behind who would have caught up: each month that share of the borrowers one payment late stays late to be offered it. The easier the
           terms, the more of them.
@@ -313,7 +314,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         {secured.length === 0 ? (
           <p className={table.note}>The bank makes no loans on real property yet. Home, construction, commercial property and farmland loans end in a foreclosure when they default.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll label="Property and foreclosure">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -387,7 +388,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <p className={table.note}>
           Property held costs money every month, for taxes, insurance and upkeep, and is written down when it is worth less than the bank carries it at. It sells faster in a rising market and slower in a falling one. Income property and farmland can be let instead,
@@ -414,7 +415,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
         {view.properties.length === 0 ? (
           <p className={table.note}>The bank holds no property taken on a loan kept one by one. When a foreclosure on such a loan is done, its property is listed here and can be sold on its own terms.</p>
         ) : (
-          <div className={table.scroll}>
+          <TableScroll label="Individual properties">
             <table className={cx(table.table, table.wrapHead)}>
               <thead>
                 <tr>
@@ -462,7 +463,7 @@ function Editor({ view, decisions }: { readonly view: WorkoutsView; readonly dec
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <p className={table.muted}>

@@ -129,9 +129,8 @@ export interface IncomeStatement {
   };
 }
 
-/** Income statement for closed periods `from` to `to` inclusive (one month, a quarter, a year to date). */
-export function incomeStatement(chart: ChartOfAccounts, ledger: Ledger, from: number, to: number): IncomeStatement {
-  const activity = activityBetween(chart, ledger, from, to);
+/** The same signed totals for monthly reporting and statements, without building display rows. */
+export function incomeTotals(chart: ChartOfAccounts, activity: ArrayLike<number>): IncomeStatement['totals'] {
   const total = (c: AccountClass) => classTotal(chart, c, activity);
   const interestIncome = total('interestIncome');
   const interestExpense = total('interestExpense');
@@ -145,6 +144,25 @@ export function incomeStatement(chart: ChartOfAccounts, ledger: Ledger, from: nu
   const netIncome = cents(pretaxIncome - incomeTax);
   const otherComprehensiveIncome = total('oci');
   return {
+    interestIncome,
+    interestExpense,
+    netInterestIncome,
+    provision,
+    noninterestIncome,
+    securitiesGains,
+    noninterestExpense,
+    pretaxIncome,
+    incomeTax,
+    netIncome,
+    otherComprehensiveIncome,
+    comprehensiveIncome: cents(netIncome + otherComprehensiveIncome),
+  };
+}
+
+/** Income statement for closed periods `from` to `to` inclusive (one month, a quarter, a year to date). */
+export function incomeStatement(chart: ChartOfAccounts, ledger: Ledger, from: number, to: number): IncomeStatement {
+  const activity = activityBetween(chart, ledger, from, to);
+  return {
     from,
     to,
     interestIncome: linesOf(chart, 'interestIncome', activity),
@@ -155,20 +173,7 @@ export function incomeStatement(chart: ChartOfAccounts, ledger: Ledger, from: nu
     noninterestExpense: linesOf(chart, 'noninterestExpense', activity),
     incomeTax: linesOf(chart, 'incomeTax', activity),
     otherComprehensiveIncome: linesOf(chart, 'oci', activity),
-    totals: {
-      interestIncome,
-      interestExpense,
-      netInterestIncome,
-      provision,
-      noninterestIncome,
-      securitiesGains,
-      noninterestExpense,
-      pretaxIncome,
-      incomeTax,
-      netIncome,
-      otherComprehensiveIncome,
-      comprehensiveIncome: cents(netIncome + otherComprehensiveIncome),
-    },
+    totals: incomeTotals(chart, activity),
   };
 }
 

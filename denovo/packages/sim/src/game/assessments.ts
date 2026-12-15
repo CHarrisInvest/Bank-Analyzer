@@ -11,6 +11,7 @@
  * A forecast prices the bank as the game does, on the ratings it holds and the fund's reserve
  * ratio as last measured: it keeps no fund of its own.
  */
+import { bookPeriod, trailingYear } from '../accounting/period';
 import { ASSESSMENT_PRICINGS, type AssessmentPricing } from '@denovo/config';
 import { priceAssessment, restoring, scheduleOf, type AssessmentFigures, type AssessmentResult } from '../bank/assessment';
 import { ledgerBalance } from '../bank/bank';
@@ -95,9 +96,7 @@ export function playerAssessmentFigures(catalog: Catalog, state: GameState, pric
   const liabilities = classTotal(catalog, balances, 'liability');
   const brokered = brokeredPosition(catalog, bank, ratings?.composite ?? 0).brokered;
   const ratio = (numerator: number, denominator: number) => (denominator > 0 ? numerator / denominator : 0);
-  const year = state.summaries.slice(-MONTHS_PER_YEAR);
-  const pretax = year.length > 0 ? (year.reduce((total, s) => total + s.pretaxIncome, 0) * MONTHS_PER_YEAR) / year.length : 0;
-  const averageAssets = year.length > 0 ? year.reduce((total, s) => total + s.totalAssets, 0) / year.length : assets;
+  const period = bookPeriod(trailingYear(state.summaries));
   const record = state.thresholds;
   const back = (quarters: number) => (record.quarters > quarters && (record.quarterAssets[quarters] as number) > 0 ? (record.quarterAssets[0] as number) / (record.quarterAssets[quarters] as number) - 1 : null);
   const held = new Float64Array(catalog.loans.length);
@@ -112,7 +111,7 @@ export function playerAssessmentFigures(catalog: Catalog, state: GameState, pric
     category: capital?.category ?? 'wellCapitalized',
     ratings,
     leverage: capital?.leverageRatio ?? 0,
-    pretaxReturn: ratio(pretax, averageAssets),
+    pretaxReturn: ratio(period.annualPretax, period.averageAssets),
     nonperforming: ratio(pastDue + oreo, gross),
     otherRealEstate: ratio(oreo, gross),
     brokeredToAssets: ratio(brokered, assets),

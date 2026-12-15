@@ -24,6 +24,7 @@ import {
   countyHazards,
   countyLabel,
   createEngine,
+  encodeCheckpoint,
   compareTenures,
   networkView,
   officeQuote,
@@ -36,6 +37,9 @@ import {
   forecastView,
   homeView,
   impactBetween,
+  outcomeThrough,
+  type Forecast,
+  type ForecastOutcome,
   money,
   rateRiskSignals,
   ratesView,
@@ -51,20 +55,16 @@ import {
   type GameState,
   type HedgeOrder,
   type ImpactView,
-  type OfficeActionOrder,
   type OfficeOrder,
-  type PeerFigure,
-  type PlanYear,
+  playerFigures,
   type MonthRef,
   type MonthSummary,
   type NewGameSetup,
 } from '@denovo/sim';
-import type { CharterComparison, EngineApi, ForecastApi, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
+import type { CharterComparison, EngineApi, ForecastApi, OfficePlan, NewGameRequest, RecapPoint, RecapView, Snapshot } from './api';
 import { splitCapital } from './split-capital';
 
-const IMPACT_MONTHS = 12;
-/** Months of the bank's own results set against its peers' latest year. */
-const PEER_MONTHS = 12;
+const IMPACT_MONTHS = bankConfig.game.budgets.previewMonths;
 /** Years ahead the Network screen shows the bank with and without the offices being considered: long enough for a branch to open and find its feet. */
 const OFFICE_PLAN_YEARS = 5;
 
@@ -102,16 +102,18 @@ function setupOf(request: NewGameRequest): NewGameSetup {
 }
 
 /** Founds a bank as the new-game flow has chosen it: its setup, then the platforms it opens on, set before its first month and so in force from the start. */
-function found(engine: Engine, request: NewGameRequest): GameState {
-  const state = engine.newGame(setupOf(request));
+function found(engine: Engine, request: NewGameRequest, observe?: (path: ForecastOutcome) => void): GameState {
+  const state = engine.newGame(setupOf(request), observe);
   if (request.tiers && Object.keys(request.tiers).length > 0) {
-    const result = engine.submitDecisions(state, { platformTiers: request.tiers });
+    const result = engine.submitDecisions(state, { platformTiers: request.tiers }, observe);
     if (!result.ok) throw new RangeError(`the platforms' tiers could not be set: ${result.issues.map((issue) => issue.control).join(', ')}`);
   }
   return state;
 }
 
-export function createHost(options: HostOptions): EngineApi {
+export function createHost(options: HostOptions): EngineApi & {
+  checkpoint(savedAt: string): Promise<ReturnType<EngineApi['saveGame']>>;
+} {
   // The engine is built again when the starting data arrives or changes; the catalog and calendar do not depend on it.
   let engine = buildEngine(options);
   const { catalog, calendar } = engine;
@@ -131,6 +133,10 @@ export function createHost(options: HostOptions): EngineApi {
     if (halted) throw new Error('The last month stopped part-way through. Load a save to go on.');
     return game();
   };
+  function saved(bytes: Uint8Array, revision: number, identity: ReturnType<EngineApi['identity']>) {
+    const header = readSaveHeader(bytes);
+    return { revision, identity, saveVersion: header.saveVersion, bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
+  }
   const snapshot = (): Snapshot => ({ shell: shellView(catalog, calendar, game()), revision });
   const changed = (): Snapshot => {
     revision += 1;
@@ -150,34 +156,11 @@ export function createHost(options: HostOptions): EngineApi {
     return { period, year: calendar.year(m), monthOfYear: calendar.monthOfYear(m) };
   };
 
-  /** The bank's own figures over its last twelve months (or those it has played), as its peers' are measured. */
-  const ownFigures = (current: GameState) => {
-    const home = homeView(catalog, calendar, current);
-    const quality = engine.creditQuality(current);
-    const year = home.history.slice(-PEER_MONTHS);
-    const last = year[year.length - 1];
-    const mean = (values: readonly number[]) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null);
-    const sumOf = (pick: (point: (typeof year)[number]) => number) => year.reduce((total, point) => total + pick(point), 0);
-    const assets = last?.totalAssets ?? 0;
-    const averageAssets = mean(year.map((point) => point.totalAssets));
-    // Revenue before the provision: what is left of pretax income once the provision and the expenses are put back.
-    const revenue = sumOf((point) => point.pretaxIncome + point.provision + point.noninterestExpense);
-    const yearly = year.length > 0 ? PEER_MONTHS / year.length : 0;
-    const figures: Readonly<Record<PeerFigure, number | null>> = {
-      netInterestMargin: mean(year.flatMap((point) => (point.netInterestMargin === null ? [] : [point.netInterestMargin]))),
-      returnOnAssets: averageAssets ? (sumOf((point) => point.netIncome) * yearly) / averageAssets : null,
-      efficiencyRatio: revenue > 0 ? sumOf((point) => point.noninterestExpense) / revenue : null,
-      chargeOffRate: last && last.loans > 0 ? (home.credit.chargeOffsLastMonth * PEER_MONTHS) / last.loans : null,
-      noncurrentShare: quality.loans > 0 ? (quality.days90 + quality.nonaccrual) / quality.loans : null,
-      equityToAssets: last && last.totalAssets > 0 ? last.equity / last.totalAssets : null,
-      loansToDeposits: last?.loansToDeposits ?? null,
-    };
-    return { assets, months: year.length, figures, costRatio: averageAssets ? (sumOf((point) => point.noninterestExpense) * yearly) / averageAssets : null };
-  };
+  const ownFigures = (current: GameState) => playerFigures(catalog, current, engine.creditQuality(current));
 
   return {
-    setStartingData(macro, regional, industry, markets) {
-      engine = buildEngine({ ...options, assets: { macro, ...(regional ? { regional } : {}), ...(industry ? { industry } : {}), ...(industry && markets ? { markets } : {}) } });
+    setStartingData(macro, regional, industry, markets, dataVersion) {
+      engine = buildEngine({ ...options, assets: { macro, ...(dataVersion ? { dataVersion } : {}), ...(regional ? { regional } : {}), ...(industry ? { industry } : {}), ...(industry && markets ? { markets } : {}) } });
     },
     newGame(request) {
       state = found(engine, request);
@@ -185,8 +168,16 @@ export function createHost(options: HostOptions): EngineApi {
       return changed();
     },
     businessPlan(request) {
-      const founded = found(engine, request);
-      return { years: planYears(calendar, engine.project(founded, newGameConfig.planMonths)), plan: engine.businessPlan(founded) };
+      // Approval can precede growth limits that apply to the subsequent projection.
+      // Carried regulatory limits are not later operating quarters.
+      let approval!: ForecastOutcome;
+      const founded = found(engine, request, (path) => { approval = path; });
+      const projection = engine.forecast(founded, { months: newGameConfig.planMonths });
+      const plan = engine.businessPlan(founded);
+      return {
+        outcome: outcomeThrough(projection), approval, years: planYears(calendar, projection.months),
+        plan: { ...plan, quarters: plan.quarters.filter((q) => q.endsAt < approval.simulatedMonths) },
+      };
     },
     openingSetup(request) {
       const founded = found(engine, request);
@@ -195,6 +186,7 @@ export function createHost(options: HostOptions): EngineApi {
       engine.advanceMonth(founded);
       const staff = engine.staff(founded);
       return {
+        failure: founded.failure,
         tenures,
         team: staff.functions.map((entry) => ({ id: entry.id, name: entry.name, people: entry.onStaff, annual: entry.annual })),
         lenders: staff.lenders.filter((entry) => entry.onStaff > 0).map((entry) => ({ family: entry.family, people: entry.onStaff })),
@@ -217,6 +209,7 @@ export function createHost(options: HostOptions): EngineApi {
         };
       });
     },
+    identity: () => engine.identity(),
     loadGame(bytes) {
       try {
         state = engine.load(bytes);
@@ -228,9 +221,13 @@ export function createHost(options: HostOptions): EngineApi {
       return { ok: true, value: changed() };
     },
     saveGame(savedAt) {
-      const bytes = engine.save(whole(), savedAt);
-      const header = readSaveHeader(bytes);
-      return { bytes, bankName: header.bankName, monthIndex: header.monthIndex, month: monthOf(header.monthIndex), status: header.status, stateHash: header.stateHash };
+      return saved(engine.save(whole(), savedAt), revision, engine.identity());
+    },
+    async checkpoint(savedAt) {
+      const captured = revision;
+      const identity = engine.identity();
+      const bytes = await encodeCheckpoint(catalog, whole(), savedAt, identity);
+      return saved(bytes, captured, identity);
     },
     closeGame() {
       state = null;
@@ -242,7 +239,10 @@ export function createHost(options: HostOptions): EngineApi {
       return { result, snapshot: result.ok ? changed() : snapshot() };
     },
     // The counties are most of a save and no forecast reads them.
-    forecastSnapshot: () => engine.save(engine.forecastState(whole())),
+    forecastSnapshot(expectedRevision) {
+      if (expectedRevision !== undefined && revision !== expectedRevision) throw new Error('The game has changed.');
+      return engine.forecastPacket(whole());
+    },
     advance(request) {
       const current = whole();
       const first = current.meta.monthIndex;
@@ -397,7 +397,7 @@ export function createHost(options: HostOptions): EngineApi {
       const model = engine.industry;
       if (!model || !current.industry) return null;
       const own = ownFigures(current);
-      return { group: peerGroup(model, current.industry, own.assets), assets: own.assets, months: own.months, own: own.figures };
+      return { group: peerGroup(model, current.industry, own.assets), assets: own.assets, months: own.months, own: own.figures, comparable: own.comparable };
     },
     kpis() {
       const current = game();
@@ -410,6 +410,8 @@ export function createHost(options: HostOptions): EngineApi {
         assets: own.assets,
         months: own.months,
         own: own.figures,
+        comparable: own.comparable,
+        detail: own.detail,
         costs: { ratio: own.costRatio, staffPerMillion: staff.total.perMillionAssets, payEach: staff.total.payEach },
         group,
         industry: costs && group ? { costs, group: group.group } : null,
@@ -449,32 +451,38 @@ export function createHost(options: HostOptions): EngineApi {
         return { ...quote, label: countyLabel(markets, order.county), opensMonth: monthOf(quote.opens) };
       };
       const inRange = (order: OfficeOrder) => Number.isInteger(order.county) && order.county >= 0 && order.county < markets.counties;
-      // The list is checked on a copy without the other banks, as a forecast is made from.
-      const probe = engine.forecastState(current);
+      // submitDecisions replaces settings (and the opening plan). Keep the markets
+      // available for scouting new counties on both the plan and the projection.
+      const probe = { ...current };
       const { issues } = engine.submitDecisions(probe, { offices: orders });
       const quotes = orders.filter(inRange).map((order, i) => quoted(order, orders.slice(0, i)));
       const spentAtOnce = quotes.reduce((total, quote) => total + quote.oneTime + (quote.newState?.oneTime ?? 0), 0);
-      let years: { without: readonly PlanYear[]; with: readonly PlanYear[] } | null = null;
+      let years: OfficePlan['years'] = null;
       let impact: ImpactView | null = null;
       if (issues.length === 0 && current.status === 'active') {
         const months = OFFICE_PLAN_YEARS * 12;
         // Both forecasts are made from the game as it is; the counties the offices are in are read from the markets as they stand.
-        const without = engine.forecast({ ...current, settings: { ...current.settings, offices: [] } }, { months });
-        const withOffices = engine.forecast({ ...current, settings: { ...current.settings, offices: [...orders] } }, { months });
-        years = { without: planYears(calendar, without.months), with: planYears(calendar, withOffices.months) };
-        impact = impactBetween(without.months.slice(0, IMPACT_MONTHS), withOffices.months.slice(0, IMPACT_MONTHS));
+        const applied = engine.forecast(current, { months });
+        let without = applied;
+        if (current.settings.offices.length) {
+          const empty = { ...current };
+          engine.submitDecisions(empty, { offices: [] });
+          without = engine.forecast(empty, { months });
+        }
+        const withOffices = engine.forecast(probe, { months });
+        years = { baseline: outcomeThrough(without), proposed: outcomeThrough(withOffices), without: planYears(calendar, without.months), with: planYears(calendar, withOffices.months) };
+        impact = impactBetween(applied, withOffices, IMPACT_MONTHS);
       }
       return { issues, quotes, candidate: candidate && inRange(candidate) ? quoted(candidate, orders) : null, spentAtOnce, years, impact };
     },
-    officeActionPlan(actions: readonly OfficeActionOrder[]) {
+    officeActionPlan(actions, policy) {
       const current = game();
       if (!engine.markets || !current.franchise) return null;
-      // Checked on a copy without the other banks, as a forecast is made from.
-      const { issues } = engine.submitDecisions(engine.forecastState(current), { officeActions: actions });
+      const probe = { ...current };
+      const { issues } = engine.submitDecisions(probe, { ...policy, officeActions: actions });
       if (issues.length > 0 || current.status !== 'active') return { issues, impact: null };
-      const without = engine.forecast({ ...current, settings: { ...current.settings, officeActions: [] } }, { months: IMPACT_MONTHS });
-      const withActions = engine.forecast({ ...current, settings: { ...current.settings, officeActions: [...actions] } }, { months: IMPACT_MONTHS });
-      return { issues, impact: impactBetween(without.months, withActions.months) };
+      const request = { months: IMPACT_MONTHS };
+      return { issues, impact: impactBetween(engine.forecast(current, request), engine.forecast(probe, request)) };
     },
   };
 }
@@ -490,7 +498,7 @@ export function createForecastHost(): ForecastApi {
   const { catalog, calendar } = engine;
   let held: { state: GameState; revision: number } | null = null;
   /** The next twelve months as things stand, kept until the game changes. */
-  let baseline: readonly MonthSummary[] | null = null;
+  let baseline: Forecast | null = null;
   const game = (): GameState => {
     if (!held) throw new Error('the forecast worker has no game');
     return held.state;
@@ -502,7 +510,7 @@ export function createForecastHost(): ForecastApi {
       baseline = null;
     },
     setGame(bytes, revision) {
-      held = { state: engine.load(bytes), revision };
+      held = { state: engine.loadForecast(bytes), revision };
       baseline = null;
     },
     clearGame() {
@@ -517,8 +525,8 @@ export function createForecastHost(): ForecastApi {
       if (current.status !== 'active') return null;
       const copy = structuredClone(current);
       if (!engine.submitDecisions(copy, patch).ok) return null;
-      baseline ??= engine.project(current, IMPACT_MONTHS);
-      return impactBetween(baseline, engine.project(copy, IMPACT_MONTHS));
+      baseline ??= engine.forecast(current, { months: IMPACT_MONTHS });
+      return impactBetween(baseline, engine.forecast(copy, { months: IMPACT_MONTHS }));
     },
     rateRiskAhead: () => engine.rateRisk(game(), { dynamic: true }),
   };

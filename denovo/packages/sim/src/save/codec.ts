@@ -82,8 +82,7 @@ export function arraySections(json: string): ArraySection[] {
  * bytes far more often than whole numbers repeat, so the regrouped bytes compress better; no
  * bit is changed. `back` undoes it.
  */
-export function regroupBytes(binary: Uint8Array, sections: readonly ArraySection[], back: boolean): Uint8Array {
-  const out = new Uint8Array(binary.length);
+export function regroupBytes(binary: Uint8Array, sections: readonly ArraySection[], back: boolean, out: Uint8Array = new Uint8Array(binary.length)): Uint8Array {
   out.set(binary);
   for (const { offset, length, bytesEach } of sections) {
     if (bytesEach === 1 || length === 0) continue;

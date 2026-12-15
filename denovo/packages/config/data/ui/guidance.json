@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "controls": {
     "depositRate": {
-      "what": "The annual rate the bank pays on this account.",
+      "what": "The annual rate on this account. A rise of 25 basis points is 0.25 percentage points, or about $2,500 a year per $1 million repriced.",
       "affects": [
         "Deposit inflows",
         "Interest expense",
         "Net interest margin"
       ],
-      "risks": "Paying above the market brings balances quickly, and those balances leave as quickly when the premium ends."
+      "risks": "Compare the local rate survey. Higher quotes can attract balances at diminishing returns. Existing term deposits generally reprice at renewal. Rate-sensitive money may leave when the premium ends."
     },
     "depositOffsetVsMarket": {
       "what": "How far above or below what the banks in your markets pay every deposit rate is set when pricing runs by policy.",
@@ -49,12 +49,12 @@
       "risks": "Each product brings its own borrowers and its own losses. A product the bank stops is not sold: its loans stay on the books until they are repaid."
     },
     "mode": {
-      "what": "Who makes this area's decisions each month: you by hand, a policy you set, or a department head who runs it as the bank usually does.",
+      "what": "In Manual you choose settings. In Policy the bank follows your rules. In Delegated a department head uses house rules.",
       "affects": [
         "Month change list",
         "Delegation digest"
       ],
-      "risks": "Automated areas act every month without asking. Their changes are listed after each month."
+      "risks": "Rules can change terms at review dates without asking. Check the monthly changes. Strategic choices such as opening or closing an office still need your approval."
     },
     "targetCashShareOfAssets": {
       "what": "The share of total assets the bank keeps in cash before any is spare. Cash above it is invested by the rule, or does what Funding says of spare cash.",

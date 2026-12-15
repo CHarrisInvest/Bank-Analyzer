@@ -22,6 +22,19 @@ cycle, competitor moves, player actions, distress), and then gradually.
   releases/builds above trend, DTA valuation swings, bargain purchase gains.
 - Stock vs flow: balance items period-end (and averages where reported); income annualized.
 
+**Reporting from the simulation (P75.3).** Each bank has a rolling year in dollars.
+Seed 12 slots with one twelfth of annual flows and opening balance proxies. Replace
+one slot per month. The starting loss estimate applies each book's nonnegative
+reported loss rate to its opening balance. Simulated losses include the modeled
+recovery immediately. The series has no separate realized recovery stream, exempt
+interest detail or month-end loan history.
+
+For each bank use annual book NII over average earning assets (loans, debt securities,
+cash and other earning lines), net income over average assets, expenses over book
+NII plus noninterest income and net losses over closing loans. Use the same available
+bases for the player comparison (20 §2.1). Preserve the original aggregate calibration
+ratios of sums and their zero defaults separately from individual bank quartiles.
+
 ### 2.2 Revealed parameters
 
 | Parameter | Derivation |
@@ -92,6 +105,20 @@ Archetypes (labels for behavior bundles; banks can blend):
   channel mix by archetype; partial adjustment ≤ 15%/month; observes own results with noise.
 - **Liquidity**: own contingency waterfall with archetype-specific preferences.
 
+The implemented deposit contest (05 §5.1) measures incumbent moves from
+their accustomed pricing, including through national pools. Office capacity
+on a new entrant’s level premium does not rescale incumbent growth targets
+or their historical betas. A competitor paying more can increase switching
+and reduce another bank’s share of those switching at the same time.
+
+**Nondeposit repricing (P75.6.1).** For borrowed money and other earning
+assets separately, take the initial yield from each bank's model and add
+the configured borrowing pass-through times the change in the policy
+rate from the opening reference. Floor the result at zero. Retain the
+same decision lag, emergency spread, deposit anchors, deposit adjustment
+speeds, resetting loan cohorts and securities ladder. A fall through the
+floor cannot reset the spread on the way back up. See 22 §4.1.
+
 ### 4.2 Quarterly (operational)
 
 Dividends (target payout, buffer constraints), buybacks (if public and excess capital),
@@ -122,13 +149,46 @@ sell assets/branches/businesses (marketplace listings), raise capital (dilutive)
 dividends, seek a buyer. Mean reversion applies to unsustainable outliers (abnormal margins or
 loss rates drift toward peer norms over 4–8 quarters).
 
+### 4.6 Credit continuation (Phase 4.6, 6.13.6, P75.7)
+
+A book has
+one representative product, six seasoning buckets and, in games, a pooled
+tier mix and within-tier risk adjustment. Record means filed annual losses
+divided by modeled losses, within configured limits. Use the same surviving
+principal as the grid after the first payments, including in the peer pool
+and when initializing stages with filed excess. The asymmetric record fade
+in industry/books.json supersedes the generic 4–8 quarter rule above.
+Apply the record at initial conditions. Allocate extra cycle hazard by
+relative standing and concentration, normalized on paying exposures. A
+small book can experience discrete losses. Use simple misses on the
+remainder after troubled entries (07 §17). Runoff is book-wide. Scale
+stages back if needed and clear them on extinction before new production.
+
+Allocate initial allowance by balance and loss weights. The target starts
+at filed allocated coverage times closing principal. Multiply by
+1 + 0.25 × (min(30, outlook) − 1), where outlook is aggregate annualized
+modeled loss for this book divided by its starting expectation. Use one
+for a missing positive observation or denominator. This is a rate ratio,
+independent of the bank's record and subject to shifts in age and mix.
+Move a quarter of the distance monthly, bounding funded ACL between zero
+and surviving principal. Provision equals this change plus net losses.
+The cap changes neither migration nor loss severity. The bank-wide
+allowance filed without loans remains unallocated economically (kept on
+the first book per initialization). No new credit estimate is imputed.
+This approach cannot replicate detailed player lifetime CECL or simulate
+a separate recovery cash calendar. See 22 §5.2.
+
 ## 5. Failures (emergent)
 
 No scripted failures. Failures emerge from capital or liquidity breaches given heterogeneous
-risk profiles and correlated shocks. Calibration targets: benign years 0–6 failures (recent
-history: 2 in 2024, 2 in 2025, 6 in 2026 through September); moderate recession tens; severe
-crisis 100+ per year at peak (2010 peak was 157). The player sees FDIC resolution events in the
-log and gets invitations when eligible.
+risk profiles and correlated shocks. Under 6.12.1, 6.12.5 and 6.13.7, quiet years
+average at most six failures. Mild and moderate recession windows have at most
+50 in their worst year, including two years of aftermath. Report severe game
+recessions by type. Hold the forced severe scenario to 2–4% in the worst year
+(22 §4). Keep the historical comparisons (2 in 2024, 2 in 2025, 6 in 2026
+through September, peak of 157 in 2010) and the original orders of magnitude
+(tens in a moderate recession, 100+ at a severe peak) as context. The player
+sees FDIC resolution events in the log and gets invitations when eligible.
 
 ## 6. AI mergers and acquisitions
 

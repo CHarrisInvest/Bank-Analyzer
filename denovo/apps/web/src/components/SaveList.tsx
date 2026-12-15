@@ -1,23 +1,41 @@
-import { Button, Seal, formatMonth } from '@denovo/ui';
+import { Button, Seal } from '@denovo/ui';
+import { useState } from 'react';
+import { saveMonth } from '../figures';
+import { monthName } from '../labels';
+import { readSave } from '../persist/db';
+import { downloadBytes } from '../persist/download';
 import type { SaveInfo } from '../persist/db';
 import styles from './SaveList.module.css';
 
-const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' });
 
 function size(bytes: number): string {
   return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 export interface SaveListProps {
-  readonly saves: readonly SaveInfo[];
+  readonly saves: readonly (SaveInfo & { compatibility?: string })[];
   readonly onOpen: (save: SaveInfo) => void;
   readonly onDelete: (save: SaveInfo) => void;
   readonly busy?: boolean;
+  readonly currentGame?: string | null;
 }
 
 /** Saved games, newest first. */
-export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
-  return (
+export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveListProps) {
+  const [problem, setProblem] = useState('');
+  const download = async (id: number) => {
+    setProblem('');
+    try {
+      const slot = await readSave(id);
+      if (!slot) throw new Error();
+      downloadBytes(`save-${id}.denovo`, slot.bytes);
+    } catch {
+      setProblem('This save could not be downloaded. Check browser storage and try again.');
+    }
+  };
+  return <>
+    {problem && <p role="alert">{problem}</p>}
     <table className={styles.table}>
       <thead>
         <tr>
@@ -35,7 +53,11 @@ export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
       </thead>
       <tbody>
         {saves.map((save) => {
-          const month = formatMonth({ year: save.year, month: save.monthOfYear });
+          const month = monthName(saveMonth({ year: save.year, monthOfYear: save.monthOfYear, period: save.monthIndex }, save.status));
+          // Imported files can have exactly the same bank, month and time as the original.
+          const label = save.kind === 'auto' ? 'Autosave' : save.name || 'Named save';
+          const here = save.gameId === currentGame ? ' · This game' : '';
+          const point = `${label} #${save.id}${here}`;
           return (
             <tr key={save.id}>
               <th scope="row">
@@ -45,14 +67,18 @@ export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
                 </span>
               </th>
               <td>{save.status === 'failed' ? `Closed, ${month}` : month}</td>
-              <td>{save.kind === 'auto' ? 'Autosave' : save.name || 'Named save'}</td>
+              <td>{point}{save.compatibility && <div>{save.compatibility}</div>}</td>
               <td>{when.format(new Date(save.savedAt))}</td>
               <td className={styles.num}>{size(save.size)}</td>
-              <td className={styles.actions}>
-                <Button onClick={() => onOpen(save)} disabled={busy} aria-label={`Load ${save.bankName}, ${month}, ${save.kind === 'auto' ? 'autosave' : save.name}`}>
+              <td className={styles.actions} onFocus={({ target }) => {
+                // Native tabbing can leave a partially visible action clipped at 200% text.
+                if (target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+              }}>
+                <Button onClick={() => onOpen(save)} disabled={busy} aria-label={`Load ${save.bankName}, ${month}, ${save.kind === 'auto' ? 'autosave' : label} #${save.id}${here}`}>
                   Load
                 </Button>
-                <Button variant="quiet" onClick={() => onDelete(save)} disabled={busy} aria-label={`Delete the save of ${save.bankName}, ${month}`}>
+                <Button variant="quiet" disabled={busy} onClick={() => void download(save.id)} aria-label={`Export ${save.bankName}, ${point}`}>Export</Button>
+                <Button variant="quiet" onClick={() => onDelete(save)} disabled={busy} aria-label={`Delete the save of ${save.bankName}, ${month}, ${point}`}>
                   Delete
                 </Button>
               </td>
@@ -61,5 +87,5 @@ export function SaveList({ saves, onOpen, onDelete, busy }: SaveListProps) {
         })}
       </tbody>
     </table>
-  );
+  </>;
 }

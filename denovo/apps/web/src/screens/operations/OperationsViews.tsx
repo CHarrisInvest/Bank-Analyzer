@@ -182,7 +182,7 @@ function Incidents({ view }: { readonly view: IncidentsView }) {
                 {[...view.history].reverse().map((entry, i) => (
                   <tr key={i}>
                     <th scope="row">{monthNameAt(now, entry.month)}</th>
-                    <td>{`${INCIDENT_NAMES[entry.kind] ?? entry.kind}${entry.lenders > 0 ? `: ${entry.lenders.toFixed(0)} ${(entry.family ? ((LOAN_FAMILY_NAMES as Record<string, string>)[entry.family] ?? entry.family) : '').toLowerCase()} lenders` : ''}`}</td>
+                    <td>{`${INCIDENT_NAMES[entry.kind] ?? entry.kind}${entry.lenders > 0 ? `: ${entry.lenders.toFixed(1)} ${(entry.family ? ((LOAN_FAMILY_NAMES as Record<string, string>)[entry.family] ?? entry.family) : '').toLowerCase()} lending FTE` : ''}`}</td>
                     <td className={table.num}>{formatMoney(entry.loss)}</td>
                   </tr>
                 ))}

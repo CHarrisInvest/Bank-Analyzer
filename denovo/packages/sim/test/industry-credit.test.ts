@@ -8,6 +8,7 @@ import {
   createConcentrationMeasure,
   createEngine,
   createIndustryCapital,
+  createIndustryCredit,
   createIndustryMonth,
   createIndustryState,
   industryCreditParts,
@@ -55,6 +56,98 @@ const fresh = (of: IndustryModel = model) => ({ banks: createIndustryState(of, r
 const withValues = (bank: number, values: Record<string, number>): FixtureBank[] => FIXTURE_BANKS.map((entry, b) => (b === bank ? { ...entry, values: { ...entry.values, ...values } } : entry));
 
 describe('the banks’ credit model', () => {
+  it('distinguishes missing reference exposure from very low loss and uncapped migration', () => {
+    const p = bookAt('municipal');
+    const { banks } = fresh();
+    const credit = createIndustryCredit(model);
+    const conditions = createBookConditions(model.credit);
+    const owned = model.books[p];
+    if (!owned) throw Error('Missing municipal book');
+    const step = () => credit.step(banks, { conditions }, new Float64Array(B * model.count), new Float64Array(B * model.count));
+    step();
+    expect(banks.referenceLoss[p]).toBe(0);
+    expect(credit.outlook[p]).toBe(1);
+    const balance = 100 * M;
+    banks.sheet[owned.line] = balance;
+    banks.loans.balance[p * model.buckets] = balance;
+    banks.tierMix.fill(0, p * TIERS, (p + 1) * TIERS);
+    banks.tierMix[p * TIERS + 2] = 1;
+    banks.creditMonths = 0;
+    conditions.cycle[p] = -0.5;
+    step();
+    const ref = banks.referenceLoss[p] as number;
+    expect(ref).toBeGreaterThan(0);
+    expect(ref).toBeLessThan(0.0001);
+    // Mild +1.5 pp unemployment change and gap, plus a common +0.9
+    // institutional factor following a -0.5 opening factor.
+    conditions.cycle[p] = 1.2 * Math.tanh((14 + 7) * 0.015 / 1.2) + 0.9;
+    banks.late.fill(0);
+    step();
+    const raw = credit.outlook[p] as number;
+    expect(raw).toBeGreaterThan(200);
+    expect(raw * ref).toBeLessThan(0.01);
+    expect(stages(banks, 0, 'municipal')[LATE.troubled]).toBeGreaterThan(0);
+    banks.referenceLoss[p] = Number.MIN_VALUE;
+    step();
+    expect(credit.outlook[p]).toBeGreaterThan(settings.allowanceOutlookMost);
+    expect(stages(banks, 0, 'municipal').every(Number.isFinite)).toBe(true);
+  });
+
+  it('measures the opening record on the same surviving principal as its modeled loss', () => {
+    const run = (share: number) => {
+      const { banks } = fresh();
+      const paid = new Float64Array(B * model.count);
+      const p = bookAt('auto');
+      const width = banks.loans.tiers * banks.loans.buckets;
+      paid[p] = owed(banks, 0, 'auto') * share;
+      for (let i = p * width; i < (p + 1) * width; i++) banks.loans.balance[i] = (banks.loans.balance[i] as number) * (1 - share);
+      createIndustryCredit(model).step(banks, {}, paid, new Float64Array(paid.length));
+      return banks.record[p];
+    };
+    expect(run(0.5)).toBe(run(0));
+  });
+
+  it('never carries more funded allowance than principal after sharp runoff', () => {
+    const { banks, month } = fresh();
+    const p = bookAt('auto');
+    const width = banks.loans.tiers * banks.loans.buckets;
+    banks.loans.remTerm.fill(1, p * width, (p + 1) * width);
+    const loans = new Float64Array(B * model.count);
+    loans[p] = 1000;
+    month.resolve(banks, { ...quiet, loanOriginations: loans });
+    expect(banks.allowance[p]).toBeLessThanOrEqual(owed(banks, 0, 'auto'));
+    expect(industryFailures(model, banks)).toEqual([]);
+  });
+
+  it('takes simple misses only from payers left after troubled entries, like the player', () => {
+    const { banks } = fresh();
+    const credit = createIndustryCredit(model);
+    const run = () => credit.step(banks, {}, new Float64Array(B * model.count), new Float64Array(B * model.count));
+    run();
+    banks.late.fill(0);
+    const p = bookAt('auto');
+    const held = owed(banks, 0, 'auto');
+    run();
+    const late = stages(banks, 0, 'auto');
+    expect(late[LATE.troubled]).toBeGreaterThan(0);
+    expect(late[LATE.missed]).toBeCloseTo((held - (late[LATE.troubled] as number)) * (model.credit.late[p] as number), 6);
+  });
+
+  it('retires arrears and releases the full funded reserve on final runoff', () => {
+    const { banks, month } = fresh();
+    month.resolve(banks, quiet);
+    const p = bookAt('auto');
+    expect(banks.allowance[p]).toBeGreaterThan(0);
+    expect(sum(stages(banks, 0, 'auto'))).toBeGreaterThan(0);
+    const width = banks.loans.tiers * banks.loans.buckets;
+    banks.loans.remTerm.fill(1, p * width, (p + 1) * width);
+    month.resolve(banks, { ...quiet, loanOriginations: new Float64Array(B * model.count) });
+    expect(owed(banks, 0, 'auto')).toBeCloseTo(0, 5);
+    expect.soft(banks.allowance[p]).toBeCloseTo(0, 5);
+    expect(sum(stages(banks, 0, 'auto'))).toBeCloseTo(0, 5);
+    expect(industryFailures(model, banks)).toEqual([]);
+  });
+
   it('reads the model for the product each book names, over the seasoning buckets', () => {
     expect(model.credit.products).toBe(B);
     expect(model.credit.buckets).toBe(model.buckets);
@@ -125,6 +218,7 @@ describe('the banks’ credit model', () => {
     expect(before.pastDueShare).toBeCloseTo((0.02 * 300) / 650, 9);
     expect(before.noncurrentShare).toBeCloseTo((0.01 * 300) / 650, 9);
     expect(before.standards).toBe(3);
+    if (before.pastDueShare === null || before.noncurrentShare === null) throw new Error('expected loans outstanding');
     month.resolve(s, quiet);
     const after = bankFigures(reported, s, 0);
     expect(after.pastDueShare).toBeGreaterThan(0.5 * before.pastDueShare);

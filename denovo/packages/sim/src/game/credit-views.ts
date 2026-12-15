@@ -5,6 +5,7 @@
  * credit model expects as things stand and why; and each product's loans by tier and by the
  * quarter they were made, with each vintage's losses through its life.
  */
+import { annualized, ratio } from '../accounting/period';
 import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { benchmarkRate } from '../bank/market-rates';
@@ -53,18 +54,18 @@ export interface CreditProductView extends PastDueView {
   readonly undrawn: number;
   readonly drawn: number;
   /** Yearly rates: what the credit model expects the performing loans to lose as things stand, and the product's figures for the whole cycle and for the worst of a severe recession. */
-  readonly expectedRate: number;
+  readonly expectedRate: number | null;
   readonly overCycle: number;
   readonly severe: number;
   /** The yearly probability of default and the loss on a default, averaged over what is owed. */
-  readonly probability: number;
-  readonly lossGivenDefault: number;
+  readonly probability: number | null;
+  readonly lossGivenDefault: number | null;
   /** What a default loses in ordinary times. */
   readonly ordinaryLoss: number;
   /** What each of these multiplies the odds of default by, averaged over what is owed: the economy, the age of the loans, and the terms they were made on. */
   readonly economy: number;
-  readonly age: number;
-  readonly terms: number;
+  readonly age: number | null;
+  readonly terms: number | null;
   /** What a line is drawn to before default, against ordinary times; 1 for a loan that is not a line. */
   readonly exposure: number;
 }
@@ -74,9 +75,10 @@ export interface CreditQualityView extends PastDueView {
   readonly loans: number;
   readonly chargedOff: number;
   readonly recovered: number;
-  /** Yearly rates over loans: the month's net charge-offs, what the model expects as things stand, and the products' figures for the whole cycle weighed by what is owed. */
-  readonly chargeOffRate: number;
-  readonly expectedRate: number;
+  readonly netChargeOffs: number;
+  /** Annualized monthly net charge-offs and modeled losses over the loan book at its close. */
+  readonly chargeOffRate: number | null;
+  readonly expectedRate: number | null;
   readonly overCycle: number;
   /** The allowance against loans through the month, dollars: what it was, the provision for loans, charge-offs, recoveries, and what it is. */
   readonly allowance: { readonly begin: number; readonly provision: number; readonly chargedOff: number; readonly recovered: number; readonly end: number };
@@ -142,7 +144,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
         if (late) for (let s = 0; s < LATE_SLOTS; s++) stage[s] = (stage[s] as number) + (late[cell * LATE_SLOTS + s] as number);
       }
     }
-    if (!(owed > 0)) return;
+    if (!(owed > 0) && !book.chargedOff[i] && !book.recovered[i]) return;
     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.
     const stops = model.nonaccrualAt90[i] === 1;
     const pastDue = {
@@ -170,15 +172,15 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       undrawn: (undrawn[i] as number) / CENTS,
       drawn: (book.drawn[i] as number) / CENTS,
       ...pastDue,
-      expectedRate: (lost * MONTHS_PER_YEAR) / owed,
+      expectedRate: ratio(lost * MONTHS_PER_YEAR, owed),
       overCycle: p.credit.ttcNco,
       severe: p.credit.severeNco,
-      probability: probability / owed,
-      lossGivenDefault: lossGivenDefault / owed,
+      probability: ratio(probability, owed),
+      lossGivenDefault: ratio(lossGivenDefault, owed),
       ordinaryLoss: p.credit.lgd,
       economy: exp((model.scale[i] as number) * (conditions.amplify[i] as number) * (conditions.cycle[i] as number)),
-      age: age / owed,
-      terms: terms / owed,
+      age: ratio(age, owed),
+      terms: ratio(terms, owed),
       exposure: exposureMultiple(model, i, conditions.stress),
     });
   });
@@ -219,8 +221,9 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
     chargedOff: chargedOff / CENTS,
     recovered: recovered / CENTS,
     ...behind,
-    chargeOffRate: loans > 0 ? ((chargedOff - recovered) * MONTHS_PER_YEAR) / loans : 0,
-    expectedRate: loans > 0 ? expected / loans : 0,
+    netChargeOffs: (chargedOff - recovered) / CENTS,
+    chargeOffRate: ratio(annualized(chargedOff - recovered, 1), loans),
+    expectedRate: ratio(expected, loans),
     overCycle: loans > 0 ? cycle / loans : 0,
     allowance: { begin: sum(book.allowanceBegin) / CENTS, provision: (sum(book.provision) - forUnfunded) / CENTS, chargedOff: chargedOff / CENTS, recovered: recovered / CENTS, end: sum(book.allowance) / CENTS },
     unfunded: { reserve: sum(book.unfunded) / CENTS, provision: forUnfunded / CENTS, commitments: sum(undrawn) / CENTS, drawn: sum(book.drawn) / CENTS },

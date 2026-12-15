@@ -1,6 +1,6 @@
 .group {
   display: inline-flex;
-  height: var(--control-height);
+  height: var(--control-size, var(--control-height));
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-control);
 }

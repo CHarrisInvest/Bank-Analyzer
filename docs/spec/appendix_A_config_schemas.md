@@ -37,8 +37,8 @@ packages/config/
   regulation/exams.json
   regulation/thresholds.json
   regulation/applications.json
-  regulation/states.json        # per-state: tax, judicial foreclosure, entry costs, small-place insurance rule
-  tax/federal.json
+  regulation/states.json        # per-state foreclosure, entry and insurance rules
+  tax/rates.json                # federal rate, net state additions, carry, losses and settlement (17)
   corporate/capital-markets.json
   corporate/valuation.json
   corporate/ratings.json
@@ -153,14 +153,24 @@ interface Archetype {
 }
 
 interface SaveHeader {
-  format: 'denovo-save'; formatVersion: number; configVersion: string; dataVersion: string;
-  gameId: string; seed: string; monthIndex: number; createdAt: string; checksum: string;
+  format: 'denovo-save'; saveVersion: number;
+  identity?: { rules: number; config: string; dataVersion: string | null; economy: string; markets: string };
+  projection?: true;
+  bankName: string; seed: string; monthIndex: number; status: 'active' | 'failed';
+  savedAt: string | null; stateHash: string;
+  catalog: { loans: string[]; deposits: string[]; securities: string[]; accounts: string[]; macro?: string[] };
 }
 ```
 
 ## 3. Config change rules
 
-- Every config change increments `configVersion` (semver). Saves store it; on load, the game
-  uses the save's config unless a migration explicitly upgrades it.
+- Pre-beta W9 and P75.8.1 govern. Raise `SAVE_VERSION` for layout changes and
+  `RULE_VERSION` for incompatible semantics outside the configuration. Identity
+  is optional only to read earlier headers. Current saves require it. No migrations.
+- Fingerprint gameplay inputs with sorted object fields, preserving array and binary
+  column order. Ignore display names, labels, descriptions, guidance prose, citations
+  and game verification settings. Deposit source is a gameplay category. Check content
+  even if a data release string matches. Fingerprints detect accidental mismatches.
+  They do not authenticate files. The implementation schema is in data-schema/save.
 - Rule values are frozen per `10_capital_and_regulation.md` §15; no runtime rule patches.
 - A future editor reads/writes these same files; schema validation errors are shown inline.

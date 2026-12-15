@@ -225,6 +225,7 @@ describe('credit in a game with counties', () => {
     const worse = engine.creditQuality(slump);
     expect(worse.drivers?.find((driver) => driver.id === 'unemploymentGap')?.nation).toBe(gap?.nation);
     expect(worse.drivers?.find((driver) => driver.id === 'unemploymentGap')?.bank).toBeGreaterThan(gap?.bank as number);
+    if (view.expectedRate === null) throw new Error('expected loans outstanding');
     expect(worse.expectedRate).toBeGreaterThan(view.expectedRate * 1.2);
   });
 
