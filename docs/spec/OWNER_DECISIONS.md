@@ -1083,3 +1083,13 @@ No change to play, financial policy, save layout or reference authority.
 | P75.10.13 | Give compatibility words room, allow dates and long names to wrap and keep overflow inside Settings. Even the short closed-bank row broke the final letter onto a line by itself in both themes. | Truncate compatibility or reduce text size | 19 §§1.7, 10–11, SaveList and Settings styles, `risk.spec.ts` |
 | P75.10.14 | Reserve readable width for bank names and bring each keyboard-focused action fully into view. At 200% the short name took ten lines and native Tab exposed just 14.45% of Delete. | Rely on manual horizontal scrolling or truncate the name | 19 §§5, 8, SaveList and `risk.spec.ts` |
 | P75.10.15 | Wrap long bank names on title actions and let the buttons grow vertically. At double size the Ledger touch Continue action overran the viewport. | Shorten the identity or allow the entire page to scroll sideways | 19 §8, Title styles and `interface.spec.ts` |
+
+## Phase 7.5 financial integrity handoff (2026-12-15)
+
+| # | Decision and reason | Alternative | Where |
+|---|---|---|---|
+| P75.10.16 | At the owner's request, record the additional review for a fresh session. Investigate H3 before relying on earnings for valuation and reassess H2 using the existing cases. A ledger tie alone cannot establish recoverability. Use recommended choices under §8.8 within the authorized scope. Consult on extensive additional work or rework and honor reserved decisions. | Rely on the earlier reconciliation alone or reopen the ten stages | [Closeout brief](phase_75_financial_closeout.md), STATUS, P75.P1, W5–9 |
+
+The tax proposal and suggested timing of reference work remain recommendations.
+This entry changes no P75.4 decision, financial assumption or acceptance requirement.
+Record any replacements with dates and cross-references when authorized and implemented.

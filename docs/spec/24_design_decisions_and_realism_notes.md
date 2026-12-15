@@ -9185,3 +9185,16 @@ cohort comparison stand.
 **Disposition.** Withhold acceptance until W12 on Windows Edge and 01 §8
 on accelerated hardware are verified. Neither environment was available.
 Preserve H4 before dependent work. Stop here under §8.10.
+
+### 2026-12-15 — Phase 7.5 financial integrity handoff
+
+**P75.10.16.** Documentation only. The [verified software](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49438890364/job/152184439906)
+at `6b0d144a` passed 1,808 Vitest and 72 Playwright cases exactly once. A second
+review of its parent questioned the recoverability of loss assets, deposit
+growth under regulatory holds and two gaps in focused test coverage. Preserve
+the earlier measurements and reproduce the new observations before correction.
+
+The [brief](phase_75_financial_closeout.md) records the recommended simplification
+and verification boundaries for the next session. No implementation, re-pin,
+policy replacement, acceptance or change to the approved plan. Keep W12,
+accelerated hardware and H4 outstanding.

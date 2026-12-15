@@ -5,6 +5,12 @@ and missed forecast failures no longer reproduce. Five additional issues were
 reproduced and corrected below. Windows Edge reference review and accelerated
 laptop acceptance are still required. No Phase 8 authorization or launch follows.
 
+**Subsequent review.** The H3 disposition below concerns the implemented
+P75.4 rules and the reconciliation performed here. A separate review questioned
+whether each return has enough taxable income to support the recognized assets.
+See the [pending closeout](phase_75_financial_closeout.md) for the evidence to
+reproduce and the remaining H2 questions.
+
 ## Scope and controls
 
 Started development on clean `de-novo`. HEAD, the fetched branch and live remote

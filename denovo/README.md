@@ -215,6 +215,12 @@ summary and logs. Compare marked observations with the relevant layer's held che
 The usual full chain requires the same pins. A deliberate re-pin requires evidence
 and a dated reason in the change. Never rebuild raw assets to run these checks.
 
+For the [Phase 7.5 financial integrity closeout](../docs/spec/phase_75_financial_closeout.md),
+compare the same six shipped strategies on each revision and use fixtures for
+additional tax and deposit cases. Keep the opening period separate when comparing
+retained earnings with ten years of income. Report local replay, the push
+workflow's consolidated check and any actual release workflow run separately.
+
 ### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run

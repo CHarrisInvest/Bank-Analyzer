@@ -25,7 +25,10 @@ at `3460dc1e` with all 1,805 Vitest and 72 Playwright cases passing exactly once
 The [reference follow-up](phase_75_stage_10.md#reference-follow-up-14-december-2026)
 at `a17f400d` passed the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49381078136/job/151981630308)
 with 1,806 Vitest and 72 Playwright cases passing exactly once.
-See the [independent validation](phase_75_independent_validation.md) and [Next](#next) for the handoff.
+The [independent validation](phase_75_independent_validation.md) at `6b0d144a`
+passed the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49438890364/job/152184439906)
+with all 1,808 Vitest and 72 Playwright cases passing exactly once.
+See [Next](#next) for the subsequent review and handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -352,11 +355,16 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 remains open.** Complete the Windows Edge and accelerated laptop
-checks [owed below](#owed-on-the-owners-machine) before signing off the remaining
-reference work. Phase 8 starts separately on the owner's instruction. Preserve
-both historical replays, H2 and H5 coverage, W9 and the shipped pins. Automation
-extensions stay in Phase 11 and general fitting in Phase 12.
+**Phase 7.5 remains open.** On the owner's next instruction follow the
+[financial integrity closeout brief](phase_75_financial_closeout.md) in a fresh
+session. Reproduce the reported H3 risk of recognizing loss assets without
+sufficient taxable capacity. Recheck H2 outcomes and two live deposit test gaps.
+Keep the ten stages, Maintenance A, both historical windows, H2/H5 coverage and W9.
+The shipped pins are the comparison baseline. See CLAUDE §8.6 for deliberate changes.
+
+Windows Edge and accelerated laptop checks remain [owed below](#owed-on-the-owners-machine).
+Software verification alone cannot clear them. Phase 8 requires separate
+authorization. Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **H4 gates Phase 8.** Resolve bank and parent approvals, cash sources, settlement
 and the effective close first. The corporate slot follows capital and failure.
@@ -423,9 +431,12 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 7.5.** No pending policy choices through stage 10. See P75.1.1–4, P75.MA.1–4,
-P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8,
-P75.9.1–7 and P75.10.1–15 for reconsideration. Owner-machine checks remain below.
+**Phase 7.5.** P75.10.16 records the handoff. The recommended uniform player
+tax assumption and allowance changes are pending the instruction to begin.
+P75.4 and 17 still describe the running build. No reference waiver or Phase 8
+approval has been given. See P75.1.1–4, P75.MA.1–4, P75.2.1–5, P75.3.1–7,
+P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8, P75.9.1–7
+and P75.10.1–16 for reconsideration.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
