@@ -19,7 +19,7 @@ import { propertyCarried, workoutProblem } from './workouts';
 import { heldForSale } from './sales';
 import { createSecuritiesBook, securitiesCost, securitiesProblems, type SecuritiesBook } from './securities-book';
 import { checkCapital, type CapitalBasis, type CapitalPosition } from './capital';
-import { accrueIncomeTax, createTaxState, openTaxYear, taxRate, type TaxState } from './tax';
+import { accrueIncomeTax, createTaxState, openTaxYear, type TaxState } from './tax';
 import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
@@ -57,7 +57,7 @@ export interface PlayerBank {
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook(), cblrGraceHistory: 0, targetsFlagged: 0 };
+  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(catalog), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook(), cblrGraceHistory: 0, targetsFlagged: 0 };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -102,7 +102,7 @@ export function capitalize(catalog: Catalog, bank: PlayerBank, capital: Capitali
   });
   if (capital.premises && capital.premises > 0) post(chart, bank.ledger, { period: OPENING_PERIOD, phase: 'opening', source: 'opening.premises', lines: [debit(roles.premisesCost, capital.premises), credit(roles.cash, capital.premises)] });
   if (capital.homeState) accrueIncomeTax(catalog, bank, OPENING_PERIOD, {
-    rate: taxRate(catalog, { [capital.homeState]: 1 }), quarterEnd: false, yearEnd: false,
+    quarterEnd: false, yearEnd: false,
   });
   closePeriod(chart, bank.ledger);
   bank.cashBegin = cashBalance(catalog, bank);
@@ -310,6 +310,10 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     || tax.ytdCurrentTax !== tax.federalCurrent + tax.stateCurrent) failures.push('inconsistent income tax settlement balances');
   tie('income taxes payable', tax.payable, catalog.roles.taxesPayable, -1);
   tie('deferred tax assets', tax.dtaLossCarryforward + tax.dtaTimingDifferences + tax.dtaUnrealizedLosses, catalog.roles.deferredTaxAsset, 1);
+  if (tax.valuationAllowance < 0 || tax.recognizedLoss < 0 || tax.recognizedTiming < 0
+    || tax.recognizedLoss > tax.dtaLossCarryforward || tax.recognizedTiming > tax.dtaTimingDifferences
+    || tax.valuationAllowance + tax.recognizedLoss + tax.recognizedTiming !== tax.dtaLossCarryforward + tax.dtaTimingDifferences)
+    failures.push('inconsistent operating deferred tax recognition');
   tie('valuation allowance on deferred tax assets', tax.valuationAllowance, catalog.roles.deferredTaxValuationAllowance, -1);
   tie('deferred tax liabilities', tax.dtlUnrealizedGains, catalog.roles.deferredTaxLiability, -1);
   failures.push(...checkCapital(catalog, bank));

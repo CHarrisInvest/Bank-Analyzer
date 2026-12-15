@@ -1,7 +1,7 @@
 /**
  * Income tax (17_tax.md): current tax on year-to-date taxable income with loss carryforwards,
  * deferred tax on timing differences, and a valuation allowance until the bank is durably
- * profitable. Federal and apportioned state losses are tracked separately.
+ * profitable. Federal and modeled state losses are tracked separately.
  */
 import { credit, debit, periodRecord, post, type PostingLine } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
@@ -15,7 +15,20 @@ import { hedgeOci } from './hedges';
 import { exemptHoldings } from './securities-book';
 import { propertyWrittenDown } from './workouts';
 
+interface ReturnEvidence {
+  /** Operating taxable bases before NOL use, in a rolling window. */
+  history: Float64Array;
+  forecast: number | null;
+  /** Principal supported at review, reduced as deductions are consumed. */
+  timing: number;
+  loss: number;
+}
+
 export interface TaxState {
+  federalEvidence: ReturnEvidence;
+  stateEvidence: ReturnEvidence;
+  recognizedLoss: number;
+  recognizedTiming: number;
   /** State equivalents of the federal bases below. One pooled schedule for the bank. */
   stateNolAtYearStart: number;
   stateNol: number;
@@ -60,8 +73,16 @@ export interface TaxState {
   deferredExpense: number;
 }
 
-export function createTaxState(): TaxState {
+export function createTaxState(catalog: Catalog): TaxState {
+  const evidence = (): ReturnEvidence => ({
+    history: new Float64Array(catalog.config.tax.valuationAllowance.lookbackMonths),
+    forecast: null, timing: 0, loss: 0,
+  });
   return {
+    federalEvidence: evidence(),
+    stateEvidence: evidence(),
+    recognizedLoss: 0,
+    recognizedTiming: 0,
     stateNolAtYearStart: 0,
     stateNol: 0,
     stateTaxableIncome: 0,
@@ -95,23 +116,9 @@ export function createTaxState(): TaxState {
   };
 }
 
-/**
- * The combined rate: federal plus each state's add-on weighted by `weights` (the organization's
- * apportioned shares; any positive scale).
- */
-export function taxRate(catalog: Catalog, weights: Readonly<Record<string, number>>): number {
-  const { federalRate, stateRates } = catalog.config.tax;
-  let total = 0;
-  let weighted = 0;
-  for (const state of Object.keys(weights).sort()) {
-    const weight = weights[state] as number;
-    const rate = stateRates[state];
-    if (rate === undefined) throw new RangeError(`tax/rates.json has no rate for ${state}`);
-    if (!Number.isFinite(weight) || weight < 0) throw new RangeError(`tax weight for ${state} must be finite and nonnegative, got ${weight}`);
-    total += weight;
-    weighted += weight * rate;
-  }
-  return federalRate + (total > 0 ? weighted / total : 0);
+export function taxRate(catalog: Catalog): number {
+  const { federalRate, stateRate } = catalog.config.tax;
+  return federalRate + stateRate;
 }
 
 /** The allowance for loans, the reserve for unfunded commitments, and what property taken in foreclosure has been written down since: none is deductible until the loss it is for is taken. */
@@ -145,14 +152,12 @@ export function openTaxYear(catalog: Catalog, bank: PlayerBank): void {
 }
 
 export interface TaxMonth {
-  /** Combined rate for the month, from `taxRate`. */
-  readonly rate: number;
   readonly quarterEnd: boolean;
   readonly yearEnd: boolean;
   /** Expenses of the month that are never deductible (civil money penalties: 17 §2), cents. */
   readonly nondeductible?: number;
   /** No release without positive forward evidence. Computed lazily at eligible quarter ends. */
-  readonly forecastPretax?: () => number;
+  readonly outlook?: () => { pretax: number; exempt: number };
 }
 
 /**
@@ -212,13 +217,11 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   const { roles, chart } = catalog;
   const config = catalog.config.tax;
   const tax = bank.tax;
-  const { rate } = month;
-
-  const { federalRate, nolUsageLimit, fdicPhaseOut } = config;
-  const stateRate = rate - federalRate;
-  if (!Number.isFinite(rate) || stateRate < 0) throw new RangeError('invalid combined tax rate');
+  const rate = taxRate(catalog);
+  const { federalRate, stateRate, nolUsageLimit, fdicPhaseOut } = config;
   const { balances, periods } = bank.ledger;
   const allowance = sumAllowance(bank);
+  const priorAllowance = tax.allowanceForLoansAtLastStep;
   const common = pretaxIncome(catalog, balances) + (allowance - tax.allowanceForLoansAtLastStep) + (month.nondeductible ?? 0);
   tax.allowanceForLoansAtLastStep = allowance;
 
@@ -228,13 +231,14 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   const fraction = Math.min(1, Math.max(0, (assets - fdicPhaseOut.startDollars) / (fdicPhaseOut.fullDollars - fdicPhaseOut.startDollars)));
   tax.disallowedPremium = roundHalfAway((balances[leafOf(chart, roles.depositInsurance)] as number) * fraction);
   tax.taxableIncome = common - municipal.interest + municipal.carry + tax.disallowedPremium;
-  // Interest accounts are credit-negative. Only Treasury interest leaves the state base.
-  tax.stateTaxableIncome = common + (balances[leafOf(chart, roles.treasuryInterest)] as number);
+  tax.stateTaxableIncome = common;
   tax.ytdTaxableIncome += tax.taxableIncome;
   tax.stateYtdTaxableIncome += tax.stateTaxableIncome;
 
   const federal = liability(tax.ytdTaxableIncome, tax.nolAtYearStart, nolUsageLimit, federalRate);
   const state = liability(tax.stateYtdTaxableIncome, tax.stateNolAtYearStart, nolUsageLimit, stateRate);
+  const priorFederal = tax.nol;
+  const priorState = tax.stateNol;
   tax.nol = federal.nol;
   tax.stateNol = state.nol;
   tax.federalUnpaid += federal.current - tax.federalCurrent;
@@ -255,21 +259,44 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   tax.payable = payable;
   tax.receivable = receivable;
 
-  // The valuation allowance is reviewed each quarter end.
+  // A positive book result is necessary but cannot support either return by itself.
+  const { federalEvidence: fed, stateEvidence: local } = tax;
+  if (period >= 0) {
+    fed.history[period % fed.history.length] = tax.taxableIncome;
+    local.history[period % local.history.length] = tax.stateTaxableIncome;
+  }
   if (month.quarterEnd) {
     tax.trailingPretax = trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths);
-    tax.forecastPretax = null;
-    if (tax.trailingPretax === null || tax.trailingPretax <= 0) tax.valuationAllowanceInPlace = true;
-    else if (tax.valuationAllowanceInPlace) {
-      tax.forecastPretax = month.forecastPretax?.() ?? null;
-      tax.valuationAllowanceInPlace = !(tax.forecastPretax !== null && tax.forecastPretax > 0);
-    }
+    const outlook = (tax.trailingPretax ?? 0) > 0 ? month.outlook?.() : undefined;
+    tax.forecastPretax = outlook?.pretax ?? null;
+    // Flat reserves, no assumed future penalty, carry or premium add-backs.
+    fed.forecast = outlook ? outlook.pretax - outlook.exempt : null;
+    local.forecast = tax.forecastPretax;
   }
-
-  // Deferred tax on the carryforward and on the allowance for loan losses.
+  function review(evidence: ReturnEvidence, loss: number, priorLoss: number) {
+    if (month.quarterEnd) {
+      const history = evidence.history.reduce((sum, base) => sum + base, 0);
+      const capacity = history > 0 && (tax.forecastPretax ?? 0) > 0 ? Math.max(0, evidence.forecast ?? 0) : 0;
+      // Timing deductions have first claim. Only incremental future income
+      // supports losses, never the current YTD base already used in liability().
+      evidence.timing = Math.min(allowance, capacity);
+      evidence.loss = Math.min(loss, roundHalfAway((capacity - evidence.timing) * nolUsageLimit));
+      return capacity > 0;
+    }
+    evidence.timing = Math.min(allowance, Math.max(0, evidence.timing - Math.max(0, priorAllowance - allowance)));
+    evidence.loss = Math.min(loss, Math.max(0, evidence.loss - Math.max(0, priorLoss - loss)));
+    return false;
+  }
+  const federalSupport = review(fed, tax.nol, priorFederal);
+  const stateSupport = review(local, tax.stateNol, priorState);
   const dtaLoss = roundHalfAway(tax.nol * federalRate) + roundHalfAway(tax.stateNol * stateRate);
   const dtaTiming = roundHalfAway(allowance * rate);
-  const reserve = tax.valuationAllowanceInPlace ? dtaLoss + dtaTiming : 0;
+  tax.recognizedLoss = roundHalfAway(fed.loss * federalRate) + roundHalfAway(local.loss * stateRate);
+  tax.recognizedTiming = Math.min(dtaTiming, roundHalfAway(fed.timing * federalRate + local.timing * stateRate));
+  const reserve = dtaLoss + dtaTiming - tax.recognizedLoss - tax.recognizedTiming;
+  if (month.quarterEnd) tax.valuationAllowanceInPlace = reserve > 0
+    ? tax.recognizedLoss + tax.recognizedTiming === 0
+    : !federalSupport && !stateSupport;
   const assetChange = dtaLoss + dtaTiming - tax.dtaLossCarryforward - tax.dtaTimingDifferences;
   const reserveChange = reserve - tax.valuationAllowance;
   tax.dtaLossCarryforward = dtaLoss;

@@ -500,7 +500,7 @@ describe('a game with the bank in its home county’s markets', () => {
   /** Fir is a large county with far more borrowers than savers: a bank that enters it prices its loans up to lend no more than it can fund. */
   const careful = (game: GameState) => engine.submitDecisions(game, { loanPricingLevel: { ci_term: 4, auto_direct: 4, res_1st_fixed30: 4 } });
 
-  it('taxes the closing footprint including new Wyoming business in both the game and projection', () => {
+  it('keeps the standard tax rate through Wyoming entry and sale in both the game and projection', () => {
     const markets = marketsFixture();
     const states = markets.states;
     if (!states) throw new Error('missing states');
@@ -526,14 +526,15 @@ describe('a game with the bank in its home county’s markets', () => {
       const deposits = sum(Array.from(guest.deposits.slice(k * S, (k + 1) * S))) * 100;
       const loans = sum(Array.from(guest.loans.slice(k * LM, (k + 1) * LM))) * 100;
       expect(deposits).toBeGreaterThan(0);
-      expect(game.bank.tax.rate).toBeCloseTo(home - 0.03 * (deposits / summary.deposits + loans / summary.loans), 11);
+      expect(loans).toBeLessThanOrEqual(summary.loans + 1);
+      expect(game.bank.tax.rate).toBe(home);
       rates.add(game.bank.tax.rate);
     }
-    expect(rates.size).toBe(6);
+    expect(rates.size).toBe(1);
     expect(sim.hash(game)).toBe(sim.hash(replay));
     expect(sim.forecast(sim.load(sim.save(game)), { months: 6 })).toEqual(sim.forecast(game, { months: 6 }));
     expect(projected.months).toHaveLength(6);
-    for (const m of projected.months) expect(m.taxRate).toBeLessThan(home);
+    for (const m of projected.months) expect(m.taxRate).toBe(home);
 
     // Exit the only WY office. Selling deposits does not sell the outstanding loans.
     expect(sim.submitDecisions(game, { officeActions: [{ office: 1, action: 'sell' }] }).ok).toBe(true);
@@ -547,8 +548,9 @@ describe('a game with the bank in its home county’s markets', () => {
     const deposits = sum(guest.deposits.slice(k * S, (k + 1) * S)) * 100;
     const loans = sum(guest.loans.slice(k * LM, (k + 1) * LM)) * 100;
     expect(loans).toBeGreaterThan(0);
-    expect(sold.summary.taxRate).toBeCloseTo(home - 0.03 * (deposits / sold.summary.deposits + loans / sold.summary.loans), 11);
-    expect(sold.summary.taxRate).toBeGreaterThan(replay.bank.tax.rate);
+    expect(deposits).toBe(0);
+    expect(sold.summary.taxRate).toBe(home);
+    expect(sold.summary.taxRate).toBe(replay.bank.tax.rate);
   });
 
   it('starts an office when the month is advanced, opens it when its months are up, and pays for both', () => {

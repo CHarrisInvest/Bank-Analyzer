@@ -37,7 +37,6 @@ import { charterCosts } from '../charter';
 import { thresholdCosts } from '../thresholds';
 import { specialAssessmentDue } from '../assessments';
 import { remediatedThisMonth } from '../findings';
-import { apportionedRate, taxGeography } from '../tax-geography';
 import { reconcileFranchise } from '../franchise';
 import { primaryBySegment, primaryCardSpending } from '../customers';
 import { depositAccountCount } from '../staffing';
@@ -54,7 +53,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   /** Independent of tax and of the outer scenario's future draws. Reprice today's
    * positions at unchanged market rates. Repeat the latest year's net operating
    * costs and provision, excluding securities realizations and tax benefits. */
-  function forecastPretax(state: GameState, month: MonthIndex): number {
+  function taxOutlook(state: GameState, month: MonthIndex) {
     const decisions = decisionsOf(state);
     const positions = ratePositions(catalog, state.bank, state.rates, month + 1, decisions.depositAssumptions,
       decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
@@ -67,7 +66,9 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       const result = incomeTotals(chart, i === 0 ? ledger.balances : periodRecord(ledger, month - i).activity);
       other += result.noninterestIncome - result.noninterestExpense - result.provision;
     }
-    return roundHalfAway(interest + other * span / observed);
+    const municipal = positions.filter(p => p.exempt);
+    const exempt = staticIncome(catalog, municipal, incomeWork(municipal, span), state.rates, span, null);
+    return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt) };
   }
 
   function summarize(state: GameState, month: MonthIndex): MonthSummary {
@@ -243,11 +244,10 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // same customer books and fixed geography even without the industry state.
         if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets);
         accrueIncomeTax(catalog, state.bank, ctx.month, {
-          rate: apportionedRate(catalog, state.setup.homeState, taxGeography(parts, state)),
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),
           nondeductible: state.compliance.penaltyPaid,
-          forecastPretax: () => forecastPretax(state, ctx.month),
+          outlook: () => taxOutlook(state, ctx.month),
         });
       },
     ],

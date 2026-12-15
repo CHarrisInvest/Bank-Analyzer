@@ -119,7 +119,7 @@ several closes add the period's recovery credits to the allowance back to that n
 amount. Show the split only with complete journal coverage. The net figure survives
 journal trimming. See 07 §9 for the roll-forward.
 
-**Income tax (P75.4, 17 §1).** At opening the cost in period −1 enters both tax
+**Income tax (P75.10.17–19, 17 §§1–4).** At opening the cost in period −1 enters both tax
 bases once. A gross loss DTA and equal reserve leave opening equity unchanged.
 At each close RI includes 9010 current and 9020 deferred expense (benefits negative).
 A current accrual credits 2330. A reversal beyond unpaid estimates debits 1615

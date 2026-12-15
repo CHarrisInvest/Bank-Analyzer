@@ -21,6 +21,13 @@ function digest(input: unknown, config = false): string {
     for (const field of Object.keys(record).sort()) {
       if (config) {
         if (['label', 'description', 'name', 'what', 'termsSource', 'guaranteeSource', 'surveyName'].includes(field) && typeof record[field] === 'string') continue;
+        // Exclude only the display strings on known structures. Gate values, approval
+        // IDs and channel costs still affect play, as do units outside marketing.
+        if (typeof record[field] === 'string' && (
+          (field === 'message' && 'kind' in record && 'value' in record) ||
+          (field === 'agency' && 'applicationCost' in record) ||
+          (field === 'unit' && 'costPerAccount' in record)
+        )) continue;
         // Deposit source is an economic classification. Other source fields cite evidence.
         if (field === 'source' && !('offered' in record)) continue;
         if (key === 'game' && (field === 'budgets' || field === 'profit')) continue;

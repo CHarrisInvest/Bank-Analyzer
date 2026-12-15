@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import { DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, SECURED_LENDERS, SECURITY_SECTORS } from '@denovo/config';
+import { DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, MODELED_STATES, SECURED_LENDERS, SECURITY_SECTORS } from '@denovo/config';
 import type { BankConfig, BenchmarkId, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
@@ -491,7 +491,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     const bills = config.securities.classes[billClass];
     if (bills && (liquidity.spareCash.bills.months < bills.minMaturityMonths || liquidity.spareCash.bills.months > bills.maxMaturityMonths)) throw new RangeError(`funding/liquidity.json: ${bills.id} is not bought with ${liquidity.spareCash.bills.months} months to maturity`);
   }
-  for (const state of Object.keys(config.tax.stateRates)) {
+  for (const state of MODELED_STATES) {
     if (config.states.foreclosure[state] === undefined) throw new RangeError(`regulation/states.json has no foreclosure process for ${state}`);
   }
   for (const role of ['hedgeCollateral', 'hedgeCollateralInterest', 'hedgeGains', 'hedgeLosses', 'hedgeAdjustment', 'hedgeAssetInterest', 'hedgeFundingInterest', 'hedgeOci'] as const) need('hedges', config.coa.roles[role]);

@@ -24,8 +24,8 @@ For the comparison with Stage 7 and browser profiling, see the [Stage 8 measurem
 Use the [Stage 10 acceptance record](phase_75_stage_10.md) for the disposition of each finding,
 the 30-seed stability exercise, strict checks and remaining reference work.
 Read the [independent validation](phase_75_independent_validation.md) with the
-[financial integrity closeout brief](phase_75_financial_closeout.md) for the
-subsequent tax recognition concern and deposit test gaps.
+[financial integrity closeout](phase_75_financial_closeout.md) for the
+tax and deposit findings, reconciliation, current verification and reference deadlines.
 
 1. Unzip the pack at the root of an empty repo. It already has the repo layout: `CLAUDE.md` at
    the root, this spec under `docs/spec/`, and empty `data/raw/` folders for the data files.

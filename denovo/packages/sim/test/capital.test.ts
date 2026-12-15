@@ -44,7 +44,6 @@ import {
   RESULT_LINES,
   RESULT_MONTHS,
   targetsMissed,
-  taxRate,
   type IndustryModel,
   type MarketRates,
   type NewGameSetup,
@@ -58,7 +57,6 @@ const capital = bankConfig.capital;
 const $ = money.fromDollars;
 const M = 1e6;
 const rates: MarketRates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 });
-const california = taxRate(catalog, { CA: 1 });
 const product = (id: string) => catalog.loans.findIndex((p) => p.id === id);
 const check = (bank: PlayerBank) => expect(checkBank(catalog, bank)).toEqual([]);
 
@@ -77,7 +75,7 @@ function lent(depositsDollars: number, loans: Readonly<Record<string, number>>, 
   originateLoans(catalog, bank.loans, bank.ledger, 0, volume, new Float64Array(volume.length).fill(0.07), new Float64Array(volume.length));
   provideForLoans(catalog, bank.loans, bank.ledger, 0);
   if (lossDollars > 0) post(chart, bank.ledger, { period: 0, phase: 'opex', source: 'test.loss', lines: [debit('8390', $(lossDollars)), credit(roles.cash, $(lossDollars))] });
-  accrueIncomeTax(catalog, bank, 0, { rate: california, quarterEnd: false, yearEnd: false });
+  accrueIncomeTax(catalog, bank, 0, { quarterEnd: false, yearEnd: false });
   closePeriod(chart, bank.ledger);
   return bank;
 }

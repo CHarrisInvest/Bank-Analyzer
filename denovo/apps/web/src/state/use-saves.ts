@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { SAVE_VERSION } from '@denovo/sim';
-import type { SaveIdentity } from '@denovo/data-schema';
+import { SAVE_VERSION, type SaveIdentity } from '@denovo/data-schema';
 import { engine } from '../engine/client';
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { useGame } from './game';

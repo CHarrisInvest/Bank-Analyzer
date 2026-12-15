@@ -26,7 +26,7 @@ import { marketingStateProblem } from '../game/marketing';
 import { technologyStateProblem } from '../game/technology';
 import { incidentsStateProblem } from '../game/incidents';
 import { OFFICE_KINDS, TENURES } from '@denovo/config';
-import { SAVE_FORMAT, saveHeaderSchema, type SaveHeader, type SaveIdentity } from '@denovo/data-schema';
+import { SAVE_VERSION, SAVE_FORMAT, saveHeaderSchema, type SaveHeader, type SaveIdentity } from '@denovo/data-schema';
 import { unzlibSync, zlib, zlibSync } from 'fflate';
 import { checkBank, createPlayerBank } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
@@ -51,7 +51,7 @@ import { applicationsStateProblem } from '../game/applications';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
-export const SAVE_VERSION = 57;
+export { SAVE_VERSION };
 const CONTAINER_VERSION = 2;
 const MAGIC = [0x44, 0x4e, 0x53, 0x56]; // "DNSV"
 const PREFIX = MAGIC.length + 1 + 4;

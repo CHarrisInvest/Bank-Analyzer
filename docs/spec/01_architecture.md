@@ -174,9 +174,10 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (57), rule revision,
+- Check the header before decompressing. Require the current layout (58), rule revision,
   gameplay configuration, ordered catalogs, data release and content fingerprints including
-  the ordered external keys (appendix A §3). Refuse mismatches under W9. Let the player
+  the ordered external keys (appendix A §3). Share the layout version through
+  data-schema. Return histories and supported principal belong to the save. Refuse mismatches under W9. Let the player
   export the original bytes of any slot. No migration or automatic deletion on refusal.
 - On load match the bank name in the header, setup and books and match the stored
   status, seed and month to the header. An active bank has a null failure record.
@@ -219,6 +220,8 @@ from engine calls. See the [Stage 8 measurements](phase_75_stage_8.md) and
 [Stage 10 verification](phase_75_stage_10.md). With `--checkpoints`, record
 the exact length of the same compressed byte array the budget checks.
 Keep software rendering observations separate from accelerated laptop results.
+P75.10.22 schedules this hardware check and W12 by Phase 8 acceptance at
+latest. Both remain mandatory before launch.
 For [laptop verification](../../denovo/README.md#accelerated-laptop-evidence-01-8)
 record the actual map renderer. Check presented frames for drag and zoom
 separately and include completion of the county pick. Distinguish delivered

@@ -38,7 +38,7 @@ packages/config/
   regulation/thresholds.json
   regulation/applications.json
   regulation/states.json        # per-state foreclosure, entry and insurance rules
-  tax/rates.json                # federal rate, net state additions, carry, losses and settlement (17)
+  tax/rates.json                # federal rate, uniform net state rate, carry, losses and settlement (17)
   corporate/capital-markets.json
   corporate/valuation.json
   corporate/ratings.json
@@ -169,7 +169,9 @@ interface SaveHeader {
   is optional only to read earlier headers. Current saves require it. No migrations.
 - Fingerprint gameplay inputs with sorted object fields, preserving array and binary
   column order. Ignore display names, labels, descriptions, guidance prose, citations
-  and game verification settings. Deposit source is a gameplay category. Check content
+  and game verification settings. Gate messages, approval agency display text and
+  marketing unit labels are editorial. Keep gate values, agency IDs and channel
+  economics in identity. Deposit source is a gameplay category. Check content
   even if a data release string matches. Fingerprints detect accidental mismatches.
   They do not authenticate files. The implementation schema is in data-schema/save.
 - Rule values are frozen per `10_capital_and_regulation.md` §15; no runtime rule patches.

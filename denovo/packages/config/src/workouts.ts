@@ -8,6 +8,9 @@ const share = z.number().min(0).max(1);
 const id = z.string().regex(/^[a-z][A-Za-z0-9]*$/);
 const sentence = z.string().min(1);
 
+/** Minimum foreclosure coverage for the founding markets, independent of player taxes. */
+export const MODELED_STATES: readonly string[] = 'AK AL AR AZ CA CO CT DC DE FL GA GU HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA PR RI SC SD TN TX UT VA VI VT WA WI WV WY'.split(' ');
+
 /** How a lender forecloses: through the courts, or by the power of sale in the deed. */
 export const FORECLOSURE_PROCESSES = ['judicial', 'nonJudicial'] as const;
 export type ForeclosureProcess = (typeof FORECLOSURE_PROCESSES)[number];

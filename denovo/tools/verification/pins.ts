@@ -1,7 +1,8 @@
+// 2026-12-15 P75.10.17–19. Standard bases, per-return DTA evidence and capital feedback (v58).
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '00f3fbbcb76053f3', final: '5ab1509f217e512c',
+  early: 'c861990965a601ea', final: '1303d0aa0ab7cfdd',
 };
 
 export function inspectRun(output: string) {

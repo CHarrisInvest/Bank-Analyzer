@@ -4,7 +4,7 @@
 
 | Class ID | Description | Coupon/payment | Risk weight | Liquidity | Tax |
 |---|---|---|---|---|---|
-| `ust_bill` | Treasury bills 1–12m | Discount | 0% | Highest | Federal taxable, state-exempt |
+| `ust_bill` | Treasury bills 1–12m | Discount | 0% | Highest | Taxable on both returns |
 | `ust_note` | Treasury notes 2–10y | Semiannual fixed | 0% | Highest | same |
 | `agency_debt` | Agency debentures (callable/bullet) | Semiannual fixed | 20% | High | Taxable |
 | `agency_mbs_30`, `agency_mbs_15` | GSE/Ginnie pass-throughs | Monthly P&I with prepayments | 20% (GSE), 0% (Ginnie) | High | Taxable |
@@ -22,12 +22,12 @@ Pricing: yield = Treasury curve at duration + sector spread (OAS-like; stochasti
 stress) + liquidity premium. MBS cash flows use a prepayment model (refi S-curve on rate
 incentive, turnover, burnout, seasoning), giving negative convexity.
 
-**Tax recognition (P75.4).** Apply the table to interest only, including
+**Tax recognition (P75.10.17).** Apply the table to interest only, including
 half-month exposure on purchase and sale. Use 4221 for Treasury coupons,
 4220 for agencies and 4224 for both municipal treatments. The qualification
 split comes from the holdings. Carry allocation, ordinary realizations and
 release of tax on OCI follow 17. Repricing for the allowance release test
-uses the existing static NII projection described in §5.
+uses the static NII projection in §5, separating federal-exempt positions.
 
 ## 2. Portfolio actions
 

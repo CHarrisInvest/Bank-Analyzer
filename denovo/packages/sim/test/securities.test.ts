@@ -699,6 +699,16 @@ describe('securities in a game', () => {
       frozen.advance(game, { target: { months: 96 }, stopOn: [] });
       let exempt = 0;
       const tax = game.bank.ledger.periods.slice(-12).reduce((sum, period) => sum + ((period.activity[catalog.chart.leafByCode.get(catalog.roles.currentTax) as number] as number) ?? 0), 0);
+      const { federalEvidence, stateEvidence, forecastPretax } = game.bank.tax;
+      expect(forecastPretax).toBeGreaterThan(0);
+      expect(stateEvidence.forecast).toBe(forecastPretax);
+      if (classId === 'ust_note') expect(federalEvidence.forecast).toBe(forecastPretax);
+      else {
+        expect(federalEvidence.forecast).toBeLessThan(forecastPretax as number);
+        if ((federalEvidence.forecast ?? 0) <= 0) {
+          expect(federalEvidence.loss + federalEvidence.timing).toBe(0);
+        }
+      }
       exempt += game.bank.securities.month.exemptQualified;
       return { tax, exempt, pretax: game.summaries.slice(-12).reduce((sum, month) => sum + month.pretaxIncome, 0), status: game.status };
     };

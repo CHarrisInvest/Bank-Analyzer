@@ -2,7 +2,7 @@
  * Loads the shipped data assets the new-game flow needs. Everything comes from the app's own
  * `data/` folder, written by the data pipeline; nothing is fetched from anywhere else.
  */
-import { generateName, nameBankSchema, taxConfig, type NameBank } from '@denovo/config';
+import { generateName, nameBankSchema, statesConfig, type NameBank } from '@denovo/config';
 import {
   assetManifestSchema,
   bankSeedsMetaSchema,
@@ -248,8 +248,8 @@ export async function loadGameData(fetcher: Fetcher): Promise<GameData> {
   const counties: CountyOption[] = [];
   for (const county of geo.counties) {
     const state = states.states[county.state];
-    // A home state needs an income tax entry; the five Pacific areas without one are not offered.
-    if (!state || !(state.abbr in taxConfig.stateRates)) continue;
+    // Only offer locations with a modeled foreclosure process.
+    if (!state || !Object.hasOwn(statesConfig.foreclosure, state.abbr)) continue;
     const market = deposits[county.idx] as number;
     if (!(market > 0)) continue;
     const g = growth ? (growth[county.idx] as number) : Number.NaN;

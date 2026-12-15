@@ -47,7 +47,7 @@ another's same-month decisions).
 | 10 | Interest accrual | Income/expense from average balances (beginning + end)/2, day-count by product |
 | 11 | Operating expenses | Staffing (hire/fire lags), occupancy, tech, marketing, professional fees, FDIC assessment accrual, regulatory step costs, M&A costs |
 | 12 | Funding & liquidity | Cash position; contingency waterfall to cover shortfalls; auto-invest excess per policy; collateral encumbrance |
-| 13 | Tax | Reconcile closing county holdings, accrue on YTD actuals and remeasure deferred taxes (17 §1) |
+| 13 | Tax | Reconcile closing county holdings, accrue on YTD actuals and remeasure deferred taxes by return (17 §§1–4) |
 | 14 | Posting & capital | Ledger posting; consolidation; regulatory capital and ratios (monthly internal; official at quarter end) |
 | 15 | Risk checks | Liquidity stress, run triggers, PCA category, CBLR status, limit breaches, failure determination |
 | 16 | Corporate | Stock prices (monthly), dividends/buybacks executed; at quarter end + 1 month: earnings releases, analyst revisions, rating reviews |

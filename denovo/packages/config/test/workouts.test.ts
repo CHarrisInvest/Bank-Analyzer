@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { coaConfig, funnelConfig, guidanceConfig, loanProducts, statesConfig, statesConfigSchema, taxConfig, workoutsConfig, workoutsConfigSchema } from '../src/index';
+import { MODELED_STATES, coaConfig, funnelConfig, guidanceConfig, loanProducts, statesConfig, statesConfigSchema, workoutsConfig, workoutsConfigSchema } from '../src/index';
 
 describe('workouts config', () => {
   it('names a foreclosure process for every state the game can be played in', () => {
-    for (const state of Object.keys(taxConfig.stateRates)) expect(statesConfig.foreclosure[state], state).toMatch(/^(judicial|nonJudicial)$/);
-    expect(Object.keys(statesConfig.foreclosure).length).toBeGreaterThanOrEqual(51);
+    for (const state of MODELED_STATES) expect(statesConfig.foreclosure[state], state).toMatch(/^(judicial|nonJudicial)$/);
+    expect(Object.keys(statesConfig.foreclosure).sort()).toEqual(MODELED_STATES);
+    expect(MODELED_STATES).toHaveLength(54);
     expect(statesConfigSchema.safeParse({ ...statesConfig, foreclosure: { ...statesConfig.foreclosure, NY: 'slow' } }).success).toBe(false);
     // Through the courts takes longer.
     expect(workoutsConfig.foreclosure.months.judicial).toBeGreaterThan(workoutsConfig.foreclosure.months.nonJudicial);

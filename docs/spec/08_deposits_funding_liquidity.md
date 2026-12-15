@@ -27,11 +27,8 @@ features. The model must make both paths visible and make their costs and fragil
 | `baas_program` | Transaction | Fintech partner end users | Revenue share |
 | `correspondent_due_to` | Due to depository institutions | Respondent banks | Rate/fees |
 
-**Tax geography (P75.4).** Attribute deposits after funding using the
-reconciled customer balances, including digitally acquired money in a county.
-Wholesale and other dollars with no placement belong to headquarters. Use
-the deposit ledger total as control. Exclude borrowings. The factor changes
-no rates, flows, customer behavior or county market totals. See 17 §1.
+**Geography (P75.10.17).** Reconcile county customer balances after
+funding. Neither those balances nor wholesale placements affect the tax rate.
 
 ## 2. Customer segments and behavior
 

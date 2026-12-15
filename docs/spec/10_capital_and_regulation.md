@@ -36,9 +36,9 @@ Tier 2 = subordinated debt (original maturity ≥ 5y; amortized 20%/yr for capit
 Total capital = CET1 + AT1 + Tier 2
 ```
 
-**Single bank (P75.4).** Deduct recognized federal and pooled state loss
+**Single bank (P75.10.18).** Deduct recognized federal and modeled state loss
 DTAs in full. An equal valuation allowance leaves nothing to deduct.
-Deduct only the excess timing DTA above the configured share of CET1
+Deduct only the excess recognized timing DTA above the configured share of CET1
 after loss deductions. Risk weight the remainder at 250%. Deducted assets
 leave RWA and the leverage denominator. AOCI opt-out excludes after-tax OCI
 from capital and removes securities marks and related OCI DTA from exposure.

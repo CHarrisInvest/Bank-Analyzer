@@ -8648,6 +8648,9 @@ check compares the executed inventory to discovery for this commit.
 
 ### 2026-12-14 — Phase 7.5 stage 4 — Tax and multistate financial integrity (H3)
 
+**Historical.** P75.10.17–19 (2026-12-15) replace geographic taxation,
+Treasury relief and bank-wide recognition. See 17 and the financial closeout.
+
 At `0a8ae7c4`, GitHub [49195570811](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49195570811)
 passed. Reproduced 25.5% home vs 24% deposit-only at 75% CA and 25% WY
 ($15,000 per $1M). A fixture branch entering WY actually stayed at 25.5%.
@@ -9198,3 +9201,40 @@ The [brief](phase_75_financial_closeout.md) records the recommended simplificati
 and verification boundaries for the next session. No implementation, re-pin,
 policy replacement, acceptance or change to the approved plan. Keep W12,
 accelerated hardware and H4 outstanding.
+
+### 2026-12-15 — Phase 7.5 financial integrity closeout
+
+The [reconciliation](phase_75_financial_closeout.md) follows the verified
+handoff at `b9786ca1`. Reproduced the unsupported loss assets before correction.
+P75.10.17 replaces geographic player rates and Treasury relief under the
+owner's direction. Keep municipal treatment, AI filing rates and the original
+franchise geography. Financial assumptions live in `tax/rates.json`.
+
+**Defaults under §8.8.** P75.10.18–19 require evidence and usable capacity
+on each return. Timing deductions have first claim. Restore unsupported
+amounts at review and deduct only recognized balances in capital. W9 adds
+histories and support to the save. Re-pinned two fixtures and the shipped
+replay after comparing the ledgers. No change to execution order or streams.
+
+P75.10.20 keeps Stage 5 after paired demand tests, live holds and two
+successful fault detections. P75.10.21 fixes interrupted recovery, shares
+the layout version outside the engine, narrows display-only exclusions
+and warns on Node drift. The first full check exposed a missing foreclosure
+guard and a stale founding rate expectation. Corrected both.
+
+| Check | Measurement |
+|---|---|
+| Operating closes | 1,440 reconciled across the same six strategies before and after |
+| Consumer quarter 36 / benefit 45 | $83,938.79 before release / $418,141.45 |
+| Ten-year net / equity / CET1 | $9,094,267.93 / $36,881,575.76 / $37,594,267.93 |
+| Above | $744M deposits, $327M loans, 4.204% leverage, 9 months held |
+| W13 | Forecast 94 → 110 ms (+17.0%), preview 106 → 111 ms (+4.7%) |
+| Strict acceptance | 773.301 s, 14/14, all 1,814 unit and 72 browser cases exactly once |
+| Strict timing, ms | Mean month 274.54, quarter-end maximum 420, forecast 113 and preview 116 (15 samples) |
+| Save v58 | 24,902,469 bytes, hashes `c861990965a601ea` and `1303d0aa0ab7cfdd` |
+| Calibration | Eight layers including both historical windows. Keep economic diagnostics in the report. |
+
+**P75.10.22.** Recommend conditional acceptance upon a successful consolidated
+push check. The owner scheduled W12 Edge and 01 §8 accelerated hardware by
+Phase 8 acceptance at latest. Both remain mandatory before launch. H4 including
+intercompany tax gates dependent implementation. Stop under §8.10.

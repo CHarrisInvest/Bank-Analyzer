@@ -339,7 +339,7 @@ function checkedRates(rates: MarketRates): MarketRates {
 
 export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: EngineAssets | null = null, regional: RegionalModel | null = null, industry: IndustryModel | null = null, markets: MarketModel | null = null): GameState {
   if (setup.bankName.trim() === '') throw new RangeError('the bank needs a name');
-  if (catalog.config.tax.stateRates[setup.homeState] === undefined) throw new RangeError(`unknown home state "${setup.homeState}"`);
+  if (!Object.hasOwn(catalog.config.states.foreclosure, setup.homeState)) throw new RangeError(`unknown home state "${setup.homeState}"`);
   if (!(setup.countyDeposits > 0) || !Number.isFinite(setup.countyDeposits)) throw new RangeError(`county deposits must be a positive amount, got ${setup.countyDeposits}`);
   const volatility = setup.volatility ?? catalog.config.newGame.defaultVolatility;
   if (!ECONOMIC_VOLATILITIES.includes(volatility)) throw new RangeError(`unknown economic volatility "${String(volatility)}"`);

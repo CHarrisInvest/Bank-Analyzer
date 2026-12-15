@@ -397,7 +397,7 @@ function Editor({ view, decisions }: { readonly view: SecuritiesView; readonly d
                   </td>
                   <td>{quoteRange(c)}</td>
                   <td className={table.num}>{share(c.riskWeight)}</td>
-                  <td className={table.prose}>{c.sector === 'treasury' ? 'Exempt from state tax' : TAX_NAMES[c.tax] ?? c.tax}</td>
+                  <td className={table.prose}>{c.sector === 'treasury' ? 'Taxable on both returns' : TAX_NAMES[c.tax] ?? c.tax}</td>
                 </tr>
               ))}
             </tbody>

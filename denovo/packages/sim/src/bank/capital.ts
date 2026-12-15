@@ -406,10 +406,10 @@ export interface CapitalBasis {
   readonly excludedFromAssets: number;
 }
 
-/** Deferred tax assets net of the valuation allowance, which is all or nothing. */
+/** Deferred tax assets net of the return-specific valuation allowances. */
 function netDta(bank: PlayerBank): { lossCarryforward: number; timing: number } {
   const { tax } = bank;
-  return tax.valuationAllowanceInPlace ? { lossCarryforward: 0, timing: 0 } : { lossCarryforward: tax.dtaLossCarryforward, timing: tax.dtaTimingDifferences };
+  return { lossCarryforward: tax.recognizedLoss, timing: tax.recognizedTiming };
 }
 
 function allowanceOf(bank: PlayerBank): number {

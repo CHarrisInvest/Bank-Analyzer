@@ -74,7 +74,7 @@ and net recoveries. Round for display only. The accrual conventions of 03 are se
 **Tax equivalent (TE).** Start from RI 1 less RI 2. Add recognized federally exempt
 municipal securities and municipal loan interest × r / (1 − r), with r the
 configured federal rate (21% under P75.4). Count 4224 and 4141 once each.
-Treasury interest is federally taxable and adds nothing to this adjustment. Keep any
+Treasury interest is taxable on both returns and adds nothing to this adjustment. Keep any
 fractional cent until presentation. The adjustment is independent of profitability,
 effective tax, state taxes and carry disallowance. Never post it or add it to the
 earnings walk. RI 5 includes fees and signed gains on loans sold, other real estate,

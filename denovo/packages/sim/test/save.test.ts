@@ -432,16 +432,18 @@ describe('journal retention', () => {
 describe('golden hashes', () => {
   // Re-pinned 2026-12-14 for P75.4. The new accounts, opening reserve, paired tax schedules and
   // closing rates change saved state. Treasury relief, OCI remeasurement and the release test change earnings.
+  // 2026-12-15 P75.10.17–19. Treasury income on both returns and v58 tax histories
+  // change the 24-month state. Capacity limits and cash settlements change later earnings.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"2c39d993b8aa18bb"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d030e302c0d4d34c"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"73eb836eddf6fd01"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"85336a890ab000fb"`);
   });
 });
 
@@ -509,4 +511,25 @@ it('keeps policy guidance edits compatible but checks the policy calculation', (
   expect(edited.identity()).toEqual(engine.identity());
   appetite.perTightening += 0.1;
   expect(createEngine(changed, { checkInvariants: true }).identity()).not.toEqual(engine.identity());
+});
+
+it('keeps display copy compatible while gate criteria and economic inputs still identify the game', () => {
+  const edited = structuredClone(config);
+  const gate = edited.loanProducts.find(p => p.gates?.length)?.gates?.[0];
+  const approval = edited.programs.approvals[0];
+  if (!gate || !approval) throw Error('Missing product approval');
+  gate.message += ' See Programs.';
+  approval.agency += ' (agency)';
+  edited.marketing.channels.tv.unit += ' (spot)';
+  const same = createEngine(edited, { checkInvariants: true });
+  const saved = played(1);
+  expect(same.identity()).toEqual(engine.identity());
+  expect(same.hash(same.load(engine.save(saved)))).toBe(engine.hash(saved));
+  edited.marketing.channels.tv.costPerAccount++;
+  expect(createEngine(edited, { checkInvariants: true }).identity()).not.toEqual(engine.identity());
+  edited.marketing.channels.tv.costPerAccount--;
+  const other = edited.programs.approvals.find(a => a.id !== gate.value);
+  if (!other) throw Error('Missing alternative approval');
+  gate.value = other.id;
+  expect(createEngine(edited, { checkInvariants: true }).identity()).not.toEqual(engine.identity());
 });

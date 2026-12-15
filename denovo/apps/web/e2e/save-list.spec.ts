@@ -135,7 +135,11 @@ test('a stopped live worker reports an interrupted turn and reload opens the com
   const banner = page.getByRole('banner');
   await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Reload the page');
+  await expect(page.getByRole('dialog')).toContainText('Reload the page to reopen your last saved position');
+  await expect(page.getByRole('dialog')).not.toContainText('Unsaved changes');
+  await page.keyboard.press('Escape');
+  await expect(banner.getByText('Saved', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true);
   await page.reload();
   await page.getByRole('button', { name: /^Load .*July 2026/ }).click();
   await expect(banner).toContainText('July 2026');

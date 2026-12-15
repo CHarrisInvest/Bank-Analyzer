@@ -205,7 +205,9 @@ balances, annualized tax-equivalent margin and the included memos in 20 §3.
 
 After a forecast worker error offer retry on Plan and in decision guidance.
 Hide stale answers on edits, game replacement or failure. If the live worker
-fails, explain how to reload a committed game and the risk to unsaved changes.
+fails, explain how to reload a committed game. Keep Saved for a committed
+revision and explain that the interrupted action did not complete. Warn
+about unsaved changes when the current revision has no committed slot.
 
 Scenario selector, horizon, statement view or metric view, fan chart on demand, plan vs
 consensus vs last month's plan, driver tree (NIM → yields, costs, mix; NI → NII, fees, opex,

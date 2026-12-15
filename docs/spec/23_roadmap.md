@@ -115,8 +115,9 @@ It is separate from the ten stages. Stage 8 adds the remaining M7 work on repeat
 shipped-data checks (22 §6.1). See the [performance evidence](phase_75_stage_8.md)
 for M1–M5 and M7. Stage 9 covers M6 and the interface review. The
 [Stage 10 handoff](phase_75_stage_10.md) records strict acceptance results,
-the full stability panel and outstanding reference checks. See STATUS before
-starting another phase.
+the full stability panel and outstanding reference checks. The subsequent
+[financial closeout](phase_75_financial_closeout.md) updates taxation and the
+reference deadlines under P75.10.17–22. See STATUS before starting another phase.
 
 Planning estimates only, to be broken down when each phase begins (87–114 stages including
 7.5). Phase 8 takes 12–15, 9A 12–16, 9B 15–20, 10 takes 12–15, 11 and 12 each take 10–14,

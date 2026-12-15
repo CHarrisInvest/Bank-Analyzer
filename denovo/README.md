@@ -167,7 +167,8 @@ without the raw data (a cloud session started from claude.ai/code or the mobile 
 `pnpm verify` in full and everything but `pnpm data:build`, `pnpm data:backtest` and
 `pnpm verify --data`. After a rebuild, commit the rebuilt data with the change that needed it.
 `tools/session-start.sh` prepares a cloud session (pnpm, dependencies, a browser) and is run for
-it by `../.claude/settings.json`; `../CLAUDE.md` §9 has the rest.
+it by `../.claude/settings.json`. It warns on a Node major different from `../.nvmrc`.
+Select Node 24 before verification. See `../CLAUDE.md` §9.
 
 ## Verification and diagnostics
 
@@ -220,6 +221,16 @@ compare the same six shipped strategies on each revision and use fixtures for
 additional tax and deposit cases. Keep the opening period separate when comparing
 retained earnings with ten years of income. Report local replay, the push
 workflow's consolidated check and any actual release workflow run separately.
+
+The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
+interest enters both bases. Check municipal relief and carry federally.
+Quarterly deferred recognition requires each return's own history and
+outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
+`2026-06-30-ba8e91da0b`, v58, expect `c861990965a601ea` at 24 months and
+`1303d0aa0ab7cfdd` at 120. Recreate the ten-year export for hardware testing.
+
+P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
+below by Phase 8 acceptance at latest. Both are mandatory before launch.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -344,7 +355,14 @@ A draft stays out of saves until you apply it. Earlier and incompatible games
 remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
-identity. W9 refuses incompatible files without migration.
+identity. W9 refuses incompatible files without migration. The shared version
+lives in data-schema. Version 58 saves the two taxable histories and support
+for timing differences and losses. Wording changes to a gate message, agency
+name or marketing unit leave gameplay identity intact.
+
+If the engine stops during a turn with a committed position, reload to open
+that position. The interrupted action was never committed. With no current
+commit the unsaved warning still applies.
 
 The address it is served under is `/game/de-novo/`; set `DENOVO_BASE` to build for another.
 
@@ -403,6 +421,8 @@ and `gap-wide`. In `modifications`, check that the first loan and its program
 are clear of the action bar. In Edge exercise keyboard and focus, names, dialogs,
 contrast, non-color cues, chart tables, 200% text, reduced motion, long names,
 financial explanations, applied and proposed settings, closure and recovery.
+Check the uniform rate during founding, Treasury and municipal treatment,
+earnings, Plan and capital. Interrupt a turn and confirm recovery from Saved.
 For the closed-bank fixture compare the post-mortem with the banner, title
 and Settings lists, accessible Load and Delete names, blank-name default and
 current download. All should identify February 2027 as the last month.

@@ -8,8 +8,8 @@ laptop acceptance are still required. No Phase 8 authorization or launch follows
 **Subsequent review.** The H3 disposition below concerns the implemented
 P75.4 rules and the reconciliation performed here. A separate review questioned
 whether each return has enough taxable income to support the recognized assets.
-See the [pending closeout](phase_75_financial_closeout.md) for the evidence to
-reproduce and the remaining H2 questions.
+The [financial closeout](phase_75_financial_closeout.md) supersedes the H3 disposition
+and records the subsequent H2 results and reference deadline.
 
 ## Scope and controls
 

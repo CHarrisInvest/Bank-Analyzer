@@ -118,7 +118,6 @@ const ALL_STATES = 'all';
 function CountyStep({ data, selected, onSelect }: { readonly data: GameData; readonly selected: CountyOption; readonly onSelect: (idx: number) => void }) {
   const [state, setState] = useState(ALL_STATES);
   const rows = useMemo(() => (state === ALL_STATES ? data.counties : data.counties.filter((c) => c.state === state)), [data, state]);
-  const stateRate = taxConfig.stateRates[selected.state] ?? 0;
   return (
     <div className={styles.countyStep}>
       <div className={styles.countyList}>
@@ -147,9 +146,9 @@ function CountyStep({ data, selected, onSelect }: { readonly data: GameData; rea
           <Figure label="Population growth a year" value={selected.populationGrowth === null ? 'Not reported' : formatPercent(selected.populationGrowth, { kind: 'ratio', signed: true })} />
           <Figure label="Households" value={formatNumber(selected.households)} />
           <Figure label="Banks based here" value={formatNumber(selected.banksBased)} />
-          <Figure label="Opening income tax rate, federal and state" value={formatPercent(taxConfig.federalRate + stateRate, { kind: 'ratio' })} />
+          <Figure label="Standard income tax rate, federal and state" value={formatPercent(taxConfig.federalRate + taxConfig.stateRate, { kind: 'ratio' })} />
         </Figures>
-        <p className={styles.note}>The bank opens its first office here. The size of the deposit market sets how fast deposits and loans can be gathered.</p>
+        <p className={styles.note}>The bank opens its first office here. The size of the deposit market sets how fast deposits and loans can be gathered. The game uses the same federal and state rates everywhere.</p>
       </Panel>
     </div>
   );

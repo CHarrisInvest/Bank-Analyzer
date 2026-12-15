@@ -2,7 +2,13 @@
 
 **14 December 2026 · Stage 10 · de-novo**
 
-**Verdict.** All local software gates passed. Keep Phase 7.5 open for
+**15 December addendum.** See the [financial closeout](phase_75_financial_closeout.md)
+for the superseding player tax rules, strategy evidence, replay pins and verification.
+P75.10.22 carries both reference checks through Phase 8 acceptance at the latest,
+before launch. The 30 × 20 panel below remains historical industry evidence.
+H4 includes intercompany tax and remains a prerequisite.
+
+**Original verdict.** All local software gates passed. Keep Phase 7.5 open for
 the Windows Edge reference comparison and accelerated laptop checks.
 The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675)
 passed for `3460dc1e`. The economic diagnostics below need follow-up before relying

@@ -23,6 +23,10 @@ node_major="$(echo "$node_version" | sed -E 's/^v([0-9]+).*/\1/')"
 case "$node_major" in
   ''|*[!0-9]*) say "Node is not installed. Nothing below can run." ; exit 0 ;;
 esac
+pinned="$(cat "$root/.nvmrc")"
+if [ "$node_major" != "$pinned" ]; then
+  say "Warning: Node $node_version differs from pinned Node $pinned. Use the pinned major for verification."
+fi
 if [ "$node_major" -lt 20 ]; then
   say "Node $node_version is older than the 20 the workspace needs (.nvmrc names $(cat "$root/.nvmrc" 2>/dev/null))."
 fi

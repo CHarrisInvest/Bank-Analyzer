@@ -3,32 +3,17 @@
 Tax applies to everything: operations, securities, M&A, capital actions, and losses. The player
 starts as a C corporation (no S-corp election by design decision).
 
-## 1. Single-bank rules (P75.4, superseding the Phase 1 simplifications and 5.6.9)
+## 1. Single-bank rules (P75.10.17–19, 2026-12-15)
 
-Use the statutory 21% federal rate with **no embedded exemptions or credit discount**.
-Keep the supplied effective state add-ons as net increases, including simplified
-franchise equivalents. Do not deduct state tax again. These are game assumptions,
-not a model of individual states' returns. AI banks retain their filing-based rates.
+The player pays a standard 21% federal rate plus a net modeled state
+component of 6%, or 27% before adjustments. Do not deduct state tax again.
+This national simulation convention replaces P75.4's geographic rates and
+Treasury relief. It makes no claim about individual jurisdictions. AI banks
+retain filing-based rates.
 
-### Geography and timing
-
-1. At opening use headquarters. In each actual or projected month reconcile the
-   franchise once after funding. Map guest county IDs through the supplied geographic
-   index and state abbreviations. Use positive balances in dollars, independent of
-   office count. A closing branch leaves a factor while customers or loans remain.
-2. Control deposits to all book deposits and loans to gross held loan principal in
-   cents before ACL, excluding commitments, HFS, servicing and OREO. Use the county
-   segment and loan-market holdings, including digital balances where placed. County
-   loan figures estimate distribution from surviving and new business. They are not
-   borrower addresses. Use headquarters for the residual, including unplaced digital,
-   wholesale, partner, missing county/state and unsupported territory balances.
-   A stand-in game without markets is entirely at home.
-3. Divide each state's amount by each book total, average the two shares equally,
-   or use the populated book alone. If neither has a balance, use headquarters.
-   Apply the closing mix to the year's state base and the closing deferred balances.
-   For CA 75% of deposits and 50% of loans against WY, 62.5% × 6% adds 3.75 points.
-   On $1M before other adjustments the result is $247,500. Either book can change
-   the result even if the other is much larger.
+Reconcile the county franchise after funding as before. Headquarters,
+branch count and the location of deposits and loans have no tax weight.
+The rate applies at opening, in the game and in all projections.
 
 ### Current tax and settlement
 
@@ -39,7 +24,7 @@ post-foreclosure write-downs. Charge-offs net of recoveries and realized losses
 therefore enter as taken. Apply §2 separately. On each return recompute usage
 as the lesser of opening loss and 80% of positive YTD taxable income. End loss
 equals opening loss less usage plus any YTD deficit. No carryback or expiry.
-The state schedule pools all states and uses the federal limit by convention.
+The modeled state schedule uses the same limit independently.
 
 Round each return's liability after usage to cents, half away from zero. Expense
 is the sum of changes from last month's YTD liabilities. Pay positive outstanding
@@ -48,7 +33,7 @@ in January. A later loss can reverse expense and restore used losses. Keep exces
 payments as assets, offset only against that return for the same year. Freeze
 remaining claims at December close, reset both YTD schedules and refund in April
 without income. For example, $1.5M taxable in September gives $315,000 federal
-and $90,000 CA paid in October. If YTD then turns negative, debit receivable
+and $90,000 state paid in October. If YTD then turns negative, debit receivable
 $405,000 and credit tax expense. A new year's liability can coexist with that claim.
 See 06 §3.1 for accounts. The closed ledger retains December flows after reset.
 
@@ -61,8 +46,8 @@ assets before the provision. Use 20% for designated bank-qualified bonds and
 100% for the rest, including municipal loans. Cap at interest expense and use
 zero for nonpositive assets. On $100,000 of exempt interest with $10,000 carry
 the federal savings are $20,580 or $18,900 respectively before losses. The
-reporting gross-up in 20 §2.1 uses the full interest. Remove Treasury interest
-from the state base alone. Sales including municipal realizations remain ordinary
+reporting gross-up in 20 §2.1 uses the full interest. Include Treasury interest
+in both bases. Sales including municipal realizations remain ordinary
 on both returns. Add back civil penalties once to both and phase out federal FDIC
 deductibility linearly on prior December assets (opening assets initially).
 At $30B half the assessment is disallowed.
@@ -83,8 +68,9 @@ rural products lack §139L qualification and refinancing provenance.
 
 ## 3. Temporary differences (deferred taxes)
 
-**In play.** Measure each loss asset at its return's rate. Measure the reserve
-timing balance at the combined rate. Expense through income equals the increase
+**In play.** Measure each loss asset at its return's rate. Measure gross reserve timing differences at the combined rate.
+Round each supported loss asset separately and the supported timing amounts
+together, capped by the gross asset. Expense through income equals the increase
 in valuation allowance less the increase in gross operating DTA. Separately tax
 the net AFS mark, frozen transferred mark and designated cash-flow hedge OCI at
 the combined rate. Recognize a DTA on a loss or DTL on a gain with no operating
@@ -100,22 +86,28 @@ accounting; purchase accounting marks; cash-flow hedge marks; NOL and credit car
 
 - Federal NOLs (post-2017) carry forward indefinitely, usable up to 80% of taxable income per
   year; no carryback.
-- **De novo reality**: early-year losses (pre-opening costs plus initial operating losses) create
-  NOL DTAs that typically carry a **full valuation allowance** until sustained profitability makes
-  realization more likely than not (engine test: cumulative pre-tax income over the trailing 12
-  quarters > 0 and forecast profitability). Reversal produces a one-time tax benefit (a
-  recognized de novo milestone and a big EPS line in the walk).
-- DTAs from NOL carryforwards are deducted from CET1 regardless (`10_capital_and_regulation.md`).
-- **Release test in play.** At quarter close require 36 complete operating months
-  including this one and excluding period −1. Require strictly positive cumulative
-  book pretax and strictly positive projected 12-month pretax. Use the static
-  interest simulation from 09 with current positions, replacement yields, unmoved
-  rates and deposit assumptions. Add trailing 12 months of RI 5 less RI 7 and
-  provision. Exclude RI 6 and all tax benefits. This estimate runs the same inside
-  projections without nested forecasts or new random draws. Missing evidence keeps
-  the full reserve. Restore it at a quarter close with nonpositive trailing income.
-  The release covers net operating DTAs including timing differences. This single
-  bank-wide test does not establish future state-by-state taxable capacity.
+- **Evidence.** Start fully reserved. Review every quarter end, even after
+  release. Require 36 complete operating months excluding period −1, positive
+  cumulative book pretax and positive cumulative taxable income before loss
+  use on the return being tested. Opening costs remain in the loss pools.
+- **Outlook.** Require positive projected 12-month book pretax and taxable
+  margin on that return. Reprice the closing positions under unchanged rates
+  and existing deposit assumptions (09 §5). Add trailing RI 5 less RI 7 and
+  provision. Exclude RI 6 and tax. Assume flat net reserves and no favorable
+  penalty, carry or premium add-backs. Remove projected exempt coupons and
+  loan interest federally using the same runoff and replacement terms.
+  No recursive forecasts, future draws or reliance on a later recovery.
+- **Capacity.** On each return allocate positive projected margin first to
+  existing timing deductions, then at most 80% of the residual to remaining
+  losses. This is a conservative support limit, separate from actual calendar
+  use in §1. Never reuse YTD income or extrapolate beyond the outlook.
+  For $100k of capacity and $40k of timing deductions, at most $48k of loss
+  principal qualifies. Reserve the excess. Between reviews reduce supported
+  principal by observed net reductions in its pool. New or restored amounts
+  await review. Missing or deteriorating evidence restores the unsupported
+  portion at review. Net operating DTA changes can produce either sign of tax
+  expense. Deduct recognized loss assets from CET1 (10 §2).
+
 - **Section 382 (future ownership changes)**: after an ownership change (> 50 percentage-point shift among 5% holders over
   3 years — e.g., large IPO/issuances or being acquired), annual NOL use is limited to equity
   value × long-term tax-exempt rate (config, ≈ 3–4%); built-in losses also limited. Applies to
@@ -140,7 +132,7 @@ accounting; purchase accounting marks; cash-flow hedge marks; NOL and credit car
 
 ## 6. Reporting and UI
 
-On a transition from allowance in force to released, show the net deferred
+On a transition from fully reserved to supported, including partial recognition, show the net deferred
 credit for that operating month (negative of signed deferred tax expense).
 The gross allowance movement can differ because the asset also changes.
 Include this noncash benefit once in tax and identify it separately in Plan
@@ -148,5 +140,5 @@ and decision comparisons (20 §3). Ordinary deferred movements remain in tax.
 
 Current reports use 06 §3.1 and 20 §2.1. Future tax screen: effective tax rate walk (statutory 21% + state net of federal − tax-exempt income −
 credits ± valuation allowance changes), DTA/DTL schedule, NOL schedule with expiry/usage
-limits, valuation allowance status and test, §382 limitation if any, state apportionment table.
+limits, valuation allowance status and test, §382 limitation if any, separate capacity by return.
 The ticket-level tax walk and consolidated returns await later work. H4 gates Phase 8.

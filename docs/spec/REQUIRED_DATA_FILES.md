@@ -106,7 +106,7 @@ equivalent and note it in `data/raw/macro/README.txt`):
 
 | # | File | Source | Period | Status | Place at | Used for |
 |---|---|---|---|---|---|---|
-| 39 | State corporate income tax rates and brackets table, plus notes on states taxing banks via franchise/share taxes | Tax Foundation annual table (or state sources) | 2026 | **R+** (Phase 1) | `data/raw/tax/` | State tax config (`regulation/states.json`) |
+| 39 | State corporate income tax rates and brackets table, plus notes on states taxing banks via franchise/share taxes | Tax Foundation annual table (or state sources) | 2026 | Historical Phase 1 input | `data/raw/tax/` | Superseded for player tax on 2026-12-15 by P75.10.17 (17 §1) |
 | 40 | Regulation II interchange fee data (average interchange by network, exempt vs covered) | Federal Reserve Board | 2023 report and latest network table | O | `data/raw/payments/` | Interchange calibration |
 
 ## 9a. Backtest and market-share history (added for Phase 3)

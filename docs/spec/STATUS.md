@@ -28,7 +28,8 @@ with 1,806 Vitest and 72 Playwright cases passing exactly once.
 The [independent validation](phase_75_independent_validation.md) at `6b0d144a`
 passed the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49438890364/job/152184439906)
 with all 1,808 Vitest and 72 Playwright cases passing exactly once.
-See [Next](#next) for the subsequent review and handoff.
+The [financial closeout](phase_75_financial_closeout.md) supersedes the earlier
+tax rules and replay pins. See [Next](#next) for the conditional recommendation.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -77,7 +78,7 @@ files, 57 browser tests and all eight calibrations. W13 passed. Ten-year hash
 `f45c599913f8170e`, $0.07M profit in the quarter to month 36, save version 55,
 24.9 MB. W12 remains listed below.
 
-**Phase 7.5 stage 4 (H3, 2026-12-14).** Actuals and forecasts apportion the
+**Phase 7.5 stage 4 (H3, 2026-12-14, revised by P75.10.17–19).** At that stage actuals and forecasts apportioned the
 state rate across closing deposits and held loans. Separate tax bases, losses,
 cash settlements and a forward test for releasing the allowance follow 17 and
 P75.4.1–8. See the stage log for the ledger bridge. The default bank earns
@@ -169,6 +170,13 @@ keyboard focus and long names at 200% text. Final Linux `pnpm verify --acceptanc
 passed 14/14 in 591.558 s with 1,808 unit cases and 72 browser cases each
 passing once. No changes to replay or economics. Keep both owner-machine
 checks open.
+
+**Financial closeout (2026-12-15).** [Reconciliation and verification](phase_75_financial_closeout.md).
+Uniform player tax and recognition limited by each return's taxable capacity.
+Strict 14/14 in 773.301 s. All 1,814 Vitest and 72 Playwright cases passed once.
+The default bank earned $83,938.79 in the quarter to month 36 and $9,094,267.93
+over ten years. W9 v58, 24,902,469 bytes, hashes `c861990965a601ea` and
+`1303d0aa0ab7cfdd`. Preserve Stage 5 and the economic diagnostics below.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -355,12 +363,11 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 7.5 remains open.** On the owner's next instruction follow the
-[financial integrity closeout brief](phase_75_financial_closeout.md) in a fresh
-session. Reproduce the reported H3 risk of recognizing loss assets without
-sufficient taxable capacity. Recheck H2 outcomes and two live deposit test gaps.
-Keep the ten stages, Maintenance A, both historical windows, H2/H5 coverage and W9.
-The shipped pins are the comparison baseline. See CLAUDE §8.6 for deliberate changes.
+The [financial integrity closeout](phase_75_financial_closeout.md) follows the
+verified handoff at `b9786ca1` ([check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49612782689/job/152788590879)).
+Recommend conditional Phase 7.5 acceptance upon successful consolidated
+verification (P75.10.17–22). The owner scheduled both reference checks by Phase 8
+acceptance at latest and before launch. Stop under §8.10.
 
 Windows Edge and accelerated laptop checks remain [owed below](#owed-on-the-owners-machine).
 Software verification alone cannot clear them. Phase 8 requires separate
@@ -369,13 +376,13 @@ authorization. Automation extensions stay in Phase 11 and general fitting in Pha
 **H4 gates Phase 8.** Resolve bank and parent approvals, cash sources, settlement
 and the effective close first. The corporate slot follows capital and failure.
 Prove separate balances and consolidated eliminations, payout limits, dividends,
-downstream funding, fees, dilution, double leverage, a rescue arriving too late
-and unchanged standalone replay before dependent valuation and markets work.
+downstream funding, fees, dilution, double leverage, a rescue arriving too late,
+intercompany tax payments and loss use, and unchanged standalone replay before dependent valuation and markets work.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
 With P75.4 taxes it ends at $383.2M and after P75.5 and P75.6 at $386.1M.
-The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
+The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. The financial closeout gives $383.19M for Consumer and $842.37M at 4.95% for Growth. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -431,12 +438,9 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 7.5.** P75.10.16 records the handoff. The recommended uniform player
-tax assumption and allowance changes are pending the instruction to begin.
-P75.4 and 17 still describe the running build. No reference waiver or Phase 8
-approval has been given. See P75.1.1–4, P75.MA.1–4, P75.2.1–5, P75.3.1–7,
-P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8, P75.9.1–7
-and P75.10.1–16 for reconsideration.
+**Phase 7.5.** The owner authorized the tax simplification, allowance
+correction and scheduling change on 15 December 2026. Decisions through
+P75.10.22 remain available for reconsideration. No Phase 8 approval.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -831,15 +835,15 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Accelerated hardware (01 §8, due at acceptance).** Use Chrome on the
+- **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the Stage 10 data and export. Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh v58 export. Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
   memory. Resolve misses and record the results before clearing this item.
-- **Phase 7.5 screenshots (W12, due now).** On the owner's Windows machine,
+- **Phase 7.5 screenshots (W12, due by Phase 8 acceptance).** On the owner's Windows machine,
   from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
   `pnpm install` then remove
   the old files in `apps/web/e2e/snapshots/`, run
@@ -852,6 +856,8 @@ reasons, or because a step could not run, is listed here until it is done.
   `closure-cost-1440`, and compact and touch `modifications`,
   `loan-pricing-wide` and `gap-wide`. Use 19 §§1.7, 10–11, repeat capture
   after corrections and run outside CI. Follow the [W12 commands and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12).
+  Include the uniform rate in founding, Treasury taxation, Plan, earnings,
+  capital and interrupted-turn recovery (P75.10.17–21).
   All 106 existing names recur in the 256 expected images. The other 150 are
   new. Linux review left Edge files untouched.
 - **Independent validation changes in that refresh.** Check `closed`,
@@ -873,7 +879,7 @@ reasons, or because a step could not run, is listed here until it is done.
   title, save rows, worker error and retry states, Plan, decision guidance,
   software map, grid behavior and the closed-bank test fixture. Linux inspection
   cannot refresh Windows Edge references.
-- **Regenerate screenshots: due now, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
+- **Regenerate screenshots by the same deadline, Phase 7 being complete, and Phase 6's and Phase 5's before it** (the owner,
   2026-12-07; `OWNER_DECISIONS.md` W12). The reference images in
   `denovo/apps/web/e2e/snapshots/` were taken with Edge on Windows and are compared only there,
   so a cloud session cannot retake them. Delete the files there, run

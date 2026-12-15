@@ -190,9 +190,18 @@ export const useGame = create<GameStore>((set, get) => {
       }
     });
   }
+  let stopped = false;
   onEngineFailure(() => {
+    stopped = true;
     cancelTimer();
-    set({ advancing: false, autosave: get().savedId === null ? 'failed' : 'saved', problem: 'The game engine stopped working. Reload the page to open the last saved game. Unsaved changes may be lost.' });
+    const committed = get().savedId !== null;
+    set({
+      advancing: false,
+      autosave: committed ? 'saved' : 'failed',
+      problem: committed
+        ? 'The game engine stopped. Reload the page to reopen your last saved position. The interrupted action was not saved.'
+        : 'The game engine stopped. Reload the page to open an earlier save if available. Unsaved changes may be lost.',
+    });
   });
 
   return {
@@ -264,8 +273,11 @@ export const useGame = create<GameStore>((set, get) => {
           changed(snapshot);
           set({ recap, recapUnread: recap.months > 1, founding: false });
         } catch (error) {
+          // A terminated worker cannot load a recovery point. Keep the committed slot.
+          if (stopped) return;
           const said = `The month could not be played. ${reasonOf(error)}`.trim();
           const restored = await restoreAutosave();
+          if (stopped) return;
           if (!restored) set({ autosave: 'failed', savedId: null });
           set({ problem: restored ? `${said} The game has been returned to its last autosave.` : `${said} Reload the page before playing on.` });
         } finally {
@@ -286,7 +298,7 @@ export const useGame = create<GameStore>((set, get) => {
           } else set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
           return result;
         } catch (error) {
-          set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });
+          if (!stopped) set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });
           return { ok: false, issues: [] };
         } finally {
           submitting--;

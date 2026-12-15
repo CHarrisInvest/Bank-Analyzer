@@ -410,6 +410,18 @@ describe('projection', () => {
     // With no economy, no loan made one at a time and nothing found by chance, nothing is random: the path with unchanged settings is the projection.
     sure.advance(state, { target: { months: 24 }, stopOn: [] });
     expect(state.summaries).toEqual(projected);
+    // Cross the three-year review and December with the same static path.
+    // Forecasts hold hedges fixed. Remove the live quarterly hedge review as well.
+    expect(sure.submitDecisions(state, { modes: { rateRisk: 'manual' } }).ok).toBe(true);
+    const restored = sure.load(sure.save(state));
+    const throughReview = sure.project(state, 12);
+    for (const projection of throughReview) {
+      expect(sure.advanceMonth(state).summary).toEqual(projection);
+      sure.advanceMonth(restored);
+      expect(restored.bank.tax).toEqual(state.bank.tax);
+    }
+    expect(sure.hash(restored)).toBe(sure.hash(state));
+    expect(state.bank.tax.trailingPretax).not.toBeNull();
     expect(() => sure.project(state, 0)).toThrow(RangeError);
   });
 });

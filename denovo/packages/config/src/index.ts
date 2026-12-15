@@ -34,7 +34,7 @@ export { BACK_OFFICE_FUNCTIONS, operationsConfig, operationsConfigSchema, PLATFO
 export { STAFF_FUNCTIONS, STAFF_POSTURES, STAFFED_FUNCTIONS, staffingConfig, staffingConfigSchema, type StaffedFunction, type StaffFunction, type StaffingConfig, type StaffPosture } from './staffing';
 export { prepaymentConfig, prepaymentConfigSchema, type PrepaymentConfig, type PrepaymentResponse } from './prepayment';
 export { materialConfig, materialConfigSchema, type MaterialConfig } from './material';
-export { FORECLOSURE_PROCESSES, statesConfig, statesConfigSchema, workoutsConfig, workoutsConfigSchema, type ForeclosureProcess, type StatesConfig, type WorkoutsConfig } from './workouts';
+export { FORECLOSURE_PROCESSES, MODELED_STATES, statesConfig, statesConfigSchema, workoutsConfig, workoutsConfigSchema, type ForeclosureProcess, type StatesConfig, type WorkoutsConfig } from './workouts';
 export { salesConfig, salesConfigSchema, type SalesConfig } from './sales';
 export { depositBehaviorConfig, depositBehaviorSchema, type DepositBehaviorConfig } from './deposit-behavior';
 export { segmentsConfig, segmentsConfigSchema, type SegmentsConfig } from './segments';

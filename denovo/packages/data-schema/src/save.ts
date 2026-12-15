@@ -10,6 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
+/** Layout 58 adds separate taxable histories and supported principal (P75.10.18). */
+export const SAVE_VERSION = 58;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

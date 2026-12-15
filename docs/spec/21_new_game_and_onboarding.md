@@ -32,12 +32,11 @@ Every step offers recommended defaults so a player can start in under two minute
   "Low competition near a metro").
 - Clicking a county shows its card: demographics, deposit TAM (adjusted) and growth, loan
   demand by product, competitors and shares, rates in market, CU share, cost index, disaster
-  risk, opening federal plus home-state income tax rate (17 §1), and a **de novo viability estimate** (projected deposits/loans by year for
+  risk, standard federal plus modeled state income tax rate (17 §1), and a **de novo viability estimate** (projected deposits/loans by year for
   each business model, break-even month, capital needed) from a quick expectation-mode run.
 - List view with the same metrics, filters, and saved views.
-- Select → confirm prompt. The opening rate precedes exemptions, losses and
-  geographic expansion. The projected business plan uses each simulated close's
-  mix and signed tax expense (P75.4).
+- Select → confirm prompt. The standard rate precedes exemptions and losses.
+  Business plans use each projected close’s signed tax expense (P75.10.17–19).
 
 ## 3. Charter and identity
 

@@ -10,12 +10,11 @@ carry their own brand and density effects. Digital and national channels overlay
 | County (county equivalent) | 3,235 + 6 point markets | Atomic market; TAM, shares, branches, demographics |
 | MSA (metro/micro) | 393 metro + micro areas | Density/brand spillover, media markets for marketing, competitive analysis |
 | CSA | ~185 | Optional grouping for very large regions |
-| State/territory | 56 + freely associated | Legal/regulatory unit, state tax, multi-state overhead |
+| State/territory | 56 + freely associated | Legal/regulatory unit, multi-state overhead |
 | National | 1 | Digital, corporate, card, custodial pools |
 
-For player tax (P75.4), map closing county balances through the supplied
-state index. The player's guest records do not include the AI banks' national
-pools. See 17 §1 for controls, unplaced business and the headquarters fallback.
+P75.10.17 retains county reconciliation for market shares, customers and
+operations. Player income tax is uniform across locations (17 §1).
 
 ## 2. Market state per county × product
 

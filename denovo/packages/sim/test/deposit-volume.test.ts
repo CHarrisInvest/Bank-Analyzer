@@ -1,7 +1,8 @@
+import { prepareDepositContest, productWeights } from '../src/game/franchise';
 import { surveysAhead } from '../src/markets/clearing';
 import { marketDynamicsConfig as config } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { addCounty, buildFranchiseModel, followPolicyRate, createDepositClearing, projectGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull } from '../src/index';
+import { beginDepositMonth, createDepositPlan, type SegmentTerms, addCounty, buildFranchiseModel, followPolicyRate, createDepositClearing, projectGuest, DEPOSIT_MARKET, DM, guestDepositGain, guestDepositPull } from '../src/index';
 import { counties, engine, fixedField, measure, open } from './deposit-experiment';
 
 const M = 1e6;
@@ -220,4 +221,60 @@ it('shares the county with a channel-only rival, and returns refused funds to th
   expect(rival.share).toBeLessThan(neutral.share);
   expect(rival.won).toBeGreaterThan(neutral.won);
   expect(price(0, 1000).won).toBeCloseTo(1000, 6);
+});
+
+it('applies partial availability before room in live clearing and returns every refused cent to peers', () => {
+  const clear = (available: number, room: number) => {
+    const state = open('partial', 1, 0);
+    const { markets, industry, catalog } = engine;
+    const guest = state.franchise;
+    if (!markets || !industry || !state.markets || !state.industry || !guest) throw Error('no markets');
+    const rates = new Float64Array(catalog.marketSegments).fill(0.04);
+    const terms = Array.from(rates, (_, s) => ({ ...plain, available: s === 0 ? available : 1 }));
+    const before = state.markets.segments.slice();
+    createDepositClearing(config, markets, industry).clear(state.markets, state.industry, [0, 0, 0], { guest, rates, room, terms });
+    for (const [i, total] of before.entries()) expect(Math.round(100 * (state.markets.segments[i] as number))).toBe(Math.round(100 * total));
+    return guest.depositGained;
+  };
+  const full = clear(1, Infinity)[0] as number;
+  expect(full).toBeGreaterThan(0);
+  const partial = clear(0.25, full / 2);
+  expect(partial[0]).toBeCloseTo(full / 4, 6);
+  expect(partial.reduce((a, b) => a + b)).toBeCloseTo(full / 2, 6);
+});
+
+it('includes maturing certificates in franchise exits exactly once, keeping renewals and locked principal', () => {
+  const game = open('maturity', 0, 0);
+  const { catalog } = engine;
+  const guest = game.franchise;
+  if (!guest) throw Error('no markets');
+  for (let m = 0; m < 3; m++) engine.advanceMonth(game);
+  const book = game.bank.deposits;
+  const plan = createDepositPlan(catalog);
+  const offered = catalog.deposits.map(p => p.source === 'customers');
+  const weights = productWeights(catalog, book, game.rates, guest.survey, offered, new Float64Array(offered.length));
+  const terms: SegmentTerms[] = Array.from(guest.deposits, () => ({ ...plain, sensitivity: 1, bring: 0, bringBase: 0, satisfied: 1 }));
+  const before = book.segmentBalance.slice();
+  prepareDepositContest(catalog, guest, book, game.rates, plan, offered, weights, catalog.segmentLines, terms);
+  expect(book.segmentBalance).toEqual(before);
+  beginDepositMonth(catalog, book, game.bank.ledger, 3, plan.renewalShare, {
+    rateRenewalShare: plan.rateRenewalShare, breakRate: plan.breakRate, breakStays: plan.renewalShare,
+  });
+  const total = (values: Float64Array) => values.reduce((a, b) => a + b);
+  expect(total(book.matured)).toBeGreaterThan(total(book.renewed));
+  expect(total(book.renewed)).toBeGreaterThan(0);
+  expect(total(book.brokenEarly)).toBe(0);
+  let exits = 0;
+  terms.forEach((term, s) => {
+    let held = 0;
+    let paid = 0;
+    catalog.deposits.forEach((product, i) => {
+      const cell = i * catalog.depositSegments.length + s;
+      held += before[cell] as number;
+      if (product.type === 'time') paid += (before[cell] as number) - (book.segmentBalance[cell] as number);
+    });
+    expect(Math.round(held * (term.exiting as number))).toBe(paid);
+    exits += paid;
+  });
+  expect(exits).toBe(total(book.matured) - total(book.renewed));
 });
