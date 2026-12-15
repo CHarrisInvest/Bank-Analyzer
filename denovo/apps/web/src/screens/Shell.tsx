@@ -111,7 +111,7 @@ export function Shell() {
           <span className={styles.bankName} title={shell.bankName}>
             {shell.bankName}
           </span>
-          <span className={styles.month}>{monthName(shell.month)}</span>
+          <span className={styles.month}>{monthName(shell.failure?.month ?? shell.month)}</span>
         </div>
         <dl className={styles.figures}>
           <div>

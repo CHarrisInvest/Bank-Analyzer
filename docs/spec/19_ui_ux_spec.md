@@ -316,6 +316,12 @@ Keep temporary Linux review separate from Windows Edge comparisons (W12).
 Inspect each regenerated image and exercise keyboard, focus, accessible
 names, dialogs, chart alternatives and recovery in Edge. Test 200% text,
 long names and reduced motion alongside the screenshots.
+For a closed bank compare the banner, post-mortem, save list, accessible
+action names, default save name and current download date with the month
+of closure. For an active bank keep the upcoming month. Check that the
+compatibility message remains readable beside a long name. At double text
+size keep keyboard-focused list actions visible and let title buttons wrap
+the full name (P75.10.12–15).
 
 Playwright visual-regression snapshots for every screen in both themes and three densities;
 a manual checklist per release against §1.7 and §10.

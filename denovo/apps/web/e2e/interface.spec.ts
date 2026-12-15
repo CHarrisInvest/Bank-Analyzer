@@ -87,4 +87,9 @@ test('long name, reduced motion, dialog return and chart alternative at double t
   await page.getByRole('button', { name: 'Show data table' }).press('Enter');
   await expect(page.getByRole('table').first()).toContainText('Net income a month');
   await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
+  await page.goto('');
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const resume = page.getByRole('button', { name: /^Continue Quarry Lane Community Bank/ });
+  await expect(resume).toBeVisible();
+  expect(await resume.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth)).toBe(true);
 });

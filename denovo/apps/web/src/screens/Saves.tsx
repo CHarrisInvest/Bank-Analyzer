@@ -28,8 +28,9 @@ export function SavesScreen() {
 
   if (!shell) return null;
 
+  const defaultName = monthName(shell.failure?.month ?? shell.month);
   const saveNamed = async () => {
-    const label = name.trim() || monthName(shell.month);
+    const label = name.trim() || defaultName;
     const ok = await save('manual', label);
     setMessage(ok ? `Saved as "${label}".` : 'The game could not be saved. The browser may be out of storage or in private browsing.');
     if (ok) setName('');
@@ -81,7 +82,7 @@ export function SavesScreen() {
       <Panel title="Save this game">
         <div className={styles.saveRow}>
           <Field label="Name for the save" hint="Applied changes and months save automatically. Wait for Saved before closing. The last three autosaves are kept.">
-            {(control) => <TextField {...control} className="full-width" value={name} maxLength={60} placeholder={monthName(shell.month)} onChange={(e) => setName(e.target.value)} />}
+            {(control) => <TextField {...control} className="full-width" value={name} maxLength={60} placeholder={defaultName} onChange={(e) => setName(e.target.value)} />}
           </Field>
           <Button variant="primary" disabled={busy} onClick={() => void guarded(saveNamed)}>
             Save game
@@ -104,7 +105,7 @@ export function SavesScreen() {
           </div>
         ) : null}
         {failed ? null : saves && saves.length > 0 ? (
-          <div className="focus-target" ref={savesList} tabIndex={-1}>
+          <div className={`focus-target ${styles.saves}`} ref={savesList} tabIndex={-1}>
             <SaveList saves={saves} currentGame={gameId} onOpen={(s) => void load(s)} onDelete={setToDelete} busy={busy} />
           </div>
         ) : (

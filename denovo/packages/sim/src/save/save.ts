@@ -311,7 +311,17 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (unset !== null) return { code: 'corrupt', message: `the save does not hold a setting for every product (${unset})` };
   const decided = state.decisions;
   if (decided && (!Array.isArray(decided.depositRates) || decided.depositRates.length !== catalog.deposits.length || !Array.isArray(decided.loanPricingLevel) || decided.loanPricingLevel.length !== catalog.loans.length)) return { code: 'corrupt', message: 'the save does not hold a decision for every product' };
-  if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed) return { code: 'corrupt', message: 'the save header does not describe the game inside it' };
+  if (state.meta.monthIndex !== header.monthIndex || state.meta.seed !== header.seed ||
+      state.setup.bankName !== header.bankName || state.bank.name !== header.bankName || state.status !== header.status) {
+    return { code: 'corrupt', message: 'the save header does not describe the game inside it' };
+  }
+  // The calendar advances past the closing month, even for a terminal close.
+  const { failure } = state;
+  if (state.status === 'active' ? failure !== null :
+      !failure || failure.month !== header.monthIndex - 1 || failure.month < 0 ||
+      (failure.reason !== 'capital' && failure.reason !== 'liquidity')) {
+    return { code: 'corrupt', message: 'the closure record disagrees with the bank status or calendar' };
+  }
   // One period for opening and one for each month played.
   if (state.bank.ledger.periods.length !== state.meta.monthIndex + 1) return { code: 'corrupt', message: 'the ledger and the calendar of the save disagree' };
   return null;

@@ -178,6 +178,10 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Refuse mismatches under W9. Let the player
   export the original bytes of any slot. No migration or automatic deletion on refusal.
+- On load match the bank name in the header, setup and books and match the stored
+  status, seed and month to the header. An active bank has a null failure record.
+  A failed bank must have closed for capital or liquidity in the last completed
+  month. The stored calendar advances once even on that close (P75.10.11–12).
 - Capture the live revision, header and state bytes together. Regroup into the hashed
   buffer and transfer it to a short-lived fflate worker for compression. Preserve the same
   synchronous codec for CLI use. A newer revision cannot claim an older write.

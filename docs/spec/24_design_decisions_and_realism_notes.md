@@ -9153,3 +9153,35 @@ judgment figures or budgets in `packages/config/data/game.json`.
 **Limits.** No new economic behavior. Preserved the Stage 10 long-run evidence
 without repeating the 600 years. Keep W12 and 01 §8 open. Stop under §8.10.
 H4 remains required before dependent Phase 8 work. No launch.
+
+### 2026-12-15 — Phase 7.5 independent validation
+
+Reviewed the implementation at `a17f400d` against assessments 27 and 28.
+Reproductions, dispositions and the owner-machine handoff are in the
+[independent report](phase_75_independent_validation.md). The original
+decision-loss and terminal-forecast cases stayed fixed.
+
+**Decisions under §8.8.** P75.10.11 rejects a save if the bank, status or
+closure contradicts its contents. P75.10.12 shows the closing month on a
+failed bank while preserving the saved calendar. P75.10.13 protects the
+readability of compatibility text. P75.10.14–15 keep focused actions
+visible and wrap long title labels at 200%. Reproduced each before correction.
+No new judgment figures or changes to monthly execution, forecasting or
+random streams. The W13 limits in `game.json` and the prior isolated
+cohort comparison stand.
+
+| Check | Measurement |
+|---|---|
+| Final `pnpm verify --acceptance` | 14/14 in 591.558 s. Exactly once for all 1,808 unit cases in 144 files and 72 browser cases in 10 files. |
+| Shipped data, v57 | `2026-06-30-ba8e91da0b`, 24,901,852 bytes, hashes `00f3fbbcb76053f3` and `5ab1509f217e512c` |
+| Independent reconciliation | 121 ledger periods, 72 deposit periods, 620 strategy years, 86,400 paired credit observations |
+| Strict timing on Linux | Mean month 232.70 ms, quarter-end maximum 545 ms, forecast 89 ms and preview 87 ms over 15 samples each |
+| Eight layers including two historical windows | Passed. 216 forced severe and 53 standard closures. Preserve diagnostic misses and the original long panel. |
+| Linux production | 12,217,401 body bytes with local gzip, 20,202,771 on ordinary preview, slowest title 351 ms, grid maxima 130/37 ms |
+| SwiftShader | Drag 40.2–47.3 and zoom 38.3–46.2 callbacks/s, actual hardware rendering and picks unresolved |
+| Worker samples | Engine 309.8 MB, forecast 136.9 MB, compression 87.4 MB. Keep previous 342.3 MB engine observation. Peak unknown. |
+| Temporary captures | All 256 names and dimensions accounted for. Selected views inspected in both themes. No reference changes. |
+
+**Disposition.** Withhold acceptance until W12 on Windows Edge and 01 §8
+on accelerated hardware are verified. Neither environment was available.
+Preserve H4 before dependent work. Stop here under §8.10.

@@ -157,6 +157,29 @@ describe('save and load', () => {
     expect(readSaveHeader(engine.save(state)).savedAt).toBeNull();
   });
 
+  it('refuses a valid body whose header describes a different bank or status', () => {
+    const state = played(3);
+    const header = withoutHash(readSaveHeader(engine.save(state)));
+    for (const change of [{ bankName: 'Other Bank' }, { status: 'failed' }] as const) {
+      expect.soft(codeOf(() => engine.load(packSave({ ...header, ...change }, state)))).toBe('corrupt');
+    }
+  });
+
+  it('requires closure to agree with the last close and the operating status', () => {
+    const state = played(3);
+    const header = withoutHash(readSaveHeader(engine.save(state)));
+    const failure = { month: 2, reason: 'capital' };
+    for (const broken of [
+      { ...state, failure },
+      { ...state, status: 'failed' as const, failure: null },
+      { ...state, status: 'failed' as const, failure: { ...failure, month: 1 } },
+      { ...state, status: 'failed' as const, failure: { ...failure, reason: 'unknown' } },
+    ]) {
+      const bytes = packSave({ ...header, status: broken.status }, broken);
+      expect.soft(codeOf(() => engine.load(bytes))).toBe('corrupt');
+    }
+  });
+
   it('stays small: ten years in well under a megabyte', () => {
     const bytes = engine.save(played(120));
     expect(bytes.length).toBeLessThan(400_000);

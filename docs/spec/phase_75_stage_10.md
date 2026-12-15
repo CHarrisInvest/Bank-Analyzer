@@ -1104,3 +1104,25 @@ memory can be missed. These samples cannot prove the 600 MB peak bound.
    risk comparisons (including Chair, Balanced and Hands-on), longer stress
    and release QA. Mobile remains later. Migrations start with the beta
    contract. W14 still keeps the game unlisted. No launch or merge.
+
+## Independent validation, 15 December 2026
+
+The [reference follow-up revision](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49381078136/job/151981630308)
+passed GitHub verification at `a17f400d`. The [independent review](phase_75_independent_validation.md)
+rechecked the original findings, reconciled the export, repeated the pricing,
+strategy and credit comparisons and checked the published stability totals.
+Keep the original long panel and all diagnostic misses above.
+
+Final Linux `pnpm verify --acceptance` passed all 14 steps in 591.558 s.
+Discovery matched all 1,808 unit and 72 browser passes exactly once.
+Mean month 232.70 ms, maximum quarter-end 545 ms, forecast 89 ms and
+preview 87 ms over 15 samples each. Compressed size 24,901,852 bytes.
+
+P75.10.11–15 reject contradictory imports, align failed-bank dates with the
+post-mortem and protect save-list readability, keyboard focus and long names
+at double text size. No change to monthly execution,
+economics, version 57, shipped assets or replay pins. Review the closing month
+in both themes on Windows. Software-only rendering and worker sampling leave
+the accelerated and peak requirements unverified. Both reference checks in
+[STATUS](STATUS.md#owed-on-the-owners-machine) remain due. Withhold Phase 7.5
+acceptance and retain the H4 prerequisite.

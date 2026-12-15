@@ -397,6 +397,13 @@ and `gap-wide`. In `modifications`, check that the first loan and its program
 are clear of the action bar. In Edge exercise keyboard and focus, names, dialogs,
 contrast, non-color cues, chart tables, 200% text, reduced motion, long names,
 financial explanations, applied and proposed settings, closure and recovery.
+For the closed-bank fixture compare the post-mortem with the banner, title
+and Settings lists, accessible Load and Delete names, blank-name default and
+current download. All should identify February 2027 as the last month.
+Include a long name and check that compatibility text wraps at word boundaries
+and that actions stay reachable. Tab through Load, Export and Delete at 200%
+and check the focus outline and the full Continue and Return labels on the
+title screen. An active game keeps its upcoming month.
 Record defects, reproduce them before fixing, delete affected images and
 repeat capture and inspection. Run `pnpm e2e` in that shell with comparisons
 enabled. Check the diff and commit only reviewed references and obsolete-file

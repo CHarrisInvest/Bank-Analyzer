@@ -5,6 +5,7 @@ import type { LoadFailure, NewGameRequest, RecapView, Snapshot } from '../engine
 import { gameDataIfAvailable } from '../data/use-game-data';
 import { engine, onEngineFailure } from '../engine/client';
 import { forgetForecastGame } from '../engine/forecast-client';
+import { saveMonth } from '../figures';
 import { refusalText } from '../labels';
 import { deleteSave, hasSave, latestAutosave, readSave, writeSave } from '../persist/db';
 
@@ -310,8 +311,9 @@ export const useGame = create<GameStore>((set, get) => {
       if (get().switching) throw new Error('Wait for the game to open before downloading a file.');
       await commands;
       const saved = await engine().saveGame(new Date().toISOString());
+      const date = saveMonth(saved.month, saved.status);
       const stem = saved.bankName.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bank';
-      return { bytes: saved.bytes, fileName: `${stem}-${saved.month.year}-${String(saved.month.monthOfYear).padStart(2, '0')}.denovo` };
+      return { bytes: saved.bytes, fileName: `${stem}-${date.year}-${String(date.monthOfYear).padStart(2, '0')}.denovo` };
     },
 
     dismissFounding: () => set({ founding: false }),

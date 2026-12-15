@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**As of 2026-12-14, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
+**As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
 `de-novo` into `main` in [#399](https://github.com/CHarrisInvest/Bank-Analyzer/pull/399) (`5873b5ec`).
 The deployment workflow includes the unlisted game at `/game/de-novo/` under W14. Launch is a separate decision.
@@ -22,8 +22,10 @@ at `0d2944c8`. Stage 8 passed [GitHub verification](https://github.com/CHarrisIn
 at `cff63af4`. Stage 9 passed [GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49331177199/job/151802716606)
 at `1dc4ed7d`. Stage 10 passed the [consolidated GitHub check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49349444413/job/151868852675)
 at `3460dc1e` with all 1,805 Vitest and 72 Playwright cases passing exactly once.
-See the [Stage 10 acceptance record](phase_75_stage_10.md)
-and [Next](#next) for the handoff.
+The [reference follow-up](phase_75_stage_10.md#reference-follow-up-14-december-2026)
+at `a17f400d` passed the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49381078136/job/151981630308)
+with 1,806 Vitest and 72 Playwright cases passing exactly once.
+See the [independent validation](phase_75_independent_validation.md) and [Next](#next) for the handoff.
 
 **How the work is run changed on 2026-12-07** (`CLAUDE.md` §6 and §8; the log, "How the work
 is run: seven changes"): a fresh session for each stage; a stage's decisions taken as it
@@ -156,6 +158,14 @@ Same hashes, financial checkpoints, save size and calibration diagnostics.
 Corrected the position of the dense modifications captures. See
 [P75.10.7–10 and measurements](phase_75_stage_10.md#reference-follow-up-14-december-2026).
 Both owner-machine checks remain open.
+
+**Independent validation (2026-12-15).** [Report and reproductions](phase_75_independent_validation.md).
+The original decision-loss and forecast-closure cases stayed fixed.
+P75.10.11–15 tighten load checks and correct the closure date, list wrapping,
+keyboard focus and long names at 200% text. Final Linux `pnpm verify --acceptance`
+passed 14/14 in 591.558 s with 1,808 unit cases and 72 browser cases each
+passing once. No changes to replay or economics. Keep both owner-machine
+checks open.
 
 Phase 4's stages and its acceptance are in the log ("Phase 4 plan" to "Phase 4 stage 11", and
 "The cleanup stage before Phase 5"). Phase 5 followed the plan in the log, "Phase 5 plan"
@@ -415,7 +425,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 **Phase 7.5.** No pending policy choices through stage 10. See P75.1.1–4, P75.MA.1–4,
 P75.2.1–5, P75.3.1–7, P75.4.1–8, P75.5.1–7, P75.6.1–6, P75.7.1–6, P75.8.1–8,
-P75.9.1–7 and P75.10.1–10 for reconsideration. Owner-machine checks remain below.
+P75.9.1–7 and P75.10.1–15 for reconsideration. Owner-machine checks remain below.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -833,6 +843,13 @@ reasons, or because a step could not run, is listed here until it is done.
   after corrections and run outside CI. Follow the [W12 commands and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12).
   All 106 existing names recur in the 256 expected images. The other 150 are
   new. Linux review left Edge files untouched.
+- **Independent validation changes in that refresh.** Check `closed`,
+  `post-mortem`, `post-mortem-record`, `saves` and the title. With Doomed
+  Bank verify February 2027 throughout, including the list action names,
+  default name and current download. Exercise compatibility text beside
+  long names on the title and in Settings at both normal and double text size.
+  Tab through Load, Export and Delete and verify the complete focus outline.
+  Check that long Continue and Return actions fit the title screen.
 - **Earlier Phase 7.5 changes to inspect in that refresh.** Stage 1 changes save status, lists, recovery
   messages and the route back to saves from the title or founding flow. Stage 2 affects Plan,
   decision guidance, Network, dynamic interest-rate risk and founding projections. Stage 3

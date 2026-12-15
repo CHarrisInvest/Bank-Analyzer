@@ -1,5 +1,7 @@
-import { Button, Seal, formatMonth } from '@denovo/ui';
+import { Button, Seal } from '@denovo/ui';
 import { useState } from 'react';
+import { saveMonth } from '../figures';
+import { monthName } from '../labels';
 import { readSave } from '../persist/db';
 import { downloadBytes } from '../persist/download';
 import type { SaveInfo } from '../persist/db';
@@ -51,7 +53,7 @@ export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveLis
       </thead>
       <tbody>
         {saves.map((save) => {
-          const month = formatMonth({ year: save.year, month: save.monthOfYear });
+          const month = monthName(saveMonth({ year: save.year, monthOfYear: save.monthOfYear, period: save.monthIndex }, save.status));
           // Imported files can have exactly the same bank, month and time as the original.
           const label = save.kind === 'auto' ? 'Autosave' : save.name || 'Named save';
           const here = save.gameId === currentGame ? ' · This game' : '';
@@ -68,7 +70,10 @@ export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveLis
               <td>{point}{save.compatibility && <div>{save.compatibility}</div>}</td>
               <td>{when.format(new Date(save.savedAt))}</td>
               <td className={styles.num}>{size(save.size)}</td>
-              <td className={styles.actions}>
+              <td className={styles.actions} onFocus={({ target }) => {
+                // Native tabbing can leave a partially visible action clipped at 200% text.
+                if (target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+              }}>
                 <Button onClick={() => onOpen(save)} disabled={busy} aria-label={`Load ${save.bankName}, ${month}, ${save.kind === 'auto' ? 'autosave' : label} #${save.id}${here}`}>
                   Load
                 </Button>

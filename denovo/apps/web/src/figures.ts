@@ -22,6 +22,11 @@ export function monthAt(now: MonthRef, period: number): MonthRef {
   return { period, year: Math.floor(index / 12), monthOfYear: (index % 12) + 1 };
 }
 
+/** Storage keeps the next calendar position. A closed bank has no next turn. */
+export function saveMonth(next: MonthRef, status: 'active' | 'failed'): MonthRef {
+  return status === 'failed' ? monthAt(next, next.period - 1) : next;
+}
+
 export const monthNameAt = (now: MonthRef, period: number) => monthName(monthAt(now, period));
 export const monthShortAt = (now: MonthRef, period: number) => monthShort(monthAt(now, period));
 

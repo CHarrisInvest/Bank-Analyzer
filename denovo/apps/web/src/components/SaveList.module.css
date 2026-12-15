@@ -27,6 +27,10 @@
 
 .bank {
   display: inline-flex;
+  min-width: 8em;
+  max-width: 14em;
+  white-space: normal;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: var(--space-4);
   font-weight: 500;
@@ -34,6 +38,7 @@
 }
 
 .bank svg {
+  flex-shrink: 0;
   color: var(--brass);
 }
 
@@ -45,12 +50,26 @@
   text-align: right;
 }
 
+.actions button {
+  /* Keep the focus outline inside the scrollable list, too. */
+  scroll-margin: 4px;
+}
+
 .actions button + button {
   margin-left: var(--space-3);
 }
 
-/* Leave room for the actions beside a long named save. */
-.table td:nth-child(3) {
+/* Share the space with the dates without breaking compatibility words. */
+.table td:nth-child(2),
+.table td:nth-child(3),
+.table td:nth-child(4) {
   white-space: normal;
+}
+
+.table td:nth-child(3) {
   overflow-wrap: anywhere;
+}
+
+.table td:nth-child(3) div {
+  overflow-wrap: normal;
 }

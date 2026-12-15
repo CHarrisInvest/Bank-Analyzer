@@ -36,6 +36,15 @@
   gap: var(--space-4);
 }
 
+/* Continue and Return include the full bank name, even at double text size. */
+.actions > button {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control-height);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .problem {
   color: var(--negative);
 }
