@@ -20,6 +20,7 @@
  * opens comes with its charter, decided in its first month as a forecast would.
  */
 import { APPLICATION_KINDS, BRANCH_KINDS, CAMELS_COMPONENTS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
+import { canRespond } from '../corporate/supervision';
 import { canFile, qualifies } from '../corporate/organization';
 import { fromDollars } from '../core/money';
 import { createCalendar } from '../core/time';
@@ -208,7 +209,9 @@ export function applicationMonths(catalog: Catalog, state: GameState, kind: Appl
   const config = catalog.config.applications;
   if (kind === 'fhc') return 1; // Filing on day one + 31 days always falls in the next month.
   const own = kind === 'guaranteedLending' ? (catalog.config.programs.approvals.find((approval) => approval.id === target)?.leadMonths ?? 1) : config.kinds[kind].months;
-  return own + (ENFORCEMENT_ACTIONS[state.enforcement.action] === 'informal' ? config.odds.informal.months : 0);
+  const review = state.organization.parent?.review;
+  const extraReview = review?.order && ACTIVITIES.includes(kind);
+  return own + (extraReview || ENFORCEMENT_ACTIONS[state.enforcement.action] === 'informal' ? config.odds.informal.months : 0);
 }
 
 /** What preparing an application of `kind` costs, dollars at opening prices: an approval's agency's fee, or the kind's own. */
@@ -427,6 +430,7 @@ export function fileMonthApplications(catalog: Catalog, state: GameState, decisi
     fileApplication(catalog, state, 'homeLoanBank', '', month, changes, { by, ...(opening ? { decides: month } : {}) });
   }
   for (const filing of decisions.filings) {
+    if (filing.kind === 'support') continue; // separate Fed response and settlement
     if (filing.kind === 'charter') fileApplication(catalog, state, 'charter', filing.charter, month, changes);
     else if (filing.kind === 'planAmendment') fileApplication(catalog, state, 'planAmendment', '', month, changes, { plan: filing.plan });
     else fileApplication(catalog, state, filing.kind, '', month, changes);
@@ -441,7 +445,9 @@ export function filingStanding(catalog: Catalog, state: GameState): NonNullable<
   const busy = APPLICATION_KINDS.filter((kind) => state.applications.pending.some((entry) => entry.kind === KIND_AT[kind]) || state.applications.decided.some((entry) => entry.kind === KIND_AT[kind] && entry.granted === 0 && entry.decided > month - wait));
   const category = lendersCategory(state.bank.capital);
   const waiver = category === 'wellCapitalized' ? 'notNeeded' : category !== 'adequatelyCapitalized' ? 'undercapitalized' : waiverHeld(state, month) ? 'held' : busy.includes('brokeredWaiver') ? 'busy' : 'open';
-  return { busy, waiver, bhc: canFile(catalog, state, 'bhc', month), fhc: canFile(catalog, state, 'fhc', month), charter: state.setup.charter, planOpen: planAmendable(catalog, state), restricted: restrictionsOf(catalog, state, month).activitiesBarredBy !== null };
+  const review = state.organization.parent?.review;
+  const support = review?.request && canRespond(review.request) ? Math.min(review.capacity,review.request.need) : null;
+  return { busy, waiver, support, bhc: canFile(catalog, state, 'bhc', month), fhc: canFile(catalog, state, 'fhc', month), charter: state.setup.charter, planOpen: planAmendable(catalog, state), restricted: restrictionsOf(catalog, state, month).activitiesBarredBy !== null };
 }
 
 /** True where the bank holds the waiver to take brokered deposits in `month`. */

@@ -457,3 +457,110 @@ describe('group close and historical filings', () => {
     }
   });
 });
+
+describe('parent supervision and the HC-R close', () => {
+  it('keeps bank and group capital separate and replays escalation through a detached forecast', () => {
+    const s = formed();
+    play(s,2);
+    const bank = required(s.bank.capital);
+    const view = engine.organization(s);
+    const review = required(view.supervision);
+    const filing = engine.statements(s,{scope:'consolidated',span:'quarter'});
+    expect(filing.filed?.holdingCapital).toEqual(review.capital);
+    expect(filing.filed?.bankCapital).toEqual(bank);
+    expect(review.capital.cet1).toBe(bank.cet1-required(view.liquidity).unpaid);
+    expect(review.capital.leverageAssets).toBe(bank.leverageAssets);
+    expect(review.capital.riskWeightedAssets).toBe(bank.riskWeightedAssets);
+    expect(review).toMatchObject({size:{small:true},capacity:0,affiliate:{all:0},since:4,due:10,order:false});
+    const before = engine.hash(s);
+    const copy = engine.loadForecast(engine.forecastPacket(s));
+    const forecast = engine.forecast(copy,{months:12});
+    expect(forecast.organization.at(-1)?.supervision?.escalation).toBe(true);
+    expect(engine.hash(s)).toBe(before);
+    const other = reload(s);
+    play(s,12);
+    play(other,12);
+    expect(engine.hash(s)).toBe(engine.hash(other));
+    expect(engine.organization(s).supervision).toMatchObject({order:true,escalation:true,restricted:true});
+    expect(s.status).toBe('active');
+    expect(s.bank.capital?.category).toBe('wellCapitalized');
+    expect(engine.applications(s).kinds.branch.months).toBeGreaterThan(bankConfig.applications.kinds.branch.months);
+    expect(file(s,'fhc')).toBe(false);
+  });
+
+  it('rebuilds capital and dates on load and rejects forged support or affiliate credit', () => {
+    const s = formed();
+    play(s,8);
+    for (const edit of [
+      (g:GameState) => required(required(g.organization.parent).review).capacity++,
+      (g:GameState) => required(g.closes[5]?.parent?.review).capital.cet1++,
+      (g:GameState) => required(g.closes[6]?.parent?.review).due = 99,
+      (g:GameState) => required(g.closes[7]?.parent?.review).window.quarters.push(0),
+      (g:GameState) => g.settings.filings.push({kind:'support',amount:1}),
+      (g:GameState) => required(g.organization.parent).affiliates.push({affiliate:2,amount:1,kind:'credit',marketTerms:true,lowQuality:false}),
+    ]) {
+      const invalid = structuredClone(s);
+      edit(invalid);
+      expect(() => engine.load(engine.save(invalid))).toThrow();
+    }
+  });
+
+  it('permits only an explicit response within independent capacity and retains an unmet demand', () => {
+    const config = structuredClone(bankConfig);
+    config.capital.deNovo.minLeverage = 0.99;
+    const local = createEngine(config,{checkInvariants:true});
+    const s = local.newGame(setup);
+    expect(local.submitDecisions(s,{filings:{support:0}}).ok).toBe(false);
+    expect(local.submitDecisions(s,{filings:{bhc:true}}).ok).toBe(true);
+    local.advance(s,{target:{months:4},stopOn:[]});
+    expect(local.organization(s).supervision?.request?.status).toBe('requested');
+    expect(local.submitDecisions(s,{filings:{support:1}}).ok).toBe(false);
+    expect(local.submitDecisions(s,{filings:{support:0}}).ok).toBe(true);
+    const copy = local.load(local.save(s));
+    const before = local.hash(s);
+    expect(local.forecast(s,{months:1}).organization[0]?.supervision?.request?.status).toBe('unable');
+    expect(local.hash(s)).toBe(before);
+    for (const game of [copy,s]) local.advance(game,{target:{months:2},stopOn:[]});
+    expect(local.hash(copy)).toBe(local.hash(s));
+    expect(local.organization(copy).supervision).toMatchObject({overdue:true,settled:0,capacity:0});
+  });
+});
+
+it('applies the rolling category at the next close, once, across save and forecast boundaries', () => {
+  // Scale the very large lines down for this fixture, with no artificial step costs.
+  const config = structuredClone(bankConfig);
+  for (const line of config.thresholds.thresholds) {
+    line.assets /= 100_000;
+    line.oneTime = [0,0];
+    line.yearly = [0,0];
+  }
+  const local = createEngine(config,{checkInvariants:true});
+  const s = local.newGame(setup);
+  expect(local.submitDecisions(s,{filings:{bhc:true}}).ok).toBe(true);
+  local.advance(s,{target:{months:12},stopOn:[]});
+  const last = required(s.organization.parent?.review);
+  expect(last.size.category).toBeNull();
+  expect(last.window.quarters).toHaveLength(4);
+  const copy = local.load(local.save(s));
+  const forecast = local.forecast(local.loadForecast(local.forecastPacket(s)),{months:1});
+  expect(forecast.organization[0]?.supervision?.size.category).toBe('II');
+  expect(last.plan.stress).toBeNull();
+  local.advanceMonth(copy);
+  local.advanceMonth(s);
+  expect(local.hash(s)).toBe(local.hash(copy));
+  const reviewed = required(s.organization.parent?.review);
+  expect(reviewed.size).toMatchObject({small:false,category:'II',surcharge:0,liquidityFloor:1});
+  expect(reviewed.plan.stress?.month).toBe(12);
+  const timing = s.bank.tax.recognizedTiming + s.bank.tax.dtaUnrealizedLosses;
+  expect(s.bank.capitalBasis?.dta.timing).toBe(timing);
+  for (const cap of [required(s.bank.capital), reviewed.capital]) {
+    expect(cap.items.find(i => i.id === 'deferredTaxAssets')).toMatchObject({
+      exposure: timing - cap.deductedTimingDta, weight: 2.5,
+    });
+  }
+  expect(s.bank.capital?.accumulatedOciIncluded).toBe(s.bank.capital?.accumulatedOci);
+  expect(reviewed.capital.accumulatedOciIncluded).toBe(s.bank.capital?.accumulatedOci);
+  local.advanceMonth(s);
+  expect(s.organization.parent?.review?.plan.stress).toEqual(reviewed.plan.stress);
+  expect(local.hash(local.load(local.save(s)))).toBe(local.hash(s));
+});

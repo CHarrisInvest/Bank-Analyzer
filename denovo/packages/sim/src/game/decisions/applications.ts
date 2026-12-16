@@ -10,7 +10,7 @@ import type { PlanAsk } from '../applications';
 import type { ControlSet } from './types';
 
 /** An application to file in the coming month. */
-export type Filing = { readonly kind: 'bhc' | 'fhc' } | { readonly kind: 'brokeredWaiver' } | { readonly kind: 'charter'; readonly charter: Charter } | { readonly kind: 'planAmendment'; readonly plan: PlanAsk };
+export type Filing = { readonly kind: 'support'; readonly amount: number } | { readonly kind: 'bhc' | 'fhc' } | { readonly kind: 'brokeredWaiver' } | { readonly kind: 'charter'; readonly charter: Charter } | { readonly kind: 'planAmendment'; readonly plan: PlanAsk };
 
 export interface ApplicationSettings {
   /** Applications to file in the coming month; cleared when it resolves. */
@@ -31,6 +31,8 @@ export interface ApplicationPatch {
   readonly filings?: {
     readonly bhc?: boolean;
     readonly fhc?: boolean;
+    /** Cents authorized for a pending request. Zero reports inability. */
+    readonly support?: number;
     readonly brokeredWaiver?: boolean;
     readonly charter?: Charter;
     readonly planAmendment?: { readonly assets?: number; readonly wholesale?: number; readonly loans?: readonly string[]; readonly partners?: boolean };
@@ -50,6 +52,11 @@ export const applicationControls: ControlSet<ApplicationSettings, ApplicationDec
       if (asked[kind] !== true) issues.push({ control: 'filings.' + kind, code: 'unknown' });
       else if (!open?.[kind]) issues.push({ control: 'filings.' + kind, code: open?.restricted ? 'restricted' : 'notAllowed' });
       else next.filings.push({ kind });
+    }
+    if (asked.support !== undefined) {
+      if (open?.support === undefined || open.support === null || !Number.isSafeInteger(asked.support) || asked.support < 0 || asked.support > open.support)
+        issues.push({ control: 'filings.support', code: 'notAllowed' });
+      else next.filings.push({ kind: 'support', amount: asked.support });
     }
     if (asked.brokeredWaiver !== undefined) {
       if (typeof asked.brokeredWaiver !== 'boolean') issues.push({ control: 'filings.brokeredWaiver', code: 'unknown' });

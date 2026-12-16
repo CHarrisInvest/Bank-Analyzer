@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**16 December 2026.** Phase 8 through Stage 3, group close and consolidated reporting (8.P1, 8.1.1–5, 8.2.1–5, 8.3.1–5).
+**16 December 2026.** Phase 8 through Stage 4, capital and supervision (8.P1 through 8.4.7).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -402,9 +402,25 @@ W9 v60, rule 3. Standalone economics unchanged. See denovo/README for
 replay pins, headless reports and the history profile. The stage chain
 passed 14/14, including all eight layers and both portable replay pins.
 Independent discovery matched 1,855 unit and 72 browser cases exactly
-once. Verify the consolidated Stage 3 push check before new work.
+once. Confirmed at `a8c30feb` on the [Stage 3 push](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49707615970)
+and [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49707615970/job/153121523185).
+Both inventories passed exactly once on GitHub too.
 
-**Stop under §8.10.** Next is Stage 4, capital and supervision, only
+**Stage 4.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-8-stage-4--capital-and-supervision),
+06 §4.4, 10 §§4.6, 7.2 and 9.1. W9 v61 and rule 4 retain both
+standalone pins. HC-R uses eliminated economic balances. The bank owns
+its PCA, leverage election, cash waterfall and resolution deadline.
+See `--organization` and `--statements consolidated` for the separate
+parent plan, independent cash capacity, arrears and affiliate limits.
+The unfunded parent can report inability. No live financing, automatic
+sweep or cross-return loss use. Respect the order and source-of-strength
+record in subsequent work. Local verification passed 14/14 with
+1,875 unit and 72 browser cases each passing once. Both W13 medians
+improved. The three-CPU stage run took 185 ms for a forecast, within
+the stage allowance. Keep the strict target for acceptance. Verify the
+Stage 4 consolidated push at handoff.
+
+**Stop under §8.10.** Next is Stage 5, governance, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
@@ -444,7 +460,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
   rates (6.13.8; its plan holds its payout and growth, and no more).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
-- Phase 8: the stress capital buffer and the surcharge of the largest banks, with holding company capital (6.1.1), and so the rules of the $3 billion and $100 billion thresholds beyond their costs (6.7.6); the player's subordinated debt in deposit insurance's unsecured debt adjustment (6.7.4); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
+- Phase 8: the player's subordinated debt in deposit insurance's unsecured debt adjustment (6.7.4); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
 - Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
 - Phase 11: a rumour that starts a run (appendix B §13); standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
@@ -472,8 +488,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 3.
-Defaults 8.1.1–5, 8.2.1–5 and 8.3.1–5 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 4.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5 and 8.4.1–7 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking

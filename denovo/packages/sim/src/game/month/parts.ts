@@ -39,6 +39,7 @@ import type { FranchiseModel } from '../franchise';
 import { createPartnerLending, type PartnerLending } from '../programs';
 import { noHold, type MonthHold } from '../enforcement';
 import type { SegmentSatisfaction } from '../satisfaction';
+import type { Books } from '../../corporate/capital';
 import type { GameState } from '../state';
 
 /** The steps one area adds to the month, by phase. */
@@ -81,6 +82,7 @@ export interface EngineParts {
 
 export interface MonthWork {
   bankReturn: ReturnSchedule | null;
+  groupBooks: Books | null;
   parentReturn: ReturnSchedule | null;
   readonly loanPlan: LoanPlan;
   readonly depositPlan: DepositPlan;
@@ -139,7 +141,7 @@ export interface MonthWork {
 export function createMonthWork(parts: EngineParts): MonthWork {
   const { catalog, industry, regional, markets, franchise } = parts;
   return {
-    bankReturn: null, parentReturn: null,
+    bankReturn: null, parentReturn: null, groupBooks: null,
     loanPlan: createLoanPlan(catalog),
     depositPlan: createDepositPlan(catalog),
     params: null,

@@ -1181,6 +1181,8 @@ it('restores committed filings and group closes and continues from the exact wor
     const restored = engine.load(committed.bytes);
     if (months === 36) {
       expect(restored.organization.parent).toBeTruthy();
+      expect(restored.organization.parent?.review).toMatchObject({order:true,escalation:true,capacity:0});
+      expect(engine.statements(restored,{scope:'consolidated'}).supervision).toEqual(restored.organization.parent?.review);
       expect(engine.statements(restored, {scope: 'parent'}).cashFlow.closing).toBe(0);
     }
     expect(host.loadGame(committed.bytes).ok).toBe(true);

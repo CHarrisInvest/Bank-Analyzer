@@ -111,6 +111,14 @@ computes its own tax before equity pickup. Preserve both return schedules
 before December reset. Capture cash and regulatory detail at reporting.
 Parent payment distress leaves bank funding and failure deadlines intact.
 
+**8.4, 16 December 2026.** Lock the player's response like other manual
+filings. Review a pending authorization on its own date. Recheck funds
+at 11a before posting surplus and investment. Evaluate support needs and
+parent orders after the bank's final failure determination, for future
+action only. Keep previous size measurements in force through the closing
+month, then roll the window for the next turn. Project the same transitions
+on detached records without using live CBLR grace or regulatory draws.
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

@@ -7,14 +7,16 @@ import { incomeTotals } from '../accounting/selectors';
 import { buildCatalog, type Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
 import { createTaxState, type TaxState } from '../bank/tax';
+import type { Covered } from './affiliates';
+import type { Review } from './supervision';
 import { cents } from '../core/money';
 
 export function groupCatalog(config: BankConfig): Catalog {
-  const accounts = [...config.coa.accounts, g.investment, g.dividendDue, g.parentDebt, g.equityIncome, g.equityOci];
+  const accounts = [...config.coa.accounts, g.investment, g.dividendDue, g.parentDebt, g.equityIncome, g.equityOci, g.affiliateCredit, g.affiliatePayable];
   const catalog = buildCatalog({ ...config, coa: coaConfigSchema.parse({ ...config.coa, accounts }) });
   const { chart } = catalog;
   for (const [code, kind] of [[g.investment.code, 'asset'], [g.dividendDue.code, 'asset'],
-    [g.parentDebt.code, 'liability'], [g.dividendPayable, 'liability'],
+    [g.affiliateCredit.code, 'asset'], [g.affiliatePayable.code, 'liability'], [g.parentDebt.code, 'liability'], [g.dividendPayable, 'liability'],
     [g.equityIncome.code, 'noninterestIncome'], [g.equityOci.code, 'oci']] as const) {
     if (chart.leaves[leafOf(chart, code)]?.class !== kind) throw new Error('Wrong group account class: ' + code);
   }
@@ -40,6 +42,8 @@ export interface Parent {
   shares: number;
   settledThrough: number;
   dividendMonth: number | null;
+  affiliates: Covered[];
+  review: Review | null;
 }
 
 /** Opening balance sheet at the prior close, at carrying value. Exchange existing shares without moving bank cash. */
@@ -57,7 +61,7 @@ export function openingParent(catalog: Catalog, bank: Ledger, shares: number): P
   post(chart, ledger, { period: prior, phase: 'opening', source: 'parent.exchange',
     lines: [debit(g.investment.code, cents(classTotal(catalog, opening, 'equity'))), ...lines] });
   closePeriod(chart, ledger);
-  return { ledger, tax: createTaxState(catalog), unpaidSince: null, shares, settledThrough: prior, dividendMonth: null };
+  return { ledger, tax: createTaxState(catalog), unpaidSince: null, shares, settledThrough: prior, dividendMonth: null, affiliates: [], review: null };
 }
 
 /** Use independent arrays for tentative entries. Closed records and prior entries are immutable. */
@@ -108,6 +112,8 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const investment = p.closing[leafOf(chart, g.investment.code)] as number;
   const due = p.closing[leafOf(chart, g.dividendDue.code)] as number;
   const debt = 0 - (p.closing[leafOf(chart, g.parentDebt.code)] as number);
+  const advance = b.closing[leafOf(chart, g.affiliateCredit.code)] ?? 0;
+  if (advance < 0 || advance !== -(p.closing[leafOf(chart, g.affiliatePayable.code)] as number)) throw new Error('Unmatched affiliate credit');
   if (investment !== subsidiary.equity || due !== -(b.closing[leafOf(chart, g.dividendPayable)] as number)
     || due < 0 || debt < 0 || owner.cash < 0
     || p.activity[leafOf(chart, g.equityIncome.code)] !== -b.netIncome
@@ -118,7 +124,7 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const activity = p.activity.slice();
   for (const a of chart.leaves) {
     const i = a.leaf;
-    if (a.code === g.investment.code || a.code === g.dividendDue.code) closing[i] = 0;
+    if (a.code === g.investment.code || a.code === g.dividendDue.code || a.code === g.affiliateCredit.code || a.code === g.affiliatePayable.code) closing[i] = 0;
     else if (i < bankCatalog.chart.leaves.length && a.class !== 'equity' && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
     if (a.code === g.equityIncome.code || a.code === g.equityOci.code) activity[i] = 0;
     else if (i < bankCatalog.chart.leaves.length) activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
@@ -126,10 +132,10 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const consolidated = totals(catalog, closing, activity);
   if (consolidated.cash !== owner.cash + subsidiary.cash || consolidated.equity !== owner.equity
     || consolidated.netIncome !== p.netIncome || consolidated.otherComprehensiveIncome !== p.otherComprehensiveIncome
-    || consolidated.assets !== owner.assets - investment - due + subsidiary.assets
-    || consolidated.liabilities !== owner.liabilities + subsidiary.liabilities - due) throw new Error('Group reconciliation failed');
+    || consolidated.assets !== owner.assets - investment - due - advance + subsidiary.assets
+    || consolidated.liabilities !== owner.liabilities + subsidiary.liabilities - due - advance) throw new Error('Group reconciliation failed');
   const record = { ...p, closing, activity };
-  return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt,
+  return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance,
     doubleLeverage: owner.equity > 0 ? investment / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }

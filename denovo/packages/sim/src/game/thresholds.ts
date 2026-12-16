@@ -92,6 +92,8 @@ export interface ThresholdsView {
   }[];
   /** What the thresholds the bank stands over cost it a year. */
   readonly yearly: number;
+  /** Open banks by effective size band, without inferring parent ownership. */
+  readonly industry: { resolutionPlans: number; iv: number; iii: number; ii: number } | null;
   /** The other banks just under a threshold where they slow their growth, by threshold; null in a game without them. */
   readonly bunching: readonly { readonly id: string; readonly banks: number }[] | null;
 }
@@ -109,5 +111,19 @@ export function thresholdsView(catalog: Catalog, state: GameState, prices: numbe
     if (over) yearly += cost;
     return { id: line.id, assets: line.assets, basis: line.basis, over, crossed: hasBit(record.built, i), oneTime: stepCost(line.oneTime, line, at) * prices, yearly: cost, below: over ? null : Math.max(0, 1 - assets / line.assets) };
   });
-  return { assets, averageAssets: record.quarters >= BASIS_QUARTERS ? sum / BASIS_QUARTERS : null, thresholds, yearly, bunching };
+  const banks = state.industry;
+  const industry = banks ? { resolutionPlans: 0, iv: 0, iii: 0, ii: 0 } : null;
+  if (banks && industry) {
+    const at = (id: string) => catalog.thresholds.findIndex(t => t.id === id);
+    const resolution = at('resolutionPlan'), iv = at('categoryFour'), iii = at('categoryThree'), ii = at('categoryTwo');
+    for (let b = 0; b < banks.stepCovered.length; b++) {
+      if ((banks.closed[b] as number) >= 0) continue;
+      const bits = banks.stepCovered[b] as number;
+      if (hasBit(bits,resolution)) industry.resolutionPlans++;
+      if (hasBit(bits,ii)) industry.ii++;
+      else if (hasBit(bits,iii)) industry.iii++;
+      else if (hasBit(bits,iv)) industry.iv++;
+    }
+  }
+  return { industry, assets, averageAssets: record.quarters >= BASIS_QUARTERS ? sum / BASIS_QUARTERS : null, thresholds, yearly, bunching };
 }

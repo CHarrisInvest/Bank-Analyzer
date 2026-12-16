@@ -133,6 +133,15 @@ pickup adjustment, upstream payments and downstream transfers in the
 combined flows. Gross remittance and refund memos never add to cash.
 Require opening cash plus the three flows to equal closing cash exactly.
 
+**8.4, 16 December 2026.** Retain end-of-period RC-R and HC-R positions
+separately, including eligible allowance, recognized DTA deductions, RWA
+exposures and leverage base. Use the last observation even for a YTD
+filing. Keep supervisory history with the parent close. Include the active
+size basis and next measurements, target misses, capital plan and stress
+dates, liquidity, independent funding capacity, affiliate room, orders and
+responses. See 06 §4.4 and 10 §§4.6, 7.2 and 9.1. Use the actual bank failure
+month for the post-mortem and show remaining parent capacity separately.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

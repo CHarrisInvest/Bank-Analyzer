@@ -274,3 +274,12 @@ opening prices and invoice terms. These are first judgment values for a
 single-bank issuer without public-company overhead. Apply the same cost
 escalation as the bank, divide each by twelve and round in cents. Leave
 the standard tax parameters and existing bank cost anchors in force.
+
+## Phase 8 supervision (8.4, 16 December 2026)
+
+Use `accounting/group.json` supervision for the response, review, cure
+and debt milestones, adverse losses and density change, supervisory
+cadence, liquidity factors, designated surcharge buckets and Regulation W.
+The stress shock and review assumptions are first judgment inputs under
+W8. Keep the existing annual and build costs in `regulation/thresholds.json`
+and the bank's fixed conservation schedule in `regulation/capital.json`.

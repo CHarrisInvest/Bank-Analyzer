@@ -1,4 +1,6 @@
 /** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
+import { monitor } from '../../corporate/monitor';
+import { supportOrder } from '../../corporate/supervision';
 import { operateParent } from '../../corporate/operations';
 import { archiveClose } from '../../corporate/history';
 import { accrueParentTax, payIncomeTax } from '../../bank/tax';
@@ -61,9 +63,9 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
         }
       }
       if (!org.parent) return;
-      // No capital or distribution instructions exist yet. Use the same tax agency and deadlines as H4.
+      const last = org.parent.review;
       const group = { bank, parent: org.parent, status: state.status };
-      settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, [],
+      settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, supportOrder(last?.request ?? null,month,last?.capacity ?? 0),
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
       const liquidity = operateParent(parentCatalog(catalog), org.parent, month);
@@ -80,9 +82,10 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
     }],
     postingAndCapital: [(state) => {
       const parent = state.organization.parent;
-      if (parent) closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog);
+      work.groupBooks = parent ? closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog) : null;
     }],
     reports: [(state, { month, mode }) => {
+      if (work.groupBooks) monitor(catalog,state,work.groupBooks,month,calendar.isYearEnd(month));
       if (mode === 'stochastic') {
         if (!work.bankReturn) throw new Error('Missing return');
         state.closes.push(archiveClose(catalog, state, work.bankReturn, work.parentReturn));
@@ -90,7 +93,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       const org = state.organization;
       if (org.parent) trimJournal(org.parent.ledger, month + 1 - (mode === 'expectation' ? 0 : catalog.config.player.journalMonths));
       if (org.fhcSince === null) return;
-      const { eligible, needsCure } = fhcEligibility(insuredStanding(catalog, state, month));
+      const { eligible, needsCure } = fhcEligibility(insuredStanding(catalog, state, month),org.parent);
       if (!eligible && org.restrictedSince === null) {
         org.restrictedSince = month;
         notify(state, month, 'New financial holding company activities and acquisitions are suspended.', 'red');

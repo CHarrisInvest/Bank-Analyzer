@@ -11,6 +11,7 @@ import { closePeriod, periodRecord, trimJournal } from '../../accounting/ledger'
 import { LIQUIDITY_LIMITS } from '@denovo/config';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { borrowedMoney } from '../../bank/borrowing';
+import { requirements } from '../../corporate/capital';
 import { limitMeasure, limitsBreached, liquidityMeasures } from '../../bank/liquidity';
 import { measureCapital, targetRatio, targetsMissed, type CapitalPosition, type CapitalTarget } from '../../bank/capital';
 import { recordDepositDecay } from '../../bank/rate-risk';
@@ -259,7 +260,11 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // The cap on debit interchange turns on the bank's assets each December 31.
         if (calendar.isYearEnd(ctx.month)) state.bank.fees.yearEndAssets = totalAssets(catalog, state.bank.ledger.balances);
         const before = state.bank.capital;
-        measureCapital(catalog, state.bank, ctx.month, { monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month, heldToMaturityGain: heldToMaturityGain(catalog, state.bank.securities, state.rates), taxRate: state.bank.tax.rate, directive: underCapitalDirective(catalog, state) });
+        const size = state.organization.parent?.review?.window;
+        const category = size ? requirements(catalog,size).category : null;
+        const mandatory = category === 'II' || category === 'I' ||
+          (state.thresholds.covered & (1 << catalog.thresholds.findIndex(t => t.id === 'categoryTwo'))) !== 0;
+        measureCapital(catalog, state.bank, ctx.month, { ...(mandatory ? { mandatoryOci: true, rates: state.rates } : {}), monthsIntoQuarter: ((calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER) + 1, monthsOpen: ctx.month, heldToMaturityGain: heldToMaturityGain(catalog, state.bank.securities, state.rates), taxRate: state.bank.tax.rate, directive: underCapitalDirective(catalog, state) });
         // A forecast reads no alert.
         if (ctx.mode === 'stochastic') capitalChecks(state, ctx.month, before);
       },

@@ -71,6 +71,7 @@ export interface LiquidityMeasures {
   readonly stressOutflows: readonly number[];
   readonly stressSlow: number;
   /** Estimates: liquid assets over thirty days' outflows, and stable funding over what the assets call for; null where there is nothing to divide by. */
+  readonly coverageBasis: { liquid: number; netOutflows: number; available: number; needed: number } | null;
   readonly liquidityCoverage: number | null;
   readonly stableFunding: number | null;
   /** False while the bank's deposits are no more than its equity: a new bank funded by its capital is not held to the limits on its mix of funding. */
@@ -78,6 +79,14 @@ export interface LiquidityMeasures {
 }
 
 const ratio = (numerator: number, denominator: number): number | null => (denominator > 0 ? numerator / denominator : null);
+
+/** Short wholesale proxy. Unsecured overnight funds and the next
+ * month's maturing wholesale certificates and secured facilities. */
+export function shortWholesale(catalog: Catalog, bank: PlayerBank) {
+  const b = bank.borrowings;
+  return bank.borrowed + b.overnightAdvances + b.repurchase + b.discountWindow +
+    (b.advances.balance[0] ?? 0) + (certificatesDue(catalog, bank, 1)[0] ?? 0);
+}
 
 /** What comes due of the certificates raised in Treasury in each of the coming months, cents: the first entry is the coming month. */
 function certificatesDue(catalog: Catalog, bank: PlayerBank, months: number): number[] {
@@ -278,6 +287,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     stressFirstMonth: Math.round(firstMonth),
     stressOutflows: leaves,
     stressSlow: slow,
+    coverageBasis: estimates && { liquid: liquidAssets - fedFundsSold, ...estimates },
     liquidityCoverage: estimates ? ratio(liquidAssets - fedFundsSold, estimates.netOutflows) : null,
     stableFunding: estimates ? ratio(estimates.available, estimates.needed) : null,
     mixJudged: deposits > Math.max(0, netAssets(catalog, balances)),

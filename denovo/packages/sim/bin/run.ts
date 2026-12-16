@@ -1385,6 +1385,8 @@ if (args.runs) {
 }
 if (args.regulation) {
   const view = engine.capital(state);
+  const sizes = engine.thresholds(state).industry;
+  if (sizes) console.log('Other open banks by supervisory size (IDI thresholds)', JSON.stringify(sizes));
   const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
   const groups = new Map<string, { exposure: number; weighted: number }>();
   for (const item of view.riskWeighted.items) {

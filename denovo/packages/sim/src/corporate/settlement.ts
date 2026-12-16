@@ -11,7 +11,11 @@ import type { TickCtx } from '../core/tick';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
 import { workingCopy, type Parent } from './books';
 
+import { checkCovered, type Covered } from './affiliates';
+
 type Action =
+  | { kind: 'affiliateCredit'; terms: Omit<Covered, 'kind' | 'amount'> }
+  | { kind: 'affiliateRepayment' }
   | { kind: 'debt' | 'downstream' | 'distribution' }
   | { kind: 'issue'; shares: number; fees: Cents }
   | { kind: 'dividend'; pay: number; nonObjection: boolean; excessApproved: boolean };
@@ -98,7 +102,7 @@ export function settle(group: Group, ctx: Context, orders: readonly Instruction[
     if (cents(capacity) < 0) throw new Error('Invalid payout capacity');
   }
   const bank = { ...group.bank, ledger: workingCopy(group.bank.ledger), tax: { ...group.bank.tax } };
-  const parent = { ...group.parent, ledger: workingCopy(group.parent.ledger) };
+  const parent = { ...group.parent, affiliates: [...group.parent.affiliates], ledger: workingCopy(group.parent.ledger) };
   const book = (ledger: Ledger, source: string, ...lines: PostingLine[]) =>
     post(chart, ledger, { period: month, phase: 'corporate', source, lines });
   const cash = roles.cash;
@@ -128,6 +132,29 @@ export function settle(group: Group, ctx: Context, orders: readonly Instruction[
       throw new Error('Invalid or unapproved instruction');
     }
     switch (order.kind) {
+      case 'affiliateCredit': {
+        // Only the extended H4 chart supports a bank-to-parent advance.
+        const prior = bank.capital;
+        if (!prior || prior.period !== month - 1 || !prior.wellCapitalized || prior.deNovoLeverageShortfall ||
+          parent.unpaidSince !== null || order.terms.affiliate !== 2 || limits.action !== 'none' ||
+          cashBalance(catalog, bank) < amount || bank.ledger.balances.length !== chart.leaves.length)
+          throw new Error('Affiliate credit unavailable');
+        const item = { ...structuredClone(order.terms), amount, kind: 'credit' } as const;
+        checkCovered(prior.totalCapital, parent.affiliates, item);
+        if (parent.review?.size.small !== false && amount - balance(g.parentDebt.code) - balance(g.affiliatePayable.code) >
+            g.debtToEquity * netAssets(catalog,parent.ledger.balances)) throw new Error('Small BHC debt limit');
+        parent.affiliates.push(item);
+        book(bank.ledger, 'affiliate.advance', debit(g.affiliateCredit.code, amount), credit(cash, amount));
+        book(parent.ledger, 'affiliate.borrowed', debit(cash, amount), credit(g.affiliatePayable.code, amount));
+        break;
+      }
+      case 'affiliateRepayment': {
+        if (!parent.affiliates.length || amount !== -balance(g.affiliatePayable.code)) throw new Error('Affiliate repayment mismatch');
+        parent.affiliates = [];
+        book(parent.ledger, 'affiliate.repaid', debit(g.affiliatePayable.code, amount), credit(cash, amount));
+        book(bank.ledger, 'affiliate.collect', debit(cash, amount), credit(g.affiliateCredit.code, amount));
+        break;
+      }
       case 'issue': {
         if (!Number.isSafeInteger(order.shares) || order.shares <= 0 || !Number.isSafeInteger(parent.shares + order.shares)
           || order.fees < 0 || order.fees >= amount) throw new Error('Invalid issue');
@@ -137,9 +164,12 @@ export function settle(group: Group, ctx: Context, orders: readonly Instruction[
         break;
       }
       case 'debt':
+        if (parent.review?.debt.late || parent.review?.insolvent) throw new Error('Small BHC debt remediation');
         book(parent.ledger, 'parent.borrow', debit(cash, amount), credit(g.parentDebt.code, amount));
         break;
       case 'downstream':
+        if (amount > balance(cash) + balance(g.affiliatePayable.code) + balance(roles.accruedExpenses))
+          throw new Error('Insufficient parent cash for independent support');
         book(parent.ledger, 'parent.invest', debit(g.investment.code, amount), credit(cash, amount));
         book(bank.ledger, 'bank.contribution', debit(cash, amount), credit(roles.surplus, amount));
         break;
@@ -158,11 +188,13 @@ export function settle(group: Group, ctx: Context, orders: readonly Instruction[
         // Test the proposed distribution on a private close, without spending CBLR grace.
         const trial = { ...bank, ledger: workingCopy(bank.ledger) };
         closePeriod(chart, trial.ledger);
-        checkCapital(measureCapital(catalog, trial, month, { monthsIntoQuarter, monthsOpen: month }), limits, amount);
+        checkCapital(measureCapital(catalog, trial, month, { monthsIntoQuarter, monthsOpen: month,
+          ...(bank.capital?.mandatoryOci ? { mandatoryOci: true } : {}) }), limits, amount);
         break;
       }
       case 'distribution':
         distributed = cents(distributed + amount);
+        if (parent.review?.payoutRestricted) throw new Error('Parent payout restricted');
         if (distributed > limits.parentRoom) throw new Error('Parent payout limit');
         book(parent.ledger, 'parent.distribution', debit(retained, amount), credit(cash, amount));
         break;
@@ -175,7 +207,9 @@ export function settle(group: Group, ctx: Context, orders: readonly Instruction[
       if (!threshold) throw new Error('Missing small BHC threshold');
       const assets = totalAssets(catalog, bank.ledger.balances) + totalAssets(catalog, parent.ledger.balances)
         - balance(g.investment.code) - balance(g.dividendDue.code);
-      if (assets < threshold.assets * 100 && -balance(g.parentDebt.code) > g.debtToEquity * netAssets(catalog, parent.ledger.balances)) {
+      const small = parent.review?.size.small ?? (assets + balance(g.affiliatePayable.code) < threshold.assets * 100);
+      const equity = netAssets(catalog, parent.ledger.balances);
+      if (small && (equity <= 0 || -balance(g.parentDebt.code) - balance(g.affiliatePayable.code) > g.debtToEquity * equity)) {
         throw new Error('Small BHC debt limit');
       }
     }

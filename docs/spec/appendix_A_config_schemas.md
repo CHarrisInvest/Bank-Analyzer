@@ -40,7 +40,7 @@ packages/config/
   regulation/applications.json  # Fed review, notice, costs and cure window (10 §7.1)
   regulation/states.json        # per-state foreclosure, entry and insurance rules
   tax/rates.json                # federal rate, uniform net state rate, carry, losses and settlement (17)
-  accounting/group.json         # H4 additional group leaves and small BHC debt policy (06 §4.1)
+  accounting/group.json         # group chart, costs, leverage, affiliate and supervision terms (06 §4, 10 §9.1)
   corporate/capital-markets.json
   corporate/valuation.json
   corporate/ratings.json

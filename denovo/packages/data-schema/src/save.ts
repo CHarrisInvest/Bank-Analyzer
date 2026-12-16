@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 60 adds close schedules and parent operations (8.3). */
-export const SAVE_VERSION = 60;
+/** Layout 61 retains parent supervision and the HC capital record (8.4). */
+export const SAVE_VERSION = 61;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

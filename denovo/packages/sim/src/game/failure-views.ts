@@ -90,6 +90,9 @@ export const FAILURE_CAUSES = ['creditLosses', 'operatingCosts', 'interestMargin
 export type FailureCause = (typeof FAILURE_CAUSES)[number];
 
 export interface PostMortemView {
+  /** Separately owned cash and capital at failure, dollars. */
+  readonly holding: { readonly cashAvailable: number; readonly unpaid: number; readonly consolidatedCet1: number;
+    readonly order: boolean; readonly supportSettled: number } | null;
   readonly month: number;
   readonly reason: FailureReason;
   readonly monthsOpen: number;
@@ -155,7 +158,10 @@ export function postMortemView(catalog: Catalog, state: GameState): PostMortemVi
     { cause: 'penalties', amount: dollars(state.enforcement.penalties.reduce((total, penalty) => total + penalty.amount, 0)) },
     { cause: 'borrowing', amount: failure.reason === 'liquidity' && last ? dollars(last.borrowed) : 0 },
   ];
+  const review = state.organization.parent?.review;
   return {
+    holding: review ? { cashAvailable: dollars(review.capacity), unpaid: dollars(review.input.unpaid),
+      consolidatedCet1: dollars(review.capital.cet1), order: review.order, supportSettled: dollars(review.settled) } : null,
     month: failure.month,
     reason: failure.reason,
     monthsOpen: failure.month + 1,

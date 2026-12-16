@@ -7,6 +7,8 @@
 import type { CapitalConfig, PcaCategory } from '@denovo/config';
 import { periodRecord } from '../accounting/ledger';
 import { MONTHS_PER_QUARTER } from '../core/time';
+import type { MarketRates } from './market-rates';
+import { classMarketValue } from './securities-book';
 import type { PlayerBank } from './bank';
 import { securityLadder, type Catalog } from './catalog';
 import { undrawnByProduct } from '../credit/draws';
@@ -27,6 +29,7 @@ export interface RiskWeightedItem {
 export type CblrStatus = 'notElected' | 'qualifying' | 'grace' | 'notQualifying';
 
 export interface CapitalPosition {
+  readonly mandatoryOci?: true;
   /** The closed month this describes. */
   readonly period: number;
   /** Inputs carried so the position can be recomputed. */
@@ -94,6 +97,8 @@ export interface CapitalPosition {
 }
 
 export interface CapitalInputs {
+  readonly mandatoryOci?: true;
+  readonly rates?: MarketRates;
   /** 1, 2 or 3: how many months of the quarter have closed, this one included. */
   readonly monthsIntoQuarter: number;
   readonly monthsOpen: number;
@@ -213,7 +218,7 @@ export function unusedCommitments(catalog: Catalog, bank: PlayerBank, undrawn: A
  * The exposures behind risk-weighted assets, from the bank's books as they stand. Take them
  * right after the month closes, before the books move again.
  */
-export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number, undrawn: ArrayLike<number> = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length))): RiskWeightedItem[] {
+export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDta: number, timingDtaKept: number, undrawn: ArrayLike<number> = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length)), optOut = catalog.config.capital.aociOptOut, rates?: MarketRates): RiskWeightedItem[] {
   const rules = catalog.config.capital;
   const closing = bank.ledger.balances;
   const leaf = (code: string) => closing[catalog.chart.leafByCode.get(code) as number] as number;
@@ -246,7 +251,16 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     for (const designation of ['afs', 'htm'] as const) {
       const l = securityLadder(classIndex, designation);
       const start = ladder.offsets[l] as number;
-      for (let i = start, end = start + (ladder.months[l] as number); i < end; i++) cost += ladder.balance[i] as number;
+      // With mandatory AOCI the mark belongs to the underlying class,
+      // including zero-weight Treasuries, not to miscellaneous assets.
+      if (!optOut && rates && designation === 'afs') {
+        cost += classMarketValue(catalog, bank.securities, rates, classIndex, designation);
+        continue;
+      }
+      for (let i = start, end = start + (ladder.months[l] as number); i < end; i++) {
+        cost += ladder.balance[i] as number;
+        if (!optOut && designation === 'htm') cost += bank.securities.frozen[i] as number;
+      }
     }
     items.push({ id: `security:${c.id}`, exposure: cost, weight: c.riskWeight });
     listed += cost;
@@ -276,11 +290,32 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   // when accumulated OCI is left out of capital.
   const tax = bank.tax;
   const allowance = -leaf(catalog.roles.allowance);
-  const unrealized = rules.aociOptOut ? bank.securities.unrealized + bank.securities.frozenTotal : 0;
-  const ociDta = rules.aociOptOut ? tax.dtaUnrealizedLosses : 0;
+  const unrealized = optOut ? bank.securities.unrealized + bank.securities.frozenTotal : 0;
+  const ociDta = optOut ? tax.dtaUnrealizedLosses : 0;
   const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed;
   items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
   return items;
+}
+
+/** Same standardized calculation at either scope. No qualifying AT1 or
+ * subordinated instruments are outstanding on player books. */
+export function regulatoryBase(rules: CapitalConfig, common: number,
+  dta: { lossCarryforward: number; timing: number }, allowance: number,
+  itemsFor: (deducted: number, kept: number) => readonly RiskWeightedItem[]) {
+  // Deferred tax assets, net of the valuation allowance: carryforwards come out of capital in
+  // full, timing differences only above a share of CET1.
+  const before = common - dta.lossCarryforward;
+  const deductedTimingDta = Math.max(0, dta.timing - Math.max(0, Math.round(before * rules.deferredTaxThresholdShareOfCet1)));
+  const cet1 = before - deductedTimingDta;
+  const tier1 = cet1;
+  const deducted = dta.lossCarryforward + deductedTimingDta;
+  const items = itemsFor(deducted, dta.timing - deductedTimingDta);
+  let riskWeightedAssets = 0;
+  for (const item of items) riskWeightedAssets += item.exposure * item.weight;
+  const tier2 = Math.max(0, Math.min(allowance, Math.round(riskWeightedAssets * rules.tier2AllowanceCapShareOfRwa)));
+  const totalCapital = tier1 + tier2;
+
+  return { deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital };
 }
 
 /** Builds the position from its inputs and exposures; the invariant re-runs this to check what is stored. */
@@ -300,20 +335,10 @@ export function capitalFrom(
   const commonStockAndSurplus = 0 - (leaf(catalog.roles.commonStock) + leaf(catalog.roles.surplus));
   const retainedEarnings = 0 - (record.closing[catalog.chart.retainedEarnings] as number);
   const accumulatedOci = 0 - (record.closing[catalog.chart.aoci] as number);
-  const accumulatedOciIncluded = rules.aociOptOut ? 0 : accumulatedOci;
+  const accumulatedOciIncluded = rules.aociOptOut && !inputs.mandatoryOci ? 0 : accumulatedOci;
 
-  // Deferred tax assets, net of the valuation allowance: carryforwards come out of capital in
-  // full, timing differences only above a share of CET1.
-  const before = commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded - dta.lossCarryforward;
-  const deductedTimingDta = Math.max(0, dta.timing - Math.max(0, Math.round(before * rules.deferredTaxThresholdShareOfCet1)));
-  const cet1 = before - deductedTimingDta;
-  const tier1 = cet1;
-  const deducted = dta.lossCarryforward + deductedTimingDta;
-  const items = itemsFor(deducted, dta.timing - deductedTimingDta);
-  let riskWeightedAssets = 0;
-  for (const item of items) riskWeightedAssets += item.exposure * item.weight;
-  const tier2 = Math.max(0, Math.min(allowance, Math.round(riskWeightedAssets * rules.tier2AllowanceCapShareOfRwa)));
-  const totalCapital = tier1 + tier2;
+  const { deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital } =
+    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance, itemsFor);
 
   let assets = 0;
   for (let p = period, n = 0; n < inputs.monthsIntoQuarter; p--, n++) assets += totalAssets(catalog, periodRecord(bank.ledger, p).closing);
@@ -355,6 +380,7 @@ export function capitalFrom(
   const buffer = framework || !(riskWeightedAssets > 0) ? null : conservationBuffer(rules, { cet1: cet1Ratio, tier1: tier1Ratio, total: totalRatio });
   return {
     period,
+    ...(inputs.mandatoryOci ? { mandatoryOci: true as const } : {}),
     monthsIntoQuarter: inputs.monthsIntoQuarter,
     monthsOpen: inputs.monthsOpen,
     cblrElected: inputs.cblrElected,
@@ -385,7 +411,7 @@ export function capitalFrom(
     // A bank on the framework is deemed well capitalized, whatever its risk-based ratios; one under a capital directive is at best adequately capitalized.
     category: atBest(framework && category !== 'criticallyUndercapitalized' ? 'wellCapitalized' : category, inputs.directive === true),
     cblr,
-    wellCapitalized: (framework || category === 'wellCapitalized') && inputs.directive !== true,
+    wellCapitalized: category !== 'criticallyUndercapitalized' && (framework || category === 'wellCapitalized') && inputs.directive !== true,
     buffer,
     maxPayoutShare: maxPayoutShare(rules, buffer),
     deNovoLeverageShortfall: inputs.monthsOpen < rules.deNovo.months && leverageRatio < rules.deNovo.minLeverage,
@@ -407,9 +433,9 @@ export interface CapitalBasis {
 }
 
 /** Deferred tax assets net of the return-specific valuation allowances. */
-function netDta(bank: PlayerBank): { lossCarryforward: number; timing: number } {
+function netDta(bank: PlayerBank, optOut: boolean): { lossCarryforward: number; timing: number } {
   const { tax } = bank;
-  return { lossCarryforward: tax.recognizedLoss, timing: tax.recognizedTiming };
+  return { lossCarryforward: tax.recognizedLoss, timing: tax.recognizedTiming + (optOut ? 0 : tax.dtaUnrealizedLosses) };
 }
 
 function allowanceOf(bank: PlayerBank): number {
@@ -422,14 +448,16 @@ function allowanceOf(bank: PlayerBank): number {
 export function measureCapital(catalog: Catalog, bank: PlayerBank, period: number, inputs: CapitalInputs): CapitalPosition {
   // What borrowers may still draw, reckoned once: the framework's test reads it, and what is off the balance sheet.
   const undrawn = undrawnByProduct(bank.loans.grid, 0, new Float64Array(catalog.loans.length));
+  const optOut = catalog.config.capital.aociOptOut && !inputs.mandatoryOci;
+  const dta = netDta(bank, optOut);
   const position = capitalFrom(
     catalog,
     bank,
     period,
     { ...inputs, offBalanceSheet: inputs.offBalanceSheet ?? unusedCommitments(catalog, bank, undrawn), cblrElected: bank.cblrElected, cblrGraceQuartersUsed: bank.cblrGraceQuartersUsed, cblrGraceHistory: bank.cblrGraceHistory },
-    netDta(bank),
+    dta,
     allowanceOf(bank),
-    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn),
+    (deducted, kept) => riskWeightedItems(catalog, bank, deducted, kept, undrawn, optOut, inputs.rates),
   );
   // A quarter spent in the grace range counts against the grace period and the window; a quarter back above the line ends the run of them.
   if (inputs.monthsIntoQuarter === MONTHS_PER_QUARTER) {
@@ -440,8 +468,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     else if (position.cblr === 'qualifying') bank.cblrGraceQuartersUsed = 0;
   }
   bank.capital = position;
-  const optOut = catalog.config.capital.aociOptOut;
-  bank.capitalBasis = { dta: netDta(bank), allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.securities.unrealized + bank.securities.frozenTotal + bank.tax.dtaUnrealizedLosses : 0 };
+  bank.capitalBasis = { dta, allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.securities.unrealized + bank.securities.frozenTotal + bank.tax.dtaUnrealizedLosses : 0 };
   return position;
 }
 

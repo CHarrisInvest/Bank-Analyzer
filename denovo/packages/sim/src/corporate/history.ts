@@ -141,7 +141,7 @@ export function archiveClose(catalog: Catalog, state: GameState, tax: ReturnSche
   const parent = state.organization.parent;
   if (!!parent !== !!parentTax) throw new Error('Missing entity return');
   const bank = { id: 1, settlement: settlements(catalog, state, period, 'bank'), tax, flows: cashMovements(catalog, state.bank.ledger, period), ...bankDetail(catalog, state) };
-  const owner = parent && parentTax ? { id: state.organization.issuer, settlement: settlements(catalog, state, period, 'parent'), tax: parentTax,
+  const owner = parent && parentTax ? { id: state.organization.issuer, review: parent.review, basis: state.bank.capitalBasis, settlement: settlements(catalog, state, period, 'parent'), tax: parentTax,
     flows: cashMovements(parentCatalog(catalog), parent.ledger, period) } : null;
   if (owner && (owner.flows.agencyPaid !== bank.flows.paid || owner.flows.agencyRefunded !== bank.flows.refunded))
     throw new Error('Unmatched tax agency');

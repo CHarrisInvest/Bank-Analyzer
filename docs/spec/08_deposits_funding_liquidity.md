@@ -163,6 +163,12 @@ capacity remaining (FHLB + discount window); survival horizon under the bank's s
 (days until liquidity exhausted); LCR and NSFR (only if ≥ $100B and Category IV+ applicability,
 otherwise shown as an informational estimate).
 
+**8.4.3.** Use the existing unencumbered assets, net outflows, available
+and required stable funding for 10 §9.1. Group coverage adds independent
+parent cash and includes unpaid obligations in outflows. Adjust the stable
+funding base for the difference between group and bank equity. These
+measures do not add funds or borrowing room to the bank.
+
 ### 7.2 Policy limits (board-approved; player sets, board may object)
 
 Minimum liquidity ratio, maximum LTD, maximum wholesale/brokered share, minimum survival

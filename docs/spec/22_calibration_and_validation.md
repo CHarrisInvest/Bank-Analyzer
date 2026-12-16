@@ -25,6 +25,15 @@ pins in order. Verify 06 §4.3, 17 §8 and 20 §2.3 across exchange, year
 reset, April remittance and trimmed detail. Compare the invented history
 profile with and without `--bhc` at 10, 30 and 50 years. Keep W13 separate.
 
+**Phase 8 Stage 4, 16 December 2026.** W9 v61 and rule 4 retain the
+standalone v60 body and both pins. Exercise invented group closes across
+each size boundary, capital and liquidity deficiencies, overdue bills,
+orders, support deadlines, affiliate limits, failure and recovery. Check
+the last full close against HC-R after a reload and compare private
+forecasts across a quarter end. Profile the same invented 50-year group
+before and after adding regulatory history. Do not infer a systemic
+designation from an asset band.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

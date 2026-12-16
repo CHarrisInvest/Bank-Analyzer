@@ -62,14 +62,18 @@ export interface InsuredStanding {
   restricted: boolean;
 }
 
-export function fhcEligibility(banks: readonly InsuredStanding[]) {
+export function fhcEligibility(banks: readonly InsuredStanding[], parent: Parent | null = null) {
   const managed = (score: number) => score === 1 || score === 2;
   const deficiencies = banks.map(b => ({
     id: b.id, capital: !b.wellCapitalized, management: !managed(b.composite) || !managed(b.management),
     cra: b.cra !== 'outstanding' && b.cra !== 'satisfactory', restricted: b.restricted,
   })).filter(b => b.capital || b.management || b.cra || b.restricted);
-  return { eligible: banks.length > 0 && !deficiencies.length, deficiencies,
-    needsCure: deficiencies.some(b => b.capital || b.management) };
+  const review = parent?.review;
+  const parentCapital = !!review && (!review.plan.wellCapitalized || review.insolvent);
+  const parentRestricted = !!review?.restricted;
+  return { eligible: banks.length > 0 && !deficiencies.length && !parentCapital && !parentRestricted,
+    deficiencies, parentCapital, parentRestricted,
+    needsCure: parentCapital || deficiencies.some(b => b.capital || b.management) };
 }
 
 export function insuredStanding(catalog: Catalog, state: GameState, month: number): InsuredStanding[] {
@@ -88,7 +92,7 @@ export function qualifies(catalog: Catalog, state: GameState, kind: FedKind, mon
   if (state.status !== 'active') return false;
   const org = state.organization;
   return kind === 'bhc' ? !org.parent && restrictionsOf(catalog, state, month).activitiesBarredBy === null
-    : !!org.parent && org.fhcSince === null && fhcEligibility(insuredStanding(catalog, state, month)).eligible;
+    : !!org.parent && org.fhcSince === null && fhcEligibility(insuredStanding(catalog, state, month),org.parent).eligible;
 }
 
 export function canFile(catalog: Catalog, state: GameState, kind: FedKind, month: number) {

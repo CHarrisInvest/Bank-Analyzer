@@ -13,6 +13,10 @@ import { createCalendar } from '../core/time';
 import { KIND_AT } from '../game/applications';
 import { priceLevel } from '../game/compliance';
 import type { GameState } from '../game/state';
+import { capitalFrom, CAPITAL_TARGETS } from '../bank/capital';
+import { predecessorWindow } from './capital';
+import { reviewClose, canRespond } from './supervision';
+import { shortWholesale } from '../bank/liquidity';
 import { parentCosts } from './operations';
 import { checkCash, settlements, type Close } from './history';
 import { groupStatements, parentCatalog } from './books';
@@ -34,6 +38,11 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       bank.shares !== expected.shares || issuer.shares !== bank.shares || issuer.owners.length !== expected.owners.length ||
       expected.owners.some((o,i) => issuer.owners[i]?.holder !== o.holder || issuer.owners[i]?.shares !== o.shares)) return invalid;
 
+  const equal = (a: unknown,b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const current = org.parent?.review;
+  const responses = state.settings.filings.filter(f => f.kind === 'support');
+  if (responses.length > 1 || responses.some(f => !current?.request || !canRespond(current.request) ||
+    !Number.isSafeInteger(f.amount) || f.amount < 0 || f.amount > Math.min(current.request.need,current.capacity))) return invalid;
   let queued = false;
   for (const { kind } of state.settings.filings) {
     if (kind !== 'bhc' && kind !== 'fhc') continue;
@@ -86,7 +95,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   }
   if (state.applications.decided.some(a => (a.kind === KIND_AT.bhc || a.kind === KIND_AT.fhc) && !org.cases.some(f => f.id === a.id))) return invalid;
   if (org.fhcSince !== elected || (formed === null) !== (org.parent === null) || org.entities.length !== (formed === null ? 1 : 2)) return invalid;
-  const eligibility = elected === null ? null : fhcEligibility(insuredStanding(catalog, state, next - 1));
+  const eligibility = elected === null ? null : fhcEligibility(insuredStanding(catalog, state, next - 1),org.parent);
   if ((org.restrictedSince !== null) !== (eligibility?.eligible === false) ||
       (org.cureDue !== null) !== !!eligibility?.needsCure) return invalid;
   for (const date of [org.restrictedSince, org.cureDue === null ? null : org.cureDue - rules.organization.cureMonths]) {
@@ -112,6 +121,11 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   if (!parent || issuer.id !== 2 || issuer.kind !== 'holdingCompany' || issuer.since !== formed ||
       bank.owners.length !== 1 || bank.owners[0]?.holder !== issuer.id || bank.owners[0]?.shares !== bank.shares ||
       parent.shares !== issuer.shares || parent.dividendMonth !== null || parent.settledThrough !== next - 1) return invalid;
+  if (!current || current.capital.period !== next-1 || !Array.isArray(parent.affiliates) || parent.affiliates.length ||
+    current.capacity !== 0 || current.settled !== 0 || current.input.wholesale !== shortWholesale(catalog,state.bank) ||
+    current.input.failed !== (state.status === 'failed') || current.window.quarters.length > 4 || current.window.short.length > 4 ||
+    current.quarter.length > 3 || current.request?.status === 'approved' || current.request?.status === 'pending' ||
+    (!projection && !equal(current,state.closes.at(-1)?.parent?.review))) return invalid;
   const p = parent.ledger;
   const group = parentCatalog(catalog);
   const { chart } = group;
@@ -157,13 +171,40 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
         a.class === 'noninterestExpense' ? costs.reduce((v,c) => c.account === a.code ? v + c.amount : v, 0) : 0;
       if (record.closing[a.leaf] !== balance || record.activity[a.leaf] !== activity) return invalid;
     }
-    if (period >= formed) groupStatements(group, ledger, p, period, catalog);
+    if (period < formed) continue;
+    const books = groupStatements(group, ledger, p, period, catalog);
+    if (projection) {
+      if (current.input.unpaid !== due || current.capital.totalAssets !== books.consolidated.assets ||
+        current.capital.tangibleEquity !== books.consolidated.equity) return invalid;
+      continue;
+    }
+    const row = state.closes[period];
+    const basis = row?.parent?.basis;
+    const review = row?.parent?.review;
+    if (!row || !review || !basis) return invalid;
+    const cap = row.bank.capital;
+    const { input } = review;
+    const { lowest, highest } = catalog.config.capital.targets;
+    if (input.opening && !equal(input.opening,predecessorWindow(catalog,ledger,period))) return invalid;
+    if (period === next - 1 && (!equal(basis,state.bank.capitalBasis) || !equal(cap,state.bank.capital))) return invalid;
+    if (input.unpaid !== due || input.overdue !== (period - formed >= groupConfig.operations.termsMonths) ||
+        input.failed !== (state.failure?.month === period) || (period === formed) !== !!input.opening ||
+        !Number.isSafeInteger(input.wholesale) || input.wholesale < 0 ||
+        [input.bankLcr,input.bankNsfr,input.lcr,input.nsfr].some(n => n !== null && !Number.isFinite(n)) ||
+        CAPITAL_TARGETS.some(id => !(input.targets[id] >= lowest && input.targets[id] <= highest))) return invalid;
+    const optOut = catalog.config.capital.aociOptOut && !cap.mandatoryOci;
+    if (basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0) ||
+        basis.dta.lossCarryforward + basis.dta.timing !== row.bank.tax.lossAsset + row.bank.tax.timingAsset - row.bank.tax.allowance + (optOut ? 0 : row.bank.tax.ociAsset) ||
+        !equal(cap,capitalFrom(catalog,state.bank,period,cap,basis.dta,basis.allowance,() => cap.items))) return invalid;
+    const prior = state.closes[period-1]?.parent?.review ?? null;
+    const calendar = createCalendar(catalog.config.game.startDate);
+    if (!equal(review,reviewClose(catalog,books,cap,basis,prior,input,calendar.isYearEnd(monthIndex(period))))) return invalid;
   }
   return null;
 }
 
 function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledger'], period: number,
-  detail: NonNullable<Close['parent']>) {
+  detail: Pick<Close['bank'], 'tax' | 'flows' | 'settlement'>) {
   const { tax, flows, settlement } = detail;
   const { chart, roles } = catalog;
   const record = periodRecord(ledger, period);

@@ -103,7 +103,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
 }
 
 /** The main forms use configured numbers. Supporting amounts retain product IDs,
- * not a second mapping of ledger accounts. HC capital rules belong to Stage 4. */
+ * not a second mapping of ledger accounts. The subsidiary RC-R remains distinct from HC-R. */
 function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated: boolean, filed = false) {
   const first = rows[0] as Close;
   const last = rows.at(-1) as Close;
@@ -156,6 +156,7 @@ function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated
     lines: reportLines(chart, ledger, form, first.period, last.period), detail, credit,
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: last.bank.holdings, hedges: last.bank.hedges,
+    holdingCapital: consolidated ? last.parent?.review?.capital ?? null : null,
     bankCapital: last.bank.capital, assessment: rows.reduce((v,r) => v + r.bank.assessment, 0),
     assessmentBase: Math.max(0, assessmentBase / observations.length) };
 }
@@ -245,6 +246,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     throw new Error('Missing filing history');
   return structuredClone({
     scope, from, to, span, months: rows.length, partial, since: to >= since ? since : null,
+    supervision: group || parentOnly ? state.closes[to]?.parent?.review ?? null : null,
     balance, income, comprehensiveIncome: income.totals.comprehensiveIncome, equity, measures,
     cashFlow: { opening, netIncome: income.totals.netIncome, operating, investing, financing, closing, detail: flows },
     returns, schedules: schedulesForPeriod,

@@ -17,7 +17,7 @@ export function projectedOrganization(state: GameState, catalog: Catalog) {
     overdue: parent.unpaidSince !== null && parent.settledThrough - parent.unpaidSince >= groupConfig.operations.termsMonths,
     federalLoss: parent.tax.nol, stateLoss: parent.tax.stateNol, valuationAllowance: parent.tax.valuationAllowance,
   };
-  return { books, liquidity, unpaidSince: parent?.unpaidSince ?? null, structure: structure(org), issuer: org.issuer, filing: last?.kind ?? null, status: last?.status ?? null,
+  return { books, supervision: parent?.review ?? null, liquidity, unpaidSince: parent?.unpaidSince ?? null, structure: structure(org), issuer: org.issuer, filing: last?.kind ?? null, status: last?.status ?? null,
     effective: last?.effective ?? null, newFinancialActivities: structure(org) === 'fhc' && state.status === 'active' };
 }
 
@@ -29,9 +29,9 @@ export function organizationView(catalog: Catalog, state: GameState) {
   const prices = priceLevel(catalog, month);
   const { organization, kinds } = catalog.config.applications;
   return {
-    ...projectedOrganization(state, catalog), regulator: 'Federal Reserve', listing: org.listing, bankName: state.bank.name,
+    ...structuredClone(projectedOrganization(state, catalog)), regulator: 'Federal Reserve', listing: org.listing, bankName: state.bank.name,
     charter: state.setup.charter, charterNumber: state.setup.charterNumber,
-    entities: structuredClone(org.entities), history: structuredClone(org.cases), banks, eligibility: fhcEligibility(banks),
+    entities: structuredClone(org.entities), history: structuredClone(org.cases), banks, eligibility: fhcEligibility(banks,org.parent),
     since: org.fhcSince, restrictedSince: org.restrictedSince, cureDue: org.cureDue,
     reviewDue: org.cureDue !== null && month > org.cureDue,
     queued: state.settings.filings.find(f => f.kind === 'bhc' || f.kind === 'fhc')?.kind ?? null,

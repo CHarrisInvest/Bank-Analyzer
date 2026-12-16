@@ -229,7 +229,7 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v60, expect `b0c811dd21888004` at 24 months and
+`2026-06-30-ba8e91da0b`, v61, expect `b0c811dd21888004` at 24 months and
 `a49ac270a7d33a81` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
@@ -292,6 +292,24 @@ with the same command plus `--bhc`. Both use an invented bank, validate
 reload, annual reports and continuation at 10, 30 and 50 years, and log
 memory, encoded history, compressed save and forecast measurements.
 Keep these separate from the W13 shipped-data comparisons.
+
+### Phase 8 Stage 4 capital and supervision
+
+Run `pnpm sim:run --months 12 --bhc 0 --organization --regulation`.
+Inspect `supervision` under the organization for HC capital in cents, size
+measurements, stress plan, debt, liquidity, orders and remaining capacity.
+The bank stays on its own PCA and conservation tests. With this formation
+the parent has no free cash. Bills enter default in month 4 and the order
+falls in month 10 (zero based). No automatic rescue or bank sweep.
+
+For historical detail use `--statements consolidated --span quarter`
+and compare `filed.bankCapital` with `filed.holdingCapital` at quarter end.
+The organization forecast and impact comparison include future orders.
+With a pending support request, `engine.submitDecisions(state, { filings:
+{ support: 0 } })` reports inability. A positive amount is in cents and
+requires available parent cash. Funded support and reciprocal advances
+are exercised on invented books in `holding-capital.test.ts`. No live
+fundraising or affiliate loan program exists.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -417,7 +435,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 60 adds the monthly reporting archive,
+lives in data-schema. Version 61 and rule 4 add parent supervision,
+HC capital schedules and affiliate controls to the group identity.
+Standalone replay hashes remain unchanged. Version 60 adds the monthly reporting archive,
 parent tax histories and arrears to version 59's ownership, Fed cases
 and parent ledger. Rule revision 3 includes operating terms with the
 group chart in identity. Keep separate support for timing differences

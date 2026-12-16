@@ -238,6 +238,29 @@ external costs and cash, debt, investment, pickup, OCI and obligations.
 These are management schedules for implemented products. No fabricated
 filing for a business, transaction or regulatory rule still to come.
 
+### 4.4 Regulatory scopes and affiliate exposure (8.4, 16 December 2026)
+
+Use the closed bank for RC-R and the eliminated balance sheet for HC-R.
+Keep parent-only cash, arrears, debt/equity and investment/equity separate.
+An undefined ratio on nonpositive equity has no borrowing capacity.
+Retain bank risk classes and off-balance equivalents once, exclude internal
+advances, and recompute deductions and the allowance cap under 10 §2.
+Recognized loss and timing assets remain tied to their own returns. Only
+the net recognized amounts reach the group calculation. Current parent
+losses are fully reserved (17 §8).
+
+Measure gross outstanding credits, guarantees, asset purchases, affiliate
+securities and derivative credit exposure against bank total capital.
+Require market terms and reject low-quality transfers. Require perfected,
+non-affiliate collateral net of earlier claims for advances and guarantees.
+The modeled collateral percentages for government, state, debt and other
+eligible property are 100, 110, 120 and 130 respectively. No discretionary
+waiver. Ordinary paying-agent clearing, equity pickup and settled capital
+contributions create no covered loan. Use the H4 extended chart for invented
+parent advances and full repayment. Eliminate the matching receivable and
+payable only after testing limits. Exclude advance proceeds from independent
+downstream capacity. Live books have no affiliate lending program.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

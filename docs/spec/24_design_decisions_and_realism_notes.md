@@ -9249,7 +9249,8 @@ subsequent instructions. No new phase policy is assumed.
 **8.P1 confirmation, 16 December 2026.** The owner confirmed this sequence,
 dependencies and exit evidence before Stage 2 (W6), authorizing Stage 2
 alone. On 16 December the owner separately authorized Stage 3 only after
-the Stage 2 check. Each later stage still needs fresh instructions and a new session.
+the Stage 2 check. After the Stage 3 check the owner authorized Stage 4 alone.
+Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
 |---|---|---|
@@ -9496,3 +9497,78 @@ Above remains the inherited diagnostic. No release run.
 Stop at Stage 3. Leave supervisory responses, distributions and funding
 for their stages. No screens. W12 and accelerated hardware remain due
 by Phase 8 acceptance and before launch under P75.10.22.
+
+### 2026-12-16 — Phase 8 Stage 4 — Capital and supervision
+
+**Authority.** Stage 4 alone after 8.P1 and the Stage 3
+[check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49707615970/job/153121523185)
+at a8c30feb. Owner decisions 8.4.1–7 record alternatives. Defaults taken.
+
+- **8.4.1.** RC-R and HC-R share the standardized calculation. Rebuild
+  HC exposure, deductions, ACL and quarter leverage after elimination.
+  Carry parent cash, arrears, double leverage and debt guidance outside PCA.
+- **8.4.2.** Prior December, four consecutive and rolling four-quarter
+  measurements take effect on distinct clocks (10 §9.1). No duplicate
+  costs. An exploratory pair changed AI AOCI from filed scope to rolling
+  assets. The resulting 727e9bb4484948ea was economic, with December
+  2028 deposits $50.4M against $50.3M. Discarded under 6.1.7 and 6.7.7.
+  Keep IDI size bands and the original filing-based AI treatment.
+- **8.4.3.** Stress loss and density proxy with annual or biennial review,
+  scaled buffer bands, a designated systemic bucket and liquidity floors.
+  Use 08 §7 factors. No inferred G-SIB or AI group books. Bank buffer
+  unchanged (6.1.1). Judgment terms in accounting/group.json.
+- **8.4.4–5.** Manual response and delayed downstream settlement at
+  11a. Test gross affiliate limits, market terms and collateral before
+  posting. Only the extended H4 fixture lends. No financing source added.
+  In cents, $2,000 debt-funded support moves 1,000,000 bank CET1 to
+  1,200,000 while consolidated CET1 stays 1,000,000 before operations.
+- **8.4.6.** The zero-cash parent's arrears trigger remediation, order,
+  application delay and escalation independently of bank enforcement.
+  The June 2027 example above still reconciles. No revival after failure.
+- **8.4.7.** W9 layout 61, rule 4. No migration or re-pin. Validate
+  retained reviews from close inputs and prior dates. Keep the latest
+  review, bounded windows and one parent close in forecast packets.
+
+**W13.** Linux x64 Intel Xeon Platinum 8573C, four CPUs, 16 GiB,
+Node 24.22.3, pnpm 12.26.0, 2026-06-30-ba8e91da0b. Three alternating
+pairs versus detached a8c30feb after discarding the experiment.
+All six hashes matched. Baseline forecasts exceeded the strict 150 ms
+figure. No Stage 4 strict misses. Subsequent group-path work reused
+closed totals and existing liquidity factors, removed a redundant
+forecast copy and assigned mandatory AOCI to security classes with
+its tax asset in the timing test. None changes the default opt-out.
+
+| Measure | Stage 3 | Stage 4 |
+|---|---|---|
+| Mean month, ms | 328 / 347 / 317 | 311 / 372 / 343 |
+| Quarter maximum, ms | 692 / 689 / 711 | 713 / 1079 / 663 |
+| Forecast, ms | 178 / 156 / 155 | 147 / 136 / 150 (−5.8% median) |
+| Preview, ms | 192 / 190 / 200 | 188 / 157 / 193 (−2.1% median) |
+| 24 / 120 months | `b0c811dd21888004` / `a49ac270a7d33a81` | Unchanged |
+| Quarter to 36 / deferred benefit at 45 / year-five ROA | $83,938.79 / $418,141.45 / 1.267% | Unchanged |
+| Provisions / net | $13,897,897.62 / $9,094,267.93 | Unchanged |
+| Assets / equity / CET1 | $383,194,839.37 / $36,881,575.76 / $37,594,267.93 | Unchanged |
+| Group profile, compressed bytes at 10 / 30 / 50 years | 273,533 / 631,005 / 974,383 | 309,788 / 740,215 / 1,154,564 |
+| Forecast packet at 50 years, bytes | 70,472 | 71,720 |
+| Heap / resident MB at 50 years | 94 / 612 | 106 / 612 |
+| Group forecast median at 10 / 30 / 50 years, ms | 140 / 116 / 106 | 210 / 112 / 109 |
+| Local steps / Vitest / Chromium | 14 / 1,855 / 72 | 14 / 1,875 / 72 |
+| Stage mean / quarter max / forecast / preview, ms | 248.44 / 435 / 130 / 127 | 313.60 / 995 / 185 / 199 |
+| Ten-year bytes | 25,024,841 | 25,024,841 |
+
+Invented group schedules grew from 8,058,983 to 11,306,533 bytes at 50
+years. Annual statements, hashes, projections and continuation matched
+on reload. The ten-year profile was slow. Distinguish it from W13.
+
+First chain missed a v60 assertion, the 20 s fan timeout and one opening
+wait in Chromium. Updated the version assertion, included the OCI timing
+test and reran on three CPUs with two Vitest workers. Same timeouts.
+The fan ran in 10.9 s. Forecast within stage allowance, over strict 150 ms.
+Discovery matched 147 unit and ten browser files exactly once. All eight
+layers, both historical backtests and all nine portable requirements
+passed in the stage run. Retain both opening misses, five high ROAs,
+78.6% efficiency, four marked costs, checking differences, growth and
+above-market funding diagnostics and build warnings. No calibration.
+
+Stop after Stage 4. P75.10.22 still requires Windows Edge and accelerated
+hardware by Phase 8 acceptance and before launch. No reference replacements.

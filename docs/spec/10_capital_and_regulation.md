@@ -115,6 +115,25 @@ actually contributed in exchange for eligible equity enters bank books.
 Player sets target ratios (e.g., CET1 10.5%, leverage 9%) which drive the growth gate shown in
 forecasts and the board's capital comfort metric.
 
+### 4.6 Parent and consolidated requirements (8.4.1–3, 16 December 2026)
+
+Use 06 §4.4 for HC-R even under the small-company exemption. For the
+private single-bank parent, use the prior December, or formation opening
+assets before any December. Retest in January. No current complex nonbank
+activities or public instruments. Test parent debt after the transaction.
+Expect debt at or below 30% of equity after 12 years and retirement after
+25 years from initial indebtedness. A breach restricts parent payouts.
+Unpaid invoices consume cash capacity separately from debt principal.
+
+At $3B apply the risk-based minimums and leverage minimum in the adequate
+row, without a PCA category for the HC. For FHC standing also require 10%
+total and 6% Tier 1. Show the player's targets separately. The bank alone
+elects CBLR in the current game. Its grace, orders and de novo conditions
+remain independent. Under Category II or I include AOCI, allocate marks
+to the underlying security classes and include the recognized tax asset
+on unrealized losses in the timing-difference test. Do not include
+senior borrowing in any capital tier. No live AT1 or subordinated issuance.
+
 ## 5. De novo period (player and AI entrants)
 
 - Tier 1 leverage ratio ≥ 8% throughout the first three years of operation (FDIC deposit
@@ -234,6 +253,27 @@ the general application display window.
   Restore powers only once all qualify. No automatic sale or dissolution.
   Future business and deal engines must consult these powers (12, 16).
 
+### 7.2 Parent remediation (8.4.4–6)
+
+At the funded close, request support for a surviving deficient bank against
+its binding minimums, de novo leverage and directive. Estimate today's gap
+including dilution of leverage by new cash. Ask for a response within two
+months. Zero reports inability. Review a positive authorization in one
+month and recheck available funds at the following corporate settlement.
+A cure ends the request. An unmet deadline starts remediation. Neither
+review nor approval alters the bank's closure date, liquidity waterfall,
+correspondent access, brokered restrictions or restoration plan.
+
+Call for parent remediation on overdue bills, nonpositive equity, debt
+breach, inadequate consolidated capital, required liquidity shortfall or
+overdue bank support. At six months unresolved, impose a parent order
+and use the memorandum delay on expansion cases, once. Preserve the
+statutory FHC notice clock. Suspend new financial powers on insolvency,
+insufficient HC capital, ordered liquidity or support deficiencies, or
+a second unresolved six-month interval. Reassess each close. Apply §7.1
+independently. No automatic divestiture, creditor settlement or bank
+directive solely from the parent's unpaid bills.
+
 ## 8. FDIC deposit insurance assessments
 
 The player's pretax return for assessment pricing uses annualized book pretax income
@@ -272,6 +312,34 @@ the first observation. The assessment base has its own definition.
 Each tier: one-time build cost + ongoing annual cost scaling within the tier
 (`13_costs_staffing_operations.md` §5). Banks near a threshold may slow growth ("bunching");
 this behavior is intentionally preserved for AI banks and visible to the player.
+
+### 9.1 Measurement and capital plan (8.4.2–3)
+
+Apply 6.7.6 on separate scopes. Inherit the bank's known quarter ends at
+formation. Roll in consolidated assets at quarter end for next month.
+Keep four consecutive quarters for the large line and four observations
+for the average at $50B and above. The bank pays the existing costs once.
+Keep its exam, assessment, interchange and CBLR dates. Preserve AI filing
+treatment and threshold spending. Report open IDIs by effective asset band
+without constructing a holding company from an IDI filing.
+
+Stress Category IV every two years, III–I annually, at entry and on
+cadence change. Model the adverse trough directly from standardized RWA,
+past-due exposure and stressed risk density. Assume no unapproved payouts,
+future issuance or tax benefit. Use peak-to-trough CET1 ratio loss rounded
+to a tenth of a percentage point, floored at 2.5%, plus a supplied G-SIB
+bucket surcharge. Scale payout bands to the combined requirement. No current
+player designation or systemic score data. Never assign Category I on size
+alone. Require capital planning and flag distribution non-objection.
+
+Approximate short wholesale funding from overnight and short facilities,
+next-month wholesale CDs and maturing advances. Average available group
+quarter observations. At $75B use at least Category III for firms at
+$100B. Monitor 08 §7 coverage and stable funding separately for the bank
+and consolidated scope. Include parent bills in group outflows and use
+group equity for stable funding. Apply 70% for IV from $50B short funding,
+85% for III below $75B short funding, otherwise full for III–I. Other
+ratios are informational. Judgment inputs are in accounting/group.json.
 
 ## 10. Failure and resolution
 

@@ -99,6 +99,7 @@ export interface PatchStanding {
     readonly busy: readonly ApplicationKind[];
     readonly bhc: boolean;
     readonly fhc: boolean;
+    readonly support?: number | null;
     readonly waiver: 'open' | 'notNeeded' | 'held' | 'busy' | 'undercapitalized';
     readonly charter: Charter;
     readonly planOpen: boolean;
