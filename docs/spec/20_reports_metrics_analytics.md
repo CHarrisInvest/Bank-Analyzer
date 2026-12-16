@@ -109,6 +109,30 @@ ending mix. Identify the benefit on release as the net deferred tax credit in
 the release month after remeasurement (17 §4). Use pretax results as a separate
 comparison when the allowance switches more than once.
 
+### 2.3 Historical entity and company reports (8.3.3–4, 16 December 2026)
+
+Company history continues from the bank through the exchange. A parent or
+HC series starts in the effective month. Clip a crossing quarter or year
+to actual months for that issuer. Keep the opening reference separate.
+Return the period span and a partial flag. At quarter ends include YTD
+filing lines starting at the later of January and the issuer's first
+month. Bank reports always follow the original charter. Use §2.1 for
+averaging, ratios, signed income and annualization. The projected earnings
+comparison follows company results on the common operating span while
+bank capital, liquidity and failure stay legal-bank measures.
+
+Use the cash role in each ledger. Begin operating cash with net income.
+Reverse provision, depreciation, deferred tax, equity pickup, disposal
+gains and noncash operating accruals using the actual posting lines.
+Separate lease termination and severance from sale proceeds, and CD
+penalties from principal. Treat held-for-sale turnover as operating,
+investment loan and security principal, bank stock, placements, property
+and software as investing, and deposit flows, borrowings and capital
+transactions as financing. Exclude the noncash exchange. Eliminate the
+pickup adjustment, upstream payments and downstream transfers in the
+combined flows. Gross remittance and refund memos never add to cash.
+Require opening cash plus the three flows to equal closing cash exactly.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

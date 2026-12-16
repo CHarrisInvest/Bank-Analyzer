@@ -9248,7 +9248,8 @@ subsequent instructions. No new phase policy is assumed.
 
 **8.P1 confirmation, 16 December 2026.** The owner confirmed this sequence,
 dependencies and exit evidence before Stage 2 (W6), authorizing Stage 2
-alone. Each later stage still needs separate instructions in a fresh session.
+alone. On 16 December the owner separately authorized Stage 3 only after
+the Stage 2 check. Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
 |---|---|---|
@@ -9421,3 +9422,77 @@ warning, $842M Growth and inherited Above diagnostic. No release run.
 Stop at Stage 2. Stage 3 owns full parent operations, tax schedules and
 reporting. No screens added. Keep W12 and accelerated hardware due by
 Phase 8 acceptance and before launch (P75.10.22).
+
+### 2026-12-16 — Phase 8 Stage 3 — Group close and consolidated reporting
+
+**Authority.** Owner confirmed 8.P1 and authorized Stage 3 only. Verified
+clean de-novo at 9a91d2fa and [Stage 2 check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49693305801/job/153073766775).
+Reproduced both examples before development. H4 still closes with
+$13,400 cash, $2,000 debt and $11,400 equity.
+
+**Defaults.** See OWNER_DECISIONS for alternatives and evidence.
+- **8.3.1.** At 11a pay bills from external parent cash only. Charge
+  mandatory contracts in arrears and suspend optional service on default.
+  Judgment in accounting/group.json. No implied liquidity or late rescue.
+- **8.3.2.** Accrue separate returns before equity pickup. Retain December
+  before reset. Match each estimate and refund to its own return. Tested
+  simultaneous April payments and refunds through the cashless agent.
+- **8.3.3.** Continuing company includes the predecessor. Parent and HC
+  start at exchange. Show actual spans, YTD filings, quarter averages
+  and bank capital. Project group earnings and legal liquidity separately.
+- **8.3.4.** Retain cash classifications and supporting detail beside
+  each close. Consolidate on read. Tested signed cash, equity, earnings,
+  OCI and all 120 bank reports including filings after journal rollover.
+- **8.3.5.** W9 v60, rule 3. Removing only the archive reproduces both
+  v59 hashes for DE-NOVO and two invented games. Check committed recovery
+  and retain only required lookbacks in projection packets.
+
+**Exchange.** DE-NOVO, July filing, October effective. Three million
+shares, $25,000 preparation and $50,370.85 closing as before. At June
+2027 the bank retains $27,445,777.18 equity. Nine months of parent
+expenses leave $32,552.22 unpaid, the same loss on each return and an
+$8,789.10 reserve against the entire parent tax asset. No parent cash.
+Parent and consolidated equity $27,413,224.96.
+
+**W13.** Linux x64 AMD EPYC 9V74, four CPUs, 16 GiB, Node 24.22.3,
+pnpm 12.26.0, 2026-06-30-ba8e91da0b. First strict series missed preview
+(113 to 152 ms). Both third forecasts missed 150 ms (171 and 156).
+Reused chart indices, deterministic annuity logs and quarter conversion.
+Discarded spent journal lines in private projections. Repeated alternating
+120-month runs against detached 9a91d2fa, 15 samples per median. All six
+passed. Preview rose 18.3%, close to the 20% threshold. No tuning.
+Subsequent review changed read-only reports and full-load validation
+outside the timed simulation and forecast paths.
+
+| Measure | Stage 2 | Stage 3 |
+|---|---|---|
+| Mean month, ms | 278 / 252 / 232 | 264 / 241 / 249 |
+| Quarter maximum, ms | 548 / 584 / 479 | 584 / 434 / 370 |
+| Forecast, ms | 126 / 116 / 115 | 107 / 94 / 108 (−7.8% median) |
+| Preview, ms | 120 / 130 / 105 | 142 / 120 / 144 |
+| Shipped hashes, 24 and 120 | bb0e6fffd46ad06a / 5b3dc6aee404a4fb | b0c811dd21888004 / a49ac270a7d33a81 |
+| Q36 net / M45 deferred benefit / Y5 ROA | $83,938.79 / $418,141.45 / 1.267% | Unchanged |
+| Provisions / cumulative net | $13,897,897.62 / $9,094,267.93 | Unchanged |
+| Assets / equity / CET1 | $383,194,839.37 / $36,881,575.76 / $37,594,267.93 | Unchanged |
+| Stage verification | 14/14 | 14/14 in 703.789 s |
+| Unit / browser | 1,847 / 72 | 1,855 in 146 files / 72 in 10 files |
+| Chain month / quarter maximum / forecast / preview, ms | 300.59 / 511 / 140 / 139 | 248.44 / 435 / 130 / 127 |
+| Ten-year bytes | 24,902,609 | 25,024,841 (+122,232) |
+
+**Invented GOLDEN-1, bank / BHC.** At 10, 30, 50 years saves were
+243790 / 273533, 551282 / 631005, 845978 / 974383 bytes. Median 24-month
+forecasts 86 / 85, 70 / 73, 63 / 78 ms. At 50 years packets 69664 / 70472
+bytes, process heap 90 / 94 MB, RSS 526 / 594 MB after GC with copies.
+Schedules 7.48 / 8.06 MB uncompressed. Reloaded annual reports, next
+hashes and packet forecasts agreed at each horizon.
+
+Stopped an initial chain to correct RC-O and RC-K averages, then ran
+the full chain. Reviewed logs and matched both local inventories exactly
+once. All eight layers, both backtests and both portable pins passed.
+Retain two opening misses, five high-ROA years, 78.6% efficiency, four
+marked rows, checking differences, chunk warning and $842M Growth.
+Above remains the inherited diagnostic. No release run.
+
+Stop at Stage 3. Leave supervisory responses, distributions and funding
+for their stages. No screens. W12 and accelerated hardware remain due
+by Phase 8 acceptance and before launch under P75.10.22.

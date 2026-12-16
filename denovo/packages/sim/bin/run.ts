@@ -167,6 +167,7 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
+  '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
   '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
   '',
   '  pnpm sim:run --seed OAK-7 --months 120 --style balanced --state CA',
@@ -323,6 +324,9 @@ const { values: args } = parseArgs({
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
+    statements: { type: 'string' },
+    span: { type: 'string', default: 'month' },
+    through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
     'group-example': { type: 'boolean', default: false },
@@ -1473,6 +1477,14 @@ if (args.digest) {
   console.log(`  Technology (${modes.technology}): ${te.inForce ? `refresh ${te.inForce.refresh}, sourcing ${te.inForce.sourcing}${te.refreshes.length > 0 ? `; would refresh ${te.refreshes.join(', ')}` : ''}${te.order ? `; would order ${te.order.kind === 'tier' ? `${te.order.platform} on ${te.order.tier}` : te.order.upgrade} (past $${(te.order.size / 1e6).toFixed(0)}M)` : ''}` : 'run by hand'}; assets $${(te.assets / 1e6).toFixed(1)}M of the opening's dollars; back office ${Object.entries(te.backOffice).map(([fn, entry]) => `${fn} ${entry.inForce} (in-house ${entry.inHouse.toFixed(2)} against ${entry.vendor.toFixed(2)})`).join(', ')}.`);
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
+}
+if (args.statements) {
+  const scope = args.statements;
+  const span = args.span;
+  if (scope !== 'bank' && scope !== 'parent' && scope !== 'consolidated' && scope !== 'company') fail('unknown statement scope');
+  if (span !== 'month' && span !== 'quarter' && span !== 'year' && span !== 'ytd') fail('unknown statement span');
+  const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
+  console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }
 if (args.organization || fed.length) console.log('Organization (books in cents)', JSON.stringify(engine.organization(state)));
 console.log(`State hash ${engine.hash(state)}`);

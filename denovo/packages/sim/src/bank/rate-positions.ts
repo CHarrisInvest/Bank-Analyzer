@@ -323,6 +323,8 @@ function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMo
   const speeds = lastingSpeeds(catalog, grid, rates, new Float64Array(grid.cells));
   const floatKey = benchmarkKey(catalog.loanFloatingIndex);
   let cell = 0;
+  // Reuse the same quarter conversion for all cohorts in the tax outlook.
+  const ahead = (q: number, k: number) => toQuarter + MONTHS_PER_QUARTER * (q - k - 1) - 1;
   catalog.loans.forEach((p, product) => {
     const line = LINE[`loans.${p.family}`];
     const key = benchmarkKey(p.rate.benchmark);
@@ -347,11 +349,9 @@ function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMo
         // A loan that is behind earns nothing and is priced by its workout, not by rates.
         const paying = owed - (late ? lateIn(late, cell) : 0);
         if (!(paying > 0)) continue;
-        /** Months from now at which the cohort has moved on to quarter `q` of its life. */
-        const ahead = (q: number) => toQuarter + MONTHS_PER_QUARTER * (q - k - 1) - 1;
-        const quiet = k < interestOnly ? ahead(interestOnly) : 0;
+        const quiet = k < interestOnly ? ahead(interestOnly, k) : 0;
         // What is left comes due at the balloon: at the next quarter for a loan that was behind when its own came.
-        const matures = balloon > 0 ? ahead(Math.max(balloon, k + 1)) : NONE;
+        const matures = balloon > 0 ? ahead(Math.max(balloon, k + 1), k) : NONE;
         const own = Math.max(productFloor, floors ? (floors[cell] as number) : 0);
         const rate = coupon[cell] as number;
         const payments = remTerm[cell] as number;
@@ -367,7 +367,7 @@ function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMo
         let resetKey = key;
         if (first > 0) {
           const due = k < first ? first : first + Math.ceil((k + 1 - first) / every) * every;
-          resets = k === last ? ahead(k + 1) + Math.round((MONTHS_PER_QUARTER * (every - 1)) / 2) : ahead(due);
+          resets = k === last ? ahead(k + 1, k) + Math.round((MONTHS_PER_QUARTER * (every - 1)) / 2) : ahead(due, k);
           if (adjusts) {
             resetTo = benchmarkRate(rates, adjusts.benchmark) + adjusts.margin + (adds[t] as number);
             resetKey = benchmarkKey(adjusts.benchmark);

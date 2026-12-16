@@ -1,3 +1,5 @@
+import { groupConfig } from '@denovo/config';
+import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { applicationMonths, applicationOdds } from '../game/applications';
 import { priceLevel } from '../game/compliance';
@@ -5,10 +7,17 @@ import type { GameState } from '../game/state';
 import { groupStatements, parentCatalog } from './books';
 import { canFile, fhcEligibility, insuredStanding, structure } from './organization';
 
-export function projectedOrganization(state: GameState) {
+export function projectedOrganization(state: GameState, catalog: Catalog) {
   const org = state.organization;
   const last = org.cases.at(-1);
-  return { structure: structure(org), issuer: org.issuer, filing: last?.kind ?? null, status: last?.status ?? null,
+  const parent = org.parent;
+  const books = parent ? groupStatements(parentCatalog(catalog), state.bank.ledger, parent.ledger, parent.settledThrough, catalog) : null;
+  const liquidity = parent && {
+    unpaid: -ledgerBalance(catalog, parent.ledger, catalog.roles.accruedExpenses),
+    overdue: parent.unpaidSince !== null && parent.settledThrough - parent.unpaidSince >= groupConfig.operations.termsMonths,
+    federalLoss: parent.tax.nol, stateLoss: parent.tax.stateNol, valuationAllowance: parent.tax.valuationAllowance,
+  };
+  return { books, liquidity, unpaidSince: parent?.unpaidSince ?? null, structure: structure(org), issuer: org.issuer, filing: last?.kind ?? null, status: last?.status ?? null,
     effective: last?.effective ?? null, newFinancialActivities: structure(org) === 'fhc' && state.status === 'active' };
 }
 
@@ -20,7 +29,7 @@ export function organizationView(catalog: Catalog, state: GameState) {
   const prices = priceLevel(catalog, month);
   const { organization, kinds } = catalog.config.applications;
   return {
-    ...projectedOrganization(state), regulator: 'Federal Reserve', listing: org.listing, bankName: state.bank.name,
+    ...projectedOrganization(state, catalog), regulator: 'Federal Reserve', listing: org.listing, bankName: state.bank.name,
     charter: state.setup.charter, charterNumber: state.setup.charterNumber,
     entities: structuredClone(org.entities), history: structuredClone(org.cases), banks, eligibility: fhcEligibility(banks),
     since: org.fhcSince, restrictedSince: org.restrictedSince, cureDue: org.cureDue,
@@ -29,6 +38,5 @@ export function organizationView(catalog: Catalog, state: GameState) {
     bhc: { canFile: canFile(catalog, state, 'bhc', month), months: applicationMonths(catalog, state, 'bhc', ''),
       odds: applicationOdds(catalog, state, 'bhc').odds, application: prices * kinds.bhc.cost, formation: prices * organization.formationCost },
     fhc: { canFile: canFile(catalog, state, 'fhc', month), days: organization.noticeDays },
-    books: org.parent ? groupStatements(parentCatalog(catalog), state.bank.ledger, org.parent.ledger, month - 1, catalog) : null,
   };
 }

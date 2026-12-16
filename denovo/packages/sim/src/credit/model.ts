@@ -150,7 +150,11 @@ export function balanceLeft(annualRate: number, left: number, amortMonths: numbe
   if (!(amortMonths > 0) || left >= amortMonths) return 1;
   if (!(left > 0)) return 0;
   const i = annualRate / MONTHS_PER_YEAR;
-  return annuity(i, left) / annuity(i, amortMonths);
+  // Two annuities use the same log. Keep the original division order and
+  // deterministic exp, including the near-zero and negative-base fallbacks.
+  if (Math.abs(i) < 1e-9 || 1 + i <= 0) return annuity(i, left) / annuity(i, amortMonths);
+  const growth = log(1 + i);
+  return ((1 - exp(-left * growth)) / i) / ((1 - exp(-amortMonths * growth)) / i);
 }
 
 /**

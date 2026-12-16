@@ -265,3 +265,12 @@ New state: one-time $150–400K; ongoing $75–200K/yr (national banks ×0.7 ong
 | Lawsuit (material) | 2% |
 | Social-media rumor (run trigger, conditional on uninsured share) | 0.5–3% |
 | Key-person departure (producer team) | 5% per business line |
+
+## Phase 8 parent operations (8.3.1, 16 December 2026)
+
+See `accounting/group.json` operations for the private parent's annual
+professional, administrative, compliance and optional support charges at
+opening prices and invoice terms. These are first judgment values for a
+single-bank issuer without public-company overhead. Apply the same cost
+escalation as the bank, divide each by twelve and round in cents. Leave
+the standard tax parameters and existing bank cost anchors in force.

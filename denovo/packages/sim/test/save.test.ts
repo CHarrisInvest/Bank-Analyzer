@@ -435,23 +435,28 @@ describe('golden hashes', () => {
   // 2026-12-15 P75.10.17–19. Treasury income on both returns and v58 tax histories
   // change the 24-month state. Capacity limits and cash settlements change later earnings.
   // 2026-12-16 8.2, v59. Only the private register changes either standalone pin.
-  // Verify the entire Stage 1 body, including every period, alongside the new layout.
+  // 2026-12-16 8.3, v60. Only retained reporting schedules change standalone state.
+  // Verify both earlier bodies, including every ledger period, alongside the new layout.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     const prior24 = { ...state };
+    Reflect.deleteProperty(prior24, 'closes');
+    expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ac0a8026ea54f2f9"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"0caef918d937dfea"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
     const prior120 = { ...state };
+    Reflect.deleteProperty(prior120, 'closes');
+    expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c8dbfb4a1bc4bcfd"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"8c4f77815751af0f"`);
   });
 });
 

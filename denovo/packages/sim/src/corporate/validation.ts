@@ -2,15 +2,19 @@ import { groupConfig } from '@denovo/config';
 import { leafOf } from '../accounting/coa';
 import { checkLedger } from '../accounting/invariants';
 import { openPeriod, periodRecord } from '../accounting/ledger';
-import { classTotal } from '../bank/measures';
+import { incomeTotals } from '../accounting/selectors';
+import { liability } from '../bank/tax';
+import { classTotal, pretaxIncome } from '../bank/measures';
 import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
 import { monthIndex } from '../core/ids';
-import { fromDollars } from '../core/money';
+import { fromDollars, roundHalfAway } from '../core/money';
 import { createCalendar } from '../core/time';
 import { KIND_AT } from '../game/applications';
 import { priceLevel } from '../game/compliance';
 import type { GameState } from '../game/state';
+import { parentCosts } from './operations';
+import { checkCash, settlements, type Close } from './history';
 import { groupStatements, parentCatalog } from './books';
 import { canFile, fhcEligibility, insuredStanding, standalone } from './organization';
 
@@ -88,6 +92,21 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   for (const date of [org.restrictedSince, org.cureDue === null ? null : org.cureDue - rules.organization.cureMonths]) {
     if (date !== null && (!Number.isSafeInteger(date) || elected === null || date < elected || date >= next)) return invalid;
   }
+  if (!Array.isArray(state.closes) || state.closes.length !== (projection ? 0 : next)) return invalid;
+  if (!projection) for (let m = latestOnly ? Math.max(0, next - 1) : 0; m < next; m++) {
+    const close = state.closes[m];
+    if (!close || close.period !== m || close.bank.id !== bank.id || close.bank.capital.period !== m ||
+        close.bank.credit.length !== catalog.loans.length || close.bank.holdings.length !== catalog.securities.length ||
+        close.bank.credit.some((p,i) => p.id !== catalog.loans[i]?.id) ||
+        close.bank.holdings.some((p,i) => p.id !== catalog.securities[i]?.id) ||
+        close.bank.capital.totalAssets !== classTotal(catalog, periodRecord(ledger, m).closing, 'asset') ||
+        !!close.parent !== (formed !== null && m >= formed) || !validSchedule(catalog, ledger, m, close.bank)) return invalid;
+    if (!latestOnly && (!returnContinuity(catalog, state, m, 'bank') ||
+        (close.parent && !returnContinuity(catalog, state, m, 'parent')))) return invalid;
+    if (close.parent && (!org.parent || close.parent.id !== issuer.id ||
+        close.parent.flows.agencyPaid !== close.bank.flows.paid || close.parent.flows.agencyRefunded !== close.bank.flows.refunded ||
+        !validSchedule(parentCatalog(catalog), org.parent.ledger, m, close.parent))) return invalid;
+  }
   if (formed === null) return null;
   const parent = org.parent;
   if (!parent || issuer.id !== 2 || issuer.kind !== 'holdingCompany' || issuer.since !== formed ||
@@ -99,6 +118,11 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   if (p.firstPeriod !== (projection ? next - 1 : formed - 1) || openPeriod(p) !== next || !Array.isArray(p.journal) ||
       p.balances.length !== chart.leaves.length || checkLedger(chart, 'parent', p).length ||
       p.balances.some((v,i) => v !== p.periods.at(-1)?.closing[i])) return invalid;
+  const tax = parent.tax;
+  if (!tax || parent.unpaidSince !== formed || tax.federalEvidence.history.length !== catalog.config.tax.valuationAllowance.lookbackMonths ||
+      tax.stateEvidence.history.length !== tax.federalEvidence.history.length || tax.recognizedLoss || tax.recognizedTiming ||
+      tax.payable || tax.receivable || tax.refundDue || tax.nol !== tax.stateNol || tax.ytdTaxableIncome !== tax.stateYtdTaxableIncome ||
+      tax.nol !== tax.nolAtYearStart - tax.ytdTaxableIncome || tax.stateNolAtYearStart !== tax.nolAtYearStart) return invalid;
   const investment = leafOf(chart, groupConfig.investment.code);
   for (let i = latestOnly ? p.periods.length - 1 : 0; i < p.periods.length; i++) {
     const record = p.periods[i];
@@ -106,14 +130,91 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     const period = p.firstPeriod + i;
     const b = periodRecord(ledger, period);
     if (record.period !== period || record.closing.length !== chart.leaves.length || record.activity.length !== chart.leaves.length) return invalid;
-    // Until parent operations exist, only investment, inherited equity and the two pickups may remain.
+    // Live scope has no source of external funds yet. All contractual fees
+    // remain due. A fully reserved parent loss is independent of bank results.
+    const costs = period < formed ? [] : parentCosts(catalog, period, period - formed >= groupConfig.operations.termsMonths);
+    const expense = costs.reduce((sum,c) => sum + c.amount, 0);
+    const accrued = leafOf(chart, group.roles.accruedExpenses);
+    const due = -(record.closing[accrued] as number);
+    const { federalRate, stateRate } = catalog.config.tax;
+    const asset = roundHalfAway(due * federalRate) + roundHalfAway(due * stateRate);
+    if (due < 0 || (i > 0 && due !== expense - (p.periods[i-1]?.closing[accrued] as number)) ||
+        (period < formed && due !== 0) || (period === next - 1 && (due !== tax.nol || asset !== tax.valuationAllowance ||
+          asset !== tax.dtaLossCarryforward || tax.taxableIncome !== -expense || tax.stateTaxableIncome !== -expense)) ||
+        record.netIncome !== (period < formed ? 0 : b.netIncome - expense) ||
+        record.otherComprehensiveIncome !== (period < formed ? 0 : b.otherComprehensiveIncome) ||
+        (period >= formed && record.equityMoves.length)) return invalid;
+    if (period >= formed && !projection) {
+      const t = state.closes[period]?.parent?.tax;
+      if (t?.federal.loss !== due || t.state.loss !== due || t.federal.base !== -expense || t.state.base !== -expense) return invalid;
+    }
     for (const a of chart.leaves) {
-      const balance = a.class === 'equity' ? b.closing[a.leaf] : a.leaf === investment ? classTotal(catalog, b.closing, 'equity') : 0;
+      const balance = a.class === 'equity' ? (b.closing[a.leaf] as number) + (a.leaf === chart.retainedEarnings ? due : 0)
+        : a.leaf === investment ? classTotal(catalog, b.closing, 'equity') : a.leaf === accrued ? -due
+        : a.code === group.roles.deferredTaxAsset ? asset : a.code === group.roles.deferredTaxValuationAllowance ? -asset : 0;
       const activity = period < formed ? 0 : a.code === groupConfig.equityIncome.code ? -b.netIncome :
-        a.code === groupConfig.equityOci.code ? -b.otherComprehensiveIncome : 0;
+        a.code === groupConfig.equityOci.code ? -b.otherComprehensiveIncome :
+        a.class === 'noninterestExpense' ? costs.reduce((v,c) => c.account === a.code ? v + c.amount : v, 0) : 0;
       if (record.closing[a.leaf] !== balance || record.activity[a.leaf] !== activity) return invalid;
     }
     if (period >= formed) groupStatements(group, ledger, p, period, catalog);
   }
   return null;
+}
+
+function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledger'], period: number,
+  detail: NonNullable<Close['parent']>) {
+  const { tax, flows, settlement } = detail;
+  const { chart, roles } = catalog;
+  const record = periodRecord(ledger, period);
+  const balance = (code: string) => record.closing[leafOf(chart, code)];
+  const activity = (code: string) => record.activity[leafOf(chart, code)];
+  checkCash(catalog, ledger, period, flows);
+  const totals = incomeTotals(chart, record.activity);
+  if (record.closing.length !== chart.leaves.length || record.activity.length !== chart.leaves.length ||
+      record.netIncome !== totals.netIncome || record.otherComprehensiveIncome !== totals.otherComprehensiveIncome ||
+      classTotal(catalog, record.closing, 'asset') !== classTotal(catalog, record.closing, 'equity') +
+        classTotal(catalog, record.closing, 'liability')) return false;
+  const config = catalog.config.tax;
+  for (const row of [tax.federal, tax.state]) {
+    const expected = liability(row.ytd, row.opening, config.nolUsageLimit,
+      row === tax.federal ? config.federalRate : config.stateRate);
+    if (row.loss !== expected.nol || row.current !== expected.current ||
+        !Object.values(row).every(v => v === null || Number.isSafeInteger(v))) return false;
+    if (row.loss !== row.opening - row.used - Math.min(0, row.ytd) || row.used < 0 ||
+      row.used > row.opening || row.supportedLoss > row.loss || row.supportedLoss < 0 || row.supportedTiming < 0) return false;
+  }
+  return record.period === period && settlement.federal.paid + settlement.state.paid === flows.paid &&
+    settlement.federal.refunded + settlement.state.refunded === flows.refunded &&
+    activity(roles.currentTax) === tax.current && activity(roles.deferredTax) === tax.deferred &&
+    balance(roles.taxesPayable) === -tax.payable && balance(roles.taxesReceivable) === tax.receivable &&
+    balance(roles.deferredTaxValuationAllowance) === -tax.allowance && balance(roles.deferredTaxLiability) === -tax.ociLiability &&
+    balance(roles.deferredTaxAsset) === tax.lossAsset + tax.timingAsset + tax.ociAsset;
+}
+
+/** On load, check the original jurisdictions, even if a transfer between
+ * returns leaves total tax, cash and the trial balance unchanged. */
+function returnContinuity(catalog: Catalog, state: GameState, period: number, entity: 'bank' | 'parent') {
+  const detail = state.closes[period]?.[entity];
+  if (!detail) return false;
+  const prior = state.closes[period - 1]?.[entity]?.tax;
+  const january = createCalendar(catalog.config.game.startDate).monthOfYear(monthIndex(period)) === 1;
+  const initial = period === 0 && entity === 'bank'
+    ? pretaxIncome(catalog, periodRecord(state.bank.ledger, -1).activity) : 0;
+  const due = settlements(catalog, state, period, entity);
+  let expense = 0;
+  for (const key of ['federal', 'state'] as const) {
+    const before = prior?.[key];
+    const row = detail.tax[key];
+    const settlement = detail.settlement[key];
+    const opening = before ? (january ? before.loss : before.opening) : 0;
+    const ytd = before && !january ? before.ytd : initial;
+    const unpaid = before ? (january ? Math.max(0, before.unpaid) : before.unpaid) : 0;
+    const change = row.current - (before && !january ? before.current : 0);
+    if (row.opening !== opening || row.ytd !== ytd + row.base ||
+        settlement.paid !== due[key].paid || settlement.refunded !== due[key].refunded ||
+        row.unpaid !== unpaid - settlement.paid + change) return false;
+    expense += change;
+  }
+  return expense === detail.tax.current;
 }

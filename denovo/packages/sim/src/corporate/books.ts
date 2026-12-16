@@ -6,6 +6,7 @@ import { closePeriod, createLedger, credit, debit, openPeriod, periodRecord, pos
 import { incomeTotals } from '../accounting/selectors';
 import { buildCatalog, type Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
+import { createTaxState, type TaxState } from '../bank/tax';
 import { cents } from '../core/money';
 
 export function groupCatalog(config: BankConfig): Catalog {
@@ -34,6 +35,8 @@ export function parentCatalog(bank: Catalog): Catalog {
 
 export interface Parent {
   ledger: Ledger;
+  tax: TaxState;
+  unpaidSince: number | null;
   shares: number;
   settledThrough: number;
   dividendMonth: number | null;
@@ -54,7 +57,7 @@ export function openingParent(catalog: Catalog, bank: Ledger, shares: number): P
   post(chart, ledger, { period: prior, phase: 'opening', source: 'parent.exchange',
     lines: [debit(g.investment.code, cents(classTotal(catalog, opening, 'equity'))), ...lines] });
   closePeriod(chart, ledger);
-  return { ledger, shares, settledThrough: prior, dividendMonth: null };
+  return { ledger, tax: createTaxState(catalog), unpaidSince: null, shares, settledThrough: prior, dividendMonth: null };
 }
 
 /** Use independent arrays for tentative entries. Closed records and prior entries are immutable. */
@@ -95,7 +98,7 @@ function totals(catalog: Catalog, balances: Float64Array, activity: Float64Array
 }
 
 /** Reconstruct any close without relying on retained journal detail. All money in cents. */
-export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog) {
+export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog) {
   const { chart } = catalog;
   const b = periodRecord(bank, period);
   const p = periodRecord(parent, period);
@@ -125,7 +128,12 @@ export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, 
     || consolidated.netIncome !== p.netIncome || consolidated.otherComprehensiveIncome !== p.otherComprehensiveIncome
     || consolidated.assets !== owner.assets - investment - due + subsidiary.assets
     || consolidated.liabilities !== owner.liabilities + subsidiary.liabilities - due) throw new Error('Group reconciliation failed');
-  return { bank: subsidiary, parent: owner, consolidated, investment, due, debt,
+  const record = { ...p, closing, activity };
+  return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt,
     doubleLeverage: owner.equity > 0 ? investment / owner.equity : null,
-    debtToEquity: owner.equity > 0 ? debt / owner.equity : null };
+    debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
+}
+
+export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog) {
+  return consolidatedClose(catalog, bank, parent, period, bankCatalog).totals;
 }

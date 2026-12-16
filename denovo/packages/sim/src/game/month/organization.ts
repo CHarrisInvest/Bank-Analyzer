@@ -1,5 +1,7 @@
 /** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
-import { payIncomeTax } from '../../bank/tax';
+import { operateParent } from '../../corporate/operations';
+import { archiveClose } from '../../corporate/history';
+import { accrueParentTax, payIncomeTax } from '../../bank/tax';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import { credit, debit, openPeriod, post, trimJournal } from '../../accounting/ledger';
 import { cents, fromDollars, ZERO } from '../../core/money';
@@ -9,13 +11,13 @@ import { settle } from '../../corporate/settlement';
 import { priceLevel } from '../compliance';
 import { restrictionsOf } from '../enforcement';
 import type { GameState } from '../state';
-import type { EngineParts, MonthSteps } from './parts';
+import type { EngineParts, MonthSteps, MonthWork } from './parts';
 
 function notify(state: GameState, month: number, policy: string, severity: 'amber' | 'red' = 'amber') {
   state.alerts.push({ kind: 'organization', month, policy, severity });
 }
 
-export function organizationSteps({ catalog, calendar }: EngineParts): MonthSteps {
+export function organizationSteps({ catalog, calendar }: EngineParts, work: MonthWork): MonthSteps {
   const rules = catalog.config.applications;
   const professional = catalog.config.opex.lines.find(line => line.id === rules.line);
   if (!professional) throw new Error('Missing professional fee account');
@@ -64,14 +66,29 @@ export function organizationSteps({ catalog, calendar }: EngineParts): MonthStep
       settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, [],
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
+      const liquidity = operateParent(parentCatalog(catalog), org.parent, month);
+      if (liquidity.unpaid && org.parent.unpaidSince === month)
+        notify(state, month, 'Parent bills exceed external cash. The unpaid balance is due next month.');
+      if (liquidity.firstDefault)
+        notify(state, month, 'Parent bills are overdue. Optional support has stopped. Bank cash is unavailable.', 'red');
+    }],
+    tax: [(state, { month }) => {
+      const { parent, entities } = state.organization;
+      const issuer = entities[1];
+      work.parentReturn = parent && issuer ? accrueParentTax(parentCatalog(catalog), parent, month, issuer.since,
+        { quarterEnd: calendar.isQuarterEnd(month), yearEnd: calendar.isYearEnd(month) }) : null;
     }],
     postingAndCapital: [(state) => {
       const parent = state.organization.parent;
       if (parent) closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog);
     }],
-    reports: [(state, { month }) => {
+    reports: [(state, { month, mode }) => {
+      if (mode === 'stochastic') {
+        if (!work.bankReturn) throw new Error('Missing return');
+        state.closes.push(archiveClose(catalog, state, work.bankReturn, work.parentReturn));
+      }
       const org = state.organization;
-      if (org.parent) trimJournal(org.parent.ledger, month + 1 - catalog.config.player.journalMonths);
+      if (org.parent) trimJournal(org.parent.ledger, month + 1 - (mode === 'expectation' ? 0 : catalog.config.player.journalMonths));
       if (org.fhcSince === null) return;
       const { eligible, needsCure } = fhcEligibility(insuredStanding(catalog, state, month));
       if (!eligible && org.restrictedSince === null) {

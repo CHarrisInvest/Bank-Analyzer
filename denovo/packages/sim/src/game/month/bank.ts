@@ -245,7 +245,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // After funding (including brokered money), before tax. Forecasts have the
         // same customer books and fixed geography even without the industry state.
         if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets);
-        accrueIncomeTax(catalog, state.bank, ctx.month, {
+        work.bankReturn = accrueIncomeTax(catalog, state.bank, ctx.month, {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),
           nondeductible: state.compliance.penaltyPaid,
@@ -301,7 +301,9 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         state.summaries.push(summarize(state, ctx.month));
         const keep = catalog.config.player.summaryMonths;
         if (state.summaries.length > keep) state.summaries.splice(0, state.summaries.length - keep);
-        trimJournal(state.bank.ledger, ctx.month + 1 - catalog.config.player.journalMonths);
+        // No later projection step reads prior journal lines. Closed records
+        // still carry the full lookback for taxes, capital and earnings.
+        trimJournal(state.bank.ledger, ctx.month + 1 - (ctx.mode === 'expectation' ? 0 : catalog.config.player.journalMonths));
       },
     ],
   };

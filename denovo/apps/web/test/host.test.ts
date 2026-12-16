@@ -1166,3 +1166,25 @@ it('keeps a long ledger intact and hands over only calculation history', () => {
   expect(live.forecast(copy, { months: 24 })).toEqual(live.forecast(state, { months: 24 }));
   expect(host.saveGame('after').stateHash).toBe(file.stateHash);
 });
+
+it('restores committed filings and group closes and continues from the exact worker revision', async () => {
+  const host = createHost({ checkInvariants: true });
+  const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+  host.newGame(request({ seed: 'APPLICATIONS-1' }));
+  expect(host.submitDecisions({ filings: { bhc: true } }).result.ok).toBe(true);
+  for (const months of [0, 2, 36]) {
+    if (months) host.advance({ target: { months }, stopOn: [] });
+    const pending = host.checkpoint('group');
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    const next = host.saveGame('next');
+    const committed = await pending;
+    const restored = engine.load(committed.bytes);
+    if (months === 36) {
+      expect(restored.organization.parent).toBeTruthy();
+      expect(engine.statements(restored, {scope: 'parent'}).cashFlow.closing).toBe(0);
+    }
+    expect(host.loadGame(committed.bytes).ok).toBe(true);
+    host.advance({ target: { months: 1 }, stopOn: [] });
+    expect(host.saveGame('repeated').stateHash).toBe(next.stateHash);
+  }
+});

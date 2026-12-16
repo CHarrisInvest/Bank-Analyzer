@@ -211,6 +211,14 @@ export const coaConfig: CoaConfig = parseConfig('accounting/coa.json', coaConfig
 // save identity and regulatory reports stay exactly as they were.
 export const groupConfigSchema = versioned(1, {
   source: z.string().min(1),
+  operations: z.strictObject({
+    source: z.string().min(1),
+    professional: z.number().nonnegative(),
+    administration: z.number().nonnegative(),
+    compliance: z.number().nonnegative(),
+    support: z.number().nonnegative(),
+    termsMonths: z.int().positive(),
+  }),
   debtToEquity: z.number().positive(),
   dividendPayable: code,
   investment: account,

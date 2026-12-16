@@ -5,7 +5,9 @@ authorization, approvals and settlement, 06 §4.1 for equity-method books
 and cash sources, 10 §4 for distribution restrictions and 17 §7 for
 tax agency. Phase 8 Stage 1 proves these boundaries on invented fixtures.
 Stage 2 implements private common ownership and the one-for-one
-exchange (06 §4.2). The top issuer stays private. Appraisals, rights,
+exchange (06 §4.2). Stage 3 adds the parent obligations and reporting in
+06 §4.3. Neither investment nor agency funds supply parent liquidity.
+The top issuer stays private. Appraisals, rights,
 trading, holder-count tests and other capital actions follow separately.
 
 ## 1. Ownership states

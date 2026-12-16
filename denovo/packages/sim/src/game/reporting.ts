@@ -1,4 +1,4 @@
-/** Player reports (06 §3, 20 §2). Read only closed records. No new history in the save. */
+/** Player reports (06 §3, 20 §2). Read only closed records. */
 import { leafOf } from '../accounting/coa';
 import { entriesBetween, journalFrom, periodRecord, type Ledger } from '../accounting/ledger';
 import { annualized, bookPeriod, ratio, trailingYear } from '../accounting/period';
@@ -15,7 +15,8 @@ export function releaseBenefit(reserved: boolean, tax: Pick<GameState['bank']['t
 }
 
 /** Cents, except the gross-up which may include a fraction of a cent. */
-export function reportingMonth(catalog: Catalog, ledger: Ledger, s: MonthSummary, benefit = 0) {
+type MonthlyBalances = Pick<MonthSummary, 'month' | 'cash' | 'loans' | 'securities' | 'deposits'>;
+export function reportingMonth<T extends MonthlyBalances>(catalog: Catalog, ledger: Ledger, s: T, benefit = 0) {
   const { chart, roles } = catalog;
   const { closing, activity } = periodRecord(ledger, s.month);
   const balance = (code: string) => closing[leafOf(chart, code)] as number;
@@ -35,7 +36,7 @@ export function reportingMonth(catalog: Catalog, ledger: Ledger, s: MonthSummary
   const depositFees = -(activity[leafOf(chart, roles.serviceCharges)] as number);
   return { ...s, depositFees, releaseBenefit: benefit, securitiesGains, noninterestIncome, incomeTax, exemptInterest, adjustment, earningAssets };
 }
-export type ReportingMonth = ReturnType<typeof reportingMonth>;
+export type ReportingMonth = ReturnType<typeof reportingMonth<MonthSummary>>;
 
 /** Dollar drill-down. The summary already includes forgiveness and losses on defaulted
  * notes. Recover the gross side from the ACL credits, never from provision or changes in ACL. */
@@ -54,7 +55,8 @@ export function lossDetail(catalog: Catalog, ledger: Ledger, months: readonly Mo
 }
 
 /** Sum flows before annualizing. Each closed month contributes one balance. */
-export function financialPeriod(months: readonly ReportingMonth[]) {
+type FinancialMonth = Omit<ReportingMonth, 'leverageRatio' | 'category' | 'wellCapitalized' | 'cet1Ratio' | 'totalRatio' | 'borrowed' | 'equity' | 'taxRate'>;
+export function financialPeriod(months: readonly FinancialMonth[]) {
   const book = bookPeriod(months);
   const count = months.length;
   let loans = 0;

@@ -19,6 +19,12 @@ one filing and one closing fee on the applicable dates. Test pending,
 denied, lapsed, effective and restricted states, projections, continuation,
 agency payments and failure in the exchange month.
 
+**Phase 8 Stage 3, 16 December 2026.** Check v60 and rule 3. Compare the
+v59 state body without the new close archive, then require the new replay
+pins in order. Verify 06 §4.3, 17 §8 and 20 §2.3 across exchange, year
+reset, April remittance and trimmed detail. Compare the invented history
+profile with and without `--bhc` at 10, 30 and 50 years. Keep W13 separate.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

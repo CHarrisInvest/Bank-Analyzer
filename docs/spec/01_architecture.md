@@ -169,7 +169,9 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 - A worker handover carries opening capital and the longest of the trailing year, summary
   retention and tax lookback. It preserves absolute period numbers and drops past journal
   detail. Stage 2 includes the register, Fed history and last parent close,
-  enough to continue equity pickup and tax remittance. Private copies may share immutable closed periods only within a synchronous call.
+  enough to continue equity pickup and tax remittance. Stage 3 also carries the parent's tax
+  evidence and first unpaid month. Omit the supplemental close archive from the packet and
+  discard journal detail once each private projected month is closed. Retain the ledger lookbacks. Private copies may share immutable closed periods only within a synchronous call.
   Public snapshots and saved games retain their full archives. Never open a forecast packet
   as a player's save. The projection has no simulated AI industry.
 - On worker error or message deserialization failure reject all pending calls. On game
@@ -182,12 +184,14 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (59), rule revision (2),
+- Check the header before decompressing. Require the current layout (60), rule revision (3),
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Share the layout version through
   data-schema. Include the group configuration in identity even before exchange.
   Cross-check Fed decisions, effective dates, holder totals, parent calendar,
   carrying value and equity pickup against the original bank on load.
+  Check entity schedules, balances, cash, returns and unpaid fees (06 §4.3).
+  Preserve the complete close archive in authoritative saves, even after the journals roll off.
   Return histories and supported principal belong to the save. Refuse mismatches under W9. Let the player
   export the original bytes of any slot. No migration or automatic deletion on refusal.
 - On load match the bank name in the header, setup and books and match the stored

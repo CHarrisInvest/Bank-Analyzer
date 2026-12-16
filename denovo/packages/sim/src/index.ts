@@ -743,3 +743,5 @@ export { alarm, createRunsState, noteMarketStress, stepAlarm, yearIncome, type P
 export { createIndustryRuns, type IndustryFundingParts, type IndustryRuns, type RunsMonth } from './industry/runs';
 export type { DepositRuns } from './markets/clearing';
 export { playerFigures } from './game/reporting';
+
+export { statements, type Scope, type ReportRequest } from './corporate/reporting';

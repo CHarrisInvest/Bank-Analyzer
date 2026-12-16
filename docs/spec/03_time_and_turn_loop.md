@@ -105,6 +105,12 @@ Compare the resulting organization at the last common month of a preview.
    deadline ends play under existing rules. No reopening, even during events,
    reporting, forecasts or reload. Use the same dates in expectation mode.
 
+**8.3.1–2, 16 December 2026.** After tax agency settlement at 11a, accrue
+the parent's bills and settle only from available parent funds. The parent
+computes its own tax before equity pickup. Preserve both return schedules
+before December reset. Capture cash and regulatory detail at reporting.
+Parent payment distress leaves bank funding and failure deadlines intact.
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

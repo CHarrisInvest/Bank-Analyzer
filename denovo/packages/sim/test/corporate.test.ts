@@ -11,6 +11,7 @@ import { cents } from '../src/core/money';
 import { createCalendar } from '../src/core/time';
 import { PHASES } from '../src/core/tick';
 import { closeParent, groupCatalog, groupStatements } from '../src/corporate/books';
+import { operateParent } from '../src/corporate/operations';
 import { earningsRoom, settle, type Instruction } from '../src/corporate/settlement';
 
 const catalog = groupCatalog(bankConfig);
@@ -67,6 +68,23 @@ describe('H4 legal books and consolidation', () => {
       trimJournal(ledger, 1);
     }
     expect(groupStatements(catalog, s.bank.ledger, s.parent.ledger, 0)).toEqual(view);
+  });
+
+  it('pays only from settled external cash and carries the exact unpaid charge', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 900_000 }), available => {
+      const s = example(catalog);
+      settle(s, context(0), [{ ...debt, amount: cents(available) }], unrestricted);
+      const { unpaid } = operateParent(catalog, s.parent, 0);
+      closePeriod(chart, s.bank.ledger);
+      const result = closeParent(catalog, s.bank.ledger, s.parent);
+      const expense = -result.parent.netIncome;
+      expect(expense).toBe(400_000);
+      expect(unpaid).toBe(Math.max(0, expense - available));
+      expect(result.parent.cash).toBe(Math.max(0, available - expense));
+      expect(result.parent.liabilities).toBe(available + unpaid);
+      expect(result.bank.cash).toBe(1_000_000);
+      expect(result.consolidated.equity).toBe(result.bank.equity - expense);
+    }));
   });
 
   it('rejects mismatched reciprocal accounts even on a balanced trial balance', () => {

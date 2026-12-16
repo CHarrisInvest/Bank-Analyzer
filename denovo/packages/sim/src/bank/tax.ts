@@ -164,7 +164,7 @@ export interface TaxMonth {
  * The estimated payment made at the start of a quarter: the tax accrued and not yet paid. Call
  * before the funding step, which has to find the cash for it like any other outflow.
  */
-export function payIncomeTax(catalog: Catalog, bank: PlayerBank, period: number): void {
+export function payIncomeTax(catalog: Catalog, bank: TaxBooks, period: number): void {
   const { roles, chart } = catalog;
   const tax = bank.tax;
   if (tax.refundDue > 0 && createCalendar(catalog.config.game.startDate).monthOfYear(monthIndex(period)) === catalog.config.tax.refundMonth) {
@@ -204,7 +204,7 @@ export function municipalAdjustment(catalog: Catalog, bank: PlayerBank) {
 
 /** One jurisdiction's YTD liability. Recompute usage from opening NOL every month,
  * so a subsequent loss restores earlier usage without a carryback. */
-function liability(base: number, opening: number, limit: number, rate: number) {
+export function liability(base: number, opening: number, limit: number, rate: number) {
   const used = Math.min(opening, roundHalfAway(Math.max(0, base) * limit));
   return { nol: opening - used - Math.min(0, base), current: roundHalfAway(Math.max(0, base - used) * rate) };
 }
@@ -213,12 +213,12 @@ function liability(base: number, opening: number, limit: number, rate: number) {
  * The month's tax entries. Call after everything else that affects the month's income or the
  * securities marks, and before the close.
  */
-export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: number, month: TaxMonth): void {
+export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: number, month: TaxMonth) {
   const { roles, chart } = catalog;
   const config = catalog.config.tax;
   const tax = bank.tax;
-  const rate = taxRate(catalog);
-  const { federalRate, stateRate, nolUsageLimit, fdicPhaseOut } = config;
+
+  const { fdicPhaseOut } = config;
   const { balances, periods } = bank.ledger;
   const allowance = sumAllowance(bank);
   const priorAllowance = tax.allowanceForLoansAtLastStep;
@@ -232,6 +232,32 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   tax.disallowedPremium = roundHalfAway((balances[leafOf(chart, roles.depositInsurance)] as number) * fraction);
   tax.taxableIncome = common - municipal.interest + municipal.carry + tax.disallowedPremium;
   tax.stateTaxableIncome = common;
+  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
+  return accrueReturns(catalog, bank, period, month, priorAllowance, unrealized,
+    () => trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths));
+}
+
+type TaxBooks = Pick<PlayerBank, 'ledger' | 'tax'>;
+
+/** Parent has only deductible operating costs. Accrue before the equity pickup.
+ * Its taxable evidence is also its separate pretax evidence. No projected bank earnings. */
+export function accrueParentTax(catalog: Catalog, parent: TaxBooks, period: number, since: number, month: TaxMonth) {
+  const { tax } = parent;
+  tax.taxableIncome = tax.stateTaxableIncome = pretaxIncome(catalog, parent.ledger.balances);
+  return accrueReturns(catalog, parent, period, month, 0, 0, () => {
+    const history = tax.federalEvidence.history;
+    return period - since + 1 < history.length ? null : history.reduce((sum, v) => sum + v, 0);
+  });
+}
+
+/** Shared calculation. Each entity supplies only its own taxable bases and evidence. */
+function accrueReturns(catalog: Catalog, bank: TaxBooks, period: number, month: TaxMonth,
+  priorAllowance: number, unrealized: number, trailing: () => number | null) {
+  const { roles, chart } = catalog;
+  const { federalRate, stateRate, nolUsageLimit } = catalog.config.tax;
+  const tax = bank.tax;
+  const rate = taxRate(catalog);
+  const allowance = tax.allowanceForLoansAtLastStep;
   tax.ytdTaxableIncome += tax.taxableIncome;
   tax.stateYtdTaxableIncome += tax.stateTaxableIncome;
 
@@ -266,7 +292,7 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
     local.history[period % local.history.length] = tax.stateTaxableIncome;
   }
   if (month.quarterEnd) {
-    tax.trailingPretax = trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths);
+    tax.trailingPretax = trailing();
     const outlook = (tax.trailingPretax ?? 0) > 0 ? month.outlook?.() : undefined;
     tax.forecastPretax = outlook?.pretax ?? null;
     // Flat reserves, no assumed future penalty, carry or premium add-backs.
@@ -312,7 +338,6 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
 
   // Deferred tax on unrealized securities gains and losses, through OCI.
   // What is frozen of securities moved to held to maturity is in equity too, and taxed with the rest; so is what cash-flow hedges have gained and lost there.
-  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
   const dtaLosses = unrealized < 0 ? roundHalfAway(-unrealized * rate) : 0;
   const dtlGains = unrealized > 0 ? roundHalfAway(unrealized * rate) : 0;
   const lossChange = dtaLosses - tax.dtaUnrealizedLosses;
@@ -327,6 +352,8 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   });
 
   tax.rate = rate;
+  // Capture December before clearing the YTD accumulators. Do not retain mutable evidence.
+  const schedule = returnSchedule(tax);
   if (month.yearEnd) {
     tax.refundDue = tax.receivable;
     tax.federalUnpaid = Math.max(0, tax.federalUnpaid);
@@ -339,4 +366,21 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
     tax.ytdTaxableIncome = 0;
     tax.ytdCurrentTax = 0;
   }
+  return schedule;
 }
+
+export function returnSchedule(t: TaxState) {
+  function row(base: number, ytd: number, opening: number, loss: number, current: number, unpaid: number, evidence: ReturnEvidence) {
+    return { base, ytd, opening, used: opening - loss - Math.min(0, ytd), loss, current, unpaid,
+      supportedLoss: evidence.loss, supportedTiming: evidence.timing, forecast: evidence.forecast };
+  }
+  return {
+    federal: row(t.taxableIncome, t.ytdTaxableIncome, t.nolAtYearStart, t.nol, t.federalCurrent, t.federalUnpaid, t.federalEvidence),
+    state: row(t.stateTaxableIncome, t.stateYtdTaxableIncome, t.stateNolAtYearStart, t.stateNol, t.stateCurrent, t.stateUnpaid, t.stateEvidence),
+    current: t.currentExpense, deferred: t.deferredExpense, payable: t.payable, receivable: t.receivable,
+    lossAsset: t.dtaLossCarryforward, timingAsset: t.dtaTimingDifferences, ociAsset: t.dtaUnrealizedLosses,
+    ociLiability: t.dtlUnrealizedGains, allowance: t.valuationAllowance, reserved: t.valuationAllowanceInPlace,
+    carry: t.disallowedCarry, premium: t.disallowedPremium, trailing: t.trailingPretax,
+  };
+}
+export type ReturnSchedule = ReturnType<typeof returnSchedule>;

@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 59 adds ownership, Fed filings and optional parent books (8.2). */
-export const SAVE_VERSION = 59;
+/** Layout 60 adds close schedules and parent operations (8.3). */
+export const SAVE_VERSION = 60;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

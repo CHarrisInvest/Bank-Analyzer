@@ -4,11 +4,13 @@ import { bankConfig } from '@denovo/config';
 import { createEngine, encodeTree, incomeStatement, journalFrom, marketRatesFromMacro, money } from '../src/index';
 
 const engine = createEngine(bankConfig, { checkInvariants: true });
+const group = process.argv.includes('--bhc');
 const state = engine.newGame({
   seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000,
   commonStock: money.fromDollars(10_000_000), surplus: money.fromDollars(90_000_000), preOpeningCosts: money.fromDollars(1_500_000),
   rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0421, treasury5y: 0.0411, treasury10y: 0.0447, treasury30y: 0.0495 }),
 });
+if (group) assert.ok(engine.submitDecisions(state, { filings: { bhc: true } }).ok);
 function median(run: () => unknown) {
   run();
   const times = Array.from({ length: 5 }, () => {
@@ -27,6 +29,7 @@ for (const years of [10, 30, 50]) {
   engine.advance(state, { target: { months: months - state.meta.monthIndex }, stopOn: [] });
   assert.equal(state.meta.monthIndex, months);
   const ledger = state.bank.ledger;
+  if (group) assert.ok(state.organization.parent);
   const hash = engine.hash(state);
   const bytes = engine.save(state);
   const copy = engine.load(bytes);
@@ -38,11 +41,15 @@ for (const years of [10, 30, 50]) {
   for (let from = 0; from < months; from += 12) {
     const statement = (book: typeof ledger) => incomeStatement(engine.catalog.chart, book, from, from + 11);
     assert.deepEqual(statement(copy.bank.ledger), statement(ledger));
+    for (const scope of group ? ['company', 'parent', 'consolidated'] as const : ['bank'] as const) {
+      const request = { scope, to: from + 11, span: 'year' } as const;
+      assert.deepEqual(engine.statements(copy, request), engine.statements(state, request));
+    }
   }
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    archive: size(ledger.periods), journal: size(ledger.journal), retained: months - journalFrom(ledger),
+    archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
     publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });
   engine.advanceMonth(state);

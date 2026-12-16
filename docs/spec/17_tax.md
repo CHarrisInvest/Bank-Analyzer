@@ -169,3 +169,25 @@ issue costs reduce paid-in capital directly. The fixture has no parent
 taxable operations. Resolve any group offset, separate return limitation,
 tax-sharing compensation and §382 before using them in live returns.
 Never count a used loss in two entities or both in current and deferred tax.
+
+## 8. Live separate schedules (8.3.2, 16 December 2026)
+
+Apply §7 gross agency settlement. Each entity bears exactly its own
+liability. Retain both jurisdictions' monthly bases, YTD income, opening
+loss, usage, closing loss, liability, signed unpaid amount, forecasts and
+supported principal before December reset. Attribute payments by the
+prior estimate and April refunds by the frozen December overpayment.
+Keep signed expense separate from cash and the agent's clearing flows.
+Ending receivables include unrefunded prior claims. Reconcile to the
+ledger's current and deferred balances, including separate tax on OCI.
+
+Deduct ordinary parent operating costs when incurred. Exclude subsidiary
+income and OCI by calculating parent returns before pickup. Use the same
+rates, YTD recomputation, limitations and evidence rules as the bank.
+The parent has no taxable revenue in this stage, so it cannot support
+recognition. Reserve its gross loss asset in full even if the bank is
+profitable. The bank retains all municipal, carry and FDIC adjustments.
+Consolidated tax expense and external balances add across the originating
+returns. No intercompany loss payment, offset, ownership change or second
+tax on internal dividends. Future taxable parent revenues need their own
+outlook and cash settlement before activation.

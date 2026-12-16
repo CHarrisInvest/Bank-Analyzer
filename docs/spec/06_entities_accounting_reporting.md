@@ -190,11 +190,53 @@ equity, including losses and AOCI, against investment alone. Its opening
 record carries that prior closing index as a balance reference. No parent
 exists in that earlier month's game. Starting with the exchange month,
 apply §4.1 to the full month's bank income and OCI and 17 §7 to cash taxes.
-Validate that consolidated totals equal the underlying bank and the parent
-has no external cash, debt or standalone earnings. Retain all actual closes,
+The Stage 2 fixture checked equality to the underlying bank without
+parent operations. For the live close use §4.3 instead. Retain all actual closes,
 trim journal detail on the bank's schedule. Reports, separate parent costs
 and full tax-sharing schedules belong to Stage 3. Additional charters and
 business subsidiaries will need their own IDs, ownership and books.
+
+### 4.3 Live group close (8.3.1–5, 16 December 2026)
+
+The exchange is effective on day one. Charge the full month from then.
+Use the common expense chart and opening-price escalation (13). Recognize
+contracted reporting, administration and compliance costs as incurred.
+Charge optional processing support until delinquency. Credit accrued
+expenses and pay down bills from available external parent cash only.
+Show the first shortfall and alert on default when terms expire. Suspend
+optional service then. There is no credit facility, bank advance or right
+to spend an agency receipt. Mandatory obligations remain in arrears.
+An unpaid bill is a liability without usable proceeds. Stage 3 offers
+no cash source or cure. Future authorized funds must respect existing
+arrears. Review supervisory consequences at Stage 4 and funding at 6, 8, 10.
+
+Keep the investment at the bank's equity including OCI. Consolidation
+takes the parent's equity columns, excludes the investment, dividend
+claim, payable and both pickup accounts, and includes the underlying
+bank balances and flows once. It retains third-party expenses, unpaid
+bills and the parent's gross tax asset and reserve (17 §8). No writable
+group books. A terminal loss stays visible at full carrying value through
+the failure close. No post-failure periods.
+
+Supplement each legal close with return and settlement detail, signed
+cash movements and, for the bank, product credit, security par, hedge,
+assessment and capital records. Keep IDs and absolute dates. Retain actual
+closed figures in full through save, reload and journal trimming. The
+return archive supersedes the journal-only limitation in §3.1 for new
+historical schedules. Preserve the existing drill-down retention limit.
+
+Use the configured chart for RC/RI and HC/HI lines and MDRM references.
+Group products sharing an account, including CD terms. Support the main
+lines with carrying amounts, average balances, commitments, delinquency,
+allowances, gross charge-offs and recoveries, tax and expense detail.
+Use actual quarter observations for filed average balances and RC-O's
+average assets less average tangible equity of the bank. Report the
+actual insurance accrual separately from that management average.
+Show insured bank capital separately even on an HC report. Group capital
+and supervision remain Stage 4. Parent LP/SP-style detail separates
+external costs and cash, debt, investment, pickup, OCI and obligations.
+These are management schedules for implemented products. No fabricated
+filing for a business, transaction or regulatory rule still to come.
 
 ## 5. Management accounting
 

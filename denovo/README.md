@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v59, expect `bb0e6fffd46ad06a` at 24 months and
-`5b3dc6aee404a4fb` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v60, expect `b0c811dd21888004` at 24 months and
+`a49ac270a7d33a81` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -268,6 +268,30 @@ Read `engine.organization(state)`, `forecast.organization` and
 `impactBetween(before, after).organization`. For invented cases run
 `pnpm exec vitest run packages/sim/test/organization.test.ts`.
 Screens are Stage 14. Phase 8 acceptance and launch remain separate.
+
+### Phase 8 Stage 3 group close
+
+Run `pnpm sim:run --months 12 --bhc 0 --organization --statements company --span year`.
+The JSON report uses cents. Choose `bank`, `parent`, `consolidated` or `company`
+and a calendar `month`, `quarter`, `year` or `ytd`. Use `--through 5` for
+December 2026. `engine.statements(state, { scope, span, to })` defaults
+to the company's latest closed month. The end index is inclusive and
+starts at zero. A company report includes the predecessor bank. A
+parent or HC report starts with the exchange. Check `partial` before
+comparing spans and `filed` or `parentFiled` for quarter-end YTD detail.
+
+By June 2027 this example has $32,552.22 of parent bills, no parent cash
+and $27,413,224.96 of group equity. See 06 §4.3, 17 §8 and 20 §2.3 for
+arrears, separate returns, agency clearing, eliminations and the cash
+bridge. The group close never authorizes funding. Forecast organization
+rows carry legal and group totals and parent liquidity. Retrieve history
+from the live game or a full save. Forecast packets omit the archive.
+
+Compare `node --expose-gc --import tsx packages/sim/bin/history-profile.ts`
+with the same command plus `--bhc`. Both use an invented bank, validate
+reload, annual reports and continuation at 10, 30 and 50 years, and log
+memory, encoded history, compressed save and forecast measurements.
+Keep these separate from the W13 shipped-data comparisons.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -393,10 +417,11 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 59 adds private ownership, Fed cases and
-any parent ledger. Rule revision 2 includes the group chart in identity.
-It preserves version 58’s the two taxable histories and support
-for timing differences and losses. Wording changes to a gate message, agency
+lives in data-schema. Version 60 adds the monthly reporting archive,
+parent tax histories and arrears to version 59's ownership, Fed cases
+and parent ledger. Rule revision 3 includes operating terms with the
+group chart in identity. Keep separate support for timing differences
+and losses on each return. Wording changes to a gate message, agency
 name or marketing unit leave gameplay identity intact.
 
 If the engine stops during a turn with a committed position, reload to open

@@ -1,6 +1,14 @@
 {
   "schemaVersion": 1,
   "source": "06 §§1,4. Wholly owned bank. Parent-only leaves extend the common chart for group books. Internal lines are eliminated before filing. Small BHC debt / equity limit under the midsize threshold.",
+  "operations": {
+    "source": "8.3.1. Judgment. Annual dollars at opening prices. Contracted director, reporting and filing costs accrue while unpaid. Suspend optional support on delinquency.",
+    "professional": 18000,
+    "administration": 12000,
+    "compliance": 12000,
+    "support": 6000,
+    "termsMonths": 1
+  },
   "debtToEquity": 1,
   "dividendPayable": "2350",
   "investment": { "code": "1650", "name": "Investment in bank", "callReport": { "line": "RC 11" }, "y9c": { "line": "HC 11" } },

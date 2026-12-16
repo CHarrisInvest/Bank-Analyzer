@@ -169,6 +169,9 @@ interface SaveHeader {
 - Pre-beta W9 and P75.8.1 govern. Raise `SAVE_VERSION` for layout changes and
   `RULE_VERSION` for incompatible semantics outside the configuration. Identity
   includes the group chart and policy from v59, even for a standalone bank.
+  Layout 60 adds retained close schedules and parent returns and arrears.
+  Rule 3 includes operating obligations in the group close. Validate annual
+  expenses and the payment term in accounting/group.json (8.3.1).
   Identity is optional only to read earlier headers. Current saves require it. No migrations.
 - Fingerprint gameplay inputs with sorted object fields, preserving array and binary
   column order. Ignore display names, labels, descriptions, guidance prose, citations

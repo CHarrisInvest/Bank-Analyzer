@@ -1,4 +1,4 @@
-import { applicationsConfigSchema, bankConfig, CAMELS_COMPONENTS, CRA_RATINGS, ENFORCEMENT_ACTIONS } from '@denovo/config';
+import { applicationsConfigSchema, bankConfig, groupConfig, groupConfigSchema, CAMELS_COMPONENTS, CRA_RATINGS, ENFORCEMENT_ACTIONS } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createEngine, credit, debit, impactBetween, marketRatesFromMacro, money, post, type GameState, type NewGameSetup } from '../src/index';
@@ -135,7 +135,10 @@ describe('exchange and continuation', () => {
     expect(p.journal.filter(e => e.source === 'parent.exchange')).toHaveLength(1);
     const fees = s.bank.ledger.journal.filter(e => e.source.startsWith('bhc.'));
     expect(fees.map(e => [e.period, e.lines[0]?.amount])).toEqual([[0,$(25000)],[3,$(50000 * priceLevel(catalog,3))]]);
-    expect(view.books?.consolidated).toEqual(view.books?.bank);
+    const books = required(view.books);
+    expect(books.consolidated.equity).toBe(books.bank.equity - books.parent.liabilities);
+    expect(books.parent.liabilities).toBeGreaterThan(books.parent.noninterestExpense);
+    expect(books.consolidated.netIncome).toBe(books.bank.netIncome - books.parent.noninterestExpense);
     expect(view.books?.parent.cash).toBe(0);
     expect(view.books?.investment).toBe(view.books?.bank.equity);
     expect(p.periods[0]?.period).toBe(2);
@@ -160,7 +163,10 @@ describe('exchange and continuation', () => {
     expect(a.summaries).toEqual(b.summaries);
     expect(a.bank.tax).toEqual(b.bank.tax);
     expect(a.bank.ledger).toEqual(b.bank.ledger);
-    expect(paired.organization(a).books?.consolidated).toEqual(paired.organization(a).books?.bank);
+    const books = required(paired.organization(a).books);
+    expect(books.consolidated.assets).toBe(books.bank.assets);
+    expect(books.consolidated.liabilities).toBe(books.bank.liabilities + books.parent.liabilities);
+    expect(books.consolidated.equity).toBe(books.bank.equity - books.parent.liabilities);
   });
 
   it('projects the decision and both fees from a detached packet, including an already formed parent', () => {
@@ -174,6 +180,9 @@ describe('exchange and continuation', () => {
     expect(impactBetween(before,after,3).organization.changed?.structure).toBe('standalone');
     expect(impactBetween(before,after).organization.changed?.structure).toBe('bhc');
     expect(impactBetween(before,after).netIncome).toBeLessThan(-70000);
+    const books = required(after.organization.at(-1)?.books);
+    expect(books.parent.liabilities).toBeGreaterThan($(11000));
+    expect(after.reports.at(-1)?.netIncome).toBe(books.bank.netIncome - books.parent.noninterestExpense);
     expect(engine.hash(s)).toBe(h);
     const group = formed();
     play(group,38);
@@ -282,5 +291,169 @@ describe('financial holding company notice and remediation', () => {
     rated(s);
     play(s);
     expect(engine.organization(reload(s))).toMatchObject({ structure:'fhc', restrictedSince:null, cureDue:null });
+  });
+});
+
+describe('group close and historical filings', () => {
+  it('rejects negative retainers and invalid invoice terms', () => {
+    for (const patch of [{ compliance: -1 }, { termsMonths: 0 }, { termsMonths: 1.5 }])
+      expect(groupConfigSchema.safeParse({ ...groupConfig, operations: { ...groupConfig.operations, ...patch } }).success).toBe(false);
+  });
+
+  it('recognizes expenses and delinquency without lending or spending agency funds', () => {
+    const s = formed();
+    const first = engine.statements(s, { scope: 'parent' });
+    expect(first.income.totals.noninterestExpense).toBeGreaterThan($(4000));
+    expect(first.balance.totalLiabilities).toBe(first.income.totals.noninterestExpense);
+    expect(first.cashFlow).toMatchObject({ opening: 0, closing: 0, operating: 0, investing: 0, financing: 0 });
+    expect(first.returns[0]?.state.base).toBe(-first.income.totals.noninterestExpense);
+    expect(first.returns[0]?.allowance).toBe(first.returns[0]?.lossAsset);
+    play(s);
+    expect(s.alerts.some(a => a.severity === 'red' && a.policy?.includes('overdue'))).toBe(true);
+    const second = engine.statements(s, { scope: 'parent' });
+    expect(second.income.totals.noninterestExpense).toBeLessThan(first.income.totals.noninterestExpense);
+    expect(second.income.totals.noninterestExpense).toBeGreaterThan($(3500));
+    expect(second.cashFlow.closing).toBe(0);
+    expect(engine.organization(s).books?.debt).toBe(0);
+  });
+
+  it('retains the bank predecessor, distinguishes partial periods and never invents a parent', () => {
+    const s = formed();
+    play(s, 3);
+    expect(() => engine.statements(s,{ scope: 'parent', to: 2 })).toThrow(/formation/);
+    expect(() => engine.statements(s,{ scope: 'consolidated', to: 2 })).toThrow(/formation/);
+    const bank = engine.statements(s,{ scope: 'bank', to: 2 });
+    expect(engine.statements(s,{ to: 2 }).income).toEqual(bank.income);
+    const year = engine.statements(s,{ span: 'year', to: 5 });
+    const hc = engine.statements(s,{ scope: 'consolidated', span: 'ytd', to: 5 });
+    const owner = engine.statements(s,{ scope: 'parent', span: 'year', to: 5 });
+    expect(year).toMatchObject({ from: 0, months: 6, partial: true });
+    expect(hc).toMatchObject({ from: 3, months: 3, partial: true });
+    expect(year.income.totals.netIncome).toBe(hc.income.totals.netIncome +
+      engine.statements(s,{ span: 'quarter', to: 2 }).income.totals.netIncome);
+    expect(hc.equity).toEqual(owner.equity);
+    expect(hc.income.totals.netIncome).toBe(owner.income.totals.netIncome);
+    expect(hc.comprehensiveIncome).toBe(owner.comprehensiveIncome);
+    expect(hc.schedules?.lines).toEqual(year.filed?.lines);
+    expect(engine.statements(s,{ span: 'ytd' }).months).toBe(1);
+    expect(engine.statements(s,{ scope: 'parent', span: 'quarter' }).partial).toBe(true);
+    const december = required(s.closes[5]?.parent?.tax);
+    expect(december.federal.ytd).toBe(-owner.income.totals.noninterestExpense);
+    expect(s.closes[6]?.parent?.tax.federal.opening).toBe(december.federal.loss);
+  });
+
+  it('ties all five statements, filings and entity returns after detail expires', () => {
+    const s = formed();
+    play(s, 14);
+    const prior = engine.statements(s, { span: 'year', to: 17 });
+    const bankQuarter = engine.statements(s,{ scope: 'bank', span: 'quarter', to: 17 });
+    const filed = required(prior.filed);
+    expect(filed.from).toBe(6);
+    expect(filed.averageMonths).toBe(3);
+    expect(filed.averages).toEqual(engine.statements(s,{ span: 'quarter', to: 17 }).schedules?.averages);
+    expect(filed.equity).toEqual(prior.equity);
+    expect(filed.assessmentBase).toBeCloseTo(bankQuarter.measures.averageAssets - bankQuarter.measures.averageEquity, 4);
+    const priorOwner = required(engine.statements(s,{ scope: 'parent', span: 'year', to: 17 }).parent);
+    const copyAtClose = required(s.summaries.at(-1));
+    play(s, 42);
+    const copy = reload(s);
+    expect(engine.statements(copy,{ span: 'year', to: 17 })).toEqual(prior);
+    expect(copy.bank.ledger.journal[0]?.period).toBeGreaterThan(17);
+    const hash = engine.hash(s);
+    for (const scope of ['bank','parent','consolidated','company'] as const) {
+      for (const span of ['month','quarter','year','ytd'] as const) {
+        const report = engine.statements(s,{ scope, span, to: 17 });
+        const { cashFlow: c, balance, income, equity, measures } = report;
+        expect(c.opening + c.operating + c.investing + c.financing).toBe(c.closing);
+        expect(balance.totalAssets).toBe(balance.totalLiabilities + balance.totalEquity);
+        expect(equity.rows.at(-1)?.total).toBe(balance.totalEquity);
+        expect(measures.netIncome).toBe(income.totals.netIncome);
+        const monthly = Array.from({length: report.months}, (_,i) => engine.statements(s,{ scope, to: report.from+i }));
+        expect(monthly.reduce((v,m) => v+m.comprehensiveIncome,0)).toBe(report.comprehensiveIncome);
+        expect(monthly.reduce((v,m) => v+m.balance.totalAssets,0) / report.months).toBe(measures.averageAssets);
+        expect(monthly.reduce((v,m) => v+m.cashFlow.operating,0)).toBe(c.operating);
+        if (scope === 'parent') {
+          expect(report.parentFiled).toEqual(priorOwner);
+          expect(report.parent?.separatePretax).toBe(-income.totals.noninterestExpense);
+          expect(report.parent?.expensesPayable).toBe(balance.totalLiabilities);
+          continue;
+        }
+        const schedules = required(report.schedules);
+        expect(schedules.lines.some(l => l.line.startsWith(scope === 'bank' ? 'RC ' : 'HC '))).toBe(true);
+        expect(schedules.lines.some(l => l.line.startsWith(scope === 'bank' ? 'RI ' : 'HI '))).toBe(true);
+        expect(schedules.credit.reduce((v,p) => v+p.provision,0)).toBe(income.totals.provision);
+        expect(schedules.credit.reduce((v,p) => v+p.net,0)).toBe(measures.netChargeOffs);
+        expect(schedules.averages.assets).toBe(measures.averageAssets);
+        expect(schedules.averages.deposits).toBe(measures.averageDeposits);
+        expect(schedules.depositsByAccount.reduce((v,p) => v+p.amount,0)).toBe(
+          copyAtClose.deposits);
+        expect(schedules.loansByAccount.reduce((v,p) => v+p.amount,0)).toBe(copyAtClose.loans);
+        expect(measures.loansToDeposits).toBe(copyAtClose.loans / copyAtClose.deposits);
+        expect(measures.equityToAssets).toBe(balance.totalEquity / balance.totalAssets);
+        schedules.credit.splice(0);
+      }
+    }
+    expect(engine.hash(s)).toBe(hash);
+    expect(engine.loadForecast(engine.forecastPacket(s)).closes).toHaveLength(0);
+    expect(() => engine.statements(engine.loadForecast(engine.forecastPacket(s)))).toThrow(/history/);
+    const p = required(s.organization.parent);
+    expect(p.tax.nol).toBeGreaterThan(0);
+    expect(p.tax.valuationAllowance).toBe(p.tax.dtaLossCarryforward);
+    expect(s.closes.some(c => c.bank.flows.paid > 0 && c.bank.flows.paid === c.parent?.flows.agencyPaid)).toBe(true);
+  });
+
+  it('attributes April refunds and estimates to originating returns with a loss-making agent', () => {
+    const s = engine.newGame(setup);
+    file(s,'bhc');
+    function result(amount: number) {
+      const cash = catalog.roles.cash;
+      post(catalog.chart,s.bank.ledger,{ period: s.meta.monthIndex, phase: 'accrual',source: 'test.result',
+        lines: amount > 0 ? [debit(cash,$(amount)),credit(catalog.roles.serviceCharges,$(amount))]
+          : [debit('8390',$(-amount)),credit(cash,$(-amount))] });
+    }
+    result(5e6);
+    play(s,3);
+    result(-6e6);
+    play(s,3);
+    const claim = s.bank.tax.refundDue;
+    expect(claim).toBeGreaterThan(0);
+    result(6e6);
+    post(catalog.chart,s.bank.ledger,{ period: 6, phase: 'accrual', source: 'test.exempt',
+      lines: [debit(catalog.roles.cash,$(1e6)),credit(catalog.roles.municipalLoanInterest,$(1e6))] });
+    play(s,3);
+    const payable = s.bank.tax.payable;
+    const copy = reload(s);
+    play(copy);
+    const report = engine.statements(copy);
+    const [bank, owner] = report.returns;
+    expect(payable).toBeGreaterThan(0);
+    expect(report.cashFlow.detail).toMatchObject({ paid: payable, refunded: claim, agencyPaid: payable, agencyRefunded: claim });
+    expect(bank?.settlement.federal.refunded).toBeGreaterThan(0);
+    expect(bank?.settlement.state.refunded).toBeGreaterThan(0);
+    expect(bank?.federal.ytd).toBeLessThan(required(bank).state.ytd);
+    expect(owner?.federal.used).toBe(0);
+    expect(owner?.state.used).toBe(0);
+    expect(report.income.totals.incomeTax).toBe(engine.statements(copy,{scope:'bank'}).income.totals.incomeTax);
+    expect(engine.statements(copy,{scope:'parent'}).cashFlow.closing).toBe(0);
+  });
+
+  it('rejects missing or inconsistent retained schedules and fabricated parent support', () => {
+    const s = formed();
+    for (const edit of [
+      (g: GameState) => g.closes.shift(),
+      (g: GameState) => required(g.closes[0]).bank.flows.adjustments.other++,
+      (g: GameState) => required(g.closes[3]?.parent).tax.state.loss++,
+      (g: GameState) => required(g.closes[2]).bank.tax.federal.base++,
+      (g: GameState) => {
+        const { federal, state } = required(g.closes[3]).bank.settlement;
+        federal.paid++;
+        state.paid--;
+      },
+      (g: GameState) => required(g.organization.parent).tax.recognizedLoss++,
+    ]) {
+      const broken = structuredClone(s);
+      edit(broken);
+      expect(() => engine.load(engine.save(broken))).toThrow();
+    }
   });
 });

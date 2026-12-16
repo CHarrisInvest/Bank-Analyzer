@@ -8,6 +8,7 @@ import type { OfficeKind } from '@denovo/config';
 import { type PolicySignals } from '../agents/assemble';
 import { policySignals } from './policy';
 import { cashBalance, checkBank } from '../bank/bank';
+import { statements, type ReportRequest } from '../corporate/reporting';
 import { organizationProblem } from '../corporate/validation';
 import { organizationView, projectedOrganization } from '../corporate/selectors';
 import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
@@ -274,6 +275,7 @@ export interface Engine {
   cra(state: GameState): CraView;
   /** Risk > Applications: what the regulator reads of the bank, the applications pending and decided, what each kind would take and its odds today, the waiver to take brokered deposits, membership of the Home Loan Bank, the charter's examiner, fees and Reserve Bank stock, and what the discount window lends on. */
   applications(state: GameState): ApplicationsView;
+  statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
   /** Risk > Regulatory status and Industry: the bank's deposit insurance, how it is priced and what the FDIC would make of it today, and the Deposit Insurance Fund. */
   insurance(state: GameState): InsuranceView;
@@ -421,11 +423,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
     const { parent } = state.organization;
-    if (!parent) return state;
+    if (!parent) return { ...state, closes: [] };
     const { ledger } = parent;
     const compact = { ...ledger, periods: ledger.periods.slice(-1), firstPeriod: parent.settledThrough,
       journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
-    return { ...state, organization: { ...state.organization, parent: { ...parent, ledger: compact } } };
+    return { ...state, closes: [], organization: { ...state.organization, parent: { ...parent, ledger: compact } } };
   }
   /** A copy of the game played forward on a given economy, with nothing random. */
   function forecastState(state: GameState): GameState {
@@ -502,8 +504,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const organization: ReturnType<typeof projectedOrganization>[] = [];
     let reserved = state.bank.tax.valuationAllowanceInPlace;
     const projected = along(state, economy, months, (copy) => {
-      organization.push(projectedOrganization(copy));
-      reports.push(reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax)));
+      const org = projectedOrganization(copy, catalog);
+      organization.push(org);
+      const bank = reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax));
+      // The earnings bridge follows the company through formation. Keep legal
+      // bank ratios and failure dates on months, and both scopes on organization.
+      const group = org.books?.consolidated;
+      reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
     return { ...projected, reports, organization, economy: economy && firstMonths(economy, months) };
@@ -606,6 +613,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     businessPlan: (state) => businessPlanView(catalog, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
+    statements: (state, request) => statements(catalog, calendar, state, request),
     organization: (state) => organizationView(catalog, state),
     applications: (state) => applicationsView(catalog, markets, state),
     insurance: (state) => insuranceView(catalog, state.industry && industryAssessments ? { state: state.industry, assessments: industryAssessments } : null, state),

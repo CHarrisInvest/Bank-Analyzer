@@ -1,0 +1,257 @@
+/** 06 §§3–4. Company follows the continuing business across the exchange.
+ * Parent and HC spans start at formation, even within a quarter or year. */
+import { groupConfig } from '@denovo/config';
+import { leafOf, naturalSign } from '../accounting/coa';
+import { createLedger, openPeriod, periodRecord, type Ledger } from '../accounting/ledger';
+import { annualized, ratio } from '../accounting/period';
+import { balanceSheet, equityRollForward, incomeStatement, incomeTotals, reportLines } from '../accounting/selectors';
+import type { Catalog } from '../bank/catalog';
+import { classTotal, grossLoans, totalAssets, totalDeposits } from '../bank/measures';
+import { monthIndex } from '../core/ids';
+import { cents } from '../core/money';
+import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
+import { financialPeriod, releaseBenefit, reportingMonth } from '../game/reporting';
+import type { GameState } from '../game/state';
+import { consolidatedClose, parentCatalog } from './books';
+import { emptyFlows, sum, type Close, type Flows } from './history';
+
+export type Scope = 'company' | 'bank' | 'parent' | 'consolidated';
+export interface ReportRequest {
+  scope?: Scope;
+  /** Inclusive absolute month. */
+  to?: number;
+  span?: 'month' | 'quarter' | 'ytd' | 'year';
+}
+
+function add(target: Record<string, number>, row: Record<string, number>) {
+  for (const key of Object.keys(target)) target[key] = cents((target[key] as number) + (row[key] as number));
+}
+
+function include(total: Flows, row: Flows) {
+  add(total.adjustments, row.adjustments);
+  add(total.investing, row.investing);
+  add(total.financing, row.financing);
+  total.paid += row.paid;
+  total.refunded += row.refunded;
+  total.agencyPaid += row.agencyPaid;
+  total.agencyRefunded += row.agencyRefunded;
+}
+
+/** Use the operating bank's chart before formation. In the crossing span
+ * extend existing leaves by code-compatible position, never fill missing periods. */
+function companyLedger(catalog: Catalog, state: GameState, from: number, to: number, since: number) {
+  const parent = state.organization.parent;
+  if (!parent) throw new Error('Missing parent');
+  const group = parentCatalog(catalog);
+  const ledger = createLedger(group.chart);
+  ledger.firstPeriod = from - 1;
+  const extend = (values: Float64Array) => {
+    if (values.length !== catalog.chart.leaves.length) throw new Error('Incomplete subsidiary close');
+    const result = new Float64Array(group.chart.leaves.length);
+    result.set(values);
+    return result;
+  };
+  for (let m = from - 1; m <= to; m++) {
+    if (m >= since) ledger.periods.push(consolidatedClose(group, state.bank.ledger, parent.ledger, m, catalog).record);
+    else {
+      const b = periodRecord(state.bank.ledger, m);
+      ledger.periods.push({ ...b, activity: extend(b.activity), closing: extend(b.closing) });
+    }
+  }
+  return ledger;
+}
+
+function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly: boolean, state: GameState) {
+  const { chart } = catalog;
+  const securities = catalog.config.securities.ledger;
+  let equity = 0;
+  const months = rows.map(({ period, bank }) => {
+    const { closing, activity } = periodRecord(ledger, period);
+    const balance = (code: string) => closing[leafOf(chart, code)] as number;
+    const income = incomeTotals(chart, activity);
+    equity += classTotal(catalog, closing, 'equity');
+    const prior = state.closes[period-1]?.bank.tax.reserved;
+    if (period > 0 && prior === undefined) throw new Error('Missing prior return');
+    const benefit = parentOnly ? 0 : releaseBenefit(prior ?? true,
+      { valuationAllowanceInPlace: bank.tax.reserved, deferredExpense: bank.tax.deferred });
+    return reportingMonth(catalog, ledger, {
+      month: period, ...income, totalAssets: totalAssets(catalog, closing),
+      cash: balance(catalog.roles.cash), loans: grossLoans(catalog, closing), deposits: totalDeposits(catalog, closing),
+      netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0),
+      securities: balance(securities.availableForSale) + balance(securities.heldToMaturity) +
+        balance(securities.unrealized) + balance(securities.transferred),
+    }, benefit);
+  });
+  const result = financialPeriod(months);
+  const last = months.at(-1);
+  const row = rows.at(-1);
+  if (!last || !row) throw new Error('Empty operating span');
+  const end = periodRecord(ledger, last.month).closing;
+  const closingEquity = classTotal(catalog, end, 'equity');
+  const oreo = end[leafOf(chart, catalog.roles.otherRealEstateOwned)] as number;
+  const loanDetail = parentOnly ? [] : row.bank.credit;
+  const nonaccrual = loanDetail.reduce((v,p) => v + p.nonaccrual, 0);
+  const noncurrent = nonaccrual + loanDetail.reduce((v,p) => v + p.days90, 0);
+  const acl = loanDetail.reduce((v,p) => v + p.allowance, 0);
+  const averageEquity = equity / months.length;
+  return { ...result, averageEquity, returnOnEquity: ratio(annualized(result.netIncome, months.length), averageEquity),
+    averageDeposits: months.reduce((v,m) => v + m.deposits, 0) / months.length,
+    equityToAssets: ratio(closingEquity, last.totalAssets), loansToDeposits: ratio(last.loans, last.deposits),
+    noncurrentShare: ratio(noncurrent, last.loans), allowanceToLoans: ratio(acl, last.loans),
+    allowanceToNonaccrual: ratio(acl, nonaccrual), nonperformingShare: ratio(noncurrent + oreo, last.loans + oreo),
+    texasRatio: parentOnly ? null : ratio(noncurrent + oreo, closingEquity + acl) };
+}
+
+/** The main forms use configured numbers. Supporting amounts retain product IDs,
+ * not a second mapping of ledger accounts. HC capital rules belong to Stage 4. */
+function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated: boolean, filed = false) {
+  const first = rows[0] as Close;
+  const last = rows.at(-1) as Close;
+  const { chart } = catalog;
+  const form = consolidated ? 'y9c' : 'callReport';
+  const balances = periodRecord(ledger, last.period).closing;
+  const detail = chart.leaves.flatMap(a => {
+    if (a.class !== 'asset' && a.class !== 'liability' && a.class !== 'equity') return [];
+    const ref = a[form];
+    if (!ref) throw new Error('Missing form reference');
+    return [{ account: a.code, name: a.name, line: ref.line, detail: ref.detail ?? null,
+      amount: cents(naturalSign(a.class) * (balances[a.leaf] as number)) }];
+  });
+  const credit = last.bank.credit.map((p,i) => {
+    let chargedOff = 0;
+    let recovered = 0;
+    let provision = 0;
+    for (const row of rows) {
+      const item = row.bank.credit[i];
+      if (item?.id !== p.id) throw new Error('Missing loan schedule');
+      chargedOff += item.chargedOff;
+      recovered += item.recovered;
+      provision += item.provision;
+    }
+    return { ...p, chargedOff, recovered, net: chargedOff - recovered, provision };
+  });
+  const averages = { assets: 0, loans: 0, deposits: 0, equity: 0 };
+  // Filed RI/HI activity is YTD. RC-K and the bank's assessment base
+  // use the quarter's actual monthly closes, including a short first quarter.
+  const observations = filed ? rows.slice(-MONTHS_PER_QUARTER) : rows;
+  let assessmentBase = 0;
+  for (const row of observations) {
+    assessmentBase += row.bank.capital.totalAssets - row.bank.capital.tangibleEquity;
+    const closing = periodRecord(ledger, row.period).closing;
+    averages.assets += totalAssets(catalog, closing);
+    averages.loans += grossLoans(catalog, closing);
+    averages.deposits += totalDeposits(catalog, closing);
+    averages.equity += classTotal(catalog, closing, 'equity');
+  }
+  for (const key of Object.keys(averages) as (keyof typeof averages)[]) averages[key] /= observations.length;
+  // Several products can use one account. Never repeat the balance for each.
+  function byAccount(products: readonly { id: string; ledger: { balance: string } }[], sign: number) {
+    return Array.from(new Set(products.map(p => p.ledger.balance)), account => ({
+      account, products: products.filter(p => p.ledger.balance === account).map(p => p.id),
+      amount: cents(sign * (balances[leafOf(chart, account)] as number)),
+    }));
+  }
+  return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
+    loansByAccount: byAccount(catalog.loans, 1), depositsByAccount: byAccount(catalog.deposits, -1),
+    lines: reportLines(chart, ledger, form, first.period, last.period), detail, credit,
+    equity: equityRollForward(chart, ledger, first.period, last.period),
+    securities: last.bank.holdings, hedges: last.bank.hedges,
+    bankCapital: last.bank.capital, assessment: rows.reduce((v,r) => v + r.bank.assessment, 0),
+    assessmentBase: Math.max(0, assessmentBase / observations.length) };
+}
+
+/** LP/SP-style parent schedule. No bank regulatory ratios or bank deposits. */
+function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: number) {
+  const { chart, roles } = catalog;
+  const closing = periodRecord(ledger, to).closing;
+  const stock = (code: string) => closing[leafOf(chart, code)] as number;
+  let pickup = 0;
+  let oci = 0;
+  for (let period = from; period <= to; period++) {
+    const activity = periodRecord(ledger, period).activity;
+    pickup -= activity[leafOf(chart, groupConfig.equityIncome.code)] as number;
+    oci -= activity[leafOf(chart, groupConfig.equityOci.code)] as number;
+  }
+  const investment = stock(groupConfig.investment.code);
+  const debt = -stock(groupConfig.parentDebt.code);
+  const equity = classTotal(catalog, closing, 'equity');
+  const result = incomeStatement(chart, ledger, from, to).totals;
+  return { from, to, cash: stock(roles.cash), investment, due: stock(groupConfig.dividendDue.code),
+    debt, expensesPayable: -stock(roles.accruedExpenses), equity, doubleLeverage: ratio(investment, equity),
+    debtToEquity: ratio(debt, equity), separatePretax: result.pretaxIncome - pickup, pickup, oci,
+    tax: result.incomeTax, netIncome: result.netIncome };
+}
+
+export function statements(bank: Catalog, calendar: Calendar, state: GameState, request: ReportRequest = {}) {
+  const { scope = 'company', to = openPeriod(state.bank.ledger) - 1, span = 'month' } = request;
+  if (!Number.isSafeInteger(to) || to < 0 || to >= openPeriod(state.bank.ledger)) throw new RangeError('No operating close');
+  if (!state.closes[to]) throw new Error('Missing reporting history');
+  const since = state.organization.entities[1]?.since ?? Infinity;
+  const parentOnly = scope === 'parent';
+  const group = scope === 'consolidated' || (scope === 'company' && to >= since);
+  if ((scope === 'consolidated' || parentOnly) && to < since) throw new RangeError('Before formation');
+  const end = monthIndex(to);
+  const offset = calendar.monthOfYear(end) - 1;
+  const width = span === 'month' ? 1 : span === 'quarter' ? MONTHS_PER_QUARTER : MONTHS_PER_YEAR;
+  const start = to - offset % width;
+  const from = Math.max(start, scope === 'parent' || scope === 'consolidated' ? since : 0);
+  const partial = from > start || (span !== 'ytd' && to - start + 1 < width);
+  const catalog = group || parentOnly ? parentCatalog(bank) : bank;
+  const { chart, roles } = catalog;
+  const ledger = parentOnly ? state.organization.parent?.ledger : group
+    ? companyLedger(bank, state, from, to, since) : state.bank.ledger;
+  if (!ledger) throw new Error('Missing entity');
+  const rows: Close[] = [];
+  const returns = [];
+  const flows = emptyFlows();
+  for (let m = from; m <= to; m++) {
+    const row = state.closes[m];
+    if (row?.period !== m || Boolean(row.parent) !== (m >= since)) throw new Error('Missing reporting history');
+    rows.push(row);
+    for (const entity of [row.bank, row.parent]) {
+      if (!entity || (!group && (entity === row.parent) !== parentOnly)) continue;
+      include(flows, entity.flows);
+      returns.push({ period: m, entity: entity.id, ...entity.tax, settlement: entity.settlement });
+    }
+    if (group && row.parent) {
+      // Reverse the parent's noncash earnings adjustment along with its pickup.
+      flows.adjustments.equityMethod += periodRecord(state.bank.ledger, m).netIncome;
+      const contribution = row.parent.flows.investing.subsidiary;
+      flows.investing.subsidiary -= contribution;
+      flows.financing.capitalAndDistributions += contribution;
+      const dividend = row.bank.flows.financing.capitalAndDistributions + contribution;
+      flows.financing.capitalAndDistributions -= dividend;
+      flows.adjustments.accruals += dividend;
+    }
+  }
+  const cash = leafOf(chart, roles.cash);
+  const opening = periodRecord(ledger, from - 1).closing[cash] as number;
+  const closing = periodRecord(ledger, to).closing[cash] as number;
+  const balance = balanceSheet(chart, ledger, to);
+  const income = incomeStatement(chart, ledger, from, to);
+  const equity = equityRollForward(chart, ledger, from, to);
+  const operating = cents(income.totals.netIncome + sum(flows.adjustments));
+  const investing = sum(flows.investing);
+  const financing = sum(flows.financing);
+  if (opening + operating + investing + financing !== closing || balance.totalAssets !== balance.totalLiabilities + balance.totalEquity ||
+    returns.reduce((v,r) => v + r.current + r.deferred, 0) !== income.totals.incomeTax ||
+    equity.rows.slice(0,-1).reduce((v,r) => v + r.total, 0) !== balance.totalEquity)
+    throw new Error('Statement reconciliation failed');
+  const measures = management(catalog, ledger, rows, parentOnly, state);
+  const schedulesForPeriod = parentOnly ? null : schedules(catalog, ledger, rows, group);
+  const filing = !parentOnly && calendar.isQuarterEnd(end);
+  const fileFrom = Math.max(group ? since : 0, to-offset);
+  if (filing && state.closes.slice(fileFrom, to + 1).some((r,i) => r.period !== fileFrom + i))
+    throw new Error('Missing filing history');
+  return structuredClone({
+    scope, from, to, span, months: rows.length, partial, since: to >= since ? since : null,
+    balance, income, comprehensiveIncome: income.totals.comprehensiveIncome, equity, measures,
+    cashFlow: { opening, netIncome: income.totals.netIncome, operating, investing, financing, closing, detail: flows },
+    returns, schedules: schedulesForPeriod,
+    parent: parentOnly ? parentSchedule(catalog, ledger, from, to) : null,
+    parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to) : null,
+    // Filed income runs from January (or the first month of this issuer).
+    filed: filing ? schedules(catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
+      state.closes.slice(fileFrom, to+1), group, true) : null,
+  });
+}

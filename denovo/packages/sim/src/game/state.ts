@@ -1,3 +1,4 @@
+import type { Close } from '../corporate/history';
 /**
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
  * single player bank; the economy, markets and industry join in later phases.
@@ -290,6 +291,7 @@ export interface GameState {
   cra: CraState;
   /** Applications to regulators and lenders (10 §5, §7, §11): those pending, those decided, the waiver to take brokered deposits, and membership of the Home Loan Bank granted and not yet taken up. */
   organization: Organization;
+  closes: Close[];
   applications: ApplicationsState;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */
   insurance: InsuranceState;
@@ -417,6 +419,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     compliance: createComplianceState(catalog),
     enforcement: createEnforcementState(),
     cra: createCraState(catalog),
+    closes: [],
     organization: standalone(catalog, setup.commonStock),
     applications: createApplicationsState(),
     insurance: createInsuranceState(catalog),

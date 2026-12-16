@@ -1,3 +1,4 @@
+import type { ReturnSchedule } from '../../bank/tax';
 /**
  * What the steps of a month share. `EngineParts` is fixed for the engine's life: the catalog and
  * the models built from the starting data. `MonthWork` belongs to one runner (the game's, or a
@@ -79,6 +80,8 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  bankReturn: ReturnSchedule | null;
+  parentReturn: ReturnSchedule | null;
   readonly loanPlan: LoanPlan;
   readonly depositPlan: DepositPlan;
   params: BankLoanParams | null;
@@ -136,6 +139,7 @@ export interface MonthWork {
 export function createMonthWork(parts: EngineParts): MonthWork {
   const { catalog, industry, regional, markets, franchise } = parts;
   return {
+    bankReturn: null, parentReturn: null,
     loanPlan: createLoanPlan(catalog),
     depositPlan: createDepositPlan(catalog),
     params: null,
