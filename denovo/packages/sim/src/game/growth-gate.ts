@@ -18,7 +18,7 @@ import type { LoanGrid } from '../kernels/loan-grid';
 import type { GrowthGate } from './decisions/lending';
 
 /** What held the month's lending back: construction or commercial real estate at the cap, or a risk-based capital target. */
-export const GATE_HOLDS = ['construction', 'commercialRealEstate', 'cet1', 'total'] as const;
+export const GATE_HOLDS = ['construction', 'commercialRealEstate', 'cet1', 'total', 'creditQuality'] as const;
 export type GateHold = (typeof GATE_HOLDS)[number];
 
 export interface GateResult {
@@ -45,7 +45,7 @@ function owedByProduct(catalog: Catalog, grid: LoanGrid): Float64Array {
  * alike. `position` is the bank's capital as last measured: before it is first measured nothing is
  * held. `takenOver` marks the products the player runs by hand.
  */
-export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPosition | null, targets: Readonly<Record<CapitalTarget, number>>, gate: GrowthGate, takenOver: readonly boolean[], closing: Closings): GateResult {
+export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPosition | null, targets: Readonly<Record<CapitalTarget, number>>, gate: GrowthGate, takenOver: readonly boolean[], closing: Closings, creditHold=false): GateResult {
   if (!position) return { held: 0, by: null };
   const T = catalog.tiers;
   const { volume } = closing;
@@ -85,6 +85,7 @@ export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPo
     return cut;
   };
   const once = () => 1;
+  if (creditHold) note('creditQuality',holdRows(()=>true, once, 0));
 
   // ---- Construction and commercial real estate, at most the cap's multiple of the guidance on total capital ----
   const owed = owedByProduct(catalog, grid);

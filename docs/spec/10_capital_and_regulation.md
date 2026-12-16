@@ -186,6 +186,13 @@ Leave efficiency unjudged on nonpositive revenue and during the qualifying de no
 exemption. Retain the existing capitalization conditions on that exemption and the
 separate capital, leverage and size threshold observation windows.
 
+**8.5.1–4, 16 December 2026.** Management recognizes funded director
+coverage through controls and credit-quality limit breaches through the
+existing record of policy compliance. Examiners do not take the CEO's
+sentiment score as evidence. The board considers delivered reports and
+open findings (18 §6.4). Keep regulatory restrictions, amendment review
+under §5 and statutory failure dates independent of all corporate votes.
+
 ### 6.2 Exam cycle
 
 - 12 months standard; 18 months for well-capitalized, well-managed (composite 1–2) banks below

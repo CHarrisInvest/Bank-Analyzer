@@ -141,7 +141,7 @@ export interface SavedGame {
   readonly bankName: string;
   readonly monthIndex: number;
   readonly month: MonthRef;
-  readonly status: 'active' | 'failed';
+  readonly status: 'active' | 'failed' | 'removed';
   readonly stateHash: string;
 }
 
@@ -159,7 +159,7 @@ export interface RecapView {
   readonly months: number;
   readonly from: MonthRef;
   readonly to: MonthRef;
-  readonly stoppedBy: StopCondition | 'failure' | null;
+  readonly stoppedBy: StopCondition | 'removal' | 'failure' | null;
   readonly netIncome: number;
   /** The month end before the run; null when the run began at opening. */
   readonly start: RecapPoint | null;

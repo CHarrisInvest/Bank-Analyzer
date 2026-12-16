@@ -49,7 +49,7 @@ for (const years of [10, 30, 50]) {
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
+    governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
     publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });
   engine.advanceMonth(state);

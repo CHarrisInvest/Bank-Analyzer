@@ -1,10 +1,11 @@
+// 2026-12-16 8.5, v62. Removing governance reproduces v61 b0c811dd21888004 and a49ac270a7d33a81 exactly.
 // 2026-12-16 8.3, v60. Removing only closes reproduces the v59 pins at both dates.
 // 2026-12-16 8.2. v59 private register alone. Omitting it reproduced both P75.10 hashes exactly.
 // 2026-12-15 P75.10.17–19. Standard bases, per-return DTA evidence and capital feedback (v58).
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'b0c811dd21888004', final: 'a49ac270a7d33a81',
+  early: '62d403411094969e', final: '725811effdb5b416',
 };
 
 export function inspectRun(output: string) {

@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v61, expect `b0c811dd21888004` at 24 months and
-`a49ac270a7d33a81` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v62, expect `62d403411094969e` at 24 months and
+`725811effdb5b416` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -310,6 +310,23 @@ With a pending support request, `engine.submitDecisions(state, { filings:
 requires available parent cash. Funded support and reciprocal advances
 are exercised on invented books in `holding-capital.test.ts`. No live
 fundraising or affiliate loan program exists.
+
+### Phase 8 Stage 5 governance
+
+Run `pnpm sim:run --months 12 --bhc 0 --organization --governance`.
+The package uses integer cents, annual decimal rates and zero-based months.
+Compare `quarters` to the approved `plans`, and `minutes` to the Fed cases.
+One vote can precede several months of regulatory review.
+
+Use `engine.previewBoard(state, patch)` before `engine.submitDecisions`.
+The same existing limit controls apply in all modes. For example,
+`{ creditLimit: 0.03 }` proposes 3% nonperformers. In December,
+`{ budget: { growth: 0.08, roa: 0.01, expenseRatio: 0.04 } }`
+proposes next year's growth, return and spending rates. A counter requires
+a fresh submission. Inspect `engine.governance(state)` for the reasons,
+quarterly attribution, capital warning, committee seats and pay record.
+The worker stores a rejected board decision without applying any part
+of the patch. Special actions always require a player instruction.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -435,9 +452,11 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 61 and rule 4 add parent supervision,
+lives in data-schema. Version 62 and rule 5 include governance history,
+voting authority, the removal status and player/governance.json.
+Version 61 and rule 4 add parent supervision,
 HC capital schedules and affiliate controls to the group identity.
-Standalone replay hashes remain unchanged. Version 60 adds the monthly reporting archive,
+Standalone replay hashes were unchanged at v61. Version 60 adds the monthly reporting archive,
 parent tax histories and arrears to version 59's ownership, Fed cases
 and parent ledger. Rule revision 3 includes operating terms with the
 group chart in identity. Keep separate support for timing differences
@@ -501,7 +520,9 @@ Inspect **every image** against 19 §§1.7, 10–11 and the complete
 [Phases 5–7 and 7.5 checklist](../docs/spec/STATUS.md#owed-on-the-owners-machine).
 Include `home-first-close`, `earnings-bridge`, `earnings-detail`, both
 `closure-cost` widths, and compact and touch `modifications`, `loan-pricing-wide`
-and `gap-wide`. In `modifications`, check that the first loan and its program
+and `gap-wide`. Include `board-removal` in both themes and verify the September 2026
+terminal month, disabled Continue and saved status against the still open bank.
+In `modifications`, check that the first loan and its program
 are clear of the action bar. In Edge exercise keyboard and focus, names, dialogs,
 contrast, non-color cues, chart tables, 200% text, reduced motion, long names,
 financial explanations, applied and proposed settings, closure and recovery.

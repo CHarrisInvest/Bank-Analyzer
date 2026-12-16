@@ -23,8 +23,8 @@ export function monthAt(now: MonthRef, period: number): MonthRef {
 }
 
 /** Storage keeps the next calendar position. A closed bank has no next turn. */
-export function saveMonth(next: MonthRef, status: 'active' | 'failed'): MonthRef {
-  return status === 'failed' ? monthAt(next, next.period - 1) : next;
+export function saveMonth(next: MonthRef, status: 'active' | 'failed' | 'removed'): MonthRef {
+  return status !== 'active' ? monthAt(next, next.period - 1) : next;
 }
 
 export const monthNameAt = (now: MonthRef, period: number) => monthName(monthAt(now, period));

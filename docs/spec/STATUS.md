@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**16 December 2026.** Phase 8 through Stage 4, capital and supervision (8.P1 through 8.4.7).
+**16 December 2026.** Phase 8 through Stage 5, governance (8.P1 through 8.5.7).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -417,10 +417,24 @@ sweep or cross-return loss use. Respect the order and source-of-strength
 record in subsequent work. Local verification passed 14/14 with
 1,875 unit and 72 browser cases each passing once. Both W13 medians
 improved. The three-CPU stage run took 185 ms for a forecast, within
-the stage allowance. Keep the strict target for acceptance. Verify the
-Stage 4 consolidated push at handoff.
+the stage allowance. Keep the strict target for acceptance.
+Stage 4 [verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49811579311)
+and the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49811579311/job/153471808280)
+passed at `14e51d7a465669c6764a03a9536ce0493eef1f4c` with 1,875 Vitest
+and 72 Playwright cases each passing once.
 
-**Stop under §8.10.** Next is Stage 5, governance, only
+**Stage 5.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-8-stage-5--governance)
+and 18 §6.4. Use `--governance` for directors, plans, quarter packages,
+minutes, votes and pay. Require player authority and validate live
+mandates at execution. Keep orders, bank closure and CEO removal
+distinct. W9 v62 and rule 5 include board history. Consumer replay
+`62d403411094969e` / `725811effdb5b416` has unchanged legal books.
+Local verification passed 14/14. Discovery confirmed all 1,901 Vitest
+and 74 Chromium cases passed once. Both W13 comparisons passed.
+Check the Stage 5 consolidated push at handoff. The Linux dismissal
+captures leave the Windows and accelerated hardware obligations open.
+
+**Stop under §8.10.** Next is Stage 6, distributions, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
@@ -488,8 +502,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 4.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5 and 8.4.1–7 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 5.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7 and 8.5.1–7 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -888,11 +902,15 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh v60 export. Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v62 at Stage 5). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
   memory. Resolve misses and record the results before clearing this item.
+- **Phase 8 references (W12).** Include the Stage 5 removal status, read-only
+  settings, saved-game label, stopped forecasts and board alerts in the
+  existing shell. Review both themes with the procedure below. Preserve
+  the separate statutory failure display.
 - **Phase 7.5 screenshots (W12, due by Phase 8 acceptance).** On the owner's Windows machine,
   from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
   `pnpm install` then remove

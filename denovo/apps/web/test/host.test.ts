@@ -1190,3 +1190,26 @@ it('restores committed filings and group closes and continues from the exact wor
     expect(host.saveGame('repeated').stateHash).toBe(next.stateHash);
   }
 });
+
+it('checkpoints board refusals and December decisions independently of later quarters', async () => {
+  const host = createHost({ checkInvariants: true });
+  const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+  host.newGame(request());
+  host.advance({ target: { months: 5 }, stopOn: [] });
+  const before = host.saveGame('before');
+  const counter = host.submitDecisions({ creditLimit: 0.09 });
+  expect(counter.result.ok).toBe(false);
+  expect(counter.snapshot.revision).toBeGreaterThan(before.revision);
+  const vote = host.checkpoint('counter');
+  expect(host.submitDecisions({ creditLimit: 0.03, budget: { growth: 0.08, roa: 0.01, expenseRatio: 0.04 } }).result.ok).toBe(true);
+  const proposal = host.checkpoint('proposal');
+  host.advance({ target: { months: 4 }, stopOn: [] });
+  const next = host.saveGame('next');
+  const recorded = engine.load((await vote).bytes);
+  expect(recorded.governance.minutes.at(-1)?.decision).toBe('counter');
+  expect(recorded.governance.proposal).toBeNull();
+  expect(host.loadGame((await proposal).bytes).ok).toBe(true);
+  host.advance({ target: { months: 4 }, stopOn: [] });
+  expect(host.saveGame('continued').stateHash).toBe(next.stateHash);
+  expect(engine.load(next.bytes).governance.plans.at(-1)?.proposed).toBe(true);
+});

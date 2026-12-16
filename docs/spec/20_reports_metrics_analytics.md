@@ -142,6 +142,18 @@ dates, liquidity, independent funding capacity, affiliate room, orders and
 responses. See 06 §4.4 and 10 §§4.6, 7.2 and 9.1. Use the actual bank failure
 month for the post-mortem and show remaining parent capacity separately.
 
+### 2.4 Board package (8.5, 16 December 2026)
+
+`engine.governance(state)` returns a detached record for the CEO. Compare
+dated quarter targets and actual assets, expenses, reported and recurring
+earnings, owner book and shares, capital gaps and peer count. Inspect
+contributions, reported actions, Management, findings, breaches, group
+standing and review history together. The current package adds limits,
+committee assignments, costs, outstanding applications, minutes, ballots,
+conditional pay and prompts for exceptions. Preserve all closed quarters,
+plans and minutes in saves. A forecast reports projected confidence,
+capital warning, review and paid incentive separately from actual history.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

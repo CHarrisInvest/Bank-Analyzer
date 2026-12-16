@@ -261,6 +261,17 @@ parent advances and full repayment. Eliminate the matching receivable and
 payable only after testing limits. Exclude advance proceeds from independent
 downstream capacity. Live books have no affiliate lending program.
 
+### 4.5 Governance and posting authority (8.5, 16 December 2026)
+
+Keep minutes separately from legal books. Approval, vote, counter,
+withdrawal, refusal and expiration have no journal value. At commitment
+check the terms and authority again (03 §2.1, 15 §10). Preserve the
+expense of preparing a filed application if effectiveness later lapses.
+At payroll debit compensation and credit bank cash for a payable
+incentive within the existing staffing entry. Include this expense once
+in consolidated continuing operations. Parent administration remains on
+the parent return and follows the existing aging and settlement rules.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

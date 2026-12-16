@@ -219,7 +219,7 @@ export function ForecastScreen() {
         ) : null}
       </div>
 
-      {!active ? <p className={styles.warning}>The bank is closed, so there is nothing to forecast.</p> : null}
+      {!active ? <p className={styles.warning}>{shell?.status === 'removed' ? 'The board removed the CEO. Forecasts have ended.' : 'The bank is closed, so there is nothing to forecast.'}</p> : null}
       {failed ? <p className={styles.warning} role="alert">Forecast unavailable. <Button onClick={retry}>Retry forecast</Button></p> : null}
       {fan.failed && mode === 'metric' ? <p className={styles.warning} role="alert">Range unavailable. <Button onClick={fan.retry}>Retry range</Button></p> : null}
       {forecast?.failure ? (

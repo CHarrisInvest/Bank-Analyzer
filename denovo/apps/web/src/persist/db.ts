@@ -19,7 +19,7 @@ export interface SaveRecord {
   /** The month about to be played. */
   year: number;
   monthOfYear: number;
-  status: 'active' | 'failed';
+  status: 'active' | 'failed' | 'removed';
   /** ISO timestamp. */
   savedAt: string;
   stateHash: string;

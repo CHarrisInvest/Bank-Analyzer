@@ -11,7 +11,7 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 61 retains parent supervision and the HC capital record (8.4). */
-export const SAVE_VERSION = 61;
+export const SAVE_VERSION = 62;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**
@@ -29,7 +29,7 @@ export const saveHeaderSchema = z.strictObject({
   seed: z.string(),
   /** The month about to be played (MonthIndex 0 is the first month of play). */
   monthIndex: z.number().int().nonnegative(),
-  status: z.enum(['active', 'failed']),
+  status: z.enum(['active', 'failed', 'removed']),
   /** When the save was written, as the host supplied it; the engine itself has no clock. */
   savedAt: z.string().nullable(),
   /** Fingerprint of the uncompressed state, checked on load. */

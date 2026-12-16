@@ -174,3 +174,30 @@ bank and parent; stress capital view (severely adverse forecast).
   sale, buyback, or cost cuts).
 - Annual meeting events (public): say-on-pay, director elections, shareholder proposals.
 - Board sentiment is in `18_events_board_inbox_log.md` §6.
+
+**8.5.5, 16 December 2026.** Instructions carry exact terms, current
+cash and equity, governing entities, standing and a private owner register.
+At explicit submission the directors deliberate deterministically. For
+expansion require confidence, cash and adequate standing. Subtract up
+to 20 confidence points for an outlay up to 10% of equity. Below 35
+refuse. Counter at adjusted quality below 45, an excessive outlay or TBV
+earn-back beyond four years. Keep corrective actions subject to their own
+capacity and supervisory gates. Entering a state covers the full batch
+in that state, including limited offices. One-time entry cost applies once.
+Compare the commitment to unencumbered liquid assets above the board
+floor. The operating waterfall still has to fund the project. Corporate
+payments due at 11a must fit cash on hand.
+
+Require an affirmative majority of all outstanding voting common for
+the one-for-one exchange and a charter conversion. Each cohort votes
+its actual shares at its own threshold. After formation the parent casts
+the bank's votes. A board veto prevents a vote. Record a failed vote
+separately from a refusal. Consent lasts eight months including the
+submission month. Replacement withdraws unexecuted instructions. Recheck
+holders, terms, entities, standing and capacity at commitment alongside
+regulatory permission. Preserve costs of an application already filed.
+The same consent contract covers a future acquisition, a raise strictly
+over 10% of equity, dividend policy or a new FHC activity. A later stage
+must supply actual terms, any required vote and execution. Current owner
+return uses book per share and no distributions. Public measures await
+a listing and market data.

@@ -1,3 +1,4 @@
+import { payAward } from '../governance/performance';
 /**
  * Staffing (13_costs_staffing_operations.md §2; appendix B §9.1): the people the bank's work calls
  * for, function by function, read from its size and its books as each month opens; the people it
@@ -383,7 +384,8 @@ export function payStaff(catalog: Catalog, state: GameState, period: number, com
   let annual = 0;
   for (const value of yearly.byFunction) annual += value;
   for (const value of yearly.lenders) annual += value;
-  const wages = Math.max(0, roundHalfAway((annual * CENTS) / MONTHS_PER_YEAR));
+  const award = payAward(catalog, state, period, Number(yearly.byFunction[STAFFED_FUNCTIONS.indexOf('executive')]) * CENTS);
+  const wages = Math.max(0, roundHalfAway((annual * CENTS) / MONTHS_PER_YEAR)) + award;
   const severance = Math.max(0, roundHalfAway(staff.month.severance));
   const commissions = Math.max(0, roundHalfAway(commission));
   staff.month.pay = wages;

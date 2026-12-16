@@ -164,6 +164,19 @@ interface SaveHeader {
 }
 ```
 
+### Private board rules (8.5, 16 December 2026)
+
+`player/governance.json` version 1 uses the strict governance schema.
+Seven nonnegative weights in the order of 18 §6.4 total 100 in each
+stage. Require ordered warning levels below opening confidence, positive
+durations, bounded shares and memory below one. Validate three private
+cohort hurdles in points. Budget rates and award shares are fractions.
+Committee thresholds use nominal dollars. Reuse operating fee schedules,
+capital, enforcement and calendar rules. New coefficients are W8 judgments.
+Layout 62 and rule 5 include governance in compatibility checks. Reject
+inconsistent voting totals, expired execution, rewritten targets, missing
+periods and incompatible dismissal status. Keep W9, with no migration.
+
 ## 3. Config change rules
 
 - Pre-beta W9 and P75.8.1 govern. Raise `SAVE_VERSION` for layout changes and

@@ -362,10 +362,14 @@ export function operationsMonth(catalog: Catalog, markets: MarketModel | null, s
 }
 
 /** The board's fees a year at a bank of `assets` dollars of its opening: its directors, one more for each doubling past the config's size, each paid by the bank's size. Dollars at opening prices. */
-export function boardFees(config: OperationsConfig, assets: number): number {
+export function directorCount(config: OperationsConfig, assets: number): number {
   const { board } = config;
   const more = assets > board.from ? Math.floor(log(assets / board.from) / log(2)) : 0;
-  const directors = Math.min(board.most, board.directors + more);
+  return Math.min(board.most, board.directors + more);
+}
+export function boardFees(config: OperationsConfig, assets: number): number {
+  const { board } = config;
+  const directors = directorCount(config, assets);
   return directors * board.fee * Math.max(board.lowest, pow(Math.max(assets, 1) / board.reference, board.elasticity));
 }
 
@@ -408,7 +412,9 @@ export function payOperations(catalog: Catalog, markets: MarketModel | null, sta
     state.premises.month.spent += bought;
     post(catalog.chart, state.bank.ledger, { period, phase: 'opex', source: 'premises.bought', lines: [debit(catalog.roles.premisesCost, cents(bought)), credit(catalog.roles.cash, cents(bought))] });
   }
+  state.governance.seats = directorCount(config, totalAssets(catalog, state.bank.ledger.balances) / CENTS / priceLevel(catalog, period));
   const parts = operationsMonth(catalog, markets, state, decided, period, state.operations.month);
+  state.governance.fees = roundHalfAway(parts[PART.board] as number);
   for (const asset of state.premises.assets) asset.accumulated += depreciationIn(asset, period);
   const byAccount = new Map<string, number>();
   COST_PARTS.forEach((part, i) => {

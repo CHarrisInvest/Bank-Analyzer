@@ -91,6 +91,73 @@ enforcement), growth vs plan, strategic execution (deal outcomes, launches), sur
 December: budget/plan approval (the plan becomes the yardstick); April/May (public): annual
 meeting; quarterly: board package (auto-generated from reports) with commentary prompts.
 
+### 6.4 Private governance in the engine (8.5.1–7, 16 December 2026)
+
+The bank and any parent oversee one CEO. Each has its own responsibilities
+(13 §2.4). At quarter close use published observations available by then.
+One score survives the share exchange. Read the record in cents and decimal
+rates with `pnpm sim:run --months 12 --bhc 0 --governance`.
+
+Begin at 65. Retain 55% of last quarter's score. Allocate new points
+according to `player/governance.json`. Each signal lies in [0,1]. For
+a signed difference use half credit at parity and linear interpolation
+to the configured bounds. Save the prior, each contribution and the
+observations in the package (20 §2.4). Use these seven weights in order.
+
+| Signal | De novo | Established | Observation |
+|---|---:|---:|---|
+| Capital | 30 | 25 | Least headroom across applicable required ratios, internal targets and the all-in threshold. Include unrecognized marks. |
+| Profit | 20 | 20 | Annualized quarterly recurring income less planned income over closing assets. Exclude the deferred allowance release and positive after-tax securities gains. Keep losses. |
+| Private return | 5 | 15 | Change in book value per share including paid external distributions, annualized. Allow planned losses and gains in the initial charter period. |
+| Risk | 25 | 20 | Weakest of supervisory action, reported Management and unresolved findings or breaches. A past-due finding exhausts this component. Clear remediated findings. |
+| Growth | 10 | 10 | Penalize either direction of deviation from approved assets, reaching zero at a quarter of the target. |
+| Execution | 5 | 5 | Decisions on organization cases, otherwise spending against budget. |
+| Surprises | 5 | 5 | Lose these points once for a reported incident, material charge-off, deposit run or penalty in the quarter. |
+
+After the de novo period use 30% peer weight within both capital and
+profit when comparable observations exist. Peers reflect current economic
+conditions (14 §10). Keep full plan weight otherwise. The private owner
+return follows consolidated book after exchange. Reserve 20% of new
+points for the group once formed. Award full credit for sound condition,
+half for arrears, a quarter for remediation and zero on order, insolvency
+or a deficient capital plan. Use one group assessment per quarter.
+
+Lock the July–December stub before first activity. Each December evaluate
+against previously locked targets, review breaches and freeze next year's
+limits and targets. An accepted appetite change applies at submission
+for the open month. Retain the limits at each annual approval and every
+intervening amendment. Changes in the regulatory plan have their own
+non-objection process. The internal budget uses annual decimal rates of
+asset growth, ROA and noninterest expense divided by assets. Set quarterly
+targets with straight-line growth from December assets and a quarter of
+annual rates on target assets. With no accepted proposal use available
+charter targets for assets and income. Otherwise use the house outlook,
+flat growth near required capital and a positive return hurdle at least
+as high as current peer ROA. Use available spending history or the
+opening assumption. The initial stub earns no incentive.
+
+Compare existing lending, investment, liquidity, interest-rate and
+capital limits plus loans at least 90 days late or in liquidation as a
+share of outstandings. A breach of the latter stops new automated
+originations subject to the growth gate until recovery. Formalize tighter
+limits during remediation. Refuse requests that would also relax a limit
+under capital stress, a formal agreement, a consent order or a concern
+letter. An informal memorandum alone permits a new limit subject to
+review. It still prevents an incentive and delays applications. Counter excessive credit
+tolerance or an implausible budget. The player must submit revised terms.
+See 15 §10 for other vetoes, 26 §4 for delegation and 13 §2.3 for awards.
+
+At each close warn on entry to within one percentage point of required
+capital, including the applicable leverage regime, conservation headroom
+and tangible critical line. Issue a letter on crossing below 45. Open
+review or dismiss on the second consecutive calendar quarter strictly
+below the respective line. A recovery to the line resets that count.
+Close a review on recovery. Repeated low quarters keep the review open.
+A current **bank** consent order together with a quarter's net loss of
+at least 20% of positive opening owner book also triggers dismissal.
+An annualized small loss or an HC order alone cannot trigger this rule.
+Record simultaneous warnings. Give bank failure precedence (21 §8).
+
 ## 7. Alerts (non-inbox)
 
 Contextual warnings on screens and in the pre-Continue check: projected liquidity shortfall,

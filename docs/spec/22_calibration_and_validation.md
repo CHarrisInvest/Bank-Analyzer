@@ -34,6 +34,16 @@ forecasts across a quarter end. Profile the same invented 50-year group
 before and after adding regulatory history. Do not infer a systemic
 designation from an asset band.
 
+**Phase 8 Stage 5, 16 December 2026.** Compare v62 and rule 5 with
+v61 after removing governance from the test copy. Verify the additional
+concern alert separately on GOLDEN-1. On invented books cross each
+sentiment boundary, interrupt the streak, combine losses and orders
+and test concurrent failure. Check the outstanding-share majority,
+stale and refused mandates, review and payment dates, actual wages,
+cash and taxes, plan history, committed recovery and forecast isolation.
+Profile governance bytes separately from the compressed group save.
+Keep the two historical backtests, replay requirements and W13 unchanged.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

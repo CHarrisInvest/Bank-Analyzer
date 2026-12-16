@@ -13,6 +13,7 @@ export interface MonthOutcome {
   readonly quarterEnd: boolean;
   readonly yearEnd: boolean;
   readonly failed: boolean;
+  readonly removed?: boolean;
 }
 
 export interface AdvanceRequest {
@@ -24,12 +25,13 @@ export interface AdvanceRequest {
 export interface AdvanceResult<O extends MonthOutcome> {
   readonly outcomes: readonly O[];
   /** The condition that ended the run early, or null when it reached its target. */
-  readonly stoppedBy: StopCondition | 'failure' | null;
+  readonly stoppedBy: StopCondition | 'removal' | 'failure' | null;
 }
 
 /** The first enabled condition a month meets, in the order of STOP_CONDITIONS; failure comes before all. */
-export function stopReason(outcome: MonthOutcome, stopOn: readonly StopCondition[]): StopCondition | 'failure' | null {
+export function stopReason(outcome: MonthOutcome, stopOn: readonly StopCondition[]): StopCondition | 'removal' | 'failure' | null {
   if (outcome.failed) return 'failure';
+  if (outcome.removed) return 'removal';
   for (const condition of STOP_CONDITIONS) {
     if (!stopOn.includes(condition)) continue;
     if (condition === 'redAlert') {
@@ -55,7 +57,7 @@ export function autoAdvance<O extends MonthOutcome>(step: () => O, request: Adva
     const reached = 'months' in target ? outcomes.length >= target.months : target.until === 'quarterEnd' ? outcome.quarterEnd : outcome.yearEnd;
     const stoppedBy = stopReason(outcome, request.stopOn);
     // Reaching the target is not an early stop, even when a stop condition coincides with it.
-    if (outcome.failed || (stoppedBy && !reached)) return { outcomes, stoppedBy };
+    if (outcome.removed || outcome.failed || (stoppedBy && !reached)) return { outcomes, stoppedBy };
     if (reached) return { outcomes, stoppedBy: null };
   }
 }

@@ -1,3 +1,6 @@
+import { governanceProblem, compactBoard } from '../governance/validation';
+import { boardPackage, projectedBoard } from '../governance/selectors';
+import { submitBoard } from '../governance/consent';
 /**
  * The engine: the game's models built from the config and the starting data, and what a host may
  * ask of a game (a month, a run of months, a forecast, a save, the screens' read models). The
@@ -96,7 +99,7 @@ export interface TurnResult extends MonthOutcome {
 
 export interface AdvanceRecap {
   readonly turns: readonly TurnResult[];
-  readonly stoppedBy: StopCondition | 'failure' | null;
+  readonly stoppedBy: StopCondition | 'removal' | 'failure' | null;
   /** The month end before the run (null at the start of a game) and the last one in it. */
   readonly start: MonthSummary | null;
   readonly end: MonthSummary;
@@ -125,6 +128,7 @@ interface Projection extends ForecastOutcome {
 
 export interface Forecast extends Projection {
   readonly organization: readonly ReturnType<typeof projectedOrganization>[];
+  readonly governance: readonly ReturnType<typeof projectedBoard>[];
   /** Closed ledger detail, in the same order as months. Kept outside game and save state. */
   readonly reports: readonly ReportingMonth[];
   readonly economy: MacroPath | null;
@@ -277,6 +281,8 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
+  governance(state: GameState): ReturnType<typeof boardPackage>;
+  previewBoard(state: GameState, patch: DecisionPatch): { result: ValidationResult; minutes: GameState['governance']['minutes'] };
   /** Risk > Regulatory status and Industry: the bank's deposit insurance, how it is priced and what the FDIC would make of it today, and the Deposit Insurance Fund. */
   insurance(state: GameState): InsuranceView;
   /** Industry > Failures and Risk > Regulatory status: the other banks the FDIC has closed, how each was resolved and what it cost the fund, the systemic risk exception and the special assessment; null in a game without the other banks. */
@@ -327,7 +333,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
 
   const invariants: Invariant<GameState>[] = [
     { id: 'corporate.ownership', check: state => {
-      const issue = organizationProblem(catalog, state, false, true);
+      const issue = organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true);
       return issue ? [issue] : [];
     } },
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -367,7 +373,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     {
       id: 'bank.cash-not-negative',
-      check: (state) => (state.status === 'active' && cashBalance(catalog, state.bank) < 0 ? [`${state.bank.name}: cash is ${cashBalance(catalog, state.bank)} cents at month end`] : []),
+      check: (state) => (state.status !== 'failed' && cashBalance(catalog, state.bank) < 0 ? [`${state.bank.name}: cash is ${cashBalance(catalog, state.bank)} cents at month end`] : []),
     },
   ];
 
@@ -390,6 +396,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const projector = buildRunner('expectation', false);
 
   function turn(run: typeof runner, state: GameState): TurnResult {
+    if (state.status === 'removed') throw new Error('The board removed the CEO. The game is over.');
     if (state.status !== 'active') throw new Error(`${state.bank.name} failed in month ${state.failure?.month}; the game is over`);
     const report = run.advanceMonth(state);
     const summary = state.summaries[state.summaries.length - 1] as MonthSummary;
@@ -402,6 +409,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       quarterEnd: calendar.isQuarterEnd(report.month),
       yearEnd: calendar.isYearEnd(report.month),
       failed: (state.status as GameState['status']) === 'failed',
+      removed: (state.status as GameState['status']) === 'removed',
     };
   }
 
@@ -422,6 +430,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
+    state = { ...state, governance: compactBoard(state) };
     const { parent } = state.organization;
     if (!parent) return { ...state, closes: [] };
     const { ledger } = parent;
@@ -502,10 +511,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
     const organization: ReturnType<typeof projectedOrganization>[] = [];
+    const governance: ReturnType<typeof projectedBoard>[] = [];
     let reserved = state.bank.tax.valuationAllowanceInPlace;
     const projected = along(state, economy, months, (copy) => {
       const org = projectedOrganization(copy, catalog);
       organization.push(org);
+      governance.push(projectedBoard(copy));
       const bank = reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax));
       // The earnings bridge follows the company through formation. Keep legal
       // bank ratios and failure dates on months, and both scopes on organization.
@@ -513,7 +524,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, organization, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, governance, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -530,6 +541,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return state;
     },
     submitDecisions(state, patch, onApproval) {
+      if (state.status !== 'active') return { ok: false, issues: [{ control: 'career', code: 'notAllowed' }] };
       const { partners, participations, approvals } = state.programs;
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
         approvals: approvals.status,
@@ -549,6 +561,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
+      const veto = submitBoard(catalog, markets, state, settings, patch, calendar.isYearEnd(state.meta.monthIndex));
+      if (veto) return veto;
       state.settings = settings;
       // What the bank decides before it opens is in the plan approved with its charter: projected again with it. A game with no plan keeps none.
       if (state.plan && state.decisions === null) state.plan = approvePlan(state, onApproval);
@@ -615,6 +629,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
     statements: (state, request) => statements(catalog, calendar, state, request),
     organization: (state) => organizationView(catalog, state),
+    governance: (state) => boardPackage(catalog, state),
+    previewBoard(state, patch) {
+      const copy = { ...state };
+      const result = this.submitDecisions(copy, patch);
+      return { result, minutes: structuredClone(copy.governance.minutes.slice(state.governance.minutes.length)) };
+    },
     applications: (state) => applicationsView(catalog, markets, state),
     insurance: (state) => insuranceView(catalog, state.industry && industryAssessments ? { state: state.industry, assessments: industryAssessments } : null, state),
     thresholds: (state) => thresholdsView(catalog, state, priceLevel(catalog, state.meta.monthIndex), state.industry && industryAssessments ? industryAssessments.bunching(state.industry) : null),

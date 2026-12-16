@@ -66,7 +66,7 @@ export function SaveList({ saves, onOpen, onDelete, busy, currentGame }: SaveLis
                   {save.bankName}
                 </span>
               </th>
-              <td>{save.status === 'failed' ? `Closed, ${month}` : month}</td>
+              <td>{save.status === 'removed' ? `CEO removed, ${month}` : save.status === 'failed' ? `Closed, ${month}` : month}</td>
               <td>{point}{save.compatibility && <div>{save.compatibility}</div>}</td>
               <td>{when.format(new Date(save.savedAt))}</td>
               <td className={styles.num}>{size(save.size)}</td>

@@ -51,10 +51,38 @@ officer, chief lending officer, BSA/compliance officer, operations manager (≈ 
 including board fees). Executive comp rises with size and public status; incentive comp tied to
 performance vs plan (cost moves with results).
 
+**8.5.4, 16 December 2026.** Review closed calendar years at December
+close. For each quarter require the larger of approved earnings and a
+quarter's positive ROA hurdle (higher of 1% and available peer ROA)
+on actual assets. Sum the four hurdles. Award 5% of recurring earnings
+above that sum, capped on payment at 10% of loaded annual executive pay.
+A partial year, review, breach, open finding or action precludes the award.
+Require well-capitalized status, de novo and internal compliance, full
+buffer availability, group payout clearance and no current concern,
+capital warning or enforcement at review and again at payroll.
+Pay once in January if cash permits and the full pre-tax award fits
+internal capital targets and the conservation buffer on the last close.
+Otherwise forfeit the award.
+Include it in bank salary expense, operating cash and ordinary tax inputs
+once. No dedicated parent payroll, accrual for a conditional award or
+incentive on the current month's results. See 18 §6.4.
+
 ### 2.4 Board of directors
 
 Director fees scale with size and public status; committees required by tier (audit, risk,
 compensation, nominating). Board spend contributes to Management (CAMELS) and governance.
+
+**8.5.1, 16 December 2026.** Preserve 7.2.9. Seven seats grow to thirteen
+on the existing real asset schedule. Charge bank fees once as before.
+Seat 1 is the CEO. The outside chair and other outside directors fill
+three-person audit, risk and compensation committees. Always seat audit.
+Seat risk at $1B and compensation at $10B, both earlier under heightened
+oversight. The full board retains duties without a separate committee.
+Reserve independent nominations for a listed issuer. These are simulation
+conventions. The parent shares directors and covers its additional mandate
+from the existing administration charge, including amounts still unpaid.
+Bank directors cover depositors, credit, ALM and exams. Parent directors
+cover consolidated capital, parent liquidity, support and external owners.
 
 ## 3. Back office and outsourcing
 

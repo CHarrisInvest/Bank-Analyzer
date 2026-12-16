@@ -170,6 +170,13 @@ taxable operations. Resolve any group offset, separate return limitation,
 tax-sharing compensation and §382 before using them in live returns.
 Never count a used loss in two entities or both in current and deferred tax.
 
+**8.5.4, 16 December 2026.** Include a paid January incentive with
+ordinary deductible bank wages. The December review creates no payable
+and no separate tax deduction. A forfeited award has no tax effect.
+Calculate bank taxable income from the actual book expense. Excluding
+positive securities gains and the deferred release from the performance
+measure leaves their existing book and tax treatment intact.
+
 ## 8. Live separate schedules (8.3.2, 16 December 2026)
 
 Apply §7 gross agency settlement. Each entity bears exactly its own

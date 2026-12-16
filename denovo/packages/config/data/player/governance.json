@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "source": "18 §6, 13 §2, 15 §10. Judgment except warning levels, two consecutive quarters and the major raise line. Annual rates, nominal dollars, months.",
+  "open": 65, "concern": 45, "review": 35, "remove": 20, "quarters": 2,
+  "memory": 0.55, "near": 0.01, "capitalSpan": 0.04, "largeLoss": 0.2, "late": 0.05,
+  "startingExpense": 0.06, "growth": 0.08, "growthSpan": 0.25, "roa": 0.01, "profitSpan": 0.02, "returnSpan": 0.16,
+  "startup": [30,20,5,25,10,5,5], "established": [25,20,15,20,10,5,5],
+  "groupWeight": 0.2, "peerWeight": 0.3,
+  "incentiveShare": 0.05, "payCap": 0.1, "riskCommittee": 1000000000,
+  "compCommittee": 10000000000, "majorRaise": 0.1, "expires": 8,
+  "maxGrowth": 0.5, "maxRoa": 0.04, "costLimit": 0.1, "earnBack": 4,
+  "votes": { "organizers": 35, "local": 45, "community": 55 }
+}

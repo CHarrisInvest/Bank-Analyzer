@@ -9250,6 +9250,7 @@ subsequent instructions. No new phase policy is assumed.
 dependencies and exit evidence before Stage 2 (W6), authorizing Stage 2
 alone. On 16 December the owner separately authorized Stage 3 only after
 the Stage 2 check. After the Stage 3 check the owner authorized Stage 4 alone.
+On 16 December the owner authorized Stage 5 alone after the Stage 4 check.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9572,3 +9573,82 @@ above-market funding diagnostics and build warnings. No calibration.
 
 Stop after Stage 4. P75.10.22 still requires Windows Edge and accelerated
 hardware by Phase 8 acceptance and before launch. No reference replacements.
+
+### 2026-12-16 — Phase 8 Stage 5 — Governance
+
+**Authority.** Stage 5 alone under 8.P1. Verified a clean de-novo at
+`14e51d7a465669c6764a03a9536ce0493eef1f4c` against the remote and the
+Stage 4 [run](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49811579311)
+and [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49811579311/job/153471808280).
+Defaults 8.5.1–7 and alternatives are in OWNER_DECISIONS. Judgment
+inputs are in `player/governance.json`. See 18 §6.4 for the calculation.
+
+**8.5.1–2.** Overlap private director seats across separate mandates. Keep
+7.2.9 fees and one executive team. Measure a single CEO against approved
+targets, comparable filers, owners' book return, supervision and group
+condition. Use the available AI budgets and supervisory limits. Ownership
+records for rival banks and public prices are unavailable.
+
+**8.5.3–4.** Keep charter commitments separate from internal annual
+approval and prospective limit changes. Review actual quarters in December.
+A qualifying incentive runs through January bank payroll. On invented
+books a $38,234.53 award reduced reserve income $58.14 and two size-based
+costs $3.11. No Consumer award cleared all gates in ten years.
+
+**8.5.5–6.** Explicit player instruction, directors, outstanding common,
+regulator and settlement each retain a veto where applicable. Record
+refusals and recheck commitments. Exercise future consent on fixtures
+only. A dismissal makes the career read-only. Closure still takes priority.
+Phase 11 retains the complete career and event system. No new screens.
+
+**8.5.7.** W9 v62 and rule 5. Dated re-pins on 16 December for the new
+governance state. Removing it on diagnostic copies reproduces both v61
+Consumer hashes, both economy fixture hashes and the 24-month fixed-rate
+fixture. At 120 months the latter also carries a concern letter at 119.
+Check that alert exactly before comparing to v61. All earlier body tests
+remain. No change to data `2026-06-30-ba8e91da0b`, tax or legal books.
+
+**Evidence.** Linux EPYC 9V74, Node 24.22.3 and pnpm 12.26.0. W13 strict runs
+alternated alone on this machine. Each revision repeated its own hash.
+
+| Measure | Stage 4 | Stage 5 |
+|---|---|---|
+| Mean month, ms | 238 / 245 / 244 | 232 / 246 / 241 |
+| Quarter maximum, ms | 471 / 460 / 637 | 413 / 393 / 483 |
+| Forecast, ms | 110 / 101 / 106 | 86 / 99 / 105 (−6.6% median) |
+| Preview, ms | 118 / 123 / 124 | 118 / 123 / 132 (unchanged median) |
+| 24 / 120 months | `b0c811dd21888004` / `a49ac270a7d33a81` | `62d403411094969e` / `725811effdb5b416` |
+| Quarter to 36 / deferred benefit at 45 / year-five ROA | $83,938.79 / $418,141.45 / 1.267% | Unchanged |
+| Provisions / net | $13,897,897.62 / $9,094,267.93 | Unchanged |
+| Assets / equity / CET1 | $383,194,839.37 / $36,881,575.76 / $37,594,267.93 | Unchanged |
+| Compressed group bytes at 10 / 30 / 50 years | 309,788 / 740,215 / 1,154,564 | 320,235 / 768,212 / 1,199,916 |
+| Governance bytes before compression | — | 50,518 / 147,696 / 245,367 |
+| Forecast packet at 50 years, bytes | 71,720 | 72,957 |
+| Heap / resident MB at 50 years | 106 / 612 | 108 / 698 |
+| Group forecast median at 10 / 30 / 50 years, ms | 210 / 112 / 109 | 106 / 76 / 81 |
+| Local steps / Vitest / Chromium | 14 / 1,875 / 72 | 14 / 1,901 / 74 |
+| Stage mean / quarter max / forecast / preview, ms | 313.60 / 995 / 185 / 199 | 265.52 / 574 / 113 / 127 |
+| Ten-year bytes | 25,024,841 | 25,033,572 |
+
+The invented H4 close retains $13,400 cash, $2,000 debt and $11,400
+equity. The 3M-share example keeps $25,000 preparation, $50,370.85
+closing, $27,445,777.18 bank equity, $32,552.22 unpaid, $0 parent cash,
+$8,789.10 allowance and $27,413,224.96 parent and consolidated equity.
+Default at 4, order at 10. Group statements, forecasts and continuation
+match after reload. The 50-year profile uses invented books.
+
+First chain had six unit failures. Use unencumbered liquidity above
+the board floor for office commitments. Separate the department's
+proposal from the approved tier cap and informal review from formal
+restrictions. Require a peer group of at least eight (20 §6). Check
+the incentive against capital after its full cost. Unchanged timeouts.
+Full rerun on three CPUs, two Vitest workers, 830 s. Discovery matched
+148 unit and ten browser files exactly once. Eight layers, both historical
+backtests and all nine portable requirements passed in the stage run.
+Keep two opening misses, five high ROAs, 78.6% efficiency, four marked
+cost rows, checking differences, Growth and Above diagnostics and build
+warnings. Reviewed both Linux dismissal captures outside the repository.
+
+Stop after Stage 5. Stage 6 requires fresh instructions. W12 Edge and
+01 §8 accelerated hardware remain due by Phase 8 acceptance and before
+launch under P75.10.22. No Windows references replaced on Linux.

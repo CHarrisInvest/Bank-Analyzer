@@ -119,6 +119,15 @@ action only. Keep previous size measurements in force through the closing
 month, then roll the window for the next turn. Project the same transitions
 on detached records without using live CBLR grace or regulatory draws.
 
+**8.5, 16 December 2026.** Deliberate on explicit submissions using the
+last available information. Revalidate filing and entry mandates at lock
+and corporate authority at 11a. January payroll may pay the previous
+December's conditional award. After failure determination and both
+closes, update capital alerts monthly and issue board packages quarterly.
+December evaluates the year just closed before approving next year's
+internal targets. No decision at reporting can settle against closed
+books. Forecasts advance private copies only (18 §6.4).
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

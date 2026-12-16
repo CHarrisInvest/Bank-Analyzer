@@ -166,6 +166,7 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
+  '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
   '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
@@ -324,6 +325,7 @@ const { values: args } = parseArgs({
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
+    governance: { type: 'boolean' },
     statements: { type: 'string' },
     span: { type: 'string', default: 'month' },
     through: { type: 'string' },
@@ -1488,6 +1490,8 @@ if (args.statements) {
   const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
   console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }
+if (args.governance) console.log('Governance (cents)', JSON.stringify(engine.governance(state)));
+if (state.status === 'removed') console.log('CEO removed by the board in month ' + state.governance.removed);
 if (args.organization || fed.length) console.log('Organization (books in cents)', JSON.stringify(engine.organization(state)));
 console.log(`State hash ${engine.hash(state)}`);
 let saved: Uint8Array | null = null;

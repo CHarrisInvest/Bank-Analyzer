@@ -99,6 +99,11 @@ through Businesses with lead times.
 - Plan adherence indicator on the Risk screen and in the month briefing.
 - The de novo period rules in `10_capital_and_regulation.md` §5 apply.
 
+**8.5.3, 16 December 2026.** The initial internal budget draws on that
+charter plan. Later December approvals bind future management comparisons
+only. Preserve earlier targets through plan amendments and preserve all
+regulatory deviation tests regardless of directors' support (18 §6.4).
+
 ## 8. End states and legacy
 
 | End | Trigger |
@@ -107,6 +112,13 @@ through Businesses with lead times.
 | Removed by the board | Board sentiment collapse (see `18_events_board_inbox_log.md` §6) |
 | Sale | Player accepts an offer for the whole company |
 | Retirement | Player chooses to retire (available after year 3) |
+
+**8.5.6, 16 December 2026.** A dismissal ends live decisions and advances
+with a separate `removed` status. Keep the closing bank and company for
+inspection and save recovery. Only statutory closure produces the failure
+record and resolution. It prevails if both triggers coincide. Parent
+arrears alone end neither the franchise nor the CEO's tenure. Phase 11
+retains comprehensive career events and legacy reporting.
 
 Legacy summary: years in charge; total shareholder return / IRR to original investors;
 franchise value (deposit premium-based); peak and final size; safety record (exam ratings,

@@ -1,3 +1,4 @@
+import { governanceConfig } from './governance';
 /**
  * Everything the engine reads, in one object: the config a game is built on. Tests, the command
  * line tools and the app all start from `bankConfig`, so a new config file is named here and
@@ -91,6 +92,7 @@ export interface BankConfig {
   readonly opex: OpexConfig;
   /** Staffing: the roles and their pay, what each function's work calls for, lenders and how headcount follows what is needed. */
   readonly staffing: StaffingConfig;
+  readonly governance: typeof governanceConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
   readonly operations: OperationsConfig;
   /** Customers: the kinds counted, what they hold, how products are sold to them and what their relationships do. */
@@ -173,6 +175,7 @@ export const bankConfig: BankConfig = {
   standin: standinConfig,
   opex: opexConfig,
   staffing: staffingConfig,
+  governance: governanceConfig,
   operations: operationsConfig,
   customers: customersConfig,
   satisfaction: satisfactionConfig,

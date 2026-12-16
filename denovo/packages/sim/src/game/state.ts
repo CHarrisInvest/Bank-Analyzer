@@ -1,3 +1,5 @@
+import { organize, type Governance } from '../governance/model';
+import { netAssets as openingEquity } from '../bank/measures';
 import type { Close } from '../corporate/history';
 /**
  * The whole game as one plain, serializable object (01_architecture.md §4.1). Phase 1 holds a
@@ -259,7 +261,7 @@ export interface GameState {
   summaries: MonthSummary[];
   /** Consecutive month ends spent critically undercapitalized. */
   criticalMonths: number;
-  status: 'active' | 'failed';
+  status: 'active' | 'failed' | 'removed';
   failure: { month: number; reason: 'liquidity' | 'capital' } | null;
   /** The national economy; null in a game whose rates are frozen. */
   macro: MacroState | null;
@@ -291,6 +293,7 @@ export interface GameState {
   cra: CraState;
   /** Applications to regulators and lenders (10 §5, §7, §11): those pending, those decided, the waiver to take brokered deposits, and membership of the Home Loan Bank granted and not yet taken up. */
   organization: Organization;
+  governance: Governance;
   closes: Close[];
   applications: ApplicationsState;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */
@@ -421,6 +424,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     cra: createCraState(catalog),
     closes: [],
     organization: standalone(catalog, setup.commonStock),
+    governance: organize(catalog, openingEquity(catalog, bank.ledger.balances)),
     applications: createApplicationsState(),
     insurance: createInsuranceState(catalog),
     thresholds: createThresholdsState(),

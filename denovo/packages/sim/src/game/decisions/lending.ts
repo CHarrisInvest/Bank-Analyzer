@@ -3,7 +3,7 @@
  * tier limits, the products the bank offers, and the policy the area is run by (the risk appetite,
  * the floor on return, how far pricing may be moved).
  */
-import { decideLoanPricing, decideLoanStandards, decideLoanTerms, decideTierLimits } from '../../agents/assemble';
+import { decideLoanPricing, decideLoanStandards, decideLoanTerms, approvedTierLimits } from '../../agents/assemble';
 import { standardsCalls } from '../../agents/lending-policy';
 import { exp } from '../../core/dmath';
 import type { Catalog } from '../../bank/catalog';
@@ -166,9 +166,9 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
       loanOffered: [...settings.loanOffered],
       loanOpens: [...settings.loanOpens],
       loanTerms: decideLoanTerms(catalog, mode, settings),
-      loanTierLimits: decideTierLimits(catalog, mode, settings, automation.tierSqueeze),
+      loanTierLimits: approvedTierLimits(catalog, mode, settings, automation.tierSqueeze),
       // A policy holds lending to the player's cap, a department head to the house's; the capital targets are the player's own in every mode.
-      growthGate: mode === 'manual' ? null : { concentrationCap: mode === 'policy' ? settings.lendingPolicy.concentrationCap : catalog.config.policies.lending.concentrationCap.house },
+      growthGate: mode === 'manual' ? null : { concentrationCap: mode === 'policy' ? settings.lendingPolicy.concentrationCap : Math.min(settings.lendingPolicy.concentrationCap, catalog.config.policies.lending.concentrationCap.house) },
     };
   },
   changes({ catalog, previous, next, digest, changes, funding, tookCharge, handed }) {

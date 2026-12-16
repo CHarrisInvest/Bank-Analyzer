@@ -292,10 +292,11 @@ export const useGame = create<GameStore>((set, get) => {
       return enqueue(async () => {
         try {
           const { result, snapshot } = await engine().submitDecisions(patch);
-          if (result.ok) {
+          if (result.ok || result.issues.some(issue => issue.control.startsWith('board.'))) {
             decisionRevision = snapshot.revision;
             changed(snapshot);
-          } else set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
+          }
+          if (!result.ok) set({ problem: `The change was not accepted. ${refusalText(result.issues) ?? 'A value is outside what the bank allows. Check the entries on the screen and apply them again.'}` });
           return result;
         } catch (error) {
           if (!stopped) set({ problem: `The change could not be made. ${reasonOf(error)}`.trim() });

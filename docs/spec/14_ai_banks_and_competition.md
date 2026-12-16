@@ -252,3 +252,15 @@ CRE via private credit/CMBS/insurers, deposits vs money market funds).
 | Competitor CAMELS | No (inferred from enforcement actions, which are public when formal) | No |
 | Stock prices (public banks) | Monthly | Monthly |
 | Deals | On announcement | On announcement |
+
+**8.5.2, 16 December 2026.** Use only open established filers in the
+same asset band for the player's quarterly peer comparison. Require at
+least eight comparables, the low end of 20 §6's group size, to avoid
+letting a few observations set executive rewards. Average
+each bank's annualized earnings over available monthly assets in the
+rolling window and its latest all-in equity ratio. No peer contribution
+where observations are missing. Retain the last observed comparison
+when a projection omits the industry. AI banks continue to act through
+their capital targets, operating budgets, examination, remediation and
+turnaround rules. Filing data supply no director registers, CEO votes or
+authority to issue capital. Preserve filing-based expenses, tax and replay.

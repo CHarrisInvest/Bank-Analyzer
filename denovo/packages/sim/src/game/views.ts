@@ -10,7 +10,7 @@ import { balanceSheet, incomeStatement, postingsOf, type StatementLine } from '.
 import { cashBalance } from '../bank/bank';
 import { CAPITAL_TARGETS, type CapitalTarget, type CblrStatus } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
-import { allowanceRuleOf, bandOf, decideAllowance, decideDepositRates, decideForwardShare, decideFunding, decideHedges, decideLoanPricing, decideLoanStandards, decideMaterial, decideMortgageShare, decideTierLimits, decideWorkouts, decideWholesale, depositPositionsOf, fundingRatio, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, stepAutomation, waterfallOf, type PolicySignals } from '../agents/assemble';
+import { allowanceRuleOf, bandOf, decideAllowance, decideDepositRates, decideForwardShare, decideFunding, decideHedges, decideLoanPricing, decideLoanStandards, decideMaterial, decideMortgageShare, approvedTierLimits, decideWorkouts, decideWholesale, depositPositionsOf, fundingRatio, fundingRuleOf, fundingTermsOf, newMoneyOnlyOf, rateRiskRuleOf, spareCashOf, stepAutomation, waterfallOf, type PolicySignals } from '../agents/assemble';
 import { rateAtPosition } from '../agents/deposit-policy';
 import type { FundingCalls, FundingRule, FundingSignals } from '../agents/funding-policy';
 import type { HedgeCall, RateRiskRule } from '../agents/rate-risk-policy';
@@ -85,7 +85,7 @@ export interface ShellView {
   /** The month about to be played. */
   readonly month: MonthRef;
   readonly monthsPlayed: number;
-  readonly status: 'active' | 'failed';
+  readonly status: 'active' | 'failed' | 'removed';
   readonly failure: { readonly month: MonthRef; readonly reason: 'liquidity' | 'capital' } | null;
   readonly cash: number;
   readonly totalAssets: number;
@@ -733,7 +733,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
   const everyMonths = catalog.config.policies.rateRisk.everyMonths;
   const loanLevels = decideLoanPricing(catalog, settings.modes.loanPricing, settings, automation.loanPosture, automation.floorMoves);
   const standardsLevels = decideLoanStandards(catalog, settings.modes.loanPricing, settings, automation.standardsHeld);
-  const tierLimits = decideTierLimits(catalog, settings.modes.loanPricing, settings, automation.tierSqueeze);
+  const tierLimits = approvedTierLimits(catalog, settings.modes.loanPricing, settings, automation.tierSqueeze);
   const workouts = decideWorkouts(catalog, settings.modes.creditAdministration, settings);
   const material = decideMaterial(catalog, settings.modes.materialLoans, settings);
   const mortgageShare = decideMortgageShare(catalog, settings.modes.mortgageSales, settings, automation.mortgageTrigger);

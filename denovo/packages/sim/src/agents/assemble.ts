@@ -126,15 +126,15 @@ export function bandOf(catalog: Catalog, mode: ControlMode, settings: PlayerSett
   return mode === 'policy' ? settings.fundingBand : catalog.config.player.fundingBand;
 }
 
-/** The risk appetite an area lends by: the player's in Policy, the house's when Delegated. */
+/** The effective appetite in delegation respects both the player and the house. */
 export function appetiteOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings) {
   const { appetites } = catalog.config.policies.lending;
-  return (appetites[mode === 'policy' ? settings.lendingPolicy.appetite : catalog.policy.appetite] ?? appetites[catalog.policy.appetite]) as (typeof appetites)[number];
+  return (appetites[mode === 'policy' ? settings.lendingPolicy.appetite : Math.min(settings.lendingPolicy.appetite, catalog.policy.appetite)] ?? appetites[catalog.policy.appetite]) as (typeof appetites)[number];
 }
 
-/** The floor on what a new loan returns: the player's in Policy, the house's when Delegated, none by hand. */
+/** Delegation can raise the approved return floor. No floor applies by hand. */
 export function returnFloorOf(catalog: Catalog, mode: ControlMode, settings: PlayerSettings): number {
-  return mode === 'manual' ? 0 : mode === 'policy' ? settings.lendingPolicy.returnFloor : catalog.config.policies.lending.returnFloor.house;
+  return mode === 'manual' ? 0 : mode === 'policy' ? settings.lendingPolicy.returnFloor : Math.max(settings.lendingPolicy.returnFloor, catalog.config.policies.lending.returnFloor.house);
 }
 
 /** The rule mortgages are sold by: the player's in Policy, the house's when Delegated. */
@@ -306,7 +306,8 @@ export function decideLoanTerms(catalog: Catalog, mode: ControlMode, settings: P
 export function decideTierLimits(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, squeeze: readonly number[] = []): number[] {
   const T = catalog.tiers;
   if (mode === 'manual') return [...settings.loanTierLimits];
-  const appetite = appetiteOf(catalog, mode, settings);
+  const appetite = mode === 'delegated' ? catalog.config.policies.lending.appetites[catalog.policy.appetite] : appetiteOf(catalog, mode, settings);
+  if (!appetite) throw Error('Missing house appetite');
   const { capacity } = catalog.config.policies.lending;
   return settings.loanTierLimits.map((own, at) => {
     const i = Math.floor(at / T);
@@ -316,6 +317,18 @@ export function decideTierLimits(catalog: Catalog, mode: ControlMode, settings: 
     if (mode === 'policy') return Math.min(own, ceiling);
     return Math.min(ceiling, squeezedLimit(capacity, squeeze[catalog.loanFamily[i] as number] ?? 0, t, T));
   });
+}
+
+/**
+ * The department proposes its house schedule. Clamp that proposal at the
+ * decision boundary for both the live book and its quoted term sheets.
+ */
+export function approvedTierLimits(catalog: Catalog, mode: ControlMode, settings: PlayerSettings, squeeze: readonly number[]): number[] {
+  const limits = decideTierLimits(catalog, mode, settings, squeeze);
+  if (mode !== 'delegated') return limits;
+  const board = appetiteOf(catalog, mode, settings);
+  return limits.map((limit, at) => settings.takenOver.loans[Math.floor(at / catalog.tiers)] ? limit
+    : Math.min(limit, settings.loanTierLimits[at] as number, board.tierLimits[at % catalog.tiers] ?? 1));
 }
 
 /** Each product's modification program and way of disposing of property: the player's own by hand, otherwise what the workout stance means for it. */

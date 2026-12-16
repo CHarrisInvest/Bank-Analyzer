@@ -1,7 +1,7 @@
 import { wipe } from '../../../packages/sim/test/wipe-equity';
-import { createEngine, money } from '@denovo/sim';
+import { createEngine, money, credit, debit, post } from '@denovo/sim';
 import { expect, type Page } from '@playwright/test';
-import { bankConfig } from '@denovo/config';
+import { bankConfig, ENFORCEMENT_ACTIONS } from '@denovo/config';
 import { loadGameData } from '../src/data/assets';
 import { buildFixtureData, buildMarketFixtureData } from '../test/fixture-data';
 
@@ -180,4 +180,22 @@ export async function marketClosureSave() {
   wipe(game, 2, engine); // Cedar Bank
   engine.advanceMonth(game);
   return Buffer.from(engine.save(game));
+}
+
+/** An otherwise solvent bank takes a material loss under a consent order. */
+export async function removalSave(): Promise<Buffer> {
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets: await fixtureAssets() });
+  const game = engine.newGame({
+    seed: 'BOARD-1', bankName: 'Larch Bank', homeState: 'CA', countyDeposits: 2_000_000_000,
+    commonStock: money.fromDollars(3_000_000), surplus: money.fromDollars(27_000_000), preOpeningCosts: money.fromDollars(1_500_000),
+  });
+  engine.advance(game, { target: { months: 2 }, stopOn: [] });
+  game.enforcement.action = ENFORCEMENT_ACTIONS.indexOf('consent');
+  const amount = money.fromDollars(7_000_000);
+  post(engine.catalog.chart, game.bank.ledger, {
+    source: 'test.loss', period: 2, phase: 'opex', lines: [debit('8390', amount), credit(engine.catalog.roles.cash, amount)],
+  });
+  engine.advanceMonth(game);
+  if (game.status !== 'removed' || game.failure) throw Error('Expected dismissal in September');
+  return Buffer.from(engine.save(game, '2026-12-16T00:00:00.000Z'));
 }

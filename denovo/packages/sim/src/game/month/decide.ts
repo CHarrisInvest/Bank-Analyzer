@@ -1,3 +1,4 @@
+import { lockMandates } from '../../governance/consent';
 /** The month's first phase: the other banks decide, and the player's settings become the decisions the month runs on. */
 import { APPLICATION_KINDS } from '@denovo/config';
 import { appetiteOf, bandOf, decideFunding, feeRuleOf, fundingRatio, fundingRuleOf, marketingRuleOf, mortgageRuleOf, newMoneyOnlyOf, returnFloorOf, stepAutomation } from '../../agents/assemble';
@@ -35,6 +36,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   return {
     lockDecisions: [
       (state, ctx) => {
+        if (state.settings.filings.length || state.settings.offices.length) lockMandates(catalog, markets, state);
         // The other banks decide on what they knew at the end of last month, as the player does.
         // Where deposits are cleared among banks, a bank's rates also answer to its need for funding.
         if (state.industry && industryMonth) {

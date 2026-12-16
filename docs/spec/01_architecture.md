@@ -172,6 +172,9 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   enough to continue equity pickup and tax remittance. Stage 3 also carries the parent's tax
   evidence and first unpaid month. Omit the supplemental close archive from the packet and
   discard journal detail once each private projected month is closed. Retain the ledger lookbacks. Private copies may share immutable closed periods only within a synchronous call.
+  Governance packets need the current plan, four quarters, latest evaluation,
+  current mandates, partial quarter and last comparable observations. Keep
+  projections isolated from actual votes, dismissal and regulatory clocks.
   Public snapshots and saved games retain their full archives. Never open a forecast packet
   as a player's save. The projection has no simulated AI industry.
 - On worker error or message deserialization failure reject all pending calls. On game
@@ -184,7 +187,7 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (60), rule revision (3),
+- Check the header before decompressing. Require the current layout (62), rule revision (5),
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Share the layout version through
   data-schema. Include the group configuration in identity even before exchange.
@@ -196,6 +199,8 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   export the original bytes of any slot. No migration or automatic deletion on refusal.
 - On load match the bank name in the header, setup and books and match the stored
   status, seed and month to the header. An active bank has a null failure record.
+  The CEO's final `removed` state requires a matching board decision and
+  a null failure record. Preserve votes and refusals on committed recovery.
   A failed bank must have closed for capital or liquidity in the last completed
   month. The stored calendar advances once even on that close (P75.10.11–12).
 - Capture the live revision, header and state bytes together. Regroup into the hashed

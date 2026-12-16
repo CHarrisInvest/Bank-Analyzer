@@ -90,6 +90,9 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const last = year[year.length - 1];
   if (!last) return null;
   const decisions = decisionsOf(state);
+  // The board must be staffed and paid for independent oversight. Its
+  // sentiment never enters an examiner's score.
+  const coverage = state.governance.fees === 0 && month > 0 ? 0 : Math.min(1, state.governance.seats / catalog.config.operations.board.directors);
   const deNovo = month < exams.cycle.deNovoMonths && !capital.deNovoLeverageShortfall && capital.wellCapitalized;
   // Asset quality: what is past due and the property taken, against tier 1 and the allowance; charge-offs against what the bank's own loans lose through the cycle.
   const pastDue = pastDueByProduct(catalog, bank).reduce((total, value) => total + value, 0);
@@ -138,7 +141,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
     planDeviation: planDeviation(catalog, state, month),
     // A function held short of its work for long, and the back office's quality (`incidents.ts`).
     staffing: staffingFigure(catalog, state),
-    controls: controlsFigure(catalog, state, decisions),
+    controls: controlsFigure(catalog, state, decisions) * coverage,
     deNovo,
     emergency: bank.borrowings.discountWindow > 0 || state.runs.player.months > 0,
     assumptionsOff: bank.rateRisk.flagged.some((flag) => flag !== 0),
@@ -218,7 +221,7 @@ export function stepPlayerExams(catalog: Catalog, state: GameState, month: numbe
 /** Month end: whether the bank stood outside any limit the board set, on liquidity, interest-rate risk or its investments. */
 export function recordBreaches(state: GameState): void {
   const { bank, supervision } = state;
-  const outside = [bank.borrowings.breached, bank.rateRisk.breached, bank.securities.breached].some((flags) => flags.some((flag) => flag !== 0));
+  const outside = state.governance.late > state.governance.creditLimit || [bank.borrowings.breached, bank.rateRisk.breached, bank.securities.breached].some((flags) => flags.some((flag) => flag !== 0));
   supervision.breaches[supervision.breachAt] = outside ? 1 : 0;
   supervision.breachAt = (supervision.breachAt + 1) % BREACH_MONTHS;
 }

@@ -1,3 +1,4 @@
+import { governanceProblem } from '../governance/validation';
 /**
  * Save files (01_architecture.md §5, §7): a small readable header, then the game state
  * compressed with fflate.
@@ -258,7 +259,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (planWrong) return { code: 'incompatible', message: planWrong };
   const applicationsWrong = applicationsStateProblem(state.applications);
   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
-  const issue = organizationProblem(catalog, state, header.projection);
+  const issue = organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets);
   if (issue) return { code: 'corrupt', message: issue };
   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };
@@ -320,7 +321,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   }
   // The calendar advances past the closing month, even for a terminal close.
   const { failure } = state;
-  if (state.status === 'active' ? failure !== null :
+  if (state.status !== 'failed' ? failure !== null :
       !failure || failure.month !== header.monthIndex - 1 || failure.month < 0 ||
       (failure.reason !== 'capital' && failure.reason !== 'liquidity')) {
     return { code: 'corrupt', message: 'the closure record disagrees with the bank status or calendar' };

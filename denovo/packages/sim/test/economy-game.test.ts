@@ -285,25 +285,30 @@ describe('golden hashes, with an economy', () => {
   // change the 24-month state. Capacity limits and cash settlements change later earnings.
   // 2026-12-16 8.2, v59. Only the private register changes either standalone pin.
   // 2026-12-16 8.3, v60. Only retained reporting schedules change standalone state.
+  // 2026-12-16 8.5, v62. Removing governance must reproduce the v61 hash exactly.
   // Verify both earlier bodies, including every ledger period, alongside the new layout.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     const prior24 = { ...state };
+    Reflect.deleteProperty(prior24, 'governance');
+    expect(engine.hash(prior24)).toBe('88184bf333186a02');
     Reflect.deleteProperty(prior24, 'closes');
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"88184bf333186a02"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"cf0c0910d5829e87"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     const prior120 = { ...state };
+    Reflect.deleteProperty(prior120, 'governance');
+    expect(engine.hash(prior120)).toBe('b63e772cc437e401');
     Reflect.deleteProperty(prior120, 'closes');
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b63e772cc437e401"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ffec25f3e53c6bc6"`);
   });
 });
 

@@ -74,7 +74,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const ownClosed = Float64Array.from(closing.volume);
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
         if (chosen.growthGate) {
-          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing);
+          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing, state.governance.late > state.governance.creditLimit);
           if (gated.by !== null) state.alerts.push({ kind: 'lendingHeld', severity: 'amber', month: ctx.month, amount: gated.held, policy: gated.by });
         }
         let waited = 0;

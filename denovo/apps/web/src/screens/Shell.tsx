@@ -1,3 +1,4 @@
+import { saveMonth } from '../figures';
 import type { AdvanceRequest } from '@denovo/sim';
 import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuItem, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
@@ -95,7 +96,7 @@ export function Shell() {
 
   if (!shell) return null;
 
-  const status = advancing
+  const status = shell.status === 'removed' ? 'The board removed the CEO.' : advancing
     ? `Playing ${monthName(shell.month)}`
     : recap
       ? recap.months === 1
@@ -111,7 +112,7 @@ export function Shell() {
           <span className={styles.bankName} title={shell.bankName}>
             {shell.bankName}
           </span>
-          <span className={styles.month}>{monthName(shell.failure?.month ?? shell.month)}</span>
+          <span className={styles.month}>{monthName(saveMonth(shell.month, shell.status))}</span>
         </div>
         <dl className={styles.figures}>
           <div>

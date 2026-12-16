@@ -436,27 +436,35 @@ describe('golden hashes', () => {
   // change the 24-month state. Capacity limits and cash settlements change later earnings.
   // 2026-12-16 8.2, v59. Only the private register changes either standalone pin.
   // 2026-12-16 8.3, v60. Only retained reporting schedules change standalone state.
+  // 2026-12-16 8.5, v62. Removing governance must reproduce the v61 hash exactly.
   // Verify both earlier bodies, including every ledger period, alongside the new layout.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     const prior24 = { ...state };
+    Reflect.deleteProperty(prior24, 'governance');
+    expect(engine.hash(prior24)).toBe('0caef918d937dfea');
     Reflect.deleteProperty(prior24, 'closes');
     expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0caef918d937dfea"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"db9b316142999c05"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
     const prior120 = { ...state };
+    Reflect.deleteProperty(prior120, 'governance');
+    // 2026-12-16 8.5. The only other difference is the first concern letter at month 119.
+    expect(prior120.alerts).toEqual([{ kind: 'organization', month: 119, policy: 'Board concern letter. Provide a corrective plan.', severity: 'amber' }]);
+    prior120.alerts = prior120.alerts.filter(a => a.kind !== 'organization');
+    expect(engine.hash(prior120)).toBe('8c4f77815751af0f');
     Reflect.deleteProperty(prior120, 'closes');
     expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"8c4f77815751af0f"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"367546e4917da5c7"`);
   });
 });
 

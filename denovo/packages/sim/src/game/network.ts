@@ -97,7 +97,7 @@ export function officeLimits(catalog: Catalog, markets: MarketModel | null, stat
 }
 
 /** The states the bank has an office in. */
-function statesOpen(markets: MarketModel, state: GameState): Set<number> {
+export function statesOpen(markets: MarketModel, state: GameState): Set<number> {
   const states = new Set<number>();
   for (const office of state.premises.offices) if (office.county >= 0) states.add(stateOf(markets, office.county));
   return states;
@@ -360,7 +360,8 @@ export function advanceOffices(catalog: Catalog, markets: MarketModel, state: Ga
     guest.surveyAhead = later;
   }
   // The states the bank has an office in or under way, before this month's: a state bank's first branch in another state waits for the host state's notice.
-  const states = statesOpen(markets, state);
+  const existing = statesOpen(markets, state);
+  const states = new Set(existing);
   for (const entry of waiting) states.add(stateOf(markets, entry.county));
   const start = (county: number, kind: OfficeKind, tenure: Tenure, replaces: number, lead: number, control: string): void => {
     const id = premises.nextId++;
@@ -370,7 +371,10 @@ export function advanceOffices(catalog: Catalog, markets: MarketModel, state: Ga
     note(control, county);
     const home = stateOf(markets, county);
     // A branch is an application to the bank's regulator (10 §7), decided within the months its opening takes.
-    if (approval) fileApplication(catalog, state, 'branch', String(county), month, changes, { extraMonths: hostStateMonths(catalog, state.setup.charter, states.has(home)) });
+    if (approval) {
+      const application = fileApplication(catalog, state, 'branch', String(county), month, changes, { extraMonths: hostStateMonths(catalog, state.setup.charter, states.has(home)) });
+      if (!existing.has(home)) application.stateEntry = true;
+    }
     states.add(home);
   };
   for (const action of decided.officeActions) {

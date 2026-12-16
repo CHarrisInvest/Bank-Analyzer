@@ -66,7 +66,7 @@ export function DecisionPage({ topic, topicLabel, impact, dirty, problem, applyL
         {children}
         <div className={styles.bar}>
           <p className={styles.barNote} role="status">
-            {closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
+            {shell?.status === 'removed' ? 'The board removed the CEO. Settings are read-only.' : closed ? 'The bank is closed. Its settings can no longer be changed.' : problem ? problem : dirty ? `Not yet in force. Select ${applyLabel} to apply these changes to ${shell ? monthName(shell.month) : 'the coming month'}.` : 'No changes to apply.'}
           </p>
           <Button onClick={onReset} disabled={!dirty}>
             Discard changes

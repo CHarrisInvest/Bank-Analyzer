@@ -1,3 +1,4 @@
+import { saveMonth } from '../figures';
 import { Button, Dialog, Field, Panel, TextField } from '@denovo/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
@@ -28,7 +29,7 @@ export function SavesScreen() {
 
   if (!shell) return null;
 
-  const defaultName = monthName(shell.failure?.month ?? shell.month);
+  const defaultName = monthName(saveMonth(shell.month, shell.status));
   const saveNamed = async () => {
     const label = name.trim() || defaultName;
     const ok = await save('manual', label);

@@ -596,7 +596,7 @@ describe('the projected effect of a change', () => {
     const base = Array.from({ length: 12 }, () => month(-100_00, 5_000_00));
     const closes = [month(-300_00, 9_000_00), month(-300_00, 9_500_00)];
     const path = (months: typeof base, failure: GameState['failure'] = null) => ({
-      months, organization: [], requestedMonths: 12, simulatedMonths: months.length, economy: null, failure,
+      months, organization: [], governance: [], requestedMonths: 12, simulatedMonths: months.length, economy: null, failure,
       reports: months.map(m => ({ ...m, depositFees: 0, releaseBenefit: 0, earningAssets: m.loans + (m.cash ?? 0), adjustment: 0, exemptInterest: 0,
         noninterestIncome: money.cents(0), securitiesGains: money.cents(0), incomeTax: money.cents(m.netInterestIncome - m.provision - m.netIncome) })),
     });

@@ -283,3 +283,12 @@ cadence, liquidity factors, designated surcharge buckets and Regulation W.
 The stress shock and review assumptions are first judgment inputs under
 W8. Keep the existing annual and build costs in `regulation/thresholds.json`
 and the bank's fixed conservation schedule in `regulation/capital.json`.
+
+## Phase 8 governance (8.5, 16 December 2026)
+
+Use `player/governance.json` and 18 §6.4. The thresholds 45, 35 and
+20, two consecutive quarters and the 10% major raise boundary come
+from 18 §6.2. The weights, committee tiers, scoring spans, eight-month
+mandate, owner hurdles, near-capital margin, material loss test and
+incentive terms are first judgments under W8. See 13 §2 and 15 §10.
+Retain the existing director fee curve and private ownership weights.

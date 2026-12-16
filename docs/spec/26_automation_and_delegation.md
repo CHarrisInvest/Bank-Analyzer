@@ -87,6 +87,13 @@ risk appetite statement; dividend **policy** changes; securities sales at a loss
 materiality threshold; responses to regulators; accepting an offer for the bank. Department
 heads may **recommend** these (inbox item with a pro forma), never execute them.
 
+**8.5.3–5, 16 December 2026.** A player submission authorizes only its
+terms. Record board deliberation and any required owner vote before filing.
+A refused batch changes no settings and posts nothing. Preserve its reason
+for committed recovery. Delegated credit limits use the more protective
+of house and approved bounds. A forecast, preview, mode change or a prior
+regulatory approval supplies no new mandate. See 15 §10 and 18 §6.4.
+
 ## 5. Reporting on automated decisions
 
 In the current game the rail names the applied mode for the section's main

@@ -439,6 +439,7 @@ export const ACTION_TERMS: Record<string, string> = {
 /** What holds the bank's growth, as a sentence names it. */
 /** What held new loans back while lending is automated (the engine's `GATE_HOLDS`). */
 const LENDING_HELD_PHRASES: Record<string, string> = {
+  creditQuality: 'nonperforming loans exceeded the board limit',
   construction: 'construction and land lending had reached the cap the policy sets against the supervisors’ guidance',
   commercialRealEstate: 'commercial real estate lending had reached the cap the policy sets against the supervisors’ guidance',
   cet1: 'more would have taken common equity tier 1 under the bank’s own target',
@@ -518,7 +519,8 @@ function policyText(alert: Alert): string {
   return `The bank holds ${securityName(id).toLowerCase()}, which its investment policy does not allow.`;
 }
 
-export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
+export const STOP_TEXT: Record<StopCondition | 'removal' | 'failure', string> = {
+  removal: 'The board removed the CEO.',
   redAlert: 'Stopped for a serious alert.',
   anyAlert: 'Stopped for an alert.',
   quarterEnd: 'Stopped at the quarter end.',
@@ -537,7 +539,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   propertySold: 'Stopped because a property the bank held was sold.',
   approvalGranted: 'Stopped because an application was granted.',
   approvalRefused: 'Stopped because an application was refused.',
-  organization: 'Stopped for a change in holding company status.',
+  organization: 'Stopped for a board or corporate event.',
   approvalLost: 'Stopped because an approval was withdrawn or a waiver lapsed.',
   partnerOffers: 'Stopped because a partner offered to send the bank loans.',
   partnerRecordWorse: 'Stopped because a partner’s loans are defaulting well over the record it gave.',

@@ -4,7 +4,7 @@
  * images with `pnpm --filter @denovo/web e2e:update` after an intended change, and look at them.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { marketClosureSave, closedBankSave, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
+import { marketClosureSave, closedBankSave, removalSave, next, openSave, playMonth, prepare, rail, settle, type Setup } from './support';
 import { existingBank } from './opening';
 
 const THEMES = ['vault', 'ledger'] as const;
@@ -423,6 +423,23 @@ for (const theme of THEMES) {
     await visit(page, 'Industry', 'Supervision');
     await expect(page.getByRole('heading', { name: 'The Deposit Insurance Fund' })).toBeVisible();
     await shot(page, 'industry-supervision', setup);
+  });
+
+  test(`board removal leaves the bank open for inspection, ${theme}`, async ({ page }) => {
+    const setup = { theme, density: 'comfortable' } as const;
+    await prepare(page, setup);
+    await openSave(page, await removalSave());
+    const banner = page.getByRole('banner');
+    await expect(banner).toContainText('The board removed the CEO.');
+    await expect(banner).toContainText('September 2026');
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeDisabled();
+    await expect(page.getByRole('dialog', { name: /has been closed/ })).toHaveCount(0);
+    await rail(page, 'Plan').click();
+    await expect(page.getByText('The board removed the CEO. Forecasts have ended.')).toBeVisible();
+    await shot(page, 'board-removal', setup);
+    await visit(page, 'Settings');
+    await expect(page.getByRole('cell', { name: /^CEO removed,/ })).toHaveText('CEO removed, September 2026');
+    await expect(page.getByLabel('Name for the save')).toHaveAttribute('placeholder', 'September 2026');
   });
 
   test(`a closed bank's post-mortem, ${theme}`, async ({ page }) => {

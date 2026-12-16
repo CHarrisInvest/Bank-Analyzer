@@ -235,8 +235,10 @@ export function createHost(options: HostOptions): EngineApi & {
       revision += 1;
     },
     submitDecisions(patch) {
-      const result = engine.submitDecisions(whole(), patch);
-      return { result, snapshot: result.ok ? changed() : snapshot() };
+      const state = whole();
+      const prior = state.governance;
+      const result = engine.submitDecisions(state, patch);
+      return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
     // The counties are most of a save and no forecast reads them.
     forecastSnapshot(expectedRevision) {

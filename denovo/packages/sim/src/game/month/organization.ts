@@ -1,3 +1,4 @@
+import { authorizedFiling, consentFor } from '../../governance/consent';
 /** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
 import { monitor } from '../../corporate/monitor';
 import { supportOrder } from '../../corporate/supervision';
@@ -39,7 +40,8 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       if (filing.filed === month && filing.filingCents) charge('bhc.application', filing.filingCents);
       if (filing.status === 'approved' && filing.effective === month) {
         // A report or order since approval can still prevent execution.
-        if (!qualifies(catalog, state, filing.kind, month)) {
+        const mandate = consentFor(state, filing.kind, filing.filed);
+        if (!mandate || !authorizedFiling(catalog, state, filing.kind, filing.filed, JSON.stringify({ kind: filing.kind })) || !qualifies(catalog, state, filing.kind, month)) {
           filing.status = 'lapsed';
           if (!org.parent && (calendar.monthOfYear(month) - 1) % MONTHS_PER_QUARTER === 0) payIncomeTax(catalog, bank, month);
           notify(state, month, 'The Federal Reserve approval lapsed before it could take effect.', 'red');
@@ -55,17 +57,28 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
           subsidiary.owners = [{ holder: org.issuer, shares: subsidiary.shares }];
           org.parent = parent;
           filing.status = 'effective';
+          mandate.effective = month;
           notify(state, month, 'The holding company exchanged its shares for all outstanding bank shares.');
         } else {
           org.fhcSince = month;
           filing.status = 'effective';
+          mandate.effective = month;
           notify(state, month, 'Financial holding company status took effect on day ' + filing.day + '.');
         }
       }
       if (!org.parent) return;
       const last = org.parent.review;
       const group = { bank, parent: org.parent, status: state.status };
-      settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, supportOrder(last?.request ?? null,month,last?.capacity ?? 0),
+      const orders = supportOrder(last?.request ?? null, month, last?.capacity ?? 0);
+      if (orders.length) {
+        const order = orders[0];
+        const request = last?.request;
+        const mandate = consentFor(state, 'support', request?.response ?? -1);
+        if (!mandate || !order || !authorizedFiling(catalog, state, 'support', mandate.month, JSON.stringify({ kind: 'support', amount: request?.amount })))
+          throw Error('Missing source-of-strength mandate');
+        mandate.effective = month;
+      }
+      settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, orders,
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
       const liquidity = operateParent(parentCatalog(catalog), org.parent, month);

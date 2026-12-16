@@ -1,3 +1,4 @@
+import { authorizedFiling, consentFor, currentConsent } from '../governance/consent';
 /**
  * Applications (10_capital_and_regulation.md §5, §7, §11, §13): one engine for everything the
  * bank asks of its regulators and lenders. A branch; an approval to lend under a government
@@ -64,6 +65,8 @@ export interface PlanAsk {
 }
 
 export interface Application {
+  /** Entering a new state requires the original office mandate again before commitment. */
+  stateEntry?: true;
   readonly id: number;
   /** Position among `APPLICATION_KINDS`. */
   readonly kind: number;
@@ -291,6 +294,19 @@ function settle(catalog: Catalog, state: GameState, application: Application, gr
       // Any office that takes deposits at a counter is a branch to the regulator: a full-service branch, one in a store or limited, one moved or converted.
       const at = opening.findIndex((office) => BRANCH_KINDS.includes(office.kind) && office.county === Number(application.target) && office.started === application.filed && office.approved < 0);
       if (at < 0) return;
+      if (granted && application.stateEntry) {
+        const mandate = consentFor(state, 'stateEntry', application.filed);
+        const office = opening[at];
+        const terms = JSON.parse(mandate?.proposal.terms ?? '[]') as { county: number; kind: string; tenure?: string }[];
+        const same = terms.some(t => t.county === office?.county && t.kind === office.kind && (t.tenure ?? 'lease') === office.tenure);
+        // A single vote may cover multiple offices in one filing batch.
+        if (!mandate || !same || month >= mandate.expires || !currentConsent(catalog, state, { ...mandate, effective: null }, mandate.proposal)) {
+          opening.splice(at, 1);
+          state.alerts.push({ kind: 'organization', month, severity: 'red', policy: 'Board consent for state entry lapsed before commitment.' });
+          return;
+        }
+        mandate.effective = state.meta.monthIndex;
+      }
       if (granted) (opening[at] as (typeof opening)[number]).approved = month;
       else opening.splice(at, 1);
       return;
@@ -316,7 +332,14 @@ function settle(catalog: Catalog, state: GameState, application: Application, gr
       if (granted && state.plan && application.plan) amendPlan(state.plan, application.plan, month);
       return;
     case 'charter':
-      if (granted && (CHARTERS as readonly string[]).includes(application.target)) state.setup.charter = application.target as Charter;
+      if (granted && (CHARTERS as readonly string[]).includes(application.target)) {
+        const m = consentFor(state, 'charter', application.filed);
+        const terms = JSON.stringify({ kind: 'charter', charter: application.target });
+        if (m && month < m.expires && authorizedFiling(catalog, state, 'charter', application.filed, terms)) {
+          m.effective = state.meta.monthIndex;
+          state.setup.charter = application.target as Charter;
+        } else state.alerts.push({ kind: 'organization', month, severity: 'red', policy: 'Charter consent expired or withdrawn.' });
+      }
       return;
   }
 }
