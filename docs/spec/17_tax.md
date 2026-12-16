@@ -145,6 +145,11 @@ The ticket-level tax walk and consolidated returns await later work.
 
 ## 7. Intercompany boundary (8.1.4, 16 December 2026)
 
+Stage 2 applies this treatment from the effective exchange month.
+The same beneficial owners continue. No modeled §382 ownership change,
+step-up, pooled losses or new deduction for the parent. The bank expenses
+its own legal and filing work under the existing bases (06 §4.2).
+
 For H4 keep liability, deferred assets, allowance, overpayments and losses
 on the originating return. Use §§1–4 unchanged. A parent acting solely
 as paying agent receives cash from the bank and remits it externally in

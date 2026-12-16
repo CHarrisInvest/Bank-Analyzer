@@ -228,6 +228,8 @@ export function alertText(alert: Alert): string {
       return `${applicationsDecided(alert, true)}${(alert.policy ?? '').split(',').includes('guaranteedLending') ? ' The loans an approval to lend under a guarantee covers can now be added under Products.' : ''}`;
     case 'approvalRefused':
       return `${applicationsDecided(alert, false)} The regulator read the bank’s capital, its last examination’s rating, its record under the Community Reinvestment Act and any action it is under. It may apply again in ${String(applicationsConfig.reapplyMonths)} months.`;
+    case 'organization':
+      return alert.policy ?? 'Corporate structure changed.';
     case 'approvalLost': {
       const lost = (alert.policy ?? '').split(',').filter((id) => id !== '');
       const approvals = lost.filter((id) => id !== 'brokeredWaiver').map((id) => APPROVAL_NAMES.get(id) ?? id);
@@ -535,6 +537,7 @@ export const STOP_TEXT: Record<StopCondition | 'failure', string> = {
   propertySold: 'Stopped because a property the bank held was sold.',
   approvalGranted: 'Stopped because an application was granted.',
   approvalRefused: 'Stopped because an application was refused.',
+  organization: 'Stopped for a change in holding company status.',
   approvalLost: 'Stopped because an approval was withdrawn or a waiver lapsed.',
   partnerOffers: 'Stopped because a partner offered to send the bank loans.',
   partnerRecordWorse: 'Stopped because a partner’s loans are defaulting well over the record it gave.',
@@ -770,6 +773,8 @@ export const APPLICATION_NAMES: Record<ApplicationKind, string> = {
   brokeredWaiver: 'the FDIC’s waiver to take brokered deposits',
   planAmendment: 'the regulator’s non-objection to an amended business plan',
   charter: 'a conversion to another charter',
+  bhc: 'Federal Reserve approval to form a holding company',
+  fhc: 'financial holding company status',
 };
 
 /** The applications an alert names, granted or refused. */

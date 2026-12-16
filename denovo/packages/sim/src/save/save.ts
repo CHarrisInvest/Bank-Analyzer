@@ -47,6 +47,7 @@ import { complianceStateProblem } from '../game/compliance';
 import { enforcementStateProblem } from '../game/enforcement';
 import { craStateProblem } from '../game/cra';
 import { planProblem } from '../game/plan';
+import { organizationProblem } from '../corporate/validation';
 import { applicationsStateProblem } from '../game/applications';
 import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
@@ -257,6 +258,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (planWrong) return { code: 'incompatible', message: planWrong };
   const applicationsWrong = applicationsStateProblem(state.applications);
   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
+  const issue = organizationProblem(catalog, state, header.projection);
+  if (issue) return { code: 'corrupt', message: issue };
   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };
   const staffWrong = staffStateProblem(catalog, state.staff);

@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**16 December 2026.** Phase 8 planning and Stage 1 only (8.P1, 8.1.1–5).
+**16 December 2026.** Phase 8 through Stage 2, optional BHC formation and FHC election (8.P1, 8.1.1–5, 8.2.1–5).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -379,15 +379,21 @@ and [Stage 1 record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-
 cover settlement before funding, separate legal books, eliminations,
 payout and failure limits and tax agency. Reproduce the invented schedule
 with `pnpm sim:run --group-example`. See 03 §2.1, 06 §4.1, 10 §4.4 and
-17 §7. Games still start and continue as one bank. Save v58, data and
-financial pins stand. Check **De Novo checks → check** for the Stage 1
-commit before advancing.
+17 §7. Stage 1 passed the [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49681794759/job/153034356965)
+at `203c86b4` with 1,832 Vitest and 72 Playwright cases.
 
-**Stop under §8.10.** Next proposed stage is organization, only after the
-owner confirms the remaining plan and authorizes Stage 2 in a fresh session.
-Use W9 for persistent group state. Prove the same rules in live closes
-and forecasts before dependent markets. No cross-entity loss pooling
-assumed. Automation extensions stay in Phase 11 and general fitting in Phase 12.
+**Stage 2.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-8-stage-2--organization-and-holding-company-formation)
+and 06 §4.2, 10 §7.1. Private bank by default. Player-only Fed filings,
+one-for-one exchange, separate parent books, eligibility monitoring,
+projection and v59 saves. Both old standalone hashes reproduce without
+the new register. No screen added. Local stage verification passed
+14/14 with 1,847 unit and 72 browser cases exactly once. Check the
+consolidated push result before the next stage.
+
+**Stop under §8.10.** Next is Stage 3, group close and reporting, only
+on new instructions in a fresh session. Keep 8.1.4, no assumed pooling.
+Parent operations, tax-sharing schedules and full reporting remain due.
+Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
@@ -452,9 +458,9 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Planning and Stage 1 authorized. Decisions 8.1.1–5 taken by
-default. Confirmation of the remaining sequence under W6 and authorization
-for later stages are outstanding.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 2.
+Defaults 8.1.1–5 and 8.2.1–5 are available for reconsideration.
+Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).
@@ -852,7 +858,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh v58 export. Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh v59 export. Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled

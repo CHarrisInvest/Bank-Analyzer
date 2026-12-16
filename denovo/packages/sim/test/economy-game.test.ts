@@ -283,14 +283,22 @@ describe('golden hashes, with an economy', () => {
   // closing rates change saved state. Treasury relief, OCI remeasurement and the release test change earnings.
   // 2026-12-15 P75.10.17–19. Treasury income on both returns and v58 tax histories
   // change the 24-month state. Capacity limits and cash settlements change later earnings.
+  // 2026-12-16 8.2, v59. Only the private register changes either standalone pin.
+  // Verify the entire Stage 1 body, including every period, alongside the new layout.
   it('reproduces the same state from the same seed and decisions at 24 and 120 months', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ee05e50148507a99"`);
+    const prior24 = { ...state };
+    Reflect.deleteProperty(prior24, 'organization');
+    expect(engine.hash(prior24)).toBe('ee05e50148507a99');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"147c2d600c5b6e18"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"9db34d538795c85d"`);
+    const prior120 = { ...state };
+    Reflect.deleteProperty(prior120, 'organization');
+    expect(engine.hash(prior120)).toBe('9db34d538795c85d');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c6661f430dd6139e"`);
   });
 });
 

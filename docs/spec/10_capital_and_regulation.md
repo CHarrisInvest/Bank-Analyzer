@@ -209,6 +209,31 @@ board sentiment, and public reputation if public.
 | De novo business plan deviation | 2–3 months | De novo period rules |
 | Capital distribution under restriction | 1–2 months | Buffer, enforcement status |
 
+### 7.1 Federal Reserve organization cases (8.2, 16 December 2026)
+
+Only player filings (26 §4). Apply Phase 6 activity bars including PCA,
+formal agreements and consent orders at filing, decision and effectiveness.
+Use the existing six-month refusal wait. Keep the Fed case history beyond
+the general application display window.
+
+- BHC review takes two months, three under an informal memorandum. Use
+  the existing regulation draw, capital category, memorandum adjustment
+  and the weaker of reported composite and management on the composite
+  scale. No rating adjustment before an exam. Approval schedules a single
+  exchange the following month. An intervening bar lapses the approval.
+- FHC requires a BHC and affirmative evidence at **every** insured bank.
+  Require well-capitalized status, CAMELS composite and management each
+  1 or 2, CRA Satisfactory or Outstanding. Missing evidence cannot qualify.
+  File on day one. Recheck 31 days later on day 1–4 of the next turn,
+  including leap years. Absent a bar the notice takes effect without a draw.
+- Review after each close. Suspend new §4(k) activities and acquisitions
+  during a deficiency. A CRA shortfall alone leaves the election intact
+  without a capital or management cure deadline. For capital or management
+  start a six-month cure window (monthly approximation of 180 days).
+  Escalate for Fed review at expiry, keeping restrictions in force.
+  Restore powers only once all qualify. No automatic sale or dissolution.
+  Future business and deal engines must consult these powers (12, 16).
+
 ## 8. FDIC deposit insurance assessments
 
 The player's pretax return for assessment pricing uses annualized book pretax income

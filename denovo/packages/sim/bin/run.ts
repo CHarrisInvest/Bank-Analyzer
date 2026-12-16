@@ -166,6 +166,7 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
+  '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
   '',
   '  pnpm sim:run --seed OAK-7 --months 120 --style balanced --state CA',
@@ -321,6 +322,9 @@ const { values: args } = parseArgs({
     checkpoints: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
+    organization: { type: 'boolean' },
+    bhc: { type: 'string' },
+    fhc: { type: 'string' },
     'group-example': { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
@@ -384,6 +388,13 @@ if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--styl
 if (!(BUSINESS_MODELS as readonly string[]).includes(args.model)) fail(`--model must be one of ${BUSINESS_MODELS.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 if (!(CHARTERS as readonly string[]).includes(args.charter)) fail(`--charter must be one of ${CHARTERS.join(', ')}`);
+const fed = (['bhc', 'fhc'] as const).flatMap(kind => {
+  const value = args[kind];
+  if (value === undefined) return [];
+  const after = atLeast(kind, value, 0);
+  if (!Number.isInteger(after) || after >= months) fail('--' + kind + ' requires a whole month within the run');
+  return [{ kind, after }];
+});
 const conversion = (() => {
   if (args.convert === undefined) return null;
   const found = /^([A-Za-z]+)@(\d+)$/.exec(args.convert.trim());
@@ -815,9 +826,11 @@ const moved = { broken: 0, penalties: 0, shifted: 0 };
 const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, year: { charges: 0, interchange: 0, cardCosts: 0, network: 0 } };
 const alertsByKind = new Map<string, number>();
 while (ran < months && state.status === 'active') {
-  if (conversion && conversion.after === ran) {
-    const result = engine.submitDecisions(state, { filings: { charter: conversion.charter } });
-    if (!result.ok) console.log(`Month ${ran}: the conversion was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
+  const requests = fed.filter(f => f.after === ran);
+  if (requests.length || conversion?.after === ran) {
+    const result = engine.submitDecisions(state, { filings: { ...(conversion?.after === ran ? { charter: conversion.charter } : {}),
+      ...Object.fromEntries(requests.map(f => [f.kind, true])) } });
+    if (!result.ok) console.log(`Month ${ran}: the filing was refused (${result.issues.map((issue) => `${issue.control}: ${issue.code}`).join(', ')}).`);
   }
   const due = openings.filter((opening) => opening.after === ran).map((opening) => opening.order);
   if (due.length > 0) {
@@ -1461,6 +1474,7 @@ if (args.digest) {
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }
+if (args.organization || fed.length) console.log('Organization (books in cents)', JSON.stringify(engine.organization(state)));
 console.log(`State hash ${engine.hash(state)}`);
 let saved: Uint8Array | null = null;
 if (args.save) {

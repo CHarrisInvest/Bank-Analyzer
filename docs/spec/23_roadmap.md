@@ -127,7 +127,8 @@ and 13 takes 6–10.
 
 See the [Phase 8 plan](24_design_decisions_and_realism_notes.md#2026-12-15--phase-8-plan--corporate-structure-and-capital-markets).
 Stage 1 establishes the H4 contract in 03 §2.1, 06 §4.1, 10 §4.4 and 17 §7.
-Later stages require fresh instructions.
+The owner confirmed the fifteen stages on 16 December 2026. Stage 2 adds
+optional organization under 06 §4.2 and 10 §7.1. Later stages require fresh instructions.
 
 Dependency H4 (27–28). Resolve bank and parent transaction timing against closing, capital
 and failure checks first. Prove separate books, cash constraints and eliminations before markets.

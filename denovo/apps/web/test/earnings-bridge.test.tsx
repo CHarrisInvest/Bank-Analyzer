@@ -5,6 +5,7 @@ import { EarningsBridge } from '../src/components/EarningsBridge';
 
 const outcome = { requestedMonths: 12, simulatedMonths: 12, failure: null };
 const flat: ImpactView = {
+  organization: { baseline: null, changed: null },
   baseline: outcome, changed: outcome, months: 12, closesBank: false, driver: 'none',
   netIncome: 0, netInterestIncome: 0, provision: 0, noninterestIncome: 0, securitiesGains: 0,
   noninterestExpense: 0, incomeTax: 0, depositFees: 0, releaseBenefit: 0,

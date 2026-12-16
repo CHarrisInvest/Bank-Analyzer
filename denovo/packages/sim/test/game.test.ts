@@ -112,7 +112,9 @@ describe('a month', () => {
     expect(state.meta.monthIndex).toBe(1);
     const order = turn.timings.map((t) => PHASES.indexOf(t.phase));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(turn.timings.map((t) => t.phase)).toEqual(['lockDecisions', 'macro', 'regulatoryCalendar', 'marketSizing', 'clearing', 'originations', 'runoff', 'securities', 'credit', 'feesAndCustomers', 'accrual', 'opex', 'funding', 'tax', 'postingAndCapital', 'riskChecks', 'mna', 'events', 'reports']);
+    expect(turn.timings.map((t) => t.phase)).toEqual(['lockDecisions', 'macro', 'regulatoryCalendar', 'marketSizing', 'clearing', 'originations', 'runoff', 'securities', 'credit', 'feesAndCustomers', 'accrual', 'opex', 'corporate', 'funding', 'tax', 'postingAndCapital', 'riskChecks', 'mna', 'events', 'reports']);
+    // 8.2 activates the H4 settlement slot, but a standalone month moves no corporate funds.
+    expect(state.bank.ledger.journal.filter(entry => entry.phase === 'corporate')).toEqual([]);
     expect(turn.summary.month).toBe(0);
     expect(turn.summary.totalAssets).toBe(turn.summary.deposits + turn.summary.equity + (turn.summary.totalAssets - turn.summary.deposits - turn.summary.equity));
     expect(turn.summary.deposits).toBeGreaterThan(0);
@@ -594,7 +596,7 @@ describe('the projected effect of a change', () => {
     const base = Array.from({ length: 12 }, () => month(-100_00, 5_000_00));
     const closes = [month(-300_00, 9_000_00), month(-300_00, 9_500_00)];
     const path = (months: typeof base, failure: GameState['failure'] = null) => ({
-      months, requestedMonths: 12, simulatedMonths: months.length, economy: null, failure,
+      months, organization: [], requestedMonths: 12, simulatedMonths: months.length, economy: null, failure,
       reports: months.map(m => ({ ...m, depositFees: 0, releaseBenefit: 0, earningAssets: m.loans + (m.cash ?? 0), adjustment: 0, exemptInterest: 0,
         noninterestIncome: money.cents(0), securitiesGains: money.cents(0), incomeTax: money.cents(m.netInterestIncome - m.provision - m.netIncome) })),
     });

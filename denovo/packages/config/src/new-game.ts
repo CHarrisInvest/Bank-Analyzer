@@ -33,7 +33,7 @@ export const newGameConfigSchema = versioned(1, {
   /** Costs before opening, expensed at opening, dollars. */
   preOpeningCosts: range,
   /** Offering price and par value per share, dollars: par goes to common stock, the rest to surplus. */
-  share: z.strictObject({ price: z.number().positive(), par: z.number().positive() }).refine((s) => s.par <= s.price, { message: 'par cannot exceed the offering price' }),
+  share: z.strictObject({ price: z.number().positive(), par: z.number().positive(), organizers: z.number().min(0.15).max(0.4), community: z.number().positive() }).refine((s) => s.organizers + s.community < 1 && s.par <= s.price, { message: 'par cannot exceed the offering price' }),
   /** Length of the business plan shown before opening, months. */
   planMonths: z.number().int().min(12).max(60),
   /** How the first branch, the main office, is had unless the new game says otherwise (21 §6): leased and fitted out, bought, or built (the bank opening in a modular building beside the site). */

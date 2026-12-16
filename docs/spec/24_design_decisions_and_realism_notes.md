@@ -9244,8 +9244,11 @@ intercompany tax gates dependent implementation. Stop under §8.10.
 **8.P1.** Owner authorizes planning and Stage 1 only, after the financial closeout
 at `ed56385e` (consolidated check 152853217457 passed). Preserve the conditional
 recommendation and P75.10.22. This breakdown of 23 is a recommendation for
-subsequent instructions. No new phase policy is assumed. Confirm the remaining
-plan with the owner before Stage 2 (W6), each stage in a fresh session.
+subsequent instructions. No new phase policy is assumed.
+
+**8.P1 confirmation, 16 December 2026.** The owner confirmed this sequence,
+dependencies and exit evidence before Stage 2 (W6), authorizing Stage 2
+alone. Each later stage still needs separate instructions in a fresh session.
 
 | Stage | Requires | Work and exit evidence |
 |---|---|---|
@@ -9342,3 +9345,79 @@ four marked operations rows, checking betas and Vite chunk warning.
 Growth still reaches $842M. Keep the closeout's Above diagnostic.
 No separate release run, full stability panel or phase acceptance here.
 Windows Edge and accelerated hardware remain due under P75.10.22.
+
+### 2026-12-16 — Phase 8 Stage 2 — Organization and holding company formation
+
+**Authority.** Owner confirmed 8.P1 and authorized Stage 2 only after
+[Stage 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49681794759/job/153034356965).
+Started clean on de-novo at 203c86b4. Reproduced the H4 four-close
+schedule through $13,400 cash, $2,000 debt and $11,400 equity.
+
+**Defaults (8.2.1–5).** Judgment inputs in player/new-game.json and
+regulation/applications.json. Alternatives and evidence in OWNER_DECISIONS.
+
+- **8.2.1.** One private bank. Whole common shares at par and three
+  investor cohorts. Stable issuer and holder IDs permit separate charters
+  and holdings later. No acquisition, valuation or additional business.
+- **8.2.2.** Player filings only. Phase 6 gates, Fed review in two or
+  three months and the existing refusal wait. Weigh management beside
+  capital. Forecast likely decisions. Approval funds nothing. Recheck
+  restrictions after the regulatory calendar at the next settlement.
+- **8.2.3.** Bank pays preparation once, legal closing only on execution.
+  At 11a transfer all shares for parent common one-for-one. Open investment
+  against the bank's prior equity components. Carry income and OCI separately,
+  eliminate both and route taxes once under 8.1.4. Tests compare the entire
+  bank ledger with fees isolated and retain a terminal loss on exchange.
+- **8.2.4.** Day-one FHC filing plus 31 elapsed days. Require 1 or 2 on
+  composite and management (clarifies 06's rating direction), satisfactory
+  or better CRA and well-capitalized status at all insured banks. Suspend
+  new powers during deficiencies. Capital or management starts a cure
+  window. Escalate unresolved cases without assuming forced divestiture.
+- **8.2.5.** W9 v59, rule 2. Retain cases and parent closes from formation,
+  include group inputs in identity and validate ownership and books on load.
+  Carry one parent close in private projections. Preview the last common
+  month. Re-pin only for the new register. Removing it from copies reproduced
+  all six prior state hashes at 24 and 120 months, two invented games and
+  DE-NOVO. No standalone economic change or tuning.
+
+**Live example.** DE-NOVO, --months 12 --bhc 0 --organization, same
+shipped data. Applied in July 2026, approved in September and effective
+in October. $25,000 preparation, $50,370.85 at closing. Three million
+shares transferred. June 2027 group and bank equity $27,445,777.18,
+parent cash zero. No election on missing CAMELS or CRA evidence.
+
+**W13.** Alternated strict 120-month runs against detached 203c86b4
+on Linux x64, AMD EPYC 9V74, four CPUs, 16 GiB, Node 24.22.3, pnpm
+12.26.0. DE-NOVO, 2026-06-30-ba8e91da0b. All six strict runs passed
+(15 samples per forecast and preview). The median of quarter-end maxima
+rose 28.3%, with a 382–718 ms spread, within the 3,000 ms strict budget.
+No quarter-specific organization processing runs on this path. Both
+relative gates apply to the isolated forecast and preview (W13).
+
+| Measure | Stage 1 | Stage 2 |
+|---|---|---|
+| Mean month, ms | 249 / 256 / 262 | 249 / 268 / 247 (−2.7% median) |
+| Slowest quarter end, ms | 484 / 468 / 569 | 718 / 621 / 382 |
+| Forecast, ms | 112 / 116 / 115 | 110 / 124 / 111 (−3.5%) |
+| Preview, ms | 99 / 130 / 140 | 122 / 117 / 134 (−6.2%) |
+| Shipped hashes, 24 and 120 | c861990965a601ea / 1303d0aa0ab7cfdd | bb0e6fffd46ad06a / 5b3dc6aee404a4fb |
+| Q36 net / M45 deferred benefit / Y5 ROA | $83,938.79 / $418,141.45 / 1.267% | Unchanged |
+| Provisions / cumulative net | $13,897,897.62 / $9,094,267.93 | Unchanged |
+| Assets / equity / CET1 | $383,194,839.37 / $36,881,575.76 / $37,594,267.93 | Unchanged |
+| Stage verification | 14/14 | 14/14 in 741.082 s |
+| Unit / browser | 1,832 / 72 | 1,847 in 146 files / 72 in 10 files |
+| Chain month / quarter max / forecast / preview, ms | 255.27 / 512 / 126 / 126 | 300.59 / 511 / 140 / 139 |
+| Ten-year bytes | 24,902,469 | 24,902,609 (+140) |
+
+Reviewed summary and logs. Updated the exact phase-order test for the
+newly active corporate step and checked for zero standalone postings.
+An interrupted browser run left a Vite server blocking the retry. Stopped
+that server before the clean full pass. Both local inventories passed
+exactly once. All eight layers including both backtests and both portable
+pins passed. Retain the two opening misses, five high-ROA years, 78.6%
+efficiency, four marked operations rows, checking differences, chunk
+warning, $842M Growth and inherited Above diagnostic. No release run.
+
+Stop at Stage 2. Stage 3 owns full parent operations, tax schedules and
+reporting. No screens added. Keep W12 and accelerated hardware due by
+Phase 8 acceptance and before launch (P75.10.22).

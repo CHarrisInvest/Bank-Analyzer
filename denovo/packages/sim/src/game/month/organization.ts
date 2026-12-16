@@ -1,0 +1,93 @@
+/** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
+import { payIncomeTax } from '../../bank/tax';
+import { MONTHS_PER_QUARTER } from '../../core/time';
+import { credit, debit, openPeriod, post, trimJournal } from '../../accounting/ledger';
+import { cents, fromDollars, ZERO } from '../../core/money';
+import { closeParent, openingParent, parentCatalog } from '../../corporate/books';
+import { fhcEligibility, insuredStanding, qualifies } from '../../corporate/organization';
+import { settle } from '../../corporate/settlement';
+import { priceLevel } from '../compliance';
+import { restrictionsOf } from '../enforcement';
+import type { GameState } from '../state';
+import type { EngineParts, MonthSteps } from './parts';
+
+function notify(state: GameState, month: number, policy: string, severity: 'amber' | 'red' = 'amber') {
+  state.alerts.push({ kind: 'organization', month, policy, severity });
+}
+
+export function organizationSteps({ catalog, calendar }: EngineParts): MonthSteps {
+  const rules = catalog.config.applications;
+  const professional = catalog.config.opex.lines.find(line => line.id === rules.line);
+  if (!professional) throw new Error('Missing professional fee account');
+  const account = professional.account;
+  return {
+    corporate: [(state, ctx) => {
+      const org = state.organization;
+      const filing = org.cases.at(-1);
+      if (!filing) return;
+      const month = ctx.month;
+      const bank = state.bank;
+      if (state.status !== 'active' || openPeriod(bank.ledger) !== month || ctx.phase !== 'corporate') throw new Error('Outside formation window');
+      function charge(source: string, amount: number) {
+        post(catalog.chart, bank.ledger, { period: month, phase: 'corporate', source,
+          lines: [debit(account, cents(amount)), credit(catalog.roles.cash, cents(amount))] });
+      }
+      if (filing.filed === month && filing.filingCents) charge('bhc.application', filing.filingCents);
+      if (filing.status === 'approved' && filing.effective === month) {
+        // A report or order since approval can still prevent execution.
+        if (!qualifies(catalog, state, filing.kind, month)) {
+          filing.status = 'lapsed';
+          if (!org.parent && (calendar.monthOfYear(month) - 1) % MONTHS_PER_QUARTER === 0) payIncomeTax(catalog, bank, month);
+          notify(state, month, 'The Federal Reserve approval lapsed before it could take effect.', 'red');
+        } else if (filing.kind === 'bhc') {
+          const subsidiary = org.entities[0];
+          if (!subsidiary || org.parent || org.entities.length !== 1) throw new Error('Invalid share exchange');
+          const parent = openingParent(parentCatalog(catalog), bank.ledger, subsidiary.shares);
+          filing.closingCents = fromDollars(rules.organization.formationCost * priceLevel(catalog, month));
+          charge('bhc.formation', filing.closingCents);
+          // Existing owners receive one parent common for each bank common transferred.
+          org.issuer = 2;
+          org.entities.push({ id: org.issuer, kind: 'holdingCompany', since: month, shares: parent.shares, owners: subsidiary.owners });
+          subsidiary.owners = [{ holder: org.issuer, shares: subsidiary.shares }];
+          org.parent = parent;
+          filing.status = 'effective';
+          notify(state, month, 'The holding company exchanged its shares for all outstanding bank shares.');
+        } else {
+          org.fhcSince = month;
+          filing.status = 'effective';
+          notify(state, month, 'Financial holding company status took effect on day ' + filing.day + '.');
+        }
+      }
+      if (!org.parent) return;
+      // No capital or distribution instructions exist yet. Use the same tax agency and deadlines as H4.
+      const group = { bank, parent: org.parent, status: state.status };
+      settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, [],
+        { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
+      org.parent = group.parent;
+    }],
+    postingAndCapital: [(state) => {
+      const parent = state.organization.parent;
+      if (parent) closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog);
+    }],
+    reports: [(state, { month }) => {
+      const org = state.organization;
+      if (org.parent) trimJournal(org.parent.ledger, month + 1 - catalog.config.player.journalMonths);
+      if (org.fhcSince === null) return;
+      const { eligible, needsCure } = fhcEligibility(insuredStanding(catalog, state, month));
+      if (!eligible && org.restrictedSince === null) {
+        org.restrictedSince = month;
+        notify(state, month, 'New financial holding company activities and acquisitions are suspended.', 'red');
+      } else if (eligible && org.restrictedSince !== null) {
+        org.restrictedSince = null;
+        notify(state, month, 'All insured banks qualify again. Financial holding company restrictions lifted.');
+      }
+      if (!needsCure) org.cureDue = null;
+      else if (org.cureDue === null) {
+        org.cureDue = month + rules.organization.cureMonths;
+        notify(state, month, 'Restore capital and management eligibility within ' + rules.organization.cureMonths + ' months.', 'red');
+      } else if (month === org.cureDue) {
+        notify(state, month, 'The cure period expired. Federal Reserve review is due and restrictions continue.', 'red');
+      }
+    }],
+  };
+}

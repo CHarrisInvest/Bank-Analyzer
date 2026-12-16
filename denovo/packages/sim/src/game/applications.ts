@@ -3,13 +3,13 @@
  * bank asks of its regulators and lenders. A branch; an approval to lend under a government
  * guarantee (07 §13); membership of its Federal Home Loan Bank; the FDIC's waiver to take brokered
  * deposits while adequately capitalized; the regulator's non-objection to an amended de novo
- * business plan; a conversion to another charter.
+ * business plan; a conversion to another charter; Fed formation and FHC notice (06 §1).
  *
  * Each is filed in a month, costs what preparing it does once, and is decided a number of months
  * later on the bank as it then stands. The odds are a logistic sum of the kind's own and what the
  * regulator reads: the last report's composite, the capital category, the rating under the
  * Community Reinvestment Act where the kind reads it, and a memorandum of understanding, which also
- * slows every application by a month. The law's own gates are hard (the owner's decision 6.P2): an
+ * slows discretionary applications by a month. The law's own gates are hard (the owner's decision 6.P2): an
  * office, a kind of lending, an approval or a plan amended while prompt corrective action, a formal
  * agreement or a consent order bars new activities; a branch, an approval or membership while the
  * bank is short of the capital each needs; a waiver unless the bank is adequately capitalized; a
@@ -19,7 +19,11 @@
  * granted where its odds are at least the config's `likely`. Membership asked for before the bank
  * opens comes with its charter, decided in its first month as a forecast would.
  */
-import { APPLICATION_KINDS, BRANCH_KINDS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
+import { APPLICATION_KINDS, BRANCH_KINDS, CAMELS_COMPONENTS, CHARTERS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type ApplicationKind, type Charter, type CraRating, type DecisionArea, type EnforcementAction, type PcaCategory } from '@denovo/config';
+import { canFile, qualifies } from '../corporate/organization';
+import { fromDollars } from '../core/money';
+import { createCalendar } from '../core/time';
+import { monthIndex } from '../core/ids';
 import { homeLoanBankOpen, lendersCategory, windowCredit, type WindowCredit } from '../bank/borrowing';
 import { RATING_SLOTS } from '../bank/camels';
 import type { Catalog } from '../bank/catalog';
@@ -125,7 +129,7 @@ export interface OddsParts {
 }
 
 /** Why an application is refused whatever its odds: barred by prompt corrective action or an action, short of the capital it needs, or rated past the line the regulator entertains it from. */
-export type ApplicationBar = 'restricted' | 'capital' | 'composite';
+export type ApplicationBar = 'restricted' | 'capital' | 'composite' | 'organization';
 
 export interface ApplicationOdds {
   readonly odds: number;
@@ -134,7 +138,7 @@ export interface ApplicationOdds {
 }
 
 /** The kinds the law treats as new activities: barred while prompt corrective action or an action bars them. */
-const ACTIVITIES: readonly ApplicationKind[] = ['branch', 'guaranteedLending', 'planAmendment', 'charter'];
+const ACTIVITIES: readonly ApplicationKind[] = ['branch', 'guaranteedLending', 'planAmendment', 'charter', 'bhc', 'fhc'];
 
 /** The composite of the bank's last report; 0 before the first. */
 export const lastComposite = (state: GameState): number => state.supervision.ratings[RATING_SLOTS - 1] as number;
@@ -162,9 +166,15 @@ function earningsShort(state: GameState): boolean {
  */
 export function applicationOdds(catalog: Catalog, state: GameState, kind: ApplicationKind, plan: PlanAsk | null = null, month: number = state.meta.monthIndex): ApplicationOdds {
   const config = catalog.config.applications;
+  if (kind === 'fhc') {
+    const eligible = qualifies(catalog, state, kind, month);
+    return { odds: eligible ? 1 : 0, barred: eligible ? null : 'organization',
+      parts: { kind: 0, composite: 0, category: 0, cra: 0, informal: 0, plan: 0 } };
+  }
   const rule = config.kinds[kind];
   const category = lendersCategory(state.bank.capital);
-  const composite = lastComposite(state);
+  // For formation weigh the weaker of management and the composite, using the existing rating scale.
+  const composite = kind === 'bhc' ? Math.max(lastComposite(state), state.supervision.ratings[CAMELS_COMPONENTS.indexOf('management')] ?? 0) : lastComposite(state);
   const cra = rule.readsCra ? craRatingsFrom(state.cra.ratings)?.rating : undefined;
   const informal = ENFORCEMENT_ACTIONS[state.enforcement.action] === 'informal';
   let planPart = 0;
@@ -183,6 +193,7 @@ export function applicationOdds(catalog: Catalog, state: GameState, kind: Applic
   };
   let barred: ApplicationBar | null = null;
   if (ACTIVITIES.includes(kind) && restrictionsOf(catalog, state, month).activitiesBarredBy !== null) barred = 'restricted';
+  else if (kind === 'bhc' && !qualifies(catalog, state, kind, month)) barred = 'organization';
   else if (kind === 'branch' && !atLeast(category, catalog.config.offices.branchApplication.lowestCategory)) barred = 'capital';
   else if (kind === 'guaranteedLending' && !atLeast(category, catalog.config.programs.approval.lowestCategory)) barred = 'capital';
   else if (kind === 'homeLoanBank' && !homeLoanBankOpen(catalog, fundingStandingOf(catalog, state))) barred = 'capital';
@@ -195,12 +206,14 @@ export function applicationOdds(catalog: Catalog, state: GameState, kind: Applic
 /** The months an application of `kind` takes from filing to its decision: the kind's own (an approval's agency's), and a month more under a memorandum of understanding. */
 export function applicationMonths(catalog: Catalog, state: GameState, kind: ApplicationKind, target: string): number {
   const config = catalog.config.applications;
+  if (kind === 'fhc') return 1; // Filing on day one + 31 days always falls in the next month.
   const own = kind === 'guaranteedLending' ? (catalog.config.programs.approvals.find((approval) => approval.id === target)?.leadMonths ?? 1) : config.kinds[kind].months;
   return own + (ENFORCEMENT_ACTIONS[state.enforcement.action] === 'informal' ? config.odds.informal.months : 0);
 }
 
 /** What preparing an application of `kind` costs, dollars at opening prices: an approval's agency's fee, or the kind's own. */
 export function applicationCost(catalog: Catalog, kind: ApplicationKind, target: string): number {
+  if (kind === 'fhc') return 0;
   if (kind === 'guaranteedLending') return catalog.config.programs.approvals.find((approval) => approval.id === target)?.applicationCost ?? 0;
   return catalog.config.applications.kinds[kind].cost;
 }
@@ -214,7 +227,7 @@ export function applicationBusy(catalog: Catalog, state: GameState, kind: Applic
 }
 
 /** The decision area each kind's lines of the change list belong to. */
-const AREA: Readonly<Record<ApplicationKind, DecisionArea | 'corporate'>> = { branch: 'branchNetwork', guaranteedLending: 'loanPricing', homeLoanBank: 'funding', brokeredWaiver: 'funding', planAmendment: 'corporate', charter: 'corporate' };
+const AREA: Readonly<Record<ApplicationKind, DecisionArea | 'corporate'>> = { branch: 'branchNetwork', guaranteedLending: 'loanPricing', homeLoanBank: 'funding', brokeredWaiver: 'funding', planAmendment: 'corporate', charter: 'corporate', bhc: 'corporate', fhc: 'corporate' };
 
 /** The control a kind's line of the change list names: guaranteed lending keeps its approval's own (`approval.applied.sbaLender`). */
 function control(kind: ApplicationKind, what: 'applied' | 'granted' | 'refused', target: string): string {
@@ -235,6 +248,16 @@ export function fileApplication(catalog: Catalog, state: GameState, kind: Applic
   const book = state.applications;
   const months = applicationMonths(catalog, state, kind, target) + (options.extraMonths ?? 0);
   const application: Application = { id: book.nextId, kind: KIND_AT[kind], target, filed: month, decides: options.decides ?? month + months, cost: applicationCost(catalog, kind, target), plan: options.plan ?? null };
+  if (kind === 'bhc' || kind === 'fhc') {
+    if (target || !canFile(catalog, state, kind, month) || options.by || options.decides !== undefined || options.extraMonths || options.plan)
+      throw new Error('Invalid Federal Reserve filing');
+    const { noticeDays } = catalog.config.applications.organization;
+    // Filed on day one. The 31st elapsed day falls on day 1–4 of the next month.
+    const day = kind === 'bhc' ? 1 : 1 + noticeDays - createCalendar(catalog.config.game.startDate).daysInMonth(monthIndex(month));
+    state.organization.cases.push({ id: application.id, kind, filed: month, decides: application.decides,
+      status: 'pending', odds: null, effective: application.decides + (kind === 'bhc' ? 1 : 0), day,
+      filingCents: fromDollars(application.cost * priceLevel(catalog, month)), closingCents: 0 });
+  }
   book.pending.push(application);
   book.nextId += 1;
   const by = options.by ?? { mode: 'manual' };
@@ -309,8 +332,14 @@ export function decideApplications(catalog: Catalog, state: GameState, month: nu
   for (const application of due) {
     const kind = kindAt(application.kind);
     const { odds } = applicationOdds(catalog, state, kind, application.plan, month);
-    // One draw for each application decided, whatever its odds.
-    const granted = rng ? rng.uniform() < odds : odds >= likely;
+    // One draw per discretionary application, none for a statutory notice.
+    const granted = kind === 'fhc' ? odds === 1 : (rng ? rng.uniform() < odds : odds > 0 && odds >= likely);
+    if (kind === 'bhc' || kind === 'fhc') {
+      const fed = state.organization.cases.at(-1);
+      if (!fed || fed.status !== 'pending' || fed.id !== application.id || month !== fed.decides) throw new Error('Invalid Fed decision');
+      fed.status = granted ? 'approved' : 'denied';
+      fed.odds = odds;
+    }
     settle(catalog, state, application, granted, month);
     book.pending = book.pending.filter((entry) => entry.id !== application.id);
     book.decided.push({ id: application.id, kind: application.kind, target: application.target, filed: application.filed, decided: month, cost: application.cost, granted: granted ? 1 : 0, odds });
@@ -365,11 +394,11 @@ export function reviewApplications(catalog: Catalog, state: GameState, month: nu
   return { approvals, waiver };
 }
 
-/** What the month's applications cost, dollars at opening prices: those filed in it. */
+/** Opening dollars paid through ordinary opex. BHC fees post separately at corporate settlement. */
 export function applicationCosts(catalog: Catalog, state: GameState, month: number): AddedCosts | undefined {
   let cost = 0;
-  for (const entry of state.applications.pending) if (entry.filed === month) cost += entry.cost;
-  for (const entry of state.applications.decided) if (entry.filed === month) cost += entry.cost;
+  for (const entry of state.applications.pending) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
+  for (const entry of state.applications.decided) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
   return cost > 0 ? { annual: {}, oneTime: { [catalog.config.applications.line]: cost } } : undefined;
 }
 
@@ -400,7 +429,7 @@ export function fileMonthApplications(catalog: Catalog, state: GameState, decisi
   for (const filing of decisions.filings) {
     if (filing.kind === 'charter') fileApplication(catalog, state, 'charter', filing.charter, month, changes);
     else if (filing.kind === 'planAmendment') fileApplication(catalog, state, 'planAmendment', '', month, changes, { plan: filing.plan });
-    else fileApplication(catalog, state, 'brokeredWaiver', '', month, changes);
+    else fileApplication(catalog, state, filing.kind, '', month, changes);
   }
 }
 
@@ -412,7 +441,7 @@ export function filingStanding(catalog: Catalog, state: GameState): NonNullable<
   const busy = APPLICATION_KINDS.filter((kind) => state.applications.pending.some((entry) => entry.kind === KIND_AT[kind]) || state.applications.decided.some((entry) => entry.kind === KIND_AT[kind] && entry.granted === 0 && entry.decided > month - wait));
   const category = lendersCategory(state.bank.capital);
   const waiver = category === 'wellCapitalized' ? 'notNeeded' : category !== 'adequatelyCapitalized' ? 'undercapitalized' : waiverHeld(state, month) ? 'held' : busy.includes('brokeredWaiver') ? 'busy' : 'open';
-  return { busy, waiver, charter: state.setup.charter, planOpen: planAmendable(catalog, state), restricted: restrictionsOf(catalog, state, month).activitiesBarredBy !== null };
+  return { busy, waiver, bhc: canFile(catalog, state, 'bhc', month), fhc: canFile(catalog, state, 'fhc', month), charter: state.setup.charter, planOpen: planAmendable(catalog, state), restricted: restrictionsOf(catalog, state, month).activitiesBarredBy !== null };
 }
 
 /** True where the bank holds the waiver to take brokered deposits in `month`. */

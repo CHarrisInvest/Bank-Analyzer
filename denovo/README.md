@@ -19,6 +19,7 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm verify --release  # portable eight-layer check and pinned shipped replay, no timing gate
 pnpm sim:run --group-example
+pnpm sim:run --months 12 --bhc 0 --organization
                   # H4 only. Four invented closes, JSON in cents. No shipped data or save.
 pnpm sim:run --months 120 --checkpoints
                   # Full-state hashes after 24 and 120 closes and default financial checkpoints.
@@ -228,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v58, expect `c861990965a601ea` at 24 months and
-`1303d0aa0ab7cfdd` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v59, expect `bb0e6fffd46ad06a` at 24 months and
+`5b3dc6aee404a4fb` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -248,8 +249,25 @@ $730 after tax. Declaring $400 in period 1 moves no cash. Collection
 in period 2 funds a $300 shareholder payment. A $1,000 issue less $30
 cost raises shares from 1,000 to 1,250. After $270 tax remittance the
 bank has $12,330 cash and the parent $1,070. Consolidated cash is
-$13,400 against $2,000 external debt and $11,400 equity. The bank-only
-game keeps v58, its prior replay pins and both reference obligations.
+$13,400 against $2,000 external debt and $11,400 equity. Stage 1 kept
+v58 and its prior replay pins. Both reference obligations still stand.
+
+### Phase 8 Stage 2 organization
+
+Use `pnpm sim:run --months 12 --bhc 0 --organization` to apply at opening.
+Use `--fhc N` for a separate election after N completed months. First check
+the insured bank's reported CAMELS and CRA with `--organization`. An
+ineligible filing prints the refusal. No filing is automatic. The final
+organization line shows IDs, holders, Fed dates, decision status, restrictions,
+the closing bank, parent and consolidated amounts in cents and current
+fee quotes in dollars. Month indices start at zero. See 06 §4.2 and 10 §7.1.
+
+In the engine use `submitDecisions(state, { filings: { bhc: true } })` or
+`{ filings: { fhc: true } }`. A filings patch replaces that month's queue.
+Read `engine.organization(state)`, `forecast.organization` and
+`impactBetween(before, after).organization`. For invented cases run
+`pnpm exec vitest run packages/sim/test/organization.test.ts`.
+Screens are Stage 14. Phase 8 acceptance and launch remain separate.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -375,7 +393,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 58 saves the two taxable histories and support
+lives in data-schema. Version 59 adds private ownership, Fed cases and
+any parent ledger. Rule revision 2 includes the group chart in identity.
+It preserves version 58’s the two taxable histories and support
 for timing differences and losses. Wording changes to a gate message, agency
 name or marketing unit leave gameplay identity intact.
 

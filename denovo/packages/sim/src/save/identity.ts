@@ -1,10 +1,10 @@
-import type { BankConfig } from '@denovo/config';
+import { groupConfig, type BankConfig } from '@denovo/config';
 import type { SaveIdentity } from '@denovo/data-schema';
 import { fingerprint } from '../core/hash';
 import type { EngineAssets } from '../game/state';
 
 // Raise for incompatible engine semantics that do not appear in config or in the state layout.
-export const RULE_VERSION = 1;
+export const RULE_VERSION = 2;
 
 const encoder = new TextEncoder();
 
@@ -42,7 +42,7 @@ function digest(input: unknown, config = false): string {
 export function saveIdentity(config: BankConfig, assets?: EngineAssets): SaveIdentity {
   return {
     rules: RULE_VERSION,
-    config: digest(config, true),
+    config: digest({ ...config, groupConfig }, true),
     dataVersion: assets?.dataVersion ?? null,
     economy: digest([assets?.macro, assets?.regional]),
     markets: digest([assets?.industry, assets?.markets]),

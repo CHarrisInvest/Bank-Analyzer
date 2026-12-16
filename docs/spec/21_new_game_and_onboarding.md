@@ -64,6 +64,10 @@ through Businesses with lead times.
 - Investor base: organizers/directors (typically 15–40%), local accredited investors, a few
   institutional/community investors. Holders of record count matters later for SEC
   registration (2,000 holders).
+  In Stage 2 derive whole shares from common stock at configured par.
+  Assign the residual after organizer and community shares to local investors
+  using largest remainders across the three cohorts. Preserve the cohorts
+  across an optional exchange (06 §4.2). Cohorts are not record counts.
 - Organizer warrants (optional; common in de novos): dilutive, cost-free now, may be exercised
   later.
 - Price per share (e.g., $10.00) and shares outstanding.

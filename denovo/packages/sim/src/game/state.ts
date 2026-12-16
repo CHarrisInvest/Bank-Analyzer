@@ -32,6 +32,7 @@ import { createComplianceState, type ComplianceState } from './compliance';
 import { createEnforcementState, type EnforcementState } from './enforcement';
 import { createCraState, type CraState } from './cra';
 import type { BusinessPlan } from './plan';
+import { standalone, type Organization } from '../corporate/organization';
 import { createApplicationsState, type ApplicationsState } from './applications';
 import { createInsuranceState, type InsuranceState } from './assessments';
 import { createThresholdsState, type ThresholdsState } from './thresholds';
@@ -112,7 +113,7 @@ export interface FoundingRecord {
   firstBranch: Tenure;
 }
 
-export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending', 'technologyLive', 'platformAging', 'operationalIncident', 'feesAtRisk', 'branchesShort'] as const;
+export const ALERT_KINDS = ['borrowedFunds', 'securitiesSoldForCash', 'cashBelowMinimum', 'loansTurnedAway', 'lendersAtCapacity', 'propertyConcentration', 'nonperformingLoans', 'overLendingLimit', 'largeLoanDowngraded', 'largeLoanLeft', 'largeLoanBehind', 'largeLoanChargedOff', 'propertyTaken', 'propertySold', 'approvalGranted', 'approvalRefused', 'partnerOffers', 'partnerRecordWorse', 'participationDeclined', 'brokeredRefused', 'depositsUnsecured', 'depositRatesCapped', 'depositsForRate', 'moneyFundsDrawing', 'interchangeCapped', 'advanceRefused', 'fedFundsLinesCut', 'discountWindowUsed', 'collateralShort', 'liquidityLimitBreached', 'heldToMaturityTainted', 'investmentPolicyBreached', 'unrealizedLossesLarge', 'rateRiskLimitBreached', 'rateAssumptionOff', 'hedgeRefused', 'hedgesBeyondHedged', 'runRiskElevated', 'depositRun', 'depositRunEnded', 'banksRunOn', 'emergencyFacilityOpened', 'netInterestNegative', 'notWellCapitalized', 'deNovoLeverageShortfall', 'capitalBelowTarget', 'cblrGrace', 'cblrLeft', 'examScheduled', 'examReport', 'examFindings', 'findingsMet', 'findingsPastDue', 'civilMoneyPenalty', 'propertyPastLimit', 'hedgesUndesignated', 'enforcementAction', 'enforcementLifted', 'problemBankListed', 'problemBankDelisted', 'capitalRestoration', 'growthHeld', 'planDeparture', 'craReport', 'approvalLost', 'insuranceRate', 'thresholdCrossed', 'banksClosed', 'systemicRiskException', 'specialAssessment', 'criticallyUndercapitalized', 'liquidityFailure', 'capitalFailure', 'lendingHeld', 'satisfactionLow', 'satisfactionFlight', 'satisfactionRecovered', 'marketingFairLending', 'technologyLive', 'platformAging', 'operationalIncident', 'feesAtRisk', 'branchesShort', 'organization'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /** Something the month produced that the player should see. Wording is the UI's, keyed by kind. */
@@ -288,6 +289,7 @@ export interface GameState {
   /** The Community Reinvestment Act (10 §13): the bank's ratings, its evaluation cycle and the record since its last evaluation. */
   cra: CraState;
   /** Applications to regulators and lenders (10 §5, §7, §11): those pending, those decided, the waiver to take brokered deposits, and membership of the Home Loan Bank granted and not yet taken up. */
+  organization: Organization;
   applications: ApplicationsState;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */
   insurance: InsuranceState;
@@ -415,6 +417,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     compliance: createComplianceState(catalog),
     enforcement: createEnforcementState(),
     cra: createCraState(catalog),
+    organization: standalone(catalog, setup.commonStock),
     applications: createApplicationsState(),
     insurance: createInsuranceState(catalog),
     thresholds: createThresholdsState(),

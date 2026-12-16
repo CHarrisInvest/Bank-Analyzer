@@ -74,7 +74,13 @@ at the same future lag as pooled actions (07 §17).
 
 Keep the existing schedule numbers for other phases. Move the single
 `corporate` step from 16 to 11a. Phase 16 describes future information
-processing only. No step runs at 11a for a standalone game today.
+processing only. As of Stage 2 the regulator decides pending filings at
+lock. A player filing authorizes the exchange subject to approval. At 11a
+charge preparation once and recheck eligibility for due exchanges and
+notices after the regulatory calendar. Close the parent from the funded
+bank close. Review continuing FHC powers after bank capital and failure.
+See 06 §4.2. Forecasts use the same dates and likely discretionary outcome.
+Compare the resulting organization at the last common month of a preview.
 
 1. Lock authorized instructions in order. Authorization expresses intent.
    Obtain the applicable board consent and regulatory approvals separately.

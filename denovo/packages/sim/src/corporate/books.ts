@@ -20,6 +20,18 @@ export function groupCatalog(config: BankConfig): Catalog {
   return catalog;
 }
 
+const groups = new WeakMap<Catalog, Catalog>();
+/** The bank retains its original chart. Resolve the appended group leaves only when needed. */
+export function parentCatalog(bank: Catalog): Catalog {
+  let found = groups.get(bank);
+  if (!found) {
+    found = groupCatalog(bank.config);
+    if (bank.chart.leaves.some((a, i) => found?.chart.leaves[i]?.code !== a.code)) throw new Error('Incompatible group chart');
+    groups.set(bank, found);
+  }
+  return found;
+}
+
 export interface Parent {
   ledger: Ledger;
   shares: number;
@@ -27,20 +39,22 @@ export interface Parent {
   dividendMonth: number | null;
 }
 
-/** Opening fixture, at carrying value. Exchange existing shares without moving bank cash. */
+/** Opening balance sheet at the prior close, at carrying value. Exchange existing shares without moving bank cash. */
 export function openingParent(catalog: Catalog, bank: Ledger, shares: number): Parent {
-  if (openPeriod(bank) !== 0 || !Number.isSafeInteger(shares) || shares <= 0) throw new Error('Invalid opening exchange');
+  const prior = openPeriod(bank) - 1;
+  if (prior < -1 || !Number.isSafeInteger(shares) || shares <= 0) throw new Error('Invalid opening exchange');
   const { chart } = catalog;
   const ledger = createLedger(chart);
-  const opening = periodRecord(bank, -1).closing;
+  if (prior >= 0) ledger.firstPeriod = prior;
+  const opening = periodRecord(bank, prior).closing;
   const lines = chart.leaves.filter(a => a.class === 'equity').map(a => {
     const balance = opening[a.leaf] as number;
     return balance > 0 ? debit(a.code, cents(balance)) : credit(a.code, cents(-balance));
   });
-  post(chart, ledger, { period: -1, phase: 'opening', source: 'parent.exchange',
+  post(chart, ledger, { period: prior, phase: 'opening', source: 'parent.exchange',
     lines: [debit(g.investment.code, cents(classTotal(catalog, opening, 'equity'))), ...lines] });
   closePeriod(chart, ledger);
-  return { ledger, shares, settledThrough: -1, dividendMonth: null };
+  return { ledger, shares, settledThrough: prior, dividendMonth: null };
 }
 
 /** Use independent arrays for tentative entries. Closed records and prior entries are immutable. */
@@ -49,7 +63,7 @@ export function workingCopy(ledger: Ledger): Ledger {
 }
 
 /** Equity method. Bank distributions reduce carrying value at declaration. */
-export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent) {
+export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bankCatalog = catalog) {
   const { chart } = catalog;
   const period = openPeriod(parent.ledger);
   if (parent.settledThrough !== period || openPeriod(bank) !== period + 1) throw new Error('Group close out of order');
@@ -64,9 +78,9 @@ export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent) {
   recognize(g.equityIncome.code, record.netIncome);
   recognize(g.equityOci.code, record.otherComprehensiveIncome);
   closePeriod(chart, ledger);
-  const errors = [...checkLedger(chart, 'bank', bank), ...checkLedger(chart, 'parent', ledger)];
+  const errors = [...checkLedger(bankCatalog.chart, 'bank', bank), ...checkLedger(chart, 'parent', ledger)];
   if (errors.length) throw new Error(errors.join('\n'));
-  const result = groupStatements(catalog, bank, ledger, period);
+  const result = groupStatements(catalog, bank, ledger, period, bankCatalog);
   parent.ledger = ledger;
   return result;
 }
@@ -81,11 +95,12 @@ function totals(catalog: Catalog, balances: Float64Array, activity: Float64Array
 }
 
 /** Reconstruct any close without relying on retained journal detail. All money in cents. */
-export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number) {
+export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog) {
   const { chart } = catalog;
   const b = periodRecord(bank, period);
   const p = periodRecord(parent, period);
-  const subsidiary = totals(catalog, b.closing, b.activity);
+  // Parent-only leaves are appended. Never resize or renumber the operating bank's books.
+  const subsidiary = totals(bankCatalog, b.closing, b.activity);
   const owner = totals(catalog, p.closing, p.activity);
   const investment = p.closing[leafOf(chart, g.investment.code)] as number;
   const due = p.closing[leafOf(chart, g.dividendDue.code)] as number;
@@ -101,9 +116,9 @@ export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, 
   for (const a of chart.leaves) {
     const i = a.leaf;
     if (a.code === g.investment.code || a.code === g.dividendDue.code) closing[i] = 0;
-    else if (a.class !== 'equity' && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
+    else if (i < bankCatalog.chart.leaves.length && a.class !== 'equity' && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
     if (a.code === g.equityIncome.code || a.code === g.equityOci.code) activity[i] = 0;
-    else activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
+    else if (i < bankCatalog.chart.leaves.length) activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
   }
   const consolidated = totals(catalog, closing, activity);
   if (consolidated.cash !== owner.cash + subsidiary.cash || consolidated.equity !== owner.equity

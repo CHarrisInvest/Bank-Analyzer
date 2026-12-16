@@ -4,6 +4,7 @@
  * of the game's result: the books are opened before the month's loans are made on them.
  */
 import { PHASES } from '../../core/tick';
+import { organizationSteps } from './organization';
 import { bankSteps } from './bank';
 import { creditSteps } from './credit';
 import { customerSteps } from './customers';
@@ -30,7 +31,7 @@ import { treasurySteps } from './treasury';
 // Marketing is spent before the markets are sized and cleared, the other banks setting their budgets once they have decided the rest; it closes after the customers are counted.
 // Technology opens its month as soon as decisions are locked: what goes live this month is in force before the markets are sized and the staff set.
 // Operational losses come after operations: they read the month's staff, and are posted with the month's costs before its tax.
-const AREAS = [decideSteps, technologySteps, economySteps, marketingSteps, marketSteps, bankSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, incidentSteps, customerSteps, marketingCloseSteps];
+const AREAS = [decideSteps, technologySteps, economySteps, marketingSteps, marketSteps, bankSteps, organizationSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, incidentSteps, customerSteps, marketingCloseSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

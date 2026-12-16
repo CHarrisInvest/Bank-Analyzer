@@ -709,7 +709,7 @@ function filingsOf(catalog: Catalog, filings: GameState['settings']['filings']):
   for (const filing of filings) {
     if (filing.kind === 'brokeredWaiver') brokeredWaiver = true;
     else if (filing.kind === 'charter') charter = filing.charter;
-    else planAmendment = { assets: filing.plan.assets, wholesale: filing.plan.wholesale, loans: filing.plan.loans.map((i) => catalog.loans[i]?.id ?? ''), partners: filing.plan.partners };
+    else if (filing.kind === 'planAmendment') planAmendment = { assets: filing.plan.assets, wholesale: filing.plan.wholesale, loans: filing.plan.loans.map((i) => catalog.loans[i]?.id ?? ''), partners: filing.plan.partners };
   }
   return { brokeredWaiver, charter, planAmendment };
 }
@@ -1048,6 +1048,8 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 
 /** The change a decision makes to the next twelve months, against leaving things as they are. */
 export interface ImpactView {
+  /** Last common month, so a later exchange never appears in a shorter comparison. */
+  readonly organization: { baseline: Forecast['organization'][number] | null; changed: Forecast['organization'][number] | null };
   /** Months compared: fewer than asked for when either path ends with the bank closed. */
   readonly months: number;
   readonly baseline: ForecastOutcome;
@@ -1102,6 +1104,7 @@ export function impactBetween(before: Forecast, after: Forecast, horizon = befor
     months,
     baseline,
     changed,
+    organization: { baseline: before.organization[months - 1] ?? null, changed: after.organization[months - 1] ?? null },
     closesBank: changed.failure !== null,
     netInterestMargin: proposed.netInterestMargin === null || base.netInterestMargin === null ? null : proposed.netInterestMargin - base.netInterestMargin,
     depositFees: dollars(proposed.depositFees - base.depositFees),

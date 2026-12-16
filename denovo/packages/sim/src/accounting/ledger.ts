@@ -64,7 +64,9 @@ export interface Ledger {
   journal: JournalEntry[];
   /** How many entries have been trimmed from the front: an entry's id less this is its position. */
   journalOffset: number;
-  /** Closed periods in order; the first is OPENING_PERIOD. */
+  /** A later incorporation starts with its own opening record just before the first operating month. */
+  firstPeriod?: number;
+  /** Closed periods in order, starting at firstPeriod (default OPENING_PERIOD). */
   periods: PeriodRecord[];
 }
 
@@ -105,7 +107,7 @@ export function createLedger(chart: ChartOfAccounts): Ledger {
 
 /** The period that postings currently go to. */
 export function openPeriod(ledger: Ledger): number {
-  return OPENING_PERIOD + ledger.periods.length;
+  return (ledger.firstPeriod ?? OPENING_PERIOD) + ledger.periods.length;
 }
 
 function append(ledger: Ledger, entry: JournalEntry): void {
@@ -237,7 +239,7 @@ function firstEntryOf(ledger: Ledger, period: number): number {
 
 /** The record of a closed period; throws if it has not been closed. */
 export function periodRecord(ledger: Ledger, period: number): PeriodRecord {
-  const record = ledger.periods[period - OPENING_PERIOD];
+  const record = ledger.periods[period - (ledger.firstPeriod ?? OPENING_PERIOD)];
   if (!record) throw new LedgerError(`period ${period} has not been closed`);
   return record;
 }
@@ -260,7 +262,7 @@ export function trimJournal(ledger: Ledger, keepFrom: number): void {
 
 /** The earliest period whose postings are all still in the journal. */
 export function journalFrom(ledger: Ledger): number {
-  if (ledger.journalOffset === 0) return OPENING_PERIOD;
+  if (ledger.journalOffset === 0) return ledger.firstPeriod ?? OPENING_PERIOD;
   const first = ledger.journal[0];
   return first ? first.period : openPeriod(ledger);
 }

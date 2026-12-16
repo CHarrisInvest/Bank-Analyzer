@@ -12,6 +12,13 @@ funding deadline. Compare the unmodified single-bank path with the
 using both ordered hashes and the financial checkpoints. Keep separate
 the full stability exercise and strict budgets due at phase acceptance.
 
+**Phase 8 Stage 2, 16 December 2026.** Check the standalone replay against
+the v59 pins (8.2.5). With invented books compare a no-fee exchange to the
+unchanged bank by ledger, tax record, summaries and capital. Then require
+one filing and one closing fee on the applicable dates. Test pending,
+denied, lapsed, effective and restricted states, projections, continuation,
+agency payments and failure in the exchange month.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

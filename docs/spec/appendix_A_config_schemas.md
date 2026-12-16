@@ -36,7 +36,8 @@ packages/config/
   regulation/assessments.json
   regulation/exams.json
   regulation/thresholds.json
-  regulation/applications.json
+  player/new-game.json          # private common par, price and cohorts (21)
+  regulation/applications.json  # Fed review, notice, costs and cure window (10 §7.1)
   regulation/states.json        # per-state foreclosure, entry and insurance rules
   tax/rates.json                # federal rate, uniform net state rate, carry, losses and settlement (17)
   accounting/group.json         # H4 additional group leaves and small BHC debt policy (06 §4.1)
@@ -167,7 +168,8 @@ interface SaveHeader {
 
 - Pre-beta W9 and P75.8.1 govern. Raise `SAVE_VERSION` for layout changes and
   `RULE_VERSION` for incompatible semantics outside the configuration. Identity
-  is optional only to read earlier headers. Current saves require it. No migrations.
+  includes the group chart and policy from v59, even for a standalone bank.
+  Identity is optional only to read earlier headers. Current saves require it. No migrations.
 - Fingerprint gameplay inputs with sorted object fields, preserving array and binary
   column order. Ignore display names, labels, descriptions, guidance prose, citations
   and game verification settings. Gate messages, approval agency display text and

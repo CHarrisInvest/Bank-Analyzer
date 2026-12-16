@@ -17,7 +17,7 @@ Holding company (optional; BHC → may elect FHC)
 The player starts with **one bank and no holding company**. Forming a BHC: application to the
 Federal Reserve (2–3 months, legal/application cost), one-time share exchange, ongoing parent
 costs. FHC election: must be well capitalized and well managed (CAMELS composite and management
-≥ 2 at every insured sub) with satisfactory CRA at every insured sub; effective 31 days after
+each 1 or 2, where 1 is best at every insured sub) with satisfactory CRA at every insured sub; effective 31 days after
 filing if no objection.
 
 Rules enforced:
@@ -170,6 +170,31 @@ payment, with a matching claim and obligation until then. Other affiliate
 deposits, lending, charges and investments need corresponding reciprocal
 entries, Reg W checks and eliminations before use. Do not treat unmodeled
 transfers as unrestricted funding. For tax agency see 17 §7.
+
+### 4.2 Live formation (8.2.1–5, 16 December 2026)
+
+Start with one privately held bank. Preserve its ID, charter record,
+customers, history, tax schedules, plan and regulatory restrictions. Each
+issuer's common register identifies outside cohorts or another entity by
+ID. At exchange every outstanding bank share passes to the parent for
+one new parent share. Keep the same ultimate holders and voting weights.
+Only the top issuer changes. No warrant, offering or cash consideration.
+
+Use 10 §7 for dates. Book preparation on filing and closing legal work
+only at effective formation, as separate professional expense debits and
+cash credits at the sponsoring bank. Use current prices and normal bank
+tax treatment. No fee is financed from prospective parent funds.
+
+At settlement open a distinct parent ledger from the last closed bank
+equity, including losses and AOCI, against investment alone. Its opening
+record carries that prior closing index as a balance reference. No parent
+exists in that earlier month's game. Starting with the exchange month,
+apply §4.1 to the full month's bank income and OCI and 17 §7 to cash taxes.
+Validate that consolidated totals equal the underlying bank and the parent
+has no external cash, debt or standalone earnings. Retain all actual closes,
+trim journal detail on the bank's schedule. Reports, separate parent costs
+and full tax-sharing schedules belong to Stage 3. Additional charters and
+business subsidiaries will need their own IDs, ownership and books.
 
 ## 5. Management accounting
 

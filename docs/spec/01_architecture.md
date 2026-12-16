@@ -108,11 +108,10 @@ API returns immutable read models.
 
 As of Phase 8 Stage 1, `ctx.phase` identifies the executing phase.
 Settlement uses `corporate` before funding (03 §2.1). The phase and
-tentative ledgers are transient. The standalone tick skips the empty step.
-Only the invented group schedule builds the extended chart (06 §4.1).
-When group state becomes playable, include its accounts and rules in
-compatibility checks, persist obligations and approvals, and carry all
-required earnings history into private projections under §§6–7 and W9.
+tentative ledgers are transient. Stage 2 keeps the original bank chart.
+The parent chart appends the group leaves, checked for prefix compatibility.
+The bank and parent have separate clocks with absolute period dates (06 §4.2).
+A standalone bank with no Fed filing makes no corporate entries.
 
 ### 4.3 RNG streams
 
@@ -169,7 +168,8 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   revision and request inputs, and hide superseded answers during debounce and loading.
 - A worker handover carries opening capital and the longest of the trailing year, summary
   retention and tax lookback. It preserves absolute period numbers and drops past journal
-  detail. Private copies may share immutable closed periods only within a synchronous call.
+  detail. Stage 2 includes the register, Fed history and last parent close,
+  enough to continue equity pickup and tax remittance. Private copies may share immutable closed periods only within a synchronous call.
   Public snapshots and saved games retain their full archives. Never open a forecast packet
   as a player's save. The projection has no simulated AI industry.
 - On worker error or message deserialization failure reject all pending calls. On game
@@ -182,10 +182,13 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (58), rule revision,
+- Check the header before decompressing. Require the current layout (59), rule revision (2),
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Share the layout version through
-  data-schema. Return histories and supported principal belong to the save. Refuse mismatches under W9. Let the player
+  data-schema. Include the group configuration in identity even before exchange.
+  Cross-check Fed decisions, effective dates, holder totals, parent calendar,
+  carrying value and equity pickup against the original bank on load.
+  Return histories and supported principal belong to the save. Refuse mismatches under W9. Let the player
   export the original bytes of any slot. No migration or automatic deletion on refusal.
 - On load match the bank name in the header, setup and books and match the stored
   status, seed and month to the header. An active bank has a null failure record.

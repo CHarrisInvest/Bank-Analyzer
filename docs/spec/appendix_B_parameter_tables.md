@@ -215,6 +215,8 @@ New state: one-time $150–400K; ongoing $75–200K/yr (national banks ×0.7 ong
 
 | Item | Default |
 |---|---|
+| Opening common | $10 price, $1 par. Organizers 25%, local 70%, community 5% (cohort weights are judgments) |
+| BHC preparation / legal closing | $25,000 / $50,000 at opening prices, judgment (10 §7.1) |
 | Sub debt spread over UST by rating | A 140 bps; BBB 210; BB 330; unrated private placement 400 |
 | Preferred coupon spread add vs sub debt | +125 bps |
 | Senior HoldCo spread vs sub debt | −60 bps |

@@ -183,7 +183,7 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
               </tr>
             </thead>
             <tbody>
-              {APPLICATION_KINDS.map((kind) => {
+              {APPLICATION_KINDS.filter(kind => kind !== 'bhc' && kind !== 'fhc').map((kind) => {
                 const entry = ask[kind];
                 const weighs = (Object.entries(entry.parts) as [keyof typeof ODDS_PART_NAMES, number][]).filter(([part, value]) => part !== 'kind' && Math.abs(value) > 0.005);
                 return (

@@ -10,7 +10,7 @@ import type { PlanAsk } from '../applications';
 import type { ControlSet } from './types';
 
 /** An application to file in the coming month. */
-export type Filing = { readonly kind: 'brokeredWaiver' } | { readonly kind: 'charter'; readonly charter: Charter } | { readonly kind: 'planAmendment'; readonly plan: PlanAsk };
+export type Filing = { readonly kind: 'bhc' | 'fhc' } | { readonly kind: 'brokeredWaiver' } | { readonly kind: 'charter'; readonly charter: Charter } | { readonly kind: 'planAmendment'; readonly plan: PlanAsk };
 
 export interface ApplicationSettings {
   /** Applications to file in the coming month; cleared when it resolves. */
@@ -23,12 +23,14 @@ export interface ApplicationDecisions {
 
 export interface ApplicationPatch {
   /**
-   * Replaces the applications to file in the coming month: the waiver to take brokered deposits;
+   * Replaces the applications to file in the coming month: Fed formation or FHC notice, the waiver to take brokered deposits;
    * a conversion to `charter`; an amended plan, whose assets, loans and deposits for the quarters
    * still to come are times `assets` (1 by default), with `wholesale` points of assets more of
    * wholesale funding for a term, the kinds of lending of the loan products named, and partners.
    */
   readonly filings?: {
+    readonly bhc?: boolean;
+    readonly fhc?: boolean;
     readonly brokeredWaiver?: boolean;
     readonly charter?: Charter;
     readonly planAmendment?: { readonly assets?: number; readonly wholesale?: number; readonly loans?: readonly string[]; readonly partners?: boolean };
@@ -43,6 +45,12 @@ export const applicationControls: ControlSet<ApplicationSettings, ApplicationDec
     if (!asked) return;
     next.filings = [];
     const open = standing?.filings;
+    for (const kind of ['bhc', 'fhc'] as const) {
+      if (asked[kind] === undefined || asked[kind] === false) continue;
+      if (asked[kind] !== true) issues.push({ control: 'filings.' + kind, code: 'unknown' });
+      else if (!open?.[kind]) issues.push({ control: 'filings.' + kind, code: open?.restricted ? 'restricted' : 'notAllowed' });
+      else next.filings.push({ kind });
+    }
     if (asked.brokeredWaiver !== undefined) {
       if (typeof asked.brokeredWaiver !== 'boolean') issues.push({ control: 'filings.brokeredWaiver', code: 'unknown' });
       else if (asked.brokeredWaiver) {

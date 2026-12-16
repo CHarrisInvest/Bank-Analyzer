@@ -8,6 +8,8 @@ import type { OfficeKind } from '@denovo/config';
 import { type PolicySignals } from '../agents/assemble';
 import { policySignals } from './policy';
 import { cashBalance, checkBank } from '../bank/bank';
+import { organizationProblem } from '../corporate/validation';
+import { organizationView, projectedOrganization } from '../corporate/selectors';
 import { buildCatalog, type BankConfig, type Catalog } from '../bank/catalog';
 import { approvalsAllowed, leadBanks, type LeadBanks } from './programs';
 import { loanSalesView, type LoanSalesView } from './sales-views';
@@ -121,6 +123,7 @@ interface Projection extends ForecastOutcome {
 }
 
 export interface Forecast extends Projection {
+  readonly organization: readonly ReturnType<typeof projectedOrganization>[];
   /** Closed ledger detail, in the same order as months. Kept outside game and save state. */
   readonly reports: readonly ReportingMonth[];
   readonly economy: MacroPath | null;
@@ -271,6 +274,7 @@ export interface Engine {
   cra(state: GameState): CraView;
   /** Risk > Applications: what the regulator reads of the bank, the applications pending and decided, what each kind would take and its odds today, the waiver to take brokered deposits, membership of the Home Loan Bank, the charter's examiner, fees and Reserve Bank stock, and what the discount window lends on. */
   applications(state: GameState): ApplicationsView;
+  organization(state: GameState): ReturnType<typeof organizationView>;
   /** Risk > Regulatory status and Industry: the bank's deposit insurance, how it is priced and what the FDIC would make of it today, and the Deposit Insurance Fund. */
   insurance(state: GameState): InsuranceView;
   /** Industry > Failures and Risk > Regulatory status: the other banks the FDIC has closed, how each was resolved and what it cost the fund, the systemic risk exception and the special assessment; null in a game without the other banks. */
@@ -320,6 +324,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
 
   const invariants: Invariant<GameState>[] = [
+    { id: 'corporate.ownership', check: state => {
+      const issue = organizationProblem(catalog, state, false, true);
+      return issue ? [issue] : [];
+    } },
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
     {
       id: 'macro.every-series-is-a-number',
@@ -410,6 +418,15 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       loans: known && state.regional ? (state.regional.growth[GROWTH_AT.income * (regional?.count ?? 0) + county] as number) : config.marketDynamics.loans.fallbackGrowth,
     };
   };
+  // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
+  function withoutParentHistory(state: GameState): GameState {
+    const { parent } = state.organization;
+    if (!parent) return state;
+    const { ledger } = parent;
+    const compact = { ...ledger, periods: ledger.periods.slice(-1), firstPeriod: parent.settledThrough,
+      journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
+    return { ...state, organization: { ...state.organization, parent: { ...parent, ledger: compact } } };
+  }
   /** A copy of the game played forward on a given economy, with nothing random. */
   function forecastState(state: GameState): GameState {
     // A projection plays the bank against its counties as they last cleared, and carries no counties, other banks or markets: they are most of the state.
@@ -444,7 +461,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // Public forecastState snapshots still deep-copy all records and typed arrays.
     const { ledger } = state.bank;
     const opening = { ...ledger, periods: [], journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
-    const copy = forecastState({ ...state, bank: { ...state.bank, ledger: opening } });
+    const copy = forecastState({ ...withoutParentHistory(state), bank: { ...state.bank, ledger: opening } });
     copy.bank.ledger.periods = ledger.periods.slice();
     const projected: MonthSummary[] = [];
     projector.drive(economy);
@@ -482,12 +499,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const scenario = request.scenario ?? 'consensus';
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
+    const organization: ReturnType<typeof projectedOrganization>[] = [];
     let reserved = state.bank.tax.valuationAllowanceInPlace;
     const projected = along(state, economy, months, (copy) => {
+      organization.push(projectedOrganization(copy));
       reports.push(reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax)));
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -587,6 +606,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     businessPlan: (state) => businessPlanView(catalog, state),
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
+    organization: (state) => organizationView(catalog, state),
     applications: (state) => applicationsView(catalog, markets, state),
     insurance: (state) => insuranceView(catalog, state.industry && industryAssessments ? { state: state.industry, assessments: industryAssessments } : null, state),
     thresholds: (state) => thresholdsView(catalog, state, priceLevel(catalog, state.meta.monthIndex), state.industry && industryAssessments ? industryAssessments.bunching(state.industry) : null),
@@ -618,7 +638,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const periods = ledger.periods.length > keep + 1
         ? ledger.periods.slice(0, 1).concat(ledger.periods.slice(-keep)) : ledger.periods;
       const compact = { ...ledger, periods, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };
-      const copy = forecastState({ ...state, bank: { ...state.bank, ledger: compact } });
+      const copy = forecastState({ ...withoutParentHistory(state), bank: { ...state.bank, ledger: compact } });
       return encodeSave(catalog, copy, null, identity(), true);
     },
     loadForecast: bytes => decodeSave(catalog, bytes, regional, industry, markets, identity(), true),

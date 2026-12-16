@@ -145,11 +145,14 @@ export const APPLICATION_LABELS: Record<ApplicationKind, string> = {
   brokeredWaiver: 'The FDIC’s waiver to take brokered deposits',
   planAmendment: 'An amended business plan',
   charter: 'A conversion to another charter',
+  bhc: 'Form a bank holding company',
+  fhc: 'Elect financial holding company status',
 };
 /** Why an application would be refused whatever its odds. */
 export const BAR_TEXT: Record<ApplicationBar, string> = {
   restricted: 'Barred while the bank is undercapitalized or under a formal agreement or consent order',
   capital: 'Refused to a bank short of the capital it needs',
+  organization: 'The current structure or insured banks do not qualify',
   composite: 'Not entertained from a bank rated this low',
 };
 /** What weighs on an application's odds. */

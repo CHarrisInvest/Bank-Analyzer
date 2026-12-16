@@ -97,6 +97,8 @@ export interface PatchStanding {
    */
   readonly filings?: {
     readonly busy: readonly ApplicationKind[];
+    readonly bhc: boolean;
+    readonly fhc: boolean;
     readonly waiver: 'open' | 'notNeeded' | 'held' | 'busy' | 'undercapitalized';
     readonly charter: Charter;
     readonly planOpen: boolean;

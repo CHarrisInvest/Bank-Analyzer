@@ -14,7 +14,7 @@ import { BENCHMARKS } from './products';
  * take brokered deposits while adequately capitalized; the regulator's non-objection to an amended
  * de novo business plan; a conversion to another charter.
  */
-export const APPLICATION_KINDS = ['branch', 'guaranteedLending', 'homeLoanBank', 'brokeredWaiver', 'planAmendment', 'charter'] as const;
+export const APPLICATION_KINDS = ['branch', 'guaranteedLending', 'homeLoanBank', 'brokeredWaiver', 'planAmendment', 'charter', 'bhc', 'fhc'] as const;
 export type ApplicationKind = (typeof APPLICATION_KINDS)[number];
 
 const logit = z.number().min(-20).max(20);
@@ -31,7 +31,9 @@ const byCra = z.strictObject(Object.fromEntries(CRA_RATINGS.map((rating) => [rat
 export const applicationsConfigSchema = versioned(1, {
   source: z.string().min(1),
   /** Guaranteed lending takes each agency's months and cost from `credit/programs.json`. */
-  kinds: z.strictObject({ branch: kind, guaranteedLending: z.strictObject(judged), homeLoanBank: kind, brokeredWaiver: kind, planAmendment: kind, charter: kind }),
+  kinds: z.strictObject({ branch: kind, guaranteedLending: z.strictObject(judged), homeLoanBank: kind, brokeredWaiver: kind, planAmendment: kind, charter: kind,
+    bhc: kind.extend({ months: z.literal(2) }) }),
+  organization: z.strictObject({ source: z.string().min(1), formationCost: dollars, noticeDays: z.literal(31), cureMonths: months }),
   /** What is added to a kind's logit: by the last report's composite (1 to 5; nothing before the first report), the capital category, the rating under the act where the kind reads it (nothing before the first evaluation), and a memorandum of understanding, which also adds months. */
   odds: z.strictObject({
     composite: z.tuple([logit, logit, logit, logit, logit]),
