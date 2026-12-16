@@ -291,18 +291,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (cash < 0) alert({ kind: 'liquidityFailure', severity: 'red', amount: cash });
         else if (result.shortfall > 0) alert({ kind: 'cashBelowMinimum', severity: 'amber', amount: result.shortfall });
         if (capital.deNovoLeverageShortfall) alert({ kind: 'deNovoLeverageShortfall', severity: 'red', ratio: capital.leverageRatio });
-        const critical = capital.category === 'criticallyUndercapitalized';
-        state.criticalMonths = critical ? state.criticalMonths + 1 : 0;
-        if (critical) alert({ kind: 'criticallyUndercapitalized', severity: 'red', ratio: capital.tangibleEquityRatio });
-        else if (!capital.wellCapitalized) alert({ kind: 'notWellCapitalized', severity: capital.category === 'adequatelyCapitalized' ? 'amber' : 'red', ratio: capital.leverageRatio });
-        // Failure (10_capital_and_regulation.md §10).
-        const capitalFailure = capital.tangibleEquity <= 0 || state.criticalMonths >= catalog.config.player.failure.criticallyUndercapitalizedMonths;
-        if (capitalFailure) alert({ kind: 'capitalFailure', severity: 'red', ratio: capital.tangibleEquityRatio });
-        if (cash < 0 || capitalFailure) {
-          state.status = 'failed';
-          // A bank with no capital left is insolvent, whatever its cash.
-          state.failure = { month, reason: capitalFailure ? 'capital' : 'liquidity' };
-        }
+        determineFailure(state, month, capital, cash, catalog.config.player.failure.criticallyUndercapitalizedMonths, alert);
       },
     ],
     reports: [
@@ -314,4 +303,23 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       },
     ],
   };
+}
+
+/** Final determination on the funded, closed bank alone (10 §10). */
+export function determineFailure(
+  state: Pick<GameState, 'criticalMonths' | 'status' | 'failure'>, month: MonthIndex,
+  capital: CapitalPosition, cash: number, criticalLimit: number, alert: (item: Omit<Alert, 'month'>) => void,
+): void {
+  const critical = capital.category === 'criticallyUndercapitalized';
+  state.criticalMonths = critical ? state.criticalMonths + 1 : 0;
+  if (critical) alert({ kind: 'criticallyUndercapitalized', severity: 'red', ratio: capital.tangibleEquityRatio });
+  else if (!capital.wellCapitalized) alert({ kind: 'notWellCapitalized', severity: capital.category === 'adequatelyCapitalized' ? 'amber' : 'red', ratio: capital.leverageRatio });
+  // Failure (10_capital_and_regulation.md §10).
+  const capitalFailure = capital.tangibleEquity <= 0 || state.criticalMonths >= criticalLimit;
+  if (capitalFailure) alert({ kind: 'capitalFailure', severity: 'red', ratio: capital.tangibleEquityRatio });
+  if (cash < 0 || capitalFailure) {
+    state.status = 'failed';
+    // A bank with no capital left is insolvent, whatever its cash.
+    state.failure = { month, reason: capitalFailure ? 'capital' : 'liquidity' };
+  }
 }

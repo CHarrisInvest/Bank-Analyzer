@@ -39,6 +39,7 @@ packages/config/
   regulation/applications.json
   regulation/states.json        # per-state foreclosure, entry and insurance rules
   tax/rates.json                # federal rate, uniform net state rate, carry, losses and settlement (17)
+  accounting/group.json         # H4 additional group leaves and small BHC debt policy (06 §4.1)
   corporate/capital-markets.json
   corporate/valuation.json
   corporate/ratings.json

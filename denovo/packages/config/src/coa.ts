@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import groupRaw from '../data/accounting/group.json' with { type: 'json' };
 import raw from '../data/accounting/coa.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
 
@@ -205,3 +206,17 @@ export const coaConfigSchema = versioned(1, {
 export type CoaConfig = z.infer<typeof coaConfigSchema>;
 
 export const coaConfig: CoaConfig = parseConfig('accounting/coa.json', coaConfigSchema, raw);
+
+// Only group books use these additional leaves. Standalone chart positions,
+// save identity and regulatory reports stay exactly as they were.
+export const groupConfigSchema = versioned(1, {
+  source: z.string().min(1),
+  debtToEquity: z.number().positive(),
+  dividendPayable: code,
+  investment: account,
+  dividendDue: account,
+  parentDebt: account,
+  equityIncome: account,
+  equityOci: account,
+});
+export const groupConfig = parseConfig('accounting/group.json', groupConfigSchema, groupRaw);

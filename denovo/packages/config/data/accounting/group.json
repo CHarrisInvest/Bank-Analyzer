@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "source": "06 §§1,4. Wholly owned bank. Parent-only leaves extend the common chart for group books. Internal lines are eliminated before filing. Small BHC debt / equity limit under the midsize threshold.",
+  "debtToEquity": 1,
+  "dividendPayable": "2350",
+  "investment": { "code": "1650", "name": "Investment in bank", "callReport": { "line": "RC 11" }, "y9c": { "line": "HC 11" } },
+  "dividendDue": { "code": "1651", "name": "Dividend due from bank", "callReport": { "line": "RC 11" }, "y9c": { "line": "HC 11" } },
+  "parentDebt": { "code": "2230", "name": "Parent senior debt", "callReport": { "line": "RC 16" }, "y9c": { "line": "HC 16" } },
+  "equityIncome": { "code": "7191", "name": "Equity in bank earnings", "callReport": { "line": "RI 5.l" }, "y9c": { "line": "HI 5.l" } },
+  "equityOci": { "code": "9530", "name": "Equity in bank OCI", "callReport": { "line": "RI-A 10" }, "y9c": { "line": "HI-A 12" } }
+}

@@ -106,6 +106,14 @@ A month resolves through ordered phases (`03_time_and_turn_loop.md` §2). Each m
 a scratch allocator for temporaries. Phases mutate state in place inside the worker; the public
 API returns immutable read models.
 
+As of Phase 8 Stage 1, `ctx.phase` identifies the executing phase.
+Settlement uses `corporate` before funding (03 §2.1). The phase and
+tentative ledgers are transient. The standalone tick skips the empty step.
+Only the invented group schedule builds the extended chart (06 §4.1).
+When group state becomes playable, include its accounts and rules in
+compatibility checks, persist obligations and approvals, and carry all
+required earnings history into private projections under §§6–7 and W9.
+
 ### 4.3 RNG streams
 
 One master seed; `xoshiro128**` generators derived per stream with SplitMix64:

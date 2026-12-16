@@ -4,6 +4,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
+**16 December 2026.** Phase 8 planning and Stage 1 only (8.P1, 8.1.1–5).
+See [Next](#next) for H4 and the outstanding decisions and checks.
+
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
 `de-novo` into `main` in [#399](https://github.com/CHarrisInvest/Bank-Analyzer/pull/399) (`5873b5ec`).
@@ -363,26 +366,33 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-The [financial integrity closeout](phase_75_financial_closeout.md) follows the
-verified handoff at `b9786ca1` ([check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49612782689/job/152788590879)).
-Recommend conditional Phase 7.5 acceptance upon successful consolidated
-verification (P75.10.17–22). The owner scheduled both reference checks by Phase 8
-acceptance at latest and before launch. Stop under §8.10.
+The [financial integrity closeout](phase_75_financial_closeout.md) followed
+`b9786ca1` ([check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49612782689/job/152788590879)).
+Its [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49630654769/job/152853217457)
+passed at `ed56385e` with all 1,814 Vitest and 72 Playwright cases exactly
+once. Conditional Phase 7.5 recommendation stands. W12 Edge references
+and accelerated laptop acceptance remain [owed below](#owed-on-the-owners-machine)
+by Phase 8 acceptance at latest and before launch under P75.10.22.
 
-Windows Edge and accelerated laptop checks remain [owed below](#owed-on-the-owners-machine).
-Software verification alone cannot clear them. Phase 8 requires separate
-authorization. Automation extensions stay in Phase 11 and general fitting in Phase 12.
+**H4 resolved at the accounting boundary.** The [Phase 8 plan](24_design_decisions_and_realism_notes.md#2026-12-15--phase-8-plan--corporate-structure-and-capital-markets)
+and [Stage 1 record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-8-stage-1--accounting-and-transaction-foundations)
+cover settlement before funding, separate legal books, eliminations,
+payout and failure limits and tax agency. Reproduce the invented schedule
+with `pnpm sim:run --group-example`. See 03 §2.1, 06 §4.1, 10 §4.4 and
+17 §7. Games still start and continue as one bank. Save v58, data and
+financial pins stand. Check **De Novo checks → check** for the Stage 1
+commit before advancing.
 
-**H4 gates Phase 8.** Resolve bank and parent approvals, cash sources, settlement
-and the effective close first. The corporate slot follows capital and failure.
-Prove separate balances and consolidated eliminations, payout limits, dividends,
-downstream funding, fees, dilution, double leverage, a rescue arriving too late,
-intercompany tax payments and loss use, and unchanged standalone replay before dependent valuation and markets work.
+**Stop under §8.10.** Next proposed stage is organization, only after the
+owner confirms the remaining plan and authorizes Stage 2 in a fresh session.
+Use W9 for persistent group state. Prove the same rules in live closes
+and forecasts before dependent markets. No cross-entity loss pooling
+assumed. Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
 leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
 With P75.4 taxes it ends at $383.2M and after P75.5 and P75.6 at $386.1M.
-The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. The financial closeout gives $383.19M for Consumer and $842.37M at 4.95% for Growth. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
+The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. The financial closeout gives $383.19M for Consumer and $842.37M at 4.95% for Growth. Above has $744M of deposits against $327M of loans at 4.20% leverage. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
 ### Left for later phases
 
@@ -440,7 +450,11 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through
-P75.10.22 remain available for reconsideration. No Phase 8 approval.
+P75.10.22 remain available for reconsideration.
+
+**Phase 8.** Planning and Stage 1 authorized. Decisions 8.1.1–5 taken by
+default. Confirmation of the remaining sequence under W6 and authorization
+for later stages are outstanding.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
 the game and removing the tag and its test (`denovo/apps/web/index.html`, `denovo/apps/web/test/page.test.ts`).

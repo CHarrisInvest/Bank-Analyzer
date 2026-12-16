@@ -3,6 +3,15 @@
 Realism is measured, not asserted. Calibration runs headless (`pnpm sim:calibrate`) and
 produces an HTML report with pass/fail against targets.
 
+**Phase 8 Stage 1, 16 December 2026.** Reproduce H4 with
+`pnpm sim:run --group-example` and the simulation's corporate tests
+(06 §4.1). Check a receipt still outstanding at close, a failed batch,
+loss usage across December, refunds, and support on both sides of the
+funding deadline. Compare the unmodified single-bank path with the
+[financial closeout](phase_75_financial_closeout.md#consumer-reconciliation)
+using both ordered hashes and the financial checkpoints. Keep separate
+the full stability exercise and strict budgets due at phase acceptance.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

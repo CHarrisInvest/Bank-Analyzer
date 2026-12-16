@@ -46,11 +46,12 @@ another's same-month decisions).
 | 9 | Fee businesses & customers | Volumes, revenues, payouts; satisfaction update; brand equity update; churn |
 | 10 | Interest accrual | Income/expense from average balances (beginning + end)/2, day-count by product |
 | 11 | Operating expenses | Staffing (hire/fire lags), occupancy, tech, marketing, professional fees, FDIC assessment accrual, regulatory step costs, M&A costs |
+| 11a | Corporate settlement | Post due and approved actions on open books, including distributions and downstream capital (8.1.1) |
 | 12 | Funding & liquidity | Cash position; contingency waterfall to cover shortfalls; auto-invest excess per policy; collateral encumbrance |
 | 13 | Tax | Reconcile closing county holdings, accrue on YTD actuals and remeasure deferred taxes by return (17 §§1–4) |
 | 14 | Posting & capital | Ledger posting; consolidation; regulatory capital and ratios (monthly internal; official at quarter end) |
 | 15 | Risk checks | Liquidity stress, run triggers, PCA category, CBLR status, limit breaches, failure determination |
-| 16 | Corporate | Stock prices (monthly), dividends/buybacks executed; at quarter end + 1 month: earnings releases, analyst revisions, rating reviews |
+| 16 | Corporate information (future, with events) | Observe the completed close for monthly prices, earnings releases at quarter end + 1, analyst revisions and rating reviews. No posting. |
 | 17 | M&A & resolutions | Deal stage progress, approvals, closings, integrations, FDIC failed-bank resolutions, marketplace refresh |
 | 18 | Agents (strategic) | Quarterly/annual strategic decisions for AI banks (branches, businesses, capital actions, M&A intent) take effect next month |
 | 19 | Events | Event generation (inbox items, log entries), board sentiment update |
@@ -68,6 +69,35 @@ recoveries and shift future slots before scheduling any individual
 workout. The credit phase posts due cash and the ACL credit once, then
 measures provision. The current month's actions first become collectible
 at the same future lag as pooled actions (07 §17).
+
+### 2.1 Corporate settlement and finality (8.1.1, 16 December 2026)
+
+Keep the existing schedule numbers for other phases. Move the single
+`corporate` step from 16 to 11a. Phase 16 describes future information
+processing only. No step runs at 11a for a standalone game today.
+
+1. Lock authorized instructions in order. Authorization expresses intent.
+   Obtain the applicable board consent and regulatory approvals separately.
+   A dated approval in the fixture represents all required consents for the
+   specified terms. An application, indication or approval supplies no cash.
+   Use the regulatory calendar's effective restrictions before execution.
+   Keep the prior close as the basis for the plan, exams and applicable holds.
+2. At 11a present only instructions due this month. Require authorization
+   ≤ approval ≤ execution = open month, active status and matching books.
+   Settle tax agency cash and any earlier dividend due first. Process locked
+   instructions once in order. Test cash at each leg, including fees. An
+   invalid batch publishes no entries. Future schedules and approvals belong
+   to later stages. No action can depend on results first known at close.
+3. Recognize a dividend obligation at declaration. Transfer cash on its
+   payment date. For immediate deliveries execution and settlement coincide.
+   See 06 §4.1. Late news can initiate a future instruction only.
+4. Fund from actual bank resources. Accrue tax, close the bank, recognize
+   the parent's share and close the parent. Reconcile the group, measure
+   capital on the relevant scope, then apply liquidity, PCA and failure tests
+   (10 §10). No parent cash counts without a settled contribution. Negative
+   cash after the waterfall, exhausted tangible equity or the critical-month
+   deadline ends play under existing rules. No reopening, even during events,
+   reporting, forecasts or reload. Use the same dates in expectation mode.
 
 ## 3. Cadence of decisions
 

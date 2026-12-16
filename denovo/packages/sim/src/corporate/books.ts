@@ -1,0 +1,116 @@
+/** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
+import { coaConfigSchema, groupConfig as g, type BankConfig } from '@denovo/config';
+import { leafOf } from '../accounting/coa';
+import { checkLedger } from '../accounting/invariants';
+import { closePeriod, createLedger, credit, debit, openPeriod, periodRecord, post, type Ledger } from '../accounting/ledger';
+import { incomeTotals } from '../accounting/selectors';
+import { buildCatalog, type Catalog } from '../bank/catalog';
+import { classTotal } from '../bank/measures';
+import { cents } from '../core/money';
+
+export function groupCatalog(config: BankConfig): Catalog {
+  const accounts = [...config.coa.accounts, g.investment, g.dividendDue, g.parentDebt, g.equityIncome, g.equityOci];
+  const catalog = buildCatalog({ ...config, coa: coaConfigSchema.parse({ ...config.coa, accounts }) });
+  const { chart } = catalog;
+  for (const [code, kind] of [[g.investment.code, 'asset'], [g.dividendDue.code, 'asset'],
+    [g.parentDebt.code, 'liability'], [g.dividendPayable, 'liability'],
+    [g.equityIncome.code, 'noninterestIncome'], [g.equityOci.code, 'oci']] as const) {
+    if (chart.leaves[leafOf(chart, code)]?.class !== kind) throw new Error('Wrong group account class: ' + code);
+  }
+  return catalog;
+}
+
+export interface Parent {
+  ledger: Ledger;
+  shares: number;
+  settledThrough: number;
+  dividendMonth: number | null;
+}
+
+/** Opening fixture, at carrying value. Exchange existing shares without moving bank cash. */
+export function openingParent(catalog: Catalog, bank: Ledger, shares: number): Parent {
+  if (openPeriod(bank) !== 0 || !Number.isSafeInteger(shares) || shares <= 0) throw new Error('Invalid opening exchange');
+  const { chart } = catalog;
+  const ledger = createLedger(chart);
+  const opening = periodRecord(bank, -1).closing;
+  const lines = chart.leaves.filter(a => a.class === 'equity').map(a => {
+    const balance = opening[a.leaf] as number;
+    return balance > 0 ? debit(a.code, cents(balance)) : credit(a.code, cents(-balance));
+  });
+  post(chart, ledger, { period: -1, phase: 'opening', source: 'parent.exchange',
+    lines: [debit(g.investment.code, cents(classTotal(catalog, opening, 'equity'))), ...lines] });
+  closePeriod(chart, ledger);
+  return { ledger, shares, settledThrough: -1, dividendMonth: null };
+}
+
+/** Use independent arrays for tentative entries. Closed records and prior entries are immutable. */
+export function workingCopy(ledger: Ledger): Ledger {
+  return { ...ledger, balances: ledger.balances.slice(), periods: ledger.periods.slice(), journal: ledger.journal.slice() };
+}
+
+/** Equity method. Bank distributions reduce carrying value at declaration. */
+export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent) {
+  const { chart } = catalog;
+  const period = openPeriod(parent.ledger);
+  if (parent.settledThrough !== period || openPeriod(bank) !== period + 1) throw new Error('Group close out of order');
+  const record = periodRecord(bank, period);
+  const ledger = workingCopy(parent.ledger);
+  function recognize(code: string, amount: number) {
+    const value = cents(Math.abs(amount));
+    post(chart, ledger, { period, phase: 'postingAndCapital', source: 'parent.equityMethod',
+      lines: amount < 0 ? [debit(code, value), credit(g.investment.code, value)]
+        : [debit(g.investment.code, value), credit(code, value)] });
+  }
+  recognize(g.equityIncome.code, record.netIncome);
+  recognize(g.equityOci.code, record.otherComprehensiveIncome);
+  closePeriod(chart, ledger);
+  const errors = [...checkLedger(chart, 'bank', bank), ...checkLedger(chart, 'parent', ledger)];
+  if (errors.length) throw new Error(errors.join('\n'));
+  const result = groupStatements(catalog, bank, ledger, period);
+  parent.ledger = ledger;
+  return result;
+}
+
+function totals(catalog: Catalog, balances: Float64Array, activity: Float64Array) {
+  const assets = cents(classTotal(catalog, balances, 'asset'));
+  const liabilities = cents(classTotal(catalog, balances, 'liability'));
+  const equity = cents(classTotal(catalog, balances, 'equity'));
+  const cash = cents(balances[leafOf(catalog.chart, catalog.roles.cash)] as number);
+  if (assets !== liabilities + equity) throw new Error('Unbalanced statement');
+  return { assets, liabilities, equity, cash, ...incomeTotals(catalog.chart, activity) };
+}
+
+/** Reconstruct any close without relying on retained journal detail. All money in cents. */
+export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number) {
+  const { chart } = catalog;
+  const b = periodRecord(bank, period);
+  const p = periodRecord(parent, period);
+  const subsidiary = totals(catalog, b.closing, b.activity);
+  const owner = totals(catalog, p.closing, p.activity);
+  const investment = p.closing[leafOf(chart, g.investment.code)] as number;
+  const due = p.closing[leafOf(chart, g.dividendDue.code)] as number;
+  const debt = 0 - (p.closing[leafOf(chart, g.parentDebt.code)] as number);
+  if (investment !== subsidiary.equity || due !== -(b.closing[leafOf(chart, g.dividendPayable)] as number)
+    || due < 0 || debt < 0 || owner.cash < 0
+    || p.activity[leafOf(chart, g.equityIncome.code)] !== -b.netIncome
+    || p.activity[leafOf(chart, g.equityOci.code)] !== -b.otherComprehensiveIncome) {
+    throw new Error('Unmatched group balances or equity pickup');
+  }
+  const closing = p.closing.slice();
+  const activity = p.activity.slice();
+  for (const a of chart.leaves) {
+    const i = a.leaf;
+    if (a.code === g.investment.code || a.code === g.dividendDue.code) closing[i] = 0;
+    else if (a.class !== 'equity' && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
+    if (a.code === g.equityIncome.code || a.code === g.equityOci.code) activity[i] = 0;
+    else activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
+  }
+  const consolidated = totals(catalog, closing, activity);
+  if (consolidated.cash !== owner.cash + subsidiary.cash || consolidated.equity !== owner.equity
+    || consolidated.netIncome !== p.netIncome || consolidated.otherComprehensiveIncome !== p.otherComprehensiveIncome
+    || consolidated.assets !== owner.assets - investment - due + subsidiary.assets
+    || consolidated.liabilities !== owner.liabilities + subsidiary.liabilities - due) throw new Error('Group reconciliation failed');
+  return { bank: subsidiary, parent: owner, consolidated, investment, due, debt,
+    doubleLeverage: owner.equity > 0 ? investment / owner.equity : null,
+    debtToEquity: owner.equity > 0 ? debt / owner.equity : null };
+}

@@ -18,6 +18,8 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
                   # stage holds the timed ones to game.json's stage allowance)
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm verify --release  # portable eight-layer check and pinned shipped replay, no timing gate
+pnpm sim:run --group-example
+                  # H4 only. Four invented closes, JSON in cents. No shipped data or save.
 pnpm sim:run --months 120 --checkpoints
                   # Full-state hashes after 24 and 120 closes and default financial checkpoints.
                   # Also enforces compressed save size. Add --profit for the month-36 gate.
@@ -231,6 +233,23 @@ outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
+
+### Phase 8 Stage 1 accounting check
+
+Run `pnpm sim:run --group-example` by itself. This exercises the monthly
+runner with two invented ledgers and no playable parent. Each row shows
+a zero-based period, share count, bank CET1, both entities and consolidated
+totals, investment, dividend due, debt and the two leverage ratios. Use
+`pnpm exec vitest run packages/sim/test/corporate.test.ts` for refusal,
+agency, loss, continuation and conservation checks. See [06 §4.1](../docs/spec/06_entities_accounting_reporting.md#41-wholly-owned-bank-phase-8-stage-1-16-december-2026).
+
+In dollars, the parent borrows and contributes $2,000. The bank earns
+$730 after tax. Declaring $400 in period 1 moves no cash. Collection
+in period 2 funds a $300 shareholder payment. A $1,000 issue less $30
+cost raises shares from 1,000 to 1,250. After $270 tax remittance the
+bank has $12,330 cash and the parent $1,070. Consolidated cash is
+$13,400 against $2,000 external debt and $11,400 equity. The bank-only
+game keeps v58, its prior replay pins and both reference obligations.
 
 ### Reproducing the Stage 8 and acceptance measurements
 

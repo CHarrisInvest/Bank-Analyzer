@@ -139,6 +139,38 @@ One CoA, one ledger per legal entity, one consolidation engine:
 - KPIs default to the top entity (consolidated) with a scope selector (company, each bank, each
   sub, segment).
 
+### 4.1 Wholly owned bank, Phase 8 Stage 1 (16 December 2026)
+
+The H4 schedule is an accounting fixture. The playable opening remains one
+bank. Extend the same chart for both fixture ledgers, keeping the original
+bank leaves in place. Parent cash is held outside the bank. The consolidated
+view is derived from matching closed periods and cannot fund an action.
+
+| Action | Bank | Parent | Group effect |
+|---|---|---|---|
+| Opening exchange | No entry | Debit investment for book equity, carry each equity component | Existing bank only, no cash or goodwill |
+| Earnings and OCI | Close each to its own equity line | Adjust investment against equity income and OCI separately, reversing for losses | Remove the pickup and retain underlying activity once |
+| Declare bank dividend | Debit retained earnings, credit payable | Debit receivable, credit investment | Eliminate reciprocal balances. No change in group equity or income |
+| Pay bank dividend | Reduce cash and payable | Increase cash and clear receivable | No external cash flow |
+| Immediate shareholder distribution | No entry | Debit retained earnings, credit external cash | Reduce cash and equity once |
+| Senior borrowing | No entry | Debit external cash, credit debt | Liability, no capital credit |
+| Downstream contribution | Debit cash, credit paid-in surplus | Debit investment, credit external cash | Cash changes hands. Bank CET1 can rise without raising group equity |
+| Common issue | No entry for a parent issue | Increase shares and paid-in capital for proceeds, deduct direct fees from surplus and cash | Net capital only. New shares / post-issue shares measures dilution of continuing nonparticipants |
+
+At each close check each trial balance, retained income and AOCI. Eliminate
+the parent's investment against **all** bank equity, including accumulated
+losses and OCI. Reject unmatched carrying values, pickup or reciprocal
+balances. Group equity equals parent equity. Group cash is the sum of
+external cash. Use retained period activity even after trimming journals.
+Double leverage is investment in the bank / parent equity. Show debt / equity
+separately. Neither ratio has a meaningful denominator at nonpositive equity.
+
+The schedule admits one outstanding bank declaration. It requires funded
+payment, with a matching claim and obligation until then. Other affiliate
+deposits, lending, charges and investments need corresponding reciprocal
+entries, Reg W checks and eliminations before use. Do not treat unmodeled
+transfers as unrestricted funding. For tax agency see 17 §7.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

@@ -141,4 +141,26 @@ and decision comparisons (20 §3). Ordinary deferred movements remain in tax.
 Current reports use 06 §3.1 and 20 §2.1. Future tax screen: effective tax rate walk (statutory 21% + state net of federal − tax-exempt income −
 credits ± valuation allowance changes), DTA/DTL schedule, NOL schedule with expiry/usage
 limits, valuation allowance status and test, §382 limitation if any, separate capacity by return.
-The ticket-level tax walk and consolidated returns await later work. H4 gates Phase 8.
+The ticket-level tax walk and consolidated returns await later work.
+
+## 7. Intercompany boundary (8.1.4, 16 December 2026)
+
+For H4 keep liability, deferred assets, allowance, overpayments and losses
+on the originating return. Use §§1–4 unchanged. A parent acting solely
+as paying agent receives cash from the bank and remits it externally in
+one settlement. For a refund receive external cash first and forward it
+to the bank. Clear the temporary agency liability in full on each leg pair.
+Keep gross payments separate from refunds even in April. Use the bank's
+normal payment routine once, in place of any other settlement of the
+same estimate. Neither leg produces income or distribution capacity.
+
+For example, after a $1,000 loss on each return, $500 federally taxable
+and $1,000 state taxable allow $400 and $800 of usage. That leaves $600
+and $200 of loss and $21 and $12 of current tax. With no support the
+remaining $138 gross DTA stays fully reserved. No parent deduction,
+additional asset or cash refund arises from the loss or equity pickup.
+Bank dividends and downstream capital are outside both bases. Common
+issue costs reduce paid-in capital directly. The fixture has no parent
+taxable operations. Resolve any group offset, separate return limitation,
+tax-sharing compensation and §382 before using them in live returns.
+Never count a used loss in two entities or both in current and deferred tax.

@@ -90,6 +90,26 @@ CBLR (simpler reporting = small cost saving; risk-based ratios still computed fo
 Consolidated capital applies to HCs ≥ $3B (Small BHC Policy Statement exempts smaller HCs);
 smaller HCs face parent debt guidance instead (`06_entities_accounting_reporting.md` §1).
 
+**Phase 8 Stage 1 contract (8.1.3).** Test a bank distribution against
+the last available capital measurement and a private close including
+the proposed declaration. Never spend a quarter of CBLR grace on a trial.
+Apply the PCA minimums and de novo leverage requirement, non-objection
+during the de novo period, effective enforcement restrictions and the
+eligible-income limit net of distributions already charged. An approval
+above the earnings limit in 06 §1 waives only that limit. Count closed
+earnings since January of the second prior year (including opening expense
+in the first year), less declarations, without waiting for payment. Do
+not project unearned income. Use the final funded and taxed close for
+actual capital, thresholds, alerts and failure (03 §2.1).
+
+The fixture supplies eligible income, prior use, effective action and
+parent distribution room. Formal and consent restrictions block the
+fixture dividend. It checks parent cash independently and tests small
+BHC debt / equity after borrowing and external payout. Group capital,
+the full approval process and live capacity schedules come in later
+engine stages. Parent debt never qualifies as bank capital. Only cash
+actually contributed in exchange for eligible equity enters bank books.
+
 ### 4.5 Internal targets
 
 Player sets target ratios (e.g., CET1 10.5%, leverage 9%) which drive the growth gate shown in

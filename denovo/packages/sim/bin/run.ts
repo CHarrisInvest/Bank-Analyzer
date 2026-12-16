@@ -156,6 +156,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { groupExample } from './group-example';
 import { releaseBenefit } from './earnings';
 import { incomeAssets } from './income-assets';
 import { financialPeriod, reportingMonth } from '../src/game/reporting';
@@ -165,6 +166,7 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
+  '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
   '',
   '  pnpm sim:run --seed OAK-7 --months 120 --style balanced --state CA',
   '  pnpm sim:run --months 24 --save out.dnsave',
@@ -319,6 +321,7 @@ const { values: args } = parseArgs({
     checkpoints: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
+    'group-example': { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
     offer: { type: 'string' },
@@ -361,6 +364,11 @@ function fail(message: string): never {
 
 if (args.help) {
   console.log(USAGE);
+  process.exit(0);
+}
+
+if (args['group-example']) {
+  for (const row of groupExample()) console.log(JSON.stringify(row));
   process.exit(0);
 }
 

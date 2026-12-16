@@ -22,11 +22,12 @@ export const PHASES = [
   'feesAndCustomers',
   'accrual',
   'opex',
+  // H4: settle on open books before the waterfall. Later news belongs in events.
+  'corporate',
   'funding',
   'tax',
   'postingAndCapital',
   'riskChecks',
-  'corporate',
   'mna',
   'agentsStrategic',
   'events',
@@ -49,6 +50,7 @@ export interface MetaState {
 }
 
 export interface TickCtx<C> {
+  readonly phase: PhaseId;
   /** The month being resolved. */
   readonly month: MonthIndex;
   readonly calendar: Calendar;
@@ -112,7 +114,8 @@ export function createTickRunner<S extends { meta: MetaState }, C>(options: Tick
       const streams = {} as Record<RngStream, Rng>;
       for (const stream of RNG_STREAMS) streams[stream] = new Rng(state.meta.rng[stream]);
 
-      const ctx: TickCtx<C> = {
+      const ctx: TickCtx<C> & { phase: PhaseId } = {
+        phase: PHASES[0],
         month,
         calendar,
         config,
@@ -126,6 +129,7 @@ export function createTickRunner<S extends { meta: MetaState }, C>(options: Tick
       for (const phase of PHASES) {
         const phaseSteps = steps[phase];
         if (!phaseSteps || phaseSteps.length === 0) continue;
+        ctx.phase = phase;
         const started = clock ? clock() : 0;
         for (const step of phaseSteps) step(state, ctx);
         if (clock) timings.push({ phase, ms: clock() - started });

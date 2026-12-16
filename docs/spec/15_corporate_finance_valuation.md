@@ -1,5 +1,11 @@
 # 15 — Corporate Finance, Listings, Valuation, Analysts, and Ratings
 
+**Accounting prerequisite, 16 December 2026.** Use 03 §2.1 for
+authorization, approvals and settlement, 06 §4.1 for equity-method books
+and cash sources, 10 §4 for distribution restrictions and 17 §7 for
+tax agency. Phase 8 Stage 1 proves these boundaries on invented fixtures.
+The following sections describe later gameplay.
+
 ## 1. Ownership states
 
 | State | How you get there | Effects |

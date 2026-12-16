@@ -9238,3 +9238,107 @@ guard and a stale founding rate expectation. Corrected both.
 push check. The owner scheduled W12 Edge and 01 §8 accelerated hardware by
 Phase 8 acceptance at latest. Both remain mandatory before launch. H4 including
 intercompany tax gates dependent implementation. Stop under §8.10.
+
+### 2026-12-15 — Phase 8 plan — Corporate structure and capital markets
+
+**8.P1.** Owner authorizes planning and Stage 1 only, after the financial closeout
+at `ed56385e` (consolidated check 152853217457 passed). Preserve the conditional
+recommendation and P75.10.22. This breakdown of 23 is a recommendation for
+subsequent instructions. No new phase policy is assumed. Confirm the remaining
+plan with the owner before Stage 2 (W6), each stage in a fresh session.
+
+| Stage | Requires | Work and exit evidence |
+|---|---|---|
+| 1. H4 | 7.5 closeout | Fix timing first. Prove separate and consolidated books, tax agency, restricted payments, issuance and support on invented books. Reject late rescue. Hold standalone pins. |
+| 2. Organization | 1 | Persistent legal ownership, private shares, Fed application, costs and share exchange, BHC and FHC eligibility, notice and loss of eligibility. Prove formation conserves value, reload and forecast before and after. Leave activity powers and separate acquired charters extensible for 12 and 16. |
+| 3. Group close | 2 | Live parent costs, tax sharing, return schedules and settlements, scopes and history. Tie indirect cash flows, equity, comprehensive income, bank RC/RI, HC/HI and parent views at month, quarter and year end. Profile multi-entity history. |
+| 4. Capital and supervision | 3 | Entity capital, small BHC debt guidance, source of strength, Reg W, size categories, stress buffer and surcharges. Test threshold crossings, orders, approval delays, liquidity and resolution against individual and group books. |
+| 5. Governance | 4 | Directors, sentiment, risk appetite, incentive pay, plan performance, strategic consent and veto, shareholder votes and removal hooks (18 §6). Test refusals and escalation with no unauthorized posting. |
+| 6. Distributions | 5 | Bank and parent capacity, non-objection, eligible retained income and buffer, payout, per-share, growth and special policies. Test declaration, payment, cancellation before declaration, cuts and consecutive increases. |
+| 7. Ratings | 4–6 | Bank and issuer scorecards, outlook, watches, notches, fees and review cadence. Exercise downgrades through lines, public funds, pricing, depositor confidence and runs. |
+| 8. Debt and preferred | 7 | Parent loans, senior and subordinated notes, preferred types, costs, service, resets, calls and tenders, downstream support. Reconcile AT1, Tier 2 run-off, FDIC adjustment, ALM, other banks’ sub debt holdings and issuer risk. |
+| 9. Valuation | 3–8 | Forward returns, cost of equity, comps, all-in capital, risk and franchise adjustments, annual private appraisal. Test losses, thin book, growth limits and stale public information. Keep 7.5 fee outliers visible. |
+| 10. Private capital | 5, 9 | Placements, rights, employee/director stock, private repurchases, ownership, §382, EPS/TBV dilution and earn-back. Test subscription shortfalls and recovery under growth stress. |
+| 11. Public access | 10 | Fictional tiers, listing, IPO, uplisting, deregistration, going private, holder/float tests, SEC, SOX and public expense steps. Verify proceeds, ownership and recurring cost. |
+| 12. Trading and expectations | 11 | Sector and share returns, earnings releases against prior consensus, coverage, guidance and credibility, index entry/exit, activism and meetings. Test lag, surprises and dividend cuts on paired paths. |
+| 13. Capital management | 12 | Follow-ons, ATM, splits, market, tender and accelerated buybacks, liquidity limits and impact. Other banks’ raises and constraints outside historical replay. Complete sources/uses and adverse plans, repeated decisions and approval checks across modes. |
+| 14. Screens | 1–13 | One pass (19, 26, W11–12) through Corporate, capital planning and affected screens, entity scopes, guidance, projected effects, keyboard and bulk controls, digest, tests and both-theme inspection. Review all outstanding Edge references. |
+| 15. Acceptance | 14 | Hold 23: consolidation invariants, eligible instruments only, specified surprise and dividend reactions, effective board veto and complete Corporate screens. Repeat strict verification, 22 stability panel, strategy diagnostics, deterministic continuation and cross-scope stresses. Require W12 and 01 §8 evidence by this stage and before launch. |
+
+Engine stages 1–13 deliver applicable schemas, selectors, headless diagnostics,
+events and tests, including properties, projections and W9 on state changes.
+Strategic actions in 26 §4 always ask. Keep 6.P5, 6.13.8 and 7.11.4 visible.
+Each stage uses W8, W13, Maintenance A and consolidated CI. No acquisition
+engine, new business catalog, Phase 11 automation or general fitting here.
+Reserve §2.9 and material choices (including any pooling of entity losses) for
+the owner. The order within the engine allows dependents to read closed
+accounts and approved terms before adding valuation and market reactions.
+
+### 2026-12-16 — Phase 8 Stage 1 — Accounting and transaction foundations
+
+**H4 (27–28, P75.10.22).** The game has one bank. Corporate settings
+previously controlled the leverage election and targets. No step ran at
+the corporate slot. The regulatory calendar read the previous close,
+the waterfall followed expenses and tax payments, and closing, capital
+and failure all preceded that slot. A posting there could only reach
+the following period, leaving any current-month rescue or payout stale.
+
+**Decisions taken as recommended (8.1.1–5).**
+
+- **8.1.1.** Depart from the original 03 §2 phase 16 execution. Use
+  `corporate` at 11a for due instructions before funding. Require ordered
+  authorization, approval, execution and an active bank on open books.
+  Keep later information with events. Use the actual failure determination.
+- **8.1.2.** Use separate ledgers and equity-method pickup (06 §4.1).
+  Remove the investment against bank equity, duplicate income and OCI,
+  and reciprocal dividend balances from each consolidated close.
+- **8.1.3.** Test prior and pro forma capital and available earnings,
+  non-objection, enforcement, buffer and payment capacity. An unpaid
+  receivable supplies no cash. Commit the whole ordered batch or none.
+- **8.1.4.** Act as payment agent only (17 §7). Keep the bank's separate
+  returns and allowance. The April fixture routes a $270 refund and $27
+  payment gross. No tax on the pickup or deduction for issue fees.
+- **8.1.5.** Use the group additions in `accounting/group.json` only with
+  invented books. No saved state, gameplay controls, RNG or pin changes.
+  The four-close `--group-example` uses the tick runner, ledger, tax and
+  capital functions. It supplies approvals and limits and assumes no other
+  liquidity source. Live formation, schedules, parent operations, full
+  supervision and capacity calculation require subsequent stages.
+
+**Evidence.** $2,000 borrowed and invested at the bank adds $2,000 to
+bank CET1 and zero group equity. With $730 earnings, investment / parent
+equity is $12,730 / $10,730. A $400 declaration cuts bank equity once.
+Collection funds $300 to shareholders. A $1,000 raise nets $970 and
+dilutes existing ownership 20%. After remittance both books reconcile
+to group cash $13,400, debt $2,000 and equity $11,400. A $1,000 shortage
+covered in time survives. Support after failure is refused. Tests also
+cover positive capital with a cash failure and deterministic continuation.
+
+**W13.** Linux x64, Node 24.22.3, pnpm 12.26.0, shipped DE-NOVO,
+`2026-06-30-ba8e91da0b`. Alternated detached `ed56385e` and the changed
+monthly path alone three times. Each strict timing took 15 forecast and
+preview samples. All six reached the same ten-year hash. No timing gate
+or calibration band changed.
+
+| Measure | Starting commit | Stage 1 |
+|---|---|---|
+| Mean month, ms | 239 / 239 / 249 | 253 / 252 / 237 (+5.4% median) |
+| Slowest quarter end, ms | 546 / 403 / 409 | 505 / 465 / 458 (+13.7%) |
+| Forecast, ms | 103 / 110 / 97 | 108 / 97 / 94 (−5.8%) |
+| Preview, ms | 106 / 109 / 97 | 110 / 99 / 101 (−4.7%) |
+| Stage verify, AMD EPYC 9V74, 4 CPUs, 16 GiB | Financial closeout | 14/14 in 687.963 s |
+| Tests (unit / browser) | 1,814 / 72 | 1,832 in 145 files / 72 in 10 files |
+| Chain month / quarter max / forecast / preview, ms | Strict, 15 samples | 255.27 / 512 / 126 / 126 (5 samples) |
+| v58 bytes, hashes at 24 and 120 | 24,902,469 | Same size, `c861990965a601ea`, `1303d0aa0ab7cfdd` unchanged |
+| Q36 net / M45 deferred benefit / Y5 ROA | $83,938.79 / $418,141.45 / 1.267% | Unchanged |
+| Provisions / cumulative net | $13,897,897.62 / $9,094,267.93 | Unchanged |
+| Assets / CET1 | $383,194,839.37 / $37,594,267.93 | Unchanged |
+
+Read summary and step logs. Local discovery matched every pass exactly
+once in both suites. All eight layers including both historical
+backtests and the pinned portable replay passed in the stage chain.
+Retain the two opening misses, five high-ROA years, 78.6% efficiency,
+four marked operations rows, checking betas and Vite chunk warning.
+Growth still reaches $842M. Keep the closeout's Above diagnostic.
+No separate release run, full stability panel or phase acceptance here.
+Windows Edge and accelerated hardware remain due under P75.10.22.
