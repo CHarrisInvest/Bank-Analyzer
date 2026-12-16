@@ -292,23 +292,29 @@ describe('golden hashes, with an economy', () => {
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     const prior24 = { ...state };
+    // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
+    Reflect.deleteProperty(prior24, 'distributions');
+    expect(engine.hash(prior24)).toBe('cf0c0910d5829e87');
     Reflect.deleteProperty(prior24, 'governance');
     expect(engine.hash(prior24)).toBe('88184bf333186a02');
     Reflect.deleteProperty(prior24, 'closes');
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"cf0c0910d5829e87"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab5fcf1b849713c7"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     const prior120 = { ...state };
+    // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
+    Reflect.deleteProperty(prior120, 'distributions');
+    expect(engine.hash(prior120)).toBe('ffec25f3e53c6bc6');
     Reflect.deleteProperty(prior120, 'governance');
     expect(engine.hash(prior120)).toBe('b63e772cc437e401');
     Reflect.deleteProperty(prior120, 'closes');
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ffec25f3e53c6bc6"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"7be99fd2bf52a455"`);
   });
 });
 

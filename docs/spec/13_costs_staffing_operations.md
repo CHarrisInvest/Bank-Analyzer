@@ -67,6 +67,10 @@ Include it in bank salary expense, operating cash and ordinary tax inputs
 once. No dedicated parent payroll, accrual for a conditional award or
 incentive on the current month's results. See 18 §6.4.
 
+**8.6.3.** Test consolidated targets and the applicable combined buffer
+after the full cost as well. January payroll consumes current bank and
+applicable group allowance before 11a. See 10 §4.7.
+
 ### 2.4 Board of directors
 
 Director fees scale with size and public status; committees required by tier (audit, risk,

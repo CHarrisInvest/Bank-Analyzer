@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v62, expect `62d403411094969e` at 24 months and
-`725811effdb5b416` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v63, expect `6317d0c0549d1b2f` at 24 months and
+`5e4c208a7cb54668` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -327,6 +327,34 @@ a fresh submission. Inspect `engine.governance(state)` for the reasons,
 quarterly attribution, capital warning, committee seats and pay record.
 The worker stores a rejected board decision without applying any part
 of the patch. Special actions always require a player instruction.
+
+### Phase 8 Stage 6 distributions
+
+Use `pnpm sim:run --months 12 --bhc 0 --organization --distributions`
+for the unfunded baseline. For a private bank requesting ordinary
+dividends after three completed months use
+
+```sh
+pnpm sim:run --months 12 --distributions --dividend '3@{"action":"policy","entity":1,"authorized":true,"mode":"policy","policy":{"kind":"payout","rate":0.2},"limit":10000000,"lag":1,"seekExcess":false}'
+```
+
+Repeat the flag for separate instructions. Zero-based months, integer
+cents and decimal rates. Entity 1 is the bank, 2 the existing parent.
+Use `engine.previewDividend(state, dividend)`, then
+`engine.submitDecisions(state, { dividend })`. For a special use
+`{action:"special",entity:1,authorized:true,amount:100000,declare:9,lag:0,seekExcess:false}`.
+Declare is the earliest month, lag counts from actual declaration.
+Inspect `engine.distributions(state, amount)` for trial limits, cash
+and history, and `forecast.distributions` for conditional events.
+See 15 §4.1 for manual declarations and growth, 10 §§4.7 and 7.3 for
+non-objection. Keep policy changes and specials player-only. Cancel a
+pending order with `{action:"cancel",entity:1,id:1,authorized:true}`.
+
+Run `pnpm exec vitest run packages/sim/test/distributions.test.ts`.
+Use `node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions`
+for invented earned capacity, dual policies and long-run history checks.
+No dedicated screen until Stage 14. W12 and accelerated-reference
+acceptance remain outstanding by Stage 15 and before launch.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -452,7 +480,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 62 and rule 5 include governance history,
+lives in data-schema. Version 63 and rule 6 cover mandates, distribution
+reviews, obligations, history and the review and payment controls.
+Version 62 and rule 5 include governance history,
 voting authority, the removal status and player/governance.json.
 Version 61 and rule 4 add parent supervision,
 HC capital schedules and affiliate controls to the group identity.

@@ -1,3 +1,4 @@
+import { duePayments, declarations } from '../../corporate/dividends';
 import { authorizedFiling, consentFor } from '../../governance/consent';
 /** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
 import { monitor } from '../../corporate/monitor';
@@ -8,7 +9,7 @@ import { accrueParentTax, payIncomeTax } from '../../bank/tax';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import { credit, debit, openPeriod, post, trimJournal } from '../../accounting/ledger';
 import { cents, fromDollars, ZERO } from '../../core/money';
-import { closeParent, openingParent, parentCatalog } from '../../corporate/books';
+import { externalPayable, closeParent, openingParent, parentCatalog } from '../../corporate/books';
 import { fhcEligibility, insuredStanding, qualifies } from '../../corporate/organization';
 import { settle } from '../../corporate/settlement';
 import { priceLevel } from '../compliance';
@@ -29,7 +30,11 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
     corporate: [(state, ctx) => {
       const org = state.organization;
       const filing = org.cases.at(-1);
-      if (!filing) return;
+      if (!filing) {
+        duePayments(catalog,state,ctx.month);
+        declarations(catalog,state,ctx.month);
+        return;
+      }
       const month = ctx.month;
       const bank = state.bank;
       if (state.status !== 'active' || openPeriod(bank.ledger) !== month || ctx.phase !== 'corporate') throw new Error('Outside formation window');
@@ -66,7 +71,11 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
           notify(state, month, 'Financial holding company status took effect on day ' + filing.day + '.');
         }
       }
-      if (!org.parent) return;
+      if (!org.parent) {
+        duePayments(catalog,state,month);
+        declarations(catalog,state,month);
+        return;
+      }
       const last = org.parent.review;
       const group = { bank, parent: org.parent, status: state.status };
       const orders = supportOrder(last?.request ?? null, month, last?.capacity ?? 0);
@@ -81,7 +90,10 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, orders,
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
+      duePayments(catalog,state,month);
+      declarations(catalog,state,month,1);
       const liquidity = operateParent(parentCatalog(catalog), org.parent, month);
+      declarations(catalog,state,month,2);
       if (liquidity.unpaid && org.parent.unpaidSince === month)
         notify(state, month, 'Parent bills exceed external cash. The unpaid balance is due next month.');
       if (liquidity.firstDefault)
@@ -95,7 +107,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
     }],
     postingAndCapital: [(state) => {
       const parent = state.organization.parent;
-      work.groupBooks = parent ? closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog) : null;
+      work.groupBooks = parent ? closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog,externalPayable(state,openPeriod(state.bank.ledger)-1)) : null;
     }],
     reports: [(state, { month, mode }) => {
       if (work.groupBooks) monitor(catalog,state,work.groupBooks,month,calendar.isYearEnd(month));

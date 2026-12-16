@@ -158,6 +158,13 @@ at least 20% of positive opening owner book also triggers dismissal.
 An annualized small loss or an HC order alone cannot trigger this rule.
 Record simultaneous warnings. Give bank failure precedence (21 §8).
 
+**8.6.2 and 8.6.7.** At quarter end include cash actually paid to outside
+owners from either issuer during the quarter. A distribution payable
+already reduces book equity. Count it in cash return only on payment.
+Retain the single continuing share basis across the one-for-one exchange.
+Minute dividend policies and specials by issuer, including counter terms.
+Record control changes separately from review, omissions and arrears.
+
 ## 7. Alerts (non-inbox)
 
 Contextual warnings on screens and in the pre-Continue check: projected liquidity shortfall,

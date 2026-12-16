@@ -1,3 +1,4 @@
+import type { DividendCommand } from '@denovo/config';
 /**
  * Corporate elections and the bank's own capital targets (10 §4.3, §4.5), which are the player's
  * own in every mode, as the board's are.
@@ -19,6 +20,7 @@ export interface CorporateDecisions {
 }
 
 export interface CorporatePatch {
+  readonly dividend?: DividendCommand;
   readonly cblrElected?: boolean;
   /** Only the targets named change. */
   readonly capitalTargets?: Partial<Readonly<CapitalTargets>>;

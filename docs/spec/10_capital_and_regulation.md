@@ -71,7 +71,7 @@ current exposure method.
 
 ### 4.2 Capital conservation buffer
 
-Buffer = min(CET1 − 4.5%, T1 − 6%, Total − 8%) must be ≥ 2.5% to pay unrestricted
+Buffer = min(CET1 − 4.5%, T1 − 6%, Total − 8%) must be > 2.5% to pay unrestricted
 distributions. Maximum payout ratio of eligible retained income: buffer > 2.5%: no limit;
 1.875–2.5%: 60%; 1.25–1.875%: 40%; 0.625–1.25%: 20%; ≤ 0.625%: 0%. Applies to dividends,
 buybacks, and discretionary bonus payments.
@@ -133,6 +133,38 @@ remain independent. Under Category II or I include AOCI, allocate marks
 to the underlying security classes and include the recognized tax asset
 on unrealized losses in the timing-difference test. Do not include
 senior borrowing in any capital tier. No live AT1 or subordinated issuance.
+
+### 4.7 Common distribution tests (8.6, 16 December 2026)
+
+The opening deficit and subsequent losses count. For bank declarations
+apply §4.4 net of earlier declarations, including those already made this
+month. With express excess review only the ordinary calendar ceiling can
+be exceeded. Require positive accounting retained earnings sufficient to
+cover the amount independently. At either issuer reserve existing bills
+and liabilities. Bound cash by available liquid assets above the board
+floor when the bank's mix is judged. Apply the approved ceiling and
+board exposure test. Do not assume new financing.
+
+For the conservation test use the four completed calendar quarters
+before this quarter. Missing observations contribute zero. Under
+12 CFR §§3.11, 217.11 and 324.11 take the greater of aggregate NI less
+distributions and associated tax effects, or one quarter of aggregate
+NI. Floor usable income at zero. Common dividends have no modeled tax
+effect. Apply the more restrictive of last and trial payout shares.
+Floor the resulting limit to cents and deduct this quarter's declarations
+and discretionary payroll. Prior payroll already reduced NI. A payment
+does not use the allowance again. Strictly greater than each threshold
+moves to the higher band. CBLR qualification and grace retain 6.1.5.
+
+Charge bank declarations at the bank and external ones in the continuing
+company. Use predecessor quarters through exchange. Recalculate capital
+on privately closed books, including the proposed liability or immediate
+cash delivery. Check bank PCA, de novo and targets independently. Use
+the HC's own eliminated exposure schedule and §9.1 combined requirement
+for external parent distributions, or small-company debt guidance under
+§4.6. Do not apply HC payout bands to internal transfers. Hold for
+remediation, liquidity or source-of-strength needs where applicable.
+The funded close alone changes regulatory history and failure clocks.
 
 ## 5. De novo period (player and AI entrants)
 
@@ -280,6 +312,20 @@ insufficient HC capital, ordered liquidity or support deficiencies, or
 a second unresolved six-month interval. Reassess each close. Apply §7.1
 independently. No automatic divestiture, creditor settlement or bank
 directive solely from the parent's unpaid bills.
+
+### 7.3 Capital distribution review (8.6, 16 December 2026)
+
+Record the requested amount, applicable permissions, decision date and
+expiry on the distribution schedule. The bank's de novo period,
+restricted payout bands and applicable HC capital plans require
+non-objection. Use one month, two for an informal action or requested
+excess. A memorandum alone imposes no new gate (6.4.2). No new filing fee or random draw. Formal agreement, consent order
+or restoration hold bars delivery. Review independently of directors.
+Require the same terms and sufficient capacity at decision and declaration.
+Approval lasts three months including decision month. Never confer excess
+authority by implication. A cancelled proposal cannot settle. A legally
+declared obligation retains its original authorization and the payment
+waits for actual cash, capital and supervisory clearance.
 
 ## 8. FDIC deposit insurance assessments
 

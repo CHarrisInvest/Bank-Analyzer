@@ -272,6 +272,25 @@ incentive within the existing staffing entry. Include this expense once
 in consolidated continuing operations. Parent administration remains on
 the parent return and follows the existing aging and settlement rules.
 
+### 4.6 Live common obligations (8.6, 16 December 2026)
+
+Follow §4.1 for both bank and parent. Record **every** declaration
+against retained earnings and 2350, including same-month payments.
+Settle by debiting 2350 and crediting cash. For an upstream dividend
+reduce investment against 1651 and collect against that receivable.
+Only the internal component disappears in consolidation. A bank liability
+to predecessor shareholders remains external after the exchange.
+Neither declaration nor payment affects NI or OCI. Remove bank financing
+outflows against parent collections and preserve external financing cash.
+
+One outstanding liability per issuer. Use closed RE, cash above applicable
+floors and the independent tests in 10 §4.7. Do not borrow to fund a
+dividend. Keep enough cash for bills ahead of a parent delivery. Reserve
+bills and declared claims before offering cash for bank support. Validate
+each close against actual receipts, payments, contractual expenses, loss
+carryforwards, outstanding claims and equity movements. No assumption
+that the parent stays unfunded or that tax loss equals unpaid expense.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

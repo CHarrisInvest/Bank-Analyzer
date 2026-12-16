@@ -154,6 +154,16 @@ conditional pay and prompts for exceptions. Preserve all closed quarters,
 plans and minutes in saves. A forecast reports projected confidence,
 capital warning, review and paid incentive separately from actual history.
 
+### 2.5 Common distributions (8.6, 16 December 2026)
+
+Report declared, special and paid cents, declared cents per common,
+declared payout over positive NI (otherwise null), and NI less
+declarations for the same span and scope. For the company eliminate
+upstream transfers. In the distribution selector retain original terms,
+approval and payment dates, holder cents, reasons and annual ordinary
+and special series. Report preliminary and trial limits independently.
+Use 15 §4.1 for event classification, 18 §6 for quarter return.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

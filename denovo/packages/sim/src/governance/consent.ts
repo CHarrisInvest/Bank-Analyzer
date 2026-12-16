@@ -5,7 +5,8 @@ import type { Catalog } from '../bank/catalog';
 import { netAssets } from '../bank/measures';
 import { fundingMix } from '../bank/liquidity';
 import { collateralPosition } from '../bank/pledging';
-import { cashBalance } from '../bank/bank';
+import { cashBalance, ledgerBalance } from '../bank/bank';
+import { parentCatalog } from '../corporate/books';
 import { fromDollars } from '../core/money';
 import type { GameState } from '../game/state';
 import type { DecisionPatch, PlayerSettings, ValidationResult } from '../game/decisions';
@@ -33,6 +34,7 @@ export interface Proposal {
   amount?: number;
   earnBack?: number;
   shareholderVote?: boolean;
+  issuer?: 1 | 2;
 }
 export function requiresBoard(catalog: Catalog, p: Proposal, equity: number) {
   return p.kind !== 'raise' || p.amount === undefined || p.amount > catalog.config.governance.majorRaise * equity;
@@ -48,8 +50,11 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   const month = state.meta.monthIndex;
   const { kind, cost } = p;
   const { sentiment } = state.governance;
-  const equity = state.summaries.at(-1)?.equity ?? netAssets(catalog, state.bank.ledger.balances);
-  const cash = state.summaries.at(-1)?.cash ?? cashBalance(catalog, state.bank);
+  const parent = p.issuer === 2 ? state.organization.parent : null;
+  const equity = parent ? netAssets(parentCatalog(catalog),parent.ledger.balances)
+    : state.summaries.at(-1)?.equity ?? netAssets(catalog, state.bank.ledger.balances);
+  const cash = parent ? ledgerBalance(parentCatalog(catalog),parent.ledger,catalog.roles.cash)
+    : state.summaries.at(-1)?.cash ?? cashBalance(catalog, state.bank);
   // Offices are capital projects funded through the existing waterfall.
   // Count only unencumbered liquidity above the board floor. A corporate
   // payment at 11a, in contrast, must be covered in cash before funding.
@@ -60,9 +65,10 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
     capacity = Math.max(0, Math.floor(mix.liquidAssets - mix.totalAssets * state.settings.liquidityLimits.liquidity));
   }
   const review = state.organization.parent?.review;
-  const register = voters(state, kind);
+  const register = p.issuer ? state.organization.entities.find(e => e.id === p.issuer) : voters(state, kind);
+  if (!register) throw Error("Missing issuer");
   const major = requiresBoard(catalog, p, equity);
-  const corrective = kind === 'appetite' || kind === 'budget' || kind === 'support';
+  const corrective = (kind === "dividendPolicy" && p.amount === 0) || kind === 'appetite' || kind === 'budget' || kind === 'support';
   const stressed = !!state.bank.capital && (!state.bank.capital.wellCapitalized || state.bank.capital.deNovoLeverageShortfall);
   const exposure = cost / Math.max(1, equity);
   const quality = sentiment - (r.remove * exposure) / r.costLimit;

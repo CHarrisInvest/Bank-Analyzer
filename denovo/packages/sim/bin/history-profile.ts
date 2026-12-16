@@ -1,7 +1,7 @@
 /** Single bank at constant rates. Keep the archive, measure the worker handover separately. */
 import assert from 'node:assert/strict';
 import { bankConfig } from '@denovo/config';
-import { createEngine, encodeTree, incomeStatement, journalFrom, marketRatesFromMacro, money } from '../src/index';
+import { post, credit, debit, createEngine, encodeTree, incomeStatement, journalFrom, marketRatesFromMacro, money } from '../src/index';
 
 const engine = createEngine(bankConfig, { checkInvariants: true });
 const group = process.argv.includes('--bhc');
@@ -11,6 +11,18 @@ const state = engine.newGame({
   rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0421, treasury5y: 0.0411, treasury10y: 0.0447, treasury30y: 0.0495 }),
 });
 if (group) assert.ok(engine.submitDecisions(state, { filings: { bhc: true } }).ok);
+if (process.argv.includes("--distributions")) {
+  // Invented one-time service revenue creates earned capacity. Keep cash in reserves.
+  assert.ok(engine.submitDecisions(state,{modes:{securities:'manual',funding:'manual'},minimumCashShareOfDeposits:0.15}).ok);
+  const roles = engine.catalog.roles;
+  const revenue = money.fromDollars(20_000_000);
+  post(engine.catalog.chart,state.bank.ledger,{period:0,phase:'accrual',source:'fixture.revenue',
+    lines:[debit(roles.cash,revenue),credit(roles.serviceCharges,revenue)]});
+  engine.advance(state,{target:{months:6},stopOn:[]});
+  for (const entity of (group ? [1,2] : [1]) as (1|2)[]) assert.ok(engine.submitDecisions(state,{dividend:{
+    action:"policy",entity,authorized:true,lag:1,seekExcess:true,mode:"policy",policy:{kind:"fixed",cents:entity === 1 ? 2 : 1},limit:money.fromDollars(500000)
+  }}).ok);
+}
 function median(run: () => unknown) {
   run();
   const times = Array.from({ length: 5 }, () => {
@@ -49,7 +61,7 @@ for (const years of [10, 30, 50]) {
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
+    distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
     publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });
   engine.advanceMonth(state);

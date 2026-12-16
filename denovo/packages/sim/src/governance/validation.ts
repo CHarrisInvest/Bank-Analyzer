@@ -10,19 +10,19 @@ import type { MarketModel } from '../markets/model';
 
 export function compactBoard(state: GameState) {
   const g = state.governance;
+  const d = state.distributions;
+  const live = new Set(d.mandates.map(m => JSON.stringify(m)));
+  for (const o of d.orders) if (['scheduled','pending','approved'].includes(o.status)) live.add(JSON.stringify(o.mandate));
   return {
     ...g,
     events: [],
     plans: g.plans.slice(-1),
     quarters: g.quarters.slice(-4),
     evaluations: g.evaluations.slice(-1),
-    minutes: g.minutes.filter(
-      (m) =>
-        m.expires > state.meta.monthIndex &&
-        m.accepted &&
-        !m.withdrawn &&
-        (m.effective === null || m.proposal.kind === 'stateEntry'),
-    ),
+    minutes: g.minutes.filter(m => m.accepted && !m.withdrawn && (
+      (m.proposal.kind === 'dividendPolicy' && live.has(m.proposal.terms)) ||
+      (m.expires > state.meta.monthIndex && (m.effective === null || m.proposal.kind === 'stateEntry'))
+    )),
   };
 }
 

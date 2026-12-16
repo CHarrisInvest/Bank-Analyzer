@@ -1,3 +1,6 @@
+import { distributionProblem } from '../corporate/distribution-validation';
+import { instruct } from '../corporate/dividends';
+import { compactDistributions, distributionView, projectedDistributions } from '../corporate/distribution-views';
 import { governanceProblem, compactBoard } from '../governance/validation';
 import { boardPackage, projectedBoard } from '../governance/selectors';
 import { submitBoard } from '../governance/consent';
@@ -128,6 +131,7 @@ interface Projection extends ForecastOutcome {
 
 export interface Forecast extends Projection {
   readonly organization: readonly ReturnType<typeof projectedOrganization>[];
+  readonly distributions: readonly ReturnType<typeof projectedDistributions>[];
   readonly governance: readonly ReturnType<typeof projectedBoard>[];
   /** Closed ledger detail, in the same order as months. Kept outside game and save state. */
   readonly reports: readonly ReportingMonth[];
@@ -281,7 +285,11 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
+  distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   governance(state: GameState): ReturnType<typeof boardPackage>;
+  previewDividend(state: GameState, dividend: NonNullable<DecisionPatch['dividend']>): {
+    result: ValidationResult; limits: ReturnType<typeof distributionView>['limits']; forecast: Forecast | null;
+  };
   previewBoard(state: GameState, patch: DecisionPatch): { result: ValidationResult; minutes: GameState['governance']['minutes'] };
   /** Risk > Regulatory status and Industry: the bank's deposit insurance, how it is priced and what the FDIC would make of it today, and the Deposit Insurance Fund. */
   insurance(state: GameState): InsuranceView;
@@ -333,7 +341,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
 
   const invariants: Invariant<GameState>[] = [
     { id: 'corporate.ownership', check: state => {
-      const issue = organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true);
+      const issue = organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
       return issue ? [issue] : [];
     } },
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -430,7 +438,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
-    state = { ...state, governance: compactBoard(state) };
+    state = { ...state, governance: compactBoard(state), distributions: compactDistributions(state) };
     const { parent } = state.organization;
     if (!parent) return { ...state, closes: [] };
     const { ledger } = parent;
@@ -511,11 +519,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
     const organization: ReturnType<typeof projectedOrganization>[] = [];
+    const distributions: ReturnType<typeof projectedDistributions>[] = [];
     const governance: ReturnType<typeof projectedBoard>[] = [];
     let reserved = state.bank.tax.valuationAllowanceInPlace;
     const projected = along(state, economy, months, (copy) => {
       const org = projectedOrganization(copy, catalog);
       organization.push(org);
+      distributions.push(projectedDistributions(copy));
       governance.push(projectedBoard(copy));
       const bank = reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax));
       // The earnings bridge follows the company through formation. Keep legal
@@ -524,7 +534,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, organization, governance, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, governance, distributions, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -561,8 +571,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       });
       if (!result.ok) return result;
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
-      const veto = submitBoard(catalog, markets, state, settings, patch, calendar.isYearEnd(state.meta.monthIndex));
-      if (veto) return veto;
+      const draft = { ...state };
+      const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
+        ?? (patch.dividend !== undefined ? instruct(catalog,draft,patch.dividend) : null);
+      if (veto) {
+        const refusal = draft.governance.minutes.slice(state.governance.minutes.length).find(m => !m.accepted);
+        if (refusal) state.governance = { ...state.governance, minutes:[...state.governance.minutes,refusal] };
+        return veto;
+      }
+      state.governance = draft.governance;
+      state.distributions = draft.distributions;
       state.settings = settings;
       // What the bank decides before it opens is in the plan approved with its charter: projected again with it. A game with no plan keeps none.
       if (state.plan && state.decisions === null) state.plan = approvePlan(state, onApproval);
@@ -629,7 +647,15 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
     statements: (state, request) => statements(catalog, calendar, state, request),
     organization: (state) => organizationView(catalog, state),
+    distributions: (state, amount) => distributionView(catalog,state,amount),
     governance: (state) => boardPackage(catalog, state),
+    previewDividend(state, dividend) {
+      const copy = { ...state };
+      const result = this.submitDecisions(copy, { dividend });
+      const amount = dividend.action === 'special' ? dividend.amount : dividend.action === 'policy' ? dividend.limit : 0;
+      return { result, limits:distributionView(catalog,state,result.ok ? amount : 0).limits,
+        forecast:result.ok ? forecast(copy,{months:config.game.budgets.previewMonths}) : null };
+    },
     previewBoard(state, patch) {
       const copy = { ...state };
       const result = this.submitDecisions(copy, patch);
@@ -662,7 +688,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const { ledger } = state.bank;
       // Opening capital, tax lookback, current quarter, trailing income and display history.
       // Keep original period numbers. No projection reads a past journal entry.
-      const keep = Math.max(config.tax.valuationAllowance.lookbackMonths, config.player.summaryMonths, MONTHS_PER_YEAR);
+      const keep = Math.max(config.tax.valuationAllowance.lookbackMonths, config.player.summaryMonths, 3 * MONTHS_PER_YEAR);
       const periods = ledger.periods.length > keep + 1
         ? ledger.periods.slice(0, 1).concat(ledger.periods.slice(-keep)) : ledger.periods;
       const compact = { ...ledger, periods, journal: [], journalOffset: ledger.journalOffset + ledger.journal.length };

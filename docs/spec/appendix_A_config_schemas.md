@@ -177,6 +177,15 @@ Layout 62 and rule 5 include governance in compatibility checks. Reject
 inconsistent voting totals, expired execution, rewritten targets, missing
 periods and incompatible dismissal status. Keep W9, with no migration.
 
+### Common distributions (8.6, 16 December 2026)
+
+Layout 63 and rule 6 add the distribution schedule. Include review
+months, extended review, validity and maximum payment lag from the
+strict governance catalog. Validate the discriminated command schema
+and explicit authorization. Validate the actual register, matching
+minutes, payment history, earnings and dates, and reconcile payables to
+claims and equity movements. Reject pre-beta older saves under W9.
+
 ## 3. Config change rules
 
 - Pre-beta W9 and P75.8.1 govern. Raise `SAVE_VERSION` for layout changes and

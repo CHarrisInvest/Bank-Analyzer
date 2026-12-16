@@ -126,6 +126,11 @@ securities strategy (duration target vs rate view = consensus with archetype bia
 openings/closings (opportunity scores in/near footprint vs branch economics), hiring plans,
 loan sales/participations to manage concentrations, CECL Q-factors (cautious vs aggressive).
 
+**8.6.4.** Preserve 6.1.8, 6.4.8 and 6.13. The player schedule in 15 §4
+requires a register and legal books unavailable for AI agents. Continue
+using the AI quarter earnings proxy, enforcement holds, leverage plan,
+de novo limits and filing-based taxes. Preserve the replay path.
+
 ### 4.3 Annual (strategic)
 
 Market entry/exit, launching businesses (by archetype and size, matching realistic adoption

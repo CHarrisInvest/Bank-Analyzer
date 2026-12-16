@@ -131,3 +131,21 @@ it('keeps the selected snapshot if a concurrent rotation retires its slot before
   expect(write.mock.calls[0]?.[0].stateHash).toBe(original);
   expect(game().savedId).toBe(4);
 });
+
+it('commits the player dividend mandate and pending non-objection before switching games', async () => {
+  const original = game().gameId;
+  expect((await game().submit({ dividend: { action:'special',entity:1,authorized:true,
+    amount:100,lag:1,declare:1,seekExcess:true } })).ok).toBe(true);
+  await month();
+  const hash = host.saveGame('').stateHash;
+  await game().start({ ...request, bankName:'Second Bank' });
+  const committed = write.mock.calls.findLast(([row]) => row.gameId === original)?.[0];
+  expect(committed?.stateHash).toBe(hash);
+  if (!committed) throw Error('Missing distribution save');
+  vi.mocked(readSave).mockResolvedValue({ ...committed, id:2 });
+  expect(await game().open(2)).toBeNull();
+  expect(host.saveGame('').stateHash).toBe(hash);
+  await month();
+  await month();
+  expect(host.saveGame('').stateHash).not.toBe(hash);
+});

@@ -42,7 +42,8 @@ export function earningsRoom(ledger: Ledger, ctx: Pick<Context, 'calendar' | 'mo
   const yearStart = ctx.month - ctx.calendar.monthOfYear(ctx.month) + 1;
   const first = Math.max(-1, yearStart - 2 * MONTHS_PER_YEAR);
   let retained = 0;
-  for (const record of ledger.periods) {
+  for (const record of ledger.periods.slice(-(ctx.month - first))) {
+    if (!record) continue;
     if (record.period < first) continue;
     if (record.period >= ctx.month) break;
     retained += record.netIncome;

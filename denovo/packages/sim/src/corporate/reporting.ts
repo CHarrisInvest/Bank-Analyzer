@@ -1,3 +1,4 @@
+import { shares } from './dividends';
 /** 06 §§3–4. Company follows the continuing business across the exchange.
  * Parent and HC spans start at formation, even within a quarter or year. */
 import { groupConfig } from '@denovo/config';
@@ -12,7 +13,7 @@ import { cents } from '../core/money';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR, type Calendar } from '../core/time';
 import { financialPeriod, releaseBenefit, reportingMonth } from '../game/reporting';
 import type { GameState } from '../game/state';
-import { consolidatedClose, parentCatalog } from './books';
+import { externalPayable, consolidatedClose, parentCatalog } from './books';
 import { emptyFlows, sum, type Close, type Flows } from './history';
 
 export type Scope = 'company' | 'bank' | 'parent' | 'consolidated';
@@ -52,7 +53,7 @@ function companyLedger(catalog: Catalog, state: GameState, from: number, to: num
     return result;
   };
   for (let m = from - 1; m <= to; m++) {
-    if (m >= since) ledger.periods.push(consolidatedClose(group, state.bank.ledger, parent.ledger, m, catalog).record);
+    if (m >= since) ledger.periods.push(consolidatedClose(group, state.bank.ledger, parent.ledger, m, catalog,externalPayable(state,m)).record);
     else {
       const b = periodRecord(state.bank.ledger, m);
       ledger.periods.push({ ...b, activity: extend(b.activity), closing: extend(b.closing) });
@@ -220,7 +221,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
       const contribution = row.parent.flows.investing.subsidiary;
       flows.investing.subsidiary -= contribution;
       flows.financing.capitalAndDistributions += contribution;
-      const dividend = row.bank.flows.financing.capitalAndDistributions + contribution;
+      const dividend = -state.distributions.orders.reduce((v,d) => v + (d.internal && d.paid === m ? d.amount : 0),0);
       flows.financing.capitalAndDistributions -= dividend;
       flows.adjustments.accruals += dividend;
     }
@@ -244,7 +245,17 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const fileFrom = Math.max(group ? since : 0, to-offset);
   if (filing && state.closes.slice(fileFrom, to + 1).some((r,i) => r.period !== fileFrom + i))
     throw new Error('Missing filing history');
+  const orders = state.distributions.orders.filter(o => parentOnly ? o.entity === 2 : group ? !o.internal : o.entity === 1);
+  const declared = orders.filter(o => o.declared !== null && o.declared >= from && o.declared <= to);
+  const dividends = declared.reduce((v,o) => v+o.amount,0);
+  const net = income.totals.netIncome;
   return structuredClone({
+    distributions: {
+      declared:dividends, special:declared.reduce((v,o) => v+(o.mandate.command.action === 'special' ? o.amount : 0),0),
+      paid:orders.reduce((v,o) => v+(o.paid !== null && o.paid >= from && o.paid <= to ? o.amount : 0),0),
+      dps:declared[0] ? dividends/shares(declared[0].mandate) : 0,
+      retained:net-dividends, payout:net > 0 ? dividends/net : null,
+    },
     scope, from, to, span, months: rows.length, partial, since: to >= since ? since : null,
     supervision: group || parentOnly ? state.closes[to]?.parent?.review ?? null : null,
     balance, income, comprehensiveIncome: income.totals.comprehensiveIncome, equity, measures,

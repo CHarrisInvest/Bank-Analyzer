@@ -171,7 +171,8 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
   const issuer = state.organization.issuer;
   const shares = Number(state.organization.entities.find((e) => e.id === issuer)?.shares);
   const opening = prior?.book ?? g.openingBook;
-  const distributions = 0; // No external declaration or payment exists through 8.5.
+  const distributions = state.distributions.orders.reduce((total, d) =>
+    total + (!d.internal && d.paid !== null && d.paid > month - Q && d.paid <= month ? d.amount : 0), 0);
   const shareholderReturn = privateReturn(opening, prior?.shares ?? shares, book, shares, distributions);
   const management = Number(state.supervision.ratings[CAMELS_COMPONENTS.indexOf('management')]);
   const findings = state.supervision.findings.filter((f) => f.status !== FINDING.found);
@@ -313,7 +314,15 @@ export function payAward(catalog: Catalog, state: GameState, period: number, exe
         (c.cet1 - amount >= t.cet1 * c.riskWeightedAssets &&
           c.totalCapital - amount >= t.total * c.riskWeightedAssets &&
           (c.buffer === null || maxPayoutShare(catalog.config.capital, c.buffer - amount / c.riskWeightedAssets) === 1)));
-    if (!room || withheld(catalog, state) || amount > cashBalance(catalog, state.bank)) e.reason = 'Withheld at payroll';
+    const group = state.organization.parent?.review;
+    const hc = group?.capital;
+    const required = group?.plan.required;
+    const groupRoom = !hc || required === null || required === undefined || (
+      hc.tier1 - amount >= t.leverage * hc.leverageAssets &&
+      (hc.riskWeightedAssets <= 0 || (hc.cet1 - amount >= t.cet1 * hc.riskWeightedAssets &&
+        hc.totalCapital - amount >= t.total * hc.riskWeightedAssets &&
+        (hc.buffer === null || hc.buffer - amount / hc.riskWeightedAssets > required))));
+    if (!room || !groupRoom || withheld(catalog, state) || amount > cashBalance(catalog, state.bank)) e.reason = 'Withheld at payroll';
     else e.paid = amount;
   }
   return e.paid;

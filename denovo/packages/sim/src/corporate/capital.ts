@@ -1,6 +1,6 @@
 /** HC-R. The parent owns the common equity. Only external claims survive. */
 import { groupConfig } from '@denovo/config';
-import { conservationBuffer, maxPayoutShare, regulatoryBase, type CapitalBasis, type CapitalPosition, type CapitalTarget } from '../bank/capital';
+import { conservationBuffer, regulatoryBase, type CapitalBasis, type CapitalPosition, type CapitalTarget } from '../bank/capital';
 import { periodRecord, type Ledger } from '../accounting/ledger';
 import { totalAssets } from '../bank/measures';
 import { createCalendar, MONTHS_PER_YEAR } from '../core/time';
@@ -103,6 +103,17 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
 type Capital = ReturnType<typeof consolidatedCapital>;
 interface Stress { month: number; next: number; losses: number; trough: number | null; scb: number }
 
+/** Scale the cutoffs, never the observation. Normalize only calculated
+ * thresholds so 75% of a 5.3% requirement is exactly the quoted 3.975%. */
+export function groupPayout(catalog: Catalog, buffer: number, required: number) {
+  const rules = catalog.config.capital.buffer;
+  for (const row of rules.payout) {
+    const threshold = Number((required * row.above / rules.conservation).toPrecision(14));
+    if (buffer > threshold) return row.share;
+  }
+  return rules.lowestShare;
+}
+
 /** Deterministic adverse capital plan. No future dividends, new instruments,
  * tax benefit on stress losses or replenishment assumed. */
 export function capitalPlan(catalog: Catalog, size: ReturnType<typeof sizeRules>, capital: Capital, prior: Stress | null) {
@@ -121,7 +132,7 @@ export function capitalPlan(catalog: Catalog, size: ReturnType<typeof sizeRules>
   }
   const required = size.small ? null : (stress?.scb ?? floor) + size.surcharge;
   const payout = required === null || capital.buffer === null ? null :
-    maxPayoutShare(rules, capital.buffer * (floor / required));
+    groupPayout(catalog,capital.buffer,required);
   const total = rules.pca.find(row => row.category === 'wellCapitalized')?.total;
   const tier1 = rules.pca.find(row => row.category === 'adequatelyCapitalized')?.tier1;
   if (!total || !tier1) throw new Error('Missing holding company standards');

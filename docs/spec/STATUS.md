@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**16 December 2026.** Phase 8 through Stage 5, governance (8.P1 through 8.5.7).
+**16 December 2026.** Phase 8 through Stage 6, distributions (8.P1 through 8.6.8).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -431,10 +431,24 @@ distinct. W9 v62 and rule 5 include board history. Consumer replay
 `62d403411094969e` / `725811effdb5b416` has unchanged legal books.
 Local verification passed 14/14. Discovery confirmed all 1,901 Vitest
 and 74 Chromium cases passed once. Both W13 comparisons passed.
-Check the Stage 5 consolidated push at handoff. The Linux dismissal
+Stage 5 [verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49893154515)
+and [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49893154515/job/153761506675)
+passed at `97f08b04151fe3567142cf899e9277e3456b84d0`. The Linux dismissal
 captures leave the Windows and accelerated hardware obligations open.
 
-**Stop under §8.10.** Next is Stage 6, distributions, only
+**Stage 6.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-8-stage-6--distributions)
+and 03 §2.1, 06 §4.6, 10 §§4.7 and 7.3, 15 §4.1 and 20 §2.5.
+Use `--distributions` for capacity, history and deliveries. No default
+dividend or automatic parent funding. Respect commitments across the
+exchange, arrears, independent board and regulatory review, incentive
+usage and final bank and CEO outcomes. W9 v63, rule 6. The new Consumer
+hashes are `6317d0c0549d1b2f` and `5e4c208a7cb54668`. Both earlier
+bodies reproduce without the distribution schedule. Full local verification
+passed 14/14, with 1,929 Vitest and 74 Chromium cases each once.
+Both W13 comparisons passed. Check the Stage 6 consolidated push at
+handoff. Keep the existing diagnostics and P75.10.22 obligations.
+
+**Stop under §8.10.** Next is Stage 7, ratings, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
@@ -502,8 +516,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 5.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7 and 8.5.1–7 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 6.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7 and 8.6.1–8 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -902,7 +916,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v62 at Stage 5). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v63 at Stage 6). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled

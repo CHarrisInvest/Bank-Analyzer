@@ -9251,6 +9251,7 @@ dependencies and exit evidence before Stage 2 (W6), authorizing Stage 2
 alone. On 16 December the owner separately authorized Stage 3 only after
 the Stage 2 check. After the Stage 3 check the owner authorized Stage 4 alone.
 On 16 December the owner authorized Stage 5 alone after the Stage 4 check.
+The owner authorized Stage 6 alone after the Stage 5 consolidated check.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9652,3 +9653,82 @@ warnings. Reviewed both Linux dismissal captures outside the repository.
 Stop after Stage 5. Stage 6 requires fresh instructions. W12 Edge and
 01 §8 accelerated hardware remain due by Phase 8 acceptance and before
 launch under P75.10.22. No Windows references replaced on Linux.
+
+### 2026-12-16 — Phase 8 Stage 6 — Distributions
+
+**Authority.** Stage 6 alone under 8.P1. Confirmed clean de-novo and remote
+`97f08b04151fe3567142cf899e9277e3456b84d0`. Stage 5
+[verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49893154515)
+and [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49893154515/job/153761506675)
+passed with all 1,901 Vitest and 74 Playwright cases exactly once.
+Recommended defaults and alternatives in OWNER_DECISIONS. Judgment terms
+in player/governance.json. See 15 §4.1 and 10 §§4.7 and 7.3.
+
+**8.6.1–2.** Open without a dividend. Require explicit policy or special,
+issuer board minutes, continued ownership and approved limits. A standing
+rule can request a quarterly payout or fixed DPS with anniversary growth.
+Manual waits for instructions. No automatic policy or support change.
+
+**8.6.3–4.** Check earnings net of declarations, retained balance, ERI,
+prior covered payments, liquidity, last and private trial capital. Keep
+payroll safeguards and group stress and surcharge requirements. Record
+non-objection and excess authority separately on the same review.
+Preserve AI plans, quarterly proxy, historical behavior and filing tax.
+
+**8.6.5–7.** Record at declaration, collect in cash at 11a. A declaration
+survives distress and exchange. An invented payment due at 4 stayed in
+arrears and reached original holders at 5. Another bank declared
+$500,000 at 5 and paid at 6. Parent arrears cleared. The subsequent
+$100,001.23 external obligation was declared at 7, paid at 8 and counted
+once in private returns. Consolidation removes only internal claims
+and flows. Reconcile parent tax losses independently of unpaid expense.
+Report ordinary cuts, omissions, resumptions and annual streaks separately
+from specials. Market effects, valuation and screens stay in later stages.
+
+**8.6.8.** W9 v63, rule 6. Re-pinned 16 December for saved distribution
+schedules. Removing only that field reproduced both v62 hashes in each
+of the fixed, economy and Consumer games. No economic change on opening
+settings. Keep old body checks. Same data `2026-06-30-ba8e91da0b`.
+No effect on H4 ($13,400 consolidated cash, $2,000 debt, $11,400 equity).
+The 3M-share, 12-month formation retains $25,000 preparation, $50,370.85
+closing and $27,445,777.18 bank equity. Parent cash $0, unpaid $32,552.22,
+allowance $8,789.10 and consolidated equity $27,413,224.96. Parent default
+at 4 and order at 10. No assumed upstream cash.
+
+**Evidence.** Linux x64 EPYC 9V74, Node 24.22.3, pnpm 12.26.0. W13
+alternates strict runs alone on this machine. Profile uses invented
+service revenue, cash retention and separate policies from month six.
+Statements, forecast packets and continuation compared after reload.
+
+| Measure | Stage 5 | Stage 6 |
+|---|---|---|
+| 24 / 120 months | `62d403411094969e` / `725811effdb5b416` | `6317d0c0549d1b2f` / `5e4c208a7cb54668` |
+| Quarter to 36 / release 45 / year-five ROA | $83,938.79 / $418,141.45 / 1.267% | Unchanged |
+| Provisions / net | $13,897,897.62 / $9,094,267.93 | Unchanged |
+| Assets / equity / CET1 | $383,194,839.37 / $36,881,575.76 / $37,594,267.93 | Unchanged |
+| Profile at years 10 / 30 / 50 | No policies | 75 / 165 / 165 payments |
+| Profile save bytes | Different scenario | 312,770 / 779,844 / 1,219,556 |
+| Distribution bytes, uncompressed | — | 54,753 / 161,174 / 273,101 |
+| Packet bytes | — | 72,177 / 74,397 / 72,451 |
+| Year 50 heap / resident MB, forecast ms | — | 109 / 617, 79 |
+| W13 strict forecasts, ms | 92 / 96 / 88 | 103 / 107 / 93 (median +12.0%) |
+| W13 strict previews, ms | 122 / 123 / 110 | 111 / 116 / 115 (median −5.7%) |
+| W13 median mean / slowest quarter, ms | 241 / 498 | 237 / 447 |
+| Stage mean / quarter max / forecast / preview, ms | 265.52 / 574 / 113 / 127 | 253.87 / 455 / 133 / 151 |
+| Ten-year bytes | 25,033,572 | 25,033,638 |
+| Local steps / Vitest / Chromium | 14 / 1,901 / 74 | 14 / 1,929 / 74 |
+
+Last profile payment at 253. Bank enforcement held both issuers later.
+Repeated the interrupted final W13 sample. First chain had four unit
+failures during review. Corrected informal review under 6.4.2, support
+capacity, exchange-month authority and a stale version assertion.
+Full rerun on three CPUs, two Vitest workers, 807.745 s. Discovery
+matched 149 unit and ten browser files exactly once. Eight layers, both
+historical backtests and all nine portable requirements passed in the
+stage chain. Keep two opening misses, five high ROAs, 78.6% efficiency,
+four marked operations rows, checking differences, Growth and Above
+diagnostics and build warnings. No recalibration.
+
+Stop after Stage 6. Stage 7 needs new instructions in a fresh session.
+P75.10.22 keeps W12 Windows Edge including dismissal and 01 §8 hardware
+due by Phase 8 acceptance and before launch. Linux clears neither.

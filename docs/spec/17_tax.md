@@ -198,3 +198,10 @@ Consolidated tax expense and external balances add across the originating
 returns. No intercompany loss payment, offset, ownership change or second
 tax on internal dividends. Future taxable parent revenues need their own
 outlook and cash settlement before activation.
+
+**8.6.5–6, 16 December 2026.** The common declaration reduces retained
+earnings and settlement clears the payable. Neither creates a deduction.
+Collect upstream against the claim, outside taxable income. Paying old
+bills from that cash does not change the prior deduction or release the
+parent's valuation allowance. Reconcile losses to expenses independently
+of cash, pending distributions and support.

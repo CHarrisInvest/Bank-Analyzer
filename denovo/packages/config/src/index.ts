@@ -111,4 +111,4 @@ export { FAILURE_REASONS, RESOLUTION_KINDS, resolutionConfig, resolutionConfigSc
 export { APPLICATION_KINDS, applicationsConfig, applicationsConfigSchema, chartersConfig, chartersConfigSchema, type ApplicationKind, type ApplicationsConfig, type ChartersConfig } from './applications';
 export { CRA_MEASURES, CRA_RATINGS, CRA_SIZES, CRA_TEST_RATINGS, CRA_TESTS, craConfig, craConfigSchema, type CraConfig, type CraMeasure, type CraRating, type CraSize, type CraTest, type CraTestRating } from './cra';
 export { COMPLIANCE_DRIVERS, COMPLIANCE_PROGRAMS, complianceConfig, complianceConfigSchema, FINDING_KINDS, type ComplianceConfig, type ComplianceDriver, type ComplianceProgram, type FindingKind } from './compliance';
-export { governanceSchema, governanceConfig } from './governance';
+export { dividendSchema, type DividendCommand, governanceSchema, governanceConfig } from './governance';

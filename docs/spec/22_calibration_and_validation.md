@@ -44,6 +44,16 @@ cash and taxes, plan history, committed recovery and forecast isolation.
 Profile governance bytes separately from the compressed group save.
 Keep the two historical backtests, replay requirements and W13 unchanged.
 
+**Phase 8 Stage 6, 16 December 2026.** Compare v63 and rule 6 to v62
+by omitting only the distribution state on copies at 24 and 120 months.
+Preserve earlier comparisons. On invented books cross calendar and
+ownership boundaries. Interrupt review, declaration and payment, compare
+the worker forecast to the full forecast and reconcile claims, cash,
+equity, returns and tax with and without a parent. Exercise prior usage,
+limits and compensation, stale authority, special exclusion, suspensions
+and consecutive increases. Keep W13 and separate the long history profile
+from acceptance.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

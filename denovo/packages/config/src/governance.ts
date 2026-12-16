@@ -9,6 +9,7 @@ const weights = z
   .refine((w) => w.reduce((a, b) => a + b, 0) === 100);
 export const governanceSchema = versioned(1, {
   source: z.string(),
+  distributions: z.strictObject({ review: z.int().min(1).max(2), extended: z.literal(2), maxLag: z.int().nonnegative(), validity: z.int().positive() }),
   open: score,
   concern: score,
   review: score,
@@ -50,3 +51,23 @@ export const governanceSchema = versioned(1, {
     r.maxRoa >= r.roa,
 );
 export const governanceConfig = parseConfig('player/governance.json', governanceSchema, raw);
+
+// Common stock only. A zero lag means cash delivery in the declaration window.
+const entity = z.union([z.literal(1), z.literal(2)]);
+const amount = z.int().positive();
+const ordinary = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('none') }),
+  z.strictObject({ kind: z.literal('payout'), rate: share }),
+  z.strictObject({ kind: z.literal('fixed'), cents: amount,
+    growth: z.union([z.strictObject({ rate: share }), z.strictObject({ cents: amount })]).optional() }),
+]);
+const instruction = { entity, authorized: z.literal(true) };
+const terms = { ...instruction, lag: z.int().nonnegative(), seekExcess: z.boolean() };
+export const dividendSchema = z.discriminatedUnion('action', [
+  z.strictObject({ ...terms, action: z.literal('policy'), policy: ordinary,
+    mode: z.enum(['manual', 'policy', 'delegated']), limit: amount }),
+  z.strictObject({ ...terms, action: z.literal('special'), amount, declare: z.int().nonnegative() }),
+  z.strictObject({ ...instruction, action: z.literal('declare') }),
+  z.strictObject({ ...instruction, action: z.literal('cancel'), id: amount }),
+]);
+export type DividendCommand = z.infer<typeof dividendSchema>;

@@ -1,3 +1,4 @@
+import type { DividendCommand } from '@denovo/config';
 /**
  * Headless runner: plays a game with fixed decisions and prints what happened.
  *
@@ -166,6 +167,8 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
+  '  --dividend MONTH@JSON submits one instruction at the start of that zero-based month (repeatable).',
+  '  --distributions prints dividend capacity, approvals, allocations and history.',
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
@@ -325,6 +328,8 @@ const { values: args } = parseArgs({
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
+    distributions: { type: 'boolean' },
+    dividend: { type: 'string', multiple:true },
     governance: { type: 'boolean' },
     statements: { type: 'string' },
     span: { type: 'string', default: 'month' },
@@ -394,6 +399,12 @@ if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--styl
 if (!(BUSINESS_MODELS as readonly string[]).includes(args.model)) fail(`--model must be one of ${BUSINESS_MODELS.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 if (!(CHARTERS as readonly string[]).includes(args.charter)) fail(`--charter must be one of ${CHARTERS.join(', ')}`);
+const dividends = (args.dividend ?? []).map(raw => {
+  const split = raw.indexOf('@');
+  const after = Number(raw.slice(0,split));
+  if (split < 1 || !Number.isInteger(after) || after < 0 || after >= months) fail('Expected --dividend MONTH@JSON within the game');
+  return { after, dividend: JSON.parse(raw.slice(split+1)) as DividendCommand };
+});
 const fed = (['bhc', 'fhc'] as const).flatMap(kind => {
   const value = args[kind];
   if (value === undefined) return [];
@@ -832,6 +843,10 @@ const moved = { broken: 0, penalties: 0, shifted: 0 };
 const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, year: { charges: 0, interchange: 0, cardCosts: 0, network: 0 } };
 const alertsByKind = new Map<string, number>();
 while (ran < months && state.status === 'active') {
+  for (const order of dividends) if (order.after === ran) {
+    const result = engine.submitDecisions(state,{ dividend:order.dividend });
+    if (!result.ok) console.log('Dividend refused',ran,result.issues);
+  }
   const requests = fed.filter(f => f.after === ran);
   if (requests.length || conversion?.after === ran) {
     const result = engine.submitDecisions(state, { filings: { ...(conversion?.after === ran ? { charter: conversion.charter } : {}),
@@ -1490,6 +1505,7 @@ if (args.statements) {
   const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
   console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }
+if (args.distributions || dividends.length) console.log('Distributions (cents)',JSON.stringify(engine.distributions(state)));
 if (args.governance) console.log('Governance (cents)', JSON.stringify(engine.governance(state)));
 if (state.status === 'removed') console.log('CEO removed by the board in month ' + state.governance.removed);
 if (args.organization || fed.length) console.log('Organization (books in cents)', JSON.stringify(engine.organization(state)));

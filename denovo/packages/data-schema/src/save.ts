@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 61 retains parent supervision and the HC capital record (8.4). */
-export const SAVE_VERSION = 62;
+/** Layout 63 adds common distribution mandates, reviews and settlement history (8.6). */
+export const SAVE_VERSION = 63;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

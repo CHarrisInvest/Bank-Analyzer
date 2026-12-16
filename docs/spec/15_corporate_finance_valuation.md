@@ -69,6 +69,32 @@ Every issuance shows dilution to EPS and TBV per share, capital ratio impact, an
   −5% to −15% relative price reaction (larger if unexpected and when capital is not the stated
   reason) and a decaying penalty to the multiple over 4–8 quarters.
 
+### 4.1 Private common policy (8.6, 16 December 2026)
+
+Begin with no mandate. Set one ordinary policy per legal issuer. Each
+January, April, July and October after opening use the preceding closed
+quarter's bank or continuing company NI. A payout on nonpositive earnings
+is zero. Round the aggregate target to the nearest cent, halves away from
+zero. For fixed DPS specify cents per outstanding common. Increase once
+per completed twelve months since adoption, compounding a fractional
+increase on the prior rounded cent amount or adding a fixed cent amount.
+A replacement restarts the anniversary. No catch-up or partial fill.
+
+Lock a separate aggregate amount for a special. Settlement may be immediate
+or deferred up to three months from actual declaration. Use whole common
+shares and allocate cash by largest remainder, ties in register order.
+After exchange require new mandates. The prior external claim survives.
+The parent holds all bank shares, the original cohorts all parent shares.
+
+Measure cuts and resumptions against ordinary declared DPS across calendar
+quarters. The first missed quarter after a payment policy suspends the
+series. Compare annual sums across adjacent completed full calendar years
+with positive prior DPS. A flat or lower year resets the count. An opening
+stub cannot earn an increase. Track the continuing company across exchange
+and each issuer separately. Exclude specials from both tests. Include them
+in cash returns and total payout. Leave market effects in §4 for later
+stages of 8.P1.
+
 ## 5. Preferred stock
 
 - Must be **noncumulative perpetual** to count as Additional Tier 1.
@@ -199,5 +225,5 @@ regulatory permission. Preserve costs of an application already filed.
 The same consent contract covers a future acquisition, a raise strictly
 over 10% of equity, dividend policy or a new FHC activity. A later stage
 must supply actual terms, any required vote and execution. Current owner
-return uses book per share and no distributions. Public measures await
+return uses book per share and external distributions paid (8.6.7). Public measures await
 a listing and market data.

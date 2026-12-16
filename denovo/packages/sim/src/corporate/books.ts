@@ -1,3 +1,4 @@
+import type { GameState } from '../game/state';
 /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
 import { coaConfigSchema, groupConfig as g, type BankConfig } from '@denovo/config';
 import { leafOf } from '../accounting/coa';
@@ -70,7 +71,7 @@ export function workingCopy(ledger: Ledger): Ledger {
 }
 
 /** Equity method. Bank distributions reduce carrying value at declaration. */
-export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bankCatalog = catalog) {
+export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bankCatalog = catalog, external = 0) {
   const { chart } = catalog;
   const period = openPeriod(parent.ledger);
   if (parent.settledThrough !== period || openPeriod(bank) !== period + 1) throw new Error('Group close out of order');
@@ -87,7 +88,7 @@ export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bank
   closePeriod(chart, ledger);
   const errors = [...checkLedger(bankCatalog.chart, 'bank', bank), ...checkLedger(chart, 'parent', ledger)];
   if (errors.length) throw new Error(errors.join('\n'));
-  const result = groupStatements(catalog, bank, ledger, period, bankCatalog);
+  const result = groupStatements(catalog, bank, ledger, period, bankCatalog, external);
   parent.ledger = ledger;
   return result;
 }
@@ -102,7 +103,7 @@ function totals(catalog: Catalog, balances: Float64Array, activity: Float64Array
 }
 
 /** Reconstruct any close without relying on retained journal detail. All money in cents. */
-export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog) {
+export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog, external = 0) {
   const { chart } = catalog;
   const b = periodRecord(bank, period);
   const p = periodRecord(parent, period);
@@ -114,7 +115,7 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const debt = 0 - (p.closing[leafOf(chart, g.parentDebt.code)] as number);
   const advance = b.closing[leafOf(chart, g.affiliateCredit.code)] ?? 0;
   if (advance < 0 || advance !== -(p.closing[leafOf(chart, g.affiliatePayable.code)] as number)) throw new Error('Unmatched affiliate credit');
-  if (investment !== subsidiary.equity || due !== -(b.closing[leafOf(chart, g.dividendPayable)] as number)
+  if (investment !== subsidiary.equity || external < 0 || due + external !== -(b.closing[leafOf(chart, g.dividendPayable)] as number)
     || due < 0 || debt < 0 || owner.cash < 0
     || p.activity[leafOf(chart, g.equityIncome.code)] !== -b.netIncome
     || p.activity[leafOf(chart, g.equityOci.code)] !== -b.otherComprehensiveIncome) {
@@ -124,7 +125,8 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const activity = p.activity.slice();
   for (const a of chart.leaves) {
     const i = a.leaf;
-    if (a.code === g.investment.code || a.code === g.dividendDue.code || a.code === g.affiliateCredit.code || a.code === g.affiliatePayable.code) closing[i] = 0;
+    if (a.code === g.dividendPayable) closing[i] = cents(Number(closing[i]) + Number(b.closing[i]) + due);
+    else if (a.code === g.investment.code || a.code === g.dividendDue.code || a.code === g.affiliateCredit.code || a.code === g.affiliatePayable.code) closing[i] = 0;
     else if (i < bankCatalog.chart.leaves.length && a.class !== 'equity' && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
     if (a.code === g.equityIncome.code || a.code === g.equityOci.code) activity[i] = 0;
     else if (i < bankCatalog.chart.leaves.length) activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
@@ -140,6 +142,13 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }
 
-export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog) {
-  return consolidatedClose(catalog, bank, parent, period, bankCatalog).totals;
+export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog, external = 0) {
+  return consolidatedClose(catalog, bank, parent, period, bankCatalog, external).totals;
+}
+
+/** Rights fixed before the share exchange remain external. The fixture
+ * has no predecessor obligations and still requires exact reciprocity. */
+export function externalPayable(s: GameState, period: number) {
+  return s.distributions.orders.reduce((n,o) => n + (o.entity === 1 && !o.internal &&
+    o.declared !== null && o.declared <= period && (o.paid === null || o.paid > period) ? o.amount : 0),0);
 }

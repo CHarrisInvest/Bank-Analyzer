@@ -19,7 +19,7 @@ import { reviewClose, canRespond } from './supervision';
 import { shortWholesale } from '../bank/liquidity';
 import { parentCosts } from './operations';
 import { checkCash, settlements, type Close } from './history';
-import { groupStatements, parentCatalog } from './books';
+import { externalPayable, groupStatements, parentCatalog } from './books';
 import { canFile, fhcEligibility, insuredStanding, standalone } from './organization';
 
 /** A valid checksum is insufficient: applications, dates, shares and the books must tell one story. */
@@ -122,9 +122,9 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       bank.owners.length !== 1 || bank.owners[0]?.holder !== issuer.id || bank.owners[0]?.shares !== bank.shares ||
       parent.shares !== issuer.shares || parent.dividendMonth !== null || parent.settledThrough !== next - 1) return invalid;
   if (!current || current.capital.period !== next-1 || !Array.isArray(parent.affiliates) || parent.affiliates.length ||
-    current.capacity !== 0 || current.settled !== 0 || current.input.wholesale !== shortWholesale(catalog,state.bank) ||
+    current.input.wholesale !== shortWholesale(catalog,state.bank) ||
     current.input.failed !== (state.status === 'failed') || current.window.quarters.length > 4 || current.window.short.length > 4 ||
-    current.quarter.length > 3 || current.request?.status === 'approved' || current.request?.status === 'pending' ||
+    current.quarter.length > 3 ||
     (!projection && !equal(current,state.closes.at(-1)?.parent?.review))) return invalid;
   const p = parent.ledger;
   const group = parentCatalog(catalog);
@@ -133,38 +133,72 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       p.balances.length !== chart.leaves.length || checkLedger(chart, 'parent', p).length ||
       p.balances.some((v,i) => v !== p.periods.at(-1)?.closing[i])) return invalid;
   const tax = parent.tax;
-  if (!tax || parent.unpaidSince !== formed || tax.federalEvidence.history.length !== catalog.config.tax.valuationAllowance.lookbackMonths ||
+  if (!tax || tax.federalEvidence.history.length !== catalog.config.tax.valuationAllowance.lookbackMonths ||
       tax.stateEvidence.history.length !== tax.federalEvidence.history.length || tax.recognizedLoss || tax.recognizedTiming ||
       tax.payable || tax.receivable || tax.refundDue || tax.nol !== tax.stateNol || tax.ytdTaxableIncome !== tax.stateYtdTaxableIncome ||
       tax.nol !== tax.nolAtYearStart - tax.ytdTaxableIncome || tax.stateNolAtYearStart !== tax.nolAtYearStart) return invalid;
   const investment = leafOf(chart, groupConfig.investment.code);
+  let unpaidSince: number | null = null;
   for (let i = latestOnly ? p.periods.length - 1 : 0; i < p.periods.length; i++) {
     const record = p.periods[i];
     if (!record) return invalid;
     const period = p.firstPeriod + i;
     const b = periodRecord(ledger, period);
     if (record.period !== period || record.closing.length !== chart.leaves.length || record.activity.length !== chart.leaves.length) return invalid;
-    // Live scope has no source of external funds yet. All contractual fees
-    // remain due. A fully reserved parent loss is independent of bank results.
-    const costs = period < formed ? [] : parentCosts(catalog, period, period - formed >= groupConfig.operations.termsMonths);
-    const expense = costs.reduce((sum,c) => sum + c.amount, 0);
+    // Reconstruct the cash waterfall independently. Total tax losses follow
+    // contracted expenses even when dividends have cleared the arrears.
     const accrued = leafOf(chart, group.roles.accruedExpenses);
-    const due = -(record.closing[accrued] as number);
+    const cash = leafOf(chart,group.roles.cash);
+    const payable = leafOf(chart,groupConfig.dividendPayable);
+    const receivable = leafOf(chart,groupConfig.dividendDue.code);
+    const due = -Number(record.closing[accrued]);
+    const prior = p.periods[i-1];
+    const owed = -Number(prior?.closing[accrued] ?? 0);
+    const reviewAtClose = state.closes[period]?.parent?.review;
+    const support = reviewAtClose?.settled ?? 0;
+    const dividends = state.distributions.orders;
+    const receipts = dividends.filter(o => o.internal && o.paid === period);
+    const sum = (rows: typeof dividends) => rows.reduce((v,o) => v + o.amount,0);
+    const available = Number(prior?.closing[cash] ?? 0) - support + sum(receipts);
+    const suspended = projection ? tax.taxableIncome === -parentCosts(catalog,period,true).reduce((n,l) => n+l.amount,0) :
+      available < owed && period - (unpaidSince ?? period - 1) >= groupConfig.operations.termsMonths;
+    const costs = period < formed ? [] : parentCosts(catalog,period,suspended);
+    const expense = costs.reduce((n,l) => n+l.amount,0);
+    const loss = projection ? tax.nol : (state.closes[period-1]?.parent?.tax.federal.loss ?? 0) + expense;
     const { federalRate, stateRate } = catalog.config.tax;
-    const asset = roundHalfAway(due * federalRate) + roundHalfAway(due * stateRate);
-    if (due < 0 || (i > 0 && due !== expense - (p.periods[i-1]?.closing[accrued] as number)) ||
-        (period < formed && due !== 0) || (period === next - 1 && (due !== tax.nol || asset !== tax.valuationAllowance ||
-          asset !== tax.dtaLossCarryforward || tax.taxableIncome !== -expense || tax.stateTaxableIncome !== -expense)) ||
+    const asset = roundHalfAway(loss * federalRate) + roundHalfAway(loss * stateRate);
+    const external = sum(dividends.filter(o => o.entity === 2 && o.paid === period));
+    const declared = sum(dividends.filter(o => o.entity === 2 && o.declared === period));
+    const internal = sum(dividends.filter(o => o.internal && o.declared === period));
+    const ending = Number(record.closing[cash]);
+    if (!projection) {
+      // Full load replays every bill. At tick, the prior close is already validated.
+      if (latestOnly && owed) unpaidSince = parent.unpaidSince ?? period-1;
+      unpaidSince = !due ? null : available >= owed ? period : unpaidSince;
+      if (due !== Math.max(0, owed + expense - available) ||
+          ending !== Number(prior?.closing[cash] ?? 0) + sum(receipts) - support - external - (owed+expense-due) ||
+          record.closing[receivable] !== Number(prior?.closing[receivable] ?? 0) + internal - sum(receipts) ||
+          record.closing[payable] !== Number(prior?.closing[payable] ?? 0) - declared + external ||
+          (period === next - 1 && unpaidSince !== parent.unpaidSince)) return invalid;
+    }
+    if (due < 0 || ending < 0 || (period === next-1 && (current.capacity !== Math.max(0,ending-due + Number(record.closing[payable])) ||
+        !!due !== (parent.unpaidSince !== null) || loss !== tax.nol || asset !== tax.valuationAllowance ||
+        asset !== tax.dtaLossCarryforward || tax.taxableIncome !== -expense || tax.stateTaxableIncome !== -expense)) ||
         record.netIncome !== (period < formed ? 0 : b.netIncome - expense) ||
         record.otherComprehensiveIncome !== (period < formed ? 0 : b.otherComprehensiveIncome) ||
-        (period >= formed && record.equityMoves.length)) return invalid;
+        (period >= formed && !equal(record.equityMoves,declared ?
+          [{source:'parent.dividendDeclared',account:chart.retainedEarnings,amount:-declared}] : []))) return invalid;
     if (period >= formed && !projection) {
       const t = state.closes[period]?.parent?.tax;
-      if (t?.federal.loss !== due || t.state.loss !== due || t.federal.base !== -expense || t.state.base !== -expense) return invalid;
+      if (t?.federal.loss !== loss || t.state.loss !== loss || t.federal.base !== -expense || t.state.base !== -expense) return invalid;
     }
     for (const a of chart.leaves) {
-      const balance = a.class === 'equity' ? (b.closing[a.leaf] as number) + (a.leaf === chart.retainedEarnings ? due : 0)
+      const balance = a.class === 'equity' ? (prior ? Number(prior.closing[a.leaf]) +
+        (a.leaf === chart.retainedEarnings ? declared-record.netIncome :
+        Number(b.closing[a.leaf])-Number(periodRecord(ledger,period-1).closing[a.leaf]) + (a.code === group.roles.surplus ? support : 0))
+        : projection ? record.closing[a.leaf] : b.closing[a.leaf])
         : a.leaf === investment ? classTotal(catalog, b.closing, 'equity') : a.leaf === accrued ? -due
+        : a.leaf === cash || a.leaf === receivable || a.leaf === payable ? record.closing[a.leaf]
         : a.code === group.roles.deferredTaxAsset ? asset : a.code === group.roles.deferredTaxValuationAllowance ? -asset : 0;
       const activity = period < formed ? 0 : a.code === groupConfig.equityIncome.code ? -b.netIncome :
         a.code === groupConfig.equityOci.code ? -b.otherComprehensiveIncome :
@@ -172,7 +206,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       if (record.closing[a.leaf] !== balance || record.activity[a.leaf] !== activity) return invalid;
     }
     if (period < formed) continue;
-    const books = groupStatements(group, ledger, p, period, catalog);
+    const books = groupStatements(group, ledger, p, period, catalog,externalPayable(state,period));
     if (projection) {
       if (current.input.unpaid !== due || current.capital.totalAssets !== books.consolidated.assets ||
         current.capital.tangibleEquity !== books.consolidated.equity) return invalid;
@@ -187,7 +221,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     const { lowest, highest } = catalog.config.capital.targets;
     if (input.opening && !equal(input.opening,predecessorWindow(catalog,ledger,period))) return invalid;
     if (period === next - 1 && (!equal(basis,state.bank.capitalBasis) || !equal(cap,state.bank.capital))) return invalid;
-    if (input.unpaid !== due || input.overdue !== (period - formed >= groupConfig.operations.termsMonths) ||
+    if (input.unpaid !== due || input.overdue !== (period - (unpaidSince ?? period) >= groupConfig.operations.termsMonths) ||
         input.failed !== (state.failure?.month === period) || (period === formed) !== !!input.opening ||
         !Number.isSafeInteger(input.wholesale) || input.wholesale < 0 ||
         [input.bankLcr,input.bankNsfr,input.lcr,input.nsfr].some(n => n !== null && !Number.isFinite(n)) ||
@@ -196,9 +230,9 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     if (basis.allowance !== row.bank.credit.reduce((v,c) => v+c.allowance,0) ||
         basis.dta.lossCarryforward + basis.dta.timing !== row.bank.tax.lossAsset + row.bank.tax.timingAsset - row.bank.tax.allowance + (optOut ? 0 : row.bank.tax.ociAsset) ||
         !equal(cap,capitalFrom(catalog,state.bank,period,cap,basis.dta,basis.allowance,() => cap.items))) return invalid;
-    const prior = state.closes[period-1]?.parent?.review ?? null;
+    const previousReview = state.closes[period-1]?.parent?.review ?? null;
     const calendar = createCalendar(catalog.config.game.startDate);
-    if (!equal(review,reviewClose(catalog,books,cap,basis,prior,input,calendar.isYearEnd(monthIndex(period))))) return invalid;
+    if (!equal(review,reviewClose(catalog,books,cap,basis,previousReview,input,calendar.isYearEnd(monthIndex(period))))) return invalid;
   }
   return null;
 }

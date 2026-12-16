@@ -128,6 +128,17 @@ December evaluates the year just closed before approving next year's
 internal targets. No decision at reporting can settle against closed
 books. Forecasts advance private copies only (18 §6.4).
 
+**Live distributions (8.6, 16 December 2026).** Keep the existing standalone
+tax payment and formation window. In a group remit agency cash and settle
+already committed support first. Retry due dividends in order, reserving
+parent invoices and current mandatory costs. Process bank instructions,
+pay parent bills oldest first, then process parent instructions. An
+immediate upstream receipt can therefore pay bills that month. Each
+instruction stands alone. An earlier legal obligation survives a refusal
+of a later one. Settle each leg in full once. Recheck after review and
+again before deferred delivery. An unfunded payable remains in arrears
+while the game is active. A projection changes only its own schedules.
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

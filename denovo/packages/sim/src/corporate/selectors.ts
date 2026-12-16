@@ -4,16 +4,16 @@ import type { Catalog } from '../bank/catalog';
 import { applicationMonths, applicationOdds } from '../game/applications';
 import { priceLevel } from '../game/compliance';
 import type { GameState } from '../game/state';
-import { groupStatements, parentCatalog } from './books';
+import { externalPayable, groupStatements, parentCatalog } from './books';
 import { canFile, fhcEligibility, insuredStanding, structure } from './organization';
 
 export function projectedOrganization(state: GameState, catalog: Catalog) {
   const org = state.organization;
   const last = org.cases.at(-1);
   const parent = org.parent;
-  const books = parent ? groupStatements(parentCatalog(catalog), state.bank.ledger, parent.ledger, parent.settledThrough, catalog) : null;
+  const books = parent ? groupStatements(parentCatalog(catalog), state.bank.ledger, parent.ledger, parent.settledThrough, catalog,externalPayable(state,parent.settledThrough)) : null;
   const liquidity = parent && {
-    unpaid: -ledgerBalance(catalog, parent.ledger, catalog.roles.accruedExpenses),
+    unpaid: 0 - ledgerBalance(catalog, parent.ledger, catalog.roles.accruedExpenses),
     overdue: parent.unpaidSince !== null && parent.settledThrough - parent.unpaidSince >= groupConfig.operations.termsMonths,
     federalLoss: parent.tax.nol, stateLoss: parent.tax.stateNol, valuationAllowance: parent.tax.valuationAllowance,
   };

@@ -87,6 +87,14 @@ risk appetite statement; dividend **policy** changes; securities sales at a loss
 materiality threshold; responses to regulators; accepting an offer for the bank. Department
 heads may **recommend** these (inbox item with a pro forma), never execute them.
 
+**8.6.2.** A dividend instruction names the legal issuer and records
+explicit player authorization. Policy changes include starting, stopping,
+changing mode, growth, ceiling, excess request authority and payment lag.
+A special always asks separately. In Manual submit the ordinary declaration
+each quarter. Policy and Delegated may only request the approved formula
+and its specified clearances. Neither can accept a counter, change the
+policy or act on a source-of-strength request. See 15 §4.1.
+
 **8.5.3–5, 16 December 2026.** A player submission authorizes only its
 terms. Record board deliberation and any required owner vote before filing.
 A refused batch changes no settings and posts nothing. Preserve its reason

@@ -166,7 +166,7 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   current handover may install it, send a request or return its answer. Replacing the
   game clears the snapshot and cached baseline. Screens bind each answer to the game,
   revision and request inputs, and hide superseded answers during debounce and loading.
-- A worker handover carries opening capital and the longest of the trailing year, summary
+- A worker handover carries opening capital and the longest of three years for statutory earnings (8.6), summary
   retention and tax lookback. It preserves absolute period numbers and drops past journal
   detail. Stage 2 includes the register, Fed history and last parent close,
   enough to continue equity pickup and tax remittance. Stage 3 also carries the parent's tax
@@ -175,6 +175,11 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   Governance packets need the current plan, four quarters, latest evaluation,
   current mandates, partial quarter and last comparable observations. Keep
   projections isolated from actual votes, dismissal and regulatory clocks.
+  Keep dividend mandates, outstanding rights, pending decisions and
+  declaration and payment history from the four preceding quarters
+  through the current month. Drop prior distribution events and expired
+  minutes unless still needed for authority. v63, rule 6, no migration.
+
   Public snapshots and saved games retain their full archives. Never open a forecast packet
   as a player's save. The projection has no simulated AI industry.
 - On worker error or message deserialization failure reject all pending calls. On game

@@ -101,7 +101,10 @@ export function reviewClose(catalog: Catalog, books: Books, bank: CapitalPositio
   const capital = consolidatedCapital(catalog, books, bank, basis, { lossCarryforward: 0, timing: 0 }, average, input.targets);
   const plan = capitalPlan(catalog, size, capital, previous?.plan.stress ?? null);
   const debt = debtGuidance(books, size.small, month, previous?.debt.since ?? null);
-  const capacity = Math.max(0, books.parent.cash - books.advance - input.unpaid);
+  // Reserve bills and declared common claims before offering independent
+  // support. Affiliate proceeds are encumbered in their own right.
+  const operatingAndDeclared = books.parent.liabilities - books.debt - books.advance;
+  const capacity = Math.max(0, books.parent.cash - books.advance - Math.max(input.unpaid,operatingAndDeclared));
   const request = support(previous?.request ?? null, month, input.failed ? 0 : supportNeed(catalog, bank), input.response, previous?.capacity ?? 0);
   const settled = supportOrder(previous?.request ?? null, month, previous?.capacity ?? 0)[0]?.amount ?? 0;
   const overdue = !!request && month >= request.due;
