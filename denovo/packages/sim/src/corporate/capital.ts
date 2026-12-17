@@ -67,7 +67,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   parentDta: CapitalBasis['dta'], averageAssets: number, targets: Targets) {
   const rules = catalog.config.capital;
   const { consolidated: group, advance } = books;
-  const common = group.equity - bank.accumulatedOci + bank.accumulatedOciIncluded;
+  const common = group.equity - (books.preferred??0) - bank.accumulatedOci + bank.accumulatedOciIncluded;
   const dta = { lossCarryforward: basis.dta.lossCarryforward + parentDta.lossCarryforward, timing: basis.dta.timing + parentDta.timing };
   const cash = group.cash - books.bank.cash;
   const other = group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
@@ -78,12 +78,12 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     // delta already removes the whole receivable on consolidation.
     if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other };
     return item;
-  }));
+  }),books.preferred,books.subordinated,catalog.config.instruments.aggregate);
   const { items, riskWeightedAssets: rwa, tier1, cet1, tier2, totalCapital, deducted, deductedTimingDta } = base;
   const leverageAssets = averageAssets - deducted;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);
   if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - deducted ||
-      group.equity !== books.parent.equity || advance < 0) throw new Error('HC-R does not reconcile');
+      group.equity !== books.parent.equity+(books.bankPreferred??0) || advance < 0) throw new Error('HC-R does not reconcile');
   const cet1Ratio = rwa > 0 ? cet1 / rwa : null;
   const tier1Ratio = rwa > 0 ? tier1 / rwa : null;
   const totalRatio = rwa > 0 ? totalCapital / rwa : null;
@@ -96,7 +96,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     (id === 'leverage' ? leverageRatio : id === 'cet1' ? cet1Ratio ?? Infinity : totalRatio ?? Infinity) < targets[id]);
   return { period: bank.period, totalAssets: group.assets, tangibleEquity: group.equity,
     tangibleEquityRatio: group.assets > 0 ? group.equity / group.assets : null, common, accumulatedOciIncluded: bank.accumulatedOciIncluded,
-    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, allowance: basis.allowance,
+    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), allowance: basis.allowance,
     cet1, tier1, tier2, totalCapital, items, riskWeightedAssets: rwa, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio,
     buffer, minimumMet: (buffer === null || buffer >= 0) && leverageRatio >= minimum.leverage, targets, missed };
 }

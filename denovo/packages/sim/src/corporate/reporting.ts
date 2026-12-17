@@ -1,3 +1,4 @@
+import {preferredCost} from './terms';
 import { shares } from './dividends';
 /** 06 §§3–4. Company follows the continuing business across the exchange.
  * Parent and HC spans start at formation, even within a quarter or year. */
@@ -79,7 +80,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
       month: period, ...income, totalAssets: totalAssets(catalog, closing),
       cash: balance(catalog.roles.cash), loans: grossLoans(catalog, closing), deposits: totalDeposits(catalog, closing),
       netChargeOffs: parentOnly ? 0 : bank.credit.reduce((total,p) => total + p.chargedOff - p.recovered, 0),
-      securities: balance(securities.availableForSale) + balance(securities.heldToMaturity) +
+      securities: balance('1330')+balance('1335')+balance(securities.availableForSale) + balance(securities.heldToMaturity) +
         balance(securities.unrealized) + balance(securities.transferred),
     }, benefit);
   });
@@ -175,7 +176,7 @@ function parentSchedule(catalog: Catalog, ledger: Ledger, from: number, to: numb
     oci -= activity[leafOf(chart, groupConfig.equityOci.code)] as number;
   }
   const investment = stock(groupConfig.investment.code);
-  const debt = -stock(groupConfig.parentDebt.code);
+  const debt = -stock(groupConfig.parentDebt.code)-stock('2240')-stock('2245');
   const equity = classTotal(catalog, closing, 'equity');
   const result = incomeStatement(chart, ledger, from, to).totals;
   return { from, to, cash: stock(roles.cash), investment, due: stock(groupConfig.dividendDue.code),
@@ -249,12 +250,16 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const declared = orders.filter(o => o.declared !== null && o.declared >= from && o.declared <= to);
   const dividends = declared.reduce((v,o) => v+o.amount,0);
   const net = income.totals.netIncome;
+  const instruments=state.bank.finance.postings.filter(p=>p.month>=from&&p.month<=to&&(group||p.entity===(parentOnly?2:1)));
+  const preferred=preferredCost(state.bank.finance,from,to+1,!group&&!parentOnly);
+  const commonEquity=balance.totalEquity+Number(periodRecord(ledger,to).closing[leafOf(chart,'3130')]);
   return structuredClone({
+    instruments, commonEquity, availableToCommon:net-preferred,preferred,
     distributions: {
       declared:dividends, special:declared.reduce((v,o) => v+(o.mandate.command.action === 'special' ? o.amount : 0),0),
       paid:orders.reduce((v,o) => v+(o.paid !== null && o.paid >= from && o.paid <= to ? o.amount : 0),0),
       dps:declared[0] ? dividends/shares(declared[0].mandate) : 0,
-      retained:net-dividends, payout:net > 0 ? dividends/net : null,
+      retained:net-dividends-preferred, payout:net > preferred ? dividends/(net-preferred) : null,
     },
     scope, from, to, span, months: rows.length, partial, since: to >= since ? since : null,
     supervision: group || parentOnly ? state.closes[to]?.parent?.review ?? null : null,

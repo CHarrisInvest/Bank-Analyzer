@@ -105,7 +105,7 @@ export function advancesOwed(book: BorrowingBook): number {
 
 /** Everything the bank has borrowed that is not a deposit. */
 export function borrowedMoney(bank: PlayerBank): number {
-  return bank.borrowed + advancesOwed(bank.borrowings) + bank.borrowings.repurchase + bank.borrowings.discountWindow;
+  return bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'?i.par:0),0)+bank.borrowed + advancesOwed(bank.borrowings) + bank.borrowings.repurchase + bank.borrowings.discountWindow;
 }
 
 /** Where the bank stands with those who lend to it. */

@@ -213,7 +213,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           autoInvest: policy,
           // What the rule buys is held to the investment policy, and to the size the portfolio is meant to be (26 §2).
           ...(policy ? { investmentLimits: decisions.investmentLimits } : {}),
-          ...(policy && policy.targetShareOfAssets < 1 ? { investMost: Math.max(0, Math.floor(totalAssets(catalog, balances) * policy.targetShareOfAssets - portfolioValue(catalog, bank.securities, state.rates))) } : {}),
+          ...(policy && policy.targetShareOfAssets < 1 ? { investMost: Math.max(0, Math.floor(totalAssets(catalog, balances) * policy.targetShareOfAssets - portfolioValue(catalog, bank.securities, state.rates)-bank.finance.holdings.reduce((v,h)=>v+h.cost+h.mark,0))) } : {}),
         };
         const funding = (work.funding = fundBank(catalog, bank, ctx.month, state.rates, fundingStandingOf(catalog, state), plan));
         // What the waterfall did, source by source: borrowed where cash was short, repaid where it was to spare.
@@ -244,7 +244,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (ctx.mode !== 'stochastic') return;
         const { bank } = state;
         const book = bank.securities;
-        const measures = portfolioMeasures(catalog, book, state.rates);
+        const measures = portfolioMeasures(catalog, book, state.rates,bank.finance.holdings);
         investmentBreaches(catalog, measures, decisionsOf(state).investmentLimits).forEach((outside, at) => {
           if (outside && !book.breached[at]) state.alerts.push({ kind: 'investmentPolicyBreached', severity: 'amber', month: ctx.month, policy: limitIds[at] ?? '', ratio: investmentMeasure(catalog, measures, at) });
           book.breached[at] = outside ? 1 : 0;

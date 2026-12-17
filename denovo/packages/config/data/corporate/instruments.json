@@ -1,0 +1,13 @@
+{
+  "schemaVersion":1,
+  "source":"8.8.1–8.8.7. Spec 15 and B anchors, other terms are judgments. Amounts in dollars, spreads in bp, terms in months.",
+  "reset":60,"seniorMin":36,"seniorMax":120,"longest":600,"loanMin":12,"loanMax":120,
+  "review":1,"privateSize":50000000,"retail":25,"institutional":1000,
+  "retailFee":0.0315,"institutionalFee":0.0125,"smallFee":0.02,"largeFee":0.01,"loanFee":0.005,
+  "legal":15000,"loanLegal":1500,"commitment":0.0025,"advance":0.5,
+  "benchmark":0.015,"preferred_bps":125,"senior_bps":-60,"loan_bps":275,"size_bps":50,
+  "liquidity_bps":25,"placement_bps":75,"capacity":0.5,"stressClose":0.05,"slippage":0.015,
+  "marketLimit":0.05,"tenderMin":0.1,"tenderMax":0.25,"premium":0.02,"step":0.1,
+  "single":0.1,"aggregate":0.25,"riskWeight":1,"dida":0.005,"threshold":0.03,"bid":0.01,
+  "bondTerm":120,"bondCoupon":0.06,"recovery":0,"perpetuity":600
+}

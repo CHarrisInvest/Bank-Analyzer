@@ -1,3 +1,4 @@
+import {previousBooks} from './previous-books';
 import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -442,7 +443,9 @@ describe('golden hashes', () => {
     const state = played(0);
     engine.submitDecisions(state, { modes: { depositPricing: 'manual' }, depositRates: { mmda: 0.03, cd_12m: 0.041 }, loanPricingLevel: { ci_term: 2 }, loanStandardsLevel: { auto_direct: 4 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    const prior24 = { ...state };
+    // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+    const prior24 = previousBooks(state);
+    expect(engine.hash(prior24)).toBe('b5ed98e075f5b34e');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
     Reflect.deleteProperty(prior24, 'ratings');
@@ -455,12 +458,14 @@ describe('golden hashes', () => {
     expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b5ed98e075f5b34e"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"68e32ae2c6998b11"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
-    const prior120 = { ...state };
+    // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+    const prior120 = previousBooks(state);
+    expect(engine.hash(prior120)).toBe('c410a2fdadaa31e5');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
     Reflect.deleteProperty(prior120, 'ratings');
@@ -476,7 +481,7 @@ describe('golden hashes', () => {
     expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c410a2fdadaa31e5"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4f346a5aa41c1611"`);
   });
 });
 

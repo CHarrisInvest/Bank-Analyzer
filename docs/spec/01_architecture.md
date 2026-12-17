@@ -186,6 +186,14 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   Retain the complete quarterly industry panels in the authoritative
   game only. Validate dates, invoices and public transitions on load.
 
+  **8.8.7, 17 December 2026.** Keep pending tickets and authority, active
+  contracts and holdings, last known grades, terms, unpaid amounts,
+  next reset dates and the previous four complete quarters of financing
+  movements plus this quarter. Omit retired issues, prior events and
+  completed tickets in projections. Honor known failures. Hold external
+  issuer credit constant where there is no industry path. Reprice against
+  the projected curve. Report conditional approvals and service only.
+
   Public snapshots and saved games retain their full archives. Never open a forecast packet
   as a player's save. The projection has no simulated AI industry.
 - On worker error or message deserialization failure reject all pending calls. On game
@@ -198,7 +206,7 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (62), rule revision (5),
+- Check the header before decompressing. Require the current layout (65), rule revision (8),
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Share the layout version through
   data-schema. Include the group configuration in identity even before exchange.

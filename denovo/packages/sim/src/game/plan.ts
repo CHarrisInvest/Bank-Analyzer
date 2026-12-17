@@ -52,7 +52,7 @@ export const planQuarters = (catalog: Catalog): number => Math.floor(catalog.con
  */
 export function wholesaleShare(catalog: Catalog, bank: PlayerBank): number {
   const assets = totalAssets(catalog, bank.ledger.balances);
-  let wholesale = 0;
+  let wholesale = bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'?i.par:0),0);
   for (const { product } of catalog.certificates) wholesale += bank.deposits.balance[product] as number;
   const { balance } = bank.borrowings.advances;
   for (let k = 0; k < balance.length; k++) wholesale += balance[k] as number;

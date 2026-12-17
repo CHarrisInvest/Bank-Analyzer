@@ -9253,6 +9253,7 @@ the Stage 2 check. After the Stage 3 check the owner authorized Stage 4 alone.
 On 16 December the owner authorized Stage 5 alone after the Stage 4 check.
 The owner authorized Stage 6 alone after the Stage 5 consolidated check.
 On 16 December 2026 the owner authorized Stage 7 alone after verifying Stage 6.
+On 17 December 2026 the owner authorized Stage 8 alone after verifying Stage 7.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9811,3 +9812,78 @@ differences, $842M Growth, prior Above diagnostic and build warnings.
 Stop after Stage 7. Stage 8 needs fresh instructions. P75.10.22 keeps
 Windows Edge (including dismissal and both changed labels) and 01 §8
 accelerated hardware due by Phase 8 acceptance and before launch.
+
+### 2026-12-17 — Phase 8 Stage 8 — Debt and preferred instruments
+
+**Authority.** Stage 8 alone under 8.P1. Verified clean de-novo and
+remote `f9690f4bcf70d29f93473a0e908f1766a2fe7b5a`, all six jobs and
+[consolidated inventories](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49941081467/job/153930662949).
+Defaults 8.8.1–7. Judgments in corporate/instruments.json.
+
+**8.8.1–3.** Lock explicitly authorized terms, quantity, dated rating
+indication and market inputs. Recheck consent and non-objection in
+11a. Separate commitments, cash, support, interest, principal, arrears,
+costs and resets on issuer books and each return. See 15 §6.1.
+
+**8.8.4–5.** Service optional preferred before new common declarations.
+Keep subsidiary preferred outside the common exchange and board return.
+Reconcile qualifying capital, run-off, debt plan, payouts and elimination.
+
+**8.8.6–7.** Close 5.6.1 and 6.7.4 for bank notes, including both sides
+of assessment pricing, separate AFS marks, issuer failure, ALM and
+concentration. Use only available supply and hold private forecasts to
+known credit. Preserve 5.9.14 and the 6.8.5 receiver. W9 v65, rule 8.
+Removing only the empty register and seven verified zero ledger tails
+reproduced all four earlier fixture bodies and both shipped checkpoints.
+
+**Model limits.** One stock pledge and a one-month review. Straight-line
+cost allocation and no net premium to a parent with only deductible
+expenses. Conservative capital trial on the full redemption price.
+Standardized secondary terms and no receiver recovery, since filings
+lack contracts and a recovery schedule. Keep the 6.7.1 source review
+open. No AI raises, market reactions or Corporate screens (Stages 12–14).
+
+**Evidence.** Invented APPLICATIONS-1 group after twelve months. File
+$1M at month 4, settle at 5. Term at 6.38% yields $993,500. Support
+settles separately in month 7. Direct 10NC5 at 10.70% yields $965,000.
+Only the parent loan paths clear arrears and avoid the order. Support
+raises group CET1 by $5,727.13 in earnings only. Same shipped data
+`2026-06-30-ba8e91da0b`. Linux x64 EPYC 9V74, Node 24.22.3, pnpm 12.26.0.
+
+| Measure | Reference | Stage 8 |
+|---|---|---|
+| Invented group | Parent cash / bank CET1 | Bank Tier 2 / group CET1 / NI |
+| No financing | $0 / $26,745,214.37 | $54,616.19 / $26,712,662.15 / −$889,499.87 |
+| Parent term | $925,478.06 / $26,745,214.37 | $54,616.19 / $26,676,542.45 / −$925,113.37 |
+| Term and $500k support | $425,478.06 / $27,250,941.50 | $54,636.18 / $26,682,269.58 / −$919,386.24 |
+| Direct bank sub | $0 / $26,705,857.86 | $1,054,653.38 / $26,673,305.64 / −$930,506.47 |
+| Consumer 24 / 120 hashes | Stage 7 `86e5718bb9f92da1` / `740d7a509a03c120` | `7a688b0ff1a5124d` / `c630c095e0ca05df` |
+| Quarter 36 / benefit 45 / year-five ROA | Same | $83,967.35 / $418,219.47 / 1.267% |
+| Provisions / NI | Same | $13,897,649.92 / $9,096,352.74 |
+| Assets / equity / CET1 | Same | $383,210,008.72 / $36,883,610.71 / $37,596,352.74 |
+| W13 alternating forecast ms | 89 / 90 / 90 | 93 / 93 / 95 (+3.3% median) |
+| W13 alternating preview ms | 113 / 118 / 111 | 112 / 114 / 112 (−0.9%) |
+| Median month / slowest quarter ms | 232 / 503 | 234 / 453 |
+| Ten-year bytes | 25,050,362 | 25,050,693 |
+| Rated group year 50 reviews / payments / save / packet | v65 no issue 197 / 181 / 1,306,299 / 75,814 | With hybrid perpetual 197 / 182 / 1,321,750 / 76,686 |
+| Instrument postings / forecast ms at years 10, 30, 50 | 0 / 81, 0 / 75, 0 / 78 | 212 / 80, 532 / 82, 852 / 72 |
+| Year 50 raw financing bytes / heap / buffers / RSS MB | 74 / 112 / 38 / 601 | 103,697 / 112 / 61 / 656 |
+| Stage mean / quarter max / forecast / preview ms | 253.03 / 623 / 113 / 135 | 246.90 / 459 / 135 / 158 |
+| Steps / Vitest / Chromium | 14 / 1,955 / 74 | 14 / 1,985 / 74 |
+
+All four invented profiles retain statements, packet forecasts and
+continuation. H4 and formation examples reproduced at the base. The
+first chain caught a missing parent maturity in validation and the new
+preferred column in the ledger fixture. Corrected both. The repeat
+passed in 632.378 s on four CPUs. Discovery matched 151 Vitest files
+and ten browser files exactly once. The eight layers, both historical
+backtests (3,973 agent comparisons) and the pinned replay met all nine
+portable requirements. No release dispatch.
+Keep two opening misses, five high ROAs, 78.5% smallest efficiency,
+four operations rows, checking beta differences and build warnings.
+Preserve Growth and Above diagnostics. Same 4,229 survivors, two opening
+exposures, 19 forced runs ($565B deposits, $396.7B outflows), $79.4M
+pattern loss and 216 severe closures (worst year 2.45%).
+
+Stop under §8.10. Valuation needs separate instructions. P75.10.22
+keeps Windows Edge and 01 §8 hardware due by acceptance and before launch.

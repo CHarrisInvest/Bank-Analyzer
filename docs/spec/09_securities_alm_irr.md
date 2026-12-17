@@ -44,6 +44,29 @@ uses the static NII projection in §5, separating federal-exempt positions.
 - **Investment policy** (board-level): allowed classes, max duration, concentration limits,
   credit quality minimums; violations flagged.
 
+### Named subordinated exposure (8.8.6, 17 December 2026)
+
+Close the Phase 8 part of 5.6.1. Buy secondary AFS lots from the
+outside market only against positive outstanding subordinated debt of
+an open filing bank. Deduct existing holdings from supply. Require
+sufficient cash after prior commitments. Limit face to 10% of CET1
+per issuer and 25% across issuers. Use Appendix B's standard terms,
+the public bank opinion or NR and the observed curve. Preserve the
+issuer and purchase terms. Accrue monthly, receive quarterly and accrete
+cost to par. Mark the remaining quarterly payments and bullet less
+accrued interest. Carry cost in 1330 and fair value adjustment in 1335.
+Take changes through OCI and reverse the mark on realization. A sale
+requires the whole lot and an available bid. No bid in distress.
+
+Report separately from ladder positions and include once in corporate
+sector weight, duration, convexity, repricing and NII. For EVE replace
+the carrying mark with the shocked clean price. Price bank-issued debt
+to the next fixing or maturity, using a 50-year proxy on fixed perpetual
+debt. Static NII uses contractual coupons and the existing reinvestment
+assumption. Cash forecasts require actual renewal. Exclude discretionary
+equity distributions from interest. See 10 §§2 and 8 and 14 §5 for
+capital, assessments and receiver losses. Preserve 5.6.4 elsewhere.
+
 ## 3. AOCI treatment (real rules + economic view)
 
 - AFS unrealized gains/losses (net of tax) → AOCI. HTM at amortized cost; unrealized G/L

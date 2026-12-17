@@ -132,7 +132,28 @@ elects CBLR in the current game. Its grace, orders and de novo conditions
 remain independent. Under Category II or I include AOCI, allocate marks
 to the underlying security classes and include the recognized tax asset
 on unrealized losses in the timing-difference test. Do not include
-senior borrowing in any capital tier. No live AT1 or subordinated issuance.
+senior borrowing in any capital tier. See 8.8.5 below for live issues.
+
+**8.8.5, 17 December 2026.** Test at legal bank and eliminated group
+scope. Keep preferred out of CET1 and add net noncumulative perpetual
+preferred to Tier 1. Add qualifying subordinated face separately from
+the capped allowance. With five or more original years, recognize 100%
+at 60 remaining months, 80% at 59, 60% at 47, 40% at 35, 20% at 23
+and zero below 12. Keep eligible perpetual cumulative debt in Tier 2
+while current. Remove defaulted recognition. Risk weight named bank
+notes at 100% on the applicable AOCI basis. Independently deduct the
+amount above 25% of common after loss DTA deductions and exclude it
+from leverage and RWA. Use the resulting measures for buffers, PCA,
+CBLR, plans and supervision. Include principal in parent debt guidance,
+investment in double leverage and only settled support in bank capital.
+
+Require board authority where applicable and a modeled non-objection
+at closing. Check enforcement, restoration, funding room, group orders
+and issuer conditions independently. For optional capital retirements
+apply a conservative trial charging the entire price against common
+and require continued capital, cash and distribution capacity. A return
+of principal can exceed accumulated earnings. Test external subsidiary
+preferred against applicable group limits as well as bank limits.
 
 ### 4.7 Common distribution tests (8.6, 16 December 2026)
 
@@ -355,6 +376,15 @@ the first observation. The assessment base has its own definition.
 - Invoiced quarterly in arrears; accrued monthly.
 - Special assessments can occur
   after systemic failures (DIF reserve-ratio driven).
+
+**8.8.6, 17 December 2026.** Complete 6.7.4 for the player. Apply the
+existing bounded unsecured reduction on qualifying outstanding IDI
+face over the base where the category allows. Exclude HC debt. Add
+DIDA separately at 50 annual bp on the positive excess of other IDIs'
+qualifying debt at carrying value over 3% of Tier 1. Convert to rate
+on the same assessment base. Use at least twelve remaining months or
+perpetual, preserve existing accrual and quarterly settlement. Check
+these inputs against 12 CFR 327.16 with the open 6.7.1 source review.
 
 ## 9. Size thresholds and supervisory step costs
 

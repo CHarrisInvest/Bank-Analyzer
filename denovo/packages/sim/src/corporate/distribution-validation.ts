@@ -1,3 +1,5 @@
+import {preferredCost} from './terms';
+import {flowsAt} from './terms';
 import { dividendSchema, groupConfig } from '@denovo/config';
 import { openPeriod, periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
@@ -51,7 +53,7 @@ export function distributionProblem(c: Catalog,s: GameState,projection = false,t
       const end = o.requested - o.requested % Q;
       const earnings = o.entity === 1 ? s.bank.ledger.periods.slice(Math.max(1,end-Q+1),end+1)
         .reduce((v,row) => v+row.netIncome,0) : s.governance.quarters.find(q => q.month === end-1)?.income ?? 0;
-      if (o.earnings !== earnings) return invalid;
+      if (o.earnings !== earnings-preferredCost(s.bank.finance,end-Q,end,o.entity===1)) return invalid;
     }
     if (o.execute !== Math.max(p.action === 'special' ? p.declare : o.requested,r?.decides ?? 0) ||
         (live && o.execute < next) || (o.status === 'approved' && r?.result !== 'approved') ||
@@ -87,9 +89,12 @@ export function distributionProblem(c: Catalog,s: GameState,projection = false,t
     }
     if (!projection) {
       const row = s.closes[month];
-      if (row?.bank.flows.financing.capitalAndDistributions !== (row?.parent?.review?.settled ?? 0) -
+      const equityFlow=(id:number)=>flowsAt(s.bank.finance,month,id).reduce((v,p)=>v+
+        (p.source==='bank.contribution'||p.source.startsWith('preferred.')?
+          p.debit===c.roles.cash?p.amount:p.credit===c.roles.cash?-p.amount:0:0),0);
+      if (row?.bank.flows.financing.capitalAndDistributions !== equityFlow(1)+(row?.parent?.review?.settled ?? 0) -
           sum(o => o.entity === 1 && o.paid === month) ||
-          (row.parent?.flows.financing.capitalAndDistributions ?? 0) !== -sum(o => o.entity === 2 && o.paid === month)) return invalid;
+          (row.parent?.flows.financing.capitalAndDistributions ?? 0) !== equityFlow(2)-sum(o => o.entity === 2 && o.paid === month)) return invalid;
     }
   }
   if (!projection && !tick) for (const q of s.governance.quarters) {

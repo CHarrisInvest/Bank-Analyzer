@@ -196,6 +196,16 @@ fees. Validate each request or withdrawal with explicit authority.
 Reconstruct renewals and grade transitions and reconcile effective
 bank grade to funding on load. Keep W9 and the 01 §6 forecast limits.
 
+### Debt and preferred (8.8.7, 17 December 2026)
+
+Include `corporate/instruments.json` and the extended chart in identity.
+Validate tenor ranges, reset horizons, fractions, limits, spreads,
+positive denominations, charges and assessment settings. Validate
+`instrumentCommand` as an explicit tagged instruction, with safe integer
+cents, entity and applicable reference. Reconcile the accepted minute,
+locked quote, closing dates, order, contract, service, reset sequence,
+postings and named claim to the legal ledger and issuer data. See 01 §§6–7.
+
 ## 3. Config change rules
 
 - Pre-beta W9 and P75.8.1 govern. Raise `SAVE_VERSION` for layout changes and

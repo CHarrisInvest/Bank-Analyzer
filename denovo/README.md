@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v64, expect `86e5718bb9f92da1` at 24 months and
-`740d7a509a03c120` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v65, expect `7a688b0ff1a5124d` at 24 months and
+`c630c095e0ca05df` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -377,6 +377,44 @@ Include the liquidity confidence and contingency line labels in the Windows Edge
 Keep Stage 5 dismissal and all earlier references and the accelerated
 laptop exercise open under P75.10.22 by Stage 15 and before launch.
 
+### Phase 8 Stage 8 debt and preferred instruments
+
+```sh
+pnpm sim:run --months 12 --bhc 0 --organization --regulation --instruments \
+  --instrument '4@{"action":"issue","authorized":true,"entity":2,"kind":"term","months":60,"rate":"floating","amount":100000000}' \
+  --instrument '6@{"action":"contribute","authorized":true,"entity":2,"amount":50000000}'
+pnpm exec vitest run packages/sim/test/instruments.test.ts
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments
+```
+
+Keep the earlier runs without the final switch. The profiler adds an
+invented $1M hybrid perpetual bank note. Use the tests for the matched
+financing and issuer failure fixtures. No instrument is issued by default.
+
+Each `--instrument` uses a zero-based month and a JSON command. Submit
+integer cents, bank 1 or parent 2, and explicit authorization. Use
+`engine.quote(state, issue)` for placement, `engine.bankNote(state, issuer)`
+for a secondary offer by industry index and `engine.previewInstrument(state, command)`
+for a conditional projection. Submit with `{instrument: command}`. Inspect
+`engine.instruments(state)` for outstanding and historical terms, IDs,
+closing status, limits, payment dates, events and postings. A mandate
+can be denied at settlement. Inspect subsequent months in
+`forecast.instruments` separately. See 15 §6.1 and Appendix B.
+
+Use `issue` with kind `term`, `line`, `senior`, `sub`, `perpetual` or
+`preferred`, months to maturity (0 for perpetual) and rate `fixed`,
+`floating`, `hybrid` or `reset` as permitted. Optional fields include
+`minimum` subscription, `retail`, `callable` and `price` per dollar of par.
+For a callable 10NC5 use `sub`, 120, `hybrid` and `callable: true`.
+Use an instrument `id` for `draw`, `repay`, `dividend` (full preferred
+coupon on the due date), `purchase`, `tender`, `call` or `sellBond`.
+Use `issuer` for `buyBond`. Submit a voluntary `contribute` separately
+from borrowing. A supervisory request still uses the Stage 4 response.
+
+Keep all W12 references including dismissal and both Stage 7 labels.
+Use a new v65 export for the 01 §8 hardware procedure. Both remain
+mandatory by Phase 8 acceptance and before launch (P75.10.22).
+
 ### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run
@@ -501,7 +539,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 64 and rule 7 include the rating methodology,
+lives in data-schema. Version 65 and rule 8 include the financing terms,
+expanded chart, issue and payment register, named investments and fixings.
+Version 64 and rule 7 include the rating methodology,
 mandates, lagged scorecards, publication history and industry panels.
 Version 63 and rule 6 cover mandates, distribution
 reviews, obligations, history and the review and payment controls.

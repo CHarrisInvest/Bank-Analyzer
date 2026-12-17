@@ -1,3 +1,6 @@
+// 2026-12-17 8.8, v65. Removing the empty finance register and seven
+// unused ledger leaves reproduces v64 at both checkpoints, 86e5718bb9f92da1
+// and 740d7a509a03c120. No default-game economic change. See 24 Stage 8.
 // 2026-12-17 8.7, v64. Replaces 6317d0c0549d1b2f / 5e4c208a7cb54668.
 // Agency records plus AI borrowing and municipal competition. Ten-year NI +$2,084.81.
 // Fixed and economy tests still reproduce both earlier bodies. See 24, Stage 7.
@@ -9,7 +12,7 @@
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '86e5718bb9f92da1', final: '740d7a509a03c120',
+  early: '7a688b0ff1a5124d', final: 'c630c095e0ca05df',
 };
 
 export function inspectRun(output: string) {

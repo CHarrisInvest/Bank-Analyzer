@@ -249,13 +249,13 @@ describe('closing and statements', () => {
     closePeriod(chart, ledger);
 
     const roll = equityRollForward(chart, ledger, 0, 1);
-    expect(roll.accounts.map((a) => a.code)).toEqual(['3110', '3120', '3210', '3310']);
+    expect(roll.accounts.map((a) => a.code)).toEqual(['3110', '3120', '3210', '3310', '3130']);
     expect(roll.rows.map((r) => r.key)).toEqual(['begin', 'netIncome', 'otherComprehensiveIncome', 'corporate.dividends', 'corporate.shareIssuance', 'end']);
     const row = (key: string) => roll.rows.find((r) => r.key === key);
     expect(row('begin')?.total).toBe($(28_500_000));
-    expect(row('netIncome')?.amounts).toEqual([0, 0, $(-241_500 + 25_000), 0]);
-    expect(row('otherComprehensiveIncome')?.amounts).toEqual([0, 0, 0, $(-40_000)]);
-    expect(row('corporate.dividends')?.amounts).toEqual([0, 0, $(-10_000), 0]);
+    expect(row('netIncome')?.amounts).toEqual([0, 0, $(-241_500 + 25_000), 0, 0]);
+    expect(row('otherComprehensiveIncome')?.amounts).toEqual([0, 0, 0, $(-40_000), 0]);
+    expect(row('corporate.dividends')?.amounts).toEqual([0, 0, $(-10_000), 0, 0]);
     expect(row('corporate.shareIssuance')?.total).toBe($(5_000_000));
     const end = row('end');
     roll.accounts.forEach((_, c) => {

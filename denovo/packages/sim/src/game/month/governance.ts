@@ -62,7 +62,11 @@ export function governanceSteps({ catalog, calendar, industry }: EngineParts, wo
         );
         if (!calendar.isQuarterEnd(month)) return;
         g.peer = peers(industry, state, last.totalAssets);
-        const q = assess(catalog, state, month, books?.equity ?? last.equity, capital);
+        // Private return follows the common register. New preferred proceeds
+        // belong to the senior holders even in the quarter they settle.
+        const preferred = state.bank.finance.issues.reduce((total, i) =>
+          total + (i.terms.kind === 'preferred' ? i.par - i.adjustment : 0), 0);
+        const q = assess(catalog, state, month, (books?.equity ?? last.equity) - preferred, capital);
         g.quarters.push(q);
         g.sentiment = q.sentiment;
         g.period = emptyPeriod();

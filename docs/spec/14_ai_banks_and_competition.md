@@ -208,6 +208,15 @@ through September, peak of 157 in 2010) and the original orders of magnitude
 (tens in a moderate recession, 100+ at a severe peak) as context. The player
 sees FDIC resolution events in the log and gets invitations when eligible.
 
+**8.8.6, 17 December 2026.** Use existing filing debt and coverage.
+A secondary purchase changes the outside holder. Leave aggregate
+AI liabilities, interest, assessment, capital, tax and historical
+replay intact. No second proceeds or inferred AI parent. Under 6.8.5
+subordinated debt stays with the receiver even in a whole-bank sale.
+Flag the failed issuer on resolution and write off cost and accrued
+interest net of modeled recovery in the next open period. Preserve
+public information timing and 5.9.14. General AI raises remain Stage 13.
+
 ## 6. AI mergers and acquisitions
 
 - Sellers: succession-driven small banks (age of leadership proxy from tenure), underperformers

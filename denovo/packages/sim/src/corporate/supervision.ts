@@ -103,7 +103,7 @@ export function reviewClose(catalog: Catalog, books: Books, bank: CapitalPositio
   const debt = debtGuidance(books, size.small, month, previous?.debt.since ?? null);
   // Reserve bills and declared common claims before offering independent
   // support. Affiliate proceeds are encumbered in their own right.
-  const operatingAndDeclared = books.parent.liabilities - books.debt - books.advance;
+  const operatingAndDeclared = books.parent.liabilities - books.debt - books.advance - (books.adjustment??0);
   const capacity = Math.max(0, books.parent.cash - books.advance - Math.max(input.unpaid,operatingAndDeclared));
   const request = support(previous?.request ?? null, month, input.failed ? 0 : supportNeed(catalog, bank), input.response, previous?.capacity ?? 0);
   const settled = supportOrder(previous?.request ?? null, month, previous?.capacity ?? 0)[0]?.amount ?? 0;

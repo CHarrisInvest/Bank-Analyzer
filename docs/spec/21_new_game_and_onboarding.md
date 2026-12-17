@@ -126,6 +126,12 @@ enforcement history, worst capital point); community impact (CRA ratings, small 
 LMI lending); milestones; timeline with key decisions; comparison against peers founded at the
 same time (AI de novos).
 
+**8.8, 17 December 2026.** Start with no instruments. Formation alone
+does not fund the parent. New debt is subject to the existing plan
+and growth controls. Keep issuer default distinct from statutory
+closure or dismissal. Neither pending support nor anticipated funding
+can reopen a closed month.
+
 ## 9. Onboarding and guidance
 
 Opening setup labels staffing in full-time equivalents. At opening explain

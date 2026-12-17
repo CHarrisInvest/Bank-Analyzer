@@ -840,6 +840,12 @@ largest effect. Tie the memos to private projection reports, preserve the
 live forecast on replay and check calendar aggregation. Exercise closure
 and empty bands in a browser. These assertions add no calibration targets.
 
+**8.8, 17 December 2026.** Keep the matched formation comparisons,
+instrument boundary, ALM, default and receiver tests, committed worker
+recovery and the earlier body checks. Measure the long invented path
+with and without a hybrid perpetual issue. See the [Stage 8 record](24_design_decisions_and_realism_notes.md#2026-12-17--phase-8-stage-8--debt-and-preferred-instruments).
+Keep the strict Phase 8 exercise at Stage 15.
+
 ## 7. Tuning workflow
 
 - All parameters in config with comments on source/target.

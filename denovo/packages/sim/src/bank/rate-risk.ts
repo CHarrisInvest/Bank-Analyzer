@@ -1,3 +1,4 @@
+import {notePrice} from '../corporate/bank-notes';
 /**
  * Interest-rate risk (09_securities_alm_irr.md §4, §5), measured on the bank's positions
  * (`rate-positions.ts`):
@@ -198,6 +199,13 @@ export function economicValue(catalog: Catalog, bank: PlayerBank, positions: rea
   // Securities are valued by their own book; equity already holds what is marked of them.
   const cost = securitiesCost(catalog, bank.securities);
   let value = netAssets(catalog, bank.ledger.balances) - bank.securities.unrealized - bank.securities.frozenTotal + portfolioValue(catalog, bank.securities, shocked, scenario !== null) - cost.afs - cost.htm;
+  // Positions value the debt from face. Remove the unamortized
+  // book discount (or add the premium) before comparing with fair value.
+  for(const i of bank.finance.issues)if(i.terms.entity===1&&i.terms.kind!=='preferred')value-=i.adjustment;
+  for(const h of bank.finance.holdings){
+    const left=h.due-(bank.capital?.period??h.bought);
+    value+=notePrice(shocked,h.grade,left,h.coupon,catalog.config.instruments).price*h.par-h.cost-h.mark;
+  }
   // Hedges are valued by their own book too. Equity already holds what cash-flow hedges were last marked at; what a fair-value hedge is worth is set against the loans it hedges, which are valued here from what is owed on them, so all of it is added, and so is what one closed early left against them.
   const hedges = bank.hedges;
   if (hedges.held.length > 0 || hedges.deferred.length > 0) {

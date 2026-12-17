@@ -1,3 +1,8 @@
+import {offered} from '../corporate/bank-notes';
+import {financeProblem} from '../corporate/instrument-validation';
+import type { Issue } from '@denovo/config';
+import { authorize, financeView, projectedFinance } from '../corporate/instruments';
+import {compactFinance, quote} from '../corporate/terms';
 import { ratingProblem } from '../corporate/rating-validation';
 import { newCoverage, measureIndustry, publishIndustry } from '../industry/ratings';
 import { environment } from '../corporate/ratings';
@@ -135,6 +140,7 @@ interface Projection extends ForecastOutcome {
 
 export interface Forecast extends Projection {
   readonly organization: readonly ReturnType<typeof projectedOrganization>[];
+  readonly instruments?: readonly ReturnType<typeof projectedFinance>[];
   readonly ratings: readonly ReturnType<typeof ratingProjection>[];
   readonly distributions: readonly ReturnType<typeof projectedDistributions>[];
   readonly governance: readonly ReturnType<typeof projectedBoard>[];
@@ -290,6 +296,10 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
+  instruments(state: GameState):ReturnType<typeof financeView>;
+  quote(state:GameState,terms:Issue):ReturnType<typeof quote>;
+  bankNote(state:GameState,issuer:number):ReturnType<typeof offered>;
+  previewInstrument(state:GameState,instrument:NonNullable<DecisionPatch['instrument']>):{result:ValidationResult;forecast:Forecast|null};
   ratings(state: GameState): ReturnType<typeof ratingView>;
   previewRating(state: GameState, rating: NonNullable<DecisionPatch['rating']>): {result:ValidationResult; forecast:Forecast|null};
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
@@ -348,7 +358,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
 
   const invariants: Invariant<GameState>[] = [
     { id: 'corporate.ownership', check: state => {
-      const issue = ratingProblem(state,true) ?? organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
+      const issue = financeProblem(catalog,state,industry,false,true) ?? ratingProblem(state,true) ?? organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
       return issue ? [issue] : [];
     } },
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -457,7 +467,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   function forecastState(state: GameState): GameState {
     // A projection plays the bank against its counties as they last cleared, and carries no counties, other banks or markets: they are most of the state.
     // What the bank's counties add to its credit conditions, their areas' factors with it, is already in `credit.local`.
-    const copy = structuredClone({ ...state, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
+    const copy = structuredClone({ ...state, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // A county the bank is about to enter has not been cleared with it in: what it would face there is taken from the markets as they stand.
     if (copy.franchise && markets && industry && state.markets && state.industry) {
       // What the survey of its counties will be once each branch under way, or queued, has opened: taken before the queued counties are added.
@@ -526,6 +536,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
     const organization: ReturnType<typeof projectedOrganization>[] = [];
+    const instruments:ReturnType<typeof projectedFinance>[]=[];
     const ratings: ReturnType<typeof ratingProjection>[] = [];
     const distributions: ReturnType<typeof projectedDistributions>[] = [];
     const governance: ReturnType<typeof projectedBoard>[] = [];
@@ -534,6 +545,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const org = projectedOrganization(copy, catalog);
       organization.push(org);
       ratings.push(ratingProjection(copy));
+      instruments.push(projectedFinance(copy));
       distributions.push(projectedDistributions(copy));
       governance.push(projectedBoard(copy));
       const bank = reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax));
@@ -543,7 +555,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, organization, governance, distributions, ratings, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, governance, distributions, ratings, instruments, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -587,6 +599,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
+        ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
         ?? (patch.rating !== undefined ? requestRating(draft,patch.rating) : null)
         ?? (patch.dividend !== undefined ? instruct(catalog,draft,patch.dividend) : null);
       if (veto) {
@@ -595,6 +608,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         return veto;
       }
       state.governance = draft.governance;
+      state.bank = draft.bank;
       state.ratings = draft.ratings;
       state.distributions = draft.distributions;
       state.settings = settings;
@@ -665,6 +679,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
     governance: (state) => boardPackage(catalog, state),
+    instruments:state=>financeView(catalog,state),
+    bankNote:(state,issuer)=>offered(industry,state,issuer,catalog.config.instruments),
+    quote:(s,t)=>quote(catalog,s,t),
+    previewInstrument(state,instrument){
+      const copy={...state};
+      const result=this.submitDecisions(copy,{instrument});
+      return {result,forecast:result.ok?forecast(copy,{months:config.game.budgets.previewMonths}):null};
+    },
     ratings: state=>ratingView(catalog,state),
     previewRating(state,rating) {
       const copy = { ...state };

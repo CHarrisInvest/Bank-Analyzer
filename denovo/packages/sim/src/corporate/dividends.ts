@@ -1,3 +1,4 @@
+import {preferredCost} from './terms';
 /** Private common distributions, 8.6. Standing instructions and one-off
  * orders belong to the issuer. Only phase 11a can change either ledger. */
 import { dividendSchema, type DividendCommand } from '@denovo/config';
@@ -91,9 +92,9 @@ function schedule(s: GameState,m: Mandate,month: number) {
   const p = m.command;
   const internal = p.entity === 1 && s.organization.issuer === 2;
   const end = month - month % Q;
-  const earnings = p.entity === 1 ? s.bank.ledger.periods.slice(-(Q + month % Q)).reduce((n,r) =>
+  const earnings = (p.entity === 1 ? s.bank.ledger.periods.slice(-(Q + month % Q)).reduce((n,r) =>
     n + (r && r.period >= 0 && r.period < end ? r.netIncome : 0),0)
-    : s.governance.quarters.at(-1)?.income ?? 0;
+    : s.governance.quarters.at(-1)?.income ?? 0)-preferredCost(s.bank.finance,end-Q,end,p.entity===1);
   const amount = p.action === 'special' ? p.amount : policyAmount(p.policy,earnings,shares(m),Math.floor((month-m.since)/Y));
   const o: Order = { id:s.distributions.next++, entity:p.entity, internal, requested:month, mandate:m,
     amount:amount ?? 0, earnings, execute:p.action === 'special' ? p.declare : month,

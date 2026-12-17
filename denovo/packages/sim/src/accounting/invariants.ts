@@ -12,7 +12,7 @@ export interface NamedLedger {
 }
 
 /** Messages for everything wrong with one ledger; empty when it is sound. */
-export function checkLedger(chart: ChartOfAccounts, name: string, ledger: Ledger): string[] {
+export function checkLedger(chart: ChartOfAccounts, name: string, ledger: Ledger, projection=false): string[] {
   const failures: string[] = [];
 
   let sum = 0;
@@ -50,6 +50,12 @@ export function checkLedger(chart: ChartOfAccounts, name: string, ledger: Ledger
     if (previous) {
       let directRetained = 0;
       let directAoci = 0;
+      // Forecast transport omits the journal. Reconcile its last close
+      // from the retained equity schedule. Full saves use actual entries.
+      if(projection && !ledger.journal.length) for(const move of last.equityMoves){
+        if(move.account===chart.retainedEarnings) directRetained+=move.amount;
+        if(move.account===chart.aoci) directAoci+=move.amount;
+      }
       for (const entry of entriesBetween(ledger, last.period, last.period)) {
         if (isClosingEntry(entry)) continue;
         for (const line of entry.lines) {

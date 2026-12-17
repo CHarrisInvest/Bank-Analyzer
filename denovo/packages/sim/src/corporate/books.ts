@@ -55,12 +55,12 @@ export function openingParent(catalog: Catalog, bank: Ledger, shares: number): P
   const ledger = createLedger(chart);
   if (prior >= 0) ledger.firstPeriod = prior;
   const opening = periodRecord(bank, prior).closing;
-  const lines = chart.leaves.filter(a => a.class === 'equity').map(a => {
+  const lines = chart.leaves.filter(a => a.class === 'equity'&&a.code!=='3130').map(a => {
     const balance = opening[a.leaf] as number;
     return balance > 0 ? debit(a.code, cents(balance)) : credit(a.code, cents(-balance));
   });
   post(chart, ledger, { period: prior, phase: 'opening', source: 'parent.exchange',
-    lines: [debit(g.investment.code, cents(classTotal(catalog, opening, 'equity'))), ...lines] });
+    lines: [debit(g.investment.code, cents(classTotal(catalog, opening, 'equity')+Number(opening[leafOf(chart,'3130')]))), ...lines] });
   closePeriod(chart, ledger);
   return { ledger, tax: createTaxState(catalog), unpaidSince: null, shares, settledThrough: prior, dividendMonth: null, affiliates: [], review: null };
 }
@@ -85,6 +85,11 @@ export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bank
   }
   recognize(g.equityIncome.code, record.netIncome);
   recognize(g.equityOci.code, record.otherComprehensiveIncome);
+  // External subsidiary preferred never belongs to the common owner.
+  for(const move of record.equityMoves)if(move.account===chart.retainedEarnings&&move.source.startsWith('preferred.')){
+    post(chart,ledger,{period,phase:'postingAndCapital',source:'parent.preferredShare',
+      lines:[debit(catalog.config.coa.closing.retainedEarnings,cents(-move.amount)),credit(g.investment.code,cents(-move.amount))]});
+  }
   closePeriod(chart, ledger);
   const errors = [...checkLedger(bankCatalog.chart, 'bank', bank), ...checkLedger(chart, 'parent', ledger)];
   if (errors.length) throw new Error(errors.join('\n'));
@@ -112,10 +117,14 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
   const owner = totals(catalog, p.closing, p.activity);
   const investment = p.closing[leafOf(chart, g.investment.code)] as number;
   const due = p.closing[leafOf(chart, g.dividendDue.code)] as number;
-  const debt = 0 - (p.closing[leafOf(chart, g.parentDebt.code)] as number);
+  const amount=(r:typeof p,code:string)=>0-Number(r.closing[leafOf(chart,code)]);
+  const bankPreferred=amount(b,'3130');
+  const preferred=bankPreferred+amount(p,'3130');
+  const subordinated=amount(b,'2240')+amount(p,'2240');
+  const debt = amount(p,g.parentDebt.code)+amount(p,'2240')+amount(p,'2245');
   const advance = b.closing[leafOf(chart, g.affiliateCredit.code)] ?? 0;
   if (advance < 0 || advance !== -(p.closing[leafOf(chart, g.affiliatePayable.code)] as number)) throw new Error('Unmatched affiliate credit');
-  if (investment !== subsidiary.equity || external < 0 || due + external !== -(b.closing[leafOf(chart, g.dividendPayable)] as number)
+  if (investment !== subsidiary.equity-bankPreferred || external < 0 || due + external !== -(b.closing[leafOf(chart, g.dividendPayable)] as number)
     || due < 0 || debt < 0 || owner.cash < 0
     || p.activity[leafOf(chart, g.equityIncome.code)] !== -b.netIncome
     || p.activity[leafOf(chart, g.equityOci.code)] !== -b.otherComprehensiveIncome) {
@@ -127,17 +136,18 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
     const i = a.leaf;
     if (a.code === g.dividendPayable) closing[i] = cents(Number(closing[i]) + Number(b.closing[i]) + due);
     else if (a.code === g.investment.code || a.code === g.dividendDue.code || a.code === g.affiliateCredit.code || a.code === g.affiliatePayable.code) closing[i] = 0;
-    else if (i < bankCatalog.chart.leaves.length && a.class !== 'equity' && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
+    else if (i < bankCatalog.chart.leaves.length && (a.class !== 'equity'||a.code==='3130') && a.code !== g.dividendPayable) closing[i] = cents((closing[i] as number) + (b.closing[i] as number));
     if (a.code === g.equityIncome.code || a.code === g.equityOci.code) activity[i] = 0;
     else if (i < bankCatalog.chart.leaves.length) activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
   }
   const consolidated = totals(catalog, closing, activity);
-  if (consolidated.cash !== owner.cash + subsidiary.cash || consolidated.equity !== owner.equity
+  if (consolidated.cash !== owner.cash + subsidiary.cash || consolidated.equity !== owner.equity+bankPreferred
     || consolidated.netIncome !== p.netIncome || consolidated.otherComprehensiveIncome !== p.otherComprehensiveIncome
     || consolidated.assets !== owner.assets - investment - due - advance + subsidiary.assets
     || consolidated.liabilities !== owner.liabilities + subsidiary.liabilities - due - advance) throw new Error('Group reconciliation failed');
-  const record = { ...p, closing, activity };
-  return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance,
+  const record = { ...p, closing, activity, equityMoves:[...p.equityMoves,
+    ...b.equityMoves.filter(a=>a.account===leafOf(chart,'3130'))] };
+  return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
     doubleLeverage: owner.equity > 0 ? investment / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }

@@ -298,6 +298,28 @@ in the ordinary bill queue and reserve amounts due in distribution
 capacity. Carry unpaid bills and fully reserve unsupported parent
 losses. External fees survive consolidation once. See 15 §7.2.
 
+### 4.7 Financing subledger (8.8.3–5, 17 December 2026)
+
+Keep a common register keyed to instrument and legal issuer. Each leg
+posts once in integer cents to the issuer's ledger. Split eligible
+subordinated face (2240) from residual (2245), carry costs and price
+adjustment in 2246 and recognize service and extinguishment in 5240.
+Use the existing parent principal account for correspondent and senior
+debt. Preferred (3130) carries net proceeds. A repurchase allocates net
+book value pro rata and charges the premium and allocated costs to
+retained earnings. Separate the declaration, payable and payment even
+when paid immediately. Keep operating cash interest distinct from
+financing proceeds, repayment and distributions.
+
+Exchange only subsidiary common. Pick up NI and OCI and separately
+reduce parent retained earnings and investment for the subsidiary's
+claims on common from preferred payments and retirement. Consolidated
+equity equals parent equity plus outside subsidiary preferred. Eliminate
+downstream surplus against investment, never the external debt. A
+voluntary downstream transfer requires a separate funded mandate.
+Preserve the existing response path for a supervisory request, the
+affiliate restrictions and independent cash and tax returns.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

@@ -146,6 +146,18 @@ lenders, municipalities and run draws is the opening of m+2.
 Immediate default information affects the next opening only. Never
 post at publication. See 15 §7 and 08 §8.1.
 
+**8.8.1, 17 December 2026.** File an explicit instruction against
+observed terms. Reserve its identifier even on a later denial. In 11a,
+after formation and any tax agency and previously mandated support,
+settle named security cash flows and mandatory service. Process due
+instructions in acceptance order subject to continued consent, the
+one-month review and closing conditions. Record skips before common
+declarations. Rate fixings apply prospectively. Continue the existing
+bill, payment, funding, tax and close sequence. A new instruction creates
+no immediate liquidity. A failed or dismissed game cannot settle another
+ticket. News of an issuer resolution after the books close belongs to the
+next open 11a. Keep §5 and 5.9.14 intact.
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

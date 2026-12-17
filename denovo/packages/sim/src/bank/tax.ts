@@ -232,7 +232,7 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   tax.disallowedPremium = roundHalfAway((balances[leafOf(chart, roles.depositInsurance)] as number) * fraction);
   tax.taxableIncome = common - municipal.interest + municipal.carry + tax.disallowedPremium;
   tax.stateTaxableIncome = common;
-  const unrealized = bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
+  const unrealized = bank.finance.holdings.reduce((v,h)=>v+h.mark,0)+bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
   return accrueReturns(catalog, bank, period, month, priorAllowance, unrealized,
     () => trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths));
 }

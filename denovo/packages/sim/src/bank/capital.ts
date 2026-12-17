@@ -1,3 +1,4 @@
+import {instruments} from '@denovo/config';
 /**
  * Regulatory capital at a month end (10_capital_and_regulation.md §2-§5): capital components,
  * risk-weighted assets on and off the balance sheet, the four ratios, the prompt corrective
@@ -22,6 +23,7 @@ export interface RiskWeightedItem {
   /** Exposure, cents: for an item off the balance sheet, what it counts as on it (its credit equivalent). */
   readonly exposure: number;
   readonly weight: number;
+  readonly grossInvestment?: number;
   /** Set on what is off the balance sheet: unused commitments, and what hedges might come to be worth. */
   readonly offBalance?: true;
 }
@@ -50,6 +52,7 @@ export interface CapitalPosition {
   readonly accumulatedOciIncluded: number;
   readonly deductedLossCarryforwardDta: number;
   readonly deductedTimingDta: number;
+  readonly deductedInvestments?: number;
   readonly cet1: number;
   readonly tier1: number;
   readonly tier2: number;
@@ -265,6 +268,9 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({ id: `security:${c.id}`, exposure: cost, weight: c.riskWeight });
     listed += cost;
   });
+  const notes=leaf('1330')+(optOut?0:leaf('1335'));
+  if(notes)items.push({id:'security:sub_debt_banks',exposure:notes,weight:catalog.config.instruments.riskWeight});
+  listed+=notes;
   // Federal funds sold are a claim on another bank; the Home Loan Bank's stock has a weight of its own.
   const { fedFundsSold, membershipStock, activityStock } = bank.borrowings;
   items.push({ id: 'fedFundsSold', exposure: fedFundsSold, weight: catalog.config.borrowing.fedFundsSold.riskWeight });
@@ -290,32 +296,42 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   // when accumulated OCI is left out of capital.
   const tax = bank.tax;
   const allowance = -leaf(catalog.roles.allowance);
-  const unrealized = optOut ? bank.securities.unrealized + bank.securities.frozenTotal : 0;
+  const unrealized = optOut ? bank.finance.holdings.reduce((v,h)=>v+h.mark,0)+bank.securities.unrealized + bank.securities.frozenTotal : 0;
   const ociDta = optOut ? tax.dtaUnrealizedLosses : 0;
   const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed;
   items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
   return items;
 }
 
-/** Same standardized calculation at either scope. No qualifying AT1 or
- * subordinated instruments are outstanding on player books. */
+/** Shared standardized calculation on the legal or eliminated balances. */
 export function regulatoryBase(rules: CapitalConfig, common: number,
   dta: { lossCarryforward: number; timing: number }, allowance: number,
-  itemsFor: (deducted: number, kept: number) => readonly RiskWeightedItem[]) {
+  itemsFor: (deducted: number, kept: number) => readonly RiskWeightedItem[], preferred=0, subordinated=0, limit=instruments.aggregate) {
   // Deferred tax assets, net of the valuation allowance: carryforwards come out of capital in
   // full, timing differences only above a share of CET1.
   const before = common - dta.lossCarryforward;
   const deductedTimingDta = Math.max(0, dta.timing - Math.max(0, Math.round(before * rules.deferredTaxThresholdShareOfCet1)));
-  const cet1 = before - deductedTimingDta;
-  const tier1 = cet1;
-  const deducted = dta.lossCarryforward + deductedTimingDta;
-  const items = itemsFor(deducted, dta.timing - deductedTimingDta);
+  const taxDeduction = dta.lossCarryforward + deductedTimingDta;
+  let items=itemsFor(taxDeduction,dta.timing-deductedTimingDta);
+  // Reapply the threshold independently to gross holdings at each scope,
+  // including a breach caused by a fall in capital after the purchase.
+  let deductedInvestments=0;
+  const held=items.find(i=>i.id==='security:sub_debt_banks');
+  if(held){
+    const grossInvestment=held.grossInvestment??held.exposure;
+    const exposure=Math.min(grossInvestment,Math.max(0,Math.floor(before*limit)));
+    deductedInvestments=grossInvestment-exposure;
+    items=items.map(i=>i===held?{...i,grossInvestment,exposure}:i);
+  }
+  const cet1 = before - deductedTimingDta - deductedInvestments;
+  const tier1 = cet1 + preferred;
+  const deducted=taxDeduction+deductedInvestments;
   let riskWeightedAssets = 0;
   for (const item of items) riskWeightedAssets += item.exposure * item.weight;
-  const tier2 = Math.max(0, Math.min(allowance, Math.round(riskWeightedAssets * rules.tier2AllowanceCapShareOfRwa)));
+  const tier2 = subordinated + Math.max(0, Math.min(allowance, Math.round(riskWeightedAssets * rules.tier2AllowanceCapShareOfRwa)));
   const totalCapital = tier1 + tier2;
 
-  return { deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital };
+  return { deductedInvestments,deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital };
 }
 
 /** Builds the position from its inputs and exposures; the invariant re-runs this to check what is stored. */
@@ -337,14 +353,14 @@ export function capitalFrom(
   const accumulatedOci = 0 - (record.closing[catalog.chart.aoci] as number);
   const accumulatedOciIncluded = rules.aociOptOut && !inputs.mandatoryOci ? 0 : accumulatedOci;
 
-  const { deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital } =
-    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance, itemsFor);
+  const { deductedInvestments,deductedTimingDta, cet1, tier1, deducted, items, riskWeightedAssets, tier2, totalCapital } =
+    regulatoryBase(rules, commonStockAndSurplus + retainedEarnings + accumulatedOciIncluded, dta, allowance, itemsFor,-leaf('3130'),-leaf('2240'),catalog.config.instruments.aggregate);
 
   let assets = 0;
   for (let p = period, n = 0; n < inputs.monthsIntoQuarter; p--, n++) assets += totalAssets(catalog, periodRecord(bank.ledger, p).closing);
   const leverageAssets = assets / inputs.monthsIntoQuarter - deducted;
   const total = totalAssets(catalog, record.closing);
-  const tangibleEquity = commonStockAndSurplus + retainedEarnings + accumulatedOci;
+  const tangibleEquity = -leaf('3130') + commonStockAndSurplus + retainedEarnings + accumulatedOci;
 
   const cet1Ratio = ratio(cet1, riskWeightedAssets);
   const tier1Ratio = ratio(tier1, riskWeightedAssets);
@@ -394,6 +410,7 @@ export function capitalFrom(
     accumulatedOciIncluded,
     deductedLossCarryforwardDta: dta.lossCarryforward,
     deductedTimingDta,
+    ...(deductedInvestments?{deductedInvestments}:{}),
     cet1,
     tier1,
     tier2,
@@ -468,7 +485,7 @@ export function measureCapital(catalog: Catalog, bank: PlayerBank, period: numbe
     else if (position.cblr === 'qualifying') bank.cblrGraceQuartersUsed = 0;
   }
   bank.capital = position;
-  bank.capitalBasis = { dta, allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.securities.unrealized + bank.securities.frozenTotal + bank.tax.dtaUnrealizedLosses : 0 };
+  bank.capitalBasis = { dta, allowance: allowanceOf(bank), excludedFromAssets: optOut ? bank.finance.holdings.reduce((v,h)=>v+h.mark,0)+bank.securities.unrealized + bank.securities.frozenTotal + bank.tax.dtaUnrealizedLosses : 0 };
   return position;
 }
 
@@ -485,7 +502,7 @@ export function checkCapital(catalog: Catalog, bank: PlayerBank): string[] {
   }
   let exposures = 0;
   for (const item of stored.items) if (!item.offBalance) exposures += item.exposure;
-  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta;
+  const expected = stored.totalAssets + basis.allowance - basis.excludedFromAssets - stored.deductedLossCarryforwardDta - stored.deductedTimingDta - (stored.deductedInvestments??0);
   if (exposures !== expected) failures.push(`${bank.name}: risk-weighted exposures add to ${exposures} cents, but the balance sheet gives ${expected}`);
   return failures;
 }

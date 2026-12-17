@@ -1233,3 +1233,26 @@ it('keeps the exact agency mandate, pending file and renewal in committed worker
     expect(host.saveGame('same').stateHash).toBe(after.stateHash);
   }
 });
+
+it('recovers an authorized placement, the funded close and a quarterly reset from committed revisions', async () => {
+  const host = createHost({ checkInvariants: true });
+  const engine = buildEngine({ checkInvariants: true, assets: { macro: macroFixture() } });
+  host.newGame(request({ seed: 'APPLICATIONS-1' }));
+  host.advance({ target: { months: 2 }, stopOn: [] });
+  const instrument = { entity: 1, action: 'issue', kind: 'sub', authorized: true,
+    rate: 'floating', months: 120, amount: 100_000_000 } as const;
+  expect(host.submitDecisions({ instrument }).result.ok).toBe(true);
+  for (const months of [2, 3, 1]) {
+    const writing = host.checkpoint('placement');
+    host.advance({ target: { months }, stopOn: [] });
+    const next = host.saveGame('next');
+    const committed = await writing;
+    const { finance } = engine.load(committed.bytes).bank;
+    if (months === 2) expect(finance.orders[0]?.status).toBe('pending');
+    if (months === 3) expect(finance.issues[0]?.par).toBe(instrument.amount);
+    if (months === 1) expect(finance.issues[0]).toMatchObject({ nextReset: 9, accrued: 0 });
+    expect(host.loadGame(committed.bytes).ok).toBe(true);
+    host.advance({ target: { months }, stopOn: [] });
+    expect(host.saveGame('repeated').stateHash).toBe(next.stateHash);
+  }
+});

@@ -27,6 +27,11 @@ if(process.argv.includes('--ratings')){
   if(group&&state.meta.monthIndex===0) engine.advance(state,{target:{months:6},stopOn:[]});
   for(const entity of (group?[1,2]:[1]) as (1|2)[]) assert.ok(engine.submitDecisions(state,{rating:{action:'request',entity,authorized:true}}).ok);
 }
+if(process.argv.includes('--instruments')){
+  if(!state.meta.monthIndex)engine.advanceMonth(state);
+  assert.ok(engine.submitDecisions(state,{instrument:{action:'issue',authorized:true,entity:1,
+    amount:money.fromDollars(1000000),kind:'perpetual',months:0,rate:'hybrid'}}).ok);
+}
 function median(run: () => unknown) {
   run();
   const times = Array.from({ length: 5 }, () => {
@@ -65,7 +70,7 @@ for (const years of [10, 30, 50]) {
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    ratings:size(state.ratings), reviews:state.ratings.bank.history.length, distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
+    instruments:size(state.bank.finance), postings:state.bank.finance.postings.length, ratings:size(state.ratings), reviews:state.ratings.bank.history.length, distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
     publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });
   engine.advanceMonth(state);

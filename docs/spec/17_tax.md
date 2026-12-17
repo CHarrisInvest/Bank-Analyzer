@@ -205,3 +205,14 @@ Collect upstream against the claim, outside taxable income. Paying old
 bills from that cash does not change the prior deduction or release the
 parent's valuation allowance. Reconcile losses to expenses independently
 of cash, pending distributions and support.
+
+**8.8.3, 17 December 2026.** Include monthly debt interest, unused
+commitment charges, straight-line allocation of net debt costs or
+premium and retirement expense in the legal issuer's pretax and
+taxable results. At the parent admit placements with net funding up to
+face, retaining its independent loss history and full valuation allowance.
+Preferred issuance charges reduce equity. Preferred dividends and
+retirement allocations receive no deduction. Keep taxable income and
+realized gains or losses on named bank securities at the holder, with
+the existing separate OCI tax treatment until sale or write-off.
+No intercompany loss sharing or tax on the cash contribution.

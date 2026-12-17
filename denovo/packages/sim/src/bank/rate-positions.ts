@@ -1,3 +1,4 @@
+import {resetRate} from '../corporate/terms';
 /**
  * Every balance of the bank that earns or pays interest, as interest-rate risk sees it
  * (09_securities_alm_irr.md §4): what it pays now, how what is owed on its present terms runs
@@ -187,6 +188,22 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   atCall(LINE.homeLoanBankStock, bank.borrowings.membershipStock + bank.borrowings.activityStock, dividendRate(catalog, rates), benchmarkKey(borrowing.homeLoanBank.dividend.benchmark));
 
   addSecurities(catalog, bank, rates, reinvestMonths, add);
+  // Named AFS exposure is low-liquidity and carries its own market mark.
+  for(const h of bank.finance.holdings){
+    const until=Math.max(0,h.due-nextMonth+1);
+    add({line:LINE.securities,amount:h.par,rate:h.coupon,payments:NONE,quiet:0,smm:0,until,
+      floats:false,reset:h.yield,key:curveKey(catalog.config.instruments.bondTerm),passUp:1,passDown:1,floor:0,
+      discount:h.yield,discountKey:curveKey(until),valued:false,cell:-1,assumed:false});
+  }
+  for(const i of bank.finance.issues){
+    if(i.terms.entity!==1||i.terms.kind==='preferred'||!i.par)continue;
+    const until=Math.max(0,Math.min(i.nextReset??Infinity,i.maturity??nextMonth+catalog.config.instruments.perpetuity-1)-nextMonth+1);
+    const discount=treasuryYield(rates,until)+i.quote.spread;
+    add({line:LINE.advances,amount:i.par,rate:i.coupon,payments:NONE,quiet:0,smm:0,until,
+      floats:false,reset:i.nextReset===null?discount:resetRate(i,rates,catalog.config.instruments),
+      key:i.nextReset===null?curveKey(i.terms.months||catalog.config.instruments.reset):benchmarkKey('sofr'),passUp:1,passDown:1,
+      floor:0,discount,discountKey:curveKey(until),valued:true,cell:-1,assumed:false});
+  }
   addLoans(catalog, bank, rates, nextMonth, add);
   addDeposits(catalog, bank, rates, assumptions, add);
 

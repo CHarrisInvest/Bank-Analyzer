@@ -87,6 +87,12 @@ risk appetite statement; dividend **policy** changes; securities sales at a loss
 materiality threshold; responses to regulators; accepting an offer for the bank. Department
 heads may **recommend** these (inbox item with a pro forma), never execute them.
 
+**8.8.1, 17 December 2026.** File each issue, facility transaction,
+optional retirement, preferred declaration, downstream contribution
+and named security trade explicitly. Service and fixings follow
+contract without further discretion. No implicit issue, dividend,
+refinancing or draw in any mode or stress path.
+
 **8.7.** Starting or withdrawing issuer coverage requires an explicit
 player instruction in every mode. Treat it as a professional service
 under the current mandate. No shareholder vote or new strategic board

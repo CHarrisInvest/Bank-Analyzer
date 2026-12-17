@@ -282,6 +282,13 @@
     { "code": "9510", "name": "Change in unrealized gains and losses on available-for-sale securities", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
     { "code": "9515", "name": "Unrealized gains and losses on securities transferred to held to maturity, as they are amortized", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
     { "code": "9517", "name": "Cash-flow hedges: change in fair value, less what was taken to income", "callReport": { "line": "RI-A 10" }, "y9c": { "line": "HI-A 12" } },
-    { "code": "9520", "name": "Income tax on other comprehensive income", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } }
+    { "code": "9520", "name": "Income tax on other comprehensive income", "callReport": { "line": "RI-A 10", "mdrm": ["RIADB511"] }, "y9c": { "line": "HI-A 12" } },
+    {"code": "1335", "name": "Bank subordinated securities fair value adjustment", "callReport": {"line": "RC 2.b"}, "y9c": {"line": "HC 2.b"}},
+    {"code": "1330", "name": "Bank subordinated securities at cost", "callReport": {"line": "RC 2.b"}, "y9c": {"line": "HC 2.b"}},
+    {"code": "5240", "name": "Interest and financing expense", "callReport": {"line": "RI 2.d"}, "y9c": {"line": "HI 2.d"}},
+    {"code": "3130", "name": "Perpetual preferred, net", "callReport": {"line": "RC 23"}, "y9c": {"line": "HC 23"}},
+    {"code": "2246", "name": "Unamortized financing adjustments", "callReport": {"line": "RC 19"}, "y9c": {"line": "HC 19"}},
+    {"code": "2245", "name": "Other subordinated principal", "callReport": {"line": "RC 19"}, "y9c": {"line": "HC 19"}},
+    {"code": "2240", "name": "Qualifying subordinated notes", "callReport": {"line": "RC 19"}, "y9c": {"line": "HC 19"}}
   ]
 }

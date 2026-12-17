@@ -131,6 +131,11 @@ The owner confirmed the fifteen stages on 16 December 2026. Stage 2 adds
 optional organization under 06 §4.2 and 10 §7.1. Stage 3 adds the group
 close, separate returns and historical reporting (06 §4.3, 17 §8, 20 §2.3). Later stages require fresh instructions.
 
+Stages 4–7 provide supervision, governance, distributions and issuer
+ratings. Stage 8 adds the private financing and issuer exposure
+contracts (15 §6.1, 09 §2). Preserve the confirmed stage sequence and
+separate authorization for valuation and later work.
+
 Dependency H4 (27–28). Resolve bank and parent transaction timing against closing, capital
 and failure checks first. Prove separate books, cash constraints and eliminations before markets.
 

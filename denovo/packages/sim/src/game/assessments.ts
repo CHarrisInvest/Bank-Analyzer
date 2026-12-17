@@ -1,3 +1,4 @@
+import {instruments} from '@denovo/config';
 /**
  * The player's bank's deposit insurance (10_capital_and_regulation.md §8; OWNER_DECISIONS 5.4.4):
  * at each quarter end the FDIC prices the bank on the quarter's figures and its last report, at the
@@ -78,6 +79,12 @@ export function playerPricing(catalog: Catalog, state: GameState, month: number)
   return month + 1 < catalog.config.assessments.newlyInsuredMonths ? 'newSmall' : 'establishedSmall';
 }
 
+// Annual basis points. DIDA is a separate charge on the excess, not a
+// reduction of the issuing bank's own unsecured adjustment.
+export function holderAdjustment(held:number,tier1:number,base:number,terms=instruments){
+  return base>0?BPS*terms.dida*Math.max(0,held-terms.threshold*Math.max(0,tier1))/base:0;
+}
+
 /** What the FDIC reads of the bank as its books stand at the month end, priced `pricing`. */
 export function playerAssessmentFigures(catalog: Catalog, state: GameState, pricing: AssessmentPricing): AssessmentFigures {
   const { bank } = state;
@@ -120,8 +127,9 @@ export function playerAssessmentFigures(catalog: Catalog, state: GameState, pric
     growth: back(YEAR_BACK),
     fourYearGrowth: back(FOUR_YEARS_BACK),
     loanMix: ratio(mix, assets),
-    // The bank issues no long-term unsecured debt until Phase 8's subordinated debt.
-    unsecuredDebt: 0,
+    unsecuredDebt:ratio(bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'&&
+      (i.maturity===null||i.maturity-(capital?.period??0)>=12)?i.par:0),0),base),
+    dida:holderAdjustment(bank.finance.holdings.reduce((v,h)=>v+(h.due-(capital?.period??0)>=12?h.cost+h.mark:0),0),capital?.tier1??0,base,catalog.config.instruments),
     concentration: Math.max(concentration.commercialRealEstate / guidance.commercialRealEstate.ofCapital, concentration.construction / guidance.construction.ofCapital),
     creditQuality: ratio(pastDue + oreo, (capital?.tier1 ?? 0) + allowance),
     coreDeposits: ratio(deposits - brokered, liabilities),

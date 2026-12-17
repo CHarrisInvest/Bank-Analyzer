@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**17 December 2026.** Phase 8 through Stage 7, credit ratings (8.P1 through 8.7.9).
+**17 December 2026.** Phase 8 through Stage 8, debt and preferred instruments (8.P1 through 8.8.7).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -459,10 +459,27 @@ Preserve 5.9.14. W9 v64, rule 7. Consumer hashes `86e5718bb9f92da1`
 and `740d7a509a03c120`. Changed competition moves ten-year net income
 by $2,084.81 without player coverage. Both W13 comparisons and all
 14 local steps passed. Discovery matched 1,955 Vitest and 74 Playwright
-cases exactly once. Confirm the Stage 7 consolidated check at handoff.
-Keep the existing diagnostics and P75.10.22 obligations.
+cases exactly once. All six [Stage 7 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49941081467)
+passed at `f9690f4bcf70d29f93473a0e908f1766a2fe7b5a`. The
+[consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49941081467/job/153930662949)
+confirmed those inventories exactly once.
 
-**Stop under §8.10.** Next is Stage 8, debt and preferred instruments, only
+**Stage 8.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-17--phase-8-stage-8--debt-and-preferred-instruments),
+15 §6.1, 06 §4.7, 09 §2, 10 §§4 and 8 and the [runner](../../denovo/README.md#phase-8-stage-8-debt-and-preferred-instruments).
+Retain explicit mandates and independent liquidity. A loan can fund
+the parent. Only settled support or bank issuance reaches the bank.
+Keep preferred separate from common returns and distinguish note
+principal, adjustment and regulatory eligibility. Use the public or
+private comparisons with their original observation dates. Other-bank
+notes use filed supply and modeled terms. W9 v65 and rule 8, unchanged
+data. Structural hashes `7a688b0ff1a5124d` and `c630c095e0ca05df`
+reproduce both Stage 7 bodies after removing empty additions. Retain
+the financial findings, calibration observations and P75.10.22.
+Local verification passed all 14 steps and both W13 comparisons.
+Discovery confirmed 1,985 Vitest and 74 Playwright passes exactly once.
+Confirm the Stage 8 push and consolidated check at handoff.
+
+**Stop under §8.10.** Next is Stage 9, valuation, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
@@ -502,7 +519,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
   rates (6.13.8; its plan holds its payout and growth, and no more).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
-- Phase 8: the player's subordinated debt in deposit insurance's unsecured debt adjustment (6.7.4); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in. The 5.9.1 and 5.9.3 rating dependency closed in 8.7.7.
+- Phase 8 still owns the market treatment of all-in capital. The 5.9.1 and 5.9.3 rating dependency closed in 8.7.7. Player assessments and named bank notes close 6.7.4 and the sub debt part of 5.6.1 in 8.8.6.
 - Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
 - Phase 11: a rumour that starts a run (appendix B §13); standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
@@ -530,8 +547,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 7.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8 and 8.7.1–9 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 8.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9 and 8.8.1–7 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -914,6 +931,9 @@ by composite, the newly insured bank's rates, the lower schedules from 2% and 2.
 debt adjustments; the large bank's scorecard is the game's own (6.7.4); and the fund's reserve ratio on June 30,
 2026 (1.40%, from the Quarterly Banking Profile). The figures of the rule replace them, in that file alone, and
 the hand examples of `packages/sim/test/assessments.test.ts` with them.
+Include the 8.8.6 DIDA rate, deductible and maturity convention against
+12 CFR 327.16 in this review (`corporate/instruments.json`, game/assessments,
+test/instruments). These source checks remain outstanding.
 
 A stage takes its decisions as it recommends and records them in `OWNER_DECISIONS.md` in its
 own commit (`CLAUDE.md` §8.8). Only what must have the owner's own answer is listed here: a
@@ -930,7 +950,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v64 at Stage 7). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v65 at Stage 8). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled

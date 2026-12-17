@@ -11,7 +11,7 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 64 adds issuer coverage, scorecards and industry opinions (8.7). */
-export const SAVE_VERSION = 64;
+export const SAVE_VERSION = 65;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

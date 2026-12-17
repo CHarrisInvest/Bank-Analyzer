@@ -419,7 +419,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     buySecurities(catalog, bank.securities, ledger, period, rates, { classIndex: catalog.billClass, designation: 'afs', maturityMonths: catalog.config.liquidity.spareCash.bills.months, amount: spare });
   } else if (spare > 0 && plan.spareCash === 'securities' && plan.autoInvest) {
     // What the rule may not buy, for the portfolio's size or the investment policy, stays where it is.
-    for (const purchase of plannedPurchases(catalog, bank.securities, rates, plan.autoInvest, Math.min(spare, Math.max(0, plan.investMost ?? spare)), period, plan.investmentLimits ?? null)) {
+    for (const purchase of plannedPurchases(catalog, bank.securities, rates, plan.autoInvest, Math.min(spare, Math.max(0, plan.investMost ?? spare)), period, plan.investmentLimits ?? null,bank.finance.holdings)) {
       buySecurities(catalog, bank.securities, ledger, period, rates, purchase);
       invested += purchase.amount;
     }

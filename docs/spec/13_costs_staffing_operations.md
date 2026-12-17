@@ -109,6 +109,11 @@ Each function: cost curve, quality score, and effects on CAMELS components, oper
 rates, and incident probabilities. Outsourcing lowers fixed cost and quality variance early;
 insourcing wins at scale.
 
+**8.8.3, 17 December 2026.** Apply external issue charges on actual
+subscription at closing. Allocate debt costs through service and equity
+costs directly against proceeds. Keep annual ratings and existing parent
+professional charges separate from transaction legal fees (15 §6.1).
+
 ## 4. Technology
 
 - **Platform tiers** (core, digital, data/analytics, lending origination systems): basic,

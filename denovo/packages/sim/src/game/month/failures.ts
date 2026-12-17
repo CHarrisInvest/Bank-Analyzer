@@ -36,6 +36,13 @@ export function failureSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           playerUninsured: playerUninsured(catalog, state),
         });
+        // The IDI already closed. A receiver keeps subordinated claims
+        // even in a whole-bank transfer. Record the news now so private
+        // forecasts also write it off at the next open corporate slot.
+        for(const h of state.bank.finance.holdings) if(result.closed.some(e=>e.bank===h.issuer)) {
+          h.failed=true;
+          state.alerts.push({kind:'organization',severity:'red',month:ctx.month,policy:h.name+' closed. Subordinated debt is in receivership.'});
+        }
         state.runs.exceptionMonths = result.exceptionMonths;
         const special = catalog.config.resolution.special;
         const base = state.industry.special[SPECIAL_AT.playerBase] as number;

@@ -314,3 +314,18 @@ issue grade, overnight and eligibility on the bank issuer.
 | B | .35 | 60 | 500 | −.06 |
 | CCC | 0 | 120 | closed | −.12 |
 | D | 0 | 200 | closed | −.20 |
+
+## Phase 8 private financing terms (8.8, 17 December 2026)
+
+See §10 and the issue table above. Use `corporate/instruments.json`.
+Figures outside the specification anchors are frozen model judgments,
+except for the provisional assessment inputs in 10 §8.
+
+| Input | Value and application |
+|---|---|
+| Credit market | Current spread less 150 bp. Demand falls from full at the reference to zero at +500 bp. Cap note and preferred face together at half tangible equity times demand by issuer. Reject short placement or widening over 150 bp at settlement. |
+| Placement | Add 25 bp liquidity, 75 bp if NR or below $50M and up to 50 bp linearly as subscription falls from $50M to zero. Apply +125 preferred or −60 senior once at the indicated grade. |
+| Proceeds | Notes 95–105% of face for dated deals. Require parent net proceeds at or below par. Perpetual claims at par. Deduct $15,000 legal and 2% below $50M or 1% otherwise on debt. Preferred costs 3.15% on $25 retail or 1.25% on $1,000 institutional units plus legal. |
+| Correspondent | 50% maximum advance on bank tangible equity. Add 275 bp and the market change. Charge 50 bp plus $1,500 on commitment and 25 bp annual on unused credit. |
+| Retirement | 5% cumulative preferred market purchase. Each tender at least 10%, cumulative maximum 25%. Premium 2% plus 10% times cumulative purchased and tendered fraction including this trade. |
+| Other banks | Standard 10-year 6% quarterly bullet in $1,000 units. Grade one step below public issuer or NR. Add liquidity and the market change. Sale at a 1% concession. No recovery on failure. |

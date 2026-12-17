@@ -1,3 +1,4 @@
+import {openingFinance,type Finance} from '../corporate/terms';
 /**
  * One player bank: its ledger and the books behind it, and the checks that tie them together
  * (CLAUDE.md §5.3, §5.6).
@@ -24,6 +25,7 @@ import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
+  finance: Finance;
   name: string;
   ledger: Ledger;
   loans: LoanBook;
@@ -57,7 +59,7 @@ export interface PlayerBank {
 }
 
 export function createPlayerBank(catalog: Catalog, name: string): PlayerBank {
-  return { name, ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(catalog), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook(), cblrGraceHistory: 0, targetsFlagged: 0 };
+  return { name, finance:openingFinance(), ledger: createLedger(catalog.chart), loans: createLoanBook(catalog), deposits: createDepositBook(catalog), fees: createFeeState(catalog), securities: createSecuritiesBook(catalog), cashBegin: 0, tax: createTaxState(catalog), assessmentAccrued: 0, borrowed: 0, borrowings: createBorrowingBook(catalog), cblrElected: false, cblrGraceQuartersUsed: 0, capital: null, capitalBasis: null, rateRisk: createRateRiskBook(catalog), hedges: createHedgeBook(), cblrGraceHistory: 0, targetsFlagged: 0 };
 }
 
 /** The ledger balance of an account in the sign statements show for its side: debit-positive as stored. */
@@ -130,8 +132,8 @@ export function accrueCashInterest(catalog: Catalog, bank: PlayerBank, period: n
 }
 
 /** Messages for every way a bank's books disagree with its ledger; empty when they tie. */
-export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
-  const failures = checkLedger(catalog.chart, bank.name, bank.ledger);
+export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false): string[] {
+  const failures = checkLedger(catalog.chart, bank.name, bank.ledger,projection);
   const { ledger, loans, deposits, securities } = bank;
   const tie = (what: string, books: number, accountCode: string, sign: 1 | -1) => {
     const inLedger = sign * ledgerBalance(catalog, ledger, accountCode);
@@ -253,7 +255,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
     if (promoted < 0 || !Number.isSafeInteger(promoted) || promoted > balance) failures.push(`${bank.name}: ${promoted} cents of ${p.id} are on a rate for new money, of ${balance}`);
   });
   for (const [account, balance] of depositAccounts) tie('deposits', balance, account, -1);
-  tie('interest payable', total(deposits.accrued), catalog.roles.accruedInterestPayable, -1);
+  tie('interest payable', total(deposits.accrued)+bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1?i.accrued:0),0), catalog.roles.accruedInterestPayable, -1);
 
   // Securities at cost, their fair-value adjustment, and interest receivable.
   const cost = securitiesCost(catalog, securities);
@@ -263,7 +265,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank): string[] {
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
   tie('what is frozen of securities moved to held to maturity', securities.frozenTotal, accounts.transferred, 1);
   for (const problem of securitiesProblems(catalog, securities)) failures.push(`${bank.name}: ${problem}`);
-  tie('interest receivable', total(loans.accrued) + total(loans.sales.accrued) + securities.accrued, catalog.roles.accruedInterestReceivable, 1);
+  tie('interest receivable', total(loans.accrued) + total(loans.sales.accrued) + securities.accrued+bank.finance.holdings.reduce((v,h)=>v+h.accrued,0), catalog.roles.accruedInterestReceivable, 1);
 
   // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the
   // ladders, interest earned and owed, and what is borrowed and accrued.

@@ -1,3 +1,4 @@
+import {previousBooks} from './previous-books';
 import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
@@ -291,7 +292,9 @@ describe('golden hashes, with an economy', () => {
     const state = engine.newGame(setup({ seed: 'GOLDEN-2' }));
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
-    const prior24 = { ...state };
+    // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+    const prior24 = previousBooks(state);
+    expect(engine.hash(prior24)).toBe('bb63c902513507dd');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
     Reflect.deleteProperty(prior24, 'ratings');
@@ -304,10 +307,12 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"bb63c902513507dd"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b0f15549f4b357e5"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
-    const prior120 = { ...state };
+    // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+    const prior120 = previousBooks(state);
+    expect(engine.hash(prior120)).toBe('d6b6b5e7780e0a00');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
     Reflect.deleteProperty(prior120, 'ratings');
@@ -320,7 +325,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"d6b6b5e7780e0a00"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ee179d102b64c51b"`);
   });
 });
 

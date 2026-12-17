@@ -82,9 +82,12 @@ const ratio = (numerator: number, denominator: number): number | null => (denomi
 
 /** Short wholesale proxy. Unsecured overnight funds and the next
  * month's maturing wholesale certificates and secured facilities. */
+function notesDue(bank:PlayerBank,offset:number) {
+  return bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.maturity===(bank.capital?.period??-1)+offset?i.par:0),0);
+}
 export function shortWholesale(catalog: Catalog, bank: PlayerBank) {
   const b = bank.borrowings;
-  return bank.borrowed + b.overnightAdvances + b.repurchase + b.discountWindow +
+  return notesDue(bank,1)+bank.borrowed + b.overnightAdvances + b.repurchase + b.discountWindow +
     (b.advances.balance[0] ?? 0) + (certificatesDue(catalog, bank, 1)[0] ?? 0);
 }
 
@@ -215,7 +218,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   for (let m = 0; m < horizonMonths; m++) {
     const run = runRate(runs, severity, m + 1);
     const leaving = { insured: Math.max(runoffPerMonth.insured, run * runs.run.insuredShare), uninsured: Math.max(runoffPerMonth.uninsured, run) };
-    leaves.push(leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + dealerCall(catalog, bank, rates, rateMove) : 0));
+    leaves.push(notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + dealerCall(catalog, bank, rates, rateMove) : 0));
     leftInsured *= 1 - leaving.insured;
     leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;
@@ -241,14 +244,16 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     : (() => {
         const { outflow30Days: out30, stableFunding: stable, requiredFunding: required } = liquidity.coverage;
         const overnightSecured = bank.borrowings.overnightAdvances + bank.borrowings.repurchase + bank.borrowings.discountWindow;
-        const outflows = insured * out30.insured + uninsured * out30.uninsured + (due[0] as number) * out30.certificatesDue + bank.borrowed * out30.unsecured + overnightSecured * out30.secured + undrawn * out30.commitments;
+        const outflows = insured * out30.insured + uninsured * out30.uninsured + (due[0] as number) * out30.certificatesDue + (notesDue(bank,1)+bank.borrowed) * out30.unsecured + overnightSecured * out30.secured + undrawn * out30.commitments;
         // What comes back within the month counts for no more than a share of what leaves, as in the rule.
         const netOutflows = outflows - Math.min(fedFundsSold, outflows * out30.inflowCap);
         const yearOut = certificatesDue(catalog, bank, MONTHS_PER_YEAR).reduce((sum, amount) => sum + amount, 0);
         const { advances } = bank.borrowings;
         let advancesWithinYear = 0;
         for (let k = 0; k < Math.min(MONTHS_PER_YEAR, advances.balance.length); k++) advancesWithinYear += advances.balance[k] as number;
-        const available = Math.max(0, netAssets(catalog, balances)) * stable.equity + insured * stable.insured + uninsured * stable.uninsured + (certificates - yearOut + termAdvances(bank.borrowings).owed - advancesWithinYear) * stable.overOneYear + yearOut * stable.certificatesWithinYear;
+        const longNotes=bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'&&
+          (i.maturity===null||i.maturity>(bank.capital?.period??-1)+MONTHS_PER_YEAR)?i.par:0),0);
+        const available = Math.max(0, netAssets(catalog, balances)) * stable.equity + insured * stable.insured + uninsured * stable.uninsured + (certificates - yearOut + termAdvances(bank.borrowings).owed - advancesWithinYear+longNotes) * stable.overOneYear + yearOut * stable.certificatesWithinYear;
         const byProduct = new Float64Array(catalog.loans.length);
         loanBalances(bank.loans, byProduct);
         let fundingForLoans = 0;

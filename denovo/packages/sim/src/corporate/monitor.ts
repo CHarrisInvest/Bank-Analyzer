@@ -1,3 +1,4 @@
+import {debtDefault} from './terms';
 import { groupConfig } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
@@ -7,6 +8,17 @@ import { fundingStandingOf } from '../game/sales';
 import type { GameState } from '../game/state';
 import { predecessorWindow, requirements, type Books } from './capital';
 import { reviewClose } from './supervision';
+
+export function parentMaturities(state: GameState, month: number) {
+  let short = 0;
+  let long = 0;
+  for (const i of state.bank.finance.issues) {
+    if (i.terms.entity !== 2 || i.terms.kind === 'preferred' || i.retired !== null) continue;
+    if (i.maturity !== null && i.maturity <= month + 1) short += i.par;
+    if (i.maturity === null || i.maturity > month + 12) long += i.par;
+  }
+  return { short, long };
+}
 
 /** Called after failure determination, before the IDI rolls its quarter.
  * The first observation inherits the predecessor's available quarter ends. */
@@ -23,15 +35,16 @@ export function monitor(catalog: Catalog, state: GameState, books: Books, month:
   const unpaid = 0 - ledgerBalance(catalog,parent.ledger,catalog.roles.accruedExpenses);
   const stable = catalog.config.liquidity.coverage.stableFunding;
   const equityDelta = Math.max(0,books.consolidated.equity) - Math.max(0,books.bank.equity);
-  const outflows = (coverage?.netOutflows ?? 0) + unpaid;
+  const { short, long } = parentMaturities(state, month);
+  const outflows = (coverage?.netOutflows ?? 0) + unpaid + short;
   const review = reviewClose(catalog, books, bank.capital, bank.capitalBasis, prior, {
-    opening: prior ? null : opening, targets: { ...decisions.capitalTargets }, wholesale: shortWholesale(catalog,bank),
+    opening: prior ? null : opening, targets: { ...decisions.capitalTargets }, wholesale: shortWholesale(catalog,bank) + short,
     bankLcr: liquidity?.liquidityCoverage ?? null, bankNsfr: liquidity?.stableFunding ?? null,
     lcr: coverage && outflows > 0 ? (coverage.liquid + books.parent.cash) / outflows : null,
-    nsfr: coverage && coverage.needed > 0 ? (coverage.available + equityDelta * stable.equity) / coverage.needed : null,
+    nsfr: coverage && coverage.needed > 0 ? (coverage.available + long * stable.overOneYear + equityDelta * stable.equity) / coverage.needed : null,
     failed: state.status === 'failed', response: decisions.filings.find(f => f.kind === 'support')?.amount ?? null,
     unpaid,
-    overdue: parent.unpaidSince !== null && month - parent.unpaidSince >= groupConfig.operations.termsMonths,
+    overdue: debtDefault(state.bank.finance,2) || parent.unpaidSince !== null && month - parent.unpaidSince >= groupConfig.operations.termsMonths,
   }, yearEnd);
   parent.review = review;
   function alert(policy: string, severity: 'amber' | 'red' = 'red') {

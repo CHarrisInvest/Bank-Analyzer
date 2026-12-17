@@ -113,3 +113,4 @@ export { CRA_MEASURES, CRA_RATINGS, CRA_SIZES, CRA_TEST_RATINGS, CRA_TESTS, craC
 export { COMPLIANCE_DRIVERS, COMPLIANCE_PROGRAMS, complianceConfig, complianceConfigSchema, FINDING_KINDS, type ComplianceConfig, type ComplianceDriver, type ComplianceProgram, type FindingKind } from './compliance';
 export { dividendSchema, type DividendCommand, governanceSchema, governanceConfig } from './governance';
 export { ratings, ratingsSchema, ratingCommand, type RatingCommand } from './ratings';
+export * from './instruments';

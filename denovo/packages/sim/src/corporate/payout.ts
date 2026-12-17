@@ -1,3 +1,4 @@
+import {debtDefault} from './terms';
 import { feeDue } from './ratings';
 /** 06 §1, 10 §4. Separate ordinary earnings, buffer, board and cash tests.
  * All dates here are the open month. Never count estimates as closed earnings. */
@@ -35,6 +36,11 @@ export function incomeWindow(state: GameState, month: number, bank: boolean) {
     if (d.declared >= through) used += d.amount;
     else if (d.declared >= through - Y) previous += d.amount;
   }
+  for(const p of state.bank.finance.postings){
+    if((bank&&p.entity!==1)||!['preferred.payment','preferred.retire','preferred.premium'].includes(p.source))continue;
+    if(p.month>=through)used+=p.amount;
+    else if(p.month>=through-Y)previous+=p.amount;
+  }
   const bonus = state.governance.evaluations.reduce((v,e) => v + (e.settled !== null && e.settled >= through ? e.paid : 0), 0);
   // 12 CFR 217.11, 324.11 and 3.11. No common distribution tax effect.
   // Prior bonuses already reduced NI. Charge current bonuses against this quarter only.
@@ -54,7 +60,7 @@ export function remaining(window: ReturnType<typeof incomeWindow>, share: number
 }
 
 /** The same entries on a private capital trial and on the open legal books. */
-export function deliver(catalog: Catalog, state: GameState, month: number, d: Delivery, pay: boolean) {
+export function deliver(catalog: Catalog, state: GameState, month: number, d: Delivery, pay: boolean, preferred=false) {
   const parent = state.organization.parent;
   const amount = cents(d.amount);
   const book = (chart: Catalog, ledger: Ledger, source: string, ...lines: PostingLine[]) =>
@@ -70,19 +76,19 @@ export function deliver(catalog: Catalog, state: GameState, month: number, d: De
     if (d.internal && parent) book(parentCatalog(catalog), parent.ledger, 'parent.dividendCollected',
       debit(cash, amount), credit(g.dividendDue.code, amount));
   } else {
-    book(c, ledger, d.entity === 1 ? 'bank.dividendDeclared' : 'parent.dividendDeclared',
+    book(c, ledger, preferred ? 'preferred.dividend' : d.entity === 1 ? 'bank.dividendDeclared' : 'parent.dividendDeclared',
       debit(retained, amount), credit(g.dividendPayable, amount));
     if (d.internal && parent) book(parentCatalog(catalog), parent.ledger, 'parent.dividendDue',
       debit(g.dividendDue.code, amount), credit(g.investment.code, amount));
   }
 }
 
-function trial(c: Catalog, s: GameState, month: number, d: Delivery, payment: boolean, immediate: boolean) {
+function trial(c: Catalog, s: GameState, month: number, d: Delivery, payment: boolean, immediate: boolean, instrument:boolean) {
   const parent = s.organization.parent;
   const owner = parent ? { ...parent, settledThrough: month, ledger: workingCopy(parent.ledger) } : null;
   const bank = { ...s.bank, ledger: workingCopy(s.bank.ledger) };
   const copy = { ...s, bank, organization: { ...s.organization, parent: owner } };
-  if (!payment) deliver(c, copy, month, d, false);
+  if (!payment) deliver(c, copy, month, d, false,instrument);
   if (payment || immediate) deliver(c, copy, month, d, true);
   closePeriod(c.chart, bank.ledger);
   const category = owner?.review ? requirements(c,owner.review.window).category : null;
@@ -103,7 +109,7 @@ function trial(c: Catalog, s: GameState, month: number, d: Delivery, payment: bo
     debt: debtGuidance(books, size.small, month, last.debt.since), size } };
 }
 
-export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, payment = false, immediate = false, beforeBills = false) {
+export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, payment = false, immediate = false, beforeBills = false, instrument=false) {
   const { amount, entity } = d;
   const parent = s.organization.parent;
   const prior = s.bank.capital;
@@ -124,11 +130,16 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
   const action = restrictionsOf(c, s, month).action;
   const calendar = createCalendar(c.config.game.startDate);
   const statutory = bank ? earningsRoom(ledger, { calendar, month: monthIndex(month) }) -
+    s.bank.finance.postings.reduce((v,p)=>v+(p.entity===1&&p.month===month&&p.source==='preferred.dividend'?p.amount:0),0) -
     s.distributions.orders.reduce((v,o) => v + (o.entity === 1 && o.declared === month ? o.amount : 0),0) : null;
   const committed = s.distributions.orders.reduce((v,o) => v + (o.entity === entity && o.declared === month ? o.amount : 0),0);
   const equity = netAssets(bank ? c : parentCatalog(c),ledger.balances);
   const board = Math.max(0,Math.floor((equity + committed) * c.config.governance.costLimit) - committed);
   const reasons: string[] = [];
+  if(!payment && (debtDefault(s.bank.finance,entity)||(!instrument&&s.bank.finance.issues.some(i=>
+    i.terms.entity===entity&&i.retired===null&&i.skipped!==null))))reasons.push('Prior-ranking claim');
+  if(!payment&&!instrument&&s.bank.finance.postings.some(p=>p.month===month&&p.entity===entity&&
+    (p.source==='note.borrowed'||p.source==='preferred.issue')))reasons.push('Financing proceeds reserved');
   if (s.status !== 'active' || prior?.period !== month - 1) reasons.push('No active measured bank');
   if (action === 'formal' || action === 'consent' || s.enforcement.restoration >= 0) reasons.push('Bank enforcement or restoration');
   if (amount > available) reasons.push('Insufficient independent cash');
@@ -140,8 +151,8 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
   if (review?.bankLiquidityShort) reasons.push('Bank liquidity');
   if (!bank && (bills > cash - amount || review?.since !== null || review?.order || review?.liquidityShort))
     reasons.push('Parent remediation or unpaid bills');
-  const after = prior && amount > 0 && amount <= available && (payment || amount <= retained)
-    ? trial(c,s,month,d,payment,immediate) : null;
+  const after = prior && amount > 0 && amount <= available && (instrument || payment || amount <= retained)
+    ? trial(c,s,month,d,payment,immediate,instrument) : null;
   for (const cap of [prior, after?.cap]) {
     if (!cap) continue;
     if (cap.deNovoLeverageShortfall || !['wellCapitalized','adequatelyCapitalized'].includes(cap.category))
@@ -149,7 +160,7 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
     if (targetsMissed(cap,s.settings.capitalTargets).length) reasons.push('Bank targets');
   }
   for (const group of [review,after?.group]) {
-    if (!group || bank) continue;
+    if (!group || (bank && !instrument)) continue;
     if (group.debt.excessive || group.debt.late) reasons.push('Small BHC debt guidance');
     if (group.plan.deficient || (!group.size.small && group.capital.missed.length)) reasons.push('Consolidated capital');
   }
@@ -158,6 +169,14 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
     : Math.min(review?.plan.payout ?? 1, after?.group?.plan.payout ?? 1);
   const allowance = remaining(window,share);
   if (!payment && allowance !== null && amount > allowance) reasons.push('Conservation allowance');
+  // An outside claim on the subsidiary also leaves the consolidated group.
+  // Preserve the separate allowance on each return. An upstream dividend
+  // by contrast is eliminated and remains subject to the IDI test alone.
+  if (instrument && bank && review) {
+    const combined = Math.min(review.plan.payout ?? 1, after?.group?.plan.payout ?? 1);
+    const groupAllowance = remaining(incomeWindow(s, month, false), combined);
+    if (groupAllowance !== null && amount > groupAllowance) reasons.push('Group conservation allowance');
+  }
   const nonObjection = (bank && month < c.config.capital.deNovo.months) ||
     share < 1 || (!bank && !!(review?.plan.nonObjection || after?.group?.plan.nonObjection));
   return { entity, month, amount, statutory: statutory === null ? null : Math.max(0,statutory),

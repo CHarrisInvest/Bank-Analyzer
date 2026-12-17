@@ -1,3 +1,4 @@
+import {debtDefault} from './terms';
 import { propertyCarried } from '../bank/workouts';
 import { ENFORCEMENT_ACTIONS, ratingCommand, ratings as r, type RatingCommand } from '@denovo/config';
 import { credit, debit, periodRecord, post } from '../accounting/ledger';
@@ -156,7 +157,7 @@ function bankInputs(catalog: Catalog, s: GameState): Inputs {
     counties: s.franchise?.branches.filter((n) => n > 0).length ?? 1,
     businesses: mix.size,
     formal: s.enforcement.action >= ENFORCEMENT_ACTIONS.indexOf('formal'),
-    failed: s.status === 'failed',
+    failed: s.status === 'failed'||debtDefault(s.bank.finance,1),
     ...environment(catalog, s),
   };
 }
@@ -164,7 +165,7 @@ function groupInputs(catalog: Catalog, s: GameState, input: Inputs, month: numbe
   const parent = s.organization.parent?.review;
   if (!parent) throw Error('Missing parent close');
   const c = parent.capital;
-  const burn = YEAR * parentCosts(catalog, month, false).reduce((n, l) => n + l.amount, 0) + annualFee;
+  const burn = s.bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===2&&i.terms.kind!=='preferred'?i.coupon*i.par:0),0)+YEAR * parentCosts(catalog, month, false).reduce((n, l) => n + l.amount, 0) + annualFee;
   return {
     ...input,
     assets: c.totalAssets / 100,
@@ -228,7 +229,7 @@ export function information(catalog: Catalog, s: GameState, month: number, quart
     const c = file(s, id);
     if (c.since === null) continue;
     const old = current(c);
-    const defaulted = s.status === 'failed' || (id === 2 && s.organization.parent?.review?.input.overdue);
+    const defaulted = debtDefault(s.bank.finance,id) || s.status === 'failed' || (id === 2 && s.organization.parent?.review?.input.overdue);
     const publicOrder =
       s.enforcement.action >= ENFORCEMENT_ACTIONS.indexOf('formal') || (id === 2 && s.organization.parent?.review?.order);
     if (c.withdrawal === month) {

@@ -84,7 +84,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       totalAssets: totalAssets(catalog, closing),
       cash: ledgerBalance(catalog, bank.ledger, catalog.roles.cash),
       loans: grossLoans(catalog, closing),
-      securities: securities.afs + securities.htm + bank.securities.unrealized + bank.securities.frozenTotal,
+      securities: bank.finance.holdings.reduce((v,h)=>v+h.cost+h.mark,0)+securities.afs + securities.htm + bank.securities.unrealized + bank.securities.frozenTotal,
       deposits: totalDeposits(catalog, closing),
       borrowed: borrowedMoney(bank),
       equity: netAssets(catalog, closing),

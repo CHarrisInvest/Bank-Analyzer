@@ -170,6 +170,16 @@ Separate private comparisons, conditional forecast opinions and public
 history. Industry history carries only published grade and signal per
 bank. Preserve regulatory and CRA reporting separately (10 §6, 15 §7).
 
+### 2.6 Financing (8.8, 17 December 2026)
+
+Use the issuer register for terms, placement, eligibility, next fixing,
+available line and remaining face. Statements include movements for the
+requested span and issuer. Report earnings available to common after
+preferred dividends and retirement charges. Use that denominator when
+positive for common payout. Exclude net preferred from common book in
+each scope. Inspect bank notes by issuer for credit and market exposure,
+separating accrued interest and clean value. See 06 §4.7 and 09 §2.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

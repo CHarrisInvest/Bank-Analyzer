@@ -152,6 +152,15 @@ Dec 31 balance sheet ≥ $10B (and off after falling below). The cap is fixed at
 | Public funds | Collateral pledging (often 100–110%); RFP cycles | Bid |
 | HC debt down-streamed as equity (double leverage) | BHC only | HC borrowing cost |
 
+**8.8.2–5, 17 December 2026.** Count bank notes in bank wholesale
+funding, maturity stress and applicable coverage measures. Include
+near-term parent maturities and longer-term funding separately at group
+scope. Interest and principal at the bank enter its cash waterfall.
+An unpaid parent claim stays due, suspends discretionary financing
+and enters supervision and credit review. A stock pledge at the parent
+does not encumber bank assets. Keep named bank notes outside the
+collateral pool and automatic sales. No emergency issue or rollover.
+
 ## 7. Liquidity management
 
 ### 7.1 Metrics shown monthly

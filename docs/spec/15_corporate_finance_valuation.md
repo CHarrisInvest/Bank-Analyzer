@@ -122,6 +122,51 @@ Pricing: Treasury + spread by rating notch and instrument seniority + market cre
 factor + size/liquidity premium; private placements (unrated small issuers) price off a private
 rating with a premium. Fees: 1–2% underwriting for sub debt.
 
+### 6.1 Private issuer contracts (8.8.1–5, 17 December 2026)
+
+Apply §§5–7 together. Use the last available public issue indication or
+the NR comparison, including its floor. Structural subordination already
+enters the parent opinion. The product adjustment in Appendix B compares
+instruments **at the same issue grade**. Neither notch the issue again
+nor apply a second public action or downgrade shock. Use the Treasury
+curve to the fixed term or first reset, SOFR for floating. Add the
+change in market credit spread from its reference once. Show the market
+yield, coupon margin for price away from par, gross and net cash, fees,
+subscribed face, grade and availability separately. Solve the price
+margin using quarterly payments and a level forward index.
+
+An authorized minimum can permit a partial placement in whole units.
+Otherwise require all the requested face. Test the issuer's remaining
+capacity after outstanding placement, closing spread and withdrawal
+conditions at settlement. Keep the approved terms if it clears.
+A correspondent instead takes an exclusive pledge of bank common at the
+parent. Recheck small-company status, debt plan, borrowing headroom,
+advance rate and well-capitalized subsidiary on draws. Committing a line
+costs cash. Only draws raise principal. Repayments restore unused room
+until maturity. No claim on subsidiary cash or its collateral pool.
+
+Term loans and lines mature in 1–10 years. Use fixed or quarterly
+floating loans and floating lines. Allow subordinated maturities through
+50 years or a separate perpetual cumulative claim. Use 0 months for
+perpetuals. Preferred is always perpetual. A hybrid starts with five
+fixed years, then fixes quarterly against SOFR. A preferred Treasury
+reset repeats every five years. A fixed perpetual uses the initial
+five-year benchmark throughout. Coupons accrue in arrears. Observe the
+new index after the old period, retaining the contracted spread and
+price margin with a zero floor. No discretionary change to debt service.
+Arrange replacement funds ahead of maturity through a separate issue.
+
+On each preferred quarter date an explicit funded declaration pays the
+full current coupon. Otherwise record a skip without arrears and stop
+new common declarations at that issuer until current or retired. Keep
+previously declared common rights. Require renewed consent and trial
+capital and liquidity for optional redemption. A call covers all
+remaining callable face at par from month 60. Preferred market purchases
+and tenders use original face for separate cumulative limits. A tender
+can also retire senior or subordinated notes. Prorate accrued debt
+interest and remaining issue adjustment. Close the residual on final
+retirement. See 10 §§4 and 8 and Appendix B for controls.
+
 ## 7. Credit ratings (fictional agency)
 
 Placeholder name: *Arbor & Vale Ratings*. Issuer ratings for HC and bank (deposits, senior,
@@ -177,7 +222,7 @@ and preferred two down. Stop at AAA or CCC. D stays D. For future pricing
 use the indicated grade's spread in Appendix B. CCC and D have no
 ordinary term quote. NR is private only, with a floor at the private
 anchor and a weaker comparison where available. Add instrument, size,
-liquidity and market terms separately in Stage 8. No issuance here.
+liquidity and market terms separately under §6.1. An opinion alone authorizes no issuance.
 
 ### 7.2 Review contract
 

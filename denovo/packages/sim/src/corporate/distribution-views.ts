@@ -1,3 +1,4 @@
+import {preferredCost} from './terms';
 import type { Catalog } from '../bank/catalog';
 import { createCalendar, MONTHS_PER_YEAR as Y, MONTHS_PER_QUARTER as Q } from '../core/time';
 import { monthIndex } from '../core/ids';
@@ -44,6 +45,7 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
       const ledger = scope !== 'bank' && m >= since ? s.organization.parent?.ledger : s.bank.ledger;
       earnings += ledger?.periods[m-(ledger.firstPeriod ?? -1)]?.netIncome ?? 0;
     }
+    earnings-=preferredCost(s.bank.finance,from,end,scope==='bank');
     for (const o of orders) {
       if (o.paid !== null && o.paid >= from && o.paid < end) paid += o.amount;
       if (o.declared === null || o.declared < from || o.declared >= end) continue;

@@ -20,7 +20,7 @@ const investments = new Set(['securities.purchased', 'securities.sold', 'securit
 const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);
 const deposits = new Set(['deposits.flows', 'deposits.certificatesSold', 'deposits.certificatesPaidOut', 'deposits.certificatesBroken']);
 const funding = new Set(['homeLoanBank.advanceTaken', 'homeLoanBank.advancesRepaid', 'parent.borrow']);
-const equity = new Set(['bank.contribution', 'bank.dividendPaid', 'parent.distribution', 'parent.issue', 'parent.issueCosts']);
+const equity = new Set(['preferred.issue','preferred.cost','preferred.retire','preferred.premium','preferred.payment','bank.contribution', 'bank.dividendPaid', 'parent.distribution', 'parent.issue', 'parent.issueCosts']);
 
 export function emptyFlows() {
   return {
@@ -119,6 +119,8 @@ function bankDetail(catalog: Catalog, state: GameState) {
   // summarize has already totaled the closing ladders.
   const holdings = catalog.securities.map((s,i) => ({ id: s.id, afs: securities.par[securityLadder(i,'afs')] as number,
     htm: securities.par[securityLadder(i,'htm')] as number }));
+  const face=state.bank.finance.holdings.reduce((v,h)=>v+h.par,0);
+  if(face)holdings.push({id:'sub_debt_banks',afs:face,htm:0});
   return { credit, holdings, hedges: hedgeTotals(hedges), capital: structuredClone(capital), assessment: state.insurance.monthAssessed };
 }
 

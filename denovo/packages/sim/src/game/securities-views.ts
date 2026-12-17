@@ -25,6 +25,7 @@ const QUOTED_MONTHS = [3, 6, 12, 24, 36, 60, 84, 120, 180, 360];
 /** One holding: a class, a designation and a month due, with the average coupon of what is in it. */
 export interface SecurityLotView {
   readonly classId: string;
+  readonly issuer?:number;
   readonly designation: SecurityDesignation;
   /** The month of the game at whose start it comes due (a pool: makes its last payment), and the months from the coming month until then. */
   readonly dueMonth: number;
@@ -209,7 +210,21 @@ export function securitiesView(catalog: Catalog, state: Pick<GameState, 'bank' |
     weighted += coupons;
     return { c, classIndex, par, value, coupons };
   });
-  const measures = portfolioMeasures(catalog, book, rates);
+  const notes=bank.finance.holdings;
+  let face=0,marked=0,basis=0,accrued=0;
+  for(const h of notes){
+    const left=h.due-period;
+    add(left,h.par);
+    face+=h.par;
+    marked+=h.cost+h.mark;
+    basis+=h.cost;
+    weighted+=h.par*h.coupon;
+    accrued+=h.accrued;
+    lots.push({issuer:h.issuer,classId:'sub_debt_banks',designation:'afs',dueMonth:h.due,monthsLeft:left,
+      par:h.par/CENTS,coupon:h.coupon,marketYield:h.yield,marketValue:(h.cost+h.mark)/CENTS,
+      unrealized:h.mark/CENTS,durationYears:h.duration,convexity:h.convexity,frozen:0,prepaymentCpr:null});
+  }
+  const measures = portfolioMeasures(catalog, book, rates,notes);
   const cost = securitiesCost(catalog, book);
   const position = collateralPosition(catalog, bank, rates);
   const assets = totalAssets(catalog, bank.ledger.balances);
@@ -220,17 +235,17 @@ export function securitiesView(catalog: Catalog, state: Pick<GameState, 'bank' |
   const capital = bank.capital;
   return {
     totals: {
-      par: (cost.afs + cost.htm) / CENTS,
+      par: (cost.afs + cost.htm+face) / CENTS,
       marketValue: measures.value / CENTS,
-      availableForSale: { cost: cost.afs / CENTS, marketValue: position.availableForSale / CENTS, unrealized: (position.availableForSale - cost.afs) / CENTS },
+      availableForSale: { cost: (cost.afs+basis) / CENTS, marketValue: (position.availableForSale+marked) / CENTS, unrealized: (position.availableForSale - cost.afs+marked-basis) / CENTS },
       heldToMaturity: { carried: (cost.htm + book.frozenTotal) / CENTS, marketValue: position.heldToMaturity / CENTS, unrealized: unrecorded / CENTS },
-      bookYield: cost.afs + cost.htm > 0 ? weighted / (cost.afs + cost.htm) : 0,
+      bookYield: cost.afs + cost.htm+basis > 0 ? weighted / (cost.afs + cost.htm+basis) : 0,
       durationYears: measures.durationYears,
       convexity: measures.convexity,
-      shareOfAssets: assets > 0 ? (cost.afs + cost.htm + book.unrealized + book.frozenTotal) / assets : null,
-      pledged: Math.min(measures.value, measures.value - Math.max(0, position.spare)) / CENTS,
+      shareOfAssets: assets > 0 ? (cost.afs + cost.htm + book.unrealized + book.frozenTotal+marked) / assets : null,
+      pledged: Math.min(measures.value-marked, measures.value-marked - Math.max(0, position.spare)) / CENTS,
       freeToSell: position.freeToSell / CENTS,
-      interestReceivable: book.accrued / CENTS,
+      interestReceivable: (book.accrued+accrued) / CENTS,
     },
     classes: classes.map(({ c, classIndex, par, value, coupons }) => ({
       id: c.id,
@@ -270,7 +285,7 @@ export function securitiesView(catalog: Catalog, state: Pick<GameState, 'bank' |
           cet1AllInRatio: capital.cet1AllInRatio,
           tangibleEquityRatio: capital.tangibleEquityRatio,
           tangibleEquityAllInRatio: capital.tangibleEquityAllInRatio,
-          availableForSaleGain: book.unrealized / CENTS,
+          availableForSaleGain: (book.unrealized+marked-basis) / CENTS,
           frozenGain: book.frozenTotal / CENTS,
           heldToMaturityGain: capital.heldToMaturityGain / CENTS,
           hedgeGain: hedgeOci(state.bank.hedges) / CENTS,

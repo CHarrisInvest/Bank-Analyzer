@@ -1,3 +1,4 @@
+import { instruments } from './instruments';
 import { governanceConfig } from './governance';
 /**
  * Everything the engine reads, in one object: the config a game is built on. Tests, the command
@@ -92,6 +93,7 @@ export interface BankConfig {
   readonly opex: OpexConfig;
   /** Staffing: the roles and their pay, what each function's work calls for, lenders and how headcount follows what is needed. */
   readonly staffing: StaffingConfig;
+  readonly instruments: typeof instruments;
   readonly governance: typeof governanceConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
   readonly operations: OperationsConfig;
@@ -175,6 +177,7 @@ export const bankConfig: BankConfig = {
   standin: standinConfig,
   opex: opexConfig,
   staffing: staffingConfig,
+  instruments,
   governance: governanceConfig,
   operations: operationsConfig,
   customers: customersConfig,

@@ -1,3 +1,4 @@
+import { settleInstruments } from '../../corporate/instruments';
 import { bill } from '../../corporate/ratings';
 import { duePayments, declarations } from '../../corporate/dividends';
 import { authorizedFiling, consentFor } from '../../governance/consent';
@@ -22,7 +23,7 @@ function notify(state: GameState, month: number, policy: string, severity: 'ambe
   state.alerts.push({ kind: 'organization', month, policy, severity });
 }
 
-export function organizationSteps({ catalog, calendar }: EngineParts, work: MonthWork): MonthSteps {
+export function organizationSteps({ catalog, calendar, industry }: EngineParts, work: MonthWork): MonthSteps {
   const rules = catalog.config.applications;
   const professional = catalog.config.opex.lines.find(line => line.id === rules.line);
   if (!professional) throw new Error('Missing professional fee account');
@@ -32,6 +33,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       const org = state.organization;
       const filing = org.cases.at(-1);
       if (!filing) {
+        settleInstruments(catalog,state,ctx.month,work.hold,industry);
         duePayments(catalog,state,ctx.month);
         bill(catalog,state,1,ctx.month);
         declarations(catalog,state,ctx.month);
@@ -74,6 +76,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
         }
       }
       if (!org.parent) {
+        settleInstruments(catalog,state,ctx.month,work.hold,industry);
         duePayments(catalog,state,month);
         bill(catalog,state,1,month);
         declarations(catalog,state,month);
@@ -93,6 +96,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       settle(group, { config: parentCatalog(catalog), calendar, month, phase: ctx.phase }, orders,
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
+      settleInstruments(catalog,state,ctx.month,work.hold,industry);
       duePayments(catalog,state,month);
       bill(catalog,state,1,month);
       declarations(catalog,state,month,1);

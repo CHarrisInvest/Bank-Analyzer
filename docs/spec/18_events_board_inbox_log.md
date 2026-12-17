@@ -165,6 +165,13 @@ Retain the single continuing share basis across the one-for-one exchange.
 Minute dividend policies and specials by issuer, including counter terms.
 Record control changes separately from review, omissions and arrears.
 
+**8.8.1 and 8.8.4, 17 December 2026.** Apply strategic raise thresholds
+per issuer and use support authority for voluntary contributions.
+Require explicit player consent even within mandate. Preserve the
+quote and exact terms in the minute. For private return measure common
+book only. Track settlement refusals, resets, three-month maturity
+warnings, stock covenants, skips, missed service, cures and issuer events.
+
 ## 7. Alerts (non-inbox)
 
 Contextual warnings on screens and in the pre-Continue check: projected liquidity shortfall,

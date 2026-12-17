@@ -25,6 +25,7 @@ const SCORE = 100;
 
 /** What the FDIC reads of a bank. Ratios decimal; a year where they are of a flow. */
 export interface AssessmentFigures {
+  readonly dida?: number;
   readonly pricing: AssessmentPricing;
   readonly category: PcaCategory;
   /** The last report's ratings; null before the first, when a bank is taken as rated 1. */
@@ -55,6 +56,7 @@ export interface AssessmentFigures {
 }
 
 export interface AssessmentResult {
+  readonly dida?: number;
   readonly pricing: AssessmentPricing;
   /** The schedule in force, by its place among the config's. */
   readonly schedule: number;
@@ -187,8 +189,8 @@ export function priceAssessment(config: AssessmentsConfig, figures: AssessmentFi
   const restoration = restoring(config, reserveRatio) ? config.fund.restorationAdd : 0;
   const composite = clamp(figures.ratings?.composite ?? 1, 1, 5);
   const finish = (fields: Omit<AssessmentResult, 'pricing' | 'schedule' | 'restoration' | 'total' | 'rate'>): AssessmentResult => {
-    const total = fields.initial + fields.brokeredAdjustment - fields.unsecuredAdjustment + restoration;
-    return { pricing: figures.pricing, schedule: at, restoration, ...fields, total, rate: total / BPS };
+    const total = (figures.dida??0)+fields.initial + fields.brokeredAdjustment - fields.unsecuredAdjustment + restoration;
+    return { pricing: figures.pricing, schedule: at, restoration, ...fields, ...(figures.dida?{dida:figures.dida}:{}), total, rate: total / BPS };
   };
   if (figures.pricing === 'newSmall') {
     // A newly insured bank keeps the first schedule whatever the fund's ratio: it is not eligible for the lower ones.

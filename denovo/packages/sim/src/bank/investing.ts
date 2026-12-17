@@ -118,7 +118,8 @@ export interface PortfolioMeasures {
   readonly convexity: number;
 }
 
-export function portfolioMeasures(catalog: Catalog, book: SecuritiesBook, rates: MarketRates): PortfolioMeasures {
+type Notes=readonly {cost:number; mark:number; duration:number; convexity:number}[];
+export function portfolioMeasures(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, notes:Notes=[]): PortfolioMeasures {
   const shock = catalog.config.investment.durationShock;
   const afs = new Float64Array(catalog.securities.length);
   const htm = new Float64Array(catalog.securities.length);
@@ -131,10 +132,22 @@ export function portfolioMeasures(catalog: Catalog, book: SecuritiesBook, rates:
     const s = catalog.securitySector[c] as number;
     sectors[s] = (sectors[s] as number) + held;
   });
+  let years=0,curvature=0;
+  const corporate=SECURITY_SECTORS.indexOf('corporate');
+  for(const note of notes){
+    const price=note.cost+note.mark;
+    value+=price;
+    sectors[corporate]=Number(sectors[corporate])+price;
+    years+=price*note.duration;
+    curvature+=price*note.convexity;
+  }
   if (!(value > 0)) return { value, byClass, sectorShare: sectors.map(() => 0), durationYears: 0, convexity: 0 };
   const down = portfolioValue(catalog, book, shiftRates(rates, -shock), true);
   const up = portfolioValue(catalog, book, shiftRates(rates, shock), true);
-  return { value, byClass, sectorShare: sectors.map((held) => held / value), durationYears: (down - up) / (2 * value * shock), convexity: (down + up - 2 * value) / (value * shock * shock) };
+  const marked=notes.reduce((v,h)=>v+h.cost+h.mark,0);
+  return { value, byClass, sectorShare: sectors.map((held) => held / value),
+    durationYears: (down - up) / (2 * value * shock)+years/value,
+    convexity: (down + up - 2 * (value-marked)) / (value * shock * shock)+curvature/value };
 }
 
 /** The duration, years, of a new issue of a class bought today at a maturity, as it will be measured once it is in the book. */
@@ -169,7 +182,7 @@ export function maturityForDuration(catalog: Catalog, rates: MarketRates, classI
  * invested. What a class may not take goes to the rule's other classes in their proportions; what
  * none of them may take is not invested. Returns the mix of what is invested, and how much that is.
  */
-export function mixWithinPolicy(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, mix: readonly number[], amount: number, limits: InvestmentLimits): { readonly mix: number[]; readonly amount: number } {
+export function mixWithinPolicy(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, mix: readonly number[], amount: number, limits: InvestmentLimits, notes:Notes=[]): { readonly mix: number[]; readonly amount: number } {
   const C = catalog.securities.length;
   const open = new Set<number>();
   for (let c = 0; c < C; c++) if ((mix[c] ?? 0) > 0 && limits.allowed[c] === true) open.add(c);
@@ -185,6 +198,11 @@ export function mixWithinPolicy(catalog: Catalog, book: SecuritiesBook, rates: M
     const held = (afs[c] as number) + (htm[c] as number);
     value += held;
     room[catalog.securitySector[c] as number] = (room[catalog.securitySector[c] as number] as number) - held;
+  }
+  for(const note of notes){
+    const sector=SECURITY_SECTORS.indexOf('corporate');
+    value+=note.cost+note.mark;
+    room[sector]=Number(room[sector])-note.cost-note.mark;
   }
   SECURITY_SECTORS.forEach((sector, s) => (room[s] = Math.max(0, (room[s] as number) + limits.sectors[sector] * (value + amount))));
   let left = amount;
@@ -233,9 +251,9 @@ export function mixWithinPolicy(catalog: Catalog, book: SecuritiesBook, rates: M
  * would take the portfolio past the policy's duration, its bullets are bought at the maturity
  * that keeps it there.
  */
-export function plannedPurchases(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, rule: InvestRule, amount: number, period: number, limits: InvestmentLimits | null = null): SecurityPurchase[] {
+export function plannedPurchases(catalog: Catalog, book: SecuritiesBook, rates: MarketRates, rule: InvestRule, amount: number, period: number, limits: InvestmentLimits | null = null, notes:Notes=[]): SecurityPurchase[] {
   if (!(amount > 0)) return [];
-  const held = limits ? mixWithinPolicy(catalog, book, rates, rule.mix, amount, limits) : { mix: rule.mix, amount };
+  const held = limits ? mixWithinPolicy(catalog, book, rates, rule.mix, amount, limits,notes) : { mix: rule.mix, amount };
   const invested = held.amount;
   if (!(invested > 0)) return [];
   const parts = allocate(cents(invested), held.mix);
@@ -245,7 +263,7 @@ export function plannedPurchases(catalog: Catalog, book: SecuritiesBook, rates: 
     // The maturity that brings the portfolio to its duration, where that is the method: what the pools bought add is allowed for.
     let wanted = 0;
     if (method === 'duration') {
-      const now = portfolioMeasures(catalog, book, rates);
+      const now = portfolioMeasures(catalog, book, rates,notes);
       let pools = 0;
       let poolYears = 0;
       parts.forEach((part, c) => {
@@ -274,13 +292,13 @@ export function plannedPurchases(catalog: Catalog, book: SecuritiesBook, rates: 
     let years = 0;
     for (const entry of bought) years += entry.amount * newIssueDuration(catalog, rates, entry.classIndex, entry.maturityMonths);
     if (years > limits.durationYears * invested) {
-      const now = portfolioMeasures(catalog, book, rates);
+      const now = portfolioMeasures(catalog, book, rates,notes);
       if (now.durationYears * now.value + years > limits.durationYears * (now.value + invested)) bought = plan('duration', limits.durationYears);
     }
   }
   // The same share of every purchase is held to maturity: what brings the portfolio, at cost, to the rule's share.
   const cost = securitiesCost(catalog, book);
-  const toMaturity = rule.heldToMaturityShare > 0 && heldToMaturityOpen(book, period) ? Math.min(invested, Math.max(0, Math.round(rule.heldToMaturityShare * (cost.afs + cost.htm + invested)) - cost.htm)) : 0;
+  const toMaturity = rule.heldToMaturityShare > 0 && heldToMaturityOpen(book, period) ? Math.min(invested, Math.max(0, Math.round(rule.heldToMaturityShare * (cost.afs + cost.htm + invested+notes.reduce((v,h)=>v+h.cost,0))) - cost.htm)) : 0;
   const purchases: SecurityPurchase[] = [];
   let kept = 0;
   bought.forEach((entry, at) => {

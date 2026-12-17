@@ -47,7 +47,7 @@ export function earningsRoom(ledger: Ledger, ctx: Pick<Context, 'calendar' | 'mo
     if (record.period < first) continue;
     if (record.period >= ctx.month) break;
     retained += record.netIncome;
-    for (const move of record.equityMoves) if (move.source === dividendSource) retained += move.amount;
+    for (const move of record.equityMoves) if (move.source === dividendSource || move.source==='preferred.dividend') retained += move.amount;
   }
   return cents(Math.max(0, retained));
 }

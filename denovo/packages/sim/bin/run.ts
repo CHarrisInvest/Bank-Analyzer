@@ -1,6 +1,6 @@
 import { createIndustryRuns } from '../src/industry/runs';
 import { industrySummary } from '../src/industry/ratings';
-import type { DividendCommand } from '@denovo/config';
+import type { InstrumentCommand, DividendCommand } from '@denovo/config';
 /**
  * Headless runner: plays a game with fixed decisions and prints what happened.
  *
@@ -169,6 +169,7 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
+  '  --instruments shows schedules and postings. Repeat --instrument MONTH@JSON for explicit instructions.',
   '  --dividend MONTH@JSON submits one instruction at the start of that zero-based month (repeatable).',
   '  --ratings prints agency reviews. Repeat --rating 0:bank:request or --rating 12:parent:withdraw.',
   '  --distributions prints dividend capacity, approvals, allocations and history.',
@@ -334,6 +335,7 @@ const { values: args } = parseArgs({
     ratings: { type: 'boolean' },
     rating: { type: 'string', multiple: true },
     distributions: { type: 'boolean' },
+    instruments:{type:'boolean'}, instrument:{type:'string',multiple:true},
     dividend: { type: 'string', multiple:true },
     governance: { type: 'boolean' },
     statements: { type: 'string' },
@@ -408,6 +410,11 @@ const ratingOrders=(args.rating??[]).map(v=>{
   const match=/^(\d+):(bank|parent):(request|withdraw)$/.exec(v);
   if(!match) throw Error('Expected --rating month:bank|parent:request|withdraw');
   return { after:Number(match[1]),entity:match[2]==='bank'?1 as const:2 as const,action:match[3]==='request'?'request' as const:'withdraw' as const };
+});
+const instrumentOrders=(args.instrument??[]).map(raw=>{
+  const split=raw.indexOf('@'),after=Number(raw.slice(0,split));
+  if(split<1||!Number.isInteger(after)||after<0||after>=months)fail('Expected --instrument MONTH@JSON');
+  return {after,instrument:JSON.parse(raw.slice(split+1)) as InstrumentCommand};
 });
 const dividends = (args.dividend ?? []).map(raw => {
   const split = raw.indexOf('@');
@@ -857,6 +864,10 @@ while (ran < months && state.status === 'active') {
   for (const {after,entity,action} of ratingOrders) if(after===ran) {
     const result=engine.submitDecisions(state,{rating:{entity,action,authorized:true}});
     if(!result.ok) console.log('Rating refused',ran,result.issues);
+  }
+  for(const order of instrumentOrders)if(order.after===ran){
+    const result=engine.submitDecisions(state,{instrument:order.instrument});
+    if(!result.ok) fail('Instrument refused '+JSON.stringify(result.issues));
   }
   for (const order of dividends) if (order.after === ran) {
     const result = engine.submitDecisions(state,{ dividend:order.dividend });
@@ -1530,6 +1541,7 @@ if (args.statements) {
   const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
   console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }
+if(args.instruments||instrumentOrders.length)console.log('Instruments (cents)',JSON.stringify(engine.instruments(state)));
 if(args.ratings||ratingOrders.length) console.log('Ratings (cents)',JSON.stringify(engine.ratings(state)),state.industry?industrySummary(state.industry):null);
 if (args.distributions || dividends.length) console.log('Distributions (cents)',JSON.stringify(engine.distributions(state)));
 if (args.governance) console.log('Governance (cents)', JSON.stringify(engine.governance(state)));

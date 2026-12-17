@@ -1,3 +1,4 @@
+import {financeProblem} from '../corporate/instrument-validation';
 import { ratingProblem } from '../corporate/rating-validation';
 import { distributionProblem } from '../corporate/distribution-validation';
 import { governanceProblem } from '../governance/validation';
@@ -261,7 +262,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (planWrong) return { code: 'incompatible', message: planWrong };
   const applicationsWrong = applicationsStateProblem(state.applications);
   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
-  const issue = ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
+  const issue = financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
   if (issue) return { code: 'corrupt', message: issue };
   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };
@@ -387,7 +388,7 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
       state.bank.ledger.periods = restored;
     }
     problem = stateProblem(catalog, header, state, regional, industry, markets);
-    failures = problem ? [] : checkBank(catalog, state.bank);
+    failures = problem ? [] : checkBank(catalog, state.bank,header.projection);
   } catch {
     throw new SaveError('corrupt', 'the save does not hold a complete game');
   }
