@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**17 December 2026.** Phase 8 through Stage 10, private capital (8.P1 through 8.10.8).
+**17 December 2026.** Phase 8 through Stage 11, public access and listings (8.P1 through 8.11.8).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -512,10 +512,26 @@ Full chain forecast 206 ms against 225 ms stage allowance. Repeat on
 the prescribed hardware at acceptance. Compressed save 25,167,142 bytes.
 Local verification passed all 14 steps, both historical backtests and
 all nine portable checks. Independent discovery confirmed 2,019 Vitest
-and 74 Playwright passes exactly once. Confirm the Stage 10 remote
-and consolidated GitHub check at handoff.
+and 74 Playwright passes exactly once. Stage 10 at `4e5a46e8` passed
+[all six jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50086781381).
+The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50086781381/job/154424754637)
+confirmed both counts exactly once.
 
-**Stop under §8.10.** Next is Stage 11, public access, only
+**Stage 11.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-17--phase-8-stage-11--public-access-and-listings),
+15 §§1–2 and [runner](../../denovo/README.md#phase-8-stage-11-public-access).
+W9 v68 and rule 11. Unchanged data, replay `76716bd964791f24` and
+`a6b74fb989b842ff`. Removing only access recovers both Stage 10 bodies.
+Keep dated venue, registered issuer and filer evidence separate. Use
+the dated fundamental proxy pending Stage 12. No observed AI prices.
+Local verification passed 14/14 with both historical checks and all
+nine portable requirements. Forecast 145 ms, preview 188 ms and save
+25,167,129 bytes. W13 medians +11.94% and +7.95%. Two isolated forecasts
+exceeded 150 ms. Keep the strict budgets and stage allowances.
+Independent discovery confirmed 2,034 Vitest and 74 Playwright passes
+exactly once. Confirm the remote commit and consolidated check at handoff.
+Recheck outstanding obligations below, including P75.10.22.
+
+**Stop under §8.10.** Next is Stage 12, trading and expectations, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
@@ -583,8 +599,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 10.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7 and 8.10.1–8 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 11.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8 and 8.11.1–8 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -986,7 +1002,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v67 at Stage 10). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v68 at Stage 11). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled

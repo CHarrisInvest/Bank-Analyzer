@@ -34,7 +34,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   const next = openPeriod(ledger);
   const rules = catalog.config.applications;
   const invalid = 'Inconsistent ownership or holding company record';
-  if (!org || !Array.isArray(org.cases) || !Array.isArray(org.entities) || org.listing !== 'private' || ledger.firstPeriod !== undefined) return invalid;
+  if (!org || !Array.isArray(org.cases) || !Array.isArray(org.entities) || ledger.firstPeriod !== undefined) return invalid;
 
   const bank = org.entities[0];
   const issuer = org.entities.at(-1);
@@ -172,10 +172,11 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     const sum = (rows: typeof dividends) => rows.reduce((v,o) => v + o.amount,0);
     const common=commonFlow(state,period,2);
     const available = (common?.net??0)+Number(prior?.closing[cash] ?? 0) - (reviewAtClose?.settled??0) + sum(receipts)+netDebit(movements,group.roles.cash);
+    const services = state.access.findLast(x=>x.month===period);
     const fee = state.ratings.parent.events.find(e=>e.action==='fee' && e.month===period)?.cents??0;
-    const suspended = projection ? tax.taxableIncome+financing === -parentCosts(catalog,period,true,fee).reduce((n,l) => n+l.amount,0) :
+    const suspended = projection ? tax.taxableIncome+financing === -parentCosts(catalog,period,true,fee,services).reduce((n,l) => n+l.amount,0) :
       available < owed && period - (unpaidSince ?? period - 1) >= groupConfig.operations.termsMonths;
-    const costs = period < formed ? [] : parentCosts(catalog,period,suspended,fee);
+    const costs = period < formed ? [] : parentCosts(catalog,period,suspended,fee,services);
     const bills=costs.reduce((n,l) => n+l.amount,0);
     const expense=bills+financing;
     const loss = projection ? tax.nol : (state.closes[period-1]?.parent?.tax.federal.loss ?? 0) + expense;

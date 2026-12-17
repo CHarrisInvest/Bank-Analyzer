@@ -166,7 +166,7 @@ function groupInputs(catalog: Catalog, s: GameState, input: Inputs, month: numbe
   const parent = s.organization.parent?.review;
   if (!parent) throw Error('Missing parent close');
   const c = parent.capital;
-  const burn = s.bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===2&&i.terms.kind!=='preferred'?i.coupon*i.par:0),0)+YEAR * parentCosts(catalog, month, false).reduce((n, l) => n + l.amount, 0) + annualFee;
+  const burn = s.bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===2&&i.terms.kind!=='preferred'?i.coupon*i.par:0),0)+YEAR * parentCosts(catalog, month, false).reduce((n, l) => n + l.amount, 0) + YEAR*(s.access.at(-1)?.recurring??0) + annualFee;
   return {
     ...input,
     assets: c.totalAssets / 100,

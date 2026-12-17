@@ -467,3 +467,69 @@ with no proceeds, fees or ownership transfer. Cancellation before execution
 withdraws the minute. A new order requires fresh authority. See 03 §2,
 06 §4, 10 §4, 17 §4, 18 §6 and 20 §2. This leaves listings, trading and
 general capital management for their approved stages.
+
+### Implementation of §§1–2 and 10, 8.11, 17 December 2026
+
+These are game conventions under the frozen 1 July 2026 framework.
+They deliberately simplify real exchange governance, legal registration,
+exit, measurement dates, filer seasoning, SRC tests and tax attribution.
+
+* Measure tangible common book under §8.1, before prospective proceeds.
+  Test the last completed month at submission, conditional review one
+  month before effectiveness, and at 11a. A bank first, then the continuing
+  external BHC issuer, carries the same beneficial ledger. A change of
+  issuer voids unexecuted authority. A listed issuer below the threshold
+  gets three months from first notice to restore book. Otherwise remove
+  the quotation or listing at 11a. The holders remain public and unlisted.
+  Delisting by instruction also leaves ownership and reporting intact.
+* Permit a first listing without issuance, a primary IPO at any eligible
+  tier, and a move to a strictly higher tier with no new shares. A new
+  listing after delisting is a listing application. The 97% offering
+  rule awaits Stage 13 together with volume and price impact. Private
+  placements, rights and employee/director subscriptions retain their
+  own terms. Private retirements require private ownership.
+* Require express authority in every mode, at least two months of lead,
+  ordinary board review, conditional supervisory clearance and live consent
+  at execution. Require a majority of outstanding common for an IPO or
+  cash sale of control. Keep the major-raise line based on maximum gross.
+  Require well-capitalized standing, de novo compliance and no binding
+  order, support conflict, debt default or outstanding preferred skip.
+  Apply growth room at the bank. Filing incurs costs even if withdrawn
+  later, denied, expired or short. Only settlement changes a register.
+* Price IPOs to a supported monthly fundamental, within the stated
+  discount interval rounded to cents at each check. Never use the
+  illiquidity haircut or residual for this offer. Divide capacity among
+  retail and institutions. Rebuild at the locked price using §2's
+  subscription factors, profitability relative to required earnings and
+  P/E cross-check dispersion (full uncertainty without a check). No
+  standby. Allocate integers by largest remainder. Settle only above
+  or at minimum net primary cash after the 5% fee charged to surplus.
+  The issuer pays incremental diligence and admission separately.
+* On the effective register, count one record per synthetic beneficial
+  account. Preserve individual institutions. Represent retail with a
+  cohort ID and count, whole shares distributed evenly with remainder
+  to the first accounts. Follow rights and dividends at cohort level.
+  No nominee look-through. Use actual votes by constituency. Exclude
+  organizers, directors, the sponsor and other individual positions at
+  or above 10% from float. Dispersed retail is independent of management.
+  Multiply eligible shares by the last supported aggregate fundamental
+  divided by its own dated shares. Round only the aggregate. This is
+  evidence for reporting, never an observed price or a liquidity gain.
+* Register on the holder trigger, IPO or national/premier admission.
+  Quotation alone does not register. Evaluate §1 monthly, using the
+  preceding twelve completed months of gross interest, noninterest
+  revenue and securities gains. The parent has no external operating
+  revenue of its own. No revenue relief without a full year. Apply
+  the revenue exception below the large threshold only. On missing
+  float keep the prior classification, otherwise show unmeasured until
+  supported. No automatic deregistration. Require separate authorization
+  below 1,200 records and outside national and premier venues.
+* A cash sponsor buys all outstanding shares from existing holders after
+  a binding majority vote. No cancellation, treasury shares or issuer
+  proceeds. Require a premium to supported value and external funds
+  sufficient for every share. A single fictional sponsor has finite
+  private equity capital per Appendix B. It cannot buy itself. This is
+  an all-cash change of control with no leverage, bank financing, asset
+  purchase or general tender. Leave outstanding dividends, debt and
+  company liabilities intact. Resume private appraisal on the next
+  ordinary anniversary, including a qualifying settlement month.

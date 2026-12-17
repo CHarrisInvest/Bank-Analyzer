@@ -66,7 +66,7 @@ export function observation(c: Catalog, s: GameState, m: number, group: Books | 
   }
   const rating = s.ratings.bank.events.at(-1);
   const expense =
-    a.noninterestExpense - formation - (rating?.action === 'fee' && rating.month === m ? rating.cents : 0);
+    a.noninterestExpense - (s.organization.parent ? 0 : s.access.at(-1)?.total ?? 0) - formation - (rating?.action === 'fee' && rating.month === m ? rating.cents : 0);
   const external = s.distributions.orders
     .filter((o) => o.declared === m && !o.internal && o.mandate.command.action === 'policy')
     .reduce((n, o) => n + o.amount, 0);
@@ -114,7 +114,8 @@ export function earningPower(
   // Avoid recognizing a branch premium or one large transaction in perpetuity.
   const typical = median(history.map((h) => h.fees)) ?? 0;
   const fees = Math.min(annual('fees'), round(Y * typical));
-  const expense = annual('expense') + (s.ratings.bank.since === null ? 0 : annualFee);
+  const runRate=Y*(s.access.at(-1)?.recurring??0);
+  const expense = (s.organization.parent?0:runRate) + annual('expense') + (s.ratings.bank.since === null ? 0 : annualFee);
   const provision = round(
     Math.max(0, annual('provision')) * r.provisionWeight + Math.max(0, annual('netLoss')) * (1 - r.provisionWeight),
   );
@@ -132,7 +133,7 @@ export function earningPower(
   const interest = income(positions) - debt.reinvestmentLost - debt.bank.interest - debt.bank.amortization;
   const parent = s.organization.parent;
   const overhead = parent
-    ? parentCosts(c, m + 1, !!parent.review?.input.overdue).reduce((n, l) => n + Y * l.amount, 0) +
+    ? runRate + parentCosts(c, m + 1, !!parent.review?.input.overdue).reduce((n, l) => n + Y * l.amount, 0) +
       (s.ratings.parent.since === null ? 0 : annualFee)
     : 0;
   const parentPretax = 0 - overhead - debt.parent.interest - debt.parent.amortization;

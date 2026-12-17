@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 67 adds dated private capital and loss restrictions (8.10). */
-export const SAVE_VERSION = 67;
+/** Layout 68 adds access and compliance history (8.11). */
+export const SAVE_VERSION = 68;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

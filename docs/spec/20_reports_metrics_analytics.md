@@ -365,3 +365,9 @@ continuous accretion. Return null without execution, after failure or
 without recovery in the supported horizon. Compare negotiated price with
 the first closing estimate when available. This indicated return is
 unrealized and includes operating changes.
+
+**§2, 8.11, 17 December 2026.** Read dated public status and its cost
+bridge in common.access for each relevant statement period. Use current
+indicated value per share for scenario comparisons and keep prior appraisals
+dated. For a cash sale, reconcile aggregate seller proceeds to whole
+shares at the transaction price. No traded return series yet.

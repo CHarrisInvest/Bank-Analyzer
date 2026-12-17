@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "source": "8.11.1–7. Specification 15 and Appendix B thresholds, discount and spread. Other amounts and timing are game judgments in base dollars.",
+  "otc": {"name":"Prairie Quotation Network","equity":50000000,"entry":15000,"annual":20000},
+  "national": {"name":"Continental Securities Market","equity":100000000,"entry":75000,"annual":90000},
+  "premier": {"name":"Atlantic Stock Exchange","equity":200000000,"entry":150000,"annual":180000},
+  "register":2000,"exit":1200,"accelerated":75000000,"large":700000000,"revenue":100000000,
+  "affiliate":0.1,"review":2,"cure":3,"minimumDiscount":0.10,"maximumDiscount":0.15,"discount":0.12,"fee":0.05,"premium":0.2,"maxPremium":0.5,
+  "fund":250000000,"retailRecords":4000,"lot":100,"institutions":6,"institutionShare":0.45,
+  "appetite":0.95,"capacity":0.6,"profitWeight":0.12,"uncertainty":0.15,
+  "legal":180000,"audit":120000,"application":25000,
+  "annual":{"filing":65000,"audit":90000,"counsel":70000,"relations":50000,"insurance":60000,
+    "committees":40000,"executive":65000,"staff":120000,"attestation":180000,"largeSupplement":160000}
+}

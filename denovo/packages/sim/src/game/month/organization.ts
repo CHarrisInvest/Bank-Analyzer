@@ -1,3 +1,4 @@
+import {applyAccess} from '../../corporate/access';
 import { settleCommon } from '../../corporate/common';
 import { settleInstruments } from '../../corporate/instruments';
 import { bill } from '../../corporate/ratings';
@@ -36,6 +37,7 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       if (!filing) {
         settleInstruments(catalog,state,ctx.month,work.hold,industry);
         settleCommon(catalog,state,ctx.month,work.hold);
+        applyAccess(catalog,state,ctx.month);
         duePayments(catalog,state,ctx.month);
         bill(catalog,state,1,ctx.month);
         declarations(catalog,state,ctx.month);
@@ -80,6 +82,7 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       if (!org.parent) {
         settleInstruments(catalog,state,ctx.month,work.hold,industry);
         settleCommon(catalog,state,ctx.month,work.hold);
+        applyAccess(catalog,state,ctx.month);
         duePayments(catalog,state,month);
         bill(catalog,state,1,month);
         declarations(catalog,state,month);
@@ -101,10 +104,11 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       org.parent = group.parent;
       settleInstruments(catalog,state,ctx.month,work.hold,industry);
       settleCommon(catalog,state,ctx.month,work.hold);
+        applyAccess(catalog,state,ctx.month);
       duePayments(catalog,state,month);
       bill(catalog,state,1,month);
       declarations(catalog,state,month,1);
-      const liquidity = operateParent(parentCatalog(catalog), org.parent, month, bill(catalog,state,2,month));
+      const liquidity = operateParent(parentCatalog(catalog), org.parent, month, bill(catalog,state,2,month), state.access.at(-1));
       declarations(catalog,state,month,2);
       if (liquidity.unpaid && org.parent.unpaidSince === month)
         notify(state, month, 'Parent bills exceed external cash. The unpaid balance is due next month.');

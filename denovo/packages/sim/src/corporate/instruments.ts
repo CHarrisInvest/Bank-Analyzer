@@ -97,7 +97,7 @@ function execute(c: Catalog, s: GameState, m: number, o: Ticket, hold: MonthHold
       ? balance(c.roles.accruedExpenses) +
         balance(c.roles.accruedInterestPayable) +
         balance(groupConfig.affiliatePayable.code) -
-        parentCosts(c, m, false).reduce((v, p) => v + p.amount, 0)
+        parentCosts(c, m, false).reduce((v, p) => v + p.amount, 0) - (s.access.at(-1)?.recurring??0)
       : 0);
   if (!cap || s.status !== 'active') return 'Inactive issuer';
   if (t.action === 'contribute') {

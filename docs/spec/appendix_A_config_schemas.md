@@ -248,3 +248,10 @@ peer records use industry dollars. A null amount needs its dated reason.
 participation, owner counts and loss tests. Validate with `commonSchema`.
 The strict `commonCommand` union requires explicit authorization for issue,
 retirement or cancellation and safe integer shares, cents and dates.
+
+**8.11, 17 December 2026.** Validate corporate/access.json with
+accessSchema. Include it in the catalog fingerprint. Extend commonCommand
+with optional tier required exactly for list, uplist and ipo. Administrative
+orders have zero shares, price and minimum. For takePrivate use the whole
+outstanding count, cash price and minimum seller amount. Use the same
+issuer, settlement, authorization and cancellation contract as 8.10.

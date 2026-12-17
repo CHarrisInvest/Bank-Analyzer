@@ -1,14 +1,16 @@
 /** Single bank at constant rates. Keep the archive, measure the worker handover separately. */
+import {floatEvidence} from '../src/corporate/access';
 import { ownershipTest } from '../src/corporate/register';
 import assert from 'node:assert/strict';
 import { bankConfig } from '@denovo/config';
 import { post, credit, debit, createEngine, encodeTree, incomeStatement, journalFrom, marketRatesFromMacro, money } from '../src/index';
 
 const engine = createEngine(bankConfig, { checkInvariants: true });
+const access=process.argv.includes('--public');
 const group = process.argv.includes('--bhc');
 const state = engine.newGame({
   seed: 'GOLDEN-1', bankName: 'Golden State Bank', homeState: 'CA', countyDeposits: 2_000_000_000,
-  commonStock: money.fromDollars(10_000_000), surplus: money.fromDollars(90_000_000), preOpeningCosts: money.fromDollars(1_500_000),
+  commonStock: money.fromDollars(10_000_000), surplus: money.fromDollars(access?230_000_000:90_000_000), preOpeningCosts: money.fromDollars(1_500_000),
   rates: marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0421, treasury5y: 0.0411, treasury10y: 0.0447, treasury30y: 0.0495 }),
 });
 if (group) assert.ok(engine.submitDecisions(state, { filings: { bhc: true } }).ok);
@@ -78,6 +80,43 @@ if (process.argv.includes("--common") && group) {
   assert.ok(state.bank.tax.limits?.length);
   assert.ok(state.organization.parent?.tax.limits?.length);
 }
+if(access){
+  engine.advance(state,{target:{months:24-state.meta.monthIndex},stopOn:[]});
+  const price=engine.common(state).prices.find(x=>x.action==='ipo')?.quote?.price;
+  assert.ok(price);
+  const issuer=group?2:1;
+  const start=engine.hash(state);
+  for(const tier of ['private','otc','national','premier'] as const){
+    const copy=structuredClone(state);
+    if(tier!=='private'){
+      const common={authorized:true,action:'ipo',issuer,tier,shares:10000000,price,minimum:1,settle:26} as const;
+      const preview=()=>engine.previewCommon(state,common,{months:24});
+      const projected=preview();
+      assert.equal(engine.hash(state),start);
+      const ms=median(preview);
+      const t=performance.now();
+      assert.ok(engine.submitDecisions(copy,{common}).ok);
+      const authorizeMs=performance.now()-t;
+      engine.advance(copy,{target:{months:3},stopOn:[]});
+      const o=copy.common.orders.at(-1);
+      assert.equal(o?.status,'settled',o?.reason);
+      console.log({tier,authorizeMs,previewMs:ms,price,gross:o.final?.gross,net:o.final?.net,fees:o.final?.fees,
+        shares:o.final?.filled,dilution:o.result?.dilution,epsMonths:projected.comparison?.epsMonths,
+        bookMonths:projected.comparison?.bookMonths});
+      if(tier==='premier')Object.assign(state,copy);
+    }
+    engine.advance(copy,{target:{months:39-copy.meta.monthIndex},stopOn:[]});
+    const book=copy.access.at(-1);
+    const annual=(book?.recurring??0)*12;
+    const v=copy.valuation.history.at(-1);
+    const row=copy.common.registers.at(-1);
+    assert.ok(v&&row);
+    console.log({tier,annual,revenue:book?.revenue,income:v.power.reportedCommon,eps:v.power.reportedCommon/row.shares,
+      tbvps:v.result.tbvps,price:v.result.price,leverage:copy.bank.capital?.leverageRatio,cet1:copy.bank.capital?.cet1,
+      records:book?.records,positions:row.positions.length,float:book?.evidence.float,
+      floatMs:median(()=>floatEvidence(bankConfig.access,row,v.result.value,row.shares))});
+  }
+}
 for (const years of [10, 30, 50]) {
   const months = years * 12;
   engine.advance(state, { target: { months: months - state.meta.monthIndex }, stopOn: [] });
@@ -103,7 +142,7 @@ for (const years of [10, 30, 50]) {
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    common:size(state.common), registers:state.common.registers.length,
+    access:size(state.access), common:size(state.common), registers:state.common.registers.length,
     restrictions:size(state.bank.tax.limits??[]), valuations:state.valuation.history.length, appraisals:state.valuation.appraisals.length, valuationBytes:size(state.valuation),
     instruments:size(state.bank.finance), postings:state.bank.finance.postings.length, ratings:size(state.ratings), reviews:state.ratings.bank.history.length, distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),

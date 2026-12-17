@@ -865,3 +865,10 @@ Keep the strict Phase 8 exercise at Stage 15.
   printed beside the config, and written to a file with `--out`. See
   `24_design_decisions_and_realism_notes.md`, "Phase 4 stage 3".
 - Golden-run hashes updated deliberately with a changelog note.
+
+**8.11, 17 December 2026.** Extend the invented long-history exercise
+with history-profile.ts --public. Compare an unchanged private issuer
+with the same requested primary issue at three venues. Retain the dated
+public register, forecast agreement and continuation tests. Exercise
+thresholds and consent separately in access.test.ts. Keep W13 isolated
+and the supplied default free of automatic strategic actions.

@@ -1,5 +1,5 @@
 /** 06 §1, 15 §1, 21. Stable entity IDs within a game, independent of charter and naming. */
-import { CAMELS_COMPONENTS, type CraRating } from '@denovo/config';
+import { CAMELS_COMPONENTS, type Tier, type CraRating } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { craRatingsFrom } from '../bank/cra';
 import { allocate, cents, fromDollars } from '../core/money';
@@ -28,13 +28,13 @@ interface Entity {
   since: number;
   shares: number;
   /** One voting common class. A numeric holder is another legal entity. */
-  owners: { holder: 'organizers' | 'local' | 'community' | 'accredited' | 'employee' | 'director' | number; shares: number }[];
+  owners: { holder: 'organizers' | 'local' | 'community' | 'accredited' | 'employee' | 'director' | 'retail' | 'institution' | 'sponsor' | number; shares: number }[];
 }
 
 export interface Organization {
   entities: Entity[];
   issuer: number;
-  listing: 'private';
+  listing: 'private' | 'takenPrivate' | 'unlisted' | Tier;
   parent: Parent | null;
   cases: FedCase[];
   fhcSince: number | null;

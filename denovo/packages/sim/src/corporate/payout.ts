@@ -127,7 +127,7 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
   const payable = 0 - balance(g.dividendPayable);
   const outstanding = payable - (payment ? amount : 0);
   const bills = feeDue(s,entity,month) + (bank ? 0 : -balance(c.roles.accruedExpenses) +
-    (beforeBills ? parentCosts(c, month, false).reduce((v,t) => v + t.amount, 0) : 0));
+    (beforeBills ? parentCosts(c, month, false,0,s.access.at(-1)).reduce((v,t) => v + t.amount, 0) : 0));
   const cash = bank ? cashBalance(c,s.bank) : balance(c.roles.cash) + balance(g.affiliatePayable.code);
   const mix = bank ? fundingMix(c,s.bank,s.rates,collateralPosition(c,s.bank,s.rates)) : null;
   const liquidityRoom = mix?.mixJudged ? Math.floor(mix.liquidAssets - mix.totalAssets * s.settings.liquidityLimits.liquidity) : null;

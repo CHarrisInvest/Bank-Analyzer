@@ -260,7 +260,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const transactions = state.common.orders.filter(o => o.result && o.terms.settle >= from && o.terms.settle <= to &&
     (group || o.terms.issuer === (parentOnly ? 2 : 1)));
   return structuredClone({
-    common: { outstanding, weighted, eps: (net-preferred)/weighted, endingEps: (net-preferred)/outstanding,
+    common: { access:state.access.filter(x=>x.month>=from&&x.month<=to&&(group||x.issuer===(parentOnly?2:1))), outstanding, weighted, eps: (net-preferred)/weighted, endingEps: (net-preferred)/outstanding,
       tbvps: commonEquity/outstanding, transactions },
     instruments, commonEquity, availableToCommon:net-preferred,preferred,
     distributions: {

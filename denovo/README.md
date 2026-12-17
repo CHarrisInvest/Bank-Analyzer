@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v67, expect `799940aece84a1fa` at 24 months and
-`c39e140dbfca4917` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v68, expect `76716bd964791f24` at 24 months and
+`a6b74fb989b842ff` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -469,9 +469,38 @@ means unsupported. Null earn-back means no execution, failure or no
 sustained parity within the horizon. The forecast cannot promise proceeds,
 future growth or a recovery. See 15 §§1–3, 17 §4 and 20 §2.
 
-With `--valuation --checkpoints`, `Without private capital` omits only
-the new register and schedule for the v66 comparison. `Without valuation`
+With `--valuation --checkpoints`, `Without private capital` also omits
+the register and schedule for the v66 comparison. `Without valuation`
 also omits the Stage 9 archive to preserve the earlier v65 comparison.
+
+### Phase 8 Stage 11 public access
+
+```sh
+pnpm sim:run --months 12 --capital 60000000 --access --common '3@{"authorized":true,"action":"list","issuer":1,"tier":"otc","price":0,"shares":0,"minimum":0,"settle":5}'
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public
+```
+
+The first command demonstrates quotation without registration. The second
+uses invented capital and constant rates to compare a private path and three
+IPO paths before retaining the premier register through 50 years. Use the
+separate Stage 10 profiler above for the rated group.
+
+Use `engine.common(state)` for prior-close venue eligibility, indications,
+orders, allocations, record counts and public history. Use `previewCommon`
+with the same authorized command for the paired projection. Specify `tier`
+as `otc`, `national` or `premier` on `list`, `ipo` and `uplist` only.
+Use zero monetary and share terms for administrative actions including
+`delist` and `deregister`. Allow at least two months for review. For an
+IPO specify maximum shares, price in cents and minimum net proceeds.
+For `takePrivate` specify all outstanding shares, price and minimum
+seller consideration. The CLI accepts `"quote"` for a price indication.
+Recheck the actual order and reason after settlement. Neither a quote
+nor a favorable projection supplies funding.
+
+Use `--access` to see reporting, filer and cost history in cents.
+Use `--valuation --checkpoints` to compare the v67 bodies under
+`Without access`. Keep the earlier comparisons above. See 15 §§1–2
+for the modeled float and filer conventions and Appendix B for costs.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -597,7 +626,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 66 and rule 9 include valuation assumptions,
+lives in data-schema. Version 68 and rule 11 add public status, filing history,
+float and operating costs. Version 67 and rule 10 add private subscription
+books, beneficial ownership and loss limits. Version 66 and rule 9 include valuation assumptions,
 monthly common estimates, lagged comparisons and annual appraisals.
 Version 65 and rule 8 include the financing terms,
 expanded chart, issue and payment register, named investments and fixings.

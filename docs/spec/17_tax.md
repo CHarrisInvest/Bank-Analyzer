@@ -243,3 +243,13 @@ one year of limitation and unused loss capacity as well as quarterly
 evidence. Keep separate national state and federal calculations. This
 common-only proxy omits statutory attribution, public groups, detailed
 asset marks, recognized gains and legal short-period returns.
+
+**§4, 8.11 (17 December 2026).** Treat each new dispersed retail
+subscription cohort as one separate public group for the rolling low
+test, independent of record counts and affiliate status. Institutions
+remain individual positions. Preserve the 5% screen, successive changes,
+strict half test and separate 8.10 limits. A sponsor transfer changes
+ownership without changing the issuer's book. No issuer deduction for
+direct underwriting costs or seller consideration. Treat the separate
+public-readiness legal and audit work as current operating services
+regardless of outcome. No capital gains tax model for outside sellers.

@@ -296,6 +296,9 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at24 = { ...state };
+    // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
+    Reflect.deleteProperty(v65at24, 'access');
+    expect(engine.hash(v65at24)).toBe('a1ba92755354fd76');
     Reflect.deleteProperty(v65at24, 'common');
     expect(engine.hash(v65at24)).toBe('5bc66d76bf8c1062');
     Reflect.deleteProperty(v65at24, 'valuation');
@@ -314,13 +317,16 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"a1ba92755354fd76"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"366de58d81420740"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at120 = { ...state };
+    // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
+    Reflect.deleteProperty(v65at120, 'access');
+    expect(engine.hash(v65at120)).toBe('3a286af3447049c3');
     Reflect.deleteProperty(v65at120, 'common');
     expect(engine.hash(v65at120)).toBe('ff7a199786aa68be');
     Reflect.deleteProperty(v65at120, 'valuation');
@@ -339,7 +345,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"3a286af3447049c3"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"70d75396f18eb681"`);
   });
 });
 

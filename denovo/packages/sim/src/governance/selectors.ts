@@ -8,7 +8,7 @@ import { priceLevel } from '../game/compliance';
 
 /** Overlapping private boards, with separate legal duties. Outside directors
  * chair every committee. An issuer may add requirements without changing the IDI. */
-export function boards(catalog: Catalog, state: GameState, listed = false) {
+export function boards(catalog: Catalog, state: GameState, listed = !!state.access.at(-1)?.charges.committees) {
   const g = state.governance,
     r = catalog.config.governance;
   const assets = totalAssets(catalog, state.bank.ledger.balances) / 100;

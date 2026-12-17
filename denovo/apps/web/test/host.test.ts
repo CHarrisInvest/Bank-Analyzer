@@ -1280,3 +1280,24 @@ it('restores an authorized private order from a committed checkpoint and isolate
   expect(recovered.saveGame('x').stateHash).toEqual(live.saveGame('x').stateHash);
   expect(recovered.common().orders[0]?.status).toBe('settled');
 });
+
+it('recovers a committed venue application and its conditional clearance across worker boundaries', async () => {
+  const live=createHost({checkInvariants:true});
+  live.newGame(request({capital:60000000}));
+  const turn={target:{months:3},stopOn:[]};
+  live.advance(turn);
+  const common={authorized:true,issuer:1,action:'list',tier:'otc',price:0,minimum:0,shares:0,settle:5} as const;
+  const before=live.saveGame('before').stateHash;
+  const preview=forecasting(live).previewCommon(common,{months:4});
+  expect(preview.forecast?.common?.at(-1)?.access?.listing).toBe('otc');
+  expect(live.saveGame('before').stateHash).toBe(before);
+  expect(live.submitDecisions({common}).result.ok).toBe(true);
+  live.advance({target:{months:2},stopOn:[]});
+  const recovered=createHost({checkInvariants:true});
+  expect(recovered.loadGame((await live.checkpoint('approved')).bytes).ok).toBe(true);
+  expect(recovered.common().orders.at(-1)?.clearance).toBe('approved');
+  live.advance(turn);
+  recovered.advance(turn);
+  expect(recovered.common().access.at(-1)?.listing).toBe('otc');
+  expect(recovered.saveGame('after').stateHash).toBe(live.saveGame('after').stateHash);
+});

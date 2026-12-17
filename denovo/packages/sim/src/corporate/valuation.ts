@@ -1,3 +1,4 @@
+import {privateOwners} from './access';
 import {leafOf} from '../accounting/coa';
 import {fromDollars} from '../core/money';
 import { sharesAt } from './register';
@@ -237,7 +238,7 @@ export function closeValue(c: Catalog, s: GameState, m: number, group: Books | n
   const before = v.history.at(-1);
   const row = estimate(c, s, m, group, v.window, v.reports.at(-1) ?? null, v.streak);
   v.history.push(row);
-  if ((m + 1) % Y === 0) {
+  if (privateOwners(s.organization.listing) && (m + 1) % Y === 0) {
     v.appraisals.push(appraisal(m, row.issuer, row.result.value, row.claim.shares, c.config.valuation));
     if (row.result.reason === 'thin capital')
       s.alerts.push({
@@ -271,7 +272,7 @@ export function valuationView(c: Catalog, s: GameState) {
     ...snapshot(s),
     ...s.valuation,
     assumptions: c.config.valuation,
-    basis: 'Private common. Cents. Static rates and current mix. No transaction price or assumed raise.',
+    basis: 'Issuer common. Cents. Static rates and current mix. No transaction price or assumed raise.',
     comparison:
       'Lagged bank filing proxies in dollars. No public quotes or AI parent/common registers. Top-five fee removal is a sensitivity only.',
   });

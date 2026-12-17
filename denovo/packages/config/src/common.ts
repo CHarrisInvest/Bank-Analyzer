@@ -1,3 +1,4 @@
+import { tiers } from './access';
 import { z } from 'zod';
 import raw from '../data/corporate/common.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
@@ -44,13 +45,32 @@ export const common = parseConfig('corporate/common.json', commonSchema, raw);
 export const offeringSchema = z
   .strictObject({
     authorized: z.literal(true),
-    action: z.enum(['placement', 'rights', 'employee', 'director', 'repurchase']),
+    action: z.enum([
+      'placement',
+      'rights',
+      'employee',
+      'director',
+      'repurchase',
+      'ipo',
+      'list',
+      'uplist',
+      'delist',
+      'deregister',
+      'takePrivate',
+    ]),
+    tier: z.enum(tiers).optional(),
     issuer: z.union([z.literal(1), z.literal(2)]),
-    shares: count,
-    price: count,
-    minimum: count,
+    shares: z.int().nonnegative(),
+    price: z.int().nonnegative(),
+    minimum: z.int().nonnegative(),
     settle: z.int().nonnegative(),
   })
+  .refine((t) => ['ipo', 'list', 'uplist'].includes(t.action) === !!t.tier)
+  .refine((t) =>
+    ['list', 'uplist', 'delist', 'deregister'].includes(t.action)
+      ? !t.shares && !t.price && !t.minimum
+      : !!t.shares && !!t.price && !!t.minimum,
+  )
   .refine((t) => Number.isSafeInteger(t.shares * t.price) && t.minimum <= t.shares * t.price);
 export const commonCommand = z.union([
   offeringSchema,

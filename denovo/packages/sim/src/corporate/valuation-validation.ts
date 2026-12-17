@@ -1,3 +1,4 @@
+import {privateOwners} from './access';
 import { sharesAt } from './register';
 import type { Catalog } from '../bank/catalog';
 import { openPeriod } from '../accounting/ledger';
@@ -24,7 +25,7 @@ export function valuationProblem(c: Catalog, s: GameState, packet = false, tick 
     !Array.isArray(v.appraisals) ||
     v.history.length !== count(next) ||
     v.window.length !== Math.min(next, Y) ||
-    v.appraisals.length !== count(Math.floor(next / Y)) ||
+    (!packet ? v.appraisals.length !== Math.floor(next / Y)-s.access.filter(x=>(x.month+1)%Y===0&&!privateOwners(x.listing)).length : v.appraisals.length>1) ||
     !Number.isSafeInteger(v.streak) ||
     v.streak < 0 ||
     !Number.isSafeInteger(v.prior) ||
@@ -93,8 +94,11 @@ export function valuationProblem(c: Catalog, s: GameState, packet = false, tick 
     )
       return bad;
   }
-  for (const [i, a] of v.appraisals.entries()) {
-    const m = (packet ? Math.floor(next / Y) : i + 1) * Y - 1;
+  let previous=-1;
+  for (const a of v.appraisals) {
+    const m=a.month;
+    if(m<=previous||m>=next||(m+1)%Y||!privateOwners(s.access.find(x=>x.month===m)?.listing??'private'))return bad;
+    previous=m;
     const row = packet ? v.history.at(-1) : v.history[m];
     if (
       !a ||

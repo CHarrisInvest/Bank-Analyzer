@@ -518,3 +518,9 @@ de novo, enforcement, arrears, prior claims, eligible income, source of
 strength and conservation limits. No extraordinary earnings waiver.
 Charge actual retirements against applicable payout windows. Remeasure
 recognized deferred assets under 17 §4 before ordinary deductions.
+
+**8.11, 17 December 2026.** Apply the public-action checks in 15 §§1–2
+in addition to existing capital, enforcement, growth, default and
+source-of-strength rules. Settlement alone can supply eligible common
+capital. Keep FDIC bank audit and asset thresholds separate from public
+securities work and SOX. Mandatory compliance survives a veto or arrears.

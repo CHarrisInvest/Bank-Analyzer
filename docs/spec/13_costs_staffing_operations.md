@@ -203,3 +203,14 @@ Base operational loss rate (bps of revenue) by business plus tail events (fraud 
 check-kiting, wire fraud, cyber, compliance failures, litigation). Probabilities depend on
 staffing posture, controls spend, growth speed (rapid growth raises error and fraud rates),
 product complexity, and third-party exposure.
+
+**§§2–3, 8.11 (17 December 2026).** Public ownership or registration
+adds the independent committee package, director stipends, executive
+premium, investor relations and incremental D&O cover at the issuer.
+Registration adds dedicated reporting staff, filing, incremental securities
+audit and counsel. Apply SOX auditor work only at §15's applicable steps.
+Budget incremental public work alone. Retain the ordinary financial audit,
+asset-triggered bank controls, existing directors and group administration.
+These annual dollar retainers represent contracted capacity, with no
+second local hiring or premises requirement. End them when their respective
+obligations cease. Keep unpaid parent invoices in the normal sweep.

@@ -1,3 +1,4 @@
+import { accessProblem, administrative, publicAction } from './access';
 import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import { roll } from '../bank/limitations';
@@ -20,6 +21,7 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
     m = openPeriod(s.bank.ledger);
   if (
     !b ||
+    !Array.isArray(s.access) ||
     !Array.isArray(b.orders) ||
     !Array.isArray(b.registers) ||
     !b.registers.length ||
@@ -45,7 +47,15 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
       row.shares <= 0 ||
       (i && row.month <= Number(b.registers[i - 1]?.month)) ||
       new Set(row.positions.map((p) => p.id)).size !== row.positions.length ||
-      row.positions.some((p) => !p.id || !Number.isSafeInteger(p.shares) || p.shares <= 0) ||
+      row.positions.some(
+        (p) =>
+          (p.holder === 'retail'
+            ? !Number.isSafeInteger(p.records) || !p.records || p.records < 1 || p.records > p.shares
+            : p.records !== undefined) ||
+          !p.id ||
+          !Number.isSafeInteger(p.shares) ||
+          p.shares <= 0,
+      ) ||
       row.positions.reduce((n, p) => n + p.shares, 0) !== row.shares
     )
       return invalid;
@@ -62,9 +72,11 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
       o.filed > m ||
       t.settle <
         o.filed +
-          (t.action === 'repurchase'
-            ? c.config.governance.distributions.extended
-            : c.config.governance.distributions.review) ||
+          (publicAction(t.action)
+            ? c.config.access.review
+            : t.action === 'repurchase'
+              ? c.config.governance.distributions.extended
+              : c.config.governance.distributions.review) ||
       t.settle > o.filed + c.config.governance.expires ||
       t.issuer !== (o.filed > formed ? 2 : 1) ||
       o.quote.q.month !== o.filed - 1 ||
@@ -75,7 +87,8 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
           o.closed > m ||
           o.closed < o.filed ||
           (o.status !== 'cancelled' && o.closed !== t.settle)) ||
-      !!o.result !== (o.status === 'settled')
+      !!o.result !== (o.status === 'settled' && !administrative(t.action)) ||
+      (o.status === 'settled' && publicAction(t.action) && o.clearance !== 'approved')
     )
       return invalid;
     if (!packet || o.status === 'pending') {
@@ -85,12 +98,41 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         !vote ||
         vote.month !== o.filed ||
         vote.withdrawn !== (o.status === 'cancelled') ||
-        vote.effective !== (o.result ? t.settle : null) ||
+        vote.effective !== (o.status === 'settled' ? t.settle : null) ||
         o.opening !== sharesAt(s, o.filed - 1)
       )
         return invalid;
     }
+    if (publicAction(t.action)) {
+      const reviewed = (o.closed ?? m) > t.settle - 1;
+      if (
+        !!o.review !== reviewed ||
+        (o.review &&
+          (o.review.month !== t.settle - 1 ||
+            o.review.through !== t.settle - 2 ||
+            (o.review.denial !== null && o.status === 'settled')))
+      )
+        return invalid;
+      if (o.status === 'pending' && o.clearance !== (reviewed ? (o.review?.denial ? 'denied' : 'approved') : 'pending'))
+        return invalid;
+      if (!packet && t.tier) {
+        for (const date of [o.filed, ...(o.status === 'settled' ? [t.settle - 1, t.settle] : [])]) {
+          const v = s.valuation.history[date - 1];
+          if (!v || v.claim.book < fromDollars(c.config.access[t.tier].equity)) return invalid;
+          if (t.action === 'ipo') {
+            const value = v.result.value;
+            if (
+              !value ||
+              t.price < roundHalfAway((value * (1 - c.config.access.maximumDiscount)) / v.claim.shares) ||
+              t.price > roundHalfAway((value * (1 - c.config.access.minimumDiscount)) / v.claim.shares)
+            )
+              return invalid;
+          }
+        }
+      }
+    }
     const buy = t.action === 'repurchase';
+    const takeover = t.action === 'takePrivate';
     for (const book of [o.quote, o.final]) {
       if (!book) continue;
       if (
@@ -98,7 +140,21 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         book.filled > t.shares ||
         book.unfilled !== t.shares - book.filled ||
         book.fees !== portion(book.gross, book.q.fee) ||
-        book.net !== (buy ? -book.gross : book.gross - book.fees) ||
+        !!book.sponsor !== takeover ||
+        (takeover &&
+          (!book.sponsor ||
+            book.sponsor.committed !== fromDollars(c.config.access.fund) ||
+            book.sponsor.sellerProceeds !== book.gross ||
+            book.sponsor.remaining !== book.sponsor.committed - book.gross ||
+            book.sponsor.remaining < 0)) ||
+        (t.action === 'ipo' &&
+          (book.q.fee !== c.config.access.fee ||
+            book.records !==
+              Math.min(
+                c.config.access.retailRecords,
+                Math.max(1, Math.floor(Number(book.allocations[0]?.allocated ?? 0) / c.config.access.lot)),
+              ))) ||
+        book.net !== (takeover ? 0 : buy ? -book.gross : book.gross - book.fees) ||
         book.allocations.some(
           (a) =>
             ![a.entitled, a.requested, a.allocated, a.declined].every((n) => Number.isSafeInteger(n) && n >= 0) ||
@@ -122,7 +178,12 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
       !a ||
       !a.filled ||
       a.q.month !== t.settle - 1 ||
-      Math.abs(a.net) < t.minimum ||
+      (takeover
+        ? a.gross < t.minimum ||
+          a.filled !== prev.shares ||
+          a.allocations.length !== prev.positions.length ||
+          a.allocations.some((p, i) => p.id !== prev.positions[i]?.id || p.allocated !== prev.positions[i]?.shares)
+        : Math.abs(a.net) < t.minimum) ||
       e.net !== a.net ||
       e.before !== prev.shares ||
       e.after !== next.shares ||
@@ -181,5 +242,5 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
     }
   }
-  return null;
+  return accessProblem(c, s, m, packet, tick);
 }

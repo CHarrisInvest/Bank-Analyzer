@@ -16,13 +16,13 @@ export function compareCommon(base: Forecast, changed: Forecast, settle: number)
       },
     ];
   });
-  const executed = !!path[0]?.shares;
+  const executed = changed.common?.find(p=>p?.month===settle)?.transaction?.status==='settled';
   const event = changed.common?.find((p) => p?.month === settle)?.transaction;
   const failed = !!base.failure || !!changed.failure;
   const complete =
     !failed && base.simulatedMonths === base.requestedMonths && changed.simulatedMonths === changed.requestedMonths;
   function earnBack(key: 'eps' | 'tbvps') {
-    if (!executed || !complete) return null;
+    if (!executed || !path[0]?.shares || !complete) return null;
     const first = path[path.findLastIndex((p) => p[key] < 0) + 1];
     return first ? first.month - settle : null;
   }

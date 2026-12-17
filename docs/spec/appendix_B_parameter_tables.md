@@ -352,3 +352,16 @@ reference discount 10%, rising to 25% for small or unprofitable issuers.
 Rights use 1.25% fees and a 15% discount. Private sellers require an 8%
 premium. §382 uses 3.5% on eligible pre-change value. Participation and
 capacity assumptions remain subject to acceptance review.
+
+### Public access, 8.11, 17 December 2026
+
+Use corporate/access.json. Nominal game judgments beyond §15 and the
+reference discount. No exchange feeds or raw data.
+
+| Input | Treatment |
+|---|---|
+| Prairie Quotation Network, Continental Securities Market, Atlantic Stock Exchange | Prior TCE $50M / $100M / $200M. Admission $15k / $75k / $150k. Annual $20k / $90k / $180k |
+| Preparation | IPO $180k legal plus $120k audit. Other applications $25k |
+| Annual obligations | Public company $215k, SEC additional $345k. Add $180k accelerated and a further $160k large |
+| IPO demand | 45% institutional across six accounts. Retail one record per 100 shares, at least one if allocated, up to 4,000. Maximum proceeds 60% of indicated pre-money value |
+| External sponsor | $250M equity fund, 20% minimum control premium, 50% maximum sponsor bid premium |

@@ -190,3 +190,10 @@ issuer, ownership and standing through execution. New shares invalidate
 old external dividend policies, leaving declared claims on their record
 date. Quarterly return uses opening and closing share counts and cash
 per entitled share.
+
+**§6, 8.11, 17 December 2026.** Keep the maximum gross major-raise
+test. Require separate affirmative common votes on the primary IPO and
+sale to a sponsor. Apply existing constituency thresholds and terms
+expiry. Include venue instructions in the corporate manual record,
+with conditional clearance, effectiveness, loss of eligibility and SEC
+changes in alerts. Keep the book-and-cash owner measure pending Stage 12.

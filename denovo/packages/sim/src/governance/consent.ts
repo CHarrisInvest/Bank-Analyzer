@@ -20,6 +20,7 @@ export function constituency(holder:string){
 }
 export type Action =
   | 'bhc'
+  | 'listing'
   | 'fhc'
   | 'charter'
   | 'stateEntry'

@@ -9256,6 +9256,7 @@ On 16 December 2026 the owner authorized Stage 7 alone after verifying Stage 6.
 On 17 December 2026 the owner authorized Stage 8 alone after verifying Stage 7.
 On 17 December 2026 the owner authorized Stage 9 alone after the Stage 8 consolidated check.
 On 17 December 2026 the owner authorized Stage 10 alone after the Stage 9 consolidated check.
+On 17 December 2026 the owner authorized Stage 11 alone after the Stage 10 consolidated check.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -10046,3 +10047,71 @@ for both corrections. Preserve both opening misses, five marked ROAs,
 build warnings and P75.10 fee concentration. No recalibration or release.
 Stage 8 FDIC source verification, W12 Edge references and accelerated
 hardware remain outstanding. Stop here under §8.10.
+
+### 2026-12-17 — Phase 8 Stage 11 — Public access and listings
+
+**Authority.** Stage 11 only under 8.P1. Clean de-novo matched fetched
+`4e5a46e803f1ca4126e7e6aa381f8a46374d2657`. All six GitHub jobs passed.
+[Check 154424754637](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50086781381/job/154424754637)
+confirmed all 2,019 Vitest and 74 Playwright passes exactly once.
+
+**Implementation.** Recommended defaults 8.11.1–8 in OWNER_DECISIONS.
+Judgments in `corporate/access.json`. See 15 §§1–2, 10 §4, 13 §§2–3,
+17 §4 and 18 §6. Use the continuing issuer's closed common book,
+separate venue and SEC histories, compact retail records and lagged
+fundamental evidence. Stage 10 authority, votes, tax tests, settlement,
+projection pairs and legal scopes continue. The public group is a tax
+proxy. No statutory attribution study, nominee network or market prices.
+A single funded outside sponsor buys all common, with no issuer payment.
+Uplisting is a venue change. Defer follow-on issuance to Stage 13.
+
+**Evidence.** Node 24.22.3, pnpm 12.26.0, Linux EPYC 9V74, shipped data
+`2026-06-30-ba8e91da0b`. Consumer on both layouts, Growth placement and
+$60M OTC start. Other cases invented. Paired constant-rate GOLDEN-1
+fixture with $240M opening capital, offers after 24 months, 11a at 26,
+outcomes after 39 months. This unusually liquid issuer isolates the
+expense and dilution effects. It does not represent typical growth or demand.
+
+| Measure | Prior or control | Stage 11 |
+|---|---|---|
+| W9 24 / 120 | Without access 799940aece84a1fa / c39e140dbfca4917 | 76716bd964791f24 / a6b74fb989b842ff |
+| Remove common too, then valuation | Both Stage 9 and Stage 8 pins | Both dates identical |
+| Quarter 36 / deferred 45 / year five ROA | 83,967.35 / 418,219.47 / 1.267% | Same, release nonrecurring |
+| Provisions / net | 13,897,649.92 / 9,096,352.74 | Same |
+| Assets / equity / CET1 | 383,210,008.72 / 36,883,610.71 / 37,596,352.74 | Same, below OTC |
+| H4 cash / debt / equity | 13,400 / 2,000 / 11,400 | Same |
+| Growth placement | 1,350,333 filled | Same, net 7,896,612.35 |
+| $60M start at 12 months | OTC effective at 5, no primary | 82 records, SEC off, total costs 177,083.38 |
+| IPO requested / placed | 10M at 3.36 | 4,999,670, 33.33% dilution, 4,088 records in 89 positions |
+| Gross / fee / net | No offering | 16,798,891.20 / 839,944.56 / 15,958,946.64 before fixed work |
+| OTC / national / premier incremental annual cost | Zero | $580k / $650k / $740k rounded |
+| As % of gross revenue / trailing net | Zero | 4.32 / 12.44, 4.84 / 14.10, 5.51 / 16.29 |
+| Income, millions | 4.768 | 4.664 / 4.611 / 4.543 |
+| CET1, millions / leverage | 252.39 / 84.85% | 268.00 / 85.60%, 267.90 / 85.60%, 267.77 / 85.59% |
+| EPS / TBVPS / fair value per share | 0.477 / 25.24 / 4.28 | 0.311 / 17.87 / 2.80, 0.307 / 17.86 / 2.77, 0.303 / 17.85 / 2.73 |
+| EPS and book earn-back | 24-month paired paths | Neither recovers on any tier |
+| Failed access | Minimum gross before fees required | $300k sunk, zero equity proceeds |
+| W13 isolated forecast ms | 134, 140, 127 | 163, 116, 150 (+11.94% median) |
+| W13 isolated preview ms | 143, 151, 153 | 184, 160, 163 (+7.95% median) |
+| Median mean / slowest quarter ms | 263 / 554 | 267 / 470 |
+| Public 10 / 30 / 50 years | Save bytes | 327,252 / 787,119 / 1,240,390 |
+| Premier packet bytes at 50 | 600 values, two private appraisals | 71,624, heap 101.7 MB, buffers 13.0 MB |
+| Public profiling alongside discovery | Authorization 0.64–1.08 ms, float 1–4 µs | Paired previews 204–251 ms, 50-year forecast 160 ms |
+| Rated private group at 50 | 600 values, 50 appraisals, 852 postings, 197 bank reviews | 1,705,349 save / 79,214 packet bytes |
+| Full chain mean / slowest quarter ms | 277.82 / 533 | Forecast 145, preview 188, save 25,167,129 bytes |
+| Industry survivors / ordinary opening exposure | 4,229 / 2 of 4,249 | Same, 19 forced on $565B, $396.7B out |
+| Severe closures / worst year | 216 / 2.45% | Same |
+| Verification | 14/14, eight layers, both backtests, nine portable requirements | 2,034 Vitest in 154 files and 74 Playwright in 10, all exactly once |
+
+Verification took 761.49 s. The isolated first and third candidate
+forecasts exceeded 150 ms (third rounded to 150). Both medians cleared
+the relative gate. Keep strict targets and 225 ms stage allowance.
+Isolated comparisons used the engine before the public-only refinements
+to subscription capacity, service classification and review evidence.
+Retained statement, forecast and continuation equality at 10, 30 and
+50 years. The unfunded parent still owed 32,552.22 at month 12. The
+term and downstream example settled both steps. No recalibration.
+Preserve both opening misses, five high ROAs, 78.5% smallest-band
+efficiency, four operations rows, checking differences, build warnings
+and the P75.10 fee finding. FDIC source verification, Windows Edge and
+accelerated hardware remain outstanding. Stop before Stage 12.

@@ -352,3 +352,14 @@ with external common counted once on consolidation. Bank common remains
 wholly owned. Keep independent funding and support instructions, payment
 priority and elimination of the investment against bank common. Reconcile
 dated changes to the retained equity movements and closed cash flows.
+
+### 4.9 Public issuer, 8.11, 17 December 2026
+
+Extend §4.8 to primary IPO subscriptions at the continuing issuer.
+The issuer credits common at par and surplus for the balance, and debits
+surplus for direct issuance costs. Readiness and admission are separate
+expenses. Keep the external register, venue, reporting continuity and
+historical dividend entitlements through a one-for-one exchange. The
+sponsor acquisition in 15 §1 transfers the existing shares for private
+consideration with no issuer journal. Neither legal book obtains the
+other's cash, obligations or tax losses.

@@ -284,3 +284,10 @@ instrument service, recheck the issuer, consent, demand, distribution or
 growth room before common payments and the waterfall. A parent may pay
 bills out of settled proceeds. Reforecast both alternatives from the same
 information date, observing existing macro and run restrictions.
+
+**8.11, 17 December 2026, §§2 and 5.** At 11a review a public order
+one month before its authorized effective date. At settlement recheck
+consent and financial conditions after earlier corporate actions. Apply
+the effective register, venue, regulatory obligations and bank service
+charges before ordinary funding. Accrue parent work in its independent
+expense sweep. Pair forecasts with the same dated valuation inputs.

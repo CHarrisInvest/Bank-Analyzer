@@ -5,7 +5,12 @@ import { allocate, cents } from '../core/money';
 import type { GameState } from '../game/state';
 import type { Organization } from './organization';
 type Owners = Organization['entities'][number]['owners'];
-export type Position = { id: string; holder: Exclude<Owners[number]['holder'], number>; shares: number };
+export type Position = {
+  id: string;
+  holder: Exclude<Owners[number]['holder'], number>;
+  shares: number;
+  records?: number;
+};
 export type Register = { month: number; positions: Position[]; shares: number; change: boolean };
 export function founding(c: Catalog, owners: Owners): Register {
   const positions: Position[] = [];
@@ -35,7 +40,11 @@ export function ownersAt(s: GameState, m: number) {
 }
 export function table(row: Register) {
   const holders = row.positions.map((p) => ({ ...p, votes: p.shares, ownership: p.shares / row.shares }));
-  return { holders, count: holders.length, largest: holders.reduce((n, h) => Math.max(n, h.ownership), 0) };
+  return {
+    holders,
+    count: holders.reduce((n, h) => n + (h.records ?? 1), 0),
+    largest: holders.reduce((n, h) => Math.max(n, Math.ceil(h.shares / (h.records ?? 1)) / row.shares), 0),
+  };
 }
 /** Rolling low through today's test, including the opening balance at
  * the window edge. Restart at the last ownership change. Use exact
