@@ -30,6 +30,7 @@ interface Draft {
 const EMPTY: Draft = { steps: null, advance: null, brokered: null };
 
 const CLOSED: Record<NonNullable<FundingView['waterfall'][number]['closed']>, string> = {
+  rating: 'Closed on the published bank credit rating',
   notMember: 'The bank is not a member of the Federal Home Loan Bank',
   capital: 'Closed to the bank on its capital',
   unavailable: 'Not open to the bank',

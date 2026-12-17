@@ -4,8 +4,7 @@
  * nothing, how thin its capital is by the books, what the marks the books leave out take from it
  * (as far as its depositors are exposed), what it has been losing, how alarmed depositors
  * everywhere are (as far as it is like the banks they fear), and how large its accounts are; less
- * how much of its money came with a relationship, how much is insured, and how far it is taken
- * for a bank the government would stand behind. From a threshold a run
+ * how much of its money came with a relationship, how much is insured, and published credit confidence. From a threshold a run
  * may begin, more likely the higher the score. A run takes a share of the uninsured balances in
  * its first month and half as much in each month after, with a little of what is insured, until
  * the score is back under the level of unease.
@@ -40,6 +39,7 @@ export interface RunTraits {
   readonly relationshipShare: number;
   /** Its total assets, dollars. */
   readonly assets: number;
+  readonly confidence?: number;
 }
 
 /** A bank nobody would run on: what a bank with no deposits yet is taken for. */
@@ -51,7 +51,7 @@ export const QUIET_TRAITS: RunTraits = { uninsuredShare: 0, equityToAssets: 1, e
  * from `at` on.
  */
 export function runScore(config: RunsConfig, traits: RunTraits, panic: number, terms?: { [index: number]: number }, at = 0): number {
-  const { weights, comfortEquityToAssets: comfort, lossesFullAtShareOfEquity, largeAccount, backed } = config.score;
+  const { weights, comfortEquityToAssets: comfort, lossesFullAtShareOfEquity, largeAccount } = config.score;
   /** How far `value` stands along a range, by the logarithm: nothing at its foot, 1 at its head. */
   const along = (value: number, range: { readonly from: number; readonly to: number }): number => (value > range.from ? unit(log(value / range.from) / log(range.to / range.from)) : 0);
   const short = (ratio: number): number => unit((comfort - ratio) / comfort);
@@ -71,8 +71,8 @@ export function runScore(config: RunsConfig, traits: RunTraits, panic: number, t
     weights.concentration * concentration,
     -weights.stickiness * unit(traits.relationshipShare),
     -weights.insured * (1 - uninsured),
-    // The very largest banks are taken to have the government behind them: money ran to them in 2023, not from them.
-    -weights.backing * along(traits.assets, backed),
+    // Only uninsured, unpledged balances respond to the rating.
+    -weights.rating * uninsured * (traits.confidence ?? 0),
     // Equity well beyond what comforts depositors, all in, steadies them: a new bank with more capital than deposits is not run on.
     -weights.cushion * unit((traits.equityAllInToAssets - comfort) / comfort),
   ];

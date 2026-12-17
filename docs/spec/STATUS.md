@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**16 December 2026.** Phase 8 through Stage 6, distributions (8.P1 through 8.6.8).
+**17 December 2026.** Phase 8 through Stage 7, credit ratings (8.P1 through 8.7.9).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -445,10 +445,24 @@ usage and final bank and CEO outcomes. W9 v63, rule 6. The new Consumer
 hashes are `6317d0c0549d1b2f` and `5e4c208a7cb54668`. Both earlier
 bodies reproduce without the distribution schedule. Full local verification
 passed 14/14, with 1,929 Vitest and 74 Chromium cases each once.
-Both W13 comparisons passed. Check the Stage 6 consolidated push at
-handoff. Keep the existing diagnostics and P75.10.22 obligations.
+Both W13 comparisons passed. Stage 6 [verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49917704211)
+passed all six jobs at `33918e357634ce641c9b63f7892669aa6c515da5`.
+The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49917704211/job/153849828020)
+confirmed 1,929 Vitest and 74 Playwright passes exactly once.
 
-**Stop under §8.10.** Next is Stage 7, ratings, only
+**Stage 7.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-17--phase-8-stage-7--credit-ratings)
+and 15 §7, 08 §8.1 and 14 §1. Use `--ratings` for the bank,
+parent and industry. Coverage is optional and separately authorized.
+Observe the filing lag, parent cash limits and independent restrictions.
+Public credit and recent changes replace the 5.9.3 backing assumption.
+Preserve 5.9.14. W9 v64, rule 7. Consumer hashes `86e5718bb9f92da1`
+and `740d7a509a03c120`. Changed competition moves ten-year net income
+by $2,084.81 without player coverage. Both W13 comparisons and all
+14 local steps passed. Discovery matched 1,955 Vitest and 74 Playwright
+cases exactly once. Confirm the Stage 7 consolidated check at handoff.
+Keep the existing diagnostics and P75.10.22 obligations.
+
+**Stop under §8.10.** Next is Stage 8, debt and preferred instruments, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
@@ -488,7 +502,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 - Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
   rates (6.13.8; its plan holds its payout and growth, and no more).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
-- Phase 8: the player's subordinated debt in deposit insurance's unsecured debt adjustment (6.7.4); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in; a rating's downgrade in the run score, in place of the backing the largest banks are taken to have (5.9.1, 5.9.3).
+- Phase 8: the player's subordinated debt in deposit insurance's unsecured debt adjustment (6.7.4); other banks' subordinated debt as a security to hold (5.6.1), and what the market makes of capital all in. The 5.9.1 and 5.9.3 rating dependency closed in 8.7.7.
 - Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
 - Phase 11: a rumour that starts a run (appendix B §13); standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
@@ -516,8 +530,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 6.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7 and 8.6.1–8 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 7.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8 and 8.7.1–9 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -916,7 +930,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v63 at Stage 6). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v64 at Stage 7). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
@@ -924,7 +938,9 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Phase 8 references (W12).** Include the Stage 5 removal status, read-only
   settings, saved-game label, stopped forecasts and board alerts in the
   existing shell. Review both themes with the procedure below. Preserve
-  the separate statutory failure display.
+  the separate statutory failure display. Include the Stage 7 liquidity
+  confidence and contingency line labels. The two Linux themes were
+  inspected separately. Windows Edge remains due by Phase 8 acceptance.
 - **Phase 7.5 screenshots (W12, due by Phase 8 acceptance).** On the owner's Windows machine,
   from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
   `pnpm install` then remove

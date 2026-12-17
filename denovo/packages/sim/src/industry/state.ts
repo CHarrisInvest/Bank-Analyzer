@@ -1,3 +1,4 @@
+import type { IndustryCoverage } from './ratings';
 /**
  * The part of the industry that changes during play (01_architecture.md §4.1): every AI bank's
  * balance sheet and loan cohorts as structure-of-arrays indexed by bank. Balances are dollars
@@ -20,6 +21,7 @@ export const RESULT_AT = Object.fromEntries(RESULT_LINES.map((id, i) => [id, i])
 export const RESULT_MONTHS = 12;
 
 export interface IndustryState {
+  agency?: IndustryCoverage;
   /** Bank × balance sheet line: the balance sheet as each bank's general ledger carries it. */
   sheet: Float64Array;
   /** Loan cohorts: bank × book × credit tier × seasoning bucket. A book's cells add up to its line of the sheet. */

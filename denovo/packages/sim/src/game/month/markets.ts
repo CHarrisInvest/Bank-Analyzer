@@ -1,3 +1,5 @@
+import { ratings as agency } from '@denovo/config';
+import { investmentGrade } from '../../corporate/scorecard';
 /**
  * The markets' month: how much business there is, how the counties' deposits and loans are split
  * among their banks, and the other banks' own month.
@@ -49,6 +51,11 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     // What its fees do, then what its customers' relationships and satisfaction do, and the money they bring (`game/customers.ts`).
     const terms = customerTerms(catalog, state.customers, segmentTerms(catalog, book, decisions.depositTerms, weights, work.segmentTerms, work.fees ?? undefined), guest, state.runs.player.months > 0, work.satisfied ?? undefined, work.marketing.attrition);
     prepareDepositContest(catalog, guest, book, state.rates, depositPlan, decisions.depositOffered, weights, lines, terms);
+    const municipal=terms[catalog.depositSegments.findIndex(segment=>segment.id==='publicFunds')];
+    if(municipal){
+      municipal.eligible=investmentGrade(state.bank.borrowings.grade??0)?1:1-agency.municipalShare;
+      municipal.mandateLost=state.ratings.bank.lostAt>=0 && state.ratings.bank.lostAt+1===state.meta.monthIndex?agency.municipalShare:0;
+    }
     return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms };
   }
   // What the loan origination system and automated underwriting do to the share of approved loans that close.
@@ -75,6 +82,16 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const slowed = attritionByCustomers(catalog, state.customers, work.satisfied, work.marketing.attrition);
         const S = catalog.depositSegments.length;
         for (let cell = 0; cell < depositPlan.outflow.length; cell++) depositPlan.outflow[cell] = Math.min(state.bank.deposits.segmentBalance[cell] as number, roundHalfAway((depositPlan.outflow[cell] as number) * (slowed[cell % S] as number)));
+        // The no-market stand-in has no split tender inventory. Apply
+        // the lost mandate to existing balances on the same effective date.
+        const product=catalog.publicFunds;
+        if(product>=0 && state.ratings.bank.lostAt>=0 && state.ratings.bank.lostAt+1===ctx.month){
+          for(let i=product*S;i<(product+1)*S;i++){
+            const held=state.bank.deposits.segmentBalance[i] as number;
+            const lost=depositPlan.outflow[i] as number;
+            depositPlan.outflow[i]=lost+roundHalfAway((held-lost)*agency.municipalShare);
+          }
+        }
         // A bank whose growth is held takes no more new money than its room leaves, and borrows no more than is left of it.
         const { hold } = work;
         if (hold.room !== null) {

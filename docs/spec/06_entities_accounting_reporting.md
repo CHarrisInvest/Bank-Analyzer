@@ -291,6 +291,13 @@ each close against actual receipts, payments, contractual expenses, loss
 carryforwards, outstanding claims and equity movements. No assumption
 that the parent stays unfunded or that tax loss equals unpaid expense.
 
+**8.7, 17 December 2026.** Charge rating fees once to the legal
+issuer as deductible professional expenses. Bank expenses use cash
+before the existing funding and tax steps. Include parent charges
+in the ordinary bill queue and reserve amounts due in distribution
+capacity. Carry unpaid bills and fully reserve unsupported parent
+losses. External fees survive consolidation once. See 15 §7.2.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

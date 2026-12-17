@@ -112,3 +112,4 @@ export { APPLICATION_KINDS, applicationsConfig, applicationsConfigSchema, charte
 export { CRA_MEASURES, CRA_RATINGS, CRA_SIZES, CRA_TEST_RATINGS, CRA_TESTS, craConfig, craConfigSchema, type CraConfig, type CraMeasure, type CraRating, type CraSize, type CraTest, type CraTestRating } from './cra';
 export { COMPLIANCE_DRIVERS, COMPLIANCE_PROGRAMS, complianceConfig, complianceConfigSchema, FINDING_KINDS, type ComplianceConfig, type ComplianceDriver, type ComplianceProgram, type FindingKind } from './compliance';
 export { dividendSchema, type DividendCommand, governanceSchema, governanceConfig } from './governance';
+export { ratings, ratingsSchema, ratingCommand, type RatingCommand } from './ratings';

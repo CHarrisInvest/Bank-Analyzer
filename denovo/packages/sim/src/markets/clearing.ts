@@ -1,3 +1,5 @@
+import { ratings as agency } from '@denovo/config';
+import { investmentGrade } from '../corporate/scorecard';
 /**
  * Clearing of deposits (05_markets_and_geography.md §3.1, §5; 08_deposits_funding_liquidity.md
  * §3.4): each month every county's deposits grow with the county, a share of every holder's
@@ -749,12 +751,15 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
           const keep = satisfied && kind === BANK ? (satisfiedKeep[owner] as number) : 1;
           const draw = satisfied && kind === BANK ? (satisfiedDraw[owner] as number) : 1;
           // Paying below the market loses balances faster; paying above it does not hold them better than usual.
-          const lost = balance * Math.min(d.maxAttritionPerMonth, monthly * keep * exp(setting.attritionSensitivity * Math.max(0, -z)));
+          let lost = balance * Math.min(d.maxAttritionPerMonth, monthly * keep * exp(setting.attritionSensitivity * Math.max(0, -z)));
           // A holder growing faster than its county draws more than its share of the money in motion, by as much as its pace takes.
           const pace = kind === BANK ? (banks.depositGrowth[owner] as number) : kind === CREDIT_UNION ? (unionPace[owner] as number) : (channelPace[owner] as number);
           const appetite = clamp(1 + (pace - growth * MONTHS_PER_YEAR) / (yearly > 0 ? yearly : 1), d.appetite.lowest, d.appetite.highest);
+          const municipal=segments[s]==='publicFunds' && kind===BANK ? banks.agency : null;
+          const eligible=!municipal || investmentGrade(municipal.grade[owner] as number);
+          if(municipal?.lost[owner]) lost+=(balance-lost)*agency.municipalShare;
           leaving[i] = lost;
-          pull[i] = balance * appetite * draw * exp(setting.priceSensitivity * z);
+          pull[i] = balance * appetite * draw * exp(setting.priceSensitivity * z) * (eligible?1:1-agency.municipalShare);
           moving += lost;
           pulls += pull[i] as number;
           staying += balance - lost;

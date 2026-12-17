@@ -160,9 +160,10 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     const receipts = dividends.filter(o => o.internal && o.paid === period);
     const sum = (rows: typeof dividends) => rows.reduce((v,o) => v + o.amount,0);
     const available = Number(prior?.closing[cash] ?? 0) - support + sum(receipts);
-    const suspended = projection ? tax.taxableIncome === -parentCosts(catalog,period,true).reduce((n,l) => n+l.amount,0) :
+    const fee = state.ratings.parent.events.find(e=>e.action==='fee' && e.month===period)?.cents??0;
+    const suspended = projection ? tax.taxableIncome === -parentCosts(catalog,period,true,fee).reduce((n,l) => n+l.amount,0) :
       available < owed && period - (unpaidSince ?? period - 1) >= groupConfig.operations.termsMonths;
-    const costs = period < formed ? [] : parentCosts(catalog,period,suspended);
+    const costs = period < formed ? [] : parentCosts(catalog,period,suspended,fee);
     const expense = costs.reduce((n,l) => n+l.amount,0);
     const loss = projection ? tax.nol : (state.closes[period-1]?.parent?.tax.federal.loss ?? 0) + expense;
     const { federalRate, stateRate } = catalog.config.tax;

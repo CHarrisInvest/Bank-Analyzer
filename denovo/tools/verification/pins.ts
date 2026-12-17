@@ -1,3 +1,6 @@
+// 2026-12-17 8.7, v64. Replaces 6317d0c0549d1b2f / 5e4c208a7cb54668.
+// Agency records plus AI borrowing and municipal competition. Ten-year NI +$2,084.81.
+// Fixed and economy tests still reproduce both earlier bodies. See 24, Stage 7.
 // 2026-12-16 8.6, v63. Omitting only distributions reproduced v62 62d403411094969e and 725811effdb5b416.
 // 2026-12-16 8.5, v62. Removing governance reproduces v61 b0c811dd21888004 and a49ac270a7d33a81 exactly.
 // 2026-12-16 8.3, v60. Removing only closes reproduces the v59 pins at both dates.
@@ -6,7 +9,7 @@
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '6317d0c0549d1b2f', final: '5e4c208a7cb54668',
+  early: '86e5718bb9f92da1', final: '740d7a509a03c120',
 };
 
 export function inspectRun(output: string) {

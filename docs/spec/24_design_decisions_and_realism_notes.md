@@ -9252,6 +9252,7 @@ alone. On 16 December the owner separately authorized Stage 3 only after
 the Stage 2 check. After the Stage 3 check the owner authorized Stage 4 alone.
 On 16 December the owner authorized Stage 5 alone after the Stage 4 check.
 The owner authorized Stage 6 alone after the Stage 5 consolidated check.
+On 16 December 2026 the owner authorized Stage 7 alone after verifying Stage 6.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9732,3 +9733,81 @@ diagnostics and build warnings. No recalibration.
 Stop after Stage 6. Stage 7 needs new instructions in a fresh session.
 P75.10.22 keeps W12 Windows Edge including dismissal and 01 §8 hardware
 due by Phase 8 acceptance and before launch. Linux clears neither.
+
+### 2026-12-17 — Phase 8 Stage 7 — Credit ratings
+
+**Authority.** Stage 7 only. Fetched de-novo, verified clean local and
+remote `33918e357634ce641c9b63f7892669aa6c515da5` and all six Stage 6
+jobs, including the inventories in [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49917704211/job/153849828020).
+Preserve 8.P1. Defaults 8.7.1–9, judgments in corporate/ratings.json.
+
+**8.7.1–3.** Arbor & Vale publishes separate bank and issuer opinions.
+Use available filings and actual funding capacity. Respect independent
+parent arrears, structural subordination and confidential exams.
+Keep private comparisons out of public funding eligibility. See 15 §7.
+Future instruments and market effects remain with their approved stages.
+
+**8.7.4–5.** Explicit service authorization, anniversary expense, separate
+returns and effective history. The paired opening bank paid $25,000 and
+lost $42.75 of interest. At the unfunded parent the bill raised the
+allowance $6,750. In the rated formation the subsidiary reached BB and
+the parent D with $57,552.22 unpaid. No dividend or support assumed.
+Profile caught a cured parent stuck at D. Move to CCC on filed cure,
+then require confirmation. Preserve failure and prior commitments.
+
+**8.7.6–8.** Integrate lines, spreads, municipal bids and exposed
+deposits. Preserve fixed pledge requirements and existing emergency
+mechanics. An early double count of a formal action forced A to B
+despite improving equity and triggered a $244.4B bank run. Removed
+the duplicate ceiling. On the corrected path the two highly uninsured
+profiles opened at A, with sampled prior scores at most 1.04. Same
+4,229 survivors after ten years. Driven scenarios retain the 5.9.14 start restriction.
+
+**8.7.9.** W9 v64 and rules 7. Omitting only ratings reproduced the
+four prior fixed and economy bodies. The Consumer game has small
+economic changes through AI market demand and pricing even without
+player coverage. No player fee. Same data `2026-06-30-ba8e91da0b`.
+H4 still $13,400 cash, $2,000 debt and $11,400 equity. The twelve-month
+formation retains 3M shares, $25,000 preparation and $50,370.85 closing,
+zero parent cash, $32,552.22 unpaid and $8,789.10 allowance. Bank and
+group equity each move $4.00 to $27,445,781.18 and $27,413,228.96.
+Parent default and the order remain at months 4 and 10.
+
+**Evidence.** Linux x64 EPYC 9V74, Node 24.22.3 and pnpm 12.26.0.
+W13 isolated strict pairs, three per revision on this machine.
+Invented group, distribution and rated profiles check statement and
+packet forecasts, reload and continuation at years 10, 30 and 50.
+
+| Measure | Stage 6 | Stage 7 |
+|---|---|---|
+| 24 / 120 months | `6317d0c0549d1b2f` / `5e4c208a7cb54668` | `86e5718bb9f92da1` / `740d7a509a03c120` |
+| Quarter to 36 / benefit 45 / year-five ROA | $83,938.79 / $418,141.45 / 1.267% | $83,967.35 / $418,219.47 / 1.267% |
+| Provisions / net | $13,897,897.62 / $9,094,267.93 | $13,897,649.92 / $9,096,352.74 |
+| Assets / equity / CET1 | $383,194,839.37 / $36,881,575.76 / $37,594,267.93 | $383,210,008.72 / $36,883,610.71 / $37,596,352.74 |
+| W13 forecast ms | 91 / 103 / 94 | 95 / 110 / 92 (median +1.1%) |
+| W13 preview ms | 124 / 126 / 119 | 120 / 124 / 121 (median −2.4%) |
+| W13 median month / quarter max ms | 231 / 456 | 238 / 471 |
+| Ten-year bytes | 25,033,638 | 25,050,362 including 339,920 raw AI panel bytes |
+| Year 50 distribution payments / save / packet | 165 / 1,219,556 / 72,451 | 165 / 1,219,753 / 72,576 |
+| With both ratings, bank reviews / payments | — | 37 / 75, 117 / 165, 197 / 181 |
+| With ratings, save / packet bytes | — | 329,641 / 73,088, 830,676 / 75,540, 1,306,616 / 75,735 |
+| Raw ratings bytes / forecast ms | — | 67,485 / 88, 208,089 / 83, 350,771 / 74 |
+| Rated year 50 heap / resident MB | — | 111 / 614 |
+| Stage mean / quarter max / forecast / preview, ms | 253.87 / 455 / 133 / 151 | 253.03 / 623 / 113 / 135 |
+| Local steps / Vitest / Chromium | 14 / 1,929 / 74 | 14 / 1,955 / 74 |
+
+Three CPUs, two Vitest workers, 804.278 s. Discovery matched 150 unit
+and ten browser files exactly once. Eight layers, both historical
+backtests (3,973 agent comparisons) and all nine portable requirements
+passed in the chain. Of 4,249 banks, two were exposed at opening.
+Forced runs hit 19 with $565B of deposits, losing $396.7B. The 2023
+pattern lost $79.4M and failed for liquidity. Its control stayed open.
+Severe recession closed 216, worst year 2.45%. Three ten-year seeds
+had 53 failures, averaging 2.2 in ordinary years. County totals tied.
+Preserve two opening misses, five high ROAs, smallest-bank efficiency
+(78.6% before, 78.5% now), four marked operations rows, checking
+differences, $842M Growth, prior Above diagnostic and build warnings.
+
+Stop after Stage 7. Stage 8 needs fresh instructions. P75.10.22 keeps
+Windows Edge (including dismissal and both changed labels) and 01 §8
+accelerated hardware due by Phase 8 acceptance and before launch.

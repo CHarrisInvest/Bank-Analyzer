@@ -444,6 +444,9 @@ describe('golden hashes', () => {
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     const prior24 = { ...state };
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
+    // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
+    Reflect.deleteProperty(prior24, 'ratings');
+    expect(engine.hash(prior24)).toBe('73c22634bb0afcb6');
     Reflect.deleteProperty(prior24, 'distributions');
     expect(engine.hash(prior24)).toBe('db9b316142999c05');
     Reflect.deleteProperty(prior24, 'governance');
@@ -452,13 +455,16 @@ describe('golden hashes', () => {
     expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"73c22634bb0afcb6"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"b5ed98e075f5b34e"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     expect(state.status).toBe('active');
     const prior120 = { ...state };
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
+    // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
+    Reflect.deleteProperty(prior120, 'ratings');
+    expect(engine.hash(prior120)).toBe('d297f1f1c59c89ee');
     Reflect.deleteProperty(prior120, 'distributions');
     expect(engine.hash(prior120)).toBe('367546e4917da5c7');
     Reflect.deleteProperty(prior120, 'governance');
@@ -470,7 +476,7 @@ describe('golden hashes', () => {
     expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"d297f1f1c59c89ee"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"c410a2fdadaa31e5"`);
   });
 });
 

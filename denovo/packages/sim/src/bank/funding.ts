@@ -245,7 +245,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
 
   // What is owed overnight as the step begins, and what each source charges for half a month.
   const before = { fedFunds: bank.borrowed, advances: book.overnightAdvances, repurchase: book.repurchase, discountWindow: book.discountWindow };
-  const cost = { fedFunds: half(fedFundsRate(catalog, rates)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates, standing)) };
+  const cost = { fedFunds: half(fedFundsRate(catalog, rates, bank.borrowings.grade)), advances: half(overnightAdvanceRate(catalog, rates)), repurchase: half(repurchaseRate(catalog, rates)), discountWindow: half(discountWindowRate(catalog, rates, standing)) };
   type Overnight = keyof typeof before;
   /** Interest for the month on a source that ends it owing `after`. */
   const interestOn = (source: Overnight, after: number): number => roundHalfAway((before[source] + after) * cost[source]);

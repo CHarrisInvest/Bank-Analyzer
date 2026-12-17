@@ -7,7 +7,7 @@ import { MONTHS_PER_YEAR } from '../core/time';
 import { priceLevel } from '../game/compliance';
 import type { Parent } from './books';
 
-export function parentCosts(catalog: Catalog, month: number, suspended: boolean) {
+export function parentCosts(catalog: Catalog, month: number, suspended: boolean, ratingFee=0) {
   const terms = groupConfig.operations;
   const monthly = (annual: number) => fromDollars(annual * priceLevel(catalog, month) / MONTHS_PER_YEAR);
   const line = (id: string) => {
@@ -16,6 +16,7 @@ export function parentCosts(catalog: Catalog, month: number, suspended: boolean)
     return account;
   };
   return [
+    ...(ratingFee ? [{kind:'rating',account:line('professional'),amount:cents(ratingFee)}] : []),
     { kind: 'professional', account: line('professional'), amount: monthly(terms.professional) },
     { kind: 'administration', account: line('other'), amount: monthly(terms.administration) },
     { kind: 'compliance', account: line('professional'), amount: monthly(terms.compliance) },
@@ -25,7 +26,7 @@ export function parentCosts(catalog: Catalog, month: number, suspended: boolean)
 
 /** Sweep available external cash to outstanding bills, oldest first. No credit line.
  * Mandatory retainer obligations continue in default. Optional support stops. */
-export function operateParent(catalog: Catalog, parent: Parent, month: number) {
+export function operateParent(catalog: Catalog, parent: Parent, month: number, ratingFee=0) {
   const { chart, roles } = catalog;
   const { ledger } = parent;
   if (openPeriod(ledger) !== month || parent.settledThrough !== month) throw new Error('Parent expenses outside settlement');
@@ -35,7 +36,7 @@ export function operateParent(catalog: Catalog, parent: Parent, month: number) {
   if (cash < 0 || prior < 0) throw new Error('Invalid opening liquidity');
   const age = month - (parent.unpaidSince ?? month);
   const suspended = age >= groupConfig.operations.termsMonths && cash < prior;
-  for (const cost of parentCosts(catalog, month, suspended)) {
+  for (const cost of parentCosts(catalog, month, suspended, ratingFee)) {
     post(chart, ledger, { period: month, phase: 'corporate', source: 'parent.' + cost.kind,
       lines: [debit(cost.account, cost.amount), credit(due, cost.amount)] });
   }

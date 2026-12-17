@@ -191,7 +191,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   addDeposits(catalog, bank, rates, assumptions, add);
 
   // What is borrowed overnight, and advances for a term.
-  atCall(LINE.borrowedOvernight, bank.borrowed, fedFundsRate(catalog, rates), benchmarkKey('fedFunds'));
+  atCall(LINE.borrowedOvernight, bank.borrowed, fedFundsRate(catalog, rates, bank.borrowings.grade), benchmarkKey('fedFunds'));
   atCall(LINE.borrowedOvernight, bank.borrowings.overnightAdvances, overnightAdvanceRate(catalog, rates), benchmarkKey(borrowing.homeLoanBank.overnight.benchmark));
   atCall(LINE.borrowedOvernight, bank.borrowings.repurchase, repurchaseRate(catalog, rates), benchmarkKey(borrowing.repurchase.rate.benchmark));
   atCall(LINE.borrowedOvernight, bank.borrowings.discountWindow, discountWindowRate(catalog, rates), benchmarkKey(borrowing.discountWindow.rate.benchmark));

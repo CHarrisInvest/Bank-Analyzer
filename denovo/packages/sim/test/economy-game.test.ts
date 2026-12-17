@@ -293,6 +293,9 @@ describe('golden hashes, with an economy', () => {
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     const prior24 = { ...state };
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
+    // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
+    Reflect.deleteProperty(prior24, 'ratings');
+    expect(engine.hash(prior24)).toBe('ab5fcf1b849713c7');
     Reflect.deleteProperty(prior24, 'distributions');
     expect(engine.hash(prior24)).toBe('cf0c0910d5829e87');
     Reflect.deleteProperty(prior24, 'governance');
@@ -301,11 +304,14 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ab5fcf1b849713c7"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"bb63c902513507dd"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     const prior120 = { ...state };
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
+    // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
+    Reflect.deleteProperty(prior120, 'ratings');
+    expect(engine.hash(prior120)).toBe('7be99fd2bf52a455');
     Reflect.deleteProperty(prior120, 'distributions');
     expect(engine.hash(prior120)).toBe('ffec25f3e53c6bc6');
     Reflect.deleteProperty(prior120, 'governance');
@@ -314,7 +320,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"7be99fd2bf52a455"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d6b6b5e7780e0a00"`);
   });
 });
 

@@ -1,3 +1,4 @@
+import { band } from '../corporate/scorecard';
 /**
  * Read model for Treasury > Funding (what the bank borrows), Treasury > Contingency plan (the
  * waterfall, step by step) and Bank > Liquidity (the measures and the board's limits)
@@ -33,7 +34,7 @@ export interface WaterfallStepView {
   /** What more it could raise today, the steps before it having raised what they can. */
   readonly room: number;
   /** Why it is closed to the bank: it is not a member, its capital does not allow it, or the catalog has no such product; null where it is open. */
-  readonly closed: 'notMember' | 'capital' | 'unavailable' | null;
+  readonly closed: 'notMember' | 'capital' | 'rating' | 'unavailable' | null;
   /** True where what it can raise counts toward what the bank may lend in a month. */
   readonly fundsLending: boolean;
 }
@@ -154,7 +155,7 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
     const base = { id: step, place: at + 1, use, room: measures.room[step] / CENTS, fundsLending: funds.get(step) ?? false };
     switch (step) {
       case 'fedFunds':
-        return { ...base, owed: bank.borrowed / CENTS, rate: fedFundsRate(catalog, rates), closed: borrowing.fedFunds.byCategory[standing.category] > 0 ? null : 'capital' };
+        return { ...base, owed: bank.borrowed / CENTS, rate: fedFundsRate(catalog, rates, bank.borrowings.grade), closed: borrowing.fedFunds.byCategory[standing.category] === 0 ? 'capital' : band(bank.borrowings.grade)[2] === 0 ? 'rating' : null };
       case 'homeLoanBankOvernight':
         return { ...base, owed: book.overnightAdvances / CENTS, rate: overnightAdvanceRate(catalog, rates), closed: !book.member ? 'notMember' : bankOpen ? null : 'capital' };
       case 'homeLoanBankTerm':
@@ -185,7 +186,7 @@ export function fundingView(catalog: Catalog, state: Pick<GameState, 'bank' | 's
     borrowed: measures.borrowings / CENTS,
     waterfall,
     terms: { ...fundingTermsOf(catalog, mode, settings) },
-    fedFunds: { owed: bank.borrowed / CENTS, rate: fedFundsRate(catalog, rates), line: fedFundsLine(catalog, bank, standing) / CENTS, ordinaryLine: fedFundsLine(catalog, bank, ORDINARY_STANDING) / CENTS, interestLastMonth: book.month.fedFundsInterest / CENTS },
+    fedFunds: { owed: bank.borrowed / CENTS, rate: fedFundsRate(catalog, rates, bank.borrowings.grade), line: fedFundsLine(catalog, bank, standing) / CENTS, ordinaryLine: fedFundsLine(catalog, bank, ORDINARY_STANDING) / CENTS, interestLastMonth: book.month.fedFundsInterest / CENTS },
     homeLoanBank: {
       member: book.member,
       joining: settings.homeLoanBank && !book.member,

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "agency": "Arbor & Vale Ratings",
+  "fee": 25000,
+  "industryMinimum": 10000000000,
+  "municipalShare": 0.15,
+  "shockMonths": 6,
+  "shockPerStep": 0.18,
+  "watchGap": 2,
+  "stress": 0.5,
+  "stressSteps": 3,
+  "scale": [
+    ["NR", 101, 1, 0, 400, 0],
+    ["AAA", 94, 1, -3, 75, 0.75],
+    ["AA", 87, 1, -2, 100, 0.7],
+    ["A", 79, 1, -1, 140, 0.65],
+    ["BBB+", 73, 1, 0, 180, 0.6],
+    ["BBB", 67, 1, 0, 210, 0.55],
+    ["BBB-", 61, 0.9, 5, 250, 0.5],
+    ["BB+", 55, 0.75, 15, 290, 0.15],
+    ["BB", 49, 0.6, 25, 330, 0],
+    ["B", 38, 0.35, 60, 500, -0.06],
+    ["CCC", 0, 0, 120, 800, -0.12],
+    ["D", -1, 0, 200, 1200, -0.2]
+  ],
+  "weights": {"capital":25,"credit":20,"earnings":15,"funding":20,"franchise":10,"management":10},
+  "bounds": {
+    "cet1":[0.045,0.13],"total":[0.08,0.16],"leverage":[0.03,0.1],"allIn":[0.02,0.1],
+    "npa":[0.04,0.005],"nco":[0.02,0.002],"concentration":[1,0.3],
+    "roa":[-0.01,0.015],"ltd":[1.4,0.65],"wholesale":[0.45,0.05],"uninsured":[0.9,0.2],
+    "coverage":[0.5,1.5],"assets":[100000000,50000000000],"counties":[1,15],
+    "businesses":[1,6],"parentCashYears":[0,2],"cycle":[0,-0.05]
+  },
+  "missing":0.5,"macroPoints":6,"sectorPoints":7,"structuralSteps":1,"cashPenalty":2,
+  "distressCapital":0.02,"shortMonths":12,"liquidHaircut":0.15,"outflow":0.3,
+  "source":"8.7 judgment anchors except Appendix B sub debt A/BBB/BB/NR. Rows: symbol, minimum, line ceiling, overnight change bps, term spread bps, confidence. Bounds from weakest to strongest."
+}

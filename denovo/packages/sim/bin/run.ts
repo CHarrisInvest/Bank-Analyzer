@@ -1,3 +1,5 @@
+import { createIndustryRuns } from '../src/industry/runs';
+import { industrySummary } from '../src/industry/ratings';
 import type { DividendCommand } from '@denovo/config';
 /**
  * Headless runner: plays a game with fixed decisions and prints what happened.
@@ -168,6 +170,7 @@ import { impactBetween, type ForecastOutcome, incomeStatement, createEngine, tes
 const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
   '  --dividend MONTH@JSON submits one instruction at the start of that zero-based month (repeatable).',
+  '  --ratings prints agency reviews. Repeat --rating 0:bank:request or --rating 12:parent:withdraw.',
   '  --distributions prints dividend capacity, approvals, allocations and history.',
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
@@ -328,6 +331,8 @@ const { values: args } = parseArgs({
     strict: { type: 'boolean', default: false },
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
+    ratings: { type: 'boolean' },
+    rating: { type: 'string', multiple: true },
     distributions: { type: 'boolean' },
     dividend: { type: 'string', multiple:true },
     governance: { type: 'boolean' },
@@ -399,6 +404,11 @@ if (!(MANAGEMENT_STYLES as readonly string[]).includes(args.style)) fail(`--styl
 if (!(BUSINESS_MODELS as readonly string[]).includes(args.model)) fail(`--model must be one of ${BUSINESS_MODELS.join(', ')}`);
 if (!(ECONOMIC_VOLATILITIES as readonly string[]).includes(args.volatility)) fail(`--volatility must be one of ${ECONOMIC_VOLATILITIES.join(', ')}`);
 if (!(CHARTERS as readonly string[]).includes(args.charter)) fail(`--charter must be one of ${CHARTERS.join(', ')}`);
+const ratingOrders=(args.rating??[]).map(v=>{
+  const match=/^(\d+):(bank|parent):(request|withdraw)$/.exec(v);
+  if(!match) throw Error('Expected --rating month:bank|parent:request|withdraw');
+  return { after:Number(match[1]),entity:match[2]==='bank'?1 as const:2 as const,action:match[3]==='request'?'request' as const:'withdraw' as const };
+});
 const dividends = (args.dividend ?? []).map(raw => {
   const split = raw.indexOf('@');
   const after = Number(raw.slice(0,split));
@@ -516,6 +526,7 @@ function open(): GameState {
 }
 
 const state = open();
+const ratingRuns=args.ratings && engine.industry ? createIndustryRuns(engine.industry,{runs:bankConfig.runs,borrowing:bankConfig.borrowing,capital:bankConfig.capital,loans:bankConfig.loanProducts}):null;
 // Staffing: a posture for every function or for those named (function:posture), a hiring freeze, and lenders held by kind of loan (family:count).
 if (args.posture !== undefined || args.freeze || args.lenders !== undefined) {
   const postures: Record<string, string> = {};
@@ -843,6 +854,10 @@ const moved = { broken: 0, penalties: 0, shifted: 0 };
 const fees = { game: { charges: 0, interchange: 0, cardCosts: 0, network: 0 }, year: { charges: 0, interchange: 0, cardCosts: 0, network: 0 } };
 const alertsByKind = new Map<string, number>();
 while (ran < months && state.status === 'active') {
+  for (const {after,entity,action} of ratingOrders) if(after===ran) {
+    const result=engine.submitDecisions(state,{rating:{entity,action,authorized:true}});
+    if(!result.ok) console.log('Rating refused',ran,result.issues);
+  }
   for (const order of dividends) if (order.after === ran) {
     const result = engine.submitDecisions(state,{ dividend:order.dividend });
     if (!result.ok) console.log('Dividend refused',ran,result.issues);
@@ -910,6 +925,16 @@ while (ran < months && state.status === 'active') {
   }
   const reserved = state.bank.tax.valuationAllowanceInPlace;
   const turnStart = performance.now();
+  if(ratingRuns && state.industry?.agency){
+    const banks=state.industry;
+    const f=state.industry.agency;
+    for(let b=0;b<f.grade.length;b++){
+      const traits=ratingRuns.traits(banks,b);
+      if(traits.assets>=1e11 && traits.uninsuredShare>=0.9 && (ran%3===0||Number(banks.runScore[b])>=1.2||f.shock[b])){
+        console.log('Uninsured exposure',JSON.stringify({ran,b,grade:f.grade[b],target:f.target[b],age:f.age[b],shock:f.shock[b],priorScore:banks.runScore[b],...traits}));
+      }
+    }
+  }
   const turn = driven && drivenLeft > 0 ? (engine.playAlong(state, driven, 1, { runs: true })[0] as ReturnType<typeof engine.advanceMonth>) : engine.advanceMonth(state);
   if (turn.quarterEnd) worstQuarter = Math.max(worstQuarter, performance.now() - turnStart);
   if (drivenLeft > 0) drivenLeft -= 1;
@@ -1505,6 +1530,7 @@ if (args.statements) {
   const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
   console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }
+if(args.ratings||ratingOrders.length) console.log('Ratings (cents)',JSON.stringify(engine.ratings(state)),state.industry?industrySummary(state.industry):null);
 if (args.distributions || dividends.length) console.log('Distributions (cents)',JSON.stringify(engine.distributions(state)));
 if (args.governance) console.log('Governance (cents)', JSON.stringify(engine.governance(state)));
 if (state.status === 'removed') console.log('CEO removed by the board in month ' + state.governance.removed);

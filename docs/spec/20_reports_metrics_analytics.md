@@ -164,6 +164,12 @@ approval and payment dates, holder cents, reasons and annual ordinary
 and special series. Report preliminary and trial limits independently.
 Use 15 §4.1 for event classification, 18 §6 for quarter return.
 
+**8.7, 17 December 2026.** Report effective credit opinions by
+issuer with input period, factors, migration, watch, fee and outlook.
+Separate private comparisons, conditional forecast opinions and public
+history. Industry history carries only published grade and signal per
+bank. Preserve regulatory and CRA reporting separately (10 §6, 15 §7).
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

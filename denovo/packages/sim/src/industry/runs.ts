@@ -1,3 +1,5 @@
+import { band } from '../corporate/scorecard';
+import { industryConfidence } from './ratings';
 /**
  * Deposit runs among the other banks (08_deposits_funding_liquidity.md §8), and what each could
  * borrow before it runs out of liquidity (§6, §7.3). Every bank is scored each month as the
@@ -154,6 +156,7 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
     let year = 0;
     for (let slot = 0; slot < RESULT_MONTHS; slot++) year += state.results[(slot * n + bank) * R + RESULT_AT.netIncome] as number;
     return {
+      confidence:state.agency?industryConfidence(state.agency,bank,assets>0?(equity+added)/assets:0):0,
       uninsuredShare: runnableShare(state, bank),
       equityToAssets: assets > 0 ? equity / assets : 0,
       equityAllInToAssets: assets + added > 0 ? (equity + added) / (assets + added) : 0,
@@ -181,7 +184,7 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
           state.runEquity[b] = seen.equityToAssets;
           state.runEquityAllIn[b] = seen.equityAllInToAssets;
         }
-        score = runScore(runs, { ...seen, equityToAssets: state.runEquity[b] as number, equityAllInToAssets: state.runEquityAllIn[b] as number }, panic);
+        score = runScore(runs, { ...seen, confidence:state.agency?industryConfidence(state.agency,b,state.runEquityAllIn[b] as number):0, equityToAssets: state.runEquity[b] as number, equityAllInToAssets: state.runEquityAllIn[b] as number }, panic);
       }
       state.runScore[b] = score;
       const months = state.runMonths[b] as number;
@@ -210,7 +213,7 @@ export function createIndustryRuns(model: IndustryModel, parts: IndustryFundingP
     // Lenders read the bank's capital category on the assets it will hold.
     const category = regulatory.category(state, bank, assets);
     const at = PCA_CATEGORIES.indexOf(category);
-    const lines = Math.max(0, assets) * borrowing.fedFunds.maxShareOfAssets * borrowing.fedFunds.byCategory[category];
+    const lines = Math.max(0, assets) * borrowing.fedFunds.maxShareOfAssets * Math.min(borrowing.fedFunds.byCategory[category],band(state.agency?.grade[bank])[2]);
     let raised = lines;
     // The Home Loan Bank and the Federal Reserve lend to a bank with the capital for it, against its securities and its loans; the window lends secondary credit to a weaker one for so many months.
     const composite = state.camels[bank * RATING_SLOTS + COMPOSITE] as number;

@@ -1,3 +1,4 @@
+import { openingRatings } from '../corporate/ratings';
 import type { Distributions } from '../corporate/dividends';
 import { organize, type Governance } from '../governance/model';
 import { netAssets as openingEquity } from '../bank/measures';
@@ -295,6 +296,7 @@ export interface GameState {
   /** Applications to regulators and lenders (10 §5, §7, §11): those pending, those decided, the waiver to take brokered deposits, and membership of the Home Loan Bank granted and not yet taken up. */
   organization: Organization;
   governance: Governance;
+  ratings: ReturnType<typeof openingRatings>;
   distributions: Distributions;
   closes: Close[];
   applications: ApplicationsState;
@@ -426,6 +428,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     cra: createCraState(catalog),
     closes: [],
     organization: standalone(catalog, setup.commonStock),
+    ratings: openingRatings(),
     distributions: { mandates: [], orders: [], next: 1, events: [] },
     governance: organize(catalog, openingEquity(catalog, bank.ledger.balances)),
     applications: createApplicationsState(),

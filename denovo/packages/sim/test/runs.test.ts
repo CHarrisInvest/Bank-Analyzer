@@ -170,14 +170,14 @@ describe('the run score', () => {
     expect(feared(halfway)).toBeGreaterThan(rules.score.threshold);
   });
 
-  it('takes the very largest banks for backed, and a bank with capital to spare for safe', () => {
+  it('requires published confidence at any size and retains the excess capital cushion', () => {
     const terms = new Float64Array(RUN_TERMS.length);
-    runScore(rules, exposed, 0, terms);
-    expect(terms[term('backing')]).toBeCloseTo(0, 12);
-    runScore(rules, { ...exposed, assets: rules.score.backed.to * 2 }, 0, terms);
-    expect(terms[term('backing')]).toBeCloseTo(-rules.score.weights.backing, 12);
-    runScore(rules, { ...exposed, assets: Math.sqrt(rules.score.backed.from * rules.score.backed.to) }, 0, terms);
-    expect(terms[term('backing')]).toBeCloseTo(-rules.score.weights.backing / 2, 9);
+    for (const assets of [1e9,1e11,7e11,2e12]) {
+      runScore(rules, { ...exposed, assets }, 0, terms);
+      expect(terms[term('rating')]).toBeCloseTo(0, 12);
+      runScore(rules, { ...exposed, assets,confidence:0.5 }, 0, terms);
+      expect(terms[term('rating')]).toBeCloseTo(-rules.score.weights.rating * exposed.uninsuredShare / 2, 9);
+    }
     // A new bank with more capital than deposits, losing money as new banks do, with every deposit uninsured and come for the rate.
     const young: RunTraits = { uninsuredShare: 1, equityToAssets: 0.6, equityAllInToAssets: 0.6, lossShareOfEquity: 0.2, averageAccount: 2_000_000, relationshipShare: 0, assets: 40 * M };
     expect(runScore(rules, young, 0, terms)).toBeLessThan(rules.score.threshold);

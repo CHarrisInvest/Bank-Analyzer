@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 63 adds common distribution mandates, reviews and settlement history (8.6). */
-export const SAVE_VERSION = 63;
+/** Layout 64 adds issuer coverage, scorecards and industry opinions (8.7). */
+export const SAVE_VERSION = 64;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

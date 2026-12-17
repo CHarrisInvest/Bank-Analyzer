@@ -1,3 +1,4 @@
+import { band } from '../corporate/scorecard';
 /**
  * Wholesale borrowing (08_deposits_funding_liquidity.md §6): federal funds bought on other banks'
  * lines, which shrink with the bank's capital and in stressed markets; membership of the Federal
@@ -44,6 +45,7 @@ export interface BorrowingMonth {
 }
 
 export interface BorrowingBook {
+  grade?: number;
   /** True once the bank is a member of its Federal Home Loan Bank. */
   member: boolean;
   /** The Home Loan Bank's stock, at par: what membership requires, and what the bank's advances require. */
@@ -152,11 +154,11 @@ export function categoryAtLeast(category: PcaCategory, least: PcaCategory): bool
 /** What other banks will lend the bank overnight, unsecured: a share of its assets, less for a bank short of capital and in stressed markets. */
 export function fedFundsLine(catalog: Catalog, bank: PlayerBank, standing: FundingStanding): number {
   const lines = catalog.config.borrowing.fedFunds;
-  const kept = lines.byCategory[standing.category] * (1 - lines.stressCut * standing.marketStress);
+  const kept = Math.min(band(bank.borrowings.grade)[2], lines.byCategory[standing.category] * (1 - lines.stressCut * standing.marketStress));
   return Math.max(0, roundHalfAway(totalAssets(catalog, bank.ledger.balances) * lines.maxShareOfAssets * kept));
 }
 
-export const fedFundsRate = (catalog: Catalog, rates: MarketRates): number => Math.max(0, rates.fedFunds + catalog.config.borrowing.fedFunds.spreadOverFedFunds);
+export const fedFundsRate = (catalog: Catalog, rates: MarketRates, grade=0): number => Math.max(0, rates.fedFunds + catalog.config.borrowing.fedFunds.spreadOverFedFunds + band(grade)[3]/10000);
 export const fedFundsSoldRate = (catalog: Catalog, rates: MarketRates): number => Math.max(0, rates.fedFunds - catalog.config.borrowing.fedFundsSold.spreadUnderFedFunds);
 const quoted = (rates: MarketRates, quote: { readonly benchmark: Parameters<typeof benchmarkRate>[1]; readonly spread: number }): number => Math.max(0, benchmarkRate(rates, quote.benchmark) + quote.spread);
 export const overnightAdvanceRate = (catalog: Catalog, rates: MarketRates): number => quoted(rates, catalog.config.borrowing.homeLoanBank.overnight);

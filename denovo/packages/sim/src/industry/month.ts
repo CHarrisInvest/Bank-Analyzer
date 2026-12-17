@@ -1,3 +1,4 @@
+import { band } from '../corporate/scorecard';
 /**
  * A month of every AI bank (14_ai_banks_and_competition.md §1, §4.1): each carries on as its
  * filings show it has been doing. Loans run off and are replaced at the bank's own pace of
@@ -663,6 +664,13 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       let borrowed = 0;
       for (const line of sheet.borrowings) borrowed += state.sheet[at + line] as number;
       interestExpense += borrowed * (state.borrowingRate[b] as number) * year;
+      // Existing filing costs include service retainers. Price only
+      // ordinary borrowing up to the unsecured line proxy.
+      if(state.agency?.grade[b]){
+        const row=band(state.agency.grade[b]);
+        const unsecured=Math.max(0,Math.min(borrowed-(state.emergency[b] as number),assets*(funding?.borrowing.fedFunds.maxShareOfAssets??0)*row[2]));
+        interestExpense+=unsecured*row[3]/10000*year;
+      }
       // What it has borrowed beyond what anyone would lend it costs more.
       interestExpense += (state.emergency[b] as number) * emergencySpread * year;
 

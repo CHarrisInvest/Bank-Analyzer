@@ -1,3 +1,4 @@
+import { feeDue } from './ratings';
 /** 06 §1, 10 §4. Separate ordinary earnings, buffer, board and cash tests.
  * All dates here are the open month. Never count estimates as closed earnings. */
 import { groupConfig as g } from '@denovo/config';
@@ -114,8 +115,8 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
   const retained = 0 - balance(c.config.coa.closing.retainedEarnings);
   const payable = 0 - balance(g.dividendPayable);
   const outstanding = payable - (payment ? amount : 0);
-  const bills = bank ? 0 : -balance(c.roles.accruedExpenses) +
-    (beforeBills ? parentCosts(c, month, false).reduce((v,t) => v + t.amount, 0) : 0);
+  const bills = feeDue(s,entity,month) + (bank ? 0 : -balance(c.roles.accruedExpenses) +
+    (beforeBills ? parentCosts(c, month, false).reduce((v,t) => v + t.amount, 0) : 0));
   const cash = bank ? cashBalance(c,s.bank) : balance(c.roles.cash) + balance(g.affiliatePayable.code);
   const mix = bank ? fundingMix(c,s.bank,s.rates,collateralPosition(c,s.bank,s.rates)) : null;
   const liquidityRoom = mix?.mixJudged ? Math.floor(mix.liquidAssets - mix.totalAssets * s.settings.liquidityLimits.liquidity) : null;

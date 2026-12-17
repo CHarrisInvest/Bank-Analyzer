@@ -1213,3 +1213,23 @@ it('checkpoints board refusals and December decisions independently of later qua
   expect(host.saveGame('continued').stateHash).toBe(next.stateHash);
   expect(engine.load(next.bytes).governance.plans.at(-1)?.proposed).toBe(true);
 });
+
+it('keeps the exact agency mandate, pending file and renewal in committed worker checkpoints',async()=>{
+  const host=createHost({checkInvariants:true});
+  const engine=buildEngine({checkInvariants:true,assets:{macro:macroFixture()}});
+  host.newGame(request({seed:'APPLICATIONS-1'}));
+  expect(host.submitDecisions({rating:{entity:1,action:'request',authorized:true}}).result.ok).toBe(true);
+  for(const months of [0,2,8]){
+    if(months) host.advance({target:{months},stopOn:[]});
+    const pending=host.checkpoint('coverage');
+    host.advance({target:{months:1},stopOn:[]});
+    const after=host.saveGame('next');
+    const committed=await pending;
+    const old=engine.load(committed.bytes);
+    if(months===2) expect(old.ratings.bank.pending?.through).toBe(2);
+    if(months===8) expect(engine.load(after.bytes).ratings.bank.events.filter(e=>e.action==='fee')).toHaveLength(2);
+    expect(host.loadGame(committed.bytes).ok).toBe(true);
+    host.advance({target:{months:1},stopOn:[]});
+    expect(host.saveGame('same').stateHash).toBe(after.stateHash);
+  }
+});

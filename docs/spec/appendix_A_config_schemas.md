@@ -43,7 +43,7 @@ packages/config/
   accounting/group.json         # group chart, costs, leverage, affiliate and supervision terms (06 §4, 10 §9.1)
   corporate/capital-markets.json
   corporate/valuation.json
-  corporate/ratings.json
+  corporate/ratings.json       # 8.7 scale, component bounds, fee, funding and confidence (15 §7)
   corporate/indices.json
   mna/marketplace.json
   mna/integration.json
@@ -185,6 +185,16 @@ strict governance catalog. Validate the discriminated command schema
 and explicit authorization. Validate the actual register, matching
 minutes, payment history, earnings and dates, and reconcile payables to
 claims and equity movements. Reject pre-beta older saves under W9.
+
+### Credit ratings (8.7, 17 December 2026)
+
+Layout 64 and rule 7 add the issuer records, industry coverage and
+publication history. Include the agency catalog in the configuration
+fingerprint. Validate the scale order, score cutoffs, line, spread
+and confidence ordering, weights summing to 100, bounds, timing and
+fees. Validate each request or withdrawal with explicit authority.
+Reconstruct renewals and grade transitions and reconcile effective
+bank grade to funding on load. Keep W9 and the 01 §6 forecast limits.
 
 ## 3. Config change rules
 

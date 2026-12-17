@@ -23,6 +23,10 @@ if (process.argv.includes("--distributions")) {
     action:"policy",entity,authorized:true,lag:1,seekExcess:true,mode:"policy",policy:{kind:"fixed",cents:entity === 1 ? 2 : 1},limit:money.fromDollars(500000)
   }}).ok);
 }
+if(process.argv.includes('--ratings')){
+  if(group&&state.meta.monthIndex===0) engine.advance(state,{target:{months:6},stopOn:[]});
+  for(const entity of (group?[1,2]:[1]) as (1|2)[]) assert.ok(engine.submitDecisions(state,{rating:{action:'request',entity,authorized:true}}).ok);
+}
 function median(run: () => unknown) {
   run();
   const times = Array.from({ length: 5 }, () => {
@@ -61,7 +65,7 @@ for (const years of [10, 30, 50]) {
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
+    ratings:size(state.ratings), reviews:state.ratings.bank.history.length, distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
     publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });
   engine.advanceMonth(state);

@@ -13,6 +13,19 @@ orientation, marketing intensity, cost discipline, capital posture). Absent shoc
 what it has been doing. It diverges only when conditions force it to (macro shocks, credit
 cycle, competitor moves, player actions, distress), and then gradually.
 
+**8.7, 17 December 2026.** In a game, filing banks with at least
+$10B in assets obtain and retain bank coverage. Seed from available
+filings and use the same quarterly lag and momentum as 15 §7. Use
+the existing charge-off series, past-due balance, loan books,
+twelve-month income ring and current book balances. Use NI as core
+proxy, current loans for the charge-off base, borrowings plus brokered
+deposits over assets and cash plus 85% of marked securities against
+30% of deposits for coverage. County breadth is unknown. Hold service
+fees inside existing operating costs. Price the ordinary unsecured
+portion only, exclude emergency balances and respect the inherited
+opening debt floor. Keep filing-only replays outside these game
+mandates. No synthetic parent books, capital structure or exam release.
+
 ## 2. Seeding from call reports and Y-9C (pipeline)
 
 ### 2.1 Normalize

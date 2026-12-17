@@ -65,7 +65,7 @@ export function runsView(catalog: Catalog, industry: IndustryModel | null, state
     terms: RUN_TERMS.map((id, k) => {
       const adds = own.terms[k] as number;
       const weight = weights[id];
-      return { id, steadies: RUN_STEADYING.includes(id), adds, weight, measure: weight > 0 ? Math.abs(adds) / weight : 0 };
+      return { id, steadies: id==='rating' ? adds<=0 : RUN_STEADYING.includes(id), adds, weight, measure: weight > 0 ? Math.abs(adds) / weight : 0 };
     }),
     traits: playerRunTraits(catalog, state.bank, yearIncome(state.summaries)),
     exposed: exposed / CENTS,

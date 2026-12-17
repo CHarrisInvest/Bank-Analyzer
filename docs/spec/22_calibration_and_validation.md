@@ -54,6 +54,16 @@ limits and compensation, stale authority, special exclusion, suspensions
 and consecutive increases. Keep W13 and separate the long history profile
 from acceptance.
 
+**Phase 8 Stage 7, 17 December 2026.** Preserve the fixed and economy
+v63 body checks after removing the rating file on copies. Reconcile the
+Consumer differences from unsecured costs and public-funds clearing.
+Pair the same books under different published opinions. Check line
+and pledge restrictions, price, deposit eligibility and downgrade
+decay separately. Test the custody profiles in ordinary conditions
+and retain the forced 400 bp run test. Compare full and worker
+forecasts across a pending review. Interrupt engagement, publication
+and renewal and check committed continuation. See 8.7.9 for profiles.
+
 ## 1. Calibration layers
 
 | Layer | What is tuned | Targets / data |

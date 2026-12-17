@@ -137,6 +137,64 @@ sub debt, preferred notched down).
   (some municipalities require ratings), uninsured depositor confidence (run score), stock
   valuation.
 
+### 7.1 Arbor & Vale methodology (8.7, 17 December 2026)
+
+The published senior issuer scale descends AAA, AA, A, BBB+, BBB, BBB−,
+BB+, BB, B, CCC, D. Through BBB− is investment grade. The first ten grades
+start at 94, 87, 79, 73, 67, 61, 55, 49, 38 and zero points. D requires
+payment default or failure. NR is absence of coverage. These are game
+judgments, independent of CRA, PCA and confidential examination grades.
+
+Apply the bounds in `corporate/ratings.json` from weak to strong. Interpolate
+linearly and clamp each measure to [0,1], using log dollars for scale.
+Average equally within each factor. Use half credit for missing observations,
+including absent denominators. No economy means no macro adjustment.
+
+| Points | Evidence at the completed quarter |
+|---|---|
+| 25 | CET1 and total capital over RWA when applicable, leverage and tangible all-in equity including omitted marks |
+| 20 | 90-day and liquidation share with property held, annualized net charge-offs over average loans, largest loan family share |
+| 15 | Annualized core NI over average assets and fraction of positive core months. Remove positive after-tax securities gains and allowance releases on deferred taxes. Use up to twelve available months |
+| 20 | Loans to deposits, wholesale share, unsecured uninsured share and estimated liquidity coverage |
+| 10 | Assets, branch counties and number of funded loan families as a product breadth proxy pending 12 |
+| 10 | Observable management proxy. Lose these points under a public formal agreement or order. No second grade cap for the same order. No private minutes, exam grades or informal findings |
+| Adjustment | Subtract up to six for a negative output gap and seven for current sector stress. No future scenario values |
+
+Cap at BB during the first twelve months of observations. All-in equity
+at or below 2% or unpaid parent bills imply CCC. For a holding company
+substitute consolidated capital and assets, constrain economic equity
+by both the bank and group, use group coverage where measured and retain
+the operating subsidiary as earnings and credit proxy. Split funding
+points equally between that franchise and independent parent cash runway,
+net of existing commitments, against current costs including the fee.
+Deduct one notch for structural subordination and two further notches
+for less than a year of runway or a support shortfall. An overdue parent
+bill means parent default only. The subsidiary retains its coverage and
+history through exchange. No parent deposit rating.
+
+Indicate bank deposits one step up, senior flat, subordinated one down
+and preferred two down. Stop at AAA or CCC. D stays D. For future pricing
+use the indicated grade's spread in Appendix B. CCC and D have no
+ordinary term quote. NR is private only, with a floor at the private
+anchor and a weaker comparison where available. Add instrument, size,
+liquidity and market terms separately in Stage 8. No issuance here.
+
+### 7.2 Review contract
+
+An explicit issuer request pays an annual professional fee starting that
+month. The first covered quarter is the next quarter close including the
+request month. Hold the completed observations until the following
+month's information review. Publish initially at target. Thereafter
+move one step down toward a weaker grade, up to three under stress,
+a material gap of two steps or distress. A remaining gap of at least
+two or distress means negative watch. A stronger target first produces
+positive outlook, then one upgrade after confirmation. Reset momentum
+after the move. Publish payment default or failure immediately at close.
+After a filed cure of parent default return first to CCC. Require the
+same two favorable observations for each further upgrade.
+A withdrawal cancels the next unpaid renewal and ends publication at
+close. Never unwind past charges or erase downgrade history.
+
 ## 8. Valuation and stock price
 
 ### 8.1 Fundamental value

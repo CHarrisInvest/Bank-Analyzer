@@ -185,6 +185,13 @@ higher offer even when it wins more of a fixed pool (05 §5.1, 22 §3.2).
 
 ## 6. Examinations and CAMELS
 
+**8.7, 17 December 2026.** Keep examination ratings confidential.
+Arbor & Vale (15 §7) sees published financial consequences and
+formal public actions only. Its issuer and issue grades grant no
+regulatory permission. Preserve the independent eligibility tests
+for deposit insurance, brokered deposits, correspondent funding,
+window credit, FHC powers and distributions.
+
 ### 6.1 Ratings model
 
 Each component rated 1–5 from metrics (with examiner judgment noise and memory/lag):

@@ -292,3 +292,25 @@ from 18 §6.2. The weights, committee tiers, scoring spans, eight-month
 mandate, owner hurdles, near-capital margin, material loss test and
 incentive terms are first judgments under W8. See 13 §2 and 15 §10.
 Retain the existing director fee curve and private ownership weights.
+
+## Phase 8 credit indications (8.7, 17 December 2026)
+
+Use `corporate/ratings.json` and 15 §7. Annual fee $25,000 per
+engagement. Judgment figures except the inherited A, BBB, BB and
+private anchors for subordinated notes. Quote term spreads on the
+issue grade, overnight and eligibility on the bank issuer.
+
+| Grade | Line ceiling as fraction of normal | Overnight Δ bp | Indicative term bp over Treasury | Confidence |
+|---|---:|---:|---:|---:|
+| NR | 1 | 0 | private floor 400 | 0 |
+| AAA | 1 | −3 | 75 | .75 |
+| AA | 1 | −2 | 100 | .70 |
+| A | 1 | −1 | 140 | .65 |
+| BBB+ | 1 | 0 | 180 | .60 |
+| BBB | 1 | 0 | 210 | .55 |
+| BBB− | .90 | 5 | 250 | .50 |
+| BB+ | .75 | 15 | 290 | .15 |
+| BB | .60 | 25 | 330 | 0 |
+| B | .35 | 60 | 500 | −.06 |
+| CCC | 0 | 120 | closed | −.12 |
+| D | 0 | 200 | closed | −.20 |

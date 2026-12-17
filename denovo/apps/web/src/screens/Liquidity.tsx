@@ -31,7 +31,7 @@ const TERMS: Record<RunTerm, { readonly name: string; readonly of: string }> = {
   concentration: { name: 'How large the bank’s accounts are', of: 'of the largest counted' },
   stickiness: { name: 'Deposits that came with a relationship, not for the rate', of: 'of deposits' },
   insured: { name: 'Deposits that are insured or secured', of: 'of deposits' },
-  backing: { name: 'A bank taken to be too large to be let fail', of: 'of the way there' },
+  rating: { name: 'Credit rating and recent downgrades', of: 'of exposed deposits, weighted' },
   cushion: { name: 'Capital to spare, with every mark counted', of: 'of what steadies them in full' },
 };
 

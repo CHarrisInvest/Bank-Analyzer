@@ -1,3 +1,5 @@
+import { investmentGrade } from '../corporate/scorecard';
+import { ratings as agency } from '@denovo/config';
 /**
  * Read model for Treasury > Funding, the deposits side (08_deposits_funding_liquidity.md §4, §6;
  * 19_ui_ux_spec.md §3): certificates sold through brokers and rate boards, the bid for local
@@ -60,6 +62,8 @@ export interface WholesaleView {
   readonly certificates: readonly WholesaleCertificateView[];
   /** Null where the catalog has no such product. */
   readonly publicFunds: {
+    readonly restrictedShare: number;
+    readonly eligibleForRestricted: boolean;
     readonly id: string;
     readonly name: string;
     readonly bidding: boolean;
@@ -191,6 +195,8 @@ export function wholesaleView(catalog: Catalog, state: Pick<GameState, 'bank' | 
             id: catalog.deposits[pf]?.id ?? '',
             name: catalog.deposits[pf]?.name ?? '',
             bidding: settings.wholesale.publicFunds.bid,
+            restrictedShare: agency.municipalShare,
+            eligibleForRestricted: investmentGrade(bank.borrowings.grade??0),
             spread: settings.wholesale.publicFunds.spread,
             lowestSpread: catalog.config.wholesale.publicFunds.spreadRange.lowest,
             highestSpread: catalog.config.wholesale.publicFunds.spreadRange.highest,

@@ -1,3 +1,4 @@
+import { bill } from '../../corporate/ratings';
 import { duePayments, declarations } from '../../corporate/dividends';
 import { authorizedFiling, consentFor } from '../../governance/consent';
 /** Federal Reserve decisions lock first. Only effective transactions reach the open books. */
@@ -32,6 +33,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       const filing = org.cases.at(-1);
       if (!filing) {
         duePayments(catalog,state,ctx.month);
+        bill(catalog,state,1,ctx.month);
         declarations(catalog,state,ctx.month);
         return;
       }
@@ -73,6 +75,7 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
       }
       if (!org.parent) {
         duePayments(catalog,state,month);
+        bill(catalog,state,1,month);
         declarations(catalog,state,month);
         return;
       }
@@ -91,8 +94,9 @@ export function organizationSteps({ catalog, calendar }: EngineParts, work: Mont
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
       duePayments(catalog,state,month);
+      bill(catalog,state,1,month);
       declarations(catalog,state,month,1);
-      const liquidity = operateParent(parentCatalog(catalog), org.parent, month);
+      const liquidity = operateParent(parentCatalog(catalog), org.parent, month, bill(catalog,state,2,month));
       declarations(catalog,state,month,2);
       if (liquidity.unpaid && org.parent.unpaidSince === month)
         notify(state, month, 'Parent bills exceed external cash. The unpaid balance is due next month.');

@@ -9,10 +9,10 @@ const weight = z.number().min(0).max(10);
  * What a bank's run score is made of (08_deposits_funding_liquidity.md §8), in the order they are
  * kept and shown: the last four are taken off the score, the rest added to it.
  */
-export const RUN_TERMS = ['uninsured', 'capital', 'allIn', 'losses', 'contagion', 'concentration', 'stickiness', 'insured', 'backing', 'cushion'] as const;
+export const RUN_TERMS = ['uninsured', 'capital', 'allIn', 'losses', 'contagion', 'concentration', 'stickiness', 'insured', 'rating', 'cushion'] as const;
 export type RunTerm = (typeof RUN_TERMS)[number];
 /** The terms that steady depositors: their weights are taken off the score. */
-export const RUN_STEADYING: readonly RunTerm[] = ['stickiness', 'insured', 'backing', 'cushion'];
+export const RUN_STEADYING: readonly RunTerm[] = ['stickiness', 'insured', 'rating', 'cushion'];
 
 /** Deposit runs and contagion (08_deposits_funding_liquidity.md §8; 10_capital_and_regulation.md §10). */
 export const runsConfigSchema = versioned(1, {
@@ -26,8 +26,6 @@ export const runsConfigSchema = versioned(1, {
       lossesFullAtShareOfEquity: z.number().positive().max(1),
       /** The average balance of an account, dollars, at which concentration begins to count and at which it counts in full: by the logarithm between. */
       largeAccount: z.strictObject({ from: z.number().positive(), to: z.number().positive() }).refine((range) => range.from < range.to, 'the range runs upward'),
-      /** Total assets, dollars, from which depositors begin to take a bank for one the government would stand behind, and at which they take it so in full: by the logarithm between. */
-      backed: z.strictObject({ from: z.number().positive(), to: z.number().positive() }).refine((range) => range.from < range.to, 'the range runs upward'),
       /** The score at which depositors are uneasy and the bank is told; from which a run may begin; and at which one is certain. */
       watch: z.number(),
       threshold: z.number(),

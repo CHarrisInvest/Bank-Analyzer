@@ -1,3 +1,5 @@
+import { measureIndustry, publishIndustry } from '../../industry/ratings';
+import { environment, information, bankConfidence } from '../../corporate/ratings';
 /**
  * Deposit runs through the month (08_deposits_funding_liquidity.md §8): as it opens every bank's
  * run moves on a month and new ones may begin, the alarm among depositors fades or rises and the
@@ -85,7 +87,16 @@ export function runSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           own.reported[0] = seen.equityToAssets;
           own.reported[1] = seen.equityAllInToAssets;
         }
-        own.score = runScore(rules, { ...seen, equityToAssets: own.reported[0] as number, equityAllInToAssets: own.reported[1] as number }, alarm(runs), own.terms);
+        const banks=state.industry;
+        if(banks?.agency && parts.industry && industryMonth?.runs){
+          const files=banks.agency;
+          files.lost.fill(0);
+          for(let i=0;i<files.age.length;i++) files.age[i]=Math.min(255,(files.age[i] as number)+1);
+          if(calendar.isQuarterEnd(ctx.month)) measureIndustry(parts.industry,banks,industryMonth.runs.capital,environment(catalog,state));
+          else if(ctx.month>0 && calendar.isQuarterEnd(monthIndex(ctx.month-1))) publishIndustry(banks,ctx.month);
+        }
+        information(catalog,state,ctx.month,calendar.isQuarterEnd(ctx.month));
+        own.score = runScore(rules, { ...seen, confidence:bankConfidence(state,ctx.month), equityToAssets: own.reported[0] as number, equityAllInToAssets: own.reported[1] as number }, alarm(runs), own.terms);
         const uneasy = own.score >= rules.score.watch;
         // A forecast reads no alert; and a bank already being run on has been told more than that.
         if (ctx.mode === 'stochastic' && uneasy && !own.uneasy && own.months === 0) state.alerts.push({ kind: 'runRiskElevated', severity: 'amber', month: ctx.month, ratio: own.score });

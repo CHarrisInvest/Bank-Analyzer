@@ -207,6 +207,29 @@ run_score = w1·uninsured_share + w2·(capital_concern) + w3·(all-in capital in
 - Regulatory response in severe systemic episodes: possible systemic-risk exception or
   emergency facility event (config), which can stop contagion but not individual failures.
 
+### 8.1 Published credit and confidence (8.7, 17 December 2026)
+
+Replace the 5.9.3 size assumption with the signed confidence in 15 §7.
+Subtract grade confidence net of recent downgrade shock, multiplied by
+unsecured uninsured share. Positive confidence fades below 2% reported
+economic equity, reaching zero at exhaustion. A downgrade adds 0.18 per
+step, capped at one. Decay linearly to zero over six months starting
+with the first exposed opening. Use the greater of the surviving and
+new shock. A stable weak grade retains only its level after decay.
+Keep separate the excess capital cushion, satisfaction response,
+contagion and emergency arrangements. Forecasts and driven paths may
+continue runs. Only explicit run stress can start one on a driven path.
+
+Cap the existing category and market haircut result at the issuer's
+line fraction. Apply overnight basis points to fed funds purchased.
+Keep the run cutoff, collateral, pledged lots, waiver, enforcement and
+window eligibility independent. In each county 15% of municipal bids
+require an investment-grade bank issuer. Model the eligible fraction
+of bid demand in monthly clearing. When eligibility is lost release that
+share of remaining balances once, after ordinary switches. Reallocate
+within the same county. The no-county stand-in has no separate tender
+market. Bids, the dedicated account and 105% collateral remain necessary.
+
 ## 9. Deposit-related UI
 
 - Products & rates: table of all products with rate, market percentile, balances, flows,

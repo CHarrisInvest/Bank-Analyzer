@@ -167,6 +167,8 @@ export interface GuestTerms {
   readonly bring?: number;
   readonly bringBase?: number;
   /** Fraction of the requested product mix this bank can actually open. */
+  readonly mandateLost?: number;
+  readonly eligible?: number;
   readonly available?: number;
   /** Fractions of opening principal in accounts without a term and in CDs leaving on the ladder. */
   readonly liquid?: number;
@@ -232,7 +234,8 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   // The customers of an office it closed leave with the month's others, the money that came for the rate among them in its share.
   const closed = leaving > 0 ? Math.min(leaving, Math.max(0, liquid - left)) : 0;
   const lostRate = closed > 0 ? leftRate + closed * (terms ? terms.rateShare : 0) : leftRate;
-  const lost = Math.min(balance, left + closed + balance * (terms?.exiting ?? 0));
+  const ordinary = Math.min(balance, left + closed + balance * (terms?.exiting ?? 0));
+  const lost=ordinary+(balance-ordinary)*(terms?.mandateLost??0);
   if (!(branches > 0) || terms?.available === 0) return { lost, lostRate, pull: 0, drawn: 0 };
   // An office is worth its share of what the county's branches hold, however few customers the bank has yet.
   const own = officeWeight(dynamics.entrant, branches, 0);
@@ -252,11 +255,11 @@ export function guestDepositPull(dynamics: MarketDynamicsConfig, segment: string
   if (extra > capacity && standing > 0) price = capacity > 0 ? 1 + (capacity / standing) * (1 + log(extra / capacity)) : 1;
   const happy = terms?.satisfied ?? 1;
   const draw = offered > 0 ? happy + price - 1 : happy * price;
-  const pull = standing * (terms ? terms.appeal : 1) * draw * (county ? county.pull : 1);
+  const pull = standing * (terms?.eligible??1) * (terms ? terms.appeal : 1) * draw * (county ? county.pull : 1);
   const drawn = offered > 0 ? (price - 1) / draw : 0;
   // What its customers bring is drawn here as its balances in the county stand to the rest, and as what it offers them stands to the market: they answer to price as everyone does.
   // What the customers its marketing won in the county bring is drawn there in the same way.
-  const bring = ((terms?.bring && terms.bringBase && terms.bringBase > 0 ? (terms.bring * balance) / terms.bringBase : 0) + (county ? county.bring : 0)) * price;
+  const bring = ((terms?.bring && terms.bringBase && terms.bringBase > 0 ? (terms.bring * balance) / terms.bringBase : 0) + (county ? county.bring : 0)) * price * (terms?.eligible??1);
   if (!(bring > 0)) return { lost, lostRate, pull, drawn };
   const inMotion = Math.max(0, (market[at + DM.moving] as number) + lost + ((market[at + DM.total] as number) + balance) * (market[at + DM.growth] as number));
   // What its customers bring answers to the bank's price as the rest does, and came for the rate in the same share.

@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v63, expect `6317d0c0549d1b2f` at 24 months and
-`5e4c208a7cb54668` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v64, expect `86e5718bb9f92da1` at 24 months and
+`740d7a509a03c120` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -356,6 +356,27 @@ for invented earned capacity, dual policies and long-run history checks.
 No dedicated screen until Stage 14. W12 and accelerated-reference
 acceptance remain outstanding by Stage 15 and before launch.
 
+### Phase 8 Stage 7 credit ratings
+
+```sh
+pnpm sim:run --months 12 --bhc 0 --ratings --rating 0:bank:request --rating 4:parent:request
+pnpm sim:run --months 13 --ratings --rating 0:bank:request --rating 12:bank:withdraw
+pnpm exec vitest run packages/sim/test/ratings.test.ts
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings
+```
+
+Use zero-based offsets from the start of this run. Each instruction
+authorizes only its issuer, bank 1 or parent 2. Use
+`engine.previewRating(state, {action:'request',entity:1,authorized:true})`
+before submitting the same command under `rating`. The player can
+withdraw coverage. Review `engine.ratings(state)` for observations,
+explanations, fees in cents and pricing inputs. `forecast.ratings`
+is conditional. See 15 §7 for the scale, filing lag and boundaries.
+Retain both existing profiles without the flag. W9 v64, rules 7.
+Include the liquidity confidence and contingency line labels in the Windows Edge review.
+Keep Stage 5 dismissal and all earlier references and the accelerated
+laptop exercise open under P75.10.22 by Stage 15 and before launch.
+
 ### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run
@@ -480,7 +501,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 63 and rule 6 cover mandates, distribution
+lives in data-schema. Version 64 and rule 7 include the rating methodology,
+mandates, lagged scorecards, publication history and industry panels.
+Version 63 and rule 6 cover mandates, distribution
 reviews, obligations, history and the review and payment controls.
 Version 62 and rule 5 include governance history,
 voting authority, the removal status and player/governance.json.
@@ -490,7 +513,7 @@ Standalone replay hashes were unchanged at v61. Version 60 adds the monthly repo
 parent tax histories and arrears to version 59's ownership, Fed cases
 and parent ledger. Rule revision 3 includes operating terms with the
 group chart in identity. Keep separate support for timing differences
-and losses on each return. Wording changes to a gate message, agency
+and losses on each return. Wording changes to a gate message, approval agency
 name or marketing unit leave gameplay identity intact.
 
 If the engine stops during a turn with a committed position, reload to open

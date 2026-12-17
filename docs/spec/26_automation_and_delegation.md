@@ -87,6 +87,13 @@ risk appetite statement; dividend **policy** changes; securities sales at a loss
 materiality threshold; responses to regulators; accepting an offer for the bank. Department
 heads may **recommend** these (inbox item with a pro forma), never execute them.
 
+**8.7.** Starting or withdrawing issuer coverage requires an explicit
+player instruction in every mode. Treat it as a professional service
+under the current mandate. No shareholder vote or new strategic board
+power. The instruction covers anniversary fees until withdrawal.
+Reviews and published opinions are independent. No automated request,
+support, financing or waiver. See 15 §7.2.
+
 **8.6.2.** A dividend instruction names the legal issuer and records
 explicit player authorization. Policy changes include starting, stopping,
 changing mode, growth, ceiling, excess request authority and payment lag.

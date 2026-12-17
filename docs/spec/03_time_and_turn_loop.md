@@ -139,6 +139,13 @@ of a later one. Settle each leg in full once. Recheck after review and
 again before deferred delivery. An unfunded payable remains in arrears
 while the game is active. A projection changes only its own schedules.
 
+**8.7, 17 December 2026.** Observe filed quarterly ratings in the
+information portion of close reporting after failure and legal books.
+A quarter ending at m publishes at the close of m+1. First use by
+lenders, municipalities and run draws is the opening of m+2.
+Immediate default information affects the next opening only. Never
+post at publication. See 15 §7 and 08 §8.1.
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

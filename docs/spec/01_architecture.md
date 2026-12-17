@@ -179,6 +179,12 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   declaration and payment history from the four preceding quarters
   through the current month. Drop prior distribution events and expired
   minutes unless still needed for authority. v63, rule 6, no migration.
+  At v64, rule 7 (8.7), preserve both rating mandates, the last two
+  events, latest opinion, deferred quarter, downgrade and eligibility
+  dates and twelve core earnings observations. A forecast can cross
+  publication and renewal dates. Never bill the live issuer from it.
+  Retain the complete quarterly industry panels in the authoritative
+  game only. Validate dates, invoices and public transitions on load.
 
   Public snapshots and saved games retain their full archives. Never open a forecast packet
   as a player's save. The projection has no simulated AI industry.
