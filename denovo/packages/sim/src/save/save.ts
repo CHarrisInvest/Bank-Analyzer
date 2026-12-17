@@ -1,3 +1,4 @@
+import { valuationProblem } from '../corporate/valuation-validation';
 import {financeProblem} from '../corporate/instrument-validation';
 import { ratingProblem } from '../corporate/rating-validation';
 import { distributionProblem } from '../corporate/distribution-validation';
@@ -262,7 +263,7 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
   if (planWrong) return { code: 'incompatible', message: planWrong };
   const applicationsWrong = applicationsStateProblem(state.applications);
   if (applicationsWrong) return { code: 'corrupt', message: applicationsWrong };
-  const issue = financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
+  const issue = valuationProblem(catalog,state,!!header.projection) ?? financeProblem(catalog,state,industry,!!header.projection) ?? ratingProblem(state,header.projection) ?? organizationProblem(catalog, state, header.projection) ?? governanceProblem(catalog, state, header.projection, false, markets) ?? distributionProblem(catalog,state,header.projection);
   if (issue) return { code: 'corrupt', message: issue };
   const insuranceWrong = insuranceStateProblem(state.insurance) ?? thresholdsStateProblem(state.thresholds);
   if (insuranceWrong) return { code: 'corrupt', message: insuranceWrong };

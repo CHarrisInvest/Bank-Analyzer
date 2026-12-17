@@ -1,3 +1,4 @@
+import { openingValuation } from '../corporate/valuation';
 import { openingRatings } from '../corporate/ratings';
 import type { Distributions } from '../corporate/dividends';
 import { organize, type Governance } from '../governance/model';
@@ -297,6 +298,7 @@ export interface GameState {
   organization: Organization;
   governance: Governance;
   ratings: ReturnType<typeof openingRatings>;
+  valuation: ReturnType<typeof openingValuation>;
   distributions: Distributions;
   closes: Close[];
   applications: ApplicationsState;
@@ -429,6 +431,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     closes: [],
     organization: standalone(catalog, setup.commonStock),
     ratings: openingRatings(),
+    valuation: openingValuation(),
     distributions: { mandates: [], orders: [], next: 1, events: [] },
     governance: organize(catalog, openingEquity(catalog, bank.ledger.balances)),
     applications: createApplicationsState(),

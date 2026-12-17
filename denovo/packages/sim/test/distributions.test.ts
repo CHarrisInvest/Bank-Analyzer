@@ -193,6 +193,7 @@ it('tracks consecutive ordinary increases, cuts, omissions and resumption indepe
   expect(submit(s,growth)).toBe(true);
   play(s,39);
   const years = engine.distributions(s).company.years;
+  expect(engine.valuation(s).current?.claim.streak).toBe(years.at(-1)?.streak);
   expect(years.map(y => y.streak),JSON.stringify(s.distributions.events.filter(e => e.status === "omitted" || e.status === "denied"))).toEqual([0,0,1,2]);
   expect(submit(s,{...policy,seekExcess:true})).toBe(true);
   play(s,3);

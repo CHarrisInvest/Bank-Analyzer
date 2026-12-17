@@ -1,3 +1,5 @@
+import { valuationProblem } from '../corporate/valuation-validation';
+import { compactValuation, snapshot, valuationView } from '../corporate/valuation';
 import {offered} from '../corporate/bank-notes';
 import {financeProblem} from '../corporate/instrument-validation';
 import type { Issue } from '@denovo/config';
@@ -140,6 +142,7 @@ interface Projection extends ForecastOutcome {
 
 export interface Forecast extends Projection {
   readonly organization: readonly ReturnType<typeof projectedOrganization>[];
+  readonly valuation?: readonly ReturnType<typeof snapshot>[];
   readonly instruments?: readonly ReturnType<typeof projectedFinance>[];
   readonly ratings: readonly ReturnType<typeof ratingProjection>[];
   readonly distributions: readonly ReturnType<typeof projectedDistributions>[];
@@ -296,6 +299,7 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
+  valuation(state:GameState):ReturnType<typeof valuationView>;
   instruments(state: GameState):ReturnType<typeof financeView>;
   quote(state:GameState,terms:Issue):ReturnType<typeof quote>;
   bankNote(state:GameState,issuer:number):ReturnType<typeof offered>;
@@ -358,7 +362,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
 
   const invariants: Invariant<GameState>[] = [
     { id: 'corporate.ownership', check: state => {
-      const issue = financeProblem(catalog,state,industry,false,true) ?? ratingProblem(state,true) ?? organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
+      const issue = valuationProblem(catalog,state,false,true) ?? financeProblem(catalog,state,industry,false,true) ?? ratingProblem(state,true) ?? organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
       return issue ? [issue] : [];
     } },
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -455,7 +459,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
-    state = { ...state, ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
+    state = { ...state, valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
     const { parent } = state.organization;
     if (!parent) return { ...state, closes: [] };
     const { ledger } = parent;
@@ -536,6 +540,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
     const organization: ReturnType<typeof projectedOrganization>[] = [];
+    const valuation: ReturnType<typeof snapshot>[]=[];
     const instruments:ReturnType<typeof projectedFinance>[]=[];
     const ratings: ReturnType<typeof ratingProjection>[] = [];
     const distributions: ReturnType<typeof projectedDistributions>[] = [];
@@ -545,6 +550,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const org = projectedOrganization(copy, catalog);
       organization.push(org);
       ratings.push(ratingProjection(copy));
+      valuation.push(snapshot(copy));
       instruments.push(projectedFinance(copy));
       distributions.push(projectedDistributions(copy));
       governance.push(projectedBoard(copy));
@@ -555,7 +561,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, organization, governance, distributions, ratings, instruments, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, governance, distributions, ratings, valuation, instruments, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -679,6 +685,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
     governance: (state) => boardPackage(catalog, state),
+    valuation:state=>valuationView(catalog,state),
     instruments:state=>financeView(catalog,state),
     bankNote:(state,issuer)=>offered(industry,state,issuer,catalog.config.instruments),
     quote:(s,t)=>quote(catalog,s,t),

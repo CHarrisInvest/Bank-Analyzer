@@ -688,6 +688,12 @@ describe('securities in a game', () => {
     expect(capital.cet1AllIn - capital.cet1).toBe(Math.round(capital.heldToMaturityGain * (1 - capital.taxRate)) + capital.accumulatedOci - capital.accumulatedOciIncluded);
     expect(view.allIn?.heldToMaturityGain).toBe(capital.heldToMaturityGain / 100);
     expect(capital.tangibleEquityAllIn - capital.tangibleEquity).toBe(Math.round(capital.heldToMaturityGain * (1 - capital.taxRate)));
+    const value = moving.valuation(game).current;
+    expect(value?.capital.allIn).toBe(capital.cet1AllIn);
+    expect(value?.capital.gap).toBe(capital.cet1 - capital.cet1AllIn);
+    expect(value?.claim.book).toBe(capital.tangibleEquity);
+    expect(value?.claim.economic).toBe(capital.tangibleEquityAllIn);
+    expect(value?.power.exempt).toBeGreaterThan(0);
     // A forecast runs on the same books.
     expect(moving.forecast(game, { months: 12 }).months.length).toBe(12);
   });

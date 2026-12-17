@@ -1,3 +1,4 @@
+import { profileValuation } from './valuation-profile';
 import { createIndustryRuns } from '../src/industry/runs';
 import { industrySummary } from '../src/industry/ratings';
 import type { InstrumentCommand, DividendCommand } from '@denovo/config';
@@ -171,6 +172,7 @@ const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
   '  --instruments shows schedules and postings. Repeat --instrument MONTH@JSON for explicit instructions.',
   '  --dividend MONTH@JSON submits one instruction at the start of that zero-based month (repeatable).',
+  '  --valuation prints monthly private common estimates and the latest annual appraisal (cents).',
   '  --ratings prints agency reviews. Repeat --rating 0:bank:request or --rating 12:parent:withdraw.',
   '  --distributions prints dividend capacity, approvals, allocations and history.',
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
@@ -333,6 +335,7 @@ const { values: args } = parseArgs({
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
     ratings: { type: 'boolean' },
+    valuation: { type: 'boolean' },
     rating: { type: 'string', multiple: true },
     distributions: { type: 'boolean' },
     instruments:{type:'boolean'}, instrument:{type:'string',multiple:true},
@@ -1018,6 +1021,7 @@ while (ran < months && state.status === 'active') {
   if (args.checkpoints && (ran === 24 || ran === 120)) {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+    if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
     aside += performance.now() - start;
   }
   for (let i = 0; i < state.bank.deposits.balance.length; i++) {
@@ -1541,6 +1545,8 @@ if (args.statements) {
   const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
   console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }
+if(args.valuation)console.log("Private valuation",JSON.stringify(engine.valuation(state)));
+if(args.valuation)console.log("Valuation timing",profileValuation(engine,state));
 if(args.instruments||instrumentOrders.length)console.log('Instruments (cents)',JSON.stringify(engine.instruments(state)));
 if(args.ratings||ratingOrders.length) console.log('Ratings (cents)',JSON.stringify(engine.ratings(state)),state.industry?industrySummary(state.industry):null);
 if (args.distributions || dividends.length) console.log('Distributions (cents)',JSON.stringify(engine.distributions(state)));

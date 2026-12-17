@@ -255,6 +255,102 @@ deposit franchise quality (low-cost deposits, NIB share), fee-income share, take
 expectation (higher when sector M&A is active and the bank is a plausible target), all-in
 capital vs regulatory capital gap.
 
+#### Private common method (8.9.1–5, 17 December 2026)
+
+At each completed close value the legal issuer's outstanding common. Before
+exchange use bank tangible equity. After exchange use group equity after
+eliminations including external preferred at either entity. Subtract net
+preferred carrying value to obtain tangible common equity (TCE). There are
+no acquired intangibles in this stage. Divide TCE and forward earnings by
+the same shares. Forward ROTCE uses today's TCE invested for the coming
+year. Track the bank, parent, investment, unpaid bills, independent cash,
+regulatory CET1 and all-in bridge beside the consolidated claim. Debt,
+expenses, declared distributions and accruals already affect the books.
+Do not add downstream cash or regulatory eligibility to common.
+
+Use three earnings measures.
+
+- Report the available last twelve months and show common income after
+  actual preferred payouts. For historical recurrence, remove securities
+  results and formation costs, limit each month's fees to the window
+  median, charge ordinary tax on positive pretax contributions separately
+  and deduct preferred paid. Use the annualized mean absolute deviation
+  of these monthly results relative to assets for earnings instability.
+- For forward interest use the twelve-month static NII model of 09 with
+  the closing mix, deposits, hedges, current curve, runoff and ordinary
+  replacement assumptions. Rebuild external issues separately. Include
+  coupons through maturity, current reset benchmarks after the next
+  fixing, line costs and remaining straight-line adjustments. Bank
+  maturities consume earning cash at IORB. Show principal and past accruals
+  in funding needs. Assume no rollover, new capital, call or upstream help.
+  Charge the preferred coupon as an economic claim even on omission.
+- Use the lower of annualized observed fees and twelve times their monthly
+  median. Annualize bank costs without formation and bank rating invoices,
+  then include ongoing coverage, parent overhead at the next month's run
+  rate and parent debt service. Average annualized provision and net
+  charge-offs after flooring each at zero. This includes recoveries and
+  smooths allowance build without extrapolating reserve releases. Tax
+  positive bases separately at 21% federal plus 6% state with federal
+  municipal relief net of observed disallowances. Exclude transient loss
+  shields and deferred credits. The authoritative tax forecasts retain
+  utilization and reversals under 17. These estimates hold costs and
+  competitive conditions locally constant. Re-evaluate along a projected
+  path to see the effects of rate, balance and pricing changes.
+
+Retain positive forward common earnings after ordinary external declarations.
+Bound growth by retention/TCE, available proportional growth at the existing
+risk mix against bank and group targets and regulatory cushions, and observed
+deposit change between the first and last closes in the window plus retention
+less bank principal coming due, divided by bank assets. No growth under
+binding capital, liquidity, supervisory or issuer constraints. Reinvest
+TCE × g only if ROTCE exceeds COE. Bound g by the long-run assumption and
+leave the minimum discount spread in Appendix B. Neither current coverage
+nor modeled room constitutes distribution authority.
+
+Use the Treasury, market and size inputs of Appendix B. Add credit and
+concentration exposure, funding fragility, earnings volatility, securities
+mark exposure and the largest of order, default, insolvency and projected
+funding shortfalls. Use the published common issuer's speculative grade
+as a floor on total direct risk. NR gives no floor. Subtract franchise
+relief for durable deposit relationships and sustainable fee mix. Exposure
+measures price uncertainty around normalized earnings. Never apply a
+second watch, order or grade haircut. Confidential exam grades stay out.
+AOCI is already in book. Add after-tax HTM to economic common and add
+omitted AOCI and HTM to CET1 for all-in capital. Use combined downside
+relative to pre-OCI book once for risk, with no further mark subtraction.
+
+Comparisons use the preceding completed quarter once it becomes available
+in the next month. Start with open, established filers in the operating
+bank's current asset band. Rank by absolute log asset ratio plus absolute
+loans/assets and deposits/assets differences, then bank index. Retain
+names, denominators and income, including losses. Use median trailing
+net income / closing equity (R) for sufficiently capitalized peers as
+a return proxy. Both book and economic equity must clear the thin threshold.
+The filing series includes starting run rates until replaced by observed
+months. No quoted prices, AI parent statements or AI share counts exist.
+
+At common curve and size cost B, use comparable growth h up to the long-run
+rate when R exceeds B, otherwise zero. Preserve both discount spreads.
+Proxy P/TBV is (R − h)/(B − h). Translate a fraction of the ROTCE gap
+into the numerator, floor that numerator at zero and discount at COE − h.
+Blend with justified P/TBV, then apply the ordinary dividend consistency
+premium. Use justified alone for insufficient, stale, unpublished or
+nonpositive comparisons. Cross-check with EPS × (proxy P/TBV / R) ×
+(B − h)/(COE − g). Report the difference. Both approaches share inputs,
+so the check has no independent vote. Compare again after removing the
+cohort's five largest fee flows at their carried tax rates. Keep those
+institutions and the baseline accruals in the published calculation.
+
+Require twelve closes, positive earning power, adequate common and
+economic book and sufficient discount spread. Otherwise give a reason
+and no multiple. Separately show discounted one-year residual book,
+max(0, economic common + min(0, forward earnings)) / (1 + max(0, COE)).
+It assumes one year of losses and no recovery estimate for individual
+assets. It sets no minimum price. Failure extinguishes current common
+value. Round total amounts to cents before dividing by shares. Display
+rounded indications. Index, tier, trading and acquisition effects wait
+for their own mechanics.
+
 ### 8.2 Market price dynamics (monthly)
 
 ```
@@ -267,6 +363,15 @@ ln P_t = ln P_{t−1} + β_sector × r_bank_index,t + κ (ln fundamental_t − l
   changes matter; misses hurt more than beats help.
 - κ (speed of convergence to fundamentals) higher for liquid tiers.
 - Private banks: annual appraisal = fundamental with a 20–35% marketability discount.
+
+**8.9.6, 17 December 2026.** Use operating anniversaries (months 11,
+23, … zero-based). There is no opening appraisal. Each anniversary
+records the current issuer, shares, discount and discounted common
+value, or an unavailable amount with the reason at that close. Between
+dates keep that record, show its age and flag it stale after the next
+close or on failure. The one-for-one exchange preserves both the schedule
+and historical issuer. Do not substitute today's estimate or a transaction
+price for the last appraisal. The monthly market process above is future work.
 
 ### 8.3 Analysts and guidance (public companies)
 

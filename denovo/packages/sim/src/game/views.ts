@@ -1048,6 +1048,7 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 
 /** The change a decision makes to the next twelve months, against leaving things as they are. */
 export interface ImpactView {
+  readonly valuation?: {baseline:NonNullable<Forecast["valuation"]>[number]|null; changed:NonNullable<Forecast["valuation"]>[number]|null};
   /** Last common month, so a later exchange never appears in a shorter comparison. */
   readonly organization: { baseline: Forecast['organization'][number] | null; changed: Forecast['organization'][number] | null };
   /** Months compared: fewer than asked for when either path ends with the bank closed. */
@@ -1104,6 +1105,7 @@ export function impactBetween(before: Forecast, after: Forecast, horizon = befor
     months,
     baseline,
     changed,
+    valuation: {baseline:before.valuation?.[months-1]??null,changed:after.valuation?.[months-1]??null},
     organization: { baseline: before.organization[months - 1] ?? null, changed: after.organization[months - 1] ?? null },
     closesBank: changed.failure !== null,
     netInterestMargin: proposed.netInterestMargin === null || base.netInterestMargin === null ? null : proposed.netInterestMargin - base.netInterestMargin,
@@ -1131,6 +1133,7 @@ export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
 
 /** The bank's months ahead on one economy, in dollars. */
 export interface ForecastView {
+  readonly valuation?: NonNullable<Forecast["valuation"]>;
   readonly requestedMonths: number;
   /** The last month end before the forecast; null at the start of a game. */
   readonly start: MonthPoint | null;
@@ -1191,6 +1194,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
   }
   return {
     requestedMonths: forecast.requestedMonths,
+    valuation:forecast.valuation??[],
     start: last ? point(calendar, reportingMonth(catalog, state.bank.ledger, last)) : null,
     periods,
     months,

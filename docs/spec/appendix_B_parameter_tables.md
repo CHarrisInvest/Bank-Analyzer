@@ -329,3 +329,18 @@ except for the provisional assessment inputs in 10 §8.
 | Correspondent | 50% maximum advance on bank tangible equity. Add 275 bp and the market change. Charge 50 bp plus $1,500 on commitment and 25 bp annual on unused credit. |
 | Retirement | 5% cumulative preferred market purchase. Each tender at least 10%, cumulative maximum 25%. Premium 2% plus 10% times cumulative purchased and tendered fraction including this trade. |
 | Other banks | Standard 10-year 6% quarterly bullet in $1,000 units. Grade one step below public issuer or NR. Add liquidity and the market change. Sale at a 1% concession. No recovery on failure. |
+
+## Private valuation assumptions (8.9, 17 December 2026)
+
+Judgments in `corporate/valuation.json`, available for review. No fit to
+the validation figures. Use the existing rate and Arbor & Vale inputs.
+
+| Input | Default and basis |
+|---|---|
+| Market | Ten-year Treasury plus 1.10 × 5% ERP. Add 200 bp declining linearly to zero at $1B. The small-bank limit at a 4% Treasury is 11.5% before issuer effects. |
+| Direct premiums | Up to 150 bp NPA, 100 concentration and 200 funding (mean of wholesale, uninsured, coverage and loans/deposits). Use the rating bounds and missing-observation convention. Add up to 150 bp volatility at 2% annualized dispersion in ROA and 250 bp for loss of all pre-OCI common to marks. |
+| Condition | Up to 500 bp for unfunded needs within twelve months, full weight on default, insolvency or formal action. Floor total direct risk linearly from zero at the last investment grade to 500 bp at D. |
+| Franchise | Up to 50 bp relief, half for normalized fee share reaching 25%, half for primary relationship share × cost advantage to fed funds (full at 250 bp) × NIB mix (full at 30%). Scale each signal into [0,1]. |
+| Normalization | Equal weights on nonnegative provisions and net losses. Require book and all-in common above 2% of assets. Long-run growth up to 3% with at least 350 bp discount spread to limit terminal sensitivity. |
+| Comparisons | Nearest ten, unit mix weight, at least eight usable, expire three months after publication. Translate half the return difference. Give proxies 30% of book weight because missing market prices limit their independence. |
+| Distributions and appraisal | 2% uplift for ten consecutive full calendar years of increases in ordinary outside declarations, independent of specials and the exchange. 27.5% illiquidity at the midpoint of §8.2's range pending transaction evidence. |

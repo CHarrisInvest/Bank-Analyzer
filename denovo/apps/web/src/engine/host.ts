@@ -240,6 +240,7 @@ export function createHost(options: HostOptions): EngineApi & {
       const result = engine.submitDecisions(state, patch);
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
+    valuation: () => engine.valuation(whole()),
     // The counties are most of a save and no forecast reads them.
     forecastSnapshot(expectedRevision) {
       if (expectedRevision !== undefined && revision !== expectedRevision) throw new Error('The game has changed.');

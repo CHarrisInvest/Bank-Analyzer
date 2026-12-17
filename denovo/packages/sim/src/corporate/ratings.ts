@@ -4,7 +4,7 @@ import { ENFORCEMENT_ACTIONS, ratingCommand, ratings as r, type RatingCommand } 
 import { credit, debit, periodRecord, post } from '../accounting/ledger';
 import { incomeTotals } from '../accounting/selectors';
 import type { Catalog } from '../bank/catalog';
-import { liquidityMeasures } from '../bank/liquidity';
+import { limitsBreached, liquidityMeasures } from '../bank/liquidity';
 import { playerRunTraits } from '../bank/runs';
 import { fromDollars, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR as YEAR } from '../core/time';
@@ -116,7 +116,7 @@ export function environment(catalog: Catalog, s: GameState) {
   const value = (at: number | undefined) => (s.macro && at !== undefined ? (s.macro.values[at] as number) : null);
   return { stress: value(index.bankStress) ?? 0, cycle: value(index.outputGap) };
 }
-function bankInputs(catalog: Catalog, s: GameState): Inputs {
+export function bankInputs(catalog: Catalog, s: GameState, valuation = false): Inputs & {liquidityBlocked?:boolean} {
   const rows = s.summaries.slice(-YEAR);
   const last = rows.at(-1);
   const { bank, ratings } = s;
@@ -133,6 +133,7 @@ function bankInputs(catalog: Catalog, s: GameState): Inputs {
   const risk = cap.riskWeightedAssets > 0;
   const property = propertyCarried(bank.loans.workouts);
   return {
+    ...(valuation ? {liquidityBlocked:limitsBreached(liquidity,decisionsOf(s).liquidityLimits).some(Boolean)} : {}),
     assets: last.totalAssets / 100,
     leverage: last.leverageRatio,
     allIn: cap.tangibleEquityAllInRatio,

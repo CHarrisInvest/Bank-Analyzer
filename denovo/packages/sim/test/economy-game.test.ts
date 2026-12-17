@@ -293,7 +293,11 @@ describe('golden hashes, with an economy', () => {
     engine.submitDecisions(state, { loanPricingLevel: { ci_term: 2 }, cblrElected: true });
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
-    const prior24 = previousBooks(state);
+    // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
+    const v65at24 = { ...state };
+    Reflect.deleteProperty(v65at24, 'valuation');
+    expect(engine.hash(v65at24)).toBe('b0f15549f4b357e5');
+    const prior24 = previousBooks(v65at24);
     expect(engine.hash(prior24)).toBe('bb63c902513507dd');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
@@ -307,11 +311,15 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"b0f15549f4b357e5"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"5bc66d76bf8c1062"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
-    const prior120 = previousBooks(state);
+    // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
+    const v65at120 = { ...state };
+    Reflect.deleteProperty(v65at120, 'valuation');
+    expect(engine.hash(v65at120)).toBe('ee179d102b64c51b');
+    const prior120 = previousBooks(v65at120);
     expect(engine.hash(prior120)).toBe('d6b6b5e7780e0a00');
     // 2026-12-16 8.6, v63. Only the empty distribution schedule separates this game from v62.
     // 2026-12-17 8.7, v64. Unsolicited player coverage remains off. Reproduce v63.
@@ -325,7 +333,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ee179d102b64c51b"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ff7a199786aa68be"`);
   });
 });
 

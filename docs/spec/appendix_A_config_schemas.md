@@ -224,3 +224,20 @@ postings and named claim to the legal ledger and issuer data. See 01 §§6–7.
   They do not authenticate files. The implementation schema is in data-schema/save.
 - Rule values are frozen per `10_capital_and_regulation.md` §15; no runtime rule patches.
 - A future editor reads/writes these same files; schema validation errors are shown inline.
+
+### Private valuation (8.9.7, 17 December 2026)
+
+`corporate/valuation.json` version 1 enters BankConfig and the catalog
+identity with `valuationSchema`. Rates and proportions are fractions.
+Size uses dollars. Require positive tenors, group counts and horizons,
+at least eight usable peers within the selection, positive denominators,
+bounded weights, franchise relief below beta × ERP, dividend uplift
+within 1–3% and a private discount within 20–35%. See Appendix B.
+
+W9 save 66, rule 9. Preserve monthly estimates with claim and earnings
+inputs, dated filing summaries and annual appraisal events in
+`valuation`. Keep twelve operating observations, prior ordinary annual
+amount and consecutive increases. Reconcile dates, ownership, common
+book, forward earnings, cost, multiples and discounts at recovery.
+Player aggregates use integer cents, per-share divisions use cents and
+peer records use industry dollars. A null amount needs its dated reason.

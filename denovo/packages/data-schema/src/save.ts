@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 64 adds issuer coverage, scorecards and industry opinions (8.7). */
-export const SAVE_VERSION = 65;
+/** Layout 66 adds monthly valuation, peer files and appraisal history (8.9). */
+export const SAVE_VERSION = 66;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

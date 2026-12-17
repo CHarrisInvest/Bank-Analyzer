@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v65, expect `7a688b0ff1a5124d` at 24 months and
-`c630c095e0ca05df` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v66, expect `deda513f28043129` at 24 months and
+`bfce4b6490abc3e4` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -412,8 +412,34 @@ Use `issuer` for `buyBond`. Submit a voluntary `contribute` separately
 from borrowing. A supervisory request still uses the Stage 4 response.
 
 Keep all W12 references including dismissal and both Stage 7 labels.
-Use a new v65 export for the 01 §8 hardware procedure. Both remain
+Use a new v66 export for the 01 §8 hardware procedure. Both remain
 mandatory by Phase 8 acceptance and before launch (P75.10.22).
+
+### Phase 8 Stage 9 valuation
+
+```sh
+pnpm sim:run --months 120 --valuation --checkpoints
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments
+```
+
+The `Private valuation` JSON line is the engine and worker's `valuation`
+view. Use `current.power` for reported, recurring and next-year earnings,
+`current.claim`, `capital`, `debt`, `growth`, `funding` and `costOfEquity`
+for the bridge and `current.result` for the multiples, check and fee
+sensitivity. Player values including per-share figures are cents. The
+`reports` comparisons use industry dollars and zero-based months. They
+are dated filing proxies. No quotes are available. See
+[15 §8](../docs/spec/15_corporate_finance_valuation.md#8-valuation-and-stock-price).
+
+Compare `last`, `age` and `stale` with the current estimate. Appraisals
+begin at month 11. For null amounts read `history[month].result.reason`.
+The one-year residual is a sensitivity only. Use `forecast.valuation`
+and the preview's paired values for scenario effects. The CLI also times
+the standalone issuer, comparison construction after a quarter and
+appraisal arithmetic. The timing sample never publishes another filing.
+With checkpoints, `Without valuation` removes only the new archive from
+a copy to compare the two Stage 8 Consumer bodies (`7a688b0ff1a5124d`,
+`c630c095e0ca05df`). Run timing gates separately without these flags.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -539,7 +565,9 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 65 and rule 8 include the financing terms,
+lives in data-schema. Version 66 and rule 9 include valuation assumptions,
+monthly common estimates, lagged comparisons and annual appraisals.
+Version 65 and rule 8 include the financing terms,
 expanded chart, issue and payment register, named investments and fixings.
 Version 64 and rule 7 include the rating methodology,
 mandates, lagged scorecards, publication history and industry panels.

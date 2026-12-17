@@ -420,6 +420,7 @@ it('refinances with separately funded cash ahead of the bullet and does not reus
   expect(replacement.quote?.type_bps).toBe(-60);
   play(s, 2);
   expect(s.bank.finance.issues[0]?.retired).toBe(o.due + 12);
+  expect(engine.valuation(s).current?.debt.parent.face).toBe(sub.amount);
   expect(s.organization.parent?.review?.debt.debt).toBe(sub.amount);
   check(s);
 });
@@ -641,4 +642,38 @@ it('keeps preferred proceeds out of the common book return, including across exc
   expect(s.governance.quarters.at(-1)?.book).toBe(company.commonEquity);
   expect(company.balance.totalEquity - company.commonEquity).toBe(o.quote?.net);
   check(s);
+});
+
+it('values only external common through formation, direct issuance and downstream settlement',()=>{
+  const base=opening(true);
+  const path=(issue?:Issue,support=false)=>{
+    const s=engine.load(engine.save(base));
+    if(issue)expect(submit(s,issue)).toBe(true);
+    play(s,2);
+    if(support)expect(submit(s,{action:'contribute',entity:2,authorized:true,amount:$(500000)})).toBe(true);
+    play(s,6);
+    const v=must(engine.valuation(s).current);
+    const group=must(s.organization.parent?.review);
+    expect(v.claim.book).toBe(group.capital.tangibleEquity-v.debt.preferred);
+    expect(v.claim.shares).toBe(3000000);
+    expect(v.capital.investment).toBe(v.capital.bankEquity-v.debt.preferred);
+    expect(v.power.formation).toBe(7537085);
+    expect(v.power.parentTax).toBe(0);
+    expect(v.power.overhead).toBeGreaterThan(0);
+    expect(v.power.earnings).toBe(v.power.bankPretax-v.power.bankTax+v.power.parentPretax-v.debt.bank.preferred);
+    return v;
+  };
+  const plain=path(),loan=path(term),support=path(term,true),bond=path(sub),preferred=path(pref);
+  expect(plain.funding.defaulted).toBe(true);
+  expect(bond.funding.defaulted).toBe(true);
+  expect(loan.funding.defaulted).toBe(false);
+  expect(loan.capital.bankEquity).toBe(plain.capital.bankEquity);
+  expect(loan.claim.book).toBeLessThan(plain.claim.book);
+  expect(loan.power.earnings).toBeLessThan(plain.power.earnings);
+  expect(support.capital.parentCash).toBe(Number(loan.capital.parentCash)-$(500000));
+  expect(support.claim.book-loan.claim.book).toBe(support.power.reported-loan.power.reported+support.capital.aoci-loan.capital.aoci);
+  expect(bond.debt.bank.interest).toBeGreaterThan(0);
+  expect(preferred.debt.bank.preferred).toBeGreaterThan(0);
+  expect(preferred.debt.preferred).toBeGreaterThan(0);
+  expect(preferred.claim.book-plain.claim.book).toBe(preferred.power.reported-plain.power.reported+preferred.capital.aoci-plain.capital.aoci);
 });

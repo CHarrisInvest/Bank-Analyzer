@@ -149,3 +149,21 @@ it('commits the player dividend mandate and pending non-objection before switchi
   await month();
   expect(host.saveGame('').stateHash).not.toBe(hash);
 });
+
+it('commits the appraisal anniversary and resumes the same issuer and valuation history', async () => {
+  const original = game().gameId;
+  expect((await game().submit({filings:{bhc:true}})).ok).toBe(true);
+  await game().advance({target:{months:12},stopOn:[]});
+  const view=host.valuation();
+  expect(view.last?.month).toBe(11);
+  const hash=host.saveGame('').stateHash;
+  await game().start({...request,bankName:'Second Bank'});
+  const committed=write.mock.calls.findLast(([row])=>row.gameId===original)?.[0];
+  if(!committed)throw Error('Missing private appraisal save');
+  expect(committed.stateHash).toBe(hash);
+  vi.mocked(readSave).mockResolvedValue({...committed,id:2});
+  expect(await game().open(2)).toBeNull();
+  expect(host.valuation()).toEqual(view);
+  await month();
+  expect(host.valuation()).toMatchObject({age:1,stale:true,last:view.last});
+});

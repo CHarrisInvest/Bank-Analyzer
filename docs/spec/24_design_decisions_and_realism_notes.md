@@ -9254,6 +9254,7 @@ On 16 December the owner authorized Stage 5 alone after the Stage 4 check.
 The owner authorized Stage 6 alone after the Stage 5 consolidated check.
 On 16 December 2026 the owner authorized Stage 7 alone after verifying Stage 6.
 On 17 December 2026 the owner authorized Stage 8 alone after verifying Stage 7.
+On 17 December 2026 the owner authorized Stage 9 alone after the Stage 8 consolidated check.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9887,3 +9888,83 @@ pattern loss and 216 severe closures (worst year 2.45%).
 
 Stop under §8.10. Valuation needs separate instructions. P75.10.22
 keeps Windows Edge and 01 §8 hardware due by acceptance and before launch.
+
+### 2026-12-17 — Phase 8 Stage 9 — Valuation
+
+**Authority.** Stage 9 alone under 8.P1. Confirmed clean de-novo and
+remote `361372557cd2bf86be64e6fea083818f211e4313`, all six [Stage 8 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49959771118)
+and [consolidated](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49959771118/job/153993424447)
+discovery of 1,985 Vitest and 74 Playwright passes exactly once.
+Reproduced H4, unfinanced formation, consolidated year and both opinions.
+
+**Built.** Defaults 8.9.1–7 in OWNER_DECISIONS, judgments in
+`corporate/valuation.json`. See 15 §8 for the common bridge, earnings,
+growth limits, risk and multiples, 20 §2.7 for the read model and
+Appendix B for assumptions. Monthly issuer estimates, lagged quarter
+comparisons, dated annual marks and conditional scenario pairs. Close
+5.6.10–11 for fundamentals. No public observations, AI pricing or
+behavioral changes. W9 v66, rule 9. Preserve private status and W11.
+
+**Evidence.** Consumer on `2026-06-30-ba8e91da0b`, invented APPLICATIONS-1
+group at month 12 with $1M face and optional $500k downstream, invented
+rated history and Linux Node 24, pnpm 12.26.0. Money in dollars.
+
+| Check | Base or input | Stage 9 |
+|---|---|---|
+| 24 / 120 months | Stripping only valuation gives v65 7a688b0ff1a5124d / c630c095e0ca05df | deda513f28043129 / bfce4b6490abc3e4 |
+| Quarter to 36 / year five ROA | 83,967.35 / 1.267% | Same |
+| Month 45 trailing net / deferred release | 1,201,435.39 / 418,219.47 | Forward 1,301,761.07 without release |
+| Ten-year provision / net | 13,897,649.92 / 9,096,352.74 | Same |
+| Assets / equity / CET1 | 383,210,008.72 / 36,883,610.71 / 37,596,352.74 | Same, AOCI −712,742.03 |
+| Last year reported / recurring | 3,417,161.68 / 2,723,145.24 | Forward 2,699,211.74 |
+| ROTCE / COE / growth | 7.318% / 10.90% / zero | Justified 0.672×, adjusted peer 0.708× |
+| Common / P/E check | 25,180,781.82 / 17,243,078.06 | Appraisal 18,256,066.82 |
+| Private discount endpoints | 20% / 35% | 20,144,625 / 16,367,508 |
+| Isolated rerating of the same books | Remove 16.41 bp franchise relief / raise funding premium 100 bp | 24,763,869 / 22,841,704 |
+| Isolated expense sensitivity | Charge 25 bp more on $345.15M deposits, 27% tax, unchanged COE and peers | 19,937,167 |
+| Filed through 116, available 117 | 1,551 banks, 10 usable, top five 24.974% of fees | Aggregate / median / sensitivity ROA 1.364% / 1.266% / 1.201%, same common estimate |
+| Unfinanced TCE / forward | 26,724,688.29 / −1,467,635.68 | COE 17.46%, parent in default |
+| Parent loan | 26,688,568.59 / −1,538,915.68 | 12.54%, parent cash 925,478.06 |
+| Loan with support | 26,694,396.77 / −1,520,089.11 | 12.52%, parent cash 425,478.06 |
+| Bank subordinated | 26,685,616.96 / −1,545,498.53 | 17.62%, parent in default |
+| Bank preferred | 26,741,240.12 / −1,582,158.86 | 17.44%, parent in default |
+| W13 alternating forecast ms | 147 / 129 / 100 | 144 / 136 / 154 (+11.63% median) |
+| W13 alternating preview ms | 170 / 149 / 126 | 209 / 161 / 164 (+10.07%) |
+| Median mean month / slowest quarter ms | 293 / 514 | 292 / 650 |
+| Compressed ten-year bytes | 25,050,693 | 25,166,877 |
+| Month 120 issuer / file / appraisal arithmetic µs | Nine-sample diagnostic | 1,402 / 4,079 / 0.063 |
+| Rated hybrid group year 50 postings / reviews / payments | 852 / 197 / 182 | Same, 600 estimates / 50 anniversaries |
+| Year 50 save / packet bytes | 1,321,750 / 76,686 | 1,682,031 / 78,523 |
+| Year 50 raw valuation bytes / heap / buffers / RSS MB | Concurrent profile | 1,796,219 / 117 / 27 / 585 |
+| Stage month / slowest quarter / forecast / preview ms | 246.90 / 459 / 135 / 158 | 282.45 / 563 / 158 / 169 |
+| Local steps / Vitest / Chromium | 14 / 1,985 / 74 | 14 / 1,996 / 74 in 761.708 s |
+
+Low returns preclude value-adding growth. The P/E check inherits
+peer retention and hence a smaller payout than the issuer's zero-growth
+case. Keep the gap. The current cohort differs from FAILURES-4's opening
+$1B–3B cohort in year 20. Preserve 82.94% of fees in five names,
+3.530% aggregate, 1.497% median and 1.600% sensitivity. Persistent
+carried yields remain an economic limitation. No refitting or exclusions.
+No perpetuity for any of the loss-making group cases. Downstream
+changes TCE by 5,727.13 of earnings plus 101.05 of OCI. Liquidity
+relief lowers the parent's risk even when debt service lowers earnings.
+
+The last strict comparison failed the 150 ms forecast goal by 4 ms.
+At 158 ms the chain passes 225 ms. Both W13 comparisons pass. Quarter
+maxima varied from 506 to 728 ms. Filing work occurs the month after
+the quarter. Keep strict acceptance separate. All five
+history variants retain statements, packet forecasts and continuation.
+Early chains found an inline type import, a v65 assertion, the new
+peer date in the bank independence test and a rejected branch forecast.
+Check the exact filing independently. A forecast copy with no industry
+still carries published filings. Validate the dates and compare the
+valuation after reload. Corrected branded cents in the new earnings
+fixture after typecheck and repeated the full chain.
+Discovery matched 152 unit and ten browser files exactly once.
+All eight layers, both backtests and nine portable requirements passed.
+Preserve two opening misses, five high ROAs, 78.5% efficiency, four marked
+rows, checking differences, Growth, Above and build warnings. Same 4,229
+survivors, two opening exposures, 19 forced runs ($565B, $396.7B lost)
+and 216 severe closures (2.45% worst year). No release dispatch.
+Stop under §8.10. Stage 10 needs separate authority. Retain the FDIC
+source check, Windows Edge and accelerated hardware obligations.

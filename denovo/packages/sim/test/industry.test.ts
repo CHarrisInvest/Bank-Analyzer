@@ -1,5 +1,6 @@
 import { bankConfig, cohortsConfig, depositBehaviorConfig, industryConfig, loanProducts, macroModelConfig, creditConfig, tiersConfig, type IndustryConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
+import { filings } from '../src/corporate/comparables';
 import {
   depositAnchors,
   bankAssets,
@@ -809,12 +810,23 @@ describe('a game with other banks', () => {
   it('checks every bank at each month end, and the player’s own months do not depend on them', () => {
     const game = engine.newGame(setup);
     const plain = alone.newGame(setup);
-    engine.advance(game, { target: { months: 6 }, stopOn: [] });
+    engine.advance(game, { target: { months: 3 }, stopOn: [] });
+    if (!engine.industry) throw Error('Missing filing model');
+    const first = filings(engine.industry, game, 2, config.valuation);
+    expect(first?.published).toBe(3);
+    engine.advance(game, { target: { months: 3 }, stopOn: [] });
     alone.advance(plain, { target: { months: 6 }, stopOn: [] });
     expect(game.summaries).toEqual(plain.summaries);
     // 2026-12-09: the bank keeps the reserve ratio of the fund it was last priced at, which is the other banks' fund's (10 §8); its rate is the same.
     expect(game.insurance.rate).toBe(plain.insurance.rate);
-    expect(alone.hash(plain)).toBe(engine.hash({ ...game, industry: null, insurance: { ...game.insurance, reserveRatio: plain.insurance.reserveRatio } }));
+    // 8.9.5. The four-bank fixture supplies a filing date but too few
+    // comparables. Check that exact filing and every other field separately.
+    expect(plain.valuation.reports).toEqual([]);
+    expect(game.valuation.reports).toEqual([first]);
+    expect(game.valuation.history.map(v => v.through)).toEqual([null, null, null, 2, 2, 2]);
+    expect(plain.valuation.history.every(v => v.through === null)).toBe(true);
+    const valuation = { ...game.valuation, reports: [], history: game.valuation.history.map(v => ({ ...v, through: null })) };
+    expect(alone.hash(plain)).toBe(engine.hash({ ...game, valuation, industry: null, insurance: { ...game.insurance, reserveRatio: plain.insurance.reserveRatio } }));
     // A bank knocked out of balance stops the month.
     (game.industry as IndustryState).sheet[0] = 1;
     expect(() => engine.advanceMonth(game)).toThrow(/industry\.every-bank-ties/);

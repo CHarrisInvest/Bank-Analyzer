@@ -79,6 +79,13 @@ capital, assessments and receiver losses. Preserve 5.6.4 elsewhere.
   and the all-in tangible equity ratio. Market valuation, rating agency, depositors (run score),
   board sentiment, and M&A buyers react to the all-in view.
 
+**8.9.4, 17 December 2026.** For 5.6.10–11 in private valuation,
+include only AOCI omitted from regulatory CET1 in that bridge.
+Use book plus after-tax HTM for the player's economic common and
+`bankSecurities` for each peer's all-in equity. See 15 §8 for the
+thin-book screen and mark premium. Do not post marks again or
+deduct the EVE shock from base equity.
+
 ## 4. Repricing gap and rate-sensitivity
 
 Every asset and liability carries repricing attributes: fixed/floating, index, reset frequency,

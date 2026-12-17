@@ -186,6 +186,13 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   Retain the complete quarterly industry panels in the authoritative
   game only. Validate dates, invoices and public transitions on load.
 
+  **8.9.7, 17 December 2026.** Retain every valuation, quarterly
+  comparison and annual appraisal in authoritative saves. Forecast
+  packets keep only the latest of each, the twelve-month input window,
+  prior annual dividend and streak. Reuse the projected balance sheet
+  and published information. No recursive forecasts or AI valuations.
+  See 15 §8 and Appendix A.
+
   **8.8.7, 17 December 2026.** Keep pending tickets and authority, active
   contracts and holdings, last known grades, terms, unpaid amounts,
   next reset dates and the previous four complete quarters of financing

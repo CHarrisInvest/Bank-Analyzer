@@ -320,6 +320,13 @@ voluntary downstream transfer requires a separate funded mandate.
 Preserve the existing response path for a supervisory request, the
 affiliate restrictions and independent cash and tax returns.
 
+**8.9.1, 17 December 2026.** The common valuation in 15 §8 follows
+the top issuer. Bridge consolidated equity to common by removing net
+outside preferred, and show par separately. Remove preferred payments
+and retirement premiums from historical common results. Estimate future
+coupon claims separately from declared obligations. Valuation and
+appraisal are observations outside the ledgers, returns and capital tests.
+
 ## 5. Management accounting
 
 - Segments: Consumer Banking, Commercial Banking, Mortgage Banking, Wealth & Trust, Treasury &

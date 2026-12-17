@@ -158,6 +158,14 @@ no immediate liquidity. A failed or dismissed game cannot settle another
 ticket. News of an issuer resolution after the books close belongs to the
 next open 11a. Keep §5 and 5.9.14 intact.
 
+**8.9, 17 December 2026.** At decision lock immediately following a
+quarter close, capture the fictional filing comparison before advancing
+any bank. In reports after group, governance and failure processing,
+value the closing common claim and record an appraisal on each twelfth
+close. See 15 §8. Forecast the same calculation along the scenario,
+holding the last published comparison until expiry. Never run a forecast
+from valuation or introduce a deposit run, approval or RNG draw.
+
 ## 3. Cadence of decisions
 
 | Cadence | Player | AI banks |

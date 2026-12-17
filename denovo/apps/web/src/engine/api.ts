@@ -7,6 +7,7 @@ import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platf
 import type { MacroInitialState, SaveIdentity } from '@denovo/data-schema';
 import type {
   AdvanceRequest,
+  Engine,
   playerFigures,
   Alert,
   ApplicationsView,
@@ -345,6 +346,7 @@ export interface EngineApi {
   saveGame(savedAt: string): SavedGame;
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
+  valuation(): ReturnType<Engine['valuation']>;
   /** The game without its counties, as a save file: what the forecast worker plays forward. */
   forecastSnapshot(expectedRevision?: number): Uint8Array;
   advance(request: AdvanceRequest): { readonly recap: RecapView; readonly snapshot: Snapshot };

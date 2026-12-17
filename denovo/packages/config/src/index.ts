@@ -114,3 +114,4 @@ export { COMPLIANCE_DRIVERS, COMPLIANCE_PROGRAMS, complianceConfig, complianceCo
 export { dividendSchema, type DividendCommand, governanceSchema, governanceConfig } from './governance';
 export { ratings, ratingsSchema, ratingCommand, type RatingCommand } from './ratings';
 export * from './instruments';
+export * from './valuation';

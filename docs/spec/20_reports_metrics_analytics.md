@@ -180,6 +180,19 @@ positive for common payout. Exclude net preferred from common book in
 each scope. Inspect bank notes by issuer for credit and market exposure,
 separating accrued interest and clean value. See 06 §4.7 and 09 §2.
 
+### 2.7 Private common (8.9, 17 December 2026)
+
+Use the dated valuation view of 15 §8. Show reporting entity, common
+bridge, shares, earnings normalization and claims, all-in capital,
+franchise and risk inputs, binding growth constraints, comparison
+date and sample, both multiples, total and per-share results, P/E
+difference and fee sensitivity. Distinguish a missing multiple from
+zero. Label the residual sensitivity separately. Show last anniversary,
+historical issuer, age, discount and availability beside the live
+indication. A thin book can trigger an organization alert. Neither
+estimate is a trade. Forecast and preview values are conditional at
+the last common horizon. Investor-facing screens remain Stage 14.
+
 ## 3. Net income and EPS walks
 
 The existing decision preview supplies signed changes in book line amounts on the same

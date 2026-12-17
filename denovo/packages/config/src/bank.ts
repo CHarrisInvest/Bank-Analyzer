@@ -1,3 +1,4 @@
+import { valuation } from './valuation';
 import { instruments } from './instruments';
 import { governanceConfig } from './governance';
 /**
@@ -94,6 +95,7 @@ export interface BankConfig {
   /** Staffing: the roles and their pay, what each function's work calls for, lenders and how headcount follows what is needed. */
   readonly staffing: StaffingConfig;
   readonly instruments: typeof instruments;
+  readonly valuation: typeof valuation;
   readonly governance: typeof governanceConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
   readonly operations: OperationsConfig;
@@ -178,6 +180,7 @@ export const bankConfig: BankConfig = {
   opex: opexConfig,
   staffing: staffingConfig,
   instruments,
+  valuation,
   governance: governanceConfig,
   operations: operationsConfig,
   customers: customersConfig,

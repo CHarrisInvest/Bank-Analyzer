@@ -217,6 +217,14 @@ Flag the failed issuer on resolution and write off cost and accrued
 interest net of modeled recovery in the next open period. Preserve
 public information timing and 5.9.14. General AI raises remain Stage 13.
 
+**8.9.5, 17 December 2026.** The valuation panel uses only the last
+available simulated filings and carried tax rates. The five largest
+noninterest flows and sensitivity remain visible even when a nearest
+peer median is insensitive to them. This is a current size cohort.
+Preserve the distinct opening-cohort experiment in
+[Phase 7.5 Stage 10](phase_75_stage_10.md). No price, share register,
+fee correction or feedback to industry behavior arises from the panel.
+
 ## 6. AI mergers and acquisitions
 
 - Sellers: succession-driven small banks (age of leadership proxy from tenure), underperformers
