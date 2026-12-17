@@ -340,3 +340,15 @@ AI banks keep the same statement structure aggregated at product/segment level w
 summary postings. Their quarterly call report and Y-9C views are generated from their state so
 the player can read competitor filings (with the one-month publication lag) exactly like real
 public data.
+
+### 4.8 External private common (8.10.3–5, 17 December 2026)
+
+At 11a debit issuer cash for actual gross, credit par and excess surplus,
+then debit surplus for direct cash fees. On retirement debit common at
+par and surplus for the excess and credit cash. Both are financing flows.
+No income, tax deduction or subsidiary pickup. While standalone these
+entries affect bank capital. After exchange only parent shares change,
+with external common counted once on consolidation. Bank common remains
+wholly owned. Keep independent funding and support instructions, payment
+priority and elimination of the investment against bank common. Reconcile
+dated changes to the retained equity movements and closed cash flows.

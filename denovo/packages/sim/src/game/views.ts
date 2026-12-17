@@ -1133,6 +1133,7 @@ export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
 
 /** The bank's months ahead on one economy, in dollars. */
 export interface ForecastView {
+  readonly common?: NonNullable<Forecast["common"]>;
   readonly valuation?: NonNullable<Forecast["valuation"]>;
   readonly requestedMonths: number;
   /** The last month end before the forecast; null at the start of a game. */
@@ -1194,6 +1195,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
   }
   return {
     requestedMonths: forecast.requestedMonths,
+    common:forecast.common??[],
     valuation:forecast.valuation??[],
     start: last ? point(calendar, reportingMonth(catalog, state.bank.ledger, last)) : null,
     periods,

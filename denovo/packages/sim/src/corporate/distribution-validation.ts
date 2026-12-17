@@ -1,3 +1,5 @@
+import { ownersAt } from './register';
+import { commonFlow } from './common';
 import {preferredCost} from './terms';
 import {flowsAt} from './terms';
 import { dividendSchema, groupConfig } from '@denovo/config';
@@ -31,12 +33,12 @@ export function distributionProblem(c: Catalog,s: GameState,projection = false,t
     const live = ['pending','approved','scheduled'].includes(o.status);
     // Player submissions in the exchange month precede legal effectiveness.
     // The first instruction under the new register can arrive next month.
-    const holders = o.internal ? s.organization.entities[0]?.owners : s.organization.entities.at(-1)?.owners;
+    const holders = o.internal ? s.organization.entities[0]?.owners : ownersAt(s,m.since-1);
     if (o.id <= id || o.id >= d.next || (!projection && o.id !== id+1) ||
         ![o.amount,o.id,o.requested,o.execute,o.earnings,m.since].every(Number.isSafeInteger) ||
         o.requested < m.since || o.requested > next || o.execute < o.requested || o.amount < 0 ||
         o.entity !== p.entity || o.internal !== (o.entity === 1 && o.requested > formed) ||
-        (o.entity === 2 && o.requested < formed) || JSON.stringify(m.holders) !== JSON.stringify(holders) ||
+        (o.entity === 2 && o.requested < formed) || (!projection && JSON.stringify(m.holders) !== JSON.stringify(holders)) ||
         (!tick && !dividendSchema.safeParse(p).success) || p.lag > rules.maxLag ||
         ((!projection || live) && !authority(s,m))) return invalid;
     id = o.id;
@@ -92,9 +94,9 @@ export function distributionProblem(c: Catalog,s: GameState,projection = false,t
       const equityFlow=(id:number)=>flowsAt(s.bank.finance,month,id).reduce((v,p)=>v+
         (p.source==='bank.contribution'||p.source.startsWith('preferred.')?
           p.debit===c.roles.cash?p.amount:p.credit===c.roles.cash?-p.amount:0:0),0);
-      if (row?.bank.flows.financing.capitalAndDistributions !== equityFlow(1)+(row?.parent?.review?.settled ?? 0) -
+      if (row?.bank.flows.financing.capitalAndDistributions !== equityFlow(1)+(commonFlow(s,month,1)?.net??0)+(row?.parent?.review?.settled ?? 0) -
           sum(o => o.entity === 1 && o.paid === month) ||
-          (row.parent?.flows.financing.capitalAndDistributions ?? 0) !== equityFlow(2)-sum(o => o.entity === 2 && o.paid === month)) return invalid;
+          (row.parent?.flows.financing.capitalAndDistributions ?? 0) !== equityFlow(2)+(commonFlow(s,month,2)?.net??0)-sum(o => o.entity === 2 && o.paid === month)) return invalid;
     }
   }
   if (!projection && !tick) for (const q of s.governance.quarters) {

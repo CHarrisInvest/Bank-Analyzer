@@ -1,3 +1,6 @@
+import {leafOf} from '../accounting/coa';
+import {fromDollars} from '../core/money';
+import { sharesAt } from './register';
 import { ratings, type ValuationRules } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { treasuryYield } from '../bank/market-rates';
@@ -224,7 +227,10 @@ export function closeValue(c: Catalog, s: GameState, m: number, group: Books | n
   v.window.push(observation(c, s, m, group));
   if (v.window.length > Y) v.window.shift();
   if (yearEnd && v.window.length === Y) {
-    const annual = v.window.reduce((a, b) => a + b.external, 0);
+    // Consistency is per continuing share. Normalize to the founding
+    // share count without changing the earnings bridge's actual cash.
+    const founding=Number(s.bank.ledger.periods[0]?.closing[leafOf(c.chart,c.roles.commonStock)])/-fromDollars(c.config.newGame.share.par);
+    const annual = v.window.reduce((a,b)=>a+(b.external?roundHalfAway(b.external*(founding/sharesAt(s,b.month))):0),0);
     v.streak = v.prior > 0 && annual > v.prior ? v.streak + 1 : 0;
     v.prior = annual;
   }

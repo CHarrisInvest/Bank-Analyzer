@@ -1,3 +1,4 @@
+import { sharesAt } from './register';
 import type { Catalog } from '../bank/catalog';
 import { openPeriod } from '../accounting/ledger';
 import type { GameState } from '../game/state';
@@ -62,7 +63,7 @@ export function valuationProblem(c: Catalog, s: GameState, packet = false, tick 
       !x ||
       x.month !== m ||
       row.issuer !== issuer ||
-      x.shares !== s.organization.entities[issuer - 1]?.shares ||
+      x.shares !== sharesAt(s,m) ||
       x.months !== Math.min(m + 1, Y) ||
       x.failed !== (s.failure?.month === m) ||
       row.through !== (file?.through ?? null) ||

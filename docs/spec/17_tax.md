@@ -108,7 +108,7 @@ accounting; purchase accounting marks; cash-flow hedge marks; NOL and credit car
   portion at review. Net operating DTA changes can produce either sign of tax
   expense. Deduct recognized loss assets from CET1 (10 §2).
 
-- **Section 382 (future ownership changes)**: after an ownership change (> 50 percentage-point shift among 5% holders over
+- **Section 382 (modeled below)**: after an ownership change (> 50 percentage-point shift among 5% holders over
   3 years — e.g., large IPO/issuances or being acquired), annual NOL use is limited to equity
   value × long-term tax-exempt rate (config, ≈ 3–4%); built-in losses also limited. Applies to
   acquired targets' NOLs in M&A.
@@ -216,3 +216,30 @@ retirement allocations receive no deduction. Keep taxable income and
 realized gains or losses on named bank securities at the holder, with
 the existing separate OCI tax treatment until sale or write-off.
 No intercompany loss sharing or tax on the cash contribution.
+
+### §4 modeled ownership changes (8.10.6, 17 December 2026)
+
+At each external change compare ultimate common positions to their lows
+since the later of the opening of the trailing 36 months or the last
+change. Include holders reaching 5% at any point. Sales lower a subsequent
+baseline. Sum positive increases only and test strictly over 50 percentage
+points using exact fractions. Retirement can increase continuing stakes.
+A one-for-one exchange preserves this clock.
+
+Apply to the bank and any existing parent separately. Multiply pre-inflow
+common indication by the configured long-term tax-exempt rate, capping
+the bank value at its own common book. Prorate by remaining calendar
+months including settlement. Preserve YTD use to date subject to normal
+reversals. Restrict existing loss and surviving pre-change YTD deficit at
+rollover. Each earlier loss tranche must fit every subsequent applicable
+limit. Carry unused loss capacity forward on each return and leave later
+unrestricted losses available within the ordinary 80% test.
+
+Model built-in losses by net releases of existing loan, unfunded and
+foreclosure reserves over five years. Charge the current allowance first,
+deferring excess until room opens, without duplicating deductions across
+changes. Carry these as timing differences. Bound forward support by
+one year of limitation and unused loss capacity as well as quarterly
+evidence. Keep separate national state and federal calculations. This
+common-only proxy omits statutory attribution, public groups, detailed
+asset marks, recognized gains and legal short-period returns.

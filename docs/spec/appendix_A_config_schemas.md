@@ -241,3 +241,10 @@ amount and consecutive increases. Reconcile dates, ownership, common
 book, forward earnings, cost, multiples and discounts at recovery.
 Player aggregates use integer cents, per-share divisions use cents and
 peer records use industry dollars. A null amount needs its dated reason.
+
+### Private common (8.10, 17 December 2026)
+
+`corporate/common.json` defines offering discounts, premium, fees, size,
+participation, owner counts and loss tests. Validate with `commonSchema`.
+The strict `commonCommand` union requires explicit authorization for issue,
+retirement or cancellation and safe integer shares, cents and dates.

@@ -9255,6 +9255,7 @@ The owner authorized Stage 6 alone after the Stage 5 consolidated check.
 On 16 December 2026 the owner authorized Stage 7 alone after verifying Stage 6.
 On 17 December 2026 the owner authorized Stage 8 alone after verifying Stage 7.
 On 17 December 2026 the owner authorized Stage 9 alone after the Stage 8 consolidated check.
+On 17 December 2026 the owner authorized Stage 10 alone after the Stage 9 consolidated check.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9968,3 +9969,80 @@ survivors, two opening exposures, 19 forced runs ($565B, $396.7B lost)
 and 216 severe closures (2.45% worst year). No release dispatch.
 Stop under §8.10. Stage 10 needs separate authority. Retain the FDIC
 source check, Windows Edge and accelerated hardware obligations.
+
+### 2026-12-17 — Phase 8 Stage 10 — Private capital
+
+**Authority.** Stage 10 alone under 8.P1. Clean de-novo matched the fetched
+`f381a00b9d8522b1952ba31c7b3cf5f3ea06c0ce`. All six jobs passed.
+[Check 154372258478](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50072030089/job/154372258478)
+confirmed 1,996 Vitest and 74 Playwright passes exactly once.
+
+**Built.** Defaults 8.10.1–8 in OWNER_DECISIONS. Judgments in
+`corporate/common.json`. Private placements, rights, employee and director
+purchases and holder sales at 11a. See 15 §§1–3 for bids and participation,
+06 §4.8 for paid-in capital, 10 §4 for gates and 18 §6 for consent.
+Record dated lots behind voting groups and per-share claims across exchange.
+Model §382 by nested limits on independent returns and a net reserve proxy
+(17 §4). No legal attribution, nominee network or statutory asset study.
+Use the same scenario for both projections (20 §2). No screen or AI changes.
+
+**Evidence.** Linux, Node 24.22.3, pnpm 12.26.0, data
+`2026-06-30-ba8e91da0b`. Amounts in dollars. W8 diagnostics used Consumer
+on both layouts, the unfunded BHC and three Growth starts. The last
+requested a $20M minimum above $14.544M gross and stopped at validation.
+Invented cases separately cover valid undersubscription, growth holds,
+withdrawal, consent expiry and seller, tax and support effects.
+
+| Check | Prior or control | Stage 10 |
+|---|---|---|
+| W9 24 / 120 | Remove only common, deda513f28043129 / bfce4b6490abc3e4 | 799940aece84a1fa / c39e140dbfca4917 |
+| Quarter 36 / deferred 45 / year five ROA | 83,967.35 / 418,219.47 / 1.267% | Same |
+| Ten-year provision / net | 13,897,649.92 / 9,096,352.74 | Same |
+| Assets / equity / CET1 | 383,210,008.72 / 36,883,610.71 / 37,596,352.74 | Same |
+| H4 cash / debt / equity | 13,400 / 2,000 / 11,400 | Same, live unfunded BHC owes 32,552.22 after 12 |
+| Growth at 72, settle 74 | 2.4M requested at 6.06, preview full | Indication fell to 5.10, 1,350,333 placed |
+| Gross / costs / net | Zero | 8,183,017.98 / 286,405.63 / 7,896,612.35 |
+| Ownership / immediate TBVPS | 3M shares / 9.43 | 31.04% new / 8.32 |
+| Forward EPS held earnings / crossover | 0.63 | 0.43, neither paired measure recovers through 95 |
+| Growth month 120 leverage / CET1 | 4.954% / 41,481,215.80 | 5.964% / 50,034,771.49 |
+| Growth EPS / TBVPS / fundamental per share | 1.40 / 13.37 / 18.63 | 1.04 / 11.15 / 13.41 |
+| Invented APPLICATIONS-1 at month 12 | Repeat Stage 9 five paths above exactly | File at 4, settle at 5, USD |
+| Parent common / rights, about $1M requested | 178,891 at 5.59 / 157,729 at 6.34 | 88,273 / 61,510 filled, 476,175.46 / 385,098.73 net |
+| Employee / director, 50k at 6.71 each | Separate paths | 24,488 / 24,492 filled, 163,492.91 / 163,519.61 net |
+| Parent cash / bank CET1 | Common alone 440,053.54 / 26,745,214.37 | $500k refused, $300k downstream at 7 leaves 140,053.54 / 27,048,611.99 |
+| Consolidated CET1 on those paths | 27,185,267.91 | 27,188,665.53, difference 3,397.62 from earnings |
+| $1M parent term / bank sub / bank preferred | Parent cash 925,478.06 / zero / zero | Sub raises bank Tier 2 to 1,054,653.38, preferred adds 972,500 AT1 |
+| Controlling parent placement, 8M requested | 3,947,625 filled, 56.82 points | Separate annual limits 780,598.62 each |
+| Standalone rights, 800,003 requested at 37 | 612,301 bids, net 3,652,069.31 vs 4,687,057.57 minimum | No settlement |
+| Standalone placement at 3, 6M requested | 4,453,044 bids, 25,396,377.89 net indicated | Growth hold, no cash or ownership change |
+| Standalone retirement at 5, $10M fixture revenue | 5,000 retired at 12.01 for 60,050 | Forward EPS −0.5038 to −0.5046, no parity within preview |
+| W13 forecasts ms | 162, 127, 139 | 119, 149, 144 (+3.60% median) |
+| W13 previews ms | 166, 151, 169 | 143, 157, 147 (−11.45%) |
+| W13 median mean / slowest quarter ms | 256 / 558 | 264 / 548 |
+| Invented rated 50 years, save / packet bytes | v67 without orders 1,682,652 / 79,036 | 1,705,341 / 79,211 |
+| With private orders, 10 / 30 / 50 years | 414,489 / 1,075,818 / 1,705,341 bytes | 600 estimates, 50 appraisals, 852 postings, 197 bank reviews, 91 payments at 50 |
+| Placement / rights preview ms | 165 / 84 | Test of ownership 26 / 16 µs |
+| Full run, Linux EPYC 9V74 | Month 296.39 ms, slowest quarter 547 ms | Forecast 206 ms, preview 176 ms |
+| Stage forecast vs 150 strict / 225 allowed | Stage 9 chain 158 ms, first Stage 10 chain 138 ms | Repeat above strict target, within allowance |
+| Compressed Consumer save bytes | 25,166,877 | 25,167,142 (40M limit) |
+| Industry | 4,229 survivors, 2/4,249 opening run exposures | Same, 19 forced on $565B, $396.7B out |
+| Severe closures / worst year | 216 / 2.45% | Same |
+| Verification / discovery | 14/14 after corrections | Vitest 2,019 in 153 files, Playwright 74 in 10, each once |
+| Calibration / historical / portable checks | Full chain incl. both ordered pins | 8/8, 2/2, 9/9 |
+
+The rated parent placement shifted 63.27 points and triggered independent
+limits. Rights followed. At 12 months the staff indication was nine cents,
+below par. Record unavailability and exercise both routes separately.
+Authorizations took 0.69 and 0.51 ms. At 50 years heap and array buffers
+were 119.95 and 40.43 MB. Reloaded statements, forecasts and continuation
+matched. Changing the parent register cancelled its old policy prospectively.
+Stage 9's first isolated forecast missed 150 ms. Keep the original budgets.
+
+The first chain identified two stale fixtures, a v66 assertion and a
+one-digit incompatible header edit. Require v67 and replace the full
+rules number at constant width. Focused checks passed. Repeated the chain
+for both corrections. Preserve both opening misses, five marked ROAs,
+78.5% smallest-bank efficiency, four operations rows, checking differences,
+build warnings and P75.10 fee concentration. No recalibration or release.
+Stage 8 FDIC source verification, W12 Edge references and accelerated
+hardware remain outstanding. Stop here under §8.10.

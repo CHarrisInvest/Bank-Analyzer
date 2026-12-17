@@ -1,7 +1,7 @@
 import { profileValuation } from './valuation-profile';
 import { createIndustryRuns } from '../src/industry/runs';
 import { industrySummary } from '../src/industry/ratings';
-import type { InstrumentCommand, DividendCommand } from '@denovo/config';
+import type { CommonCommand, InstrumentCommand, DividendCommand } from '@denovo/config';
 /**
  * Headless runner: plays a game with fixed decisions and prints what happened.
  *
@@ -172,6 +172,7 @@ const USAGE = [
   'Plays a game with fixed decisions and prints what happened.',
   '  --instruments shows schedules and postings. Repeat --instrument MONTH@JSON for explicit instructions.',
   '  --dividend MONTH@JSON submits one instruction at the start of that zero-based month (repeatable).',
+  '  --common MONTH@JSON authorizes private terms (integer cents, price "quote" locks current indication). --private prints the register.',
   '  --valuation prints monthly private common estimates and the latest annual appraisal (cents).',
   '  --ratings prints agency reviews. Repeat --rating 0:bank:request or --rating 12:parent:withdraw.',
   '  --distributions prints dividend capacity, approvals, allocations and history.',
@@ -335,6 +336,7 @@ const { values: args } = parseArgs({
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
     ratings: { type: 'boolean' },
+    common:{type:'string',multiple:true},private:{type:'boolean'},
     valuation: { type: 'boolean' },
     rating: { type: 'string', multiple: true },
     distributions: { type: 'boolean' },
@@ -413,6 +415,11 @@ const ratingOrders=(args.rating??[]).map(v=>{
   const match=/^(\d+):(bank|parent):(request|withdraw)$/.exec(v);
   if(!match) throw Error('Expected --rating month:bank|parent:request|withdraw');
   return { after:Number(match[1]),entity:match[2]==='bank'?1 as const:2 as const,action:match[3]==='request'?'request' as const:'withdraw' as const };
+});
+const commonOrders=(args.common??[]).map(raw=>{
+  const split=raw.indexOf('@'),after=Number(raw.slice(0,split));
+  if(split<1||!Number.isInteger(after)||after<0||after>=months)fail('Expected --common MONTH@JSON');
+  return {after,common:JSON.parse(raw.slice(split+1)) as CommonCommand};
 });
 const instrumentOrders=(args.instrument??[]).map(raw=>{
   const split=raw.indexOf('@'),after=Number(raw.slice(0,split));
@@ -868,6 +875,15 @@ while (ran < months && state.status === 'active') {
     const result=engine.submitDecisions(state,{rating:{entity,action,authorized:true}});
     if(!result.ok) console.log('Rating refused',ran,result.issues);
   }
+  for(const {common,after} of commonOrders)if(after===ran){
+    if(common.action!=='cancel'&&String(common.price)==='quote'){
+      common.price=engine.common(state).prices.find(p=>p.action===common.action)?.quote?.price??0;
+    }
+    const preview=engine.previewCommon(state,common);
+    console.log('Private preview',JSON.stringify({common,result:preview.result,comparison:preview.comparison,
+      baseline:preview.baseline?.common?.at(-1),changed:preview.forecast?.common?.at(-1)}));
+    if(!engine.submitDecisions(state,{common}).ok)fail('Private instruction refused');
+  }
   for(const order of instrumentOrders)if(order.after===ran){
     const result=engine.submitDecisions(state,{instrument:order.instrument});
     if(!result.ok) fail('Instrument refused '+JSON.stringify(result.issues));
@@ -1021,7 +1037,7 @@ while (ran < months && state.status === 'active') {
   if (args.checkpoints && (ran === 24 || ran === 120)) {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
-    if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
+    if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"common"); console.log("Without private capital",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
     aside += performance.now() - start;
   }
   for (let i = 0; i < state.bank.deposits.balance.length; i++) {
@@ -1547,6 +1563,7 @@ if (args.statements) {
 }
 if(args.valuation)console.log("Private valuation",JSON.stringify(engine.valuation(state)));
 if(args.valuation)console.log("Valuation timing",profileValuation(engine,state));
+if(args.private||commonOrders.length)console.log('Private capital (cents)',JSON.stringify(engine.common(state)));
 if(args.instruments||instrumentOrders.length)console.log('Instruments (cents)',JSON.stringify(engine.instruments(state)));
 if(args.ratings||ratingOrders.length) console.log('Ratings (cents)',JSON.stringify(engine.ratings(state)),state.industry?industrySummary(state.industry):null);
 if (args.distributions || dividends.length) console.log('Distributions (cents)',JSON.stringify(engine.distributions(state)));

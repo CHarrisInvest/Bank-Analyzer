@@ -1,3 +1,4 @@
+import { settleCommon } from '../../corporate/common';
 import { settleInstruments } from '../../corporate/instruments';
 import { bill } from '../../corporate/ratings';
 import { duePayments, declarations } from '../../corporate/dividends';
@@ -34,6 +35,7 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       const filing = org.cases.at(-1);
       if (!filing) {
         settleInstruments(catalog,state,ctx.month,work.hold,industry);
+        settleCommon(catalog,state,ctx.month,work.hold);
         duePayments(catalog,state,ctx.month);
         bill(catalog,state,1,ctx.month);
         declarations(catalog,state,ctx.month);
@@ -77,6 +79,7 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
       }
       if (!org.parent) {
         settleInstruments(catalog,state,ctx.month,work.hold,industry);
+        settleCommon(catalog,state,ctx.month,work.hold);
         duePayments(catalog,state,month);
         bill(catalog,state,1,month);
         declarations(catalog,state,month);
@@ -97,6 +100,7 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
         { action: restrictionsOf(catalog, state, month).action, eligible: ZERO, distributed: ZERO, parentRoom: ZERO });
       org.parent = group.parent;
       settleInstruments(catalog,state,ctx.month,work.hold,industry);
+      settleCommon(catalog,state,ctx.month,work.hold);
       duePayments(catalog,state,month);
       bill(catalog,state,1,month);
       declarations(catalog,state,month,1);

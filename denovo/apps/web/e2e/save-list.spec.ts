@@ -91,11 +91,15 @@ test('an incompatible slot is identified before load and exports the stored byte
         const query = store.get(1);
         query.onsuccess = () => {
           const row = query.result;
-          row.identity.rules += 1;
+          const original = String(row.identity.rules);
+          // Keep the header length intact, including at decimal boundaries.
+          row.identity.rules += row.identity.rules % 10 === 9 ? -1 : 1;
           if (row.bytes) {
             file = row.bytes;
             const at = new TextDecoder().decode(file.slice(0, 512)).indexOf('"rules":') + 8;
-            file[at] = String(row.identity.rules).charCodeAt(0);
+            if (at < 8 || new TextDecoder().decode(file.slice(at, at + original.length)) !== original)
+              throw new Error('Expected the stored rule revision in the header');
+            file.set(new TextEncoder().encode(String(row.identity.rules)), at);
           }
           store.put(row);
         };

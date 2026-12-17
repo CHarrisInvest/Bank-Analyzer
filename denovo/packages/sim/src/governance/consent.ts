@@ -15,6 +15,9 @@ import { officeQuote, statesOpen } from '../game/network';
 import type { MarketModel } from '../markets/model';
 import { appetite } from './model';
 
+export function constituency(holder:string){
+  return holder==='organizers'||holder==='director'||holder==='employee'?'organizers':holder==='community'?'community':'local';
+}
 export type Action =
   | 'bhc'
   | 'fhc'
@@ -23,6 +26,7 @@ export type Action =
   | 'appetite'
   | 'budget'
   | 'acquisition'
+  | 'repurchase'
   | 'raise'
   | 'dividendPolicy'
   | 'fhcActivity'
@@ -33,6 +37,7 @@ export interface Proposal {
   cost: number;
   amount?: number;
   earnBack?: number;
+  common?:boolean;
   shareholderVote?: boolean;
   issuer?: 1 | 2;
 }
@@ -82,7 +87,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   } else if (kind === 'support' && (p.amount ?? 0) > (review?.capacity ?? 0)) {
     decision = 'refused';
     reason = 'Lacks unencumbered parent cash';
-  } else if (!corrective && ((stressed && kind !== 'bhc') || review?.restricted || sentiment < hurdle || cost > capacity)) {
+  } else if (!corrective && ((!p.common || kind!=='raise') && ((stressed && kind !== 'bhc') || review?.restricted) || sentiment < hurdle || cost > capacity)) {
     decision = 'refused';
     reason = 'Restore capital, cash or board confidence before expanding';
   } else if (major && !corrective && (quality < r.concern || exposure > r.costLimit || (p.earnBack ?? 0) > r.earnBack)) {
@@ -97,7 +102,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
           holder,
           shares,
           yes:
-            typeof holder === 'number' ? holder === state.organization.issuer && !review?.restricted : quality >= r.votes[holder],
+            typeof holder === 'number' ? holder === state.organization.issuer && !review?.restricted : quality >= r.votes[constituency(holder)],
         }))
       : [];
   const yes = ballots.reduce((n, b) => n + (b.yes ? b.shares : 0), 0);

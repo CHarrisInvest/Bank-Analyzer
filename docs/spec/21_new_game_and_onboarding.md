@@ -147,3 +147,10 @@ Show “First month” until a trend can be drawn (19 §4.1).
   level).
 - No forced tutorial; a sandbox practice mode (seeded, consequences shown, no save) is
   optional.
+
+**§5, 8.10.3, 17 December 2026.** Split founding cohorts by largest
+remainder across the configured synthetic owners. Count positive accounts
+only. One beneficial owner per record, one vote per share. Track employees
+and directors by recurring account and new accredited syndicates by
+offering. The exchange preserves the individual positions. These counts
+do not decide registration or listing eligibility yet.

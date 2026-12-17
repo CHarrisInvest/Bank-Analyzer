@@ -1,3 +1,4 @@
+// 2026-12-17 8.10 v67. Omitting only common exactly reproduces v66 deda513f28043129 / bfce4b6490abc3e4.
 // 2026-12-17 8.9, v66. Dropping only valuation reproduces v65 at both dates,
 // 7a688b0ff1a5124d and c630c095e0ca05df. Unchanged financial and industry state.
 // 2026-12-17 8.8, v65. Removing the empty finance register and seven
@@ -14,7 +15,7 @@
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'deda513f28043129', final: 'bfce4b6490abc3e4',
+  early: '799940aece84a1fa', final: 'c39e140dbfca4917',
 };
 
 export function inspectRun(output: string) {

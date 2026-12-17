@@ -28,7 +28,7 @@ interface Entity {
   since: number;
   shares: number;
   /** One voting common class. A numeric holder is another legal entity. */
-  owners: { holder: 'organizers' | 'local' | 'community' | number; shares: number }[];
+  owners: { holder: 'organizers' | 'local' | 'community' | 'accredited' | 'employee' | 'director' | number; shares: number }[];
 }
 
 export interface Organization {

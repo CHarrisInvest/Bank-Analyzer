@@ -1,3 +1,6 @@
+import { commonFlow } from './common';
+import { ownersAt,sharesAt } from './register';
+import { usage } from '../bank/limitations';
 import { parentMaturities } from './monitor';
 import {flowsAt,netDebit} from './terms';
 import { groupConfig } from '@denovo/config';
@@ -22,7 +25,7 @@ import { shortWholesale } from '../bank/liquidity';
 import { parentCosts } from './operations';
 import { checkCash, settlements, type Close } from './history';
 import { externalPayable, groupStatements, parentCatalog } from './books';
-import { canFile, fhcEligibility, insuredStanding, standalone } from './organization';
+import { canFile, fhcEligibility, insuredStanding } from './organization';
 
 /** A valid checksum is insufficient: applications, dates, shares and the books must tell one story. */
 export function organizationProblem(catalog: Catalog, state: GameState, projection = false, latestOnly = false): string | null {
@@ -32,13 +35,14 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   const rules = catalog.config.applications;
   const invalid = 'Inconsistent ownership or holding company record';
   if (!org || !Array.isArray(org.cases) || !Array.isArray(org.entities) || org.listing !== 'private' || ledger.firstPeriod !== undefined) return invalid;
-  const original = standalone(catalog, -ledgerBalance(catalog, ledger, catalog.roles.commonStock));
+
   const bank = org.entities[0];
   const issuer = org.entities.at(-1);
-  const expected = original.entities[0];
+  const expected=ownersAt(state,next-1);
   if (!expected || !bank || !issuer || bank.id !== 1 || bank.kind !== 'bank' || bank.since !== 0 || org.issuer !== issuer.id ||
-      bank.shares !== expected.shares || issuer.shares !== bank.shares || issuer.owners.length !== expected.owners.length ||
-      expected.owners.some((o,i) => issuer.owners[i]?.holder !== o.holder || issuer.owners[i]?.shares !== o.shares)) return invalid;
+      bank.shares*fromDollars(catalog.config.newGame.share.par)!==-ledgerBalance(catalog,ledger,catalog.roles.commonStock) ||
+      issuer.shares!==sharesAt(state,next-1)|| issuer.owners.length !== expected.length ||
+      expected.some((o,i) => issuer.owners[i]?.holder !== o.holder || issuer.owners[i]?.shares !== o.shares)) return invalid;
 
   const equal = (a: unknown,b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const current = org.parent?.review;
@@ -166,7 +170,8 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     const dividends = state.distributions.orders;
     const receipts = dividends.filter(o => o.internal && o.paid === period);
     const sum = (rows: typeof dividends) => rows.reduce((v,o) => v + o.amount,0);
-    const available = Number(prior?.closing[cash] ?? 0) - (reviewAtClose?.settled??0) + sum(receipts)+netDebit(movements,group.roles.cash);
+    const common=commonFlow(state,period,2);
+    const available = (common?.net??0)+Number(prior?.closing[cash] ?? 0) - (reviewAtClose?.settled??0) + sum(receipts)+netDebit(movements,group.roles.cash);
     const fee = state.ratings.parent.events.find(e=>e.action==='fee' && e.month===period)?.cents??0;
     const suspended = projection ? tax.taxableIncome+financing === -parentCosts(catalog,period,true,fee).reduce((n,l) => n+l.amount,0) :
       available < owed && period - (unpaidSince ?? period - 1) >= groupConfig.operations.termsMonths;
@@ -195,7 +200,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
         asset !== tax.dtaLossCarryforward || tax.taxableIncome !== -expense || tax.stateTaxableIncome !== -expense)) ||
         record.netIncome !== (period < formed ? 0 : b.netIncome - expense) ||
         record.otherComprehensiveIncome !== (period < formed ? 0 : b.otherComprehensiveIncome) ||
-        (period >= formed && !equal(record.equityMoves.filter(a=>!a.source.startsWith('preferred.')&&a.source!=='parent.preferredShare'),declared ?
+        (period >= formed && !equal(record.equityMoves.filter(a=>!a.source.startsWith('common.')&&!a.source.startsWith('preferred.')&&a.source!=='parent.preferredShare'),declared ?
           [{source:'parent.dividendDeclared',account:chart.retainedEarnings,amount:-declared}] : []))) return invalid;
     if (period >= formed && !projection) {
       const t = state.closes[period]?.parent?.tax;
@@ -205,7 +210,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       const instrument=['2240','2245','2246',groupConfig.parentDebt.code,group.roles.accruedInterestPayable,'3130'].includes(a.code);
       const balance = instrument ? (projection?record.closing[a.leaf]:Number(prior?.closing[a.leaf]??0)+netDebit(movements,a.code)) : a.class === 'equity' ? (prior ? Number(prior.closing[a.leaf]) +
         (a.leaf === chart.retainedEarnings ? declared-record.netIncome+subsidiaryCost+netDebit(movements,group.config.coa.closing.retainedEarnings) :
-        Number(b.closing[a.leaf])-Number(periodRecord(ledger,period-1).closing[a.leaf]) + (a.code === group.roles.surplus ? support : 0))
+        Number(b.closing[a.leaf])-Number(periodRecord(ledger,period-1).closing[a.leaf]) + (a.code === group.roles.surplus ? support-(common?.surplus??0) : a.code===group.roles.commonStock?-(common?.par??0):0))
         : projection ? record.closing[a.leaf] : b.closing[a.leaf])
         : a.leaf === investment ? classTotal(catalog, b.closing, 'equity')+Number(b.closing[leafOf(chart,'3130')]) : a.leaf === accrued ? -due
         : a.leaf === cash || a.leaf === receivable || a.leaf === payable ? record.closing[a.leaf]
@@ -264,8 +269,10 @@ function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledger'], pe
         classTotal(catalog, record.closing, 'liability')) return false;
   const config = catalog.config.tax;
   for (const row of [tax.federal, tax.state]) {
+    const cap=tax.limits?usage(structuredClone(tax.limits),row===tax.federal?'federal':'state',row.opening,
+      roundHalfAway(Math.max(0,row.ytd)*config.nolUsageLimit)):row.opening;
     const expected = liability(row.ytd, row.opening, config.nolUsageLimit,
-      row === tax.federal ? config.federalRate : config.stateRate);
+      row === tax.federal ? config.federalRate : config.stateRate,cap);
     if (row.loss !== expected.nol || row.current !== expected.current ||
         !Object.values(row).every(v => v === null || Number.isSafeInteger(v))) return false;
     if (row.loss !== row.opening - row.used - Math.min(0, row.ytd) || row.used < 0 ||

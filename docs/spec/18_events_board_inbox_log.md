@@ -178,3 +178,15 @@ Contextual warnings on screens and in the pre-Continue check: projected liquidit
 limit breach (current or projected), approaching threshold ($10B etc.), CBLR grace period
 start, PCA category change, run risk elevated, exam due, deal deadline, lease expirations,
 large maturities (CDs, FHLB, sub debt), covenant issues on HC debt.
+
+**§6, 8.10.4, 17 December 2026.** Use authorized gross for the strictly
+greater than 10% major-raise test. Remedial common can be considered under
+stress subject to positive capital, board confidence and settlement gates.
+Require a majority of outstanding votes for an accredited block potentially
+taking at least half, a modeled control test. Staff follow organizer
+thresholds, accredited investors the local threshold. Require full board
+review for private purchases. Recheck the same mandate, classification,
+issuer, ownership and standing through execution. New shares invalidate
+old external dividend policies, leaving declared claims on their record
+date. Quarterly return uses opening and closing share counts and cash
+per entitled share.

@@ -1,4 +1,5 @@
 /** Single bank at constant rates. Keep the archive, measure the worker handover separately. */
+import { ownershipTest } from '../src/corporate/register';
 import assert from 'node:assert/strict';
 import { bankConfig } from '@denovo/config';
 import { post, credit, debit, createEngine, encodeTree, incomeStatement, journalFrom, marketRatesFromMacro, money } from '../src/index';
@@ -45,6 +46,38 @@ const size = (value: unknown) => {
   const { json, binary } = encodeTree(value);
   return Buffer.byteLength(json) + binary.length;
 };
+if (process.argv.includes('--common')) {
+  if (!state.meta.monthIndex) engine.advanceMonth(state);
+  // A single controlling subscription followed by dated participation.
+  const issuer = group ? 2 : 1;
+  for (const action of ['placement','rights','employee','director'] as const) {
+    const quote = engine.common(state).prices.find(p => p.action === action)?.quote;
+    if (!quote?.available) {
+      console.log({action,unavailable:true,price:quote?.price,reason:quote?.reason});
+      continue;
+    }
+    const shares = action === 'placement' ? 30000000 : 50000;
+    const command = { authorized: true, action, issuer, price: quote.price, shares, minimum: 1,
+      settle: state.meta.monthIndex + 2 } as const;
+    const preview = () => engine.previewCommon(state, command, { months: 12 });
+    const ms = median(preview);
+    const start = performance.now();
+    assert.ok(engine.submitDecisions(state, { common: command }).ok);
+    const authorizeMs = performance.now() - start;
+    engine.advance(state, {target:{months:3},stopOn:[]});
+    const order = state.common.orders.at(-1);
+    assert.equal(order?.status, 'settled', order?.reason);
+    const register = state.common.registers.at(-1);
+    assert.ok(register);
+    console.log({action,authorizeMs,previewMs:ms,holders:register.positions.length,net:order.result?.net,
+      ownershipMs: median(()=>ownershipTest(state.common.registers.slice(0,-1),register,bankConfig.common)),
+      shift:order.result?.shift.shift,limits:state.bank.tax.limits?.length});
+  }
+}
+if (process.argv.includes("--common") && group) {
+  assert.ok(state.bank.tax.limits?.length);
+  assert.ok(state.organization.parent?.tax.limits?.length);
+}
 for (const years of [10, 30, 50]) {
   const months = years * 12;
   engine.advance(state, { target: { months: months - state.meta.monthIndex }, stopOn: [] });
@@ -70,7 +103,8 @@ for (const years of [10, 30, 50]) {
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
   console.log({ years, hash, heapUsed, arrayBuffers, rss, bytes: bytes.length, periods: ledger.periods.length,
-    valuations:state.valuation.history.length, appraisals:state.valuation.appraisals.length, valuationBytes:size(state.valuation),
+    common:size(state.common), registers:state.common.registers.length,
+    restrictions:size(state.bank.tax.limits??[]), valuations:state.valuation.history.length, appraisals:state.valuation.appraisals.length, valuationBytes:size(state.valuation),
     instruments:size(state.bank.finance), postings:state.bank.finance.postings.length, ratings:size(state.ratings), reviews:state.ratings.bank.history.length, distributions: size(state.distributions), paid: state.distributions.orders.filter(o => o.paid !== null).length, governance: size(state.governance), archive: size(ledger.periods), schedules: size(state.closes), parent: size(state.organization.parent), journal: size(ledger.journal), retained: months - journalFrom(ledger),
     summaries: state.summaries.length, snapshot: snapshot().length, handoverMs: median(() => engine.loadForecast(snapshot())),
     publicCopyMs: median(() => engine.forecastState(state)), forecastMs: median(() => engine.forecast(state, { months: 24 })) });

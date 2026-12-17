@@ -173,7 +173,11 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
   const opening = prior?.book ?? g.openingBook;
   const distributions = state.distributions.orders.reduce((total, d) =>
     total + (!d.internal && d.paid !== null && d.paid > month - Q && d.paid <= month ? d.amount : 0), 0);
-  const shareholderReturn = privateReturn(opening, prior?.shares ?? shares, book, shares, distributions);
+  const openingShares=prior?.shares??state.common.registers[0]?.shares??shares;
+  const paidPerShare=state.distributions.orders.reduce((n,d)=>n+(!d.internal&&d.paid!==null&&d.paid>month-Q&&d.paid<=month?
+    d.amount/d.mandate.holders.reduce((a,h)=>a+h.shares,0):0),0);
+  const shareholderReturn = privateReturn(opening, openingShares, book, shares,
+    state.common.registers.length===1?distributions:paidPerShare*shares);
   const management = Number(state.supervision.ratings[CAMELS_COMPONENTS.indexOf('management')]);
   const findings = state.supervision.findings.filter((f) => f.status !== FINDING.found);
   const pastDue = findings.some((f) => f.status === FINDING.pastDue);

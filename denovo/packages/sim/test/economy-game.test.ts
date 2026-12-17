@@ -294,7 +294,10 @@ describe('golden hashes, with an economy', () => {
     engine.advance(state, { target: { months: 24 }, stopOn: [] });
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
+    // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at24 = { ...state };
+    Reflect.deleteProperty(v65at24, 'common');
+    expect(engine.hash(v65at24)).toBe('5bc66d76bf8c1062');
     Reflect.deleteProperty(v65at24, 'valuation');
     expect(engine.hash(v65at24)).toBe('b0f15549f4b357e5');
     const prior24 = previousBooks(v65at24);
@@ -311,12 +314,15 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"5bc66d76bf8c1062"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a1ba92755354fd76"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
+    // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at120 = { ...state };
+    Reflect.deleteProperty(v65at120, 'common');
+    expect(engine.hash(v65at120)).toBe('ff7a199786aa68be');
     Reflect.deleteProperty(v65at120, 'valuation');
     expect(engine.hash(v65at120)).toBe('ee179d102b64c51b');
     const prior120 = previousBooks(v65at120);
@@ -333,7 +339,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"ff7a199786aa68be"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"3a286af3447049c3"`);
   });
 });
 

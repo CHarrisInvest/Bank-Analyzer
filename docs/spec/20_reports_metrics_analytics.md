@@ -351,3 +351,17 @@ ROA), deal tables, failures, de novo entrants, credit unions summary.
 ## 8. Exports
 
 CSV for any table; PDF-like print view for quarterly and annual reports; save-game export.
+
+### Private transactions under §2 (8.10.7, 17 December 2026)
+
+Compute basic EPS from reported income available to common over average
+monthly shares, including the settlement month. Also present closing-share
+EPS and common book per closing share. Preserve dated votes, cash claims
+and prior appraisals. Immediate pro formas hold forward income constant.
+Pair monthly EPS and TBVPS with the same scenario absent the instruction.
+Use signed cent differences even through losses. Earn-back is months from
+settlement to sustained parity through the last paired month, zero for
+continuous accretion. Return null without execution, after failure or
+without recovery in the supported horizon. Compare negotiated price with
+the first closing estimate when available. This indicated return is
+unrealized and includes operating changes.

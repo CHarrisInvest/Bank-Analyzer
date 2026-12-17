@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v66, expect `deda513f28043129` at 24 months and
-`bfce4b6490abc3e4` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v67, expect `799940aece84a1fa` at 24 months and
+`c39e140dbfca4917` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -437,9 +437,41 @@ The one-year residual is a sensitivity only. Use `forecast.valuation`
 and the preview's paired values for scenario effects. The CLI also times
 the standalone issuer, comparison construction after a quarter and
 appraisal arithmetic. The timing sample never publishes another filing.
-With checkpoints, `Without valuation` removes only the new archive from
+With checkpoints, `Without valuation` removes the archives added since Stage 8 from
 a copy to compare the two Stage 8 Consumer bodies (`7a688b0ff1a5124d`,
 `c630c095e0ca05df`). Run timing gates separately without these flags.
+
+### Phase 8 Stage 10 private capital
+
+```sh
+pnpm sim:run --months 120 --open branch:06053@36,branch:06085@60 --regulation --common '72@{"authorized":true,"action":"placement","issuer":1,"shares":2400000,"price":"quote","minimum":1,"settle":74}'
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+```
+
+Use `--private` without orders for a baseline. Each `--common MONTH@JSON`
+is one manual instruction. Use zero-based dates, whole shares and cents.
+The CLI resolves `"quote"` once at submission. The engine requires the
+agreed integer price. Minimum means net cash raised or consideration
+to sellers. Other actions are `rights`, `employee`, `director` and
+`repurchase`. Use issuer 2 after formation. Withdraw an open order
+with `{"authorized":true,"action":"cancel","id":1}`. Leave at least
+one month for issues, two for purchases, and settle within board validity.
+A refused instruction stops the CLI. A failed book leaves a reason and
+no transfer. The trial book records potential allocations. Read
+`orders[].result` for actual settlement only.
+
+Use `common()` for indications and evidence, dated accounts, votes,
+consideration, ownership and tax limits. Use `previewCommon` on the
+forecast worker for paired paths, subscription risk and sustained
+earn-back in months. Read `forecast.common` for monthly weighted EPS,
+TBVPS, capital, parent liquidity and the settlement event. Null value
+means unsupported. Null earn-back means no execution, failure or no
+sustained parity within the horizon. The forecast cannot promise proceeds,
+future growth or a recovery. See 15 §§1–3, 17 §4 and 20 §2.
+
+With `--valuation --checkpoints`, `Without private capital` omits only
+the new register and schedule for the v66 comparison. `Without valuation`
+also omits the Stage 9 archive to preserve the earlier v65 comparison.
 
 ### Reproducing the Stage 8 and acceptance measurements
 

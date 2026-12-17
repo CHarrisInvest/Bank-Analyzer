@@ -1256,3 +1256,27 @@ it('recovers an authorized placement, the funded close and a quarterly reset fro
     expect(host.saveGame('repeated').stateHash).toBe(next.stateHash);
   }
 });
+
+it('restores an authorized private order from a committed checkpoint and isolates the preview worker', async () => {
+  const live = createHost({ checkInvariants: true });
+  live.newGame(request());
+  const turn = { target: { months: 3 }, stopOn: [] };
+  live.advance(turn);
+  const price = live.common().prices.find(p => p.action === 'placement')?.quote?.price;
+  if (!price) throw Error('Missing placement indication');
+  const common = { action: 'placement', issuer: 1, authorized: true, settle: 5, price, shares: 120000, minimum: 1 } as const;
+  const prior = live.saveGame('x');
+  const worker = forecasting(live);
+  const preview = worker.previewCommon(common, { months: 6 });
+  expect(preview.result.ok).toBe(true);
+  expect(live.saveGame('x').stateHash).toBe(prior.stateHash);
+  expect(live.submitDecisions({ common }).result.ok).toBe(true);
+  const saved = await live.checkpoint('x');
+  const recovered = createHost({ checkInvariants: true });
+  expect(recovered.loadGame(saved.bytes).ok).toBe(true);
+  expect(recovered.common().orders[0]?.status).toBe('pending');
+  live.advance(turn);
+  recovered.advance(turn);
+  expect(recovered.saveGame('x').stateHash).toEqual(live.saveGame('x').stateHash);
+  expect(recovered.common().orders[0]?.status).toBe('settled');
+});

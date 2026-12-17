@@ -1,3 +1,6 @@
+import { commonProblem } from '../corporate/common-validation';
+import { commonView, compactCommon, perShare,requestCommon } from '../corporate/common';
+import { compareCommon } from '../corporate/earn-back';
 import { valuationProblem } from '../corporate/valuation-validation';
 import { compactValuation, snapshot, valuationView } from '../corporate/valuation';
 import {offered} from '../corporate/bank-notes';
@@ -142,6 +145,7 @@ interface Projection extends ForecastOutcome {
 
 export interface Forecast extends Projection {
   readonly organization: readonly ReturnType<typeof projectedOrganization>[];
+  readonly common?: readonly ReturnType<typeof perShare>[];
   readonly valuation?: readonly ReturnType<typeof snapshot>[];
   readonly instruments?: readonly ReturnType<typeof projectedFinance>[];
   readonly ratings: readonly ReturnType<typeof ratingProjection>[];
@@ -299,6 +303,8 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
+  common(state:GameState):ReturnType<typeof commonView>;
+  previewCommon(state:GameState,command:NonNullable<DecisionPatch['common']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null;comparison:ReturnType<typeof compareCommon>|null};
   valuation(state:GameState):ReturnType<typeof valuationView>;
   instruments(state: GameState):ReturnType<typeof financeView>;
   quote(state:GameState,terms:Issue):ReturnType<typeof quote>;
@@ -362,7 +368,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
 
   const invariants: Invariant<GameState>[] = [
     { id: 'corporate.ownership', check: state => {
-      const issue = valuationProblem(catalog,state,false,true) ?? financeProblem(catalog,state,industry,false,true) ?? ratingProblem(state,true) ?? organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
+      const issue = commonProblem(catalog,state,false,true) ?? valuationProblem(catalog,state,false,true) ?? financeProblem(catalog,state,industry,false,true) ?? ratingProblem(state,true) ?? organizationProblem(catalog, state, false, true) ?? governanceProblem(catalog, state, false, true) ?? distributionProblem(catalog,state,false,true);
       return issue ? [issue] : [];
     } },
     { id: 'bank.books-tie-to-ledger', check: (state) => checkBank(catalog, state.bank) },
@@ -459,7 +465,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
-    state = { ...state, valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
+    state = { ...state, common:compactCommon(state), valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
     const { parent } = state.organization;
     if (!parent) return { ...state, closes: [] };
     const { ledger } = parent;
@@ -540,6 +546,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
     const organization: ReturnType<typeof projectedOrganization>[] = [];
+    const common: ReturnType<typeof perShare>[]=[];
     const valuation: ReturnType<typeof snapshot>[]=[];
     const instruments:ReturnType<typeof projectedFinance>[]=[];
     const ratings: ReturnType<typeof ratingProjection>[] = [];
@@ -550,6 +557,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const org = projectedOrganization(copy, catalog);
       organization.push(org);
       ratings.push(ratingProjection(copy));
+      common.push(perShare(copy));
       valuation.push(snapshot(copy));
       instruments.push(projectedFinance(copy));
       distributions.push(projectedDistributions(copy));
@@ -561,7 +569,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, organization, governance, distributions, ratings, valuation, instruments, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, governance, distributions, ratings, common, valuation, instruments, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -605,6 +613,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
+        ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
         ?? (patch.rating !== undefined ? requestRating(draft,patch.rating) : null)
         ?? (patch.dividend !== undefined ? instruct(catalog,draft,patch.dividend) : null);
@@ -614,6 +623,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         return veto;
       }
       state.governance = draft.governance;
+      state.common=draft.common;
       state.bank = draft.bank;
       state.ratings = draft.ratings;
       state.distributions = draft.distributions;
@@ -685,6 +695,14 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
     governance: (state) => boardPackage(catalog, state),
+    common:state=>commonView(catalog,state),
+    previewCommon(state,command,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};
+      const result=this.submitDecisions(copy,{common:command});
+      if(!result.ok)return {result,baseline:null,forecast:null,comparison:null};
+      const baseline=forecast(state,request),changed=forecast(copy,request);
+      return {result,baseline,forecast:changed,comparison:compareCommon(baseline,changed,command.action==='cancel'?state.meta.monthIndex:command.settle)};
+    },
     valuation:state=>valuationView(catalog,state),
     instruments:state=>financeView(catalog,state),
     bankNote:(state,issuer)=>offered(industry,state,issuer,catalog.config.instruments),

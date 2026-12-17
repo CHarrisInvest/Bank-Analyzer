@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 66 adds monthly valuation, peer files and appraisal history (8.9). */
-export const SAVE_VERSION = 66;
+/** Layout 67 adds dated private capital and loss restrictions (8.10). */
+export const SAVE_VERSION = 67;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

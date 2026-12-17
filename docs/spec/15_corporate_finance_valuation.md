@@ -435,3 +435,35 @@ over 10% of equity, dividend policy or a new FHC activity. A later stage
 must supply actual terms, any required vote and execution. Current owner
 return uses book per share and external distributions paid (8.6.7). Public measures await
 a listing and market data.
+
+### Private transactions under §§1–3 (8.10, 17 December 2026)
+
+Use the external issuer and last completed estimate. Quote discounted
+common against fundamental value, falling back only when unsupported to
+§8's one-year residual, including prospective losses and the required
+return. This is a negotiation assumption with extra demand uncertainty.
+It supplies neither a perpetuity nor a new appraisal. Keep appraisal date,
+age, shares, comparables and earnings cross-check separate. No bid below
+par, no assumed residual on failure. Report pre/post at negotiated price
+times the respective counts and separately show the fresh close's estimate.
+
+Set a whole-share maximum, integer-cent price, minimum net cash (minimum
+seller proceeds for retirement) and settlement month. Authorize only a
+discount to supported or residual value within the stress bound. Require
+at least the private premium to solicit sales. Recompute the book against
+then-current conditions. Start with configured participation, adjust for
+price relative to the new indication, loss severity relative to required
+earnings, leverage need, condition, ownership concentration, recent raises,
+labor-market slack and the absence of a supported multiple. Demand can
+vanish. Constrain issuance by pre-money subscription capacity. Apply
+constituency appetite to whole-share rights and purchases, with lower
+insider willingness to sell. Apportion scarce shares by largest remainder.
+Unexercised rights lapse. No standby or secondary rights trade. Staff and
+directors purchase small blocks for cash. No compensation grant.
+
+Actual subscriptions alone determine fees and cash. If minimum, authority,
+growth room or another settlement gate fails, retain the trial and reason,
+with no proceeds, fees or ownership transfer. Cancellation before execution
+withdraws the minute. A new order requires fresh authority. See 03 §2,
+06 §4, 10 §4, 17 §4, 18 §6 and 20 §2. This leaves listings, trading and
+general capital management for their approved stages.

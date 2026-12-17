@@ -344,3 +344,11 @@ the validation figures. Use the existing rate and Arbor & Vale inputs.
 | Normalization | Equal weights on nonnegative provisions and net losses. Require book and all-in common above 2% of assets. Long-run growth up to 3% with at least 350 bp discount spread to limit terminal sensitivity. |
 | Comparisons | Nearest ten, unit mix weight, at least eight usable, expire three months after publication. Translate half the return difference. Give proxies 30% of book weight because missing market prices limit their independence. |
 | Distributions and appraisal | 2% uplift for ten consecutive full calendar years of increases in ordinary outside declarations, independent of specials and the exchange. 27.5% illiquidity at the midpoint of §8.2's range pending transaction evidence. |
+
+## Private common (8.10, 17 December 2026)
+
+Use `corporate/common.json` for judgments. Placement costs 3.5% (2–5%),
+reference discount 10%, rising to 25% for small or unprofitable issuers.
+Rights use 1.25% fees and a 15% discount. Private sellers require an 8%
+premium. §382 uses 3.5% on eligible pre-change value. Participation and
+capacity assumptions remain subject to acceptance review.

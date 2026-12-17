@@ -3,7 +3,8 @@ import { openPeriod } from '../accounting/ledger';
 import { roundHalfAway } from '../core/money';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
-import { consentFor, lockMandates } from './consent';
+import { ownersAt, sharesAt } from '../corporate/register';
+import { constituency, consentFor, lockMandates } from './consent';
 import { appetite } from './model';
 import { escalation } from './performance';
 import type { MarketModel } from '../markets/model';
@@ -20,6 +21,7 @@ export function compactBoard(state: GameState) {
     quarters: g.quarters.slice(-4),
     evaluations: g.evaluations.slice(-1),
     minutes: g.minutes.filter(m => m.accepted && !m.withdrawn && (
+      (m.proposal.common && m.effective === null && m.expires === state.meta.monthIndex) ||
       (m.proposal.kind === 'dividendPolicy' && live.has(m.proposal.terms)) ||
       (m.expires > state.meta.monthIndex && (m.effective === null || m.proposal.kind === 'stateEntry'))
     )),
@@ -102,8 +104,8 @@ export function governanceProblem(
     if (v && m.decision === 'approved') {
       // Under the one-for-one exchange, the historical private register
       // continues at the issuer. A subsidiary charter vote belongs to its parent.
-      const issuer = state.organization.entities.find((e) => e.id === state.organization.issuer);
-      const owners = m.entity === 1 && m.boards.length > 1 ? state.organization.entities[0]?.owners : issuer?.owners;
+
+      const owners = m.entity === 1 && m.boards.length > 1 ? state.organization.entities[0]?.owners : ownersAt(state,m.month-1);
       if (
         !owners ||
         !Array.isArray(v.ballots) ||
@@ -112,7 +114,7 @@ export function governanceProblem(
           (b, i) =>
             b.holder !== owners[i]?.holder ||
             b.shares !== owners[i]?.shares ||
-            b.yes !== (typeof b.holder === 'number' || m.quality >= r.votes[b.holder]),
+            b.yes !== (typeof b.holder === 'number' || m.quality >= r.votes[constituency(b.holder)]),
         )
       )
         return invalid;
@@ -146,7 +148,7 @@ export function governanceProblem(
       q.prior !== (g.quarters[i - 1]?.sentiment ?? r.open) ||
       !(q.sentiment >= 0 && q.sentiment <= 100) ||
       ![q.assets, q.income, q.expenses, q.recurring, q.shares, q.book].every(Number.isSafeInteger) ||
-      q.shares <= 0 ||
+      q.shares <= 0 || q.shares!==sharesAt(state,q.month) ||
       !Array.isArray(q.breaches) ||
       !q.capital ||
       !q.contributions ||

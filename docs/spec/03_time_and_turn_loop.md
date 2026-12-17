@@ -277,3 +277,10 @@ closure is all paths. The population for financial P10, P50 and P90 is the paths
 open then, including for accumulated income. Use the existing sorted sample at zero-based
 index floor(p × open count). With no open banks the band is unavailable. The scenario
 line and the band can end in different months.
+
+**§2 and §5, 8.10, 17 December 2026.** Private common requires an explicit
+instruction on a closed valuation. At 11a after formation, support and
+instrument service, recheck the issuer, consent, demand, distribution or
+growth room before common payments and the waterfall. A parent may pay
+bills out of settled proceeds. Reforecast both alternatives from the same
+information date, observing existing macro and run restrictions.

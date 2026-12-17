@@ -3,6 +3,13 @@
 Realism is measured, not asserted. Calibration runs headless (`pnpm sim:calibrate`) and
 produces an HTML report with pass/fail against targets.
 
+**Phase 8 Stage 10, 17 December 2026.** Use the [paired Growth case](../../denovo/README.md#phase-8-stage-10-private-capital)
+and an unchanged control. Reconcile actual filled shares, fees and proceeds.
+Check unfilled demand and blocked recovery independently. Test the strict
+ownership threshold, overlapping limitations and dated dividend and voting
+rights across the exchange. Retain both v66 body comparisons at v67.
+Use the history profiler with and without private transactions.
+
 **Phase 8 Stage 1, 16 December 2026.** Reproduce H4 with
 `pnpm sim:run --group-example` and the simulation's corporate tests
 (06 §4.1). Check a receipt still outstanding at close, a failed batch,

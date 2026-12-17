@@ -133,8 +133,10 @@ close, separate returns and historical reporting (06 §4.3, 17 §8, 20 §2.3). L
 
 Stages 4–7 provide supervision, governance, distributions and issuer
 ratings. Stage 8 adds the private financing and issuer exposure
-contracts (15 §6.1, 09 §2). Preserve the confirmed stage sequence and
-separate authorization for valuation and later work.
+contracts (15 §6.1, 09 §2). Stage 9 provides valuation (15 §8) and
+Stage 10 adds private common, ownership changes and loss limits (15 §§1–3,
+17 §4). Preserve the confirmed stage sequence and separate authorization
+for each later stage.
 
 Dependency H4 (27–28). Resolve bank and parent transaction timing against closing, capital
 and failure checks first. Prove separate books, cash constraints and eliminations before markets.

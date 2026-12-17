@@ -508,3 +508,13 @@ rule changes occur at random during play. Consequences:
 
 All rule values remain in config, so a future content update (or editor) can ship a new
 rulebook vintage with a new start date.
+
+**§4, 8.10.4–6, 17 December 2026.** Test net common issuance against
+remaining bank growth room. No upstream or downstream credit for an
+unsettled instruction. For private retirement require affirmative
+non-objection after extended review. Use full immediate consideration
+in the distribution trial, including bank or group targets, liquidity,
+de novo, enforcement, arrears, prior claims, eligible income, source of
+strength and conservation limits. No extraordinary earnings waiver.
+Charge actual retirements against applicable payout windows. Remeasure
+recognized deferred assets under 17 §4 before ordinary deductions.

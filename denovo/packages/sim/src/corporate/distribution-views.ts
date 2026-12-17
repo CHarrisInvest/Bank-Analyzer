@@ -1,3 +1,4 @@
+import { allocate, cents } from '../core/money';
 import {preferredCost} from './terms';
 import type { Catalog } from '../bank/catalog';
 import { createCalendar, MONTHS_PER_YEAR as Y, MONTHS_PER_QUARTER as Q } from '../core/time';
@@ -29,9 +30,7 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
   const start = scope === 'parent' ? since : 0;
   const stop = s.meta.monthIndex;
   const orders = s.distributions.orders.filter(o => scope === 'company' ? !o.internal : o.entity === (scope === 'bank' ? 1 : 2));
-  // The share count is constant through the one-for-one exchange. Sum
-  // integer cents before division so equal years cannot look like growth.
-  const count = s.organization.entities[scope === 'bank' ? 0 : s.organization.issuer-1]?.shares ?? 1;
+
   const years = [];
   const events = [];
   let last = 0, suspended = false, streak = 0, base = 0;
@@ -40,6 +39,7 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
     const january = from - calendar.monthOfYear(monthIndex(from)) + 1;
     const end = Math.min(stop,january+Y);
     const partial = from !== january || end !== january+Y;
+    let regularDps=0,specialDps=0;
     let ordinary = 0, special = 0, paid = 0, earnings = 0;
     for (let m = from; m < end; m++) {
       const ledger = scope !== 'bank' && m >= since ? s.organization.parent?.ledger : s.bank.ledger;
@@ -49,14 +49,14 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
     for (const o of orders) {
       if (o.paid !== null && o.paid >= from && o.paid < end) paid += o.amount;
       if (o.declared === null || o.declared < from || o.declared >= end) continue;
-      if (o.mandate.command.action === 'special') special += o.amount;
-      else ordinary += o.amount;
+      if (o.mandate.command.action === 'special') {special += o.amount;specialDps+=o.amount/shares(o.mandate);}
+      else {ordinary+=o.amount;regularDps+=o.amount/shares(o.mandate);}
     }
     for (let m = from; m < end; m++) {
       if (m % Q !== Q-1) continue;
       const declared = orders.filter(o => o.declared !== null && o.declared > m-Q && o.declared <= m &&
         o.mandate.command.action === 'policy');
-      const dps = declared.reduce((v,o) => v+o.amount,0) / count;
+      const dps = declared.reduce((v,o) => v+o.amount/shares(o.mandate),0);
       if (dps || last) {
         const kind = !dps ? 'suspension' : suspended ? 'resumption' : !last ? 'initiation' :
           dps < last ? 'cut' : dps > last ? 'increase' : 'unchanged';
@@ -66,10 +66,10 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
       last = dps;
     }
     if (!partial) {
-      streak = base > 0 && ordinary > base ? streak + 1 : 0;
-      base = ordinary;
+      streak = base > 0 && regularDps > base ? streak + 1 : 0;
+      base = regularDps;
     }
-    years.push({ year,partial,earnings,ordinary,special,paid,regularDps:ordinary/count,specialDps:special/count,streak,
+    years.push({ year,partial,earnings,ordinary,special,paid,regularDps,specialDps,streak,
       payout:earnings > 0 ? (ordinary+special)/earnings : null,retained:earnings-ordinary-special });
     from = end;
   }
@@ -87,8 +87,21 @@ export function distributionView(c: Catalog,s: GameState,amount = 0) {
     return { ordinaryLimit, measured, ...capacity(c,s,month,
       {entity:e.id === 1 ? 1 : 2,internal:e.id !== s.organization.issuer,amount},false,false,true) };
   });
+  // First honor the exact cohort settlement, then divide its cents
+  // among the beneficial owners of that dated claim.
+  function entitlements(o: Distributions['orders'][number]) {
+    if (o.internal || o.declared === null) return [];
+    const row = s.common.registers.findLast(r => r.month <= o.mandate.since-1);
+    if (!row) throw Error('No dividend register');
+    return allocations(o).flatMap(a => {
+      const positions = row.positions.filter(p => p.holder === a.holder);
+      if (!positions.length) return [];
+      const amounts = allocate(cents(a.amount), positions.map(p => p.shares));
+      return positions.map((p,i) => ({...p, amount: amounts[i]}));
+    });
+  }
   return structuredClone({ ...s.distributions, limits,
-    orders:s.distributions.orders.map(o => ({ ...o, allocations:allocations(o), dps:o.amount/shares(o.mandate),
+    orders:s.distributions.orders.map(o => ({ ...o, entitlements:entitlements(o), allocations:allocations(o), dps:o.amount/shares(o.mandate),
       payout:o.earnings > 0 ? o.amount/o.earnings : null })),
     bank:dividendHistory(c,s,'bank'),parent:dividendHistory(c,s,'parent'),company:dividendHistory(c,s,'company') });
 }

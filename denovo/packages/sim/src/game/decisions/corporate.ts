@@ -1,4 +1,4 @@
-import type { InstrumentCommand, DividendCommand, RatingCommand } from '@denovo/config';
+import type { CommonCommand, InstrumentCommand, DividendCommand, RatingCommand } from '@denovo/config';
 /**
  * Corporate elections and the bank's own capital targets (10 §4.3, §4.5), which are the player's
  * own in every mode, as the board's are.
@@ -20,6 +20,7 @@ export interface CorporateDecisions {
 }
 
 export interface CorporatePatch {
+  readonly common?:CommonCommand;
   readonly instrument?: InstrumentCommand;
   readonly rating?: RatingCommand;
   readonly dividend?: DividendCommand;

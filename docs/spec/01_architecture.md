@@ -111,7 +111,7 @@ Settlement uses `corporate` before funding (03 §2.1). The phase and
 tentative ledgers are transient. Stage 2 keeps the original bank chart.
 The parent chart appends the group leaves, checked for prefix compatibility.
 The bank and parent have separate clocks with absolute period dates (06 §4.2).
-A standalone bank with no Fed filing makes no corporate entries.
+A standalone bank with no corporate actions makes no corporate entries.
 
 ### 4.3 RNG streams
 
@@ -185,6 +185,12 @@ The UI never reads raw engine state. It calls typed selectors that return compac
   publication and renewal dates. Never bill the live issuer from it.
   Retain the complete quarterly industry panels in the authoritative
   game only. Validate dates, invoices and public transitions on load.
+
+  **8.10.8, 17 December 2026.** Carry the ownership window with
+  the position at its left edge, active mandate, recent settlements and
+  continuing limitation pools for each legal return. Preserve every
+  trial and register in authoritative history. Validate authority, dates,
+  whole shares and equity movements on recovery. W9 v67, rule 10.
 
   **8.9.7, 17 December 2026.** Retain every valuation, quarterly
   comparison and annual appraisal in authoritative saves. Forecast

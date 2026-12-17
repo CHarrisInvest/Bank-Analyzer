@@ -1,0 +1,39 @@
+import type { Forecast } from '../game/loop';
+
+/** Crossover of like-dated per-share paths, measured from settlement.
+ * Report only crossings sustained through the last paired observation. */
+export function compareCommon(base: Forecast, changed: Forecast, settle: number) {
+  const path = (changed.common ?? []).flatMap((v, i) => {
+    const prior = base.common?.[i];
+    if (!v || !prior || v.failed || prior.failed || v.month < settle || v.month !== prior.month) return [];
+    return [
+      {
+        month: v.month,
+        eps: v.eps - prior.eps,
+        tbvps: v.tbvps - prior.tbvps,
+        value: v.value === null || prior.value === null ? null : v.value - prior.value,
+        shares: v.shares - prior.shares,
+      },
+    ];
+  });
+  const executed = !!path[0]?.shares;
+  const event = changed.common?.find((p) => p?.month === settle)?.transaction;
+  const failed = !!base.failure || !!changed.failure;
+  const complete =
+    !failed && base.simulatedMonths === base.requestedMonths && changed.simulatedMonths === changed.requestedMonths;
+  function earnBack(key: 'eps' | 'tbvps') {
+    if (!executed || !complete) return null;
+    const first = path[path.findLastIndex((p) => p[key] < 0) + 1];
+    return first ? first.month - settle : null;
+  }
+  return {
+    path,
+    executed,
+    event,
+    complete,
+    failed,
+    epsMonths: earnBack('eps'),
+    bookMonths: earnBack('tbvps'),
+    through: path.at(-1)?.month ?? null,
+  };
+}

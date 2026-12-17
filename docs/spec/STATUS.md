@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**17 December 2026.** Phase 8 through Stage 9, valuation (8.P1 through 8.9.7).
+**17 December 2026.** Phase 8 through Stage 10, private capital (8.P1 through 8.10.8).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -486,7 +486,7 @@ confirmed the same counts exactly once.
 15 §8, 20 §2.7 and [runner](../../denovo/README.md#phase-8-stage-9-valuation).
 Use the common issuer, current earnings bridge, dated filing proxies
 and the last private appraisal separately. Retain unavailable amounts
-and the P/E and leading-fee sensitivities. No transaction price exists.
+and the P/E and leading-fee sensitivities. No transaction price existed at Stage 9.
 Keep 5.9.14, financial closeout and P75.10.22. W9 v66 and rule 9,
 unchanged data. Removing only valuation reproduces both Stage 8 bodies.
 Consumer hashes `deda513f28043129` and `bfce4b6490abc3e4`. W13 medians
@@ -494,16 +494,34 @@ rose 11.63% and 10.07% respectively for forecasts and previews. One
 strict run reached 154 ms. The stage forecast took 158 ms against
 225 ms allowed. Preserve the 150 ms strict target at acceptance.
 Local verification passed all 14 steps. Independent discovery confirmed
-1,996 Vitest and 74 Playwright passes exactly once. Confirm the Stage 9
-remote and consolidated check at handoff.
+1,996 Vitest and 74 Playwright passes exactly once. All six Stage 9
+[GitHub jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50072030089)
+passed at `f381a00b9d8522b1952ba31c7b3cf5f3ea06c0ce`. The
+[consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50072030089/job/154372258478)
+confirmed the same inventory exactly once.
 
-**Stop under §8.10.** Next is Stage 10, private capital, only
+**Stage 10.** See the [record](24_design_decisions_and_realism_notes.md#2026-12-17--phase-8-stage-10--private-capital),
+15 §§1–3, 17 §4, 20 §2 and [runner](../../denovo/README.md#phase-8-stage-10-private-capital).
+Keep the beneficial register, issuer and separate bank and parent loss limits.
+Use actual fills, current indications and dated shares. Growth recovered
+above 5% leverage but diluted common per share. No guaranteed recovery.
+W9 v67 and rule 10, unchanged data. Removing only common reproduces both
+Stage 9 bodies. Consumer hashes `799940aece84a1fa` and `c39e140dbfca4917`.
+W13 forecast +3.60%, preview −11.45%. Keep the strict 150 ms target.
+Full chain forecast 206 ms against 225 ms stage allowance. Repeat on
+the prescribed hardware at acceptance. Compressed save 25,167,142 bytes.
+Local verification passed all 14 steps, both historical backtests and
+all nine portable checks. Independent discovery confirmed 2,019 Vitest
+and 74 Playwright passes exactly once. Confirm the Stage 10 remote
+and consolidated GitHub check at handoff.
+
+**Stop under §8.10.** Next is Stage 11, public access, only
 on new instructions in a fresh session. Keep later funding and
 distribution choices in their approved stages. Screens remain Stage 14.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
-leverage, with no way to raise new capital. The Phase 7 default game ended ten years at $383.5M of assets.
+leverage, before private capital was available. The Phase 7 default game ended ten years at $383.5M of assets.
 With P75.4 taxes it ends at $383.2M and after P75.5 and P75.6 at $386.1M.
 The P75.7 rerun ends at $386.96M for Consumer, $846.30M and 5.23% leverage for Growth. The financial closeout gives $383.19M for Consumer and $842.37M at 4.95% for Growth. Above has $744M of deposits against $327M of loans at 4.20% leverage. See the items marked Phase 8 below and `CLAUDE.md` §8.7.
 
@@ -565,8 +583,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 9.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7 and 8.9.1–7 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 10.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7 and 8.10.1–8 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -968,7 +986,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v66 at Stage 9). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v67 at Stage 10). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled

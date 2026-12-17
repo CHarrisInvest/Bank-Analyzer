@@ -1,3 +1,4 @@
+import { builtIn, roll, usage, type Limit } from './limitations';
 /**
  * Income tax (17_tax.md): current tax on year-to-date taxable income with loss carryforwards,
  * deferred tax on timing differences, and a valuation allowance until the bank is durably
@@ -25,6 +26,7 @@ interface ReturnEvidence {
 }
 
 export interface TaxState {
+  limits?: Limit[];
   federalEvidence: ReturnEvidence;
   stateEvidence: ReturnEvidence;
   recognizedLoss: number;
@@ -204,8 +206,8 @@ export function municipalAdjustment(catalog: Catalog, bank: PlayerBank) {
 
 /** One jurisdiction's YTD liability. Recompute usage from opening NOL every month,
  * so a subsequent loss restores earlier usage without a carryback. */
-export function liability(base: number, opening: number, limit: number, rate: number) {
-  const used = Math.min(opening, roundHalfAway(Math.max(0, base) * limit));
+export function liability(base: number, opening: number, limit: number, rate: number, ceiling=opening) {
+  const used = Math.min(opening, ceiling, roundHalfAway(Math.max(0, base) * limit));
   return { nol: opening - used - Math.min(0, base), current: roundHalfAway(Math.max(0, base - used) * rate) };
 }
 
@@ -222,7 +224,9 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   const { balances, periods } = bank.ledger;
   const allowance = sumAllowance(bank);
   const priorAllowance = tax.allowanceForLoansAtLastStep;
-  const common = pretaxIncome(catalog, balances) + (allowance - tax.allowanceForLoansAtLastStep) + (month.nondeductible ?? 0);
+  const previouslyBlocked=tax.limits?.at(-1)?.blocked??0;
+  const adjustment=builtIn(tax,period,catalog.config.common.recognition,priorAllowance-allowance);
+  const common = adjustment + pretaxIncome(catalog, balances) + (allowance - tax.allowanceForLoansAtLastStep) + (month.nondeductible ?? 0);
   tax.allowanceForLoansAtLastStep = allowance;
 
   const municipal = municipalAdjustment(catalog, bank);
@@ -233,7 +237,7 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   tax.taxableIncome = common - municipal.interest + municipal.carry + tax.disallowedPremium;
   tax.stateTaxableIncome = common;
   const unrealized = bank.finance.holdings.reduce((v,h)=>v+h.mark,0)+bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
-  return accrueReturns(catalog, bank, period, month, priorAllowance, unrealized,
+  return accrueReturns(catalog, bank, period, month, priorAllowance+previouslyBlocked, unrealized,
     () => trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths));
 }
 
@@ -257,12 +261,15 @@ function accrueReturns(catalog: Catalog, bank: TaxBooks, period: number, month: 
   const { federalRate, stateRate, nolUsageLimit } = catalog.config.tax;
   const tax = bank.tax;
   const rate = taxRate(catalog);
-  const allowance = tax.allowanceForLoansAtLastStep;
+  const allowance = tax.allowanceForLoansAtLastStep+(tax.limits?.at(-1)?.blocked??0);
   tax.ytdTaxableIncome += tax.taxableIncome;
   tax.stateYtdTaxableIncome += tax.stateTaxableIncome;
 
-  const federal = liability(tax.ytdTaxableIncome, tax.nolAtYearStart, nolUsageLimit, federalRate);
-  const state = liability(tax.stateYtdTaxableIncome, tax.stateNolAtYearStart, nolUsageLimit, stateRate);
+  function ceiling(key:'federal'|'state',opening:number,ytd:number){
+    return tax.limits?usage(tax.limits,key,opening,roundHalfAway(Math.max(0,ytd)*nolUsageLimit)):opening;
+  }
+  const federal = liability(tax.ytdTaxableIncome, tax.nolAtYearStart, nolUsageLimit, federalRate,ceiling('federal',tax.nolAtYearStart,tax.ytdTaxableIncome));
+  const state = liability(tax.stateYtdTaxableIncome, tax.stateNolAtYearStart, nolUsageLimit, stateRate,ceiling('state',tax.stateNolAtYearStart,tax.stateYtdTaxableIncome));
   const priorFederal = tax.nol;
   const priorState = tax.stateNol;
   tax.nol = federal.nol;
@@ -315,12 +322,23 @@ function accrueReturns(catalog: Catalog, bank: TaxBooks, period: number, month: 
   }
   const federalSupport = review(fed, tax.nol, priorFederal);
   const stateSupport = review(local, tax.stateNol, priorState);
+  // One forward year only. Restrict the pre-change reserve first,
+  // then the overlapping loss pool. Never reuse forecast taxable income.
+  for(const l of tax.limits??[])for(const key of ['federal','state'] as const){
+    const evidence=key==='federal'?fed:local;
+    const loss=key==='federal'?tax.nol:tax.stateNol;
+    const p=l[key];
+    const room=l.annual+Math.max(0,p.carry-Math.max(0,p.used-p.priorUse));
+    const timing=Math.min(l.reserve+l.blocked,evidence.timing,room);
+    evidence.timing=Math.min(evidence.timing,Math.max(0,allowance-l.reserve-l.blocked)+timing);
+    evidence.loss=Math.min(evidence.loss,Math.max(0,loss-(p.opening-p.used+p.deficit))+room-timing);
+  }
   const dtaLoss = roundHalfAway(tax.nol * federalRate) + roundHalfAway(tax.stateNol * stateRate);
   const dtaTiming = roundHalfAway(allowance * rate);
   tax.recognizedLoss = roundHalfAway(fed.loss * federalRate) + roundHalfAway(local.loss * stateRate);
   tax.recognizedTiming = Math.min(dtaTiming, roundHalfAway(fed.timing * federalRate + local.timing * stateRate));
   const reserve = dtaLoss + dtaTiming - tax.recognizedLoss - tax.recognizedTiming;
-  if (month.quarterEnd) tax.valuationAllowanceInPlace = reserve > 0
+  if (month.quarterEnd || (tax.limits && reserve > 0)) tax.valuationAllowanceInPlace = reserve > 0
     ? tax.recognizedLoss + tax.recognizedTiming === 0
     : !federalSupport && !stateSupport;
   const assetChange = dtaLoss + dtaTiming - tax.dtaLossCarryforward - tax.dtaTimingDifferences;
@@ -355,6 +373,7 @@ function accrueReturns(catalog: Catalog, bank: TaxBooks, period: number, month: 
   // Capture December before clearing the YTD accumulators. Do not retain mutable evidence.
   const schedule = returnSchedule(tax);
   if (month.yearEnd) {
+    roll(tax);
     tax.refundDue = tax.receivable;
     tax.federalUnpaid = Math.max(0, tax.federalUnpaid);
     tax.stateUnpaid = Math.max(0, tax.stateUnpaid);
@@ -375,6 +394,7 @@ export function returnSchedule(t: TaxState) {
       supportedLoss: evidence.loss, supportedTiming: evidence.timing, forecast: evidence.forecast };
   }
   return {
+    ...(t.limits?{limits:structuredClone(t.limits)}:{}),
     federal: row(t.taxableIncome, t.ytdTaxableIncome, t.nolAtYearStart, t.nol, t.federalCurrent, t.federalUnpaid, t.federalEvidence),
     state: row(t.stateTaxableIncome, t.stateYtdTaxableIncome, t.stateNolAtYearStart, t.stateNol, t.stateCurrent, t.stateUnpaid, t.stateEvidence),
     current: t.currentExpense, deferred: t.deferredExpense, payable: t.payable, receivable: t.receivable,
