@@ -1,3 +1,4 @@
+import {openingTrading} from '../corporate/trading';
 import type { Access } from '../corporate/access';
 import { openingCommon } from '../corporate/common';
 import { openingValuation } from '../corporate/valuation';
@@ -301,6 +302,7 @@ export interface GameState {
   governance: Governance;
   ratings: ReturnType<typeof openingRatings>;
   access: Access[];
+  trading:ReturnType<typeof openingTrading>;
   common: ReturnType<typeof openingCommon>;
   valuation: ReturnType<typeof openingValuation>;
   distributions: Distributions;
@@ -437,6 +439,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     organization,
     ratings: openingRatings(),
     access: [],
+    trading:openingTrading(),
     common:openingCommon(catalog,organization),
     valuation: openingValuation(),
     distributions: { mandates: [], orders: [], next: 1, events: [] },

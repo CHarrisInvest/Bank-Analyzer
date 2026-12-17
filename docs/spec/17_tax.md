@@ -253,3 +253,10 @@ ownership without changing the issuer's book. No issuer deduction for
 direct underwriting costs or seller consideration. Treat the separate
 public-readiness legal and audit work as current operating services
 regardless of outcome. No capital gains tax model for outside sellers.
+
+**§4, 8.12.2 and 6, 17 December 2026.** Secondary volume represents
+offsetting turnover within unchanged beneficial positions. A passive
+mandate allocates existing institutional participation. Neither event
+changes the public group, rolls an ownership low or creates a new
+limitation. Keep the actual dated transfers and separate return tests
+of 8.10 and 8.11. Price appreciation generates no issuer tax base.

@@ -1,3 +1,4 @@
+import type { DisclosureCommand } from '@denovo/config';
 import type { CommonCommand, InstrumentCommand, DividendCommand, RatingCommand } from '@denovo/config';
 /**
  * Corporate elections and the bank's own capital targets (10 §4.3, §4.5), which are the player's
@@ -21,6 +22,7 @@ export interface CorporateDecisions {
 
 export interface CorporatePatch {
   readonly common?:CommonCommand;
+  readonly disclosure?:DisclosureCommand;
   readonly instrument?: InstrumentCommand;
   readonly rating?: RatingCommand;
   readonly dividend?: DividendCommand;

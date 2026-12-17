@@ -1,3 +1,5 @@
+import {coverage,tracking,sectorReturn,discover} from '../src/corporate/exchange';
+import {electorate} from '../src/corporate/shareholders';
 /** Single bank at constant rates. Keep the archive, measure the worker handover separately. */
 import {floatEvidence} from '../src/corporate/access';
 import { ownershipTest } from '../src/corporate/register';
@@ -114,7 +116,33 @@ if(access){
     console.log({tier,annual,revenue:book?.revenue,income:v.power.reportedCommon,eps:v.power.reportedCommon/row.shares,
       tbvps:v.result.tbvps,price:v.result.price,leverage:copy.bank.capital?.leverageRatio,cet1:copy.bank.capital?.cet1,
       records:book?.records,positions:row.positions.length,float:book?.evidence.float,
-      floatMs:median(()=>floatEvidence(bankConfig.access,row,v.result.value,row.shares))});
+      floatMs:median(()=>floatEvidence(bankConfig.access,row,book?.evidence.value??null,row.shares))});
+    const paired=structuredClone(copy);
+    engine.advance(paired,{target:{months:48},stopOn:[]});
+    const rows=paired.trading.rows;
+    const returns=tracking(rows);
+    const gaps=rows.filter(x=>x.earningsEffect);
+    const mean=(values:number[])=>values.reduce((a,x)=>a+x,0)/Math.max(1,values.length);
+    const closes=rows.filter(x=>x.price);
+    const r=bankConfig.trading;
+    console.log('Performance',JSON.stringify({tier,...returns,analysts:mean(rows.map(x=>x.analysts)),
+      deviation:mean(closes.map(x=>Math.abs(x.deviation??0))),volume:mean(rows.map(x=>x.volume)),announcements:gaps.length,
+      response:mean(gaps.map(x=>Math.abs(x.earningsEffect))),beta:tier==='private'?null:r[tier].beta,
+      equityShock:tier==='private'?null:r[tier].beta*sectorReturn(r.sector,{equity:-0.1,slope:0,stress:0,credit:0,failures:0}),
+      last:rows.at(-1)?.price,indices:rows.at(-1)?.index.members,meetings:paired.trading.meetings.length}));
+    if(tier!=='private'){
+      // Same starting ownership. Hold two cents, then cut to one or maintain.
+      const policy=(cents:number)=>({action:'policy',entity:1,authorized:true,mode:'policy',lag:1,
+        seekExcess:true,limit:money.fromDollars(500000),policy:{kind:'fixed',cents}} as const);
+      const path=structuredClone(copy);
+      assert.ok(engine.submitDecisions(path,{dividend:policy(2)}).ok);
+      engine.advance(path,{target:{months:6},stopOn:[]});
+      const control=structuredClone(path);
+      assert.ok(engine.submitDecisions(path,{dividend:policy(1)}).ok);
+      for(const sample of [path,control])engine.advance(sample,{target:{months:3},stopOn:[]});
+      const cut=path.trading.rows.findLast(x=>x.dividend.kind==='cut');
+      console.log('Distribution',JSON.stringify({tier,cut:cut?.dividend,control:control.trading.rows.at(-1)?.price,changed:path.trading.rows.at(-1)?.price}));
+    }
   }
 }
 for (const years of [10, 30, 50]) {
@@ -138,6 +166,21 @@ for (const years of [10, 30, 50]) {
       const request = { scope, to: from + 11, span: 'year' } as const;
       assert.deepEqual(engine.statements(copy, request), engine.statements(state, request));
     }
+  }
+  if(access){
+    const last=state.trading.rows.at(-1), reg=state.common.registers.at(-1);
+    assert.ok(last&&reg);
+    const r=bankConfig.trading;
+    const january=structuredClone(state);
+    engine.advance(january,{target:{months:6},stopOn:[]});
+    const guide={action:'issue',year:engine.calendar.year(january.meta.monthIndex),issuer:1,authorized:true,ranges:{eps:[20,40] as [number,number]}} as const;
+    const preview=()=>engine.previewDisclosure(january,guide,{months:12});
+    console.log('Tape',JSON.stringify({years,trading:size(state.trading),rows:state.trading.rows.length,
+      releases:state.trading.releases.length,meetings:state.trading.meetings.length,
+      registerUs:1000*Number(median(()=>electorate(reg,r.market.passive))),
+      coverageUs:1000*Number(median(()=>coverage(r,last.tier,last.cap,true,false))),
+      discoveryUs:1000*Number(median(()=>discover(r.market,last.base??1,last.fair,last.liquidity?.speed??0,last.sector,last.news,last.shock,0,last.overlay,0,last.shares))),
+      investorMs:median(()=>engine.trading(state)),previewMs:preview().result.ok?median(preview):null}));
   }
   global.gc?.();
   const { heapUsed, arrayBuffers, rss } = process.memoryUsage();

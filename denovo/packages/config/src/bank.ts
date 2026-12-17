@@ -1,3 +1,4 @@
+import {trading} from './trading';
 import { access } from './access';
 import { common } from './common';
 import { valuation } from './valuation';
@@ -99,6 +100,7 @@ export interface BankConfig {
   readonly instruments: typeof instruments;
   readonly valuation: typeof valuation;
   readonly access: typeof access;
+  readonly trading:typeof trading;
   readonly common: typeof common;
   readonly governance: typeof governanceConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
@@ -186,6 +188,7 @@ export const bankConfig: BankConfig = {
   instruments,
   valuation,
   access,
+  trading,
   common,
   governance: governanceConfig,
   operations: operationsConfig,

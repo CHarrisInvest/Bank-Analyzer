@@ -1,3 +1,4 @@
+import {tradingProblem} from './trading-validation';
 import { accessProblem, administrative, publicAction } from './access';
 import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
@@ -242,5 +243,5 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
     }
   }
-  return accessProblem(c, s, m, packet, tick);
+  return tradingProblem(c,s,m,packet,tick) ?? accessProblem(c, s, m, packet, tick);
 }

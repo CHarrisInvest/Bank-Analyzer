@@ -51,7 +51,7 @@ another's same-month decisions).
 | 13 | Tax | Reconcile closing county holdings, accrue on YTD actuals and remeasure deferred taxes by return (17 §§1–4) |
 | 14 | Posting & capital | Ledger posting; consolidation; regulatory capital and ratios (monthly internal; official at quarter end) |
 | 15 | Risk checks | Liquidity stress, run triggers, PCA category, CBLR status, limit breaches, failure determination |
-| 16 | Corporate information (future, with events) | Observe the completed close for monthly prices, earnings releases at quarter end + 1, analyst revisions and rating reviews. No posting. |
+| 16 | Corporate information (events and reports) | Observe the completed close for monthly prices, earnings releases at quarter end + 1, analyst revisions and rating reviews. No posting. |
 | 17 | M&A & resolutions | Deal stage progress, approvals, closings, integrations, FDIC failed-bank resolutions, marketplace refresh |
 | 18 | Agents (strategic) | Quarterly/annual strategic decisions for AI banks (branches, businesses, capital actions, M&A intent) take effect next month |
 | 19 | Events | Event generation (inbox items, log entries), board sentiment update |
@@ -73,7 +73,7 @@ at the same future lag as pooled actions (07 §17).
 ### 2.1 Corporate settlement and finality (8.1.1, 16 December 2026)
 
 Keep the existing schedule numbers for other phases. Move the single
-`corporate` step from 16 to 11a. Phase 16 describes future information
+`corporate` step from 16 to 11a. Phase 16 describes information
 processing only. As of Stage 2 the regulator decides pending filings at
 lock. A player filing authorizes the exchange subject to approval. At 11a
 charge preparation once and recheck eligibility for due exchanges and
@@ -291,3 +291,15 @@ consent and financial conditions after earlier corporate actions. Apply
 the effective register, venue, regulatory obligations and bank service
 charges before ordinary funding. Accrue parent work in its independent
 expense sweep. Pair forecasts with the same dated valuation inputs.
+
+**8.12, 17 December 2026, §§2 and 5.** A disclosure is an explicit
+current-month decision. After failure assessment and rating publication,
+before board evaluation and replacement of the valuation window,
+release the preceding quarter in January, April, July or October.
+Compare it to the estimate locked before the quarter's final month
+closed. Only then revise public research from published information.
+Record the current trading result, index changes and shareholder events.
+The next 11a may use this quote. Keep forecast comparisons on the same
+conditional path. No random market draws, future filings from the full
+game or executed trades in projection. An indication assumes the modeled
+news and conditional economy. It provides no liquidity. Retain 5.9.14.

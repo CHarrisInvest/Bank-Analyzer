@@ -448,6 +448,9 @@ describe('golden hashes', () => {
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at24 = { ...state };
     // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
+    // 2026-12-17 8.12. Removing only trading must reproduce v68.
+    Reflect.deleteProperty(v65at24, 'trading');
+    expect(engine.hash(v65at24)).toBe('951be00c8827f888');
     Reflect.deleteProperty(v65at24, 'access');
     expect(engine.hash(v65at24)).toBe('c5e5e88a749f1b32');
     Reflect.deleteProperty(v65at24, 'common');
@@ -468,7 +471,7 @@ describe('golden hashes', () => {
     expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"951be00c8827f888"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"a81142a0e0ad74aa"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
@@ -478,6 +481,9 @@ describe('golden hashes', () => {
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at120 = { ...state };
     // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
+    // 2026-12-17 8.12. Removing only trading must reproduce v68.
+    Reflect.deleteProperty(v65at120, 'trading');
+    expect(engine.hash(v65at120)).toBe('c03b4c39ed665538');
     Reflect.deleteProperty(v65at120, 'access');
     expect(engine.hash(v65at120)).toBe('3997c421bb3089c0');
     Reflect.deleteProperty(v65at120, 'common');
@@ -501,7 +507,7 @@ describe('golden hashes', () => {
     expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"c03b4c39ed665538"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d87015b4aa5bc4eb"`);
   });
 });
 

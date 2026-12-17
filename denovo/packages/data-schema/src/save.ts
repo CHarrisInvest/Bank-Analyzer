@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 68 adds access and compliance history (8.11). */
-export const SAVE_VERSION = 68;
+/** Layout 69 adds trading and investor disclosures (8.12). */
+export const SAVE_VERSION = 69;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

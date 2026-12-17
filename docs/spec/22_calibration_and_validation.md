@@ -872,3 +872,12 @@ with the same requested primary issue at three venues. Retain the dated
 public register, forecast agreement and continuation tests. Exercise
 thresholds and consent separately in access.test.ts. Keep W13 isolated
 and the supplied default free of automatic strategic actions.
+
+**8.12, 17 December 2026.** On invented books compare the three IPO
+paths and private control, actual traded months, volatility, volume,
+sensitivity, distance from published value, return and half cuts.
+Test release timing with a paired earnings change and a fixed prior
+estimate. Verify guidance, ballot and annual continuity on worker copies.
+Preserve both 50-year profiles including equality after an index deletion
+has decayed. Keep the default v68 body checks and earlier comparisons.
+See Stage 12 in 24 for the observed differences and limitations.

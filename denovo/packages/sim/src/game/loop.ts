@@ -1,3 +1,5 @@
+import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
+import { disclose } from '../corporate/expectations';
 import { commonProblem } from '../corporate/common-validation';
 import { commonView, compactCommon, perShare,requestCommon } from '../corporate/common';
 import { compareCommon } from '../corporate/earn-back';
@@ -145,6 +147,7 @@ interface Projection extends ForecastOutcome {
 
 export interface Forecast extends Projection {
   readonly organization: readonly ReturnType<typeof projectedOrganization>[];
+  readonly trading?: readonly ReturnType<typeof projectedTrading>[];
   readonly common?: readonly ReturnType<typeof perShare>[];
   readonly valuation?: readonly ReturnType<typeof snapshot>[];
   readonly instruments?: readonly ReturnType<typeof projectedFinance>[];
@@ -303,6 +306,8 @@ export interface Engine {
   applications(state: GameState): ApplicationsView;
   statements(state: GameState, request?: ReportRequest): ReturnType<typeof statements>;
   organization(state: GameState): ReturnType<typeof organizationView>;
+  trading(state:GameState):ReturnType<typeof investorView>;
+  previewDisclosure(state:GameState,command:NonNullable<DecisionPatch['disclosure']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null};
   common(state:GameState):ReturnType<typeof commonView>;
   previewCommon(state:GameState,command:NonNullable<DecisionPatch['common']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null;comparison:ReturnType<typeof compareCommon>|null};
   valuation(state:GameState):ReturnType<typeof valuationView>;
@@ -465,7 +470,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
-    state = { ...state, access:state.access.slice(-1), common:compactCommon(state), valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
+    state = { ...state, trading:compactTrading(state),access:state.access.slice(-1), common:compactCommon(state), valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
     const { parent } = state.organization;
     if (!parent) return { ...state, closes: [] };
     const { ledger } = parent;
@@ -546,6 +551,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const economy = state.macro ? scenarioPath(catalog.macro, state.macro, startOf(state), pathMonths(state, months, scenario), scenario) : null;
     const reports: ReportingMonth[] = [];
     const organization: ReturnType<typeof projectedOrganization>[] = [];
+    const trading:ReturnType<typeof projectedTrading>[]=[];
     const common: ReturnType<typeof perShare>[]=[];
     const valuation: ReturnType<typeof snapshot>[]=[];
     const instruments:ReturnType<typeof projectedFinance>[]=[];
@@ -558,6 +564,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       organization.push(org);
       ratings.push(ratingProjection(copy));
       common.push(perShare(copy));
+      trading.push(projectedTrading(copy));
       valuation.push(snapshot(copy));
       instruments.push(projectedFinance(copy));
       distributions.push(projectedDistributions(copy));
@@ -569,7 +576,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
-    return { ...projected, reports, organization, governance, distributions, ratings, common, valuation, instruments, economy: economy && firstMonths(economy, months) };
+    return { ...projected, reports, organization, governance, distributions, ratings, trading, common, valuation, instruments, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -613,6 +620,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
+        ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
         ?? (patch.rating !== undefined ? requestRating(draft,patch.rating) : null)
@@ -624,6 +632,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       }
       state.governance = draft.governance;
       state.common=draft.common;
+      state.trading=draft.trading;
       state.bank = draft.bank;
       state.ratings = draft.ratings;
       state.distributions = draft.distributions;
@@ -695,6 +704,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
     governance: (state) => boardPackage(catalog, state),
+    trading:state=>investorView(catalog,state),
+    previewDisclosure(state,command,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};
+      const result=this.submitDecisions(copy,{disclosure:command});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
     common:state=>commonView(catalog,state),
     previewCommon(state,command,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};

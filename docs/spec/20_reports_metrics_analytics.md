@@ -371,3 +371,15 @@ bridge in common.access for each relevant statement period. Use current
 indicated value per share for scenario comparisons and keep prior appraisals
 dated. For a cash sale, reconcile aggregate seller proceeds to whole
 shares at the transaction price. No traded return series yet.
+
+**§§1–2, 8.12, 17 December 2026.** Use engine.trading for the dated
+series, forecast.trading for conditional closes, announcements, ballots
+and campaigns, and previewDisclosure for the paired projection. Keep
+indications separate from prints. State whole-share volume, independent
+supply, expected turnover, bid-ask spread, observation count, TSR,
+volatility of observed returns, P/E, P/TBV, yield and price gap. Annual
+traded volume divided by modeled sessions is a capacity input only.
+No capacity on a missing current print. Accumulate paid distributions
+across missed observations. Do not treat a skipped month as zero return.
+Report prior EPS, exact gap, exceptional items, recurring and forward
+income, filing and formation dates, credibility and scoring by vintage.

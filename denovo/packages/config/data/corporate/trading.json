@@ -1,0 +1,12 @@
+{
+  "schemaVersion":1,
+  "source":"8.12.1–7 game judgments. Appendix B index effects and dividend reaction range. Monthly decimal rates, size in dollars, EPS in cents.",
+  "otc":{"beta":0.85,"speed":0.12,"sigma":0.105,"turnover":0.012,"inactive":0.25,"spread":0.045,"coverage":1},
+  "national":{"beta":1,"speed":0.32,"sigma":0.067,"turnover":0.08,"inactive":0.015,"spread":0.009,"coverage":3},
+  "premier":{"beta":1.08,"speed":0.48,"sigma":0.043,"turnover":0.16,"inactive":0.002,"spread":0.003,"coverage":5},
+  "sector":{"equity":1.05,"slope":1.4,"credit":3,"stress":0.09,"failure":0.005,"maximum":0.35},
+  "market":{"move":0.7,"distress":0.045,"thin":0.3,"days":21,"stale":3,"flow":0.4,"premium":0.015,"demand":0.03,"reversal":3,"passive":0.3,"lift":0.25,"regional":25000000,"large":2000000000,"smallRank":0.5,"names":["Heartland Regional Banks","Harbor Small Banks","Evergreen Dividend Growers","Summit Financials"]},
+  "news":{"cut":0.1,"minimum":0.05,"maximum":0.15,"duration":18,"restart":0.025,"step":0.012,"watch":0.008,"order":0.04,"default":0.12,"bound":0.18,"beat":2.2,"miss":3.5,"oneOff":0.25,"raise":0.01,"streak":0.03},
+  "research":{"micro":100000000,"large":1000000000,"scale":300000000,"trend":0.3,"macro":1.5,"peer":2,"limit":0.25,"uncertainty":0.18,"trust":0.6,"weight":0.55,"revision":0.08,"withdraw":0.18,"score":0.3,"width":0.2,"epsilon":1,"lastIssue":6,"lastRevision":9,"cooldown":3},
+  "votes":{"meeting":5,"insider":1,"local":0.65,"retail":0.35,"institution":0.9,"passive":0.98,"quorum":0.5,"support":0.67,"alignment":0.28,"performance":0.8,"dissent":0.18,"engagement":0.08,"pay":0.08,"trigger":0.18,"discount":0.25,"share":0.05,"penalty":0.4,"duration":12}
+}

@@ -299,3 +299,11 @@ when a projection omits the industry. AI banks continue to act through
 their capital targets, operating budgets, examination, remediation and
 turnaround rules. Filing data supply no director registers, CEO votes or
 authority to issue capital. Preserve filing-based expenses, tax and replay.
+
+**8.12.6, 17 December 2026.** A player's June relative size rank uses
+the dated comparison file of 15 §8.1. Use dollar book equity only as a
+proxy. No stock series, issued shares, investor positions or capital
+raising are inferred for competitors. Include losses and fee-heavy banks
+under the existing selection rules. Keep the P75.10 fee sensitivity.
+The sector factor is modeled from macro conditions and public failure
+counts independently of this cross-sectional rank.

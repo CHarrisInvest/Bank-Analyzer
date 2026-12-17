@@ -255,3 +255,11 @@ with optional tier required exactly for list, uplist and ipo. Administrative
 orders have zero shares, price and minimum. For takePrivate use the whole
 outstanding count, cash price and minimum seller amount. Use the same
 issuer, settlement, authorization and cancellation contract as 8.10.
+
+**8.12, 17 December 2026.** Validate corporate/trading.json through
+tradingSchema in BankConfig. Include sector, tier, news, market, votes
+and research rules in the W9 digest. Use disclosureCommand, a strict
+union with authorized true and issuer 1 or 2. Require the current year
+and one or more ordered finite pairs for issue or revise. Withdrawal
+has a year only. A response identifies the campaign by starting month
+and chooses engage or decline. See 15 §8 and 26 §4.

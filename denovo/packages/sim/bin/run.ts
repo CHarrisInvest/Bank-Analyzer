@@ -1,7 +1,7 @@
 import { profileValuation } from './valuation-profile';
 import { createIndustryRuns } from '../src/industry/runs';
 import { industrySummary } from '../src/industry/ratings';
-import type { CommonCommand, InstrumentCommand, DividendCommand } from '@denovo/config';
+import type { DisclosureCommand, CommonCommand, InstrumentCommand, DividendCommand } from '@denovo/config';
 /**
  * Headless runner: plays a game with fixed decisions and prints what happened.
  *
@@ -337,6 +337,7 @@ const { values: args } = parseArgs({
     profit: { type: 'boolean', default: false },
     organization: { type: 'boolean' },
     ratings: { type: 'boolean' },
+    trading:{type:'boolean'},disclosure:{type:'string',multiple:true},
     common:{type:'string',multiple:true},private:{type:'boolean'},access:{type:'boolean'},
     valuation: { type: 'boolean' },
     rating: { type: 'string', multiple: true },
@@ -416,6 +417,11 @@ const ratingOrders=(args.rating??[]).map(v=>{
   const match=/^(\d+):(bank|parent):(request|withdraw)$/.exec(v);
   if(!match) throw Error('Expected --rating month:bank|parent:request|withdraw');
   return { after:Number(match[1]),entity:match[2]==='bank'?1 as const:2 as const,action:match[3]==='request'?'request' as const:'withdraw' as const };
+});
+const disclosures=(args.disclosure??[]).map(raw=>{
+  const split=raw.indexOf('@'),after=Number(raw.slice(0,split));
+  if(split<1||!Number.isInteger(after)||after<0||after>=months)fail('Expected --disclosure MONTH@JSON');
+  return {after,disclosure:JSON.parse(raw.slice(split+1)) as DisclosureCommand};
 });
 const commonOrders=(args.common??[]).map(raw=>{
   const split=raw.indexOf('@'),after=Number(raw.slice(0,split));
@@ -876,6 +882,11 @@ while (ran < months && state.status === 'active') {
     const result=engine.submitDecisions(state,{rating:{entity,action,authorized:true}});
     if(!result.ok) console.log('Rating refused',ran,result.issues);
   }
+  for(const {disclosure,after} of disclosures)if(after===ran){
+    const preview=engine.previewDisclosure(state,disclosure);
+    console.log('Disclosure preview',JSON.stringify({disclosure,result:preview.result,baseline:preview.baseline?.trading?.[0],changed:preview.forecast?.trading?.[0]}));
+    if(!engine.submitDecisions(state,{disclosure}).ok)fail('Disclosure refused');
+  }
   for(const {common,after} of commonOrders)if(after===ran){
     if(common.action!=='cancel'&&String(common.price)==='quote'){
       common.price=engine.common(state).prices.find(p=>p.action===common.action)?.quote?.price??0;
@@ -1038,7 +1049,7 @@ while (ran < months && state.status === 'active') {
   if (args.checkpoints && (ran === 24 || ran === 120)) {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
-    if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"access"); console.log("Without access",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"common"); console.log("Without private capital",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
+    if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"trading"); console.log("Without trading",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"access"); console.log("Without access",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"common"); console.log("Without private capital",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
     aside += performance.now() - start;
   }
   for (let i = 0; i < state.bank.deposits.balance.length; i++) {
@@ -1569,6 +1580,7 @@ if(args.access){
   console.log('Public access (cents)',JSON.stringify({rules:view.rules,listing:state.organization.listing,
     holders:view.count,eligibility:view.eligibility,history:view.access}));
 }
+if(args.trading||disclosures.length)console.log('Public trading (cents)',JSON.stringify(engine.trading(state)));
 if(args.private||commonOrders.length)console.log('Common capital (cents)',JSON.stringify(engine.common(state)));
 if(args.instruments||instrumentOrders.length)console.log('Instruments (cents)',JSON.stringify(engine.instruments(state)));
 if(args.ratings||ratingOrders.length) console.log('Ratings (cents)',JSON.stringify(engine.ratings(state)),state.industry?industrySummary(state.industry):null);

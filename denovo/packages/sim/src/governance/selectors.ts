@@ -44,7 +44,7 @@ export function boards(catalog: Catalog, state: GameState, listed = !!state.acce
     return {
       entity: e.id,
       kind: e.kind,
-      directors,
+      directors: publicIssuer ? directors.map((d,i)=>({...d,incumbent:state.trading.meetings.at(-1)?.terms[i]??1})) : directors,
       committees,
       duties,
       fees,

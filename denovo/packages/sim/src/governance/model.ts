@@ -40,6 +40,7 @@ export interface Quarter {
   book: number;
   shares: number;
   shareholderReturn: number;
+  returnBasis?:'book'|'market';
   distributions: number;
   peers: { count: number; roa: number; equity: number } | null;
   capital: { regulatory: number; internal: number; allIn: number };

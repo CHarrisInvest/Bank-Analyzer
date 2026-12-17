@@ -1301,3 +1301,26 @@ it('recovers a committed venue application and its conditional clearance across 
   expect(recovered.common().access.at(-1)?.listing).toBe('otc');
   expect(recovered.saveGame('after').stateHash).toBe(live.saveGame('after').stateHash);
 });
+
+it('keeps a public guidance checkpoint across an annual release, record date and meeting',async()=>{
+  const live=createHost({checkInvariants:true});
+  live.newGame(request({capital:60000000}));
+  const half={target:{months:6},stopOn:[]};
+  live.advance({target:{months:3},stopOn:[]});
+  const common={authorized:true,issuer:1,action:'list',tier:'otc',price:0,minimum:0,shares:0,settle:5} as const;
+  expect(live.submitDecisions({common}).result.ok).toBe(true);
+  live.advance({target:{months:3},stopOn:[]});
+  const disclosure={action:'issue' as const,issuer:1 as const,authorized:true as const,year:2027,ranges:{eps:[-10,10] as [number,number]}};
+  const before=live.saveGame('before').stateHash;
+  expect(forecasting(live).previewDisclosure(disclosure,{months:6}).forecast?.trading?.[0]?.scenario).toBe(true);
+  expect(live.saveGame('before').stateHash).toBe(before);
+  expect(live.submitDecisions({disclosure}).result.ok).toBe(true);
+  const writing=live.checkpoint('issued');
+  live.advance(half);
+  const recovery=createHost({checkInvariants:true});
+  expect(recovery.loadGame((await writing).bytes).ok).toBe(true);
+  recovery.advance(half);
+  expect(recovery.trading().meetings[0]).toMatchObject({month:10,recordDate:9});
+  expect(recovery.trading().releases[0]?.through).toBe(5);
+  expect(live.saveGame('after').stateHash).toEqual(recovery.saveGame('after').stateHash);
+});

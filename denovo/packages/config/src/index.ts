@@ -117,3 +117,4 @@ export * from './instruments';
 export * from './valuation';
 export * from './common';
 export * from './access';
+export * from './trading';

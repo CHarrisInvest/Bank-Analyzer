@@ -214,3 +214,10 @@ asset-triggered bank controls, existing directors and group administration.
 These annual dollar retainers represent contracted capacity, with no
 second local hiring or premises requirement. End them when their respective
 obligations cease. Keep unpaid parent invoices in the normal sweep.
+
+**§2.4, 8.12.7, 17 December 2026.** At the public issuer's May meeting
+put each seat to the eligible April common. Advance the incumbent number
+of an outside seat on a failed majority with quorum. Retain seat duties,
+fees and independent committees. Refer a CEO defeat, pay dissent or lost
+quorum for review under 18 §6. An advisory vote cannot itself dismiss
+the CEO, rewrite an incentive contract or authorize a payment.

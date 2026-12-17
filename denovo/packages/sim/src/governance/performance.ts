@@ -176,7 +176,11 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
   const openingShares=prior?.shares??state.common.registers[0]?.shares??shares;
   const paidPerShare=state.distributions.orders.reduce((n,d)=>n+(!d.internal&&d.paid!==null&&d.paid>month-Q&&d.paid<=month?
     d.amount/d.mandate.holders.reduce((a,h)=>a+h.shares,0):0),0);
-  const shareholderReturn = privateReturn(opening, openingShares, book, shares,
+  const market=state.trading.rows.at(-1);
+  const start=state.trading.rows.at(-1-Q);
+  const quoted=market?.month===month && market.tier && market.price && start?.month===month-Q && start.price &&
+    state.trading.rows.slice(-Q).every(x=>x.tier);
+  const shareholderReturn = quoted ? (Number(market.price)+paidPerShare)/Number(start.price)-1 : privateReturn(opening, openingShares, book, shares,
     state.common.registers.length===1?distributions:paidPerShare*shares);
   const management = Number(state.supervision.ratings[CAMELS_COMPONENTS.indexOf('management')]);
   const findings = state.supervision.findings.filter((f) => f.status !== FINDING.found);
@@ -210,10 +214,15 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
     management ? (5 - management) / 4 : 1,
     pastDue ? 0 : findings.length || p.breaches.length ? 0.5 : 1,
   );
+  const ballot=state.trading.meetings.at(-1);
+  const campaign=state.trading.campaigns.at(-1);
+  const challenged=campaign && campaign.until>=month &&
+    !state.trading.instructions.some(x=>x.command.action==='respond'&&x.command.campaign===campaign.month&&x.command.response==='engage');
+  const adverse=ballot && ballot.month>month-Q && ballot.result.review;
   const components = {
     capital: mean(local, standing(capital.allIn - (peers?.equity ?? 0), r.capitalSpan), peerWeight),
     profitability: mean(profitability, standing((p.recurring * annual) / base - (peers?.roa ?? 0), r.profitSpan), peerWeight),
-    shareholder: standing((shareholderReturn - (startup ? target.income / Math.max(1, opening) : 0)) * annual, r.returnSpan),
+    shareholder: standing((shareholderReturn - (!quoted && startup ? target.income / Math.max(1, opening) : 0)) * annual, r.returnSpan),
     risk: quality,
     growth: clamp(1 - Math.abs(base / Math.max(1, target.assets) - 1) / r.growthSpan),
     execution: bad
@@ -223,6 +232,8 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
         : standing((target.expenses - p.expenses) / Math.max(1, target.expenses), 1),
     surprises: p.surprises ? 0 : 1,
   };
+  if (challenged || adverse) components.execution *= 1-catalog.config.trading.votes.penalty;
+  if (adverse) components.surprises=0;
   const contributions: Record<string, number> = { prior: r.memory * g.sentiment };
   const groupWeight = group ? r.groupWeight : 0;
   Object.entries(components).forEach(
@@ -248,6 +259,7 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
     book,
     shares,
     shareholderReturn,
+    ...(market?.month===month?{returnBasis:quoted?'market' as const:'book' as const}:{}),
     distributions,
     peers,
     capital,

@@ -80,6 +80,8 @@ Simple if-then automation the player can add anywhere a control exists:
 
 ## 4. Always-ask actions (never automated)
 
+**8.12.4 and 7, 17 December 2026.** Issue, revise or withdraw guidance and respond to a campaign only by explicit issuer instruction with board review in every control mode. A repeated disclosure needs fresh authority. Estimates, votes and demands never instruct trades, expansion or distributions.
+
 Whole-bank and whole-business acquisitions or sales; FDIC bids; equity, preferred, or debt
 issuance; listing changes; forming a BHC or electing FHC status; charter changes; entering a new
 state; launching or exiting a business line; opening or closing branches; changes to the board

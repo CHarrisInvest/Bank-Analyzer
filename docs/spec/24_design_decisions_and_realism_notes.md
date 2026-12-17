@@ -9272,7 +9272,7 @@ Each later stage still needs fresh instructions and a new session.
 | 9. Valuation | 3–8 | Forward returns, cost of equity, comps, all-in capital, risk and franchise adjustments, annual private appraisal. Test losses, thin book, growth limits and stale public information. Keep 7.5 fee outliers visible. |
 | 10. Private capital | 5, 9 | Placements, rights, employee/director stock, private repurchases, ownership, §382, EPS/TBV dilution and earn-back. Test subscription shortfalls and recovery under growth stress. |
 | 11. Public access | 10 | Fictional tiers, listing, IPO, uplisting, deregistration, going private, holder/float tests, SEC, SOX and public expense steps. Verify proceeds, ownership and recurring cost. |
-| 12. Trading and expectations | 11 | Sector and share returns, earnings releases against prior consensus, coverage, guidance and credibility, index entry/exit, activism and meetings. Test lag, surprises and dividend cuts on paired paths. |
+| 12. Trading and expectations | 11 | Sector and share returns, earnings releases against prior consensus, coverage, guidance and credibility, index entry/exit, activism and meetings. Test lag, surprises and dividend cuts on paired paths. [17 December record](#2026-12-17--phase-8-stage-12--trading-and-expectations). |
 | 13. Capital management | 12 | Follow-ons, ATM, splits, market, tender and accelerated buybacks, liquidity limits and impact. Other banks’ raises and constraints outside historical replay. Complete sources/uses and adverse plans, repeated decisions and approval checks across modes. |
 | 14. Screens | 1–13 | One pass (19, 26, W11–12) through Corporate, capital planning and affected screens, entity scopes, guidance, projected effects, keyboard and bulk controls, digest, tests and both-theme inspection. Review all outstanding Edge references. |
 | 15. Acceptance | 14 | Hold 23: consolidation invariants, eligible instruments only, specified surprise and dividend reactions, effective board veto and complete Corporate screens. Repeat strict verification, 22 stability panel, strategy diagnostics, deterministic continuation and cross-scope stresses. Require W12 and 01 §8 evidence by this stage and before launch. |
@@ -10115,3 +10115,79 @@ Preserve both opening misses, five high ROAs, 78.5% smallest-band
 efficiency, four operations rows, checking differences, build warnings
 and the P75.10 fee finding. FDIC source verification, Windows Edge and
 accelerated hardware remain outstanding. Stop before Stage 12.
+
+### 2026-12-17 — Phase 8 Stage 12 — Trading and expectations
+
+**Authority.** Stage 12 only under 8.P1. Verified clean de-novo against
+remote `63c09e208bf20f3027dd9130b70b515ce6187f7e`, the six
+[Stage 11 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50114500097)
+and [consolidated inventories](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50114500097/job/154522673391).
+All 2,034 Vitest and 74 browser cases passed exactly once.
+Completed the independent governing review including the financial
+closeout, assessments, validation and Phase 8 implementation records.
+
+**Built.** Recommended defaults 8.12.1–8 and alternatives in
+OWNER_DECISIONS. Judgments in corporate/trading.json. Trading and market
+float (15 §8), delayed releases, research and authorized guidance (03 §§2
+and 5), rating and distribution news, index demand, shareholder returns,
+campaigns and meetings (18 §6). No new screens or AI economics.
+W9 v69 and rule 12. Before re-pinning on 17 December, removing only
+trading restored both v68 hashes for each fixed, economy and Consumer
+pair. Keep every earlier body check. Same data 2026-06-30-ba8e91da0b.
+
+**Evidence.** Linux x64 EPYC 9V74, Node 24.22.3, pnpm 12.26.0. W13
+alternating alone against the final Stage 11 commit, all six strict runs
+passed. Paired invented GOLDEN-1 IPO as in Stage 11. Costs and net at
+39 months. Performance over 61 public months, through month 87.
+Columns of three are OTC, national and premier unless indicated.
+
+| Check | Prior or control | Stage 12 |
+|---|---|---|
+| Default 24 / 120 | 76716bd964791f24 / a6b74fb989b842ff | c2faae664e472de0 / 5c532650ce4975a3 |
+| Quarter 36 / benefit 45 / year five ROA | $83,967.35 / $418,219.47 / 1.267% | Same |
+| Provisions / income | $13,897,649.92 / $9,096,352.74 | Same |
+| Assets / equity / CET1 | $383,210,008.72 / $36,883,610.71 / $37,596,352.74 | Same |
+| H4 cash / debt / equity | $13,400 / $2,000 / $11,400 | Same |
+| Unfunded group equity / bank equity | $27,413,228.96 / $27,445,781.18 | Same, term and downstream leave $428,689.53 parent cash |
+| Growth, placement at 74 | 1,350,333 shares | Same, $7,896,612.35 net |
+| $60M OTC opening | 82 holders, SEC off | $177,083.38 incremental, no supported first-year quote |
+| IPO gross / fee / issuer net | $16,798,891.20 / $839,944.56 / $15,958,946.64 | Same, 4,999,670 at $3.36, 4,088 accounts |
+| Annual incremental / net income | Private $0 / $4.768M | $580k / $4.664M, $650k / $4.611M, $740k / $4.543M |
+| Months traded / mean monthly shares | Private unavailable | 48 / 113,104, 59 / 1,140,500, 61 / 2,375,620 |
+| Observed volatility / mean absolute price gap | Private unavailable | 10.29 / 14.16%, 7.80 / 6.20%, 5.71 / 4.15% |
+| Log price contribution at −10% broad log return | Other factors fixed | −8.93%, −10.50%, −11.34% |
+| Mean coverage / mean absolute earnings impulse | Private unavailable | 0 / unavailable, 2.95 / 36.1 bp, 4.92 / 35.6 bp |
+| Compound TSR / meetings | No market | +0.37% / 5, +6.95% / 5, +0.77% / 5 |
+| Hold two cents vs cut to one | $3.35 / $3.12 / $2.99 | $3.06 / $2.86 / $2.73 after three months |
+| Public saves / packets at 10, 30, 50 years | At 50 years 1,240,390 / 71,624 | 355,902 / 78,251, 886,123 / 76,775, 1,409,827 / 75,861 bytes |
+| Public year 50, heap / buffers / RSS MB | 600 values, two appraisals | 135.7 / 36.6 / 664.0, 574 months, 191 releases, 48 meetings |
+| Trading bytes raw / investor selector / paired preview at 50 | Diagnostic alongside group | 1,386,268 / 9.33 ms / 91.70 ms |
+| Discovery / coverage / electorate at 50 | Median diagnostic µs | 0.25 / 0.13 / 5.06 |
+| Rated group year 50 save / packet | 1,705,349 / 79,214 | 1,705,387 / 79,241, 852 postings and 197 reviews |
+| W13 forecast ms | 114 / 117 / 116 | 119 / 125 / 111 (+2.59% median) |
+| W13 preview ms | 137 / 149 / 138 | 149 / 156 / 136 (+7.97% median) |
+| Median mean / quarter maximum ms | 254 / 602 | 247 / 511 |
+| Full chain mean / slowest quarter ms | 277.82 / 533 | 258.50 / 483 |
+| Forecast / preview ms, save bytes | 145 / 188, 25,167,129 | 129 / 158, 25,167,147 |
+| Survivors / ordinary opening run exposure | 4,229 / 2 of 4,249 | Same, 19 forced on $565B with $396.7B out |
+| Severe closures / worst year | 216 / 2.45% | Same |
+| Local verification / seconds | 14/14 | 14/14 in 739.42, eight layers, both backtests, nine portable requirements |
+| Independent discovery and execution | 2,034 Vitest and 74 browser | 2,054 Vitest in 155 files and 74 Playwright in 10, all exactly once |
+
+**Interpretation.** One invented constant-rate path for each venue.
+Volatility measures total returns between observed prices, including
+gaps. Equity sensitivity holds other factors fixed. Earnings impulses
+average the 19 nonzero reactions per higher venue. The paired half cut
+began with a 10% penalty. These are model tests, without an empirical
+fit. Gross volume leaves net holdings and §382 groups unchanged.
+Both profiles matched statements, forecasts and continuation at 10, 30
+and 50 years. The first public profile caught negative zero on expiry
+of deletion demand. Normalized before the final profiles and W13.
+The cloud session interrupted the initial chain. Reran it in full.
+
+Preserve both opening misses, five high ROAs, smallest-band efficiency
+of 78.5%, four marked operations rows, checking differences, build
+warnings and the P75.10 fee concentration of 82.94%. No recalibration.
+FDIC source review remains open. P75.10.22 still requires Windows Edge
+and accelerated hardware by Phase 8 acceptance and before launch.
+Stop before Stage 13. Capital management and screens remain separate.

@@ -15,7 +15,7 @@ export function governanceSteps({ catalog, calendar, industry }: EngineParts, wo
       (state, { month }) => {
         if (month > 0)
           for (const m of state.governance.minutes) {
-            if (m.month === month && m.accepted && !m.withdrawn && (m.proposal.common || ['appetite', 'budget', 'dividendPolicy'].includes(m.proposal.kind)))
+            if (m.month === month && m.accepted && !m.withdrawn && (m.proposal.common || ['disclosure', 'engagement'].includes(m.proposal.kind) || ['appetite', 'budget', 'dividendPolicy'].includes(m.proposal.kind)))
               state.changes.push({
                 month,
                 mode: 'manual',

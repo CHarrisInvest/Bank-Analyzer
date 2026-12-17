@@ -1048,6 +1048,7 @@ export function planYears(calendar: Calendar, projection: readonly MonthSummary[
 
 /** The change a decision makes to the next twelve months, against leaving things as they are. */
 export interface ImpactView {
+  readonly trading?: {baseline:NonNullable<Forecast["trading"]>[number];changed:NonNullable<Forecast["trading"]>[number]};
   readonly valuation?: {baseline:NonNullable<Forecast["valuation"]>[number]|null; changed:NonNullable<Forecast["valuation"]>[number]|null};
   /** Last common month, so a later exchange never appears in a shorter comparison. */
   readonly organization: { baseline: Forecast['organization'][number] | null; changed: Forecast['organization'][number] | null };
@@ -1105,6 +1106,7 @@ export function impactBetween(before: Forecast, after: Forecast, horizon = befor
     months,
     baseline,
     changed,
+    trading: {baseline:before.trading?.[months-1]??null,changed:after.trading?.[months-1]??null},
     valuation: {baseline:before.valuation?.[months-1]??null,changed:after.valuation?.[months-1]??null},
     organization: { baseline: before.organization[months - 1] ?? null, changed: after.organization[months - 1] ?? null },
     closesBank: changed.failure !== null,
@@ -1133,6 +1135,7 @@ export type ForecastEconomySeries = (typeof FORECAST_ECONOMY)[number];
 
 /** The bank's months ahead on one economy, in dollars. */
 export interface ForecastView {
+  readonly trading?: NonNullable<Forecast["trading"]>;
   readonly common?: NonNullable<Forecast["common"]>;
   readonly valuation?: NonNullable<Forecast["valuation"]>;
   readonly requestedMonths: number;
@@ -1195,6 +1198,7 @@ export function forecastView(catalog: Catalog, calendar: Calendar, state: GameSt
   }
   return {
     requestedMonths: forecast.requestedMonths,
+    trading:forecast.trading??[],
     common:forecast.common??[],
     valuation:forecast.valuation??[],
     start: last ? point(calendar, reportingMonth(catalog, state.bank.ledger, last)) : null,

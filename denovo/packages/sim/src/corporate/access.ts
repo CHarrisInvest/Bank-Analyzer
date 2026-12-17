@@ -1,4 +1,4 @@
-/** Public access is a legal status. No trade tape exists in this stage.
+/** Public access is a legal status. Only a prior execution supports market float.
  * Measure float with the preceding close, on the effective register at 11a. */
 import { tiers, type Offering, type Tier } from '@denovo/config';
 import { periodRecord, post, debit, credit } from '../accounting/ledger';
@@ -46,6 +46,13 @@ export function floatEvidence(r: Rules, row: Register, value: number | null, bas
       ? null
       : Number((2n * BigInt(value) * BigInt(shares) + BigInt(baseShares)) / (2n * BigInt(baseShares)));
   return { affiliates, shares, baseShares, value, float };
+}
+function marketFloat(r:Rules,s:GameState,m:number,row:Register,baseShares:number):ReturnType<typeof floatEvidence>&{quote:number|null;quoted:number|null}{
+ const close:{price:number|null;volume:number;cap:number|null}|undefined=s.trading.rows.findLast(x=>x.month===m-1);
+ const quote=close?.volume?close.price:null;
+ const prior=floatEvidence(r,row,null,baseShares);
+ return {...prior,value:close?.volume?close.cap:null,quote,quoted:quote?m-1:null,
+  float:quote?roundHalfAway(prior.shares*quote):null};
 }
 function annualRevenue(c: Catalog, s: GameState, m: number) {
   if (m < Y) return null;
@@ -163,7 +170,7 @@ function measure(
   const registered =
     a !== 'deregister' &&
     (!!prior?.registered || mustRegister(r, records) || a === 'ipo' || listing === 'national' || listing === 'premier');
-  const evidence = floatEvidence(r, row, v.result.value, v.claim.shares);
+  const evidence = marketFloat(r,s,m,row,v.claim.shares);
   const revenue = annualRevenue(c, s, m);
   const test = classify(r, registered, evidence.float, revenue);
   // Missing evidence cannot terminate an existing attestation obligation.
@@ -291,7 +298,7 @@ export function accessProblem(c: Catalog, s: GameState, next: number, packet: bo
         x.evidence.baseShares !== s.common.registers.findLast((p) => p.month <= x.through)?.shares ||
         (filer !== 'unmeasured' && filer !== x.filer) ||
         !['private', 'takenPrivate', 'unlisted', ...tiers].includes(x.listing) ||
-        JSON.stringify(floatEvidence(c.config.access, row, x.evidence.value, x.evidence.baseShares)) !==
+        JSON.stringify(marketFloat(c.config.access,s,x.month,row,x.evidence.baseShares)) !==
           JSON.stringify(x.evidence) ||
         JSON.stringify(monthly(c.config.access, x.listing, x.registered, x.filer)) !== JSON.stringify(x.charges)
       )
@@ -329,6 +336,6 @@ export function eligibility(c: Catalog, s: GameState, row: Register) {
       eligible: !!v && qualifiesTier(r, tier, v.claim.book),
       shortfall: v ? Math.max(0, fromDollars(r[tier].equity) - v.claim.book) : null,
     })),
-    basis: 'Prior closed tangible common equity. Float uses fundamental value per share, not a quoted price.',
+    basis: 'Prior closed tangible common equity. Float uses only preceding-month trading and effective nonaffiliate shares. Missing prices preserve existing obligations.',
   };
 }

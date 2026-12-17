@@ -219,7 +219,7 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (65), rule revision (8),
+- Check the header before decompressing. Require the current layout (69), rule revision (12),
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Share the layout version through
   data-schema. Include the group configuration in identity even before exchange.
@@ -300,3 +300,13 @@ The tick runner has a clock hook. A dev overlay remains a design goal.
 - Every screen is built from layout primitives that collapse (left rail → bottom bar + drawer;
   multi-pane → stacked; tables → row cards with chosen key columns).
 - Map supports touch gestures and a lower level-of-detail geometry set.
+
+**§§4.3 and 6–7, 8.12.8, 17 December 2026.** W9 adds the trading
+archive to GameState. Include trading rules in catalog identity. Reserve
+monthly markets keys 1 and 2 for participation and idiosyncratic risk.
+Keep key 0 for marketing. Do not step shared RNG state for a quote.
+Retain 13 observations, two releases, two years of instructions and
+the latest meeting and campaign for projection. Keep the preceding
+quote in that window to recheck access evidence. Full import checks
+dated status, price arithmetic, shares, weighted releases, prior estimates,
+voting and board mandates. No pre-beta migration.

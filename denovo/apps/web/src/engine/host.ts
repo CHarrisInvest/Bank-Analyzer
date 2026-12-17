@@ -240,6 +240,7 @@ export function createHost(options: HostOptions): EngineApi & {
       const result = engine.submitDecisions(state, patch);
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
+    trading:()=>engine.trading(whole()),
     common:()=>engine.common(whole()),
     valuation: () => engine.valuation(whole()),
     // The counties are most of a save and no forecast reads them.
@@ -524,6 +525,7 @@ export function createForecastHost(): ForecastApi {
     revision: () => held?.revision ?? null,
     forecast: (request) => forecastView(catalog, calendar, game(), engine.forecast(game(), { months: request.months, scenario: request.scenario })),
     fan: (months) => fanView(calendar, engine.fan(game(), months)),
+    previewDisclosure:(command,request)=>engine.previewDisclosure(game(),command,request),
     previewCommon:(command,request)=>engine.previewCommon(game(),command,request),
     previewImpact(patch) {
       const current = game();

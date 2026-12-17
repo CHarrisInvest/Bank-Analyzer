@@ -197,3 +197,26 @@ sale to a sponsor. Apply existing constituency thresholds and terms
 expiry. Include venue instructions in the corporate manual record,
 with conditional clearance, effectiveness, loss of eligibility and SEC
 changes in alerts. Keep the book-and-cash owner measure pending Stage 12.
+
+**§6, 8.12.7, 17 December 2026.** Use cash paid per entitled share plus
+the change in public price divided by the opening price for a quarter
+with both closes and uninterrupted venue access. Label book fallback
+when evidence is incomplete. Retain the same sentiment weights and
+escalation thresholds. Compare annual compounded observed TSR with the
+sector. After 12 months, at least 18 points of underperformance and
+a potential coalition of 5% can open a twelve-month campaign. Seek a
+repurchase on a deep discount, sale on severe relative losses or cost
+review otherwise, including during formal restrictions. The player
+can engage or decline once. Unresolved pressure reduces the execution
+component. This never authorizes the demand.
+
+Hold a May meeting after a continuous April register at the same public
+issuer. Record one vote per common share, largest individual holding,
+eligible counts and turnout by constituency. Separate passive votes
+from other institutional votes. Fix the proposal before the meeting
+month. Use a 50% quorum and strict majority of participating votes.
+Support varies with the constituency, relative returns, a performance
+award, pressure and engagement. A failed director or pay vote, lack
+of quorum or carried proposal triggers review, reduces execution credit
+and costs surprise points. Record succession under 13 §2.4. Leave
+binding strategic consent, supervisory vetoes and failure priority intact.

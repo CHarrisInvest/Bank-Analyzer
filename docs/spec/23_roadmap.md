@@ -129,13 +129,15 @@ See the [Phase 8 plan](24_design_decisions_and_realism_notes.md#2026-12-15--phas
 Stage 1 establishes the H4 contract in 03 §2.1, 06 §4.1, 10 §4.4 and 17 §7.
 The owner confirmed the fifteen stages on 16 December 2026. Stage 2 adds
 optional organization under 06 §4.2 and 10 §7.1. Stage 3 adds the group
-close, separate returns and historical reporting (06 §4.3, 17 §8, 20 §2.3). Later stages require fresh instructions.
+close, separate returns and historical reporting (06 §4.3, 17 §8, 20 §2.3).
 
 Stages 4–7 provide supervision, governance, distributions and issuer
 ratings. Stage 8 adds the private financing and issuer exposure
 contracts (15 §6.1, 09 §2). Stage 9 provides valuation (15 §8) and
 Stage 10 adds private common, ownership changes and loss limits (15 §§1–3,
-17 §4). Preserve the confirmed stage sequence and separate authorization
+17 §4). Stage 11 opens public access. Stage 12 provides trading, research
+and meetings (15 §§8 and 10, 18 §6).
+Preserve the confirmed stage sequence and separate authorization
 for each later stage.
 
 Dependency H4 (27–28). Resolve bank and parent transaction timing against closing, capital

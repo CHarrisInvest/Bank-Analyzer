@@ -119,7 +119,9 @@ it('preserves votes and cost layers without counting a retail pool as one contro
   expect(a.recurring).toBe(Object.values(a.charges).reduce((n, x) => n + x, 0));
   expect(a.registered).toBe(true);
   expect(a.through).toBe(t.settle - 1);
-  expect(a.evidence.value).toBe(s.valuation.history[t.settle - 1]?.result.value);
+  expect(s.trading.rows.at(-1)?.fair).toBe(s.valuation.history[t.settle - 1]?.result.price);
+  expect(a.evidence).toMatchObject({value:null,quote:null,float:null});
+  expect(a.filer).toBe('unmeasured');
   expect(b.filled).toBeLessThan(t.shares);
   expect(b.filled).toBeGreaterThan(0);
   expect(b.net).toBe(b.gross - Math.round(b.gross * 0.05));

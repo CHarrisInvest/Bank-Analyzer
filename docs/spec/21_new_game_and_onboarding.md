@@ -154,3 +154,10 @@ only. One beneficial owner per record, one vote per share. Track employees
 and directors by recurring account and new accredited syndicates by
 offering. The exchange preserves the individual positions. These counts
 do not decide registration or listing eligibility yet.
+
+**§8, 8.12, 17 December 2026.** Public trading records a zero terminal
+recovery on closure. Preserve the final record, earlier prices and votes.
+A sponsor purchase ends public trading on separate consideration.
+Shareholder advocacy and advisory votes have no direct sale or removal
+authority. Public TSR spans observations and is distinct from the return
+of an original investor through every private transaction.

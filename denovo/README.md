@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v68, expect `76716bd964791f24` at 24 months and
-`a6b74fb989b842ff` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v69, expect `c2faae664e472de0` at 24 months and
+`5c532650ce4975a3` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -502,6 +502,42 @@ Use `--valuation --checkpoints` to compare the v67 bodies under
 `Without access`. Keep the earlier comparisons above. See 15 §§1–2
 for the modeled float and filer conventions and Appendix B for costs.
 
+### Phase 8 Stage 12 trading and expectations
+
+```sh
+pnpm exec vitest run packages/sim/test/trading.test.ts packages/sim/test/access.test.ts
+pnpm sim:run --months 12 --capital 60000000 --access --trading --common '3@{"authorized":true,"action":"list","issuer":1,"tier":"otc","price":0,"shares":0,"minimum":0,"settle":5}'
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+```
+
+The young OTC bank has a venue but no supported price or analyst
+consensus in its first year. Use the invented IPO paths for actual
+price, liquidity, volatility, equity sensitivity, announcement, return,
+half-cut and cost comparisons. Each profile keeps its own 10, 30 and
+50-year statements, worker forecast and continuation checks. Timings
+inside these profiles are diagnostic. Use the isolated W13 runs below.
+
+Read `engine.trading(state)` or the live worker's `trading()`. Each
+close separates offer, market price, dated public anchor, transaction
+consideration and research. Read current internal value and historical
+appraisal separately. Share prices and EPS are in cents, turnover in
+whole shares, growth and total returns in decimals. A missing observation
+supplies no volume or next-month float. An outstanding SOX obligation
+survives a gap. Record dates follow the actual external register.
+
+Use `--disclosure MONTH@JSON` or `submitDecisions` with a `disclosure`
+object. For example, at zero-based month 30 of a public bank game,
+`30@{"issuer":1,"authorized":true,"action":"issue","year":2029,"ranges":{"eps":[25,32],"nii":[0.02,0.06]}}`.
+Use the parent ID 2 after exchange. See 15 §8 and 26 §4 for the
+annual windows, revise, withdraw and respond commands. Compare both
+paths with `previewDisclosure`. The worker's `forecast.trading` has
+conditional indications and dated announcements without executed trades
+or stochastic price draws. Access applications, management guidance
+and campaign replies require player authority. The optional
+`--valuation --checkpoints` comparison now prints
+`Without trading` for v68 before the earlier body checks.
+
 ### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run
@@ -626,7 +662,8 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 68 and rule 11 add public status, filing history,
+lives in data-schema. Version 69 and rule 12 add trading, publication
+and shareholder evidence. Version 68 and rule 11 add public status, filing history,
 float and operating costs. Version 67 and rule 10 add private subscription
 books, beneficial ownership and loss limits. Version 66 and rule 9 include valuation assumptions,
 monthly common estimates, lagged comparisons and annual appraisals.

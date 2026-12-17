@@ -1,3 +1,4 @@
+// 2026-12-17 8.12 v69. Verified before re-pin at 24 and 120. Without trading: v68 76716bd964791f24 / a6b74fb989b842ff.
 // 2026-12-17 8.11 v68. Omit only access to reproduce v67 799940aece84a1fa / c39e140dbfca4917.
 // 2026-12-17 8.10 v67. Omitting only common exactly reproduces v66 deda513f28043129 / bfce4b6490abc3e4.
 // 2026-12-17 8.9, v66. Dropping only valuation reproduces v65 at both dates,
@@ -16,7 +17,7 @@
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '76716bd964791f24', final: 'a6b74fb989b842ff',
+  early: 'c2faae664e472de0', final: '5c532650ce4975a3',
 };
 
 export function inspectRun(output: string) {

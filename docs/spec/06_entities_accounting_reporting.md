@@ -363,3 +363,11 @@ historical dividend entitlements through a one-for-one exchange. The
 sponsor acquisition in 15 §1 transfers the existing shares for private
 consideration with no issuer journal. Neither legal book obtains the
 other's cash, obligations or tax losses.
+
+**8.12.1–3, 17 December 2026.** Traded common is an outside claim.
+Its changing price, matched turnover, passive allocation and analyst
+opinions post nothing. Use completed issuer income less preferred
+claims with weighted common shares. Preserve recognized tax effects,
+the external one-for-one exchange and declaration-date rights. Only
+the subsequent filer test can change public service expense via §4.9.
+See 15 §8 for the public information dates.

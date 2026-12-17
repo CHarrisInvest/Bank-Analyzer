@@ -371,7 +371,7 @@ value, or an unavailable amount with the reason at that close. Between
 dates keep that record, show its age and flag it stale after the next
 close or on failure. The one-for-one exchange preserves both the schedule
 and historical issuer. Do not substitute today's estimate or a transaction
-price for the last appraisal. The monthly market process above is future work.
+price for the last appraisal. See the subsequent 8.12 implementation below for public prices.
 
 ### 8.3 Analysts and guidance (public companies)
 
@@ -512,7 +512,7 @@ exit, measurement dates, filer seasoning, SRC tests and tax attribution.
   No nominee look-through. Use actual votes by constituency. Exclude
   organizers, directors, the sponsor and other individual positions at
   or above 10% from float. Dispersed retail is independent of management.
-  Multiply eligible shares by the last supported aggregate fundamental
+  At Stage 11 only, multiply eligible shares by the supported fundamental
   divided by its own dated shares. Round only the aggregate. This is
   evidence for reporting, never an observed price or a liquidity gain.
 * Register on the holder trigger, IPO or national/premier admission.
@@ -533,3 +533,102 @@ exit, measurement dates, filer seasoning, SRC tests and tax attribution.
   purchase or general tender. Leave outstanding dividends, debt and
   company liabilities intact. Resume private appraisal on the next
   ordinary anniversary, including a qualifying settlement month.
+
+### Trading and expectations under §§4, 7, 8 and 10 (8.12, 17 December 2026)
+
+**Public close.** Apply these rules to the continuing outside common.
+The public ledger of observations begins with public ownership. Venue
+and SEC status remain independent. Keep the last private appraisal at
+its original date. Admission discloses the preceding estimate as a
+reference. A primary IPO starts discovery from its settled offer.
+A direct listing needs supported value. Use the most recent released
+fundamental until the next publication. No private residual or appraisal
+floor. Uplisting changes trading terms without resetting a quote.
+Unlisted common has no trades. A new admission after delisting restarts
+discovery. Treat a funded sponsor's payment as consideration and end
+the public series. On failure record zero recovery and no trading.
+
+Use the §8.2 equation on log returns with fractional-cent prices and
+whole-share activity. The sector return loads on the broad equity
+log return, changes in ten-year less overnight rates and BBB spreads,
+and the worse of a bank stress change and contemporaneous failure wave.
+Cap sector and issuer moves separately. Use the existing markets stream
+with reserved entity keys 1 and 2. Depth falls with independent supply
+and weakness. Scale expected turnover and convergence by depth, widen
+spreads, increase volatility and allow a month without a trade. Catch
+up outstanding public news and ex-dividend amounts on resumed discovery.
+Limit the price lookback to 13 observations. No new close if an
+ex-distribution value is nonpositive or the cap exceeds safe precision.
+Gross activity assumes offsetting flows and grants no execution rights.
+
+**Float supersedes the interim 8.11.5 convention.** At 11a apply the
+effective register and existing affiliate test to the immediately
+preceding traded price. Round the nonaffiliate aggregate to cents once.
+Keep quote date, price, shares, prior cap and register counts. A month
+without volume has no price evidence for the next assessment. Preserve
+existing classifications and SOX during a gap. A new registration with
+no quote is unmeasured. Reassess revenue and float when evidence resumes.
+Keep the effective registration, venue and expense rules of §1, including
+deregistration by application only. A scenario indication is ineligible.
+
+**Research.** At quarter-end plus one month publish reported earnings,
+preferred claims, average monthly outstanding shares, EPS and identified
+adjustments. No outstanding convertible or option dilution is assumed.
+Include a December year comparison in January. Compare with the last
+consensus formed strictly before the final month closed. Keep unavailable
+comparisons null. Positive after-tax securities gains and the deferred
+allowance release remain in reported surprise. Discount only their
+impact on price. A miss has higher elasticity with lower credibility.
+Do not react to the annual total a second time.
+
+Use capitalization, venue, recent trading, age of results and issuer
+condition for coverage. A healthy national or premier small cap starts
+with three or five analysts. A large issuer can have ten or more.
+Use a composite estimate. Revise on public information, never replace
+a locked vintage. Blend sustainable and annualized trailing recurring
+income. Adjust for the current cycle and published median peer ROA.
+Combine earned year-to-date common with the remaining run rate and
+actual and prospective share months. Use reported year-on-year operating
+bank NII, expense, loan and deposit trends, with management ranges and
+the cycle, for growth. NII and expense are flows, balances are ending
+amounts. Report unsupported growth on a missing or nonpositive base.
+Uncertainty increases with thin coverage and low trust.
+
+**Guidance.** Submit explicitly for the current fiscal year by June.
+Require the external issuer and board decision. Each optional pair is
+inclusive, in cents for issuer EPS and decimals for operating bank growth.
+Retain the same measures on revision, at least three months apart through
+September. Withdrawal closes issuance for the year. Guidance expires
+at year-end. Score every range against January's release, rewarding
+precision and accuracy. Reduce trust immediately on revision or withdrawal.
+Blend only a bounded deviation from the unguided estimate. Price changes
+against the old guidance on the same macro and release inputs. A beat
+with a positive guidance change can build a bounded premium. A miss
+clears it. Neither an opinion nor a forecast authorizes a capital action.
+
+**Reactions.** Take the strongest concurrent negative surprise, guidance
+revision, Arbor & Vale publication or new formal order. A cut takes
+precedence over these loss signals. Compare external ordinary DPS on
+declaration, confirm a missing quarter at quarter close, and count
+resumption separately. Prior loss, deficiency, formal restriction or
+adverse published rating evidence softens the unexpected component.
+Use the larger outstanding or new cut penalty. Run it off linearly.
+Move temporary effects and persistent premiums by their change in log
+value and converge toward the adjusted anchor. This avoids renewing
+the same shock each month. Deduct declared ordinary and special amounts
+ex distribution. Add cash to TSR only on delivery. The §8.1 consistency
+premium already belongs to the fundamental. Keep specials out of it.
+
+**Participation.** Reconstitute in June from available prior capitalization.
+Require national or premier access, independent supply, current standing
+and recent evidence. Remove ineligible members between reviews. Heartland
+Regional Banks spans $25M to below $2B. Summit Financials begins at $2B.
+Evergreen Dividend Growers requires the existing ten-year streak. Harbor
+Small Banks compares cap below $2B against the nearest filed bank equity
+observations, ranking descending and admitting the lower half. Require
+the existing minimum usable sample. This is a size proxy without AI
+prices, listings or historical shares. Use one demand impulse on net
+membership changes, one persistent premium and additional turnover while
+included. Reclassify a share of institutional mandates as passive for
+participation only. Legal ownership, public groups, votes and tax tests
+continue from the actual register. See 18 §6 for meetings and campaigns.

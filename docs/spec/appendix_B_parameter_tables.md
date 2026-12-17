@@ -365,3 +365,28 @@ reference discount. No exchange feeds or raw data.
 | Annual obligations | Public company $215k, SEC additional $345k. Add $180k accelerated and a further $160k large |
 | IPO demand | 45% institutional across six accounts. Retail one record per 100 shares, at least one if allocated, up to 4,000. Maximum proceeds 60% of indicated pre-money value |
 | External sponsor | $250M equity fund, 20% minimum control premium, 50% maximum sponsor bid premium |
+
+### Public trading and expectations, 8.12, 17 December 2026
+
+Use corporate/trading.json. Values below other than prior §10 anchors
+and the specified ranges are design judgments. No empirical fit.
+
+| Monthly input | OTC | National | Premier |
+|---|---:|---:|---:|
+| Sector beta | 0.85 | 1.00 | 1.08 |
+| Convergence at full depth | 12% | 32% | 48% |
+| Idiosyncratic standard deviation | 10.5% | 6.7% | 4.3% |
+| Independent turnover | 1.2% | 8% | 16% |
+| No trade at full depth | 25% | 1.5% | 0.2% |
+| Spread | 4.5% | 0.9% | 0.3% |
+
+Sector loads are 1.05 on equity, 1.4 on slope changes and −3 on spread
+changes. Stress costs 9% per unit and failure pressure 0.5% times the
+square root of closures. Limit log moves to 35% sector and 70% issuer.
+Use earnings elasticities 2.2 and 3.5 before credibility, quarter weight
+on exceptional gains and 18% reaction limit. Start trust at 60%, bound
+guidance weight at 55%, charge eight points on revision and 18 on
+withdrawal. Reassess 30% against accuracy. Use 1% per beat and raise,
+at most 3%. Run a cut off over 18 months. Apply §10 index demand for
+three months, persistent premium while included, 25% extra turnover
+and 30% passive participation within actual institutional holdings.

@@ -26,6 +26,8 @@ export type Action =
   | 'stateEntry'
   | 'appetite'
   | 'budget'
+  | 'disclosure'
+  | 'engagement'
   | 'acquisition'
   | 'repurchase'
   | 'raise'
@@ -74,7 +76,7 @@ export function deliberate(catalog: Catalog, state: GameState, p: Proposal, auth
   const register = p.issuer ? state.organization.entities.find(e => e.id === p.issuer) : voters(state, kind);
   if (!register) throw Error("Missing issuer");
   const major = requiresBoard(catalog, p, equity);
-  const corrective = (kind === "dividendPolicy" && p.amount === 0) || kind === 'appetite' || kind === 'budget' || kind === 'support';
+  const corrective = kind === 'engagement' || (kind === 'disclosure' && p.amount === 0) || (kind === "dividendPolicy" && p.amount === 0) || kind === 'appetite' || kind === 'budget' || kind === 'support';
   const stressed = !!state.bank.capital && (!state.bank.capital.wellCapitalized || state.bank.capital.deNovoLeverageShortfall);
   const exposure = cost / Math.max(1, equity);
   const quality = sentiment - (r.remove * exposure) / r.costLimit;
