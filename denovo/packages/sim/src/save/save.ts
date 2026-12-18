@@ -118,7 +118,13 @@ export function stateHash(state: GameState): string {
  */
 export function packSave(header: Omit<SaveHeader, 'stateHash'>, tree: unknown): Uint8Array {
   const { headerBytes, body } = prepare(header, tree);
-  return assemble(headerBytes, zlibSync(body, { level: 3 }));
+  return assemble(headerBytes, zlibSync(body, { level: compressionLevel(tree) }));
+}
+
+// Use deeper dictionary search for small standalone books. Preserve the
+// throughput setting for the much larger full-industry saves.
+function compressionLevel(tree:unknown) {
+  return (tree as Partial<GameState> | null)?.industry === null ? 6 : 3;
 }
 
 function prepare(header: Omit<SaveHeader, 'stateHash'>, tree: unknown) {
@@ -150,7 +156,7 @@ export function encodeSave(catalog: Catalog, state: GameState, savedAt: string |
 export function encodeCheckpoint(catalog: Catalog, state: GameState, savedAt: string, identity: SaveIdentity): Promise<Uint8Array> {
   const { headerBytes, body } = prepare(headerOf(catalog, state, savedAt, identity), state);
   return new Promise((resolve, reject) => {
-    zlib(body, { level: 3, consume: true }, (error, compressed) => {
+    zlib(body, { level: compressionLevel(state), consume: true }, (error, compressed) => {
       if (error) reject(error);
       else resolve(assemble(headerBytes, compressed));
     });

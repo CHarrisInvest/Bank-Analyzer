@@ -8,7 +8,7 @@ import { ratePositions } from '../../bank/rate-positions';
 import { currentIncome } from '../../bank/rate-risk';
 import { roundHalfAway } from '../../core/money';
 import { incomeTotals } from '../../accounting/selectors';
-import { closePeriod, periodRecord, trimJournal } from '../../accounting/ledger';
+import { closePeriod, periodRecord } from '../../accounting/ledger';
 import { LIQUIDITY_LIMITS } from '@denovo/config';
 import { beginBankMonth, cashBalance, ledgerBalance } from '../../bank/bank';
 import { borrowedMoney } from '../../bank/borrowing';
@@ -307,9 +307,6 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         state.summaries.push(summarize(state, ctx.month));
         const keep = catalog.config.player.summaryMonths;
         if (state.summaries.length > keep) state.summaries.splice(0, state.summaries.length - keep);
-        // No later projection step reads prior journal lines. Closed records
-        // still carry the full lookback for taxes, capital and earnings.
-        trimJournal(state.bank.ledger, ctx.month + 1 - (ctx.mode === 'expectation' ? 0 : catalog.config.player.journalMonths));
       },
     ],
   };

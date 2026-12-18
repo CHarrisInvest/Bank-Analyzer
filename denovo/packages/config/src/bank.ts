@@ -1,3 +1,4 @@
+import {profitConfig} from './profit';
 import {serviceConfig} from './service';
 import { authority } from './authority';
 import {trading} from './trading';
@@ -107,6 +108,7 @@ export interface BankConfig {
   readonly governance: typeof governanceConfig;
   readonly authority: typeof authority;
   readonly service: typeof serviceConfig;
+  readonly profit: typeof profitConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
   readonly operations: OperationsConfig;
   /** Customers: the kinds counted, what they hold, how products are sold to them and what their relationships do. */
@@ -197,6 +199,7 @@ export const bankConfig: BankConfig = {
   governance: governanceConfig,
   authority,
   service: serviceConfig,
+  profit: profitConfig,
   operations: operationsConfig,
   customers: customersConfig,
   satisfaction: satisfactionConfig,

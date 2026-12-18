@@ -1,3 +1,5 @@
+import {profitability,type ProfitRequest} from '../businesses/health';
+import {submitAllocation, allocate, type Close as ProfitClose} from '../businesses/profit';
 import {countyPools} from '../businesses/demand';
 import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
@@ -166,6 +168,7 @@ export interface Forecast extends Projection {
   readonly ratings: readonly ReturnType<typeof ratingProjection>[];
   readonly distributions: readonly ReturnType<typeof projectedDistributions>[];
   readonly businesses: readonly ReturnType<typeof projectedBusinesses>[];
+  readonly profitability: readonly ReturnType<typeof allocate>[];
   readonly governance: readonly ReturnType<typeof projectedBoard>[];
   /** Closed ledger detail, in the same order as months. Kept outside game and save state. */
   readonly reports: readonly ReportingMonth[];
@@ -335,6 +338,8 @@ export interface Engine {
   previewRating(state: GameState, rating: NonNullable<DecisionPatch['rating']>): {result:ValidationResult; forecast:Forecast|null};
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
+  profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   businesses(state: GameState): ReturnType<typeof businessView>;
   previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
     result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
@@ -451,7 +456,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     return {
       advanceMonth: (state: GameState) => runner.advanceMonth(state),
       /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game; with `failures`, the other banks are closed and resolved along it. */
-      drive(path: MacroPath | null, runs = false, failures = false) {
+      drive(path: MacroPath | null, runs = false, failures = false, profitReport?: (close: ProfitClose) => void) {
+        work.profitReport = profitReport;
         work.driven = path;
         work.drivenRuns = path !== null && runs;
         work.drivenFailures = path !== null && failures;
@@ -498,7 +504,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
     if (state.entityBooks) state = {...state,entityBooks:compactEntities(state.entityBooks, Math.max(MONTHS_PER_YEAR,config.tax.valuationAllowance.lookbackMonths))};
-    state = { ...state, businesses: compactBusinesses(catalog, state) };
+    state = { ...state, management:{...state.management,history:[]},businesses: compactBusinesses(catalog, state) };
     state = { ...state, trading:compactTrading(state),access:state.access.slice(-1), common:compactCommon(state), valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
     const { parent } = state.organization;
     if (!parent) return { ...state, closes: [] };
@@ -541,7 +547,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     return copy;
   }
-  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void): Projection {
+  function along(state: GameState, economy: MacroPath | null, months: number, observe?: (copy: GameState, month: number) => void, profitReport?: (close: ProfitClose) => void): Projection {
     // Only this synchronous, private simulation can borrow closed records. They
     // are append-only. Keep all lookbacks, own the list and every writable balance.
     // Public forecastState snapshots still deep-copy all records and typed arrays.
@@ -550,7 +556,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const copy = forecastState({ ...withoutParentHistory(state), bank: { ...state.bank, ledger: opening } });
     copy.bank.ledger.periods = ledger.periods.slice();
     const projected: MonthSummary[] = [];
-    projector.drive(economy);
+    projector.drive(economy, false, false, profitReport);
     try {
       for (let i = 0; i < months && copy.status === 'active'; i++) {
         const played = projector.advanceMonth(copy);
@@ -593,6 +599,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const ratings: ReturnType<typeof ratingProjection>[] = [];
     const distributions: ReturnType<typeof projectedDistributions>[] = [];
     const businesses: ReturnType<typeof projectedBusinesses>[] = [];
+    const profitability: ReturnType<typeof allocate>[]=[];
     const governance: ReturnType<typeof projectedBoard>[] = [];
     let reserved = state.bank.tax.valuationAllowanceInPlace;
     const projected = along(state, economy, months, (copy) => {
@@ -616,8 +623,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         reports.push({...bank,...incomeTotals(catalog.chart,r.activity),cash,totalAssets:totalAssets(catalog,r.closing)});
       } else reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
-    });
-    return { ...projected, reports, organization, governance, businesses, distributions, ratings, trading, common, valuation, instruments, economy: economy && firstMonths(economy, months) };
+    }, close => profitability.push(allocate(close.rows, close.method)));
+    return { ...projected, reports, organization, governance, businesses, profitability, distributions, ratings, trading, common, valuation, instruments, economy: economy && firstMonths(economy, months) };
   }
 
   return {
@@ -664,6 +671,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? editServices(draft,patch,settings.modes.staffing)
+        ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
@@ -676,6 +684,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       }
       state.governance = draft.governance;
       state.businesses = draft.businesses;
+      state.management=draft.management;
       if (draft.entityBooks) state.entityBooks = draft.entityBooks;
       state.common=draft.common;
       state.trading=draft.trading;
@@ -750,7 +759,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     entityStatements: (state,id,span,to) => entityStatements(catalog,calendar,state,id,span,to),
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
-    businesses: state => businessView(catalog, regional, state),
+    profitability:(state,request)=>profitability(parts,state,request),
+    previewAllocation(state,allocation,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{allocation});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    businesses: state => businessView(catalog, regional, state,markets),
     previewService(state,service,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{service});

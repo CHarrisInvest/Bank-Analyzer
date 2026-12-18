@@ -33,6 +33,8 @@ const needsVote = (state: GameState, c: BusinessCase) =>
 export function available(c: BusinessCase, action: Exclude<BusinessCommand['action'], 'launch'>, month: number) {
   switch (action) {
     case 'cancel': return c.effective === null && !['refused','cancelled'].includes(c.status);
+    case 'offer': return ['effective','suspended','runoff'].includes(c.status) && c.offer?.month !== month;
+    case 'convert': return c.status==='effective'&&c.terms.route.mode!=='partner';
     case 'runoff': return c.status === 'effective' || c.status === 'suspended';
     case 'renew': return c.status === 'expired' || (c.status === 'building' && c.earliest === month);
     case 'restart': return c.status === 'suspended';
@@ -44,16 +46,36 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const reject = (control = 'business'): ValidationResult => ({ ok: false, issues: [{ control, code: 'notAllowed' }] });
   const month = state.meta.monthIndex;
   if (!parsed.success || parsed.data.month !== month || !state.decisions) return reject();
-  const request = parsed.data;
+  // Only a dated, non-binding proposal. Record the prior close, never a
+  // fictional buyer or prospective cash. Keep ordinary intake and duties.
+  if (parsed.data.action === 'offer') {
+    const { id, share, askingCents } = parsed.data;
+    const prior = state.businesses.cases.find(b => b.id === id);
+    const h = state.entityBooks?.services?.desks.find(d => d.id === id)?.history.at(-1);
+    if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
+    const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
+    state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
+    return null;
+  }
+  const conversion=parsed.data.action==='convert'?parsed.data:null;
+  const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
+  if(conversion&&(!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
+    !state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)))return reject();
+  // A conversion signs a runoff and a separately reviewed referral mandate.
+  // No buyer, transfer, commitment or proceeds are presumed.
+  const request=parsed.data.action==='convert'?{
+    action:'launch' as const,id:state.businesses.next,month,
+    terms:{line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+  }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
   if (request.action === 'launch') {
     const { terms, id } = request;
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
-    if (book.cases.some(other => other.terms.line === terms.line && other.status !== 'cancelled' &&
+    if (book.cases.some(other => other.id!==priorDesk?.id && other.terms.line === terms.line && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
-    c = { id, terms, jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
+    c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
   } else {
     const prior = book.cases.find(x => x.id === request.id);
@@ -74,7 +96,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if (!m.accepted) return reject('board.' + m.proposal.kind);
   }
   state.businesses = request.action === 'launch'
-    ? { ...book, next: book.next + 1, cases: [...book.cases, c] }
+    ? { ...book, next: book.next + 1, cases: [...book.cases.map(x=>x===priorDesk?{...x,pending:'runoff' as const}:x), c] }
     : { ...book, cases: book.cases.map(x => x.id === c.id ? c : x) };
   return null;
 }
@@ -93,6 +115,7 @@ export function log(state: GameState, c: BusinessCase, message: string, red = fa
 export function step(catalog: Catalog, regional: RegionalModel | null, state: GameState, rng: Rng | null) {
   const month = state.meta.monthIndex;
   for (const c of state.businesses.cases) {
+    if (c.offer?.month === month) log(state, c, 'sale proposed at ' + c.offer.askingCents + ' cents, no buyer. Book and obligations retained.');
     const action = c.pending;
     c.pending = null;
     if (action === 'cancel' || action === 'runoff') {
@@ -101,6 +124,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
         if (m && m.effective === null) m.withdrawn = true;
       }
       c.status = action === 'cancel' ? 'cancelled' : 'runoff';
+      const desk=state.entityBooks?.services?.desks.find(d=>d.id===c.id);
+      if(desk){desk.exit=month;desk.hires=[];}
       log(state, c, c.status);
       continue;
     }

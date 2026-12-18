@@ -68,6 +68,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       reserved +=
         a.payroll +
         a.severance +
+        a.termination +
         (a.fixed
           ? shared +
             a.fixed +
@@ -280,7 +281,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = h.fixed + h.unitCost + h.step + h.shared;
+      cost = h.termination + h.fixed + h.unitCost + h.step + h.shared;
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
     // Accrue the full obligation. Subsidiaries cannot draw on bank cash
@@ -295,5 +296,26 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(processing, payable, cost);
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
+    if (d.exit !== undefined) {
+      const finished = !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const message = h.termination
+        ? 'Runoff, contract termination ' + h.termination + ' cents'
+        : finished && !d.completed
+          ? 'Service duties discharged, no sale proceeds'
+          : null;
+      if (finished) d.completed ??= month;
+      if (message) {
+        s.businesses.events.push({ month, id: d.id, message });
+        s.changes.push({
+          month,
+          area: 'corporate',
+          mode: 'manual',
+          kind: 'action',
+          control: 'business.exit',
+          to: message,
+          unit: 'text',
+        });
+      }
+    }
   }
 }

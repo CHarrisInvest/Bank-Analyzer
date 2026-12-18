@@ -1,3 +1,4 @@
+import type { LoanObserver } from '../bank/rate-positions';
 import {privateOwners} from './access';
 import {leafOf} from '../accounting/coa';
 import {fromDollars} from '../core/money';
@@ -57,6 +58,7 @@ export function estimate(
   history: Observation[],
   peers: Comparison | null,
   streak: number,
+  observeLoan?: LoanObserver,
 ) {
   const cap = s.bank.capital,
     last = history.at(-1);
@@ -66,7 +68,7 @@ export function estimate(
   const review = parent?.review;
   const r = c.config.valuation;
   const debt = claims(c, s, m);
-  const power = earningPower(c, s, m, history, debt);
+  const power = earningPower(c, s, m, history, debt, observeLoan);
   const equity = group?.consolidated.equity ?? cap.tangibleEquity;
   const assets = group?.consolidated.assets ?? cap.totalAssets;
   const book = equity - debt.preferred;
@@ -223,7 +225,7 @@ export function openingValuation() {
     prior: 0,
   };
 }
-export function closeValue(c: Catalog, s: GameState, m: number, group: Books | null, yearEnd: boolean) {
+export function closeValue(c: Catalog, s: GameState, m: number, group: Books | null, yearEnd: boolean, observeLoan?: LoanObserver) {
   const v = s.valuation;
   v.window.push(observation(c, s, m, group));
   if (v.window.length > Y) v.window.shift();
@@ -236,7 +238,7 @@ export function closeValue(c: Catalog, s: GameState, m: number, group: Books | n
     v.prior = annual;
   }
   const before = v.history.at(-1);
-  const row = estimate(c, s, m, group, v.window, v.reports.at(-1) ?? null, v.streak);
+  const row = estimate(c, s, m, group, v.window, v.reports.at(-1) ?? null, v.streak, observeLoan);
   v.history.push(row);
   if (privateOwners(s.organization.listing) && (m + 1) % Y === 0) {
     v.appraisals.push(appraisal(m, row.issuer, row.result.value, row.claim.shares, c.config.valuation));

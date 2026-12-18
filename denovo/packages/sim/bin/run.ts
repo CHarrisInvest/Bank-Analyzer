@@ -180,7 +180,8 @@ const USAGE = [
   '  --distributions prints dividend capacity, approvals, allocations and history.',
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
-  '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
+  '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
+  "  --business-profit prints invented FTP, allocations, service curves and exit proposals. --profitability reads the selected operating span.",
   "  --business-demand reconciles shipped pools and illustrates service costs.",
   "  --entity-books traces invented sub capital, spending, credit and settlement (cents).",
   '  --business-authority traces an invented business mandate through runoff.',
@@ -355,6 +356,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    "business-profit": {type:"boolean",default:false}, profitability:{type:"boolean",default:false},
     "business-demand": { type:"boolean",default:false },
     "entity-books": { type: "boolean", default: false },
     'business-authority': { type: 'boolean', default: false },
@@ -405,6 +407,7 @@ if (args.help) {
   process.exit(0);
 }
 
+if(args["business-profit"]){const {profitExample}=await import("./business-profit"); console.log(JSON.stringify(profitExample()));process.exit(0);}
 if (args["entity-books"]) {
   const { entityExample } = await import("./entity-books");
   for (const row of entityExample()) console.log(JSON.stringify(row));
@@ -1082,6 +1085,7 @@ while (ran < months && state.status === 'active') {
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
     if (!state.businesses.cases.length) {
       const prior = { ...state };
+      Reflect.deleteProperty(prior,"management");console.log("Without management",ran,engine.hash(prior));
       Reflect.deleteProperty(prior, "businesses");
       console.log("Without business register", ran, engine.hash(prior));
     }
@@ -1607,11 +1611,17 @@ if (args.digest) {
   console.log('Done by policies and department heads, by area, control and reason (times):');
   for (const [key, count] of [...digest.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(`  ${key}: ${count}`);
 }
+if(args.profitability){
+  const span=args.span;
+  if(span!=="month"&&span!=="quarter"&&span!=="year"&&span!=="ytd"&&span!=="trailing")fail("Unknown profitability span");
+  const to=args.through===undefined?state.meta.monthIndex-1:atLeast("through",args.through,0);
+  console.log("Business health (cents)",JSON.stringify(engine.profitability(state,{span,to})));
+}
 if (args.statements) {
   const scope = args.statements;
   const span = args.span;
   if (scope !== 'bank' && scope !== 'parent' && scope !== 'consolidated' && scope !== 'company') fail('unknown statement scope');
-  if (span !== 'month' && span !== 'quarter' && span !== 'year' && span !== 'ytd') fail('unknown statement span');
+  if (span !== 'month' && span !== 'quarter' && span !== "year" && span !== "ytd" && span !== "trailing") fail('unknown statement span');
   const to = args.through === undefined ? state.meta.monthIndex - 1 : atLeast('through', args.through, 0);
   console.log('Statements (cents)', JSON.stringify(engine.statements(state, { scope, span, to })));
 }

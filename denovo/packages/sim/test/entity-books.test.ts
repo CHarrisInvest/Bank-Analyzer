@@ -133,6 +133,19 @@ it.each(['leasing', 'advisory', 'processing', 'agency'])('settles %s once and re
     state: { loss: $(10000) },
   });
   const company = engine.statements(s);
+  expect(engine.profitability(s).totals.net).toBe(company.income.totals.netIncome);
+  for (const span of ['trailing', 'ytd', 'month', 'quarter'] as const) {
+    const management = engine.profitability(s, { span });
+    expect(management.totals.net).toBe(engine.statements(s, { span }).income.totals.netIncome);
+    expect(engine.profitability(s, { entity: 3, span }).totals.net).toBe(
+      engine.entityStatements(s, 3, span).income.totals.netIncome,
+    );
+    if (parent)
+      for (const scope of ['parent', 'consolidated'] as const)
+        expect(engine.profitability(s, { scope, span }).totals.net).toBe(
+          engine.statements(s, { scope, span }).income.totals.netIncome,
+        );
+  }
   const bank = engine.statements(s, { scope: 'bank' });
   expect(company.cashFlow.closing).toBe(
     bank.cashFlow.closing + $(90000) + (parent ? engine.statements(s, { scope: 'parent' }).cashFlow.closing : 0),
@@ -171,6 +184,7 @@ it('protects closed data and completes a signed order exactly once through recov
   expect(x.rows[0]).toMatchObject({ fee: $(112.5), collateral: $(49887.5), tax: { allowance: $(30.38) } });
   expect(x.balance.totalLiabilities).toBe($(20000));
   const company = engine.statements(s);
+  expect(engine.profitability(s).totals.net).toBe(company.income.totals.netIncome);
   const bank = engine.statements(s, { scope: 'bank' });
   expect(company.income.totals.netIncome).toBe(bank.income.totals.netIncome);
   expect(company.balance.totalAssets).toBe(bank.balance.totalAssets);
@@ -315,6 +329,8 @@ it('publishes separate positive returns, timing and OCI and eliminates the distr
   });
   expect(child.income.totals).toMatchObject({ netIncome: $(630), otherComprehensiveIncome: $(146) });
   const co = engine.statements(s);
+  expect(engine.profitability(s, { entity: 3 }).totals).toMatchObject({ net: $(630), tax: $(270), oci: $(146) });
+  expect(engine.profitability(s).totals.oci).toBe(co.income.totals.otherComprehensiveIncome);
   expect(co.income.totals.netIncome).toBe(engine.statements(s, { scope: 'bank' }).income.totals.netIncome);
   expect(co.income.totals.incomeTax).toBe(engine.statements(s, { scope: 'bank' }).income.totals.incomeTax + $(270));
   expect(request(s, order(s, 'distribute', $(500)))).toBe(true);

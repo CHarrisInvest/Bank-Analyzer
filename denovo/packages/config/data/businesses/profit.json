@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "source": "9.P1e W8 judgments, monthly. Matched advance liquidity phased in over a year. Option charges for refinancing and withdrawal, stable funding bonus. One quarter of fee turnover at risk times 60% loss. One vendor month to terminate. Private indication at two years sales or six years earnings. Partner bands at opening prices, one shared platform, no further corporate cost: treasury $1600/$142.50, merchant $1200/$17.50, agency $1200/$0.125 above capacity. Wealth two seats at $20–40k monthly loaded plus $8600 and $108.67 net per client. Stress halves demand and raises expenses a quarter.",
+  "buildBasis": "Independent W8 single producer illustrations at $10k fully loaded team pay. Treasury $15,600 fixed divided by $210 net before step. Agency $13,600 plus $800 step over $14.75 net, beyond one team. Opening monthly dollars, one shared platform, no additional corporate claim.",
+  "buildBands": { "treasury": [70,85], "insurance":[950,1020] },
+  "optionLoan": 0.0015, "optionDeposit": 0.0005, "stability": 0.001,
+  "operationalShare": 0.15, "terminationMonths": 1,
+  "stressVolume": 0.5, "stressCost": 1.25,
+  "paybackMonths": 120, "salesMultiple": 2, "earningsMultiple": 6,
+  "distress": 0.35, "growthCap": 0.25, "cycleDiscount": 0.3,
+  "bands": {"treasury":[10,14],"merchant":[60,80],"insurance":[9000,11000],"wealth":[260,470]}
+}

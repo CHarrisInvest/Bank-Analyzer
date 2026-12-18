@@ -120,3 +120,4 @@ export * from './access';
 export * from './trading';
 export * from './authority';
 export * from './service';
+export * from './profit';

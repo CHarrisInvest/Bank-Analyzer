@@ -32,6 +32,8 @@ export interface Desk {
   pool: ServicePool;
   bank: boolean;
   paid: number;
+  exit?: number;
+  completed?: number;
   policy: ServicePolicy;
   team: Team;
   hires: { due: number; team: Team }[];
@@ -141,7 +143,14 @@ export function plan(
   const posture = c.config.staffing.postures[p.mode !== 'manual' && s.decisions?.staffingLean ? 'lean' : p.posture];
   const need = Math.ceil(((opening + backlog + growth) * posture) / t.capacity);
   const target = Math.min(p.maximum, p.producers ?? Math.max(minimum, need));
-  const goal = partner || !running ? 0 : authority ? target : Math.max(d.team.producers, target);
+  const goal =
+    partner || !running
+      ? 0
+      : b.status === 'runoff'
+        ? Math.max(1, d.team.producers)
+        : authority
+          ? target
+          : Math.max(d.team.producers, target);
   const wanted = { producers: goal, support: goal * t.supportRatio, managers: goal * t.managerRatio };
   const hiring = c.config.staffing.hiring;
   const cuts = shift(
@@ -150,7 +159,7 @@ export function plan(
     month,
     hiring.staffMonths,
     lift ? hiring.staffMonths : hiring.producerMonths,
-    !!s.decisions?.staffing.hiringFreeze || !authority || available <= t.fixed,
+    !!s.decisions?.staffing.hiringFreeze || (!authority && !(b.status === 'runoff' && running)) || available <= t.fixed,
   );
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
   const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
@@ -166,7 +175,11 @@ export function plan(
   const payroll = pay(d.team),
     severance = roundHalfAway(pay(cuts) * hiring.severanceMonths);
   const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
-  const funding = available >= fixed + payroll + severance && available > 0;
+  const termination =
+    d.exit === month
+      ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices * c.config.profit.terminationMonths)
+      : 0;
+  const funding = available >= fixed + payroll + severance + termination && available > 0;
   const digital = tierOf(s.technology, 'digital');
   const technology = partner || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
   const compliance = s.compliance.strength.every((v) => v >= cfg.compliance);
@@ -190,7 +203,8 @@ export function plan(
           Math.min(
             growth,
             limit * p.utilization - opening - backlog,
-            (available - payroll - severance - fixed - roundHalfAway(t.step * s.staff.prices)) / Math.max(1, t.each * s.staff.prices) -
+            (available - payroll - severance - fixed - roundHalfAway(t.step * s.staff.prices)) /
+              Math.max(1, t.each * s.staff.prices) -
               opening -
               backlog,
           ),
@@ -224,6 +238,7 @@ export function plan(
     backlog,
     payroll,
     severance,
+    termination,
     fixed,
   };
 }
@@ -251,6 +266,7 @@ export interface Plan {
   backlog: number;
   payroll: number;
   severance: number;
+  termination: number;
   fixed: number;
 }
 

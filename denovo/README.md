@@ -22,6 +22,11 @@ pnpm sim:run --group-example
                   # H4 only. Four invented closes, JSON in cents. No shipped data or save.
 pnpm sim:run --business-example  # Invented released and retained mortgage examples only.
 pnpm sim:run --business-authority  # Invented bank, monthly approvals and runoff in JSON.
+pnpm sim:run --business-demand  # Four pools and an invented service-cost example.
+pnpm sim:run --business-profit  # Invented FTP, allocations, six price/stress curves per pool and exit quotes.
+pnpm sim:run --months 120 --profitability --span trailing
+                  # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
+                  # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
 pnpm sim:run --entity-books  # Invented leasing subsidiary, transfers, separate taxes and runoff.
 pnpm sim:run --months 12 --bhc 0 --organization
 pnpm sim:run --months 120 --checkpoints
@@ -1154,3 +1159,66 @@ Rivals freeze and local income growth is flat in projections. Projected
 new examinations, automatic hedge changes and new deposit runs remain
 excluded. The contracted service example covers no sale, FTP, allocation
 or family pricing tree. v73 and rule 16 require a new game.
+
+## Phase 9 Stage 5. Profitability and exits
+
+Use `pnpm sim:run --business-profit` for the invented hand examples. Use
+`pnpm sim:run --months 120 --profitability --span trailing` to print the
+last twelve closes. Both `--profitability` and `--statements` accept
+`month`, calendar `quarter`, `ytd`, `year` and `trailing`, with an inclusive
+zero-based `--through`. The management CLI reads the company. For a named
+entity or perimeter, call the engine after a close.
+
+```ts
+const report = engine.profitability(state, {
+  scope: 'company', span: 'trailing', dimension: 'line', sort: 'raroc',
+})
+const allocation = { method: 'rwa' as const, month: state.meta.monthIndex }
+const preview = engine.previewAllocation(state, allocation, { months: 3 })
+// To elect this basis from the next lock, submit { allocation } separately.
+```
+
+- Use `scope` for bank, parent, consolidated or company, or `entity` for a
+  subsidiary ID. Group by line, product, segment or entity. Sort descending
+  by pretax, net, trend (latest monthly change) or RAROC. The latest eligible
+  peer publication covers whole banks. Read `unavailable` for evidence gaps.
+- Amounts are cents unless stated. Revenue includes signed FTP. Direct cost
+  includes payout. Subtract direct expense, allocated costs, overhead and
+  provision once. New-production expected loss is a memo. A missing rate
+  or return has no usable denominator. The line called `alm` holds Treasury
+  mismatch. The `treasury` business sells services. `legacy` retains unassigned
+  activity. Untagged bank cash flows through ALM.
+- Compare `health[].byRevenue` with `byRwa` for pretax sensitivity.
+  The optional `method` overrides history for analysis. Election defaults to
+  revenue, persists at lock and never changes the ledger. `series` gives
+  the underlying monthly facts. `statement` carries the corresponding
+  cash, equity and filing evidence. Forecasts include monthly allocation rows.
+- A current monthly report bridges annual office dollars to management totals.
+  Office and county management estimates use existing deposit shares in cents.
+  Vintage and pooled lending program details cover current exposures or flows.
+  A signed referral agreement can be read individually under `partners`.
+
+`engine.businesses(state)` shows available reference quotes under
+`profiles[].breakEven`. Read `cases[].economics` for the funded desk's
+current costs, price and stress curves, all sign changes through capacity,
+distance to the next nonnegative result, ramp payback and sale indications.
+Null payback means no sustained recovery within the modeled horizon.
+Prelaunch quotes omit uncommitted setup and future corporate charges.
+Scale advice never changes eligibility. Buy sensitivity is in `acquisition`.
+
+Use `engine.previewBusiness` to compare proposed terms with unchanged policy.
+Only the player submits dated business actions. For an existing funded case
+include its `id` and the open `month` with one of the following.
+
+- `action: 'offer'` takes `askingCents` and a positive fraction `share` up
+  to 1 of the last closed book. The quote finds no buyer in this phase.
+  No receipt, transfer, financing capacity or discharge follows.
+- `action: 'runoff'` closes intake. Existing work, arrears and repayment
+  duties continue. Termination and subsequent staff cuts are charged once.
+- `action: 'convert'` adds `counterparty`, `bankShare` and `setupCents`.
+  On an eligible bank Build or Lift-out, this signs runoff and requests
+  separate partner approval. Refusal leaves runoff in force. After approval
+  commit the new case explicitly. Only newly cleared work earns its share.
+
+Save v74 and rule 17 require a new game. The worker receives the election
+and pending instructions without the management history. Shipped data is unchanged.

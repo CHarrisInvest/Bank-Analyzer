@@ -1,0 +1,619 @@
+import { allocationOrder, STAFFED_FUNCTIONS, type AllocationOrder } from '@denovo/config';
+import { isBalanceSheetClass, naturalSign } from '../accounting/coa';
+import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledger';
+import { incomeTotals } from '../accounting/selectors';
+import { loanTotals } from '../kernels/loan-kernels';
+import type { Catalog } from '../bank/catalog';
+import { parentCatalog } from '../corporate/books';
+import { roundHalfAway as round } from '../core/money';
+import type { GameState } from '../game/state';
+import type { DecisionPatch, ValidationResult } from '../game/decisions';
+import { COST_PARTS } from '../game/operations';
+import type { closingMatch } from './transfer';
+
+export type Method = AllocationOrder['method'];
+const flows = [
+  'interestIncome',
+  'interestExpense',
+  'noninterestIncome',
+  'securitiesGains',
+  'provision',
+  'noninterestExpense',
+  'incomeTax',
+  'oci',
+] as const;
+const drivers = ['accounts', 'transactions', 'fte', 'originations', 'space', 'overhead', 'platform'] as const;
+type Driver = (typeof drivers)[number];
+export function fact(line: string, product = '', segment = '', entity = 1) {
+  return {
+    entity,
+    line,
+    product,
+    segment,
+    interestIncome: 0,
+    interestExpense: 0,
+    noninterestIncome: 0,
+    securitiesGains: 0,
+    provision: 0,
+    noninterestExpense: 0,
+    incomeTax: 0,
+    oci: 0,
+    cash: 0,
+    balance: 0,
+    months: 0,
+    ftp: 0,
+    rwa: 0,
+    operational: 0,
+    capital: 0,
+    expected: 0,
+    accounts: 0,
+    transactions: 0,
+    fte: 0,
+    originations: 0,
+    space: 0,
+    payout: 0,
+    platform: 0,
+    driver: null as Driver | null,
+  };
+}
+export type Fact = ReturnType<typeof fact>;
+export interface Management {
+  method: Method;
+  pending: AllocationOrder | null;
+  history: Archive[];
+}
+export interface Close {
+  month: number;
+  target: number;
+  method: Method;
+  rows: Fact[];
+}
+// The filing already carries each close. Keep just the dimension keys
+// and nonzero amounts in a sparse numeric tape. Vintage detail is a
+// current exposure drill-down, never a second historical loan book.
+const fields = [
+  ...flows,
+  'cash',
+  'balance',
+  'months',
+  'ftp',
+  'rwa',
+  'accounts',
+  'transactions',
+  'fte',
+  'originations',
+  'payout',
+  'platform',
+] as const;
+const scale = (k: (typeof fields)[number]) =>
+  ['months', 'accounts', 'fte', 'transactions', 'space'].includes(k) ? 1000 : 1;
+type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array };
+function pack({ month, target, method, rows }: Close): Archive {
+  const data: number[] = [];
+  const keys = rows.map((f, i) => {
+    for (const [j, k] of fields.entries()) if (f[k]) data.push(i * fields.length + j, round(f[k] * scale(k)));
+    return [f.entity, f.line, f.product, f.segment, f.driver].join('/');
+  });
+  return { month, target, method, keys, data: Float64Array.from(data) };
+}
+function derive(c: Catalog, rows: Fact[], target: number) {
+  for (const f of rows) {
+    f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
+    const feeBusiness = f.product === 'debit' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
+    f.operational = feeBusiness ? round(Math.max(0, f.noninterestIncome) * 12 * c.config.profit.operationalShare) : 0;
+    f.capital = round(f.rwa * target) + f.operational;
+    // Twelve-month through-cycle loss on production. Memo only.
+    if (f.originations)
+      f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
+  }
+  return rows;
+}
+export function unpack(c: Catalog, { keys, data, target }: Archive) {
+  const rows = keys.map((key) => {
+    const [entity, line, product, segment, driver, ...extra] = key.split('/');
+    if (
+      !line ||
+      extra.length ||
+      !Number.isSafeInteger(Number(entity)) ||
+      String(Number(entity)) !== entity ||
+      driver === undefined
+    )
+      throw Error('Invalid management key');
+    const r = fact(line, product, segment, Number(entity));
+    r.driver = (driver as Driver) || null;
+    return r;
+  });
+  let prior = -1;
+  for (let i = 0; i < data.length; i += 2) {
+    const index = Number(data[i]),
+      k = fields[index % fields.length],
+      r = rows[Math.floor(index / fields.length)];
+    if (!k || !r || index <= prior || !Number.isSafeInteger(data[i + 1])) throw Error('Invalid management measure');
+    r[k] = Number(data[i + 1]) / scale(k);
+    prior = index;
+  }
+  return derive(c, rows, target);
+}
+export function submitAllocation(s: GameState, p: DecisionPatch): ValidationResult | null {
+  if (p.allocation === undefined) return null;
+  const order = allocationOrder.safeParse(p.allocation);
+  if (!order.success || order.data.month !== s.meta.monthIndex || s.management.pending)
+    return { ok: false, issues: [{ code: 'notAllowed', control: 'business.allocation' }] };
+  s.management = { ...s.management, pending: order.data };
+  return null;
+}
+export function lockAllocation(s: GameState) {
+  const m = s.management;
+  if (!m.pending) return;
+  const { method, month } = m.pending;
+  s.changes.push({
+    month,
+    area: 'corporate',
+    mode: 'manual',
+    kind: 'action',
+    control: 'business.allocation',
+    from: m.method,
+    to: method,
+    unit: 'text',
+  });
+  m.method = method;
+  m.pending = null;
+}
+// Round cumulative shares so the last active recipient gets only its exact remainder.
+export function split(amount: number, weights: number[]) {
+  const total = weights.reduce((n, w) => n + w, 0);
+  if (!total) return weights.map(() => 0);
+  let sum = 0,
+    prior = 0;
+  return weights.map((w) => {
+    sum += w;
+    const next = sum === total ? amount : round(amount * (sum / total));
+    const share = next - prior;
+    prior = next;
+    return share;
+  });
+}
+function loanLine(id: string, family: string) {
+  if (id === 'auto_indirect') return 'indirect';
+  if (id === 'municipal_loans') return 'public';
+  return family === 'residential'
+    ? 'portfolio'
+    : family === 'ag'
+      ? 'agriculture'
+      : family === 'cre'
+        ? 'commercial'
+        : family;
+}
+const depositLine = (id: string) =>
+  id === 'commercial' || id === 'smallBusiness'
+    ? 'businessDeposits'
+    : id === 'publicFunds'
+      ? 'public'
+      : id === 'wholesale'
+        ? 'alm'
+        : 'consumerDeposits';
+function attachService(s: GameState, rows: Fact[], month: number) {
+  for (const d of s.entityBooks?.services?.desks ?? []) {
+    const h = d.history.at(-1);
+    if (!h || h.month !== month) continue;
+    const row = rows.find((r) => r.product === 'business.' + d.id);
+    if (!row) throw Error('Missing funded line');
+    row.transactions = h.done;
+    row.accounts = h.stock;
+    row.payout = h.payout;
+    row.fte = h.team.managers + h.team.producers + h.team.support;
+    row.platform = h.fixed ? 1 : 0;
+
+    if (h.shared && d.bank) {
+      row.noninterestExpense -= h.shared;
+      rows.push({ ...fact('shared', 'platform'), driver: 'platform', noninterestExpense: h.shared });
+    }
+  }
+}
+function addRecord(c: Catalog, r: PeriodRecord, f: Fact) {
+  const t = incomeTotals(c.chart, r.activity);
+  for (const k of flows) f[k] = k === 'oci' ? t.otherComprehensiveIncome : t[k];
+}
+function check(c: Catalog, r: PeriodRecord, rows: Fact[]) {
+  const t = fact('');
+  addRecord(c, r, t);
+  for (const k of flows)
+    if (rows.reduce((v, row) => v + row[k], 0) !== t[k]) throw Error('Unreconciled ' + k + ' at ' + r.period);
+  if (rows.reduce((v, row) => v + row.ftp, 0) !== 0) throw Error('Unmatched FTP');
+}
+function named(s: GameState, id: number) {
+  return s.businesses.cases.find((b) => b.id === id)?.terms.line ?? 'legacy';
+}
+export function capture(
+  c: Catalog,
+  s: GameState,
+  month: number,
+  match: ReturnType<typeof closingMatch>,
+  archive: boolean,
+) {
+  const { bank: b } = s,
+    ledger = b.ledger,
+    book = b.loans;
+  const decisions = s.decisions ?? s.settings,
+    target = decisions.capitalTargets.cet1;
+  const rows: Fact[] = [];
+  const map = new Map<string, Fact>();
+  function row(line: string, product = '', segment = '') {
+    const key = line + '/' + product + '/' + segment;
+    let f = map.get(key);
+    if (!f) {
+      f = fact(line, product, segment);
+      map.set(key, f);
+      rows.push(f);
+    }
+    return f;
+  }
+  const alm = row('alm'),
+    legacy = row('legacy');
+  const balances = new Float64Array(c.loans.length);
+  loanTotals(book.grid, balances, new Float64Array(balances.length));
+  const loans = new Map<string, Fact>();
+  c.loans.forEach((p, i) => {
+    const l = match.loans[i];
+    if (!l) return;
+    const f = fact(loanLine(p.id, p.family), p.id, p.segment);
+    rows.push(f);
+    loans.set(p.id, f);
+    f.balance = Number(balances[i]);
+    f.provision = Number(book.provision[i]);
+    f.originations = Number(book.flows.originated[i]);
+    const sales = book.sales.month;
+    f.noninterestExpense = Number(sales.guaranteeFees[i]);
+    f.noninterestIncome = Number(sales.servicingFees[i]) + Number(sales.gain[i]) - Number(sales.marked[i]);
+    f.ftp = -round(l.charge / 12);
+    f.months = l.amount ? l.months / l.amount : 0;
+  });
+  for (const item of b.capital?.items ?? []) {
+    const [kind, id] = item.id.split(':');
+    const f = id && ['loan', 'pastDue', 'sale', 'commitment'].includes(kind ?? '') ? loans.get(id) : null;
+    (f ?? alm).rwa += item.exposure * item.weight;
+  }
+  const deposits = new Map<string, Fact[]>();
+  c.deposits.forEach((p, i) => {
+    const list: Fact[] = [];
+    deposits.set(p.id, list);
+    c.depositSegments.forEach((seg, j) => {
+      const cell = match.deposits[i]?.[j];
+      if (!cell) return;
+      const f = fact(p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
+      rows.push(f);
+      f.balance = cell.amount;
+      f.ftp = cell.ftp;
+      f.months = cell.months;
+      f.accounts = f.balance / (100 * seg.averageBalance * s.staff.prices);
+      list.push(f);
+    });
+  });
+  const household = row('consumerDeposits', 'debit');
+  household.transactions = b.fees.purchases;
+  const products = new Map<string, Fact>();
+  for (const d of s.entityBooks?.services?.desks ?? [])
+    if (d.bank) products.set('business.' + d.id, row(named(s, d.id), 'business.' + d.id));
+  const pool = (driver: Driver) => {
+    const f = row('shared', driver);
+    f.driver = driver;
+    return f;
+  };
+  const expense = (code: string, source: string, tag: string) => {
+    if (source === 'staff.paid' && !tag) {
+      const f = row('portfolio', 'commission');
+      f.payout = s.staff.month.commission;
+      return f;
+    }
+    if (source === 'loans.reviewed' || source === 'loans.diligence') return pool('originations');
+    if (source === 'deposits.feesPaid')
+      return code === c.roles.cardCosts || tag === 'atmReimbursed' ? household : pool('accounts');
+    if (source.startsWith('depositInsurance')) return pool('accounts');
+
+    if (source.startsWith('entity.')) return legacy;
+    switch (c.config.opex.lines.find((l) => l.account === code)?.id) {
+      case 'salaries':
+        return pool('fte');
+      case 'premises':
+        return pool('space');
+      case 'dataProcessing':
+        return pool('transactions');
+      case 'other':
+        return pool('accounts');
+      default:
+        return pool('overhead');
+    }
+  };
+  // Use the same rounded components as the aggregated operations entry.
+  COST_PARTS.forEach((part, i) => {
+    const driver: Driver = ['headOffice', 'depreciation', 'offices', 'carrying', 'equipment'].includes(part)
+      ? 'space'
+      : ['core', 'digital', 'accounts'].includes(part)
+        ? 'accounts'
+        : part === 'origination'
+          ? 'originations'
+          : ['people', 'turnover'].includes(part)
+            ? 'fte'
+            : part === 'backOffice'
+              ? 'transactions'
+              : 'overhead';
+    const amount = Number(s.operations.month[i]);
+    if (!amount) return;
+    const owner = part === 'atms' ? household : pool(driver);
+    owner.noninterestExpense += amount;
+  });
+  for (let i = ledger.journal.length - 1; i >= 0; i--) {
+    const entry = ledger.journal[i];
+    if (!entry || entry.period !== month) break;
+    if (entry.phase === 'close') continue;
+    for (const { account, amount, dims } of entry.lines) {
+      const a = c.chart.leaves[account];
+      if (!a) throw Error('Unknown posting');
+      const code = a.code,
+        k = a.class,
+        tag = String(dims?.line ?? ''),
+        product = String(dims?.product ?? '');
+      const service = products.get(tag);
+      if (code === c.roles.cash) {
+        (service ?? alm).cash += amount;
+        continue;
+      }
+      if (isBalanceSheetClass(k) || (k === 'provision' && entry.source === 'loans.provision')) continue;
+      if (
+        entry.source === 'operations.paid' ||
+        entry.source === 'loans.guaranteeFees' ||
+        entry.source === 'loans.servicingFees' ||
+        (code === c.roles.loanSaleGains && entry.source.includes('heldForSale'))
+      )
+        continue;
+      const value = naturalSign(k) * amount;
+      const list = deposits.get(product);
+      if (list?.length) {
+        const parts = split(
+          value,
+          list.map((f) => f.balance),
+        );
+        list.forEach((f, j) => {
+          f[k as (typeof flows)[number]] += Number(parts[j]);
+        });
+        continue;
+      }
+      let f = service ?? loans.get(product);
+      if (!f) {
+        if (k === 'noninterestExpense') f = expense(code, entry.source, String(dims?.kind ?? tag));
+        else if (code === c.roles.serviceCharges)
+          f = row(dims?.family === 'business' ? 'businessDeposits' : 'consumerDeposits', 'fees');
+        else if (code === c.roles.interchangeIncome) f = household;
+        else if (k === 'interestExpense' || k === 'interestIncome' || k === 'securitiesGains' || k === 'oci') f = alm;
+        else if (k === 'incomeTax') f = row('tax');
+        else f = legacy;
+      }
+      f[k as (typeof flows)[number]] += value;
+    }
+  }
+  alm.ftp -= rows.reduce((v, f) => v + f.ftp, 0);
+
+  for (const [i, family] of c.families.entries()) {
+    const group = c.loans.filter((p) => p.family === family).map((p) => loans.get(p.id) as Fact);
+    assignPeople(group, Number(s.staff.lenders[i]), (f) => f.balance);
+  }
+  assignPeople(
+    rows.filter((f) => f.accounts > 0),
+    Number(s.staff.headcount[STAFFED_FUNCTIONS.indexOf('branches')]),
+    (f) => f.accounts,
+  );
+  for (const x of s.entityBooks?.children ?? []) {
+    if (x.since > month) continue;
+    const f = fact(named(s, x.scope), 'business.' + x.scope, '', x.id);
+    addRecord(c, periodRecord(x.ledger, month), f);
+    f.cash = cashChange(c, x.ledger, month);
+    rows.push(f);
+    const fee = x.history.at(-1)?.fee ?? 0;
+    rows.push({
+      ...fact('eliminations', f.product, '', 0),
+      noninterestIncome: -periodRecord(x.ledger, month).netIncome - fee,
+      noninterestExpense: -fee,
+      oci: -f.oci,
+    });
+  }
+  const parent = s.organization.parent;
+  if (parent) {
+    const f = fact('parent', '', '', 2);
+    addRecord(parentCatalog(c), periodRecord(parent.ledger, month), f);
+    f.cash = cashChange(parentCatalog(c), parent.ledger, month);
+    const bank = periodRecord(ledger, month);
+    rows.push(f, {
+      ...fact('eliminations', 'parent', '', 0),
+      noninterestIncome: -bank.netIncome,
+      oci: -bank.otherComprehensiveIncome,
+    });
+  }
+  attachService(s, rows, month);
+  // Fixed precision on nonmonetary activity only. Same inputs on both forecast paths.
+  const active: Fact[] = [];
+  for (const f of rows) {
+    f.rwa = round(f.rwa);
+    if (f.entity === 1 && loans.has(f.product) && !f.balance && !f.rwa && !f.originations && !flows.some((k) => f[k]))
+      continue;
+    f.months = round(f.months * 1000) / 1000;
+    f.accounts = round(f.accounts * 1000) / 1000;
+    f.fte = round(f.fte * 1000) / 1000;
+    f.transactions = round(f.transactions * 1000) / 1000;
+    active.push(f);
+  }
+  derive(c, active, target);
+  const close = { month, target, method: s.management.method, rows: active };
+  if (archive) s.management.history.push(pack(close));
+  return close;
+}
+function cashChange(c: Catalog, ledger: GameState['bank']['ledger'], m: number) {
+  const cash = Number(c.chart.leafByCode.get(c.roles.cash));
+  return Number(periodRecord(ledger, m).closing[cash]) - Number(periodRecord(ledger, m - 1).closing[cash]);
+}
+function assignPeople(group: Fact[], count: number, weight: (r: Fact) => number) {
+  const base = group.reduce((v, r) => v + weight(r), 0);
+  if (base) for (const f of group) f.fte = (count * weight(f)) / base;
+}
+export const revenue = (r: Fact) =>
+  r.interestIncome - r.interestExpense + r.noninterestIncome + r.securitiesGains + r.ftp;
+export function allocate(rows: Fact[], method: Method) {
+  const out = rows.map((f) => ({ ...f, allocated: 0, overhead: 0, taxShare: 0 }));
+  const units = out.filter((f) => f.entity === 1 && !['tax', 'legacy', 'shared'].includes(f.line));
+  for (const pool of out) {
+    const d = pool.driver;
+    if (!d) continue;
+    const shares = split(
+      pool.noninterestExpense,
+      units.map((r) => (d === 'overhead' ? (method === 'rwa' ? r.rwa : Math.max(0, revenue(r))) : r[d])),
+    );
+    shares.forEach((amount, i) => {
+      const f = units[i];
+      if (!f) return;
+      const field = d === 'overhead' ? 'overhead' : 'allocated';
+      f[field] += amount;
+      pool[field] -= amount;
+    });
+  }
+  const pre = (r: (typeof out)[number]) => revenue(r) - r.provision - r.noninterestExpense - r.allocated - r.overhead;
+  const tax = out.find((f) => f.line === 'tax');
+  if (tax) {
+    const shares = split(
+      tax.incomeTax,
+      units.map((f) => Math.max(0, pre(f) * Math.sign(tax.incomeTax))),
+    );
+    shares.forEach((v, i) => {
+      const f = units[i];
+      if (f) {
+        f.taxShare += v;
+        tax.taxShare -= v;
+      }
+    });
+  }
+  return out.map((f) => ({ ...f, pretax: pre(f), net: pre(f) - f.incomeTax - f.taxShare }));
+}
+export function managementProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
+  const m = s.management,
+    n = openPeriod(s.bank.ledger);
+  if (
+    !m ||
+    Object.keys(m).length !== 3 ||
+    !['revenue', 'rwa'].includes(m.method) ||
+    !Array.isArray(m.history) ||
+    m.history.length !== (packet ? 0 : n) ||
+    (m.pending !== null && (!allocationOrder.safeParse(m.pending).success || m.pending.month !== n))
+  )
+    return 'Invalid management history';
+  for (let i = tick ? Math.max(0, n - 1) : 0; i < m.history.length; i++) {
+    const h = m.history[i];
+    if (
+      !h ||
+      Object.keys(h).length !== 5 ||
+      h.month !== i ||
+      !Number.isFinite(h.target) ||
+      !(h.target >= 0 && h.target <= 1) ||
+      !['revenue', 'rwa'].includes(h.method) ||
+      !Array.isArray(h.keys) ||
+      !(h.data instanceof Float64Array)
+    )
+      return 'Invalid profitability close';
+    const rows = unpack(c, h);
+    const bank = rows.filter((f) => f.entity === 1);
+    if (
+      !tick &&
+      rows.some(
+        (f) =>
+          !f ||
+          typeof f.line !== 'string' ||
+          typeof f.product !== 'string' ||
+          typeof f.segment !== 'string' ||
+          (f.driver !== null && !drivers.includes(f.driver)) ||
+          [...flows, 'cash', 'balance', 'originations', 'expected', 'payout', 'ftp', 'capital'].some(
+            (k) => !Number.isSafeInteger(f[k as keyof Fact]),
+          ) ||
+          ![f.rwa, f.accounts, f.fte, f.transactions, f.space, f.months].every(Number.isFinite),
+      )
+    )
+      return 'Invalid attribution';
+    const record = periodRecord(s.bank.ledger, i);
+    if (i === n - 1 && h.method !== m.method) return 'Allocation election mismatch';
+    check(c, record, bank);
+    if (!tick) {
+      for (const d of s.entityBooks?.services?.desks ?? []) {
+        const h = d.history[i - d.paid - 1];
+        if (!h) continue;
+        const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
+        if (!service || service.noninterestIncome !== h.revenue || service.payout !== h.payout)
+          return 'Invalid desk fees';
+      }
+      const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
+      if (
+        new Set(h.keys).size !== h.keys.length ||
+        rows.some(
+          (r) =>
+            !ids.includes(r.entity) ||
+            r.months < 0 ||
+            r.accounts < 0 ||
+            r.transactions < 0 ||
+            r.payout < 0 ||
+            r.fte < 0 ||
+            r.space < 0 ||
+            r.capital < 0 ||
+            r.platform < 0,
+        )
+      )
+        return 'Invalid management dimension';
+      for (const r of rows) {
+        if (r.entity === 1) continue;
+        if (r.driver !== null || r.ftp || r.rwa || (r.provision && !r.entity))
+          return 'Unexpected allocation outside bank';
+        if (!r.entity) {
+          if (
+            r.line !== 'eliminations' ||
+            r.cash ||
+            r.interestExpense ||
+            r.interestIncome ||
+            r.incomeTax ||
+            r.securitiesGains
+          )
+            return 'Invalid elimination';
+          continue;
+        }
+        const ledger =
+          r.entity === 2
+            ? s.organization.parent?.ledger
+            : s.entityBooks?.children.find((x) => x.id === r.entity)?.ledger;
+        if (!ledger || r.cash !== cashChange(r.entity === 2 ? parentCatalog(c) : c, ledger, i))
+          return 'Invalid entity cash';
+      }
+      const parent = s.organization.parent,
+        hasParent = parent && i >= (s.organization.entities[1]?.since ?? Infinity);
+      const owners = rows.filter((f) => f.entity === 2);
+      if (hasParent) check(parentCatalog(c), periodRecord(parent.ledger, i), owners);
+      else if (owners.length) return 'Unexpected parent';
+      let pickup = hasParent ? record.netIncome : 0,
+        oci = hasParent ? record.otherComprehensiveIncome : 0,
+        fee = 0;
+      for (const x of s.entityBooks?.children ?? [])
+        if (x.since <= i) {
+          const sub = periodRecord(x.ledger, i);
+          check(
+            c,
+            sub,
+            rows.filter((r) => r.entity === x.id),
+          );
+          pickup += sub.netIncome;
+          oci += sub.otherComprehensiveIncome;
+          fee += x.history[i - x.since]?.fee ?? 0;
+        }
+      const elim = rows.filter((r) => !r.entity);
+      if (
+        elim.reduce((v, r) => v + r.noninterestIncome, 0) !== -pickup - fee ||
+        elim.reduce((v, r) => v + r.oci, 0) !== -oci ||
+        elim.reduce((v, r) => v + r.noninterestExpense, 0) !== -fee
+      )
+        return 'Invalid management eliminations';
+    }
+    if (bank.reduce((v, r) => v + r.cash, 0) !== cashChange(c, s.bank.ledger, i)) return 'Invalid cash attribution';
+  }
+  return null;
+}

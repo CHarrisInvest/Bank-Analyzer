@@ -1,3 +1,4 @@
+import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
 import type { MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
@@ -15,6 +16,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     lockDecisions: [
       (state, ctx) => {
         delete work.fiduciary;
+        lockAllocation(state);
         if (!state.businesses.cases.length) return;
         step(
           catalog,

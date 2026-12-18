@@ -528,3 +528,161 @@ it('gates a financed financial subsidiary on its platform and reconciles externa
   play(recovered);
   expect(engine.hash(s)).toBe(engine.hash(recovered));
 });
+
+it.each(['consumer', 'commercial'] as const)(
+  'ties %s at four horizons, switches overhead at lock, preserves the branch view',
+  (businessModel) => {
+    const s = engine.newGame({ ...setup, businessModel });
+    play(s, 14);
+    const hash = engine.hash(s);
+    const before = engine.network(s);
+    for (const span of ['month', 'quarter', 'ytd', 'trailing'] as const) {
+      const a = engine.profitability(s, { span });
+      const b = engine.profitability(s, { span, method: 'rwa', dimension: 'product' });
+      const statement = engine.statements(s, { span });
+      expect(a.totals).toEqual(b.totals);
+      expect(a.totals).toMatchObject({
+        pretax: statement.income.totals.pretaxIncome,
+        net: statement.income.totals.netIncome,
+        cash: statement.cashFlow.closing - statement.cashFlow.opening,
+        ftp: 0,
+        allocated: 0,
+        overhead: 0,
+      });
+      expect(a.health.some((r) => r.byRevenue !== r.byRwa)).toBe(true);
+      if (span === 'month') {
+        const bridge = a.branches;
+        expect(bridge?.offices).toEqual(before?.offices);
+        if (!bridge) throw Error();
+        const deposits = a.health
+          .filter((r) => ['consumerDeposits', 'businessDeposits'].includes(r.name))
+          .reduce((v, r) => v + r.net, 0);
+        for (const places of [bridge.byOffice, bridge.counties])
+          expect(places.reduce((v, r) => v + r.net, bridge.unlocated?.net ?? 0)).toBe(deposits);
+        expect(bridge.office + bridge.pricing + bridge.charges + bridge.expenses).toBeCloseTo(bridge.loaded, 6);
+      }
+    }
+    const allocation = { month: 14, method: 'rwa' as const };
+    const p = engine.previewAllocation(s, allocation, { months: 2 });
+    expect(p.result.ok).toBe(true);
+    expect(p.forecast?.reports).toEqual(p.baseline?.reports);
+    expect(p.forecast?.profitability).not.toEqual(p.baseline?.profitability);
+    expect(engine.hash(s)).toBe(hash);
+    expect(engine.submitDecisions(s, { allocation: { ...allocation, month: 13 } }).ok).toBe(false);
+    expect(engine.submitDecisions(s, { allocation }).ok).toBe(true);
+    expect(engine.submitDecisions(s, { allocation }).ok).toBe(false);
+    const bounded = engine.loadForecast(engine.forecastPacket(s));
+    expect(bounded.management.history).toEqual([]);
+    expect(engine.forecast(bounded, { months: 2 })).toEqual(p.forecast);
+    const copy = engine.load(engine.save(s));
+    play(copy);
+    play(s);
+    expect(s.management.method).toBe('rwa');
+    expect(engine.hash(copy)).toBe(engine.hash(s));
+    const { statement } = engine.profitability(s);
+    expect('filed' in statement && statement.filed).toBeTruthy();
+    const damaged = copy.management.history[0];
+    if (!damaged) throw Error();
+    damaged.data[0] = -1;
+    expect(() => engine.load(engine.save(copy))).toThrow();
+  },
+);
+it.each([4, 5])('runs off the original book through a reviewed conversion after %i months', (months) => {
+  const s = open(build);
+  play(s, months);
+  const month = s.meta.monthIndex;
+  const business = {
+    id: 1,
+    month,
+    action: 'convert' as const,
+    counterparty: 'vendor',
+    bankShare: 0.7,
+    setupCents: 10000,
+  };
+  const preview = engine.previewBusiness(s, business, { months: 2 });
+  expect(preview.result.ok).toBe(true);
+  expect(engine.submitDecisions(s, { business }).ok).toBe(true);
+  expect(engine.submitDecisions(s, { business }).ok).toBe(false);
+  const copy = engine.load(engine.save(s));
+  expect(engine.forecast(engine.loadForecast(engine.forecastPacket(copy)), { months: 2 })).toEqual(preview.forecast);
+  play(s);
+  const exit = row(s);
+  expect(exit.won).toBe(0);
+  expect(exit.lost).toBeCloseTo(exit.opening / 10);
+  expect(exit.termination).toBe(Math.round(500000 * exit.prices));
+  expect(engine.businesses(s).cases[0]?.economics?.sale).toMatchObject({
+    buyer: null,
+    availableProceeds: 0,
+    transferred: 0,
+    retained: exit.stock,
+  });
+  const next = s.businesses.cases[1];
+  expect(next?.earliest).toBeGreaterThanOrEqual(month + 3);
+  play(s, Number(next?.earliest) - month);
+  if (months === 4) {
+    expect(s.businesses.cases[1]?.status).toBe('refused');
+    expect(s.entityBooks?.services?.desks).toHaveLength(1);
+    expect(row(s).won).toBe(0);
+    return;
+  }
+  expect(s.businesses.cases[1]?.status).toBe('effective');
+  expect(
+    engine.submitDecisions(s, { entityOrders: [{ month: s.meta.monthIndex, id: 2, action: 'commit', amount: 10000 }] })
+      .ok,
+  ).toBe(true);
+  play(s, 2);
+  const partnerClose = engine.businesses(s).cases[1];
+  expect(engine.profitability(s).partners[0]?.fees).toBe(partnerClose?.economics?.referral?.received);
+  expect(partnerClose?.economics?.referral?.received).toBeGreaterThan(0);
+  expect(partnerClose?.economics?.referral?.received).toBe(
+    Math.round(Number(partnerClose?.desk?.history.at(-1)?.gross) * 0.7),
+  );
+  play(s, 40);
+  const d = desk(s);
+  expect(d.history.filter((x) => x.termination)).toHaveLength(1);
+  expect(d.history.filter((x) => x.severance)).toHaveLength(1);
+  expect(d.completed).toBeDefined();
+  expect(row(s)).toMatchObject({ stock: 0, queue: 0, unpaid: 0, revenue: 0, payroll: 0, fixed: 0 });
+  expect(engine.profitability(s, { span: 'trailing' }).totals.net).toBe(
+    engine.statements(s, { span: 'trailing' }).income.totals.netIncome,
+  );
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+});
+it('quotes half the last book without moving a single client, payable or cent on an unsuccessful sale', () => {
+  const s = open(build);
+  play(s, 5);
+  const prior = row(s),
+    month = s.meta.monthIndex;
+  const business = { action: 'offer' as const, month, id: 1, askingCents: 100000, share: 0.5 };
+  const control = engine.load(engine.save(s));
+  expect(engine.submitDecisions(s, { business: { ...business, share: 1.01 } }).ok).toBe(false);
+  expect(engine.submitDecisions(s, { business }).ok).toBe(true);
+  expect(engine.submitDecisions(s, { business }).ok).toBe(false);
+  const saved = engine.load(engine.save(s));
+  expect(engine.forecast(engine.loadForecast(engine.forecastPacket(saved)), { months: 2 })).toEqual(
+    engine.forecast(saved, { months: 2 }),
+  );
+  play(s);
+  play(control);
+  play(saved);
+  expect(engine.hash(s)).toEqual(engine.hash(saved));
+  const sale = engine.businesses(s).cases[0]?.economics?.sale;
+  expect(sale).toMatchObject({
+    buyer: null,
+    availableProceeds: 0,
+    transferred: 0,
+    released: 0,
+    retained: row(control).stock,
+    proposal: {
+      offered: prior.stock / 2,
+      excluded: prior.stock / 2,
+      through: month - 1,
+      unpaid: prior.unpaid,
+      queue: prior.queue,
+      status: 'no buyer',
+    },
+  });
+  expect(row(s)).toEqual(row(control));
+  expect(engine.statements(s)).toEqual(engine.statements(control));
+  expect(engine.businesses(s).digest.some((x) => String(x.to).includes('no buyer'))).toBe(true);
+});

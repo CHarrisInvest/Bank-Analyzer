@@ -40,6 +40,7 @@ import type { FranchiseModel } from '../franchise';
 import { createPartnerLending, type PartnerLending } from '../programs';
 import { noHold, type MonthHold } from '../enforcement';
 import type { SegmentSatisfaction } from '../satisfaction';
+import type { Close as ProfitClose } from '../../businesses/profit';
 import type { Books } from '../../corporate/capital';
 import type { GameState } from '../state';
 
@@ -82,6 +83,7 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  profitReport?: ((close: ProfitClose) => void) | undefined;
   fiduciary?:Map<number,Replacement>;
   bankReturn: ReturnSchedule | null;
   groupBooks: Books | null;

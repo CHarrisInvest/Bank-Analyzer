@@ -1,3 +1,5 @@
+import type { MarketModel } from '../markets/model';
+import { acquisition, deskEconomics, templateQuote } from './economics';
 import { loanTotals } from '../kernels/loan-kernels';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -78,7 +80,12 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
     }));
 }
 
-export function businessView(catalog: Catalog, regional: RegionalModel | null, state: GameState) {
+export function businessView(
+  catalog: Catalog,
+  regional: RegionalModel | null,
+  state: GameState,
+  markets: MarketModel | null = null,
+) {
   const book = state.businesses;
   return structuredClone({
     month: state.meta.monthIndex,
@@ -86,8 +93,14 @@ export function businessView(catalog: Catalog, regional: RegionalModel | null, s
     markets: state.entityBooks?.services?.markets ?? [],
     advisers: state.entityBooks?.services?.advisers ?? [],
     templates: catalog.config.service.pools,
+    allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
+      allocation:
+        'Allocate corporate costs by positive revenue after FTP or by risk-weighted assets next month. Both views leave reported income and cash unchanged.',
+      convert:
+        'Sign runoff and file a separate referral partnership. Intake stops even if consent fails. Wait for review and commit the new quote. Existing clients and queues stay with the original desk.',
+      sale: 'Indications include quality and cycle discounts. No cash, transfer or release until a marketplace closing.',
       service:
         'A dated policy changes staffing and intake at the next lock. Growth is a monthly client ceiling. Utilization reserves service room. Manual producer overrides still incur local pay and hiring delays.',
       pricing:
@@ -117,8 +130,9 @@ export function businessView(catalog: Catalog, regional: RegionalModel | null, s
         leadMonths:
           p.addonOf || mode === 'partner' ? catalog.config.authority.shortMonths : catalog.config.authority.newMonths,
       })),
-      breakEven: null,
-      basis: 'Awaiting family costs, volumes and capacity',
+      breakEven: templateQuote(catalog, state, p, markets),
+      basis:
+        'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
     cases: book.cases.map((c) => {
       const p = profile(catalog, c.terms.line);
@@ -139,6 +153,8 @@ export function businessView(catalog: Catalog, regional: RegionalModel | null, s
       return {
         ...c,
         desk: desk ?? null,
+        economics: desk ? deskEconomics(catalog, state, desk) : null,
+        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route) : null,
         entity,
         expires: c.consent + catalog.config.governance.expires,
         cash,

@@ -1,3 +1,4 @@
+import type {Management} from '../businesses/profit';
 import type { EntityBooks } from '../businesses/books';
 import type { BusinessBook } from '@denovo/config';
 import {openingTrading} from '../corporate/trading';
@@ -311,6 +312,7 @@ export interface GameState {
   closes: Close[];
   applications: ApplicationsState;
   businesses: BusinessBook;
+  management: Management;
   entityBooks?: EntityBooks;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */
   insurance: InsuranceState;
@@ -450,6 +452,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     governance: organize(catalog, openingEquity(catalog, bank.ledger.balances)),
     applications: createApplicationsState(),
     businesses: { next: 1, cases: [], events: [] },
+    management: {method:"revenue",pending:null,history:[]},
     insurance: createInsuranceState(catalog),
     thresholds: createThresholdsState(),
     staff: createStaffState(catalog),

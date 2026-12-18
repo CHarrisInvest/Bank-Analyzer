@@ -10936,3 +10936,82 @@ Keep the variation (candidate preview 130.24–194.47 ms), prior Stage 1–3 fai
 [STATUS](STATUS.md#next) retains the severe planning gap, stability and concentration findings and owner checks.
 Stop at Stage 4. Leave line reporting, FTP, allocation, break-even and exits for separately authorized Stage 5.
 Family stages replace the service proxies. No mortgage expansion, screens, acquisitions, general calibration or release.
+
+### 2026-12-18 — Phase 9 Stage 5 — Profitability and exits
+
+Only Stage 5 authorized under 9.P1, after 3–4. Switched the clean older work checkout to the live
+[Stage 4 commit](https://github.com/CHarrisInvest/Bank-Analyzer/commit/afe1a2147b22ad894139c2fb7773132cc48ddec1).
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50382143098) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50382143098/job/155439774286) matched 2,210 Vitest and 88 Playwright passes exactly once.
+[Defaults 9.5.1–8](OWNER_DECISIONS.md#phase-9-stage-5--profitability-and-exits) under W6.
+W8 judgments and independent bands in `packages/config/data/businesses/profit.json`, service templates unchanged.
+
+Capture tags before journal expiry, split aggregate entries by posted components and keep unmatched amounts visible.
+Close each line and legal owner to income, cash and OCI. Preserve the statement's equity bridge and RC/RI or HC/HI.
+Alone or consolidated, retain tax by return and remove actual pickups, fees and OCI on consolidation.
+Apply marginal term funding to paying cohorts and depositor lives. Show production loss beside book provision.
+The branch hurdle remains on 7.7.8 and 13 §7.2. Replace margin, fee share and local costs independently to bridge
+to the fully allocated deposit perimeter. Only current geography and performing vintages have exposure evidence.
+Channel, MSA, historical vintage and pooled loan-program returns lack separate postings. Dated peers are whole banks.
+Keep operations on the original switches and funded desks. Use the last known book for proposals. Keep strategic
+signatures manual at every style. Forecast the same closes with bounded history, existing reviews and 5.9.14.
+
+The [CLI](../../denovo/README.md#phase-9-stage-5-profitability-and-exits) checks single-team, partner and advisory examples.
+At opening prices, treasury $250 per month sits at the bottom of B’s $250–2,500 range. Merchant 40 bp on
+$300k and a 25% share fit 12’s 30–60 bp acquiring and 10–25% referral ranges vs 45 bp and 15% in B.
+Wealth earns B’s 80 bp on $250k. Insurance earns 15% of $2k vs B’s 14%, pays 35% (12 gives 10–20%, 25–40%). The hypothetical
+agency outsourcing check conveys no power. Debit keeps B’s 7 bp issuer fraud assumption vs 1.5–2 bp in 12.
+Sweep whole clients through capacity with current team and allocated costs fixed. No extrapolation past a staffing limit.
+
+| Check | Observation |
+|---|---|
+| Prior examples | Released/retained $500/$520. Filed 1, granted 3, expired at boundary 9, renewed 10, runoff 11. Entity $89,887.50 after repayment. $630 NI, $146 OCI, $500 distribution eliminated. Separate loss uses $800/$350. |
+| Demand | 47 AI + 38 outside + 11 player + 4 unserved. 120 tasks, 100 served, 20 queued. $22,500 less $2,250 payout, $1,500 processing, $1,000 step. $5,000 fixed, $600 shared. |
+| Invented FTP | $120k at 5.35% costs $535. Deposit credit $410 and ALM $125. $900 − $200 − $75 provision − $100 overhead = $525. $141.75 tax leaves $383.25 on $12k capital, 38.325% annualized. $20 production loss stays a memo. |
+| Allocation | 3:1 transactions split $60 into $45/$15. $40 overhead splits $25/$15 by revenue or $20/$20 by RWA. $280 less $25 tax leaves $255 either way. |
+| Curves | At low/base/high, treasury partner 13/12/11, stressed 17/15/13. Merchant 79/69/61 and 108/93/82. Treasury build 84/75/68 and none/95/86. No advisory or agency build crossing below 240/600 limits. Step fixture enters at 2, loses at 3, recovers at 5. Six clients pay back in month 6. |
+| Exit | 10 less one lost, nine billable and one old task. $5,000 termination. New $250 referral earns $175. Refused and approved conversions retain old work. Discharge follows one termination and one severance. |
+| Offers | $100 sales and $20 profit imply $160, then $140.80 at 80% quality and 10% growth, $98.56 adverse. Half-book offer finds no buyer. Zero transferred or received. $120 Buy book less 25% attrition, $90 price and $5 integration leaves −$5. No settlement. |
+| Trailing 108–119 | $3,746,087.53 pretax less $325,662.03 tax = $3,420,425.50 NI. Cash +$3,241,400.86, OCI −$1,148,636.14. Provision $1,256,953.28 vs $647,503.74 expected. RAROC 20.94% vs 10.90% COE. 1,549 peers through 116, published 117. |
+| Offsets | Deposit credits $6,538,544.72 and $2,619,418.68 less portfolio $3,845,250.75, consumer $814,647.75 and ALM $4,498,064.90 = $0.00. Shared and overhead each zero. Portfolio pretax $29,551.12 by revenue vs −$808,454.78 by RWA. |
+| W9 | v73 → v74, rule 16 → 17, data `2026-06-30-ba8e91da0b`. Sparse close history. Standalone compression level 6 fits 387,410 bytes under 400k, full industry remains at 3. |
+| DE-NOVO 24/120 | `4de8276a083df04e` / `ba5c60f9675f12b6` → `bee5eca34a2ea3ad` / `6d9843a18f2b7f88`. Removing only management recovers both previous hashes. |
+| Other pins | Fixed `d7d4d608368004b5` / `48452bc08ad82d32` → `c2f6e439113aeb78` / `0b22f28b99c8ee7a`. Economy `d08eb1307ad9d467` / `ee17707fea1af334` → `697710a90a4f77f2` / `7ab1e770a601a958`. Same removal tests. |
+| Machine | Linux 6.18.64 x64 EPYC 9V74, four CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0, Chromium 156. Isolated alternating same game on this host. No power controls exposed. |
+| W13 initial | Forecast 127.24 → 154.90 ms (+21.74%, failed), preview 151.19 → 172.36 (+14.00%). Two candidate strict forecast misses. 38 ms total cgroup throttling. |
+| Investigation | Node CPU profile at 500 µs found 915/8,339 forecast samples in management, 516 in matching. Shared the valuation position and prepayment pass, computed the marginal short spread once per close and reduced grouping work. No output or limit removed. |
+| Focused | 19 browser passes. One overlapping unit process cached the old config before the build bands were added. Fresh runs passed 58, then 90 with the offer test. After profiling, 129 in seven files and 43 in the final pair of files. Package types and lint passed. |
+| W13 corrected | Forecast 113.53 → 123.05 ms (+8.39%), preview 156.19 → 148.76 (−4.76%). Relative gate passed. Third candidate forecast 156.33 ms exceeded 150, other five strict passes. 15 ms total throttling. Keep absolute variability open. |
+| Consumer | Quarter 36 $83,967.34, release 45 $418,219.50, NI $9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66. Ten-year stage 273.81 ms mean, 483 worst quarter, five-sample forecast 178 (above 150) and preview 186, save 25,372,493 bytes. |
+| Calibration | Both historical backtests and all eight layers passed. Leased branch $44.8–48.8M vs $40–70M. Keep two opening misses, five high returns, 78.5% efficiency, four marked operations rows, checking betas 0.53/0.42 vs 0.11/0.02 and 51 failures ($7.1B). |
+| Capital plan | Both 24-month paths survived. Baseline gap zero. Severe first gap at 120, peak at 141. $41,366,177.32 leverage target less $18,268,495.02 leaves $23,097,682.30 short. |
+| Verification | Two workers, 14/14 in 939.414 s. Fresh discovery matched 2,226 Vitest and 88 Playwright passes exactly once. Fan 12.99 s under 20. Retested 5.9.14 and 8.15.1–4. Chunks above 1,200 kB. Linux excludes Edge comparisons. |
+
+<details>
+<summary>W13, pnpm sim:run --months 120 --budgets --strict in order, milliseconds, 15 samples per metric. Control afe1a214, candidate Stage 5. Each ended at its revision's 120-month hash above. Profile shown separately.</summary>
+
+| Pair / revision | Mean / max quarter | Exit | Forecast median and 15 samples | Preview median and 15 samples |
+|---|---|---|---|---|
+| 1 control | 281 / 612 | 0 | **147.78** · 147.78, 141.58, 146.10, 164.42, 172.14, 137.12, 172.63, 139.00, 184.18, 191.84, 139.94, 150.83, 147.03, 130.43, 163.92 | **169.60** · 184.76, 177.28, 187.38, 184.47, 155.84, 169.60, 174.85, 180.57, 153.40, 151.43, 147.33, 155.86, 165.55, 160.20, 177.17 |
+| 1 candidate | 283 / 799 | 1 | **155.19** · 175.14, 181.03, 151.10, 172.92, 170.48, 164.87, 169.37, 165.76, 148.75, 155.19, 139.76, 150.58, 149.10, 146.05, 147.93 | **178.76** · 218.75, 179.88, 178.66, 210.64, 201.27, 168.08, 180.87, 178.76, 167.02, 162.46, 167.42, 170.62, 225.72, 219.36, 174.35 |
+| 2 control | 280 / 534 | 0 | **127.24** · 183.61, 157.07, 146.70, 125.42, 129.84, 127.24, 129.28, 131.75, 123.51, 128.55, 124.00, 116.58, 112.94, 119.45, 122.64 | **151.19** · 192.22, 149.95, 151.19, 149.50, 154.26, 153.85, 143.55, 138.29, 160.94, 142.93, 138.75, 146.52, 170.82, 198.75, 183.94 |
+| 2 candidate | 280 / 583 | 0 | **145.55** · 157.73, 159.81, 144.19, 161.78, 142.89, 198.57, 157.54, 146.78, 124.86, 138.67, 144.36, 145.55, 159.72, 139.41, 134.24 | **172.36** · 160.49, 188.48, 174.28, 157.81, 185.40, 174.23, 181.27, 150.34, 157.20, 160.65, 203.44, 173.35, 172.36, 164.98, 160.80 |
+| 3 control | 247 / 567 | 0 | **123.96** · 169.07, 126.90, 144.54, 141.17, 147.52, 133.51, 116.59, 102.69, 100.88, 121.46, 143.63, 123.96, 119.76, 112.64, 101.68 | **148.98** · 153.80, 156.66, 185.78, 164.82, 156.45, 140.13, 137.53, 133.79, 142.93, 154.44, 152.94, 148.98, 126.02, 120.17, 138.46 |
+| 3 candidate | 245 / 503 | 1 | **154.90** · 142.66, 185.70, 148.37, 152.65, 159.51, 158.36, 154.90, 139.90, 129.39, 124.49, 117.03, 179.21, 161.11, 156.59, 165.89 | **166.34** · 204.02, 159.91, 161.90, 168.20, 212.70, 166.34, 158.61, 182.98, 150.34, 155.70, 173.89, 223.67, 152.91, 168.48, 155.67 |
+| Profile only, initial candidate | 268 / 457 | 1 | **179.65** · 184.44, 196.39, 200.11, 193.66, 189.78, 185.78, 178.24, 173.74, 151.34, 232.08, 179.65, 148.09, 160.54, 152.41, 172.20 | **189.26** · 232.38, 182.01, 207.24, 215.57, 189.23, 183.01, 170.69, 184.69, 197.19, 189.26, 184.73, 224.20, 176.94, 189.86, 195.69 |
+
+After sharing loan positions, same machine and command
+
+| Pair / revision | Mean / max quarter | Exit | Forecast median and 15 samples | Preview median and 15 samples |
+|---|---|---|---|---|
+| 1 control | 244 / 445 | 0 | **107.98** · 133.37, 116.22, 118.06, 104.01, 120.56, 102.86, 106.51, 112.65, 91.83, 103.26, 112.28, 107.98, 105.03, 111.00, 106.46 | **158.35** · 167.02, 158.35, 163.90, 162.54, 165.06, 178.30, 126.51, 134.09, 123.81, 160.85, 141.85, 138.03, 134.20, 127.95, 163.02 |
+| 1 candidate | 250 / 430 | 0 | **123.05** · 135.95, 141.36, 123.05, 127.23, 133.96, 119.02, 155.52, 121.33, 117.49, 122.58, 113.18, 124.49, 126.77, 121.16, 109.52 | **148.60** · 143.28, 140.86, 138.36, 148.94, 220.34, 152.69, 147.08, 181.06, 160.74, 146.80, 153.56, 148.99, 138.56, 148.60, 135.13 |
+| 2 control | 241 / 503 | 0 | **127.08** · 155.03, 139.72, 113.37, 113.41, 136.20, 130.80, 142.30, 134.29, 127.08, 128.26, 100.84, 103.60, 126.35, 109.94, 114.02 | **136.55** · 135.55, 135.86, 140.22, 149.93, 143.06, 139.08, 136.55, 152.89, 153.52, 128.31, 130.74, 141.80, 132.19, 130.95, 128.73 |
+| 2 candidate | 258 / 708 | 0 | **122.54** · 140.31, 127.88, 116.49, 133.47, 130.95, 119.00, 123.07, 122.54, 134.77, 128.72, 113.09, 111.80, 113.75, 114.24, 116.13 | **148.76** · 166.74, 153.28, 147.73, 144.85, 167.18, 152.56, 137.88, 147.25, 143.69, 154.54, 148.76, 150.42, 149.89, 135.91, 141.98 |
+| 3 control | 233 / 429 | 0 | **113.53** · 120.91, 120.06, 146.63, 127.96, 128.78, 113.53, 112.04, 116.07, 102.64, 107.93, 101.58, 100.87, 106.48, 109.61, 118.47 | **156.19** · 170.88, 196.80, 146.09, 185.29, 173.74, 177.01, 143.13, 144.53, 146.99, 134.82, 141.77, 137.63, 156.19, 165.98, 169.40 |
+| 3 candidate | 248 / 430 | 1 | **156.33** · 181.98, 196.37, 178.54, 201.54, 170.13, 179.35, 142.48, 156.33, 176.32, 150.19, 142.79, 135.21, 147.31, 150.79, 137.44 | **192.27** · 205.13, 179.15, 230.39, 188.62, 213.65, 176.77, 163.84, 190.00, 189.96, 163.57, 202.12, 202.94, 207.68, 192.27, 197.84 |
+
+</details>
+
+Carry [all inherited findings](STATUS.md#next), earlier timing failures and profiles, 8.15.11 and fiduciary source gaps.
+Stop after 5. Mortgage work needs separate authority in a fresh session. No marketplace closing, new screens or release.

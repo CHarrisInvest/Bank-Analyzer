@@ -1,3 +1,4 @@
+import {managementProblem} from './profit';
 import { entityProblem } from './entity-validation';
 import { businessBookSchema } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
@@ -17,6 +18,7 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
 }
 
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
+  const issue=managementProblem(catalog,state,projection,tick); if(issue)return issue;
   const b = state.businesses;
   const invalid = 'Invalid business mandate, review or effective date';
   if (tick && !state.entityBooks && b?.next === 1 && b.cases.length === 0) return null;
@@ -35,7 +37,21 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
     last = c.id;
-    if (lines.has(p.id)) return invalid;
+    if (c.offer) {
+      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id);
+      const o = c.offer;
+      if (!desk || o.month <= desk.paid + 1 || o.month > next) return invalid;
+      if ((!projection && !tick) || o.month === next) {
+        const h = desk.history.find(row => row.month === o.month - 1);
+        if (!h || h.stock !== o.stock || h.queue !== o.queue || h.unpaid !== o.unpaid) return invalid;
+      }
+    }
+    if(c.converts!==undefined){
+      const source=b.cases.find(x=>x.id===c.converts);
+      if(!source||source.id>=c.id||source.terms.line!==p.id||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
+        !state.entityBooks?.services?.desks.some(d=>d.id===source.id&&d.bank&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+        b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
+    }else if (lines.has(p.id)) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
       if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;

@@ -1,4 +1,4 @@
-import type { BusinessCommand, EntityOrder, ServiceEdits } from '@denovo/config';
+import type { AllocationOrder, BusinessCommand, EntityOrder, ServiceEdits } from '@denovo/config';
 import type { BoardPatch } from '../../governance/model';
 /**
  * What the player controls, and how changes to it are checked (26_automation_and_delegation.md
@@ -72,6 +72,7 @@ export interface DecisionPatch extends BoardPatch, ModePatch, DepositPatch, FeeP
   /** A dated, one-shot player instruction, never a standing policy. */
   readonly business?: BusinessCommand;
   readonly service?: ServiceEdits;
+  readonly allocation?: AllocationOrder;
   readonly entityOrders?: EntityOrder[];
 }
 

@@ -26,7 +26,7 @@ export interface ReportRequest {
   shareDate?: number;
   /** Inclusive absolute month. */
   to?: number;
-  span?: 'month' | 'quarter' | 'ytd' | 'year';
+  span?: 'month' | 'quarter' | 'ytd' | 'year' | 'trailing';
 }
 
 function add(target: Record<string, number>, row: Record<string, number>) {
@@ -200,7 +200,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const end = monthIndex(to);
   const offset = calendar.monthOfYear(end) - 1;
   const width = span === 'month' ? 1 : span === 'quarter' ? MONTHS_PER_QUARTER : MONTHS_PER_YEAR;
-  const start = to - offset % width;
+  const start = span==='trailing'?to-width+1:to - offset % width;
   const from = Math.max(start, scope === 'parent' || scope === 'consolidated' ? since : 0);
   const partial = from > start || (span !== 'ytd' && to - start + 1 < width);
   const catalog = group || parentOnly ? parentCatalog(bank) : bank;

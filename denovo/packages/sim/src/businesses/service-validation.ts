@@ -95,6 +95,10 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     const b = s.businesses.cases.find((b) => b.id === d.id);
     if (
       !b ||
+      (b.status === 'runoff') !== (d.exit !== undefined) ||
+      (d.exit !== undefined && (!Number.isSafeInteger(d.exit) || d.exit <= d.paid || d.exit >= next)) ||
+      (d.completed !== undefined &&
+        (!Number.isSafeInteger(d.completed) || d.exit === undefined || d.completed < d.exit || d.completed >= next)) ||
       ids.has(d.id) ||
       b.effective === null ||
       !Number.isSafeInteger(d.paid) ||
@@ -168,6 +172,22 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       const cfg = c.config.service,
         route = b.terms.route,
         t = cfg.pools[d.pool];
+      if (
+        h.termination !==
+          (d.exit === h.month
+            ? Math.round(
+                t.fixed *
+                  (route.mode === 'partner' ? cfg.partnerCost : 1) *
+                  h.prices *
+                  c.config.profit.terminationMonths,
+              )
+            : 0) ||
+        (d.exit !== undefined && h.month >= d.exit && (h.won || h.authority)) ||
+        (d.completed !== undefined &&
+          h.month >= d.completed &&
+          (h.stock || h.queue || h.unpaid || h.fixed || h.payroll))
+      )
+        return true;
       const costs = serviceCosts(
         cfg,
         t,

@@ -171,7 +171,8 @@ const NONE = Number.POSITIVE_INFINITY;
  * says how far off the next quarter is; `reinvestMonths` the maturity the bank buys securities
  * at, which is what a bond that comes due is taken to be replaced by.
  */
-export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, assumptions: DepositAssumptions, reinvestMonths: number): Position[] {
+export type LoanObserver = (p: Position, product: number, vintage: number) => void;
+export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, assumptions: DepositAssumptions, reinvestMonths: number, observeLoan?: LoanObserver): Position[] {
   const positions: Position[] = [];
   const add = (position: Position) => {
     if (position.amount > 0) positions.push(position);
@@ -204,7 +205,11 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
       key:i.nextReset===null?curveKey(i.terms.months||catalog.config.instruments.reset):benchmarkKey('sofr'),passUp:1,passDown:1,
       floor:0,discount,discountKey:curveKey(until),valued:true,cell:-1,assumed:false});
   }
-  addLoans(catalog, bank, rates, nextMonth, add);
+  // Management observes the same closing loan terms as valuation.
+  addLoans(catalog, bank, rates, nextMonth, observeLoan ? (p, product, vintage) => {
+    add(p);
+    observeLoan(p, product, vintage);
+  } : add);
   addDeposits(catalog, bank, rates, assumptions, add);
 
   // What is borrowed overnight, and advances for a term.
@@ -331,7 +336,7 @@ function addSecurities(catalog: Catalog, bank: PlayerBank, rates: MarketRates, r
   }
 }
 
-function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, add: (position: Position) => void): void {
+export function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, add: LoanObserver): void {
   const { grid, sales } = bank.loans;
   const { tiers, buckets, balance, coupon, spread, remTerm, late, floor: floors, floating } = grid;
   const last = buckets - 1;
@@ -357,7 +362,7 @@ function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMo
     const responds = catalog.loanPrepayResponse[product] !== null;
     // Loans held for sale are sold in the coming month, and what the bank then makes to sell is made at the market's rate.
     const held = (sales.cost[product] as number) - (sales.writtenDown[product] as number);
-    if (held > 0) add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line: LINE.loansHeldForSale, amount: held, rate: sales.coupon[product] as number, payments: NONE, quiet: 0, smm: 0, until: 0, floats: true, reset: sales.coupon[product] as number, key, passUp: 1, passDown: 1, floor: productFloor, discount: 0, discountKey: 0, valued: false, cell: -1, assumed: false });
+    if (held > 0) add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line: LINE.loansHeldForSale, amount: held, rate: sales.coupon[product] as number, payments: NONE, quiet: 0, smm: 0, until: 0, floats: true, reset: sales.coupon[product] as number, key, passUp: 1, passDown: 1, floor: productFloor, discount: 0, discountKey: 0, valued: false, cell: -1, assumed: false }, product, -1);
     for (let t = 0; t < tiers; t++) {
       const market = Math.max(productFloor, index + p.rate.spread + (adds[t] as number));
       for (let k = 0; k < buckets; k++, cell++) {
@@ -375,7 +380,7 @@ function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMo
         const smm = speeds[cell] as number;
         if (floats) {
           // A floating rate is set again at the start of every month; what its floor and its spread are worth is reckoned to its maturity.
-          add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line, amount: paying, rate, payments, quiet, smm, until: matures, floats: true, reset: index + (spread[cell] as number), key, passUp: 1, passDown: 1, floor: own, discount: index + p.rate.spread + (adds[t] as number), discountKey: key, valued: true, cell: -1, assumed: false });
+          add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line, amount: paying, rate, payments, quiet, smm, until: matures, floats: true, reset: index + (spread[cell] as number), key, passUp: 1, passDown: 1, floor: own, discount: index + p.rate.spread + (adds[t] as number), discountKey: key, valued: true, cell: -1, assumed: false }, product, k);
           continue;
         }
         // A rate fixed for some years of a longer loan is set again when they are up; the loans older than the vintages kept come up for theirs in turn.
@@ -392,9 +397,9 @@ function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMo
         }
         const until = Math.min(matures, resets);
         const share = floating ? Math.min(1, Math.max(0, floating[cell] as number)) : 0;
-        if (share < 1) add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line, amount: paying * (1 - share), rate, payments, quiet, smm, until, floats: false, reset: resetTo, key: resetKey, passUp: 1, passDown: 1, floor: productFloor, discount: market, discountKey: key, valued: true, cell: responds ? cell : -1, assumed: false });
+        if (share < 1) add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line, amount: paying * (1 - share), rate, payments, quiet, smm, until, floats: false, reset: resetTo, key: resetKey, passUp: 1, passDown: 1, floor: productFloor, discount: market, discountKey: key, valued: true, cell: responds ? cell : -1, assumed: false }, product, k);
         // The share lent at a floating rate follows its own index from the rate it stands at.
-        if (share > 0) add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line, amount: paying * share, rate, payments, quiet, smm, until: matures, floats: true, reset: rate, key: floatKey, passUp: 1, passDown: 1, floor: 0, discount: rate, discountKey: floatKey, valued: true, cell: -1, assumed: false });
+        if (share > 0) add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line, amount: paying * share, rate, payments, quiet, smm, until: matures, floats: true, reset: rate, key: floatKey, passUp: 1, passDown: 1, floor: 0, discount: rate, discountKey: floatKey, valued: true, cell: -1, assumed: false }, product, k);
       }
     }
   });

@@ -1,3 +1,4 @@
+import type { LoanObserver } from '../bank/rate-positions';
 import { periodRecord } from '../accounting/ledger';
 import { incomeTotals } from '../accounting/selectors';
 import type { Catalog } from '../bank/catalog';
@@ -105,6 +106,7 @@ export function earningPower(
   m: number,
   history: Observation[],
   debt: ReturnType<typeof claims>,
+  observeLoan?: LoanObserver,
 ) {
   const d = decisionsOf(s),
     tax = c.config.tax;
@@ -126,6 +128,7 @@ export function earningPower(
     m + 1,
     d.depositAssumptions,
     d.autoInvest?.maturityMonths ?? c.config.player.securitiesPolicy.maturityMonths,
+    observeLoan,
   );
   const income = currentIncome(c, positions, s.rates, Y);
   const depositCost = 0 - round(income.deposits);

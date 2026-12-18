@@ -1,0 +1,248 @@
+import { serviceRoutes, type AuthorityProfile } from '@denovo/config';
+import { rolePay, wageIndexes } from '../game/staffing';
+import { totalAssets } from '../bank/measures';
+import type { MarketModel } from '../markets/model';
+import type { BusinessTerms, ServicePool, ServiceConfig, ServiceTemplate, BankConfig } from '@denovo/config';
+import { roundHalfAway as round } from '../core/money';
+import { serviceCosts, type Desk } from './service';
+import { exposure } from './powers';
+import { allocate, unpack } from './profit';
+import type { GameState } from '../game/state';
+import type { Catalog } from '../bank/catalog';
+
+export interface Model {
+  capacity: number;
+  current: number;
+  fixed: number;
+  share: number;
+  prices: number;
+  upfront: number;
+  ramp: number;
+}
+export function sweep(
+  cfg: ServiceConfig,
+  t: ServiceTemplate,
+  model: Model,
+  price: keyof ServiceConfig['pricing'],
+  cost: number,
+  horizon: number,
+  demand = 1,
+) {
+  const { share, current, fixed, prices, upfront, ramp } = model;
+  const capacity = Math.floor(model.capacity);
+  const result = (n: number) => {
+    const x = serviceCosts(cfg, t, n, 0, capacity, share, price, prices * cost);
+    return x.revenue - x.payout - x.unitCost - x.step - round(fixed * cost);
+  };
+  // Discrete clients. Include both sides of each step and zero as solvent.
+  const crossings: { volume: number; before: number; after: number }[] = [];
+  let last = result(0);
+  let first: number | null = last >= 0 ? 0 : null;
+  for (let n = 1; n <= capacity; n++) {
+    const after = result(n);
+    if (last < 0 !== after < 0) {
+      crossings.push({ volume: n, before: last, after });
+      if (first === null) first = n;
+    }
+    last = after;
+  }
+  const at = Math.min(capacity, Math.floor(current));
+  const cases = [0.5, 0.75, 1].map((use) => {
+    const volume = Math.floor(capacity * use * demand);
+    let balance = -upfront,
+      recovery: number | null = null;
+    for (let m = 1; m <= horizon; m++) {
+      balance += result(Math.floor(volume * Math.min(1, m / Math.max(1, ramp))));
+      if (balance < 0) recovery = null;
+      else recovery ??= m;
+    }
+    return { volume, pretax: result(volume), payback: recovery };
+  });
+  const next = crossings.find((x) => x.volume > at && x.after >= 0);
+  return {
+    price,
+    cost,
+    demand,
+    capacity,
+    crossings,
+    first,
+    current: at,
+    contribution: result(at),
+    distance: result(at) >= 0 ? 0 : next ? next.volume - at : null,
+    cases,
+  };
+}
+export function curves(c: BankConfig, pool: ServicePool, model: Model) {
+  const t = c.service.pools[pool];
+  return (['discount', 'standard', 'premium'] as const).flatMap((price) =>
+    [false, true].map((stress) =>
+      sweep(
+        c.service,
+        t,
+        model,
+        price,
+        stress ? c.profit.stressCost : 1,
+        c.profit.paybackMonths,
+        stress ? c.profit.stressVolume : 1,
+      ),
+    ),
+  );
+}
+export function indication(
+  cfg: BankConfig['profit'],
+  annualRevenue: number,
+  annualProfit: number,
+  quality: number,
+  growth: number,
+  stress: boolean,
+) {
+  const sales = cfg.salesMultiple * annualRevenue;
+  const income = cfg.earningsMultiple * Math.max(0, annualProfit);
+  const going = annualProfit > 0 ? (sales + income) / 2 : sales * cfg.distress;
+  const factor = 1 + Math.min(cfg.growthCap, Math.max(-cfg.growthCap, growth));
+  return Math.max(0, round(going * factor * quality * (stress ? 1 - cfg.cycleDiscount : 1)));
+}
+export function acquisition(route: Extract<BusinessTerms['route'], { mode: 'buy' }>) {
+  const cost = route.priceCents + route.integrationCents;
+  const cases = [0, route.integrationRisk, 1].map((loss) => {
+    const lost = round(route.incomingBookCents * loss);
+    return {
+      loss,
+      lost,
+      retained: route.incomingBookCents - lost,
+      cost,
+      netBookLessCost: route.incomingBookCents - lost - cost,
+    };
+  });
+  return {
+    seller: route.seller,
+    incoming: route.incomingBookCents,
+    cost,
+    cases,
+    settled: 0,
+    available: false,
+    earnings: null,
+  };
+}
+export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
+  const b = s.businesses.cases.find((x) => x.id === d.id),
+    h = d.history.at(-1);
+  if (!b || !h) return null;
+  const route = b.terms.route;
+  const records = d.history.slice(-12);
+  const earning = records.map((r) => {
+    const close = s.management.history[r.month];
+    if (!close) return null;
+    return allocate(unpack(c, close), close.method).find((x) => x.entity > 0 && x.product === 'business.' + d.id);
+  });
+  const last = earning.at(-1);
+  if (!last) return null;
+  const annual = (n: number) => round((n * 12) / records.length);
+  const revenue = annual(records.reduce((n, r) => n + r.revenue, 0)),
+    profit = annual(earning.reduce((v, r) => v + (r?.pretax ?? 0), 0));
+  const first = records[0]?.opening ?? 0;
+  const growth = first ? h.stock / first - 1 : 0;
+  const quality = (h.workload ? h.done / h.workload : 1) * (h.opening ? 1 - h.lost / h.opening : 1);
+  const quote = (stress: boolean) => indication(c.config.profit, revenue, profit, quality, growth, stress);
+  const share = route.mode === 'partner' ? route.bankShare : 1;
+  const overhead = last.allocated + last.overhead;
+  const model = {
+    capacity: h.limit,
+    current: h.stock,
+    fixed: h.payroll + h.fixed + (d.bank ? 0 : h.shared) + overhead,
+    share,
+    prices: h.prices,
+    upfront: exposure(route),
+    ramp: 'rampMonths' in route ? route.rampMonths : 1,
+  };
+  const sub = s.entityBooks?.children.find((x) => x.scope === d.id);
+  const claim = sub?.history.at(-1)?.order;
+  return {
+    month: h.month,
+    model,
+    curves: curves(c.config, d.pool, model),
+    overhead,
+    sale: {
+      months: records.length,
+      revenue,
+      profit,
+      quality,
+      growth: first ? growth : null,
+      normal: quote(false),
+      adverse: quote(true),
+      buyer: null,
+      availableProceeds: 0,
+      settled: 0,
+      proposal: b.offer
+        ? {
+            ...b.offer,
+            through: b.offer.month - 1,
+            offered: b.offer.stock * b.offer.share,
+            excluded: b.offer.stock * (1 - b.offer.share),
+            status: b.offer.month === s.meta.monthIndex ? 'pending' : 'no buyer',
+          }
+        : null,
+      released: 0,
+      transferred: 0,
+      retained: h.stock,
+      queue: h.queue,
+      unpaid: h.unpaid,
+      advance: claim?.action === 'advance' ? claim.amount : 0,
+      completed: d.completed ?? null,
+    },
+    referral: b.converts ? { from: b.converts, received: h.revenue } : null,
+    payout: h.payout,
+    fixed: h.fixed,
+    payroll: h.payroll,
+    unitCost: h.unitCost,
+    step: h.step,
+    shared: h.shared,
+    severance: h.severance,
+    termination: h.termination,
+    basis:
+      'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
+  };
+}
+
+// A planning quote, never activation. Only quote a route the authority
+// profile actually offers. No payroll is booked from a minimum-team quote.
+export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, markets: MarketModel | null) {
+  const pool = serviceRoutes[p.id];
+  if (!pool) return null;
+  const cfg = c.config.service,
+    t = cfg.pools[pool],
+    prices = s.staff.prices;
+  const choices = p.modes.filter((m) => m === 'build' || m === 'partner');
+  const assets = totalAssets(c, s.bank.ledger.balances) / 100;
+  const pay = (id: string) => rolePay(c.config.staffing, id, assets);
+  const salary = round(
+    (t.minimum *
+      (pay(t.producer) + t.supportRatio * pay(t.support) + t.managerRatio * pay(t.manager)) *
+      s.staff.payIndex *
+      wageIndexes(c.config.staffing, markets, s).head *
+      100) /
+      12,
+  );
+  return choices.map((mode) => {
+    const partner = mode === 'partner';
+    const model = {
+      capacity: partner ? cfg.partnerCapacity : t.minimum * t.capacity,
+      current: 0,
+      fixed: (partner ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
+      share: partner ? (t.bankShare ?? 0) : 1,
+      prices,
+      ramp: 1,
+      upfront: 0,
+    };
+    return {
+      mode,
+      model,
+      feeCents: t.fee,
+      ticket: t.unit,
+      curves: curves(c.config, pool, model).map((x) => ({
+        ...x,
+        cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
+      })),
+    };
+  });
+}

@@ -33,7 +33,7 @@ function launch(s: GameState, line = 'treasury', route: BusinessTerms['route'] =
   return { id: s.businesses.next, month: s.meta.monthIndex, action: 'launch', terms: { line, route } } as const;
 }
 const submit = (s: GameState, business: BusinessCommand) => engine.submitDecisions(s, { business }).ok;
-function order(s: GameState, action: Exclude<BusinessCommand['action'],'launch'>, id = 1) {
+function order(s: GameState, action: Exclude<BusinessCommand['action'],'launch'|'convert'|'offer'>, id = 1) {
   return submit(s, { id, action, month: s.meta.monthIndex });
 }
 const reload = (s: GameState) => engine.load(engine.save(s));
@@ -259,6 +259,7 @@ describe('authority in the monthly engine', () => {
     expect(order(s,'renew')).toBe(true);
     play(s);
     expect(record(s)).toMatchObject({ status: 'marketplace', effective: null });
+    expect(engine.businesses(s).cases[0]?.acquisition).toMatchObject({incoming:4000,cost:5200,settled:0,available:false});
     expect(engine.businesses(s).cases[0]?.constraints.intake).toBe(false);
   });
 });

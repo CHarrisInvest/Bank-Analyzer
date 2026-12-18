@@ -45,8 +45,11 @@ const route = z.discriminatedUnion('mode', [
 const terms = z.strictObject({ line: id, route });
 export type BusinessTerms = z.infer<typeof terms>;
 const signature = { month: natural, id: positive };
+const offer = { askingCents: positive, share: fraction.gt(0) };
 export const businessCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...signature, action: z.literal('launch'), terms }),
+  z.strictObject({ ...signature, action: z.literal('offer'), ...offer }),
+  z.strictObject({ ...signature, action:z.literal('convert'), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
   z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
 ]);
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;
@@ -60,7 +63,8 @@ const record = z.strictObject({
   id: positive, terms, jurisdiction: z.string().min(1), vote: z.boolean(), signed: natural, filed: month, consent: natural,
   reviews: z.array(review), earliest: month, effective: month, status,
   pending: z.enum(['restart','cancel','runoff','renew']).nullable(),
-  extended: z.boolean(),
+  extended: z.boolean(), converts: positive.optional(),
+  offer: z.strictObject({ ...offer, month: natural, stock: z.number().positive(), queue: z.number().nonnegative(), unpaid: natural }).optional(),
 });
 export const businessBookSchema = z.strictObject({
   next: positive, cases: z.array(record),
