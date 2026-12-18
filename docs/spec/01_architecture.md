@@ -281,8 +281,9 @@ from engine calls. See the [Stage 8 measurements](phase_75_stage_8.md) and
 [Stage 10 verification](phase_75_stage_10.md). With `--checkpoints`, record
 the exact length of the same compressed byte array the budget checks.
 Keep software rendering observations separate from accelerated laptop results.
-P75.10.22 schedules this hardware check and W12 by Phase 8 acceptance at
-latest. Both remain mandatory before launch.
+Under 8.15.11, complete the outstanding hardware check, reference-machine
+forecast investigation and W12 refresh in Phase 12 before release-candidate
+sign-off and launch. All intervening W13 and strict phase checks still apply.
 For [laptop verification](../../denovo/README.md#accelerated-laptop-evidence-01-8)
 record the actual map renderer. Check presented frames for drag and zoom
 separately and include completion of the county pick. Distinguish delivered

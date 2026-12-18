@@ -232,8 +232,9 @@ outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
 `2026-06-30-ba8e91da0b`, v70, expect `f50678049cc7117f` at 24 months and
 `ee91dc36d1171c53` at 120. Recreate the ten-year export for hardware testing.
 
-P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
-below by Phase 8 acceptance at latest. Both are mandatory before launch.
+Under 8.15.11 the outstanding accelerated laptop and W12 Edge procedures
+are due in Phase 12 before release-candidate sign-off and launch. Keep
+current screen reviews, W13 and strict phase checks in place.
 
 ### Phase 8 Stage 1 accounting check
 
@@ -353,8 +354,7 @@ pending order with `{action:"cancel",entity:1,id:1,authorized:true}`.
 Run `pnpm exec vitest run packages/sim/test/distributions.test.ts`.
 Use `node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions`
 for invented earned capacity, dual policies and long-run history checks.
-Stage 14 supplies the dedicated screens. W12 and accelerated-reference
-acceptance remain outstanding by Stage 15 and before launch.
+Stage 14 supplies the dedicated screens. Include them in the Phase 12 review.
 
 ### Phase 8 Stage 7 credit ratings
 
@@ -374,8 +374,7 @@ explanations, fees in cents and pricing inputs. `forecast.ratings`
 is conditional. See 15 §7 for the scale, filing lag and boundaries.
 Retain both existing profiles without the flag. W9 v64, rules 7.
 Include the liquidity confidence and contingency line labels in the Windows Edge review.
-Keep Stage 5 dismissal and all earlier references and the accelerated
-laptop exercise open under P75.10.22 by Stage 15 and before launch.
+Include Stage 5 dismissal and all earlier references in the same review.
 
 ### Phase 8 Stage 8 debt and preferred instruments
 
@@ -412,8 +411,7 @@ Use `issuer` for `buyBond`. Submit a voluntary `contribute` separately
 from borrowing. A supervisory request still uses the Stage 4 response.
 
 Keep all W12 references including dismissal and both Stage 7 labels.
-Use a new v66 export for the 01 §8 hardware procedure. Both remain
-mandatory by Phase 8 acceptance and before launch (P75.10.22).
+Use a fresh export from the build being tested for the 01 §8 hardware procedure.
 
 ### Phase 8 Stage 9 valuation
 
@@ -669,8 +667,10 @@ The public history profile also tests annual ATM requests through years
 10, 30 and 50 with a separate six-month continuation at each date.
 
 Inspect the temporary images and run both production tours below. Stage 15
-originally compared against Stage 14 (`987b8715`). For reference closeout
-use `3a1d60ff2940a5e01468c8e1a10d1be9f765a0e5` as the W13 control.
+originally compared against Stage 14 (`987b8715`). Reproduce the Stage 15
+reference comparison with `3a1d60ff2940a5e01468c8e1a10d1be9f765a0e5`
+as the control and `351eb4f1` as the candidate. Keep that investigation
+separate from comparisons against the preceding revision for new work.
 Keep the raw sample lines from strict runs. After corrections run in order
 without other workloads, then check `.verify/summary.json` and every log.
 
@@ -693,8 +693,9 @@ try {
 ```
 
 Both [Windows Edge](#windows-edge-reference-refresh-w12) and
-[accelerated Chrome](#accelerated-laptop-evidence-01-8) remain due under
-P75.10.22. Withhold unconditional acceptance and launch pending both.
+[accelerated Chrome](#accelerated-laptop-evidence-01-8) remain due in
+Phase 12 under 8.15.11. Test the integrated build and update the inventory
+for intervening changes. The counts below describe the Stage 15 baseline.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -956,9 +957,8 @@ Check all eight `corporate-*` pages plus `corporate-confirm`,
 `corporate-upstream`, both capital plans and the nine `reports-*`
 captures. Check the Bank, Risk, Treasury, Industry, Delegation and
 Plan links, Home changes, dismissal, Settings and recovery. Verify the
-Stage 7 liquidity confidence and contingency line labels. Keep both the
-Windows and accelerated checks open through Phase 8 acceptance and
-complete both before launch under P75.10.22.
+Stage 7 liquidity confidence and contingency line labels. Follow the
+Phase 12 schedule in 8.15.11 for this backlog.
 
 Inspect **every image** against 19 §§1.7, 10–11 and the complete
 [Phases 5–7 and 7.5 checklist](../docs/spec/STATUS.md#owed-on-the-owners-machine).

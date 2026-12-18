@@ -1,9 +1,12 @@
 # Phase 8 final acceptance assessment · 18 December 2026
 
-**Decision.** Withhold unconditional acceptance. The owner's Windows Edge
-comparison and the accelerated laptop measurements remain due under
-P75.10.22 at this checkpoint and before launch. See the [open work](#reference-work).
-No later phase, rollout, release or merge is authorized.
+**Schedule update · 18 December 2026 (8.15.11).** Conditional software
+acceptance stands. The owner deferred the [open work](#reference-work)
+to [Phase 12](23_roadmap.md#phase-12--calibration-performance-polish-qa-l)
+before release-candidate sign-off and launch. Neither exercise has passed.
+Keep the laptop forecast investigation with that work. The earlier
+deadline and recommendations below describe the original assessment.
+These checks no longer block Phase 9. Its plan still requires owner confirmation.
 
 ## Boundary and reproduction
 

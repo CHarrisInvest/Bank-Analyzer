@@ -10495,7 +10495,7 @@ Phase 11. Stop under §8.10. Stage 15 requires separate instructions.
 
 ### 2026-12-18 — Phase 8 Stage 15 — Final acceptance
 
-[Assessment and procedures](phase_8_acceptance.md), decisions 8.15.1–10.
+[Assessment and procedures](phase_8_acceptance.md), decisions 8.15.1–11.
 Owner authorized Stage 15 only. Stage 14 started clean at the remote
 `987b87159f0b8631363f881539daddb037dddd63`, all six jobs green and
 [2,085 unit and 87 browser cases passed once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50204652918/job/154835795984).
@@ -10558,3 +10558,10 @@ maximum quarter-end 908 ms, forecast 122.80 ms, preview 131.71 ms.
 
 Withhold unconditional acceptance. Stop under §8.10. No subsequent
 phase, release or launch is authorized.
+
+**18 December 2026 · Schedule update (8.15.11).** The [closeout check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50247496024/job/154976424000)
+passed at `351eb4f1` with the same counts. The owner requested deferral.
+Keep conditional software acceptance and move the outstanding W12 review,
+accelerated laptop measurements and reference forecast investigation to
+Phase 12 before release-candidate sign-off and launch. See 23 and STATUS.
+The two checks no longer block Phase 9. No test, budget or phase order changed.

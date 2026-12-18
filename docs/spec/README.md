@@ -25,7 +25,9 @@ Use the [Stage 10 acceptance record](phase_75_stage_10.md) for the disposition o
 the 30-seed stability exercise, strict checks and remaining reference work.
 Read the [independent validation](phase_75_independent_validation.md) with the
 [financial integrity closeout](phase_75_financial_closeout.md) for the
-tax and deposit findings, reconciliation, current verification and reference deadlines.
+tax and deposit findings and reconciliation. See the [Phase 8 assessment](phase_8_acceptance.md)
+and [current schedule](STATUS.md#owed-on-the-owners-machine) for verification
+and the revised reference deadlines under 8.15.11.
 
 1. Unzip the pack at the root of an empty repo. It already has the repo layout: `CLAUDE.md` at
    the root, this spec under `docs/spec/`, and empty `data/raw/` folders for the data files.

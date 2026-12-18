@@ -139,12 +139,11 @@ Stage 10 adds private common, ownership changes and loss limits (15 §§1–3,
 and meetings (15 §§8 and 10, 18 §6). Stage 13 supplies capital management
 and planning (15 §§2–3 and 9) and AI placements outside replay (14 §4).
 Stage 14 connects the eight Corporate tabs, Plan, Reports and affected
-decision screens (19, 26). The W12 and accelerated laptop reviews remain
-due by acceptance and before launch. On 18 December 2026 the owner
-authorized Stage 15 only. See the [Stage 15 record](phase_8_acceptance.md).
-Unconditional acceptance is withheld pending both reference exercises.
-Preserve the confirmed stage sequence and separate authorization
-for each later stage.
+decision screens (19, 26). The [Stage 15 record](phase_8_acceptance.md)
+supports conditional software acceptance. Under 8.15.11 the outstanding
+reference checks move to Phase 12. The Phase 8 criteria below are met
+for progression to Phase 9. Reference acceptance remains unverified.
+Preserve the confirmed stage sequence and separate authorization for each stage.
 
 Dependency H4 (27–28). Resolve bank and parent transaction timing against closing, capital
 and failure checks first. Prove separate books, cash constraints and eliminations before markets.
@@ -196,6 +195,16 @@ in scripted tests.
 Scope: calibration pass across all layers, balancing with scripted strategies, performance
 profiling and optimization, visual polish to `19_ui_ux_spec.md`, accessibility audit, visual
 regression suite, save migration tests, release candidate.
+
+**Reference acceptance (8.15.11).** Before release-candidate sign-off
+and before launch, complete both [owner-machine checks](STATUS.md#owed-on-the-owners-machine)
+on the current build. Reconcile and review the accumulated Windows Edge
+references under W12, run comparison-enabled tests and both production
+tours. Verify all 01 §8 browser budgets on the accelerated Chrome laptop
+and investigate forecast variability with isolated W13 comparisons.
+Retain actual evidence, correct attributable defects and repeat affected
+checks. The deferral leaves ordinary screen reviews, W13 comparisons and
+strict phase acceptance budgets in force throughout development.
 
 Acceptance: all calibration targets pass; budgets met; WCAG AA audit passes; no dominant
 strategy across seeds; delegation acceptance checks (`26_automation_and_delegation.md` §11); zero known invariant failures in 1,000 simulated years.

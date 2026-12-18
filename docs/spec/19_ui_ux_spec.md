@@ -319,6 +319,10 @@ color alone; text resize to 200% without loss; reduced motion honored.
 
 ## 11. Visual QA
 
+Under 8.15.11, complete the outstanding W12 inventory in Phase 12 before
+release-candidate sign-off and launch. Include subsequent screen changes.
+Continue reviewing new screens as each phase delivers them.
+
 **Phase 8 Stage 15, 18 December 2026.** Exercise all eight Corporate
 tabs at both desktop widths, in both themes and all three densities.
 For a repeated special dividend wait for the worker response, check that

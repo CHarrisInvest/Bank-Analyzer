@@ -4,10 +4,10 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**18 December 2026.** Phase 8 Stage 15, [final acceptance assessment](phase_8_acceptance.md)
-(8.P1 through 8.15.10). Unconditional acceptance withheld. Windows Edge
-and accelerated Chrome evidence remain due under P75.10.22.
-See [Next](#next) for H4 and the outstanding decisions and checks.
+**18 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
+Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
+move to Phase 12 before release-candidate sign-off and launch. Next is
+Phase 9 — Business Lines, starting with a proposed plan for owner review.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -368,13 +368,21 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
+**Phase 9 — Business Lines.** Preserve [both batches](23_roadmap.md#phase-9--business-lines-xl-two-batches).
+In a fresh session, on the owner's instruction, propose the phase plan
+under `CLAUDE.md` §8.2. Await owner confirmation and authorization for the
+first implementation stage. No Phase 9 plan or implementation is in place.
+The [scheduled reference checks](#owed-on-the-owners-machine) do not block this work.
+
+### Phase 8 handoff
+
 The [financial integrity closeout](phase_75_financial_closeout.md) followed
 `b9786ca1` ([check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49612782689/job/152788590879)).
 Its [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/49630654769/job/152853217457)
 passed at `ed56385e` with all 1,814 Vitest and 72 Playwright cases exactly
 once. Conditional Phase 7.5 recommendation stands. W12 Edge references
 and accelerated laptop acceptance remain [owed below](#owed-on-the-owners-machine)
-by Phase 8 acceptance at latest and before launch under P75.10.22.
+in Phase 12 under 8.15.11, which updates the deadline in P75.10.22.
 
 **H4 resolved at the accounting boundary.** The [Phase 8 plan](24_design_decisions_and_realism_notes.md#2026-12-15--phase-8-plan--corporate-structure-and-capital-markets)
 and [Stage 1 record](24_design_decisions_and_realism_notes.md#2026-12-16--phase-8-stage-1--accounting-and-transaction-foundations)
@@ -597,8 +605,8 @@ strict W13 runs passed. The full chain forecast took 177 ms, above
 150 ms strict and within the 225 ms stage allowance. Both 106-image
 production tours exited cleanly. See the stage log for timings.
 
-Keep both P75.10.22 exercises below through Phase 8 acceptance and
-before launch. Neither is cleared by Linux.
+Keep both P75.10.22 exercises below on the revised schedule (8.15.11).
+Neither is cleared by Linux.
 
 All six [Stage 14 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50204652918)
 passed on `987b87159f0b8631363f881539daddb037dddd63`. The
@@ -628,9 +636,11 @@ The [reference closeout](phase_8_acceptance.md#reference-environment-closeout)
 retains conditional acceptance. Neither specified machine was available.
 Repeat W13 on the laptop even though all six cloud repeats passed.
 
-**Stop under §8.10.** Phase 9 remains next in two batches under 23.
-It requires separate authorization, a fresh session and owner confirmation
-of the phase plan under §8.2 before implementation.
+All six [reference closeout jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50247496024)
+passed at `351eb4f1023a08aa744c138329912c53d3bb865c`. The
+[consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50247496024/job/154976424000)
+confirmed the same counts exactly once. Strict repeat 14/14, forecast
+122.80 ms, preview 131.71 ms. Retain the earlier forecast misses.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
@@ -697,6 +707,7 @@ P75.10.22 remain available for reconsideration.
 
 **Phase 8.** Owner confirmed 8.P1 and authorized through Stage 15.
 Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8, 8.13.1–9, 8.14.1–9 and 8.15.1–10 are available for reconsideration.
+8.15.11 moves the outstanding reference checks to Phase 12 at the owner's request.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -1095,14 +1106,22 @@ data (the raw files are not committed) and cannot regenerate the committed scree
 are taken with Edge on Windows (`CLAUDE.md` §9). Whatever a session leaves undone for those
 reasons, or because a step could not run, is listed here until it is done.
 
-- **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
+### Scheduled for Phase 12 under 8.15.11
+
+Complete the following backlog before release-candidate sign-off and launch.
+It is exempt from the next-session priority in §9.8 until Phase 12.
+Use the current build and reconcile the Stage 15 inventory with subsequent
+screen changes. Keep normal reviews of new screens and all W13 checks.
+
+- **Accelerated hardware (01 §8).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
   with the same shipped data and a fresh current export (v70 at Stage 15).
   Include Corporate previews, recovery and separate Network, compositor
   and memory captures. Keep every sample and exit of the isolated
   [W13 comparison](../../denovo/README.md#reproducing-the-stage-8-and-acceptance-measurements)
-  against `3a1d60ff`. Verify 60 fps during drag and zoom separately,
+  using `3a1d60ff` for the historical Stage 15 comparison. Also apply W13
+  against the relevant preceding revision for current changes. Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
@@ -1116,8 +1135,8 @@ reasons, or because a step could not run, is listed here until it is done.
   facility, upstream, counter and review states, both capital plan paths,
   all nine reporting captures, affected sections and their links. Check
   changes, automation boundaries, legal entity switches, exports and
-  interrupted decisions. Windows Edge remains due by Phase 8 acceptance.
-- **Phase 7.5 screenshots (W12, due by Phase 8 acceptance).** On the owner's Windows machine,
+  interrupted decisions.
+- **Phase 7.5 screenshots (W12).** On the owner's Windows machine,
   from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
   `pnpm install --frozen-lockfile` then remove
   the old files in `apps/web/e2e/snapshots/`, run
@@ -1262,7 +1281,7 @@ reasons, or because a step could not run, is listed here until it is done.
 ## Starting a session
 
 - On the owner's machine: check out `de-novo` and run `pnpm install` in `denovo/`. Run
-  whatever is listed as owed above before anything else.
+  the checks currently due first. The 8.15.11 backlog is scheduled for Phase 12.
 - In a cloud session (claude.ai/code or the mobile app): choose the repository and the
   `de-novo` branch. The session prepares itself and says what it can check (`CLAUDE.md` §9).
 - Then say which stage to start. The session reads `CLAUDE.md`, this page, the stage's lines
