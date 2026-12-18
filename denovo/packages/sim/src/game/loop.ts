@@ -2,7 +2,7 @@ import { investorView, compactTrading, projectedTrading } from '../corporate/tra
 import { disclose } from '../corporate/expectations';
 import {capitalPoint,pathSummary,alternatives} from '../corporate/planning';
 import { commonProblem } from '../corporate/common-validation';
-import { commonView, compactCommon, perShare,requestCommon } from '../corporate/common';
+import { commonView, commonPrices, accessReason, compactCommon, perShare,requestCommon } from '../corporate/common';
 import { compareCommon } from '../corporate/earn-back';
 import { valuationProblem } from '../corporate/valuation-validation';
 import { compactValuation, snapshot, valuationView } from '../corporate/valuation';
@@ -310,6 +310,8 @@ export interface Engine {
   trading(state:GameState):ReturnType<typeof investorView>;
   previewDisclosure(state:GameState,command:NonNullable<DecisionPatch['disclosure']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null};
   capitalPlanning(state:GameState,months?:number):{current:ReturnType<typeof capitalPoint>;options:ReturnType<typeof alternatives>;baseline:ReturnType<typeof pathSummary>;severelyAdverse:ReturnType<typeof pathSummary>|null};
+  prices(state: GameState, size: number): ReturnType<typeof commonPrices>;
+  accessReason(state: GameState, command: Parameters<typeof accessReason>[2]): string | null;
   common(state:GameState,size?:number):ReturnType<typeof commonView>;
   previewCommon(state:GameState,command:NonNullable<DecisionPatch['common']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null;comparison:ReturnType<typeof compareCommon>|null};
   valuation(state:GameState):ReturnType<typeof valuationView>;
@@ -723,6 +725,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       }
       return structuredClone({current,options:alternatives(catalog,state),baseline:plan('consensus'),severelyAdverse:state.macro?plan('severelyAdverse'):null});
     },
+    prices:(state,size)=>commonPrices(catalog,state,size),
+    accessReason:(state,command)=>accessReason(catalog,state,command),
     common:(state,size)=>commonView(catalog,state,size),
     previewCommon(state,command,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};

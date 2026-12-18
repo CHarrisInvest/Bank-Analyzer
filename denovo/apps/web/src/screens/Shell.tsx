@@ -1,3 +1,5 @@
+import { IssuerSelection } from './corporate/EntityChoice';
+import { Briefing, Related } from './corporate/Briefing';
 import { saveMonth } from '../figures';
 import type { AdvanceRequest } from '@denovo/sim';
 import { Button, ChevronDownIcon, CountBadge, Delta, Dialog, Menu, MenuItem, ModeBadge, Seal, cx, formatMoney, formatPercent } from '@denovo/ui';
@@ -71,7 +73,7 @@ export function Shell() {
       }
       // By physical key: with Option held, macOS reports a symbol in `key` instead of the digit.
       const digit = event.altKey && !event.ctrlKey && !event.metaKey ? /^Digit([1-9])$/.exec(event.code)?.[1] : undefined;
-      if (digit) {
+      if (digit && !document.querySelector('[role="dialog"]')) {
         const target = SECTIONS[Number(digit) - 1]?.tabs[0];
         if (target) {
           event.preventDefault();
@@ -88,6 +90,7 @@ export function Shell() {
     if (!bankName) return;
     const tab = section?.tabs.find((t) => t.to === pathname);
     const page = section ? (tab && section.tabs.length > 1 ? `${tab.label}, ${section.label}` : section.label) : '';
+    document.querySelector('main nav a[aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     document.title = [page, bankName, APP_NAME].filter(Boolean).join(' – ');
     return () => {
       document.title = APP_NAME;
@@ -191,9 +194,12 @@ export function Shell() {
             ) : null}
           </div>
         ) : null}
-        <div className={styles.content}>
-          <Outlet key={gameId} />
-        </div>
+        <Related section={section?.id??""}/>
+        <IssuerSelection key={gameId}>
+          <div key={pathname} className={styles.content}>
+            <Outlet />
+          </div>
+        </IssuerSelection>
       </main>
 
       <Dialog
@@ -204,6 +210,7 @@ export function Shell() {
         description="Every setting that changed and every action taken, and who made it."
         footer={<Button onClick={() => setChangesOpen(false)}>Close</Button>}
       >
+        <Briefing />
         <ChangeList changes={shell.changes} emptyText="Nothing has changed yet. After each month, this lists what you, your policies and your department heads changed." />
       </Dialog>
 

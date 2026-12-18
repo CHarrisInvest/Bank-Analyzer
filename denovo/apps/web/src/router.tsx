@@ -1,3 +1,6 @@
+import { Workspace } from './screens/corporate/Workspace';
+import { Reports } from './screens/corporate/Reports';
+import { Plan } from './screens/corporate/Plan';
 import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
 import { ProblemDialog } from './components/ProblemDialog';
 import { AlcoScreen } from './screens/Alco';
@@ -167,7 +170,17 @@ const routeTree = root.addChildren([
     under('industry/runs', BankRunsScreen),
     under('industry/failures', FailuresScreen),
     under('industry/supervision', SupervisionScreen),
+    under('corporate/structure', () => <Workspace tab="structure" />),
+    under('corporate/capital', () => <Workspace tab="capital" />),
+    under('corporate/stock', () => <Workspace tab="stock" />),
+    under('corporate/dividends', () => <Workspace tab="dividends" />),
+    under('corporate/debt', () => <Workspace tab="debt" />),
+    under('corporate/ratings', () => <Workspace tab="ratings" />),
+    under('corporate/board', () => <Workspace tab="board" />),
+    under('corporate/guidance', () => <Workspace tab="guidance" />),
+    under('reports/statements', Reports),
     under('plan/forecast', ForecastScreen),
+    under('plan/capital', Plan),
     under('delegation', DelegationScreen),
     under('settings/saves', SavesScreen),
     under('settings/display', DisplayScreen),

@@ -142,6 +142,21 @@ Elsewhere motion only responds to actions (expanding rows, opening panels, confi
 | Delegation | Management style, control mode per area, policies, standing orders, digest, scorecard (`26_automation_and_delegation.md`) |
 | Settings | Save/load, display (theme, density, number format), difficulty info, accessibility, keyboard |
 
+**Phase 8 Stage 14 (18 December 2026).** Open Corporate for the eight
+tabs above. Show the bank name, organization, legal issuer, listing
+and latest closed month. Remember the bank or parent on the three
+dual-entity tabs during play. The shareholder register belongs to the
+external common issuer. The Reports scope is separate and never changes
+a ticket. From Bank, Treasury, Plan, Risk and Industry provide direct
+paths to the related reports and decisions. Keep records accessible
+after dismissal or closure, with authorization disabled.
+
+Use the existing table controls for sorting, filtering, selecting, copying
+and exporting. Pair the ownership diagram with labels and a register.
+Offer underlying records on demand with source units explicit. Include
+the listed and group states, board counter, coverage dialog, upstream
+policy, secured facility, both plan paths and all reports in W12.
+
 ## 4. Key screens
 
 ### 4.1 Home dashboard (customizable)

@@ -21,6 +21,8 @@ import { emptyFlows, sum, type Close, type Flows } from './history';
 export type Scope = 'company' | 'bank' | 'parent' | 'consolidated';
 export interface ReportRequest {
   scope?: Scope;
+  /** Optional later close for comparative share units. Original records stay dated. */
+  shareDate?: number;
   /** Inclusive absolute month. */
   to?: number;
   span?: 'month' | 'quarter' | 'ytd' | 'year';
@@ -254,7 +256,9 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const instruments=state.bank.finance.postings.filter(p=>p.month>=from&&p.month<=to&&(group||p.entity===(parentOnly?2:1)));
   const preferred=preferredCost(state.bank.finance,from,to+1,!group&&!parentOnly);
   const commonEquity=balance.totalEquity+Number(periodRecord(ledger,to).closing[leafOf(chart,'3130')]);
-  const countAt = (period: number) => adjustedShares(state, scope === 'bank' ? Math.min(since-1,period) : period,scope==='bank'?Math.min(since-1,to):to);
+  const shareDate=request.shareDate??to;
+  if(!Number.isSafeInteger(shareDate)||shareDate<to||shareDate>=openPeriod(state.bank.ledger))throw new RangeError('Invalid share comparison date');
+  const countAt = (period: number) => adjustedShares(state, scope === 'bank' ? Math.min(since-1,period) : period,scope==='bank'?Math.min(since-1,shareDate):shareDate);
   const outstanding = countAt(to);
   const weighted = rows.reduce((n,row) => n + countAt(row.period),0)/rows.length;
   const transactions = state.common.orders.filter(o => o.result && o.terms.settle >= from && o.terms.settle <= to &&
@@ -266,7 +270,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     distributions: {
       declared:dividends, special:declared.reduce((v,o) => v+(o.mandate.command.action === 'special' ? o.amount : 0),0),
       paid:orders.reduce((v,o) => v+(o.paid !== null && o.paid >= from && o.paid <= to ? o.amount : 0),0),
-      dps:declared.reduce((n,o)=>n+o.amount/shares(o.mandate)/scale(state,o.mandate.since-1,scope==='bank'?Math.min(since-1,to):to),0),
+      dps:declared.reduce((n,o)=>n+o.amount/shares(o.mandate)/scale(state,o.mandate.since-1,scope==='bank'?Math.min(since-1,shareDate):shareDate),0),
       retained:net-dividends-preferred, payout:net > preferred ? dividends/(net-preferred) : null,
     },
     scope, from, to, span, months: rows.length, partial, since: to >= since ? since : null,

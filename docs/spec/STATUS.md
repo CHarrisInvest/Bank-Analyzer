@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**18 December 2026.** Phase 8 through Stage 13, capital management (8.P1 through 8.13.9).
+**18 December 2026.** Phase 8 through Stage 14, dedicated Corporate screens (8.P1 through 8.14.9).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -578,15 +578,29 @@ mean month, 717 ms slowest quarter-end, 139 ms forecast, 176 ms
 preview and 25,183,666 bytes compressed. W13 medians for forecast
 and preview fell 4.62% and 11.18%. All three candidate runs met
 strict budgets. The second prior-revision forecast took 151 ms,
-1 ms over strict. Retained all measurements. Confirm the Stage 13
-remote commit and consolidated check at handoff.
+1 ms over strict. Retained all measurements. Verified `66809019e1149b996cc1b0a4024b1e0f237284d5`
+on de-novo. All six [Stage 13 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50193305118)
+passed. The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50193305118/job/154797618966)
+matched 2,078 Vitest and 74 Playwright passes exactly once.
+
+**Stage 14.** [Dedicated Corporate screens](24_design_decisions_and_realism_notes.md#2026-12-18--phase-8-stage-14--dedicated-corporate-screens)
+connect all eight tabs, capital planning and historical reporting to
+the engine. Read 8.14.1–9 and the [workspace guide](../../denovo/README.md#phase-8-stage-14-corporate-screens).
+Layout 70, rule 13, data, hashes and frozen assumptions carry forward.
+Local `pnpm verify` passed 14/14, including eight calibration layers,
+both historical backtests and nine portable replay requirements.
+Independent discovery confirmed 2,085 Vitest cases in 157 files and
+87 Playwright cases in 11 files passed exactly once. All six isolated
+strict W13 runs passed. The full chain forecast took 177 ms, above
+150 ms strict and within the 225 ms stage allowance. Both 106-image
+production tours exited cleanly. See the stage log for timings.
 
 Keep both P75.10.22 exercises below through Phase 8 acceptance and
 before launch. Neither is cleared by Linux.
 
-**Stop under §8.10.** Next is Stage 14, dedicated Corporate screens,
-only on new instructions in a fresh session. Stage 15 acceptance is
-separate.
+**Stop under §8.10.** Stage 15 acceptance needs new instructions
+in a fresh session. The strict acceptance chain and long stability
+exercise have not begun.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
@@ -651,8 +665,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 13.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8 and 8.13.1–9 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 14.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8, 8.13.1–9 and 8.14.1–9 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -1054,7 +1068,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v70 at Stage 13). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v70 at Stage 14). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
@@ -1064,7 +1078,11 @@ reasons, or because a step could not run, is listed here until it is done.
   existing shell. Review both themes with the procedure below. Preserve
   the separate statutory failure display. Include the Stage 7 liquidity
   confidence and contingency line labels. The two Linux themes were
-  inspected separately. Windows Edge remains due by Phase 8 acceptance.
+  inspected separately. Include all eight Corporate tabs, the parent,
+  facility, upstream, counter and review states, both capital plan paths,
+  all nine reporting captures, affected sections and their links. Check
+  changes, automation boundaries, legal entity switches, exports and
+  interrupted decisions. Windows Edge remains due by Phase 8 acceptance.
 - **Phase 7.5 screenshots (W12, due by Phase 8 acceptance).** On the owner's Windows machine,
   from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
   `pnpm install` then remove
@@ -1080,7 +1098,7 @@ reasons, or because a step could not run, is listed here until it is done.
   after corrections and run outside CI. Follow the [W12 commands and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12).
   Include the uniform rate in founding, Treasury taxation, Plan, earnings,
   capital and interrupted-turn recovery (P75.10.17–21).
-  All 106 existing names recur in the 256 expected images. The other 150 are
+  All 106 existing names recur in the 306 expected images. The other 200 are
   new. Linux review left Edge files untouched.
 - **Independent validation changes in that refresh.** Check `closed`,
   `post-mortem`, `post-mortem-record`, `saves` and the title. With Doomed

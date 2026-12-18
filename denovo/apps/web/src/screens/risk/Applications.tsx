@@ -81,6 +81,9 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
 
   const patch = useMemo<DecisionPatch | null>(() => {
     const wanted = {
+      ...(queued.bhc ? {bhc:true} : {}),
+      ...(queued.fhc ? {fhc:true} : {}),
+      ...(queued.support !== undefined ? {support:queued.support} : {}),
       ...(waiver ? { brokeredWaiver: true } : {}),
       ...(charter !== KEEP ? { charter } : {}),
       ...(amend && assets !== null && wholesale !== null ? { planAmendment: { assets, wholesale, loans: addable.filter(familyOn).map((family) => FIRST_OF.get(family) ?? ''), partners: partners && !plan.partners } } : {}),
@@ -161,7 +164,7 @@ function Editor({ view, decisions, plan }: { readonly view: ApplicationsView; re
             </table>
           </div>
         ) : null}
-        <p className={table.note}>A branch is applied for as it is started under Network, an approval to lend under a guarantee under Lending, Programs, and membership of the Federal Home Loan Bank under Treasury, Funding. The rest are filed here.</p>
+        <p className={table.note}>A branch is applied for as it is started under Network, an approval to lend under a guarantee under Lending, Programs, and membership of the Federal Home Loan Bank under Treasury, Funding. Use <a href="#/play/corporate/structure">Structure</a> for holding company applications and support. Other applications are filed here.</p>
       </Panel>
 
       <Panel title="What each would take, filed today" flush>

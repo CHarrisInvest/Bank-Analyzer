@@ -4,6 +4,12 @@ All tunables live in `packages/config/`. Each file carries `schemaVersion` and i
 zod schema in `packages/config/schemas/`. The sketches below are TypeScript-style; field names
 are normative, exact zod definitions are implementation detail.
 
+**Phase 8 Stage 14.** The guidance schema also covers the corporate
+control families in `data/ui/guidance.json`. Each names the action,
+affected measures and risks. Numeric indications and actual peer bands
+come from worker reads. Text and presentation do not supply simulated
+market prices, authority flags or stored approvals.
+
 ## 1. Layout
 
 ```

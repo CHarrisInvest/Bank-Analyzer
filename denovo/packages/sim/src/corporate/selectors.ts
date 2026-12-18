@@ -1,7 +1,7 @@
 import { groupConfig } from '@denovo/config';
 import { ledgerBalance } from '../bank/bank';
 import type { Catalog } from '../bank/catalog';
-import { applicationMonths, applicationOdds } from '../game/applications';
+import { filingStanding, applicationMonths, applicationOdds } from '../game/applications';
 import { priceLevel } from '../game/compliance';
 import type { GameState } from '../game/state';
 import { externalPayable, groupStatements, parentCatalog } from './books';
@@ -34,6 +34,7 @@ export function organizationView(catalog: Catalog, state: GameState) {
     entities: structuredClone(org.entities), history: structuredClone(org.cases), banks, eligibility: fhcEligibility(banks,org.parent),
     since: org.fhcSince, restrictedSince: org.restrictedSince, cureDue: org.cureDue,
     reviewDue: org.cureDue !== null && month > org.cureDue,
+    responseLimit: filingStanding(catalog,state).support,
     queued: state.settings.filings.find(f => f.kind === 'bhc' || f.kind === 'fhc')?.kind ?? null,
     bhc: { canFile: canFile(catalog, state, 'bhc', month), months: applicationMonths(catalog, state, 'bhc', ''),
       odds: applicationOdds(catalog, state, 'bhc').odds, application: prices * kinds.bhc.cost, formation: prices * organization.formationCost },

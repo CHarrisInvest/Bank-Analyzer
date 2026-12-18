@@ -82,6 +82,7 @@ if (process.argv.includes("--common") && group) {
   assert.ok(state.bank.tax.limits?.length);
   assert.ok(state.organization.parent?.tax.limits?.length);
 }
+let programOpening: typeof state | undefined;
 if(access){
   engine.advance(state,{target:{months:24-state.meta.monthIndex},stopOn:[]});
   const price=engine.common(state).prices.find(x=>x.action==='ipo')?.quote?.price;
@@ -105,7 +106,10 @@ if(access){
       console.log({tier,authorizeMs,previewMs:ms,price,gross:o.final?.gross,net:o.final?.net,fees:o.final?.fees,
         shares:o.final?.filled,dilution:o.result?.dilution,epsMonths:projected.comparison?.epsMonths,
         bookMonths:projected.comparison?.bookMonths});
-      if(tier==='premier')Object.assign(state,copy);
+      if (tier === 'premier') {
+        if (process.argv.includes('--programs')) programOpening = structuredClone(copy);
+        Object.assign(state, copy);
+      }
     }
     engine.advance(copy,{target:{months:39-copy.meta.monthIndex},stopOn:[]});
     const book=copy.access.at(-1);
@@ -174,6 +178,37 @@ if(access){
       console.log('Distribution',JSON.stringify({tier,cut:cut?.dividend,control:control.trading.rows.at(-1)?.price,changed:path.trading.rows.at(-1)?.price}));
     }
   }
+}
+// Keep the ordinary public checkpoints untouched. This is a separate
+// repeated-program continuation on the same invented premier issuer.
+if (process.argv.includes('--programs')) {
+  assert.equal(state.organization.listing, 'premier');
+  assert.ok(programOpening);
+  const repeated = programOpening;
+  assert.equal(repeated.meta.monthIndex,27);
+  while (repeated.meta.monthIndex < 600) {
+    const m = repeated.meta.monthIndex;
+    if (m % 12 === 6 && repeated.trading.rows.at(-1)?.volume) {
+      engine.submitDecisions(repeated, { common: {
+        issuer: 1, action: 'atm', authorized: true, shares: 500_000, price: 100,
+        minimum: 1, settle: m + 2, until: m + 5,
+      } });
+    }
+    engine.advanceMonth(repeated);
+  }
+  const bytes = engine.save(repeated);
+  const restored = engine.load(bytes);
+  const packet = engine.forecastPacket(repeated);
+  assert.equal(engine.hash(restored), engine.hash(repeated));
+  assert.deepEqual(engine.forecastPacket(restored), packet);
+  assert.deepEqual(engine.forecast(engine.loadForecast(packet), { months: 24 }), engine.forecast(repeated, { months: 24 }));
+  console.log('Repeated programs', JSON.stringify({
+    orders: repeated.common.orders.length, registers: repeated.common.registers.length,
+    positions: engine.common(repeated).holders.length, bytes: bytes.length, packet: packet.length,
+    commonMs: median(() => engine.common(repeated)), pricesMs: median(() => engine.prices(repeated, 100_000)),
+  }));
+  for (const game of [repeated, restored]) engine.advance(game, { target: { months: 6 }, stopOn: [] });
+  assert.equal(engine.hash(restored), engine.hash(repeated));
 }
 for (const years of [10, 30, 50]) {
   const months = years * 12;

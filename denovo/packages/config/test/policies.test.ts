@@ -98,6 +98,7 @@ describe('policies config', () => {
 
   it('has guidance for every control of the Deposits, Treasury, Risk, Customers, Marketing, Operations and Network screens and of Bank > Capital and Liquidity', () => {
     const topics = [
+      ['corporateStructure','corporateSupport','corporateIssue','corporatePublic','corporateBuy','corporateSplit','corporateDividend','corporateDebt','corporateBond','corporateRating','corporateBoard','corporateDisclosure'],
       // Deposits > Products and rates, and Fees.
       ['depositRate', 'depositPosture', 'depositMaxRate', 'depositNewMoneyOnly', 'depositOffsetVsMarket', 'fundingBand', 'depositTiers', 'depositPromotion', 'depositSpecial', 'relationshipRate', 'exceptionPricing', 'depositOffered', 'takeOver', 'feeLevel'],
       // Treasury > Securities and Trade ticket.

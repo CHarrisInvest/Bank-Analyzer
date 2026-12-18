@@ -10,6 +10,15 @@
   added without engine rewrites, and so a future editor can modify the same files.
 - Save files persist across sessions; schema versioned with migrations.
 
+**8.14.3, 18 December 2026.** The live worker supplies dated legal
+records. Corporate amounts in native selectors and signed instructions
+retain cents and whole shares. Application estimates use dollars.
+A note purchase requires the live industry to validate an isolated draft.
+Pass its compact forecast packet to the projection worker. Return terms,
+matched differences, path endpoints and affected events to the page.
+Only submission on the live worker can create a durable decision.
+UI choices do not alter v70, rule 13 or the shipped data identity.
+
 ## 2. Technology choices
 
 | Concern | Choice | Why |

@@ -1,7 +1,9 @@
+import type { briefing, review } from './corporate';
 /**
  * The engine as the UI sees it (01_architecture.md §5). The game state lives on the other side
  * of this interface, in a worker; the UI sends decisions and asks for read models. Money crosses
- * in dollars.
+ * in dollars except for the unmodified corporate selectors and commands,
+ * which use ledger cents (application estimates explicitly in dollars).
  */
 import type { BusinessModel, Charter, EconomicVolatility, ManagementStyle, Platform, PlatformTier, Tenure } from '@denovo/config';
 import type { MacroInitialState, SaveIdentity } from '@denovo/data-schema';
@@ -198,6 +200,8 @@ export interface MarketCountyView {
 
 /** One bank of the competitors list. */
 export interface CompetitorRow extends BankFigures {
+  readonly grade: string;
+  readonly placement: number | null;
   readonly name: string;
   /** Position of the county its main office is in. */
   readonly hqCounty: number;
@@ -328,6 +332,16 @@ export type LoadFailure = SaveErrorCode;
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: LoadFailure };
 
 export interface EngineApi {
+  organization():ReturnType<Engine['organization']>;
+  instruments():ReturnType<Engine['instruments']>;
+  distributions():ReturnType<Engine['distributions']>;
+  governance():ReturnType<Engine['governance']>;
+  ratings():ReturnType<Engine['ratings']>;
+  noteDraft(patch:DecisionPatch,revision:number):Uint8Array|null;
+  notes():NonNullable<ReturnType<Engine['bankNote']>>[];
+  statements(request:Parameters<Engine['statements']>[1]):ReturnType<Engine['statements']>;
+  briefing():ReturnType<typeof briefing>;
+
   newGame(request: NewGameRequest): Snapshot;
   /** The three-year projection of a bank founded with these choices, and the plan the regulator would approve from it; no game is started. */
   businessPlan(request: NewGameRequest): NewGamePlan;
@@ -347,6 +361,7 @@ export interface EngineApi {
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
   trading():ReturnType<Engine['trading']>;
+  prices(size:number):ReturnType<Engine['prices']>;
   common(size?:number): ReturnType<Engine['common']>;
   valuation(): ReturnType<Engine['valuation']>;
   /** The game without its counties, as a save file: what the forecast worker plays forward. */
@@ -463,6 +478,7 @@ export interface ForecastRequest {
  * file whenever the game has changed.
  */
 export interface ForecastApi {
+  review(patch:DecisionPatch,note?:Uint8Array):ReturnType<typeof review>;
   /** The banks and county markets the game was started with, without which a save of a bank in those markets cannot be opened. Sent before the first game. */
   setStartingData(macro: MacroInitialState, industry: NonNullable<EngineAssets['industry']>, markets: NonNullable<EngineAssets['markets']>): void;
   setGame(bytes: Uint8Array, revision: number): void;

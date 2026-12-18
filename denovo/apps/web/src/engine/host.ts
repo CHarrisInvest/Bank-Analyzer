@@ -1,8 +1,10 @@
+import {review,briefing} from './corporate';
 /**
  * The engine behind `EngineApi`: holds the game and answers the UI. It runs in a worker in the
  * app and directly in tests.
  */
 import {
+  ratings,
   bankConfig,
   CHARTERS,
   chartersConfig,
@@ -240,7 +242,25 @@ export function createHost(options: HostOptions): EngineApi & {
       const result = engine.submitDecisions(state, patch);
       return { result, snapshot: result.ok || prior !== state.governance ? changed() : snapshot() };
     },
+    briefing:()=>briefing(whole()),
+    organization:()=>engine.organization(whole()),
+    instruments:()=>engine.instruments(whole()),
+    distributions:()=>engine.distributions(whole()),
+    governance:()=>engine.governance(whole()),
+    ratings:()=>engine.ratings(whole()),
+    statements:r=>engine.statements(whole(),r),
+    noteDraft(patch,expected){
+      if(expected!==revision || patch.instrument?.action!=='buyBond')return null;
+      // The industry is deliberately absent from the forecast packet.
+      // The live book supplies only the signed indication on a copy.
+      const draft={...whole()};
+      return engine.submitDecisions(draft,{instrument:patch.instrument}).ok?engine.forecastPacket(draft):null;
+    },
+    notes:()=>{const state=whole();return engine.industry?.banks.flatMap((_,i)=>{
+      const note=engine.bankNote(state,i);return note?[note]:[];
+    })??[];},
     trading:()=>engine.trading(whole()),
+    prices:size=>engine.prices(whole(),size),
     common:size=>engine.common(whole(),size),
     valuation: () => engine.valuation(whole()),
     // The counties are most of a save and no forecast reads them.
@@ -395,7 +415,9 @@ export function createHost(options: HostOptions): EngineApi & {
       const current = game();
       const model = engine.industry;
       if (!model || !current.industry) return null;
-      return competitorsTable(model, current.industry).map((row) => ({ ...row, name: model.banks[row.bank]?.name ?? '', hqCounty: model.banks[row.bank]?.hqCounty ?? 0, offices: model.banks[row.bank]?.offices ?? 0 }));
+      const placements = new Map(current.industry.placements?.filter(p=>p.closed!==null&&p.gross>0).map(p=>[p.bank,p.gross-p.fee]));
+      const grades=current.industry.agency?.grade;
+      return competitorsTable(model, current.industry).map((row) => ({ ...row, grade: ratings.scale[grades?.[row.bank]??0]?.[0]??'NR', placement:placements.get(row.bank)??null, name: model.banks[row.bank]?.name ?? '', hqCounty: model.banks[row.bank]?.hqCounty ?? 0, offices: model.banks[row.bank]?.offices ?? 0 }));
     },
     peers() {
       const current = game();
@@ -525,6 +547,7 @@ export function createForecastHost(): ForecastApi {
     revision: () => held?.revision ?? null,
     forecast: (request) => forecastView(catalog, calendar, game(), engine.forecast(game(), { months: request.months, scenario: request.scenario })),
     fan: (months) => fanView(calendar, engine.fan(game(), months)),
+    review:(patch,note)=>review(engine,game(),patch,note),
     previewDisclosure:(command,request)=>engine.previewDisclosure(game(),command,request),
     capitalPlanning:months=>engine.capitalPlanning(game(),months),
     previewCommon:(command,request)=>engine.previewCommon(game(),command,request),

@@ -262,7 +262,21 @@ export function submitBoard(
       if (!m || !currentConsent(catalog, proposed, m, item)) return reject('offices');
     }
   }
-  const requests = agenda.filter((p) => (p.kind === 'stateEntry' ? patch.offices !== undefined : patch.filings !== undefined));
+  // Both filing editors submit the entire queue. An unchanged authorization
+  // belongs to its original vote, even when another filing is withdrawn.
+  const retained = new Set<Minute>();
+  const requests: Proposal[] = [];
+  for (const p of agenda) {
+    if (p.kind === 'stateEntry') {
+      if (patch.offices) requests.push(p);
+    } else if (patch.filings) {
+      const prior = consentFor(state, p.kind, month);
+      if (prior && JSON.stringify(prior.proposal) === JSON.stringify(p)) {
+        if (!currentConsent(catalog, proposed, prior, p)) return reject('filings');
+        retained.add(prior);
+      } else requests.push(p);
+    }
+  }
   const terms = JSON.stringify(appetite(next, creditLimit));
   if (terms !== JSON.stringify(appetite(state.settings, g.creditLimit))) requests.push({ kind: 'appetite', terms, cost: 0 });
   if (b) requests.push({ kind: 'budget', terms: JSON.stringify(b), cost: 0 });
@@ -323,7 +337,7 @@ export function submitBoard(
     m.month === month &&
     m.effective === null &&
     m.accepted &&
-    ((patch.filings && filingKinds.includes(m.proposal.kind)) ||
+    ((patch.filings && !retained.has(m) && filingKinds.includes(m.proposal.kind)) ||
       (patch.offices && m.proposal.kind === 'stateEntry') ||
       (b && m.proposal.kind === 'budget'))
       ? { ...m, withdrawn: true }

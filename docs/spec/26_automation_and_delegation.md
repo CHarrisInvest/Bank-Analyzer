@@ -122,6 +122,16 @@ for committed recovery. Delegated credit limits use the more protective
 of house and approved bounds. A forecast, preview, mode change or a prior
 regulatory approval supplies no new mandate. See 15 §10 and 18 §6.4.
 
+**8.14.4–5, 18 December 2026.** Set all changes the recurring rows in
+the draft only. Style, set-all and individual edits cannot grant authority
+for Corporate. Confirm one instruction or cancellation at a time. Carry
+the existing corporate filings through Risk edits and the other filings
+through Corporate edits. Retain the original vote for identical terms only
+if it remains valid. Record a rejected proposal separately from a mandate.
+The month change list and Home and Delegation summaries distinguish
+instructions, scheduled action, settlement and the signed formula. The
+broader inbox, item takeover and scorecard remain Phase 11 work.
+
 ## 5. Reporting on automated decisions
 
 In the current game the rail names the applied mode for the section's main

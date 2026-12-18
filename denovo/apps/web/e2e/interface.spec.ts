@@ -21,6 +21,10 @@ for (const theme of ['vault', 'ledger'] as const) {
         ['Deposits', 'Products and rates', 'Deposit accounts'],
         ['Treasury', 'Interest-rate risk', 'Repricing gap'],
         ['Industry', 'Failures', 'Banks closed by the FDIC'],
+        ['Corporate', 'Capital actions', 'Listing tiers'],
+        ['Corporate', 'Shareholders & stock', 'Ownership register'],
+        ['Corporate', 'Debt & preferred', 'Contracts and service'],
+        ['Plan', 'Capital plan', 'Capital planning'],
       ] as const) {
         await rail(page, section).click();
         await page.getByRole('link', { name: tab, exact: true }).click();

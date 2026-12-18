@@ -1,4 +1,5 @@
 /** The rail and its tabs (19_ui_ux_spec.md §3). Only sections that exist are listed. */
+import { tabs } from './screens/corporate/tabs';
 import type { DecisionArea } from '@denovo/config';
 
 export interface SectionTab {
@@ -141,6 +142,10 @@ export const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    id: 'corporate', label: 'Corporate',
+    tabs: Object.entries(tabs).map(([id,label]) => ({to:'/play/corporate/'+id,label})),
+  },
+  {
     id: 'economy',
     label: 'Economy',
     tabs: [
@@ -163,7 +168,8 @@ export const SECTIONS: readonly Section[] = [
       { to: '/play/industry/supervision', label: 'Supervision' },
     ],
   },
-  { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' }] },
+  { id: 'reports', label: 'Reports', tabs: [{ to: '/play/reports/statements', label: 'Financial statements' }] },
+  { id: 'plan', label: 'Plan', tabs: [{ to: '/play/plan/forecast', label: 'Forecast' },{ to: '/play/plan/capital', label: 'Capital plan' }] },
   { id: 'delegation', label: 'Delegation', tabs: [{ to: '/play/delegation', label: 'Control modes' }] },
   {
     id: 'settings',

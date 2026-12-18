@@ -308,8 +308,8 @@ The organization forecast and impact comparison include future orders.
 With a pending support request, `engine.submitDecisions(state, { filings:
 { support: 0 } })` reports inability. A positive amount is in cents and
 requires available parent cash. Funded support and reciprocal advances
-are exercised on invented books in `holding-capital.test.ts`. No live
-fundraising or affiliate loan program exists.
+are exercised on invented books in `holding-capital.test.ts`. Stage 4 had no live
+fundraising. Later stages add issuance. Affiliate loan programs remain outside this scope.
 
 ### Phase 8 Stage 5 governance
 
@@ -353,7 +353,7 @@ pending order with `{action:"cancel",entity:1,id:1,authorized:true}`.
 Run `pnpm exec vitest run packages/sim/test/distributions.test.ts`.
 Use `node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions`
 for invented earned capacity, dual policies and long-run history checks.
-No dedicated screen until Stage 14. W12 and accelerated-reference
+Stage 14 supplies the dedicated screens. W12 and accelerated-reference
 acceptance remain outstanding by Stage 15 and before launch.
 
 ### Phase 8 Stage 7 credit ratings
@@ -580,7 +580,7 @@ equal to the outstanding count and zero price and minimum for a 2-for-1
 split. Use `cancel` with the latest pending ID only. No price fill is
 promised. No always-ask action is delegated.
 
-Stage 14 can call `common(size)`, `trading()`, the projection worker's
+Stage 14 uses `common(size)`, `trading()`, the projection worker's
 `capitalPlanning(months)` and `previewCommon(command, request)`.
 Show per-share comparisons in common units. Show pending terms apart
 from alternatives, earnings and cash apart from capital and regulatory
@@ -588,6 +588,55 @@ floors apart from targets. Label the single-book conditional preview.
 Ordinary forecasts cannot create secondary volume. Severe planning
 requires an economic scenario. On fixed-rate fixtures that path is null.
 See 15 §§2–3 and 9 and the 8.13 decisions for scope and assumptions.
+
+### Phase 8 Stage 14 Corporate screens
+
+Open Corporate in a new or saved game. The header names the external
+issuer and last closed month. Where both entities can act, use Legal
+entity to switch the ticket. This carries across Dividends, Debt &
+preferred and Ratings. It never changes the external common register.
+Opening a draft, consulting the board preview or changing a style does
+not authorize execution. Review the terms, then explicitly authorize.
+Check the order history for a later refusal or partial settlement.
+
+| Screen | Evidence and operation |
+|---|---|
+| Structure | Inspect the exchange, bank and parent books, Fed tests, costs, pending cases and source-of-strength request. Risk preserves the corporate queue. |
+| Capital actions | Compare a placement, rights or staff purchase. Inspect venue shortfalls, IPO, access changes, repurchases and programs. Cancel the outstanding balance before replacing a mandate. |
+| Shareholders & stock | Select a voting block. Compare appraisal, model and market values, float, returns, adjusted tape, index membership, campaigns and ballots. |
+| Dividends | Compare upstream and external capacity. Set mode, formula, ceiling, lag and excess authority together. Inspect record entitlements, payments, arrears and cuts. |
+| Debt & preferred | Price the legal issuer, examine the subscription and fees, then check service, calls, bank notes, preferred distributions, facilities and contributions. |
+| Ratings | Compare the private assessment to the published opinion, scorecard, issue spreads and surveillance before requesting or withdrawing coverage. |
+| Board | Examine directors, committee duties, votes, reasons and counterterms. Compare targets and performance. Edit credit tolerance or propose the next budget in December. |
+| Guidance & analysts | Inspect dated consensus, released earnings, surprises and credibility. Sign guidance or respond to an open campaign. |
+| Plan > Capital plan | Select a month and path. Compare binding constraints, liquidity, retained earnings, financing, support and residual movement. Alternatives stay outside the forecast. |
+| Reports | Pick a scope, span, close and statement. Compare earlier figures, inspect schedules, filter the tables and export CSV. The previous period uses the selected close's share units. |
+
+Home, Changes and Delegation identify signed policy activity. Set all
+edits the draft for recurring areas only. Inspect any consent or refusal
+in Board. Dismissal ends the CEO's authority while keeping the open
+bank distinct from a statutory failure. Reopening an autosave restores
+committed decisions, never an unfinished ticket. See 8.14.1–9.
+
+Use the existing Stage 13 diagnostic with `--save /tmp/ten.denovo`
+appended for a reusable ten-year game. On Linux run the following from
+`denovo/`. The first profile uses the same invented premier company
+as Stage 13 with a separate annual ATM path. Check program count,
+registers, packet, history and price latency, restoration and continuation.
+
+```sh
+pnpm exec vitest run apps/web/test/corporate.test.ts packages/sim/test/capital-management.test.ts
+pnpm --filter @denovo/web exec playwright test corporate
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public --programs
+pnpm web:build
+cd apps/web
+CHROMIUM=/usr/bin/chromium node e2e/table-profile.ts
+CHROMIUM=/usr/bin/chromium SKIP_MAP=1 ONE=1 DENOVO_PROFILE_CORPORATE=1 node e2e/profile.ts /tmp/ten.denovo 1
+```
+
+This optional profile measures the register, capital path and placement
+preview without committing the draft. Keep it separate from the reference
+procedure below. Linux timings cannot clear the accelerated checks.
 
 ### Reproducing the Stage 8 and acceptance measurements
 
@@ -752,7 +801,7 @@ before committing them. On another machine, set `DENOVO_LOOK` to a folder outsid
 and run `pnpm --filter @denovo/web exec playwright test visual --update-snapshots`: that machine's
 screenshots are written there to be looked at, and the committed ones are left alone.
 
-For the Phase 7.5 screens pass, from `denovo/` on Linux use a fresh external directory.
+For the Phase 7.5 and Phase 8 screens, from `denovo/` on Linux use a fresh external directory.
 
 ```sh
 DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots
@@ -779,15 +828,26 @@ pnpm --filter @denovo/web e2e:update
 Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
 ```
 
-Expect 256 images across Vault and Ledger. Each theme has the following
+Expect 306 images across Vault and Ledger. Each theme has the following
 inventory in `visual.spec.ts`. The interface tests exercise both widths at
 every density. The reference suite selects representative dense views.
 
 | Per theme | 1280 × 800 | 1440 × 900 |
 |---|---:|---:|
-| Comfortable | 115 | 1 |
+| Comfortable | 140 | 1 |
 | Compact | 4 | 2 |
 | Touch | 4 | 2 |
+
+The former 256-image checklist preceded the two Stage 5 removal
+captures. The suite adds 24 comfortable images per theme in Stage 14.
+Check all eight `corporate-*` pages plus `corporate-confirm`,
+`corporate-counter`, `corporate-parent`, `corporate-facility` and
+`corporate-upstream`, both capital plans and the nine `reports-*`
+captures. Check the Bank, Risk, Treasury, Industry, Delegation and
+Plan links, Home changes, dismissal, Settings and recovery. Verify the
+Stage 7 liquidity confidence and contingency line labels. Keep both the
+Windows and accelerated checks open through Phase 8 acceptance and
+complete both before launch under P75.10.22.
 
 Inspect **every image** against 19 §§1.7, 10–11 and the complete
 [Phases 5–7 and 7.5 checklist](../docs/spec/STATUS.md#owed-on-the-owners-machine).

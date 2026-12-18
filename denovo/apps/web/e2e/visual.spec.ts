@@ -1,3 +1,4 @@
+import {corporateSave} from './corporate-fixture';
 /**
  * Screenshots of every screen (19_ui_ux_spec.md §11): all of them in both themes at the default
  * density, and the three densest screens again in compact and touch. Update the committed
@@ -22,6 +23,64 @@ async function visit(page: Page, section: string, tab?: string) {
 }
 
 for (const theme of THEMES) {
+  test(`corporate workspace, ${theme}`, async ({page})=>{
+    test.setTimeout(120_000);
+    const setup={theme,density:'comfortable'} as const;
+    await prepare(page,setup);
+    await openSave(page,(await corporateSave('premier')).bytes);
+    await rail(page,'Corporate').click();
+    for(const [id,name] of Object.entries({structure:'Structure',capital:'Capital actions',stock:'Shareholders & stock',dividends:'Dividends',debt:'Debt & preferred',ratings:'Ratings',board:'Board',guidance:'Guidance & analysts'})){
+      await page.getByRole('navigation',{name:'Corporate pages'}).getByRole('link',{name,exact:true}).click();
+      await expect(page.getByRole('main').getByRole('heading',{level:3}).first()).toBeVisible();
+      await shot(page,'corporate-'+id,setup);
+    }
+    await visit(page,'Corporate','Board');
+    await page.getByText('Change credit ceiling').click();
+    await page.getByLabel('Nonperforming loans (%)').fill('25');
+    await page.getByText(/Excessive delinquency/).scrollIntoViewIfNeeded();
+    await shot(page,'corporate-counter',setup);
+    await visit(page,'Corporate','Ratings');
+    await page.getByText('Request coverage').click();
+    await page.getByText('Review terms').click();
+    await shot(page,'corporate-confirm',setup);
+    await page.keyboard.press('Escape');
+    await visit(page,'Plan','Capital plan');
+    await expect(page.getByText('Baseline peak gap')).toBeVisible();
+    await shot(page,'capital-plan',setup);
+    await page.getByLabel('Path',{exact:true}).selectOption('severe');
+    await page.getByRole('grid',{name:'Capital constraints'}).scrollIntoViewIfNeeded();
+    await shot(page,'capital-stress',setup);
+    await rail(page,'Reports').click();
+    for(const id of ['balance','income','equity','flows','returns','common','forms','metrics']){
+      await page.getByLabel('Statement',{exact:true}).selectOption(id);
+      await expect(page.getByText('Closing cash',{exact:true})).toBeVisible();
+      await shot(page,'reports-'+id,setup);
+    }
+  });
+  test(`group decisions, ${theme}`,async({page})=>{
+    const setup={theme,density:'comfortable'} as const;
+    await prepare(page,setup);
+    await openSave(page,(await corporateSave('group')).bytes);
+    await rail(page,'Corporate').click();
+    await expect(page.getByText('Parent cash',{exact:true})).toBeVisible();
+    await shot(page,'corporate-parent',setup);
+    await visit(page,'Corporate','Debt & preferred');
+    await page.getByLabel('Financing instruction').selectOption('issue');
+    await page.getByLabel('Instrument',{exact:true}).selectOption('line');
+    await page.getByText(/matched months|Unavailable on these terms/).scrollIntoViewIfNeeded();
+    await shot(page,'corporate-facility',setup);
+    await visit(page,'Corporate','Dividends');
+    await page.getByLabel('Legal entity').selectOption('1');
+    await page.getByLabel('Dividend instruction').selectOption('policy');
+    await page.getByLabel('Execution',{exact:true}).selectOption('policy');
+    await page.getByText(/matched months|Unavailable on these terms/).scrollIntoViewIfNeeded();
+    await shot(page,'corporate-upstream',setup);
+    await rail(page,'Reports').click();
+    await page.getByLabel('Reporting scope').selectOption('parent');
+    await page.getByLabel('Statement',{exact:true}).selectOption('forms');
+    await expect(page.getByText('Double leverage')).toBeVisible();
+    await shot(page,'reports-parent',setup);
+  });
   test(`every screen, ${theme}`, async ({ page }) => {
     test.setTimeout(300_000);
     const setup = { theme, density: 'comfortable' } as const;

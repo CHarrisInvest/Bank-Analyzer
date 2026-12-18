@@ -11,7 +11,7 @@ import type { GameState } from '../game/state';
 import { currentConsent, deliberate, type Proposal } from '../governance/consent';
 import { parentCatalog } from './books';
 import { capacity } from './payout';
-import { retirement, registeredSale, program, termsAt } from './programs';
+import { affiliate, retirement, registeredSale, program, termsAt } from './programs';
 import { adjustedShares, parAt, scale } from './register';
 import { founding, ownershipTest, pool, table, type Register } from './register';
 import { indication, subscriptions, transfer, type Subscription } from './subscriptions';
@@ -106,21 +106,17 @@ export function requestCommon(c: Catalog, s: GameState, command: CommonCommand):
     };
     return null;
   }
-  const row = latest(s),
-    buy = retirement(t.action),
-    rules = c.config.governance.distributions;
+  const row = latest(s), buy = retirement(t.action);
   const q = indication(c, s, t.action, t.shares);
   if (
     prior?.status === 'pending' ||
-    (t.until !== undefined && t.until >= m + c.config.governance.expires) ||
+    timing(c, t, m) ||
     (t.action === 'atm' && t.shares >= row.shares) ||
     (program(t.action) && t.action !== 'split' && !Number.isSafeInteger((row.shares + t.shares) * (q?.price ?? 0))) ||
     !q ||
     (!administrative(t.action) && !q.available) ||
     accessGate(c, s, t, row, m) ||
     s.organization.issuer !== t.issuer ||
-    t.settle < m + (publicAction(t.action) ? c.config.access.review : buy ? rules.extended : rules.review) ||
-    t.settle > m + c.config.governance.expires ||
     !Number.isSafeInteger(row.shares + t.shares) ||
     !Number.isSafeInteger((row.shares + t.shares) * t.price) ||
     (!administrative(t.action) &&
@@ -454,6 +450,7 @@ function holderEffects(s: GameState, o: Offer) {
   };
 }
 export function commonView(c: Catalog, s: GameState, size = 1) {
+  const row = latest(s), register = table(row);
   return structuredClone({
     ...s.common,
     adjusted: s.trading.rows.map((x) => {
@@ -470,9 +467,18 @@ export function commonView(c: Catalog, s: GameState, size = 1) {
     eligibility: eligibility(c, s, latest(s)),
     access: s.access,
     rules: c.config.access,
-    ...table(latest(s)),
+    ...register,
+    holders: register.holders.map(p=>({...p,affiliate:affiliate(p,row,c.config.access.affiliate)})),
     current: perShare(s),
-    prices: (
+    prices: commonPrices(c, s, size),
+    effects: s.common.orders.map((o) => holderEffects(s, o)),
+    bankLimits: s.bank.tax.limits ?? [],
+    parentLimits: s.organization.parent?.tax.limits ?? [],
+  });
+}
+
+export function commonPrices(c: Catalog, s: GameState, size: number) {
+  return (
       [
         'placement',
         'rights',
@@ -491,9 +497,19 @@ export function commonView(c: Catalog, s: GameState, size = 1) {
     ).map((action) => ({
       action,
       quote: indication(c, s, action, size),
-    })),
-    effects: s.common.orders.map((o) => holderEffects(s, o)),
-    bankLimits: s.bank.tax.limits ?? [],
-    parentLimits: s.organization.parent?.tax.limits ?? [],
-  });
+    }));
+}
+export function accessReason(c: Catalog, s: GameState, command: CommonCommand) {
+  const checked = commonCommand.safeParse(command);
+  if (!checked.success) return checked.error.issues.map(x=>x.path.join('.')+' '+x.message).join(' · ');
+  const t = checked.data;
+  if (t.action === 'cancel') return null;
+  return timing(c,t,s.meta.monthIndex) ?? accessGate(c, s, t, latest(s), s.meta.monthIndex);
+}
+function timing(c: Catalog, t: Offering, m: number) {
+  const { governance, access } = c.config;
+  const delay = publicAction(t.action) ? access.review : retirement(t.action) ? governance.distributions.extended : governance.distributions.review;
+  if (t.settle < m + delay || t.settle > m + governance.expires) return 'Set settlement '+delay+' to '+governance.expires+' months from now.';
+  if (t.until !== undefined && t.until >= m + governance.expires) return 'End the program before consent expires.';
+  return null;
 }

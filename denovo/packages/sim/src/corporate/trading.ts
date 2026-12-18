@@ -394,6 +394,12 @@ export function investorView(c: Catalog, s: GameState) {
       : null;
   return structuredClone({
     ...b,
+    adjustedReleases: b.releases.map(x => {
+      const units = scale(s, x.month, asOf);
+      const q = x.quarter;
+      return { month:x.month, through:x.through, eps:q.eps/units, recurring:q.recurring/units,
+        consensus:q.prior ? q.prior.eps/units : null, surprise:q.surprise===null?null:q.surprise/units };
+    }),
     latest: last ?? null,
     year: tracking(rows),
     sinceListing: tracking(session),

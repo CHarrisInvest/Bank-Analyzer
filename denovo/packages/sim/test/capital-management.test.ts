@@ -373,3 +373,24 @@ it('applies both tender price boundaries in whole cents', () => {
     expect(engine.submitDecisions(s, { common: { ...tender, price } }).ok).toBe(false);
   }
 });
+
+it('keeps prior closes as filed while aligning comparative reports and releases after a split', () => {
+  const s = structuredClone(january);
+  const to = s.meta.monthIndex - 1;
+  const original = engine.statements(s, {to});
+  expect(engine.capitalPlanning(s,12).severelyAdverse).toBeNull();
+  expect(engine.submitDecisions(s,{common:command(s,'split')}).ok).toBe(true);
+  play(s,3);
+  const shareDate = s.meta.monthIndex - 1;
+  const compared = engine.statements(s,{to,shareDate});
+  expect(compared.common.weighted).toBe(original.common.weighted * 2);
+  expect(compared.common.eps).toBe(original.common.eps / 2);
+  expect(compared.common.tbvps).toBe(original.common.tbvps / 2);
+  expect(compared.balance).toEqual(original.balance);
+  expect(engine.statements(s,{to}).common).toEqual(original.common);
+  expect(()=>engine.statements(s,{to,shareDate:shareDate+1})).toThrow(/comparison date/);
+  const market=engine.trading(s);
+  const originalRelease = need(market.releases[0]);
+  expect(market.adjustedReleases[0]?.eps).toBe(originalRelease.quarter.eps/2);
+  expect(market.adjustedReleases[0]?.surprise).toBe(originalRelease.quarter.surprise===null?null:originalRelease.quarter.surprise/2);
+});

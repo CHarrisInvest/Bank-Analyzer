@@ -23,6 +23,8 @@ const COLUMNS: readonly DataColumn<Row>[] = [
   { id: 'assets', header: 'Assets', kind: 'number', value: (row) => row.assets, format: (v) => formatMoney(v as number), width: 112 },
   { id: 'loans', header: 'Loans', kind: 'number', value: (row) => row.loans, format: (v) => formatMoney(v as number), width: 112 },
   { id: 'deposits', header: 'Deposits', kind: 'number', value: (row) => row.deposits, format: (v) => formatMoney(v as number), width: 112 },
+  { id: 'grade', header: 'Issuer rating', value: row => row.grade, width: 135 },
+  { id: 'placement', header: 'Latest net raise', kind:'number', value: row => row.placement, format:v=>formatMoney(v as number|null),width:155 },
   { id: 'offices', header: 'Offices', kind: 'number', value: (row) => row.offices, width: 92 },
   { id: 'margin', header: 'Net interest margin', kind: 'number', value: (row) => row.netInterestMargin, format: (v) => rate(v as number), width: 160, description: 'Book net interest income for twelve months over average month-end earning assets.' },
   { id: 'return', header: 'Return on assets', kind: 'number', value: (row) => row.returnOnAssets, format: (v) => rate(v as number), width: 144, description: 'Net income over the latest twelve months, over average assets.' },

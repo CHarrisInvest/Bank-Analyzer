@@ -495,7 +495,7 @@ export interface DecisionsView {
   readonly minimumCashShareOfDeposits: number;
   readonly cblrElected: boolean;
   /** Applications the player has queued to file in the coming month (Risk > Applications), as a patch names them. */
-  readonly filings: { readonly brokeredWaiver: boolean; readonly charter: Charter | null; readonly planAmendment: { readonly assets: number; readonly wholesale: number; readonly loans: readonly string[]; readonly partners: boolean } | null };
+  readonly filings: { readonly bhc?: boolean; readonly fhc?: boolean; readonly support?: number; readonly brokeredWaiver: boolean; readonly charter: Charter | null; readonly planAmendment: { readonly assets: number; readonly wholesale: number; readonly loans: readonly string[]; readonly partners: boolean } | null };
   /** The policies of every area (26 §2): the player's, the department head's, and what is in force for the coming month. */
   readonly policies: PoliciesView;
 }
@@ -711,7 +711,11 @@ function filingsOf(catalog: Catalog, filings: GameState['settings']['filings']):
     else if (filing.kind === 'charter') charter = filing.charter;
     else if (filing.kind === 'planAmendment') planAmendment = { assets: filing.plan.assets, wholesale: filing.plan.wholesale, loans: filing.plan.loans.map((i) => catalog.loans[i]?.id ?? ''), partners: filing.plan.partners };
   }
-  return { brokeredWaiver, charter, planAmendment };
+  const support = filings.find(f=>f.kind==='support');
+  return { brokeredWaiver, charter, planAmendment,
+    ...(filings.some(f=>f.kind==='bhc')?{bhc:true}:{}),
+    ...(filings.some(f=>f.kind==='fhc')?{fhc:true}:{}),
+    ...(support?{support:support.amount}:{}) };
 }
 
 /** The player's controls as they stand for the coming month. With `signals`, the policies of lending and credit are stepped as the month will step them; without, they stand where last month left them. */

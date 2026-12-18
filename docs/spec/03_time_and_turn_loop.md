@@ -235,6 +235,13 @@ Previews update after a 200 ms debounce using the forecast worker. Include this
 wait in end-to-end measurements. A retry targets only the current draft and
 revision. The 300 ms headless budget covers the paired projection calculation.
 
+**Phase 8 Stage 14.** Key a decision preview to the game, revision
+and proposed terms. Invalidate it immediately on edit or replacement
+and stop projection at terminal status. The baseline includes outstanding
+instructions. A comparison never supplies a vote or writes an instruction.
+Show both failure dates where applicable and identify any conditional
+single subscription book. The paired change uses the shared horizon.
+
 ### 5.4 Forecast honesty
 
 Plan describes the approximation and a draft links the same qualifications to

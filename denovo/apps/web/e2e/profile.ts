@@ -260,6 +260,25 @@ async function measure(count: number) {
       await ready();
     }
     for (const kind of ['cold', 'warm']) {
+      if (process.env.DENOVO_PROFILE_CORPORATE === '1') {
+        await time(kind + ' ownership', async () => {
+          await rail(page, 'Corporate').click();
+          await page.getByRole('link', { name: 'Shareholders & stock' }).click();
+          await page.getByRole('grid', { name: 'Voting interests' }).waitFor();
+        });
+        await time(kind + ' capital plan', async () => {
+          await page.getByRole('link', { name: 'Capital plan', exact: true }).click();
+          await page.getByRole('grid', { name: 'Capital path' }).waitFor();
+        });
+        await rail(page, 'Corporate').click();
+        await page.getByRole('link', { name: 'Capital actions', exact: true }).click();
+        await time(kind + ' corporate preview', async () => {
+          await page.getByLabel('Capital instruction').selectOption('placement');
+          await page.getByText(/matched months|Unavailable on these terms/).first().waitFor();
+        });
+        await memory(kind + ' corporate');
+        if (process.env.LOOK) await page.screenshot({ path: process.env.LOOK + '/' + kind + '-placement.png' });
+      }
       if (!process.env.SKIP_MAP) await time(kind + ' map', async () => {
         await rail(page, 'Markets').click();
         await page.getByRole('img', { name: /^Map of counties shaded by deposits/ }).locator('canvas').waitFor();

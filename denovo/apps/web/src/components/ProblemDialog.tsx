@@ -6,7 +6,7 @@ export function ProblemDialog() {
   const problem = useGame((s) => s.problem);
   const dismissProblem = useGame((s) => s.dismissProblem);
   return (
-    <Dialog open={problem !== null} onOpenChange={(open) => (open ? undefined : dismissProblem())} title="Something went wrong" footer={<Button onClick={dismissProblem}>Close</Button>}>
+    <Dialog open={problem !== null} onOpenChange={(open) => (open ? undefined : dismissProblem())} title={problem?.startsWith('The change was not accepted.') ? 'Decision declined' : 'Something went wrong'} footer={<Button onClick={dismissProblem}>Close</Button>}>
       <p>{problem}</p>
     </Dialog>
   );

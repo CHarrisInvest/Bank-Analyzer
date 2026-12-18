@@ -1004,9 +1004,13 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (head === 'staffing' && rest[0] === 'lenders') what = `${LOAN_FAMILY_NAMES[rest[1] as LoanFamily] ?? rest[1] ?? ''}: lenders held`;
   else if (head === 'backOffice') what = `${BACK_OFFICE_NAMES[id] ?? id}`;
   else if (head === 'complianceProgram') what = `${(PROGRAM_NAMES[id] ?? id).replace(/^./, (first) => first.toUpperCase())} program, of what the bank’s size and complexity call for`;
+  else if (head === 'rating') what = (id==='1'?'Bank':'Parent')+' rating coverage';
+  else if (head === 'instrument') what = 'Financing instruction';
+  else if (head === 'dividend') what = 'Ordinary dividend requested under the signed formula';
   else what = SETTING_NAMES[change.control] ?? change.control;
 
   const show = (value: number | string | boolean): string => {
+    if (head === 'dividend') return formatMoney(Number(value)/100);
     switch (change.unit) {
       case 'rate':
         return formatPercent(value as number);

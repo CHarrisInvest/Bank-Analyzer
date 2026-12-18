@@ -1,3 +1,4 @@
+import { Briefing } from './corporate/Briefing';
 import type { HomeView, MonthPoint } from '@denovo/sim';
 import { Delta, Figure, Figures, Panel, Sparkline, cx, formatMoney, formatMoneyFull, formatPercent } from '@denovo/ui';
 import { ChangeList } from '../components/ChangeList';
@@ -181,6 +182,7 @@ export function HomeScreen() {
       {plan ? <PlanStanding plan={plan} /> : null}
 
       <Panel title={`Done for you in ${monthName(last.month)}`} className={cx(styles.wide)}>
+        <Briefing />
         <ChangeList changes={automated} emptyText="Your policies and department heads changed nothing this month." />
       </Panel>
     </div>

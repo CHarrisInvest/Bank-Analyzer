@@ -401,6 +401,21 @@ sources (retained earnings, issuance options with live pricing) and uses (growth
 buybacks, M&A); TBV earn-back calculator; double-leverage ratio (parent); dividend capacity at
 bank and parent; stress capital view (severely adverse forecast).
 
+**8.14.6, 18 December 2026.** Plan > Capital plan shows the current
+close and the projected months. Select a row to inspect the binding
+ratio, group and bank gaps, available sources and uses, the CET1
+bridge and remediation. Show the first and worst gaps separately.
+Principal paid uses cash. Interest already affects earnings. A parent's
+capacity to support the bank does not constitute a contribution.
+Only applied decisions enter the two paths. Show unavailable stress
+explicitly when the fixture has no scenario.
+
+Compare a hypothetical financing under Corporate. Distinguish the
+quote, subscription, fee, issuer net, vote, review and actual settlement.
+Show conditional changes to EPS and tangible book on a common share
+basis. A missing crossing in the projection provides no earn-back date.
+No change to the Stage 8 financing limitations or the 11a settlement order.
+
 ## 10. Shareholders and board relations
 
 - Shareholder base: organizers/insiders (de novo), local investors, institutions (when listed),
@@ -485,7 +500,7 @@ exit, measurement dates, filer seasoning, SRC tests and tax attribution.
 * Permit a first listing without issuance, a primary IPO at any eligible
   tier, and a move to a strictly higher tier with no new shares. A new
   listing after delisting is a listing application. The 97% offering
-  rule awaits Stage 13 together with volume and price impact. Private
+  rule took effect in Stage 13 together with volume and price impact. Private
   placements, rights and employee/director subscriptions retain their
   own terms. Private retirements require private ownership.
 * Require express authority in every mode, at least two months of lead,

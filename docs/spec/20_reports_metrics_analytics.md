@@ -191,7 +191,24 @@ zero. Label the residual sensitivity separately. Show last anniversary,
 historical issuer, age, discount and availability beside the live
 indication. A thin book can trigger an organization alert. Neither
 estimate is a trade. Forecast and preview values are conditional at
-the last common horizon. Investor-facing screens remain Stage 14.
+the last common horizon.
+
+**8.14.2, 18 December 2026.** Reports > Financial statements offers
+month, quarter, year to date and year, with the start and final close
+shown. Compare to the span ending immediately before the selected one.
+Label partial periods. Keep continuing company, bank, parent only and
+consolidated distinct, including unavailable pre-formation periods.
+Use the selected close as the latest share basis for both periods,
+with bank units fixed at exchange. Retain original filings and releases.
+Under Guidance & analysts compare released EPS, recurring EPS, prior
+consensus and surprise in current share units. Use the release month
+as the basis of the published per-share amounts. Original amounts,
+trades and entitlements remain dated.
+
+Tie the cash roll-forward, equity movement, comprehensive income and
+separate returns to the selected ledger. Distinguish quarter-end filings
+with year-to-date income from management schedules for a selected span.
+The parent schedule and the consolidated Y-9C answer different questions.
 
 ## 3. Net income and EPS walks
 

@@ -1,6 +1,118 @@
 {
   "schemaVersion": 1,
   "controls": {
+    "corporateStructure": {
+      "what": "Ask the Federal Reserve to approve a holding company or give notice of a financial election.",
+      "affects": [
+        "Control",
+        "compliance costs",
+        "parent cash"
+      ],
+      "risks": "Formation requires director and owner approval. A one-for-one exchange creates no cash. An election needs sound capital, management and community standing."
+    },
+    "corporateSupport": {
+      "what": "Answer a dated request from the bank supervisor with uncommitted parent cash.",
+      "affects": [
+        "Parent cash",
+        "bank capital"
+      ],
+      "risks": "Zero reports inability. A commitment still faces review and a cash check before transfer."
+    },
+    "corporateIssue": {
+      "what": "Offer common shares to raise cash at the legal issuer.",
+      "affects": [
+        "Ownership",
+        "leverage",
+        "earnings per share",
+        "tangible book"
+      ],
+      "risks": "Subscriptions may fall short. A discounted issue can improve leverage and still dilute holders. Major raises face board review and some need a majority vote."
+    },
+    "corporatePublic": {
+      "what": "Apply for market access or change the issuer’s listing and registration.",
+      "affects": [
+        "Reporting costs",
+        "liquidity",
+        "investor access"
+      ],
+      "risks": "Prior equity determines eligibility. Review and recurring costs can outlast trading. Delisting alone does not end reporting."
+    },
+    "corporateBuy": {
+      "what": "Purchase outstanding shares or negotiate a transfer to a private sponsor.",
+      "affects": [
+        "Shares",
+        "cash",
+        "earnings per share",
+        "capital buffer"
+      ],
+      "risks": "Consent, cash and supervision are rechecked. An illiquid market may leave shares unfilled. Going private requires a premium and an owner vote."
+    },
+    "corporateSplit": {
+      "what": "Exchange each common share for two using the same ownership proportions.",
+      "affects": [
+        "Share count",
+        "quoted price",
+        "per-share history"
+      ],
+      "risks": "Needs majority approval and whole-cent par. No capital is raised. Compare results in the same share units."
+    },
+    "corporateDividend": {
+      "what": "Set the ordinary distribution mandate or authorize one declaration.",
+      "affects": [
+        "Retained earnings",
+        "cash",
+        "holder return"
+      ],
+      "risks": "The board and supervisor may restrict payment. A declaration creates a liability. A cut can damage investor confidence. Policy and Delegated follow only the approved formula."
+    },
+    "corporateDebt": {
+      "what": "Issue a claim on one entity or service an existing instrument.",
+      "affects": [
+        "Cash",
+        "interest",
+        "eligible capital",
+        "senior claims"
+      ],
+      "risks": "Closing depends on subscription, spread and supervision. Floating costs reset. A line commits capacity without drawing cash. Parent proceeds require a separate contribution."
+    },
+    "corporateBond": {
+      "what": "Trade a named bank’s subordinated note from reported supply.",
+      "affects": [
+        "Cash",
+        "duration",
+        "default exposure",
+        "capital"
+      ],
+      "risks": "The quote uses modeled terms. Supply and concentration limits are rechecked at settlement. A default may destroy the investment."
+    },
+    "corporateRating": {
+      "what": "Hire or dismiss the rating agency for this issuer.",
+      "affects": [
+        "Annual fee",
+        "funding spreads",
+        "confidence"
+      ],
+      "risks": "Requesting coverage commits to anniversary fees until withdrawal. Independent reviews use dated information. A private comparison confers no public rating."
+    },
+    "corporateBoard": {
+      "what": "Propose a credit risk ceiling or next year’s performance targets.",
+      "affects": [
+        "Risk appetite",
+        "growth",
+        "board confidence",
+        "incentive pay"
+      ],
+      "risks": "Budget proposals are heard in December. Directors can counter or refuse. Repeated poor performance risks removal even at a solvent bank."
+    },
+    "corporateDisclosure": {
+      "what": "Give investors a range for this year or answer an activist campaign.",
+      "affects": [
+        "Consensus",
+        "credibility",
+        "market reaction"
+      ],
+      "risks": "Directors review each submission. Revisions need the same measures. Missing a range or withdrawing it can weaken confidence. Engagement promises no trade."
+    },
     "depositRate": {
       "what": "The annual rate on this account. A rise of 25 basis points is 0.25 percentage points, or about $2,500 a year per $1 million repriced.",
       "affects": [

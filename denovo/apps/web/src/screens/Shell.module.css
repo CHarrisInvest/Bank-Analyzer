@@ -390,3 +390,9 @@
     min-width: 0;
   }
 }
+
+/* Keep the active tab reachable with long labels and large text. */
+.tab { white-space: nowrap; }
+@media (max-height: 900px) {
+  .railLink {padding-inline:var(--space-4)}
+}

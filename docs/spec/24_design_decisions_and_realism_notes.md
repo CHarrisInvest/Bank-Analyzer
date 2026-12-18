@@ -9258,6 +9258,7 @@ On 17 December 2026 the owner authorized Stage 9 alone after the Stage 8 consoli
 On 17 December 2026 the owner authorized Stage 10 alone after the Stage 9 consolidated check.
 On 17 December 2026 the owner authorized Stage 11 alone after the Stage 10 consolidated check.
 On 17 December 2026 the owner authorized Stage 12 alone after Stage 11 and Stage 13 alone after Stage 12.
+On 18 December 2026 the owner authorized Stage 14 alone after Stage 13.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -10407,3 +10408,84 @@ Independent discovery and `node tools/partitions.ts --local` confirmed
 passed exactly once. No skipped or flaky browser results. Linux
 evidence only. Stop here under §8.10. Stage 14 requires fresh
 authorization and a separate session.
+
+### 2026-12-18 — Phase 8 Stage 14 — Dedicated Corporate screens
+
+8.P1 Stage 14 alone. Started on clean de-novo matching origin
+`66809019e1149b996cc1b0a4024b1e0f237284d5`. All six
+[Stage 13 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50193305118)
+passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50193305118/job/154797618966)
+confirmed exactly one pass for each of 2,078 unit and 74 browser cases.
+See 8.14.1–9 for defaults, alternatives and evidence. No new judgment
+parameters. Guidance lives in data/ui/guidance.json.
+
+One Corporate workspace for formation and support, capital actions,
+shareholders and trading, dividends, financing, ratings, Board and
+analyst guidance. Keep bank and parent tickets distinct. Plan shows
+the binding path, uses of capital and conditional alternatives. Reports
+shows periods and filings on dated ledgers with comparable share units.
+Existing screens link to the appropriate decision, report or plan.
+
+Forecasts compare applied and proposed terms on isolated worker copies.
+Bank notes need a live-book validation before handing off the packet.
+Unchanged filings retain their original vote after validation. A counter
+requires new terms. Set-all changes the recurring draft, never an
+issuer's mandate. Dismissal ends authority and preserves records.
+The group browser fixture had no unsecured senior quote. The secured
+line could be submitted. Closing conditions remain independent.
+
+**Measurements.** Linux, Node 24.22.3, pnpm 12.26.0, four CPUs. W13
+used the detached predecessor and working candidate in alternating
+order on the same host. All six strict runs passed. Removed the worktree.
+
+| Measure | Stage 13 | Stage 14 |
+|---|---|---|
+| Forecast ms | 119, 116, 128 | 117, 116, 137 (median 119 to 117, −1.68%) |
+| Preview ms | 134, 149, 156 | 154, 136, 159 (median 149 to 154, +3.36%) |
+| Mean month ms | 252, 271, 251 | 256, 260, 278 |
+| Slowest quarter-end ms | 477, 427, 435 | 572, 512, 513 |
+| Full chain month / quarter / forecast / preview ms | 267.56 / 717 / 139 / 176 | 280.48 / 905 / 177 / 222 |
+| Compressed ten years | 25,183,666 bytes | 25,183,666 bytes |
+| Premier / rated group at 50 years | 1,409,835 / 1,705,406 bytes | Same, 75,861 / 79,241 byte packets |
+| Repeated ATM | 170 orders, 169 registers, 1,569,806 bytes | Same, packet 76,166 bytes |
+| Verification | 14 steps, 2,078 unit, 74 browser | 14/14 in 890.912 s, 2,085 unit, 87 browser |
+
+W9 layout 70, rule 13, data 2026-06-30-ba8e91da0b. No re-pin.
+Consumer closes at f50678049cc7117f and ee91dc36d1171c53. All
+Stage 13 Consumer checkpoints above held, including the nonrecurring
+month 45 benefit. Of 320 AI attempts, 243 funded, 186 partially,
+for $15,266,201,546 net. Baseline gap zero. Severe first gap at month
+index 120, peak $23,097,682.30. Fixed-rate fixture has no severe path.
+
+The first ATM diagnostic reused an advanced comparison and missed
+month 30 (166 orders, 165 registers). Forking at month index 27
+restored the Stage 13 profile, all 96 closing positions, identical
+packet and live forecasts and six more matching months after reload.
+No economic edit. The full read took 81.52 ms and a size-only price
+request 0.033 ms in that run. These are diagnostic timings.
+
+Keep the two opening misses, five high-ROA cases, 78.5% small-bank
+efficiency observation, four marked operations rows and checking beta
+differences. Reproduced the 19 forced runs and $396.7B outflows, 216
+severe closures (worst year 2.45%) and 51 ten-year check failures.
+Both historical backtests passed, including 3,973 bank comparisons.
+Keep the existing build warnings.
+
+The chain's forecast exceeded 150 ms but met the 225 ms stage allowance.
+Reviewed 306 Linux captures and both 106-image production tours. Vite
+refused simultaneous previews. Sequential tours exited zero without
+console errors or uncaught exceptions. Rechecked the counter, rate
+precision and issuer changes. Inspected 80 more views of 121 public
+closes at both widths in compact and touch, including preview recovery.
+On a shared machine, cold/warm placement review RPC 748/276 ms,
+click to result 1,495/892 ms, ownership 900/314 ms and capital plan
+5,338/421 ms including first worker setup. Observed page and engine
+heaps about 35 and 50 MB on the cold review. The 75k-row grid's
+median sort and filter took 67 and 48 ms. Linux diagnostic only.
+
+W12 leaves 106 committed Edge files untouched. Refresh the complete
+306-image inventory on the owner's Windows machine and complete the
+accelerated laptop exercise by Phase 8 acceptance and before launch
+(P75.10.22). Keep the Stage 8 financing limits, source verification,
+5.9.14 and the 82.94% concentration finding. Broader automation remains
+Phase 11. Stop under §8.10. Stage 15 requires separate instructions.

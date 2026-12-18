@@ -1,7 +1,8 @@
+import { Briefing } from './corporate/Briefing';
 import { TableScroll } from '../components/TableScroll';
 import { DECISION_AREAS, MANAGEMENT_STYLES, playerDefaults, type ControlMode, type DecisionArea, type ManagementStyle } from '@denovo/config';
 import type { DecisionPatch, DecisionsView } from '@denovo/sim';
-import { Panel, SegmentedControl, Select, cx } from '@denovo/ui';
+import { Button, Panel, SegmentedControl, Select, cx } from '@denovo/ui';
 import { useMemo } from 'react';
 import { ChangeList } from '../components/ChangeList';
 import { DecisionPage } from '../components/DecisionPage';
@@ -64,6 +65,10 @@ function Editor({ view }: { readonly view: DecisionsView }) {
       <Panel title="Management style">
         <div className={table.stack}>
           <p>A style sets all areas at once. Hands-on uses Manual throughout, Balanced combines policies and managers, and Chair delegates every area. You can change individual rows before applying.</p>
+          <p>These modes apply only to the recurring areas below. Keep signed dividend terms or change them in <a href="#/play/corporate/dividends">Dividends</a>. Strategic instructions always require a separate decision.</p>
+          <div role="group" aria-label="Set all recurring areas">
+            {MODES.map(mode => <Button key={mode.value} onClick={() => setDraft(Object.fromEntries(DECISION_AREAS.map(area => [area, mode.value])))}>Set all to {mode.label}</Button>)}
+          </div>
           <Select
             aria-label="Management style"
             className={cx(table.select)}
@@ -104,6 +109,7 @@ function Editor({ view }: { readonly view: DecisionsView }) {
         </TableScroll>
       </Panel>
       <Panel title={shell.lastMonth ? `Done for you in ${monthName(shell.lastMonth.month)}` : 'Done for you'}>
+        <Briefing />
         <ChangeList changes={automated} emptyText={shell.lastMonth ? 'Your policies and department heads changed nothing this month.' : 'After each month, this lists what your policies and department heads did.'} />
       </Panel>
     </DecisionPage>

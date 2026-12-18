@@ -37,7 +37,7 @@ interface GameStore {
   close(discard?: boolean): Promise<boolean>;
   removeSave(id: number): Promise<void>;
   advance(request: AdvanceRequest): Promise<void>;
-  submit(patch: DecisionPatch): Promise<ValidationResult>;
+  submit(patch: DecisionPatch, expectedRevision?: number): Promise<ValidationResult>;
   save(kind: 'auto' | 'manual', name?: string): Promise<boolean>;
   exportFile(): Promise<{ bytes: Uint8Array; fileName: string }>;
   dismissFounding(): void;
@@ -286,13 +286,17 @@ export const useGame = create<GameStore>((set, get) => {
       });
     },
 
-    submit(patch) {
+    submit(patch, expectedRevision) {
       if (get().switching || !get().shell) return Promise.resolve({ ok: false, issues: [] });
       submitting++;
       return enqueue(async () => {
         try {
+          if (expectedRevision !== undefined && (get().revision !== expectedRevision || get().shell?.status !== 'active')) {
+            set({problem:'The game changed. Review these terms again.'});
+            return {ok:false,issues:[]};
+          }
           const { result, snapshot } = await engine().submitDecisions(patch);
-          if (result.ok || result.issues.some(issue => issue.control.startsWith('board.'))) {
+          if (result.ok || snapshot.revision !== get().revision) {
             decisionRevision = snapshot.revision;
             changed(snapshot);
           }
