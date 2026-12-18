@@ -7,7 +7,9 @@ import { privateOwners, venue } from './access';
 import { discover, overlay, sectorReturn } from './exchange';
 import { credibility } from './expectations';
 import { ballot, electorate, renewed } from './shareholders';
-import { sharesAt } from './register';
+import { reference } from './programs';
+import { rebased, adjustedInstructions } from './expectations';
+import { adjustedShares, scale, sharesAt } from './register';
 
 const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 const invalid = 'Inconsistent trading, publication or voting evidence';
@@ -92,9 +94,9 @@ export function tradingProblem(c: Catalog, s: GameState, next: number, packet: b
     if (!packet) {
       const prior = b.rows.slice(Math.max(0, i - 13), i).findLast((t) => t.terminal || !t.tier || t.price !== null);
       const old = prior?.tier ? prior : undefined;
-      const base = x.tier ? (x.offer ?? old?.price ?? x.fair) : null;
+      const base = x.tier ? (x.offer ?? reference(s, x.month, old) ?? x.fair) : null;
       const previous = last && !last.terminal ? last : undefined;
-      const ex = (previous?.unpaidEx ?? 0) + x.dividend.ex;
+      const ex = (previous?.unpaidEx ?? 0) / scale(s, x.month - 1, x.month) + x.dividend.ex;
       const systematic =
         (previous?.carry ?? 0) + (x.liquidity?.beta ?? 0) * x.sector + (!x.fair && old ? -r.market.distress : 0);
       const calculation =
@@ -114,7 +116,8 @@ export function tradingProblem(c: Catalog, s: GameState, next: number, packet: b
             )
           : null;
       const terminalValue = x.consideration ?? x.price;
-      const tsr = old?.price && terminalValue !== null ? (terminalValue + x.cash) / old.price - 1 : null;
+      const tsr =
+        old?.price && terminalValue !== null ? (terminalValue + x.cash) / Number(reference(s, x.month, old)) - 1 : null;
       if (
         x.base !== base ||
         !same(calculation, x.calculation) ||
@@ -141,7 +144,7 @@ export function tradingProblem(c: Catalog, s: GameState, next: number, packet: b
       const date = cal.year(monthIndex(x.month));
       const scores = credibility(
         r.research,
-        b.instructions,
+        adjustedInstructions(s, x.month),
         last && !last.terminal ? last.credibility.trust : r.research.trust,
         x.month,
         date,
@@ -159,7 +162,7 @@ export function tradingProblem(c: Catalog, s: GameState, next: number, packet: b
     for (const k of ['quarter', 'annual'] as const) {
       const p = release[k];
       if (!p) continue;
-      if (!packet && !same(snap?.[k] ?? null, p.prior)) return invalid;
+      if (!packet && !same(rebased(snap ?? null, scale(s, m - 2, m))?.[k] ?? null, p.prior)) return invalid;
       if (p.prior && (p.prior.through !== m - 1 || p.prior.formed >= m - 1 || p.prior.filing >= p.prior.formed))
         return invalid;
       if (
@@ -175,14 +178,15 @@ export function tradingProblem(c: Catalog, s: GameState, next: number, packet: b
         const v = s.valuation.history[m - 1];
         if (
           !v ||
-          release.shares !== v.claim.shares ||
+          release.shares !== v.claim.shares * scale(s, m - 1, m) ||
           release.sustainable !== v.claim.earnings ||
-          release.fundamental !== v.result.price ||
+          release.fundamental !== (v.result.price === null ? null : v.result.price / scale(s, m - 1, m)) ||
           (k === 'quarter'
             ? p.reported !== s.governance.quarters.findLast((x) => x.month === m - 1)?.income
             : p.common !== v.power.reportedCommon) ||
           p.weighted !==
-            Array.from({ length: p.months }, (_, i) => sharesAt(s, m - 1 - i)).reduce((n, x) => n + x, 0) / p.months
+            Array.from({ length: p.months }, (_, i) => adjustedShares(s, m - 1 - i, m)).reduce((n, x) => n + x, 0) /
+              p.months
         )
           return invalid;
       }

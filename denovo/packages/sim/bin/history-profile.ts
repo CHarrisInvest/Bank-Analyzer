@@ -117,6 +117,36 @@ if(access){
       tbvps:v.result.tbvps,price:v.result.price,leverage:copy.bank.capital?.leverageRatio,cet1:copy.bank.capital?.cet1,
       records:book?.records,positions:row.positions.length,float:book?.evidence.float,
       floatMs:median(()=>floatEvidence(bankConfig.access,row,book?.evidence.value??null,row.shares))});
+    if(tier!=='private'){
+      const start=structuredClone(copy);
+      for(let n=0;!start.trading.rows.at(-1)?.volume&&n<12;n++)engine.advanceMonth(start);
+      const x=start.trading.rows.at(-1);
+      if(x?.price)for(const action of ['followOn','atm','market','tender','accelerated','split'] as const){
+        const trial=structuredClone(start);
+        const settle=trial.meta.monthIndex+2;
+        const common={authorized:true,issuer,action,settle,
+          price:action==='split'?0:Math.round(x.price*(action==='tender'?1.15:action==='market'||action==='accelerated'?1.3:action==='atm'?.7:.92)),
+          shares:action==='split'?x.shares:action==='atm'||action==='followOn'?500000:10000,minimum:action==='split'?0:1,
+          ...(action==='market'||action==='atm'?{until:settle+2}:{})} as const;
+        const preview=()=>engine.previewCommon(start,common,{months:12});
+        const comparison=preview().comparison;
+        if(!engine.submitDecisions(trial,{common}).ok){
+          console.log('Program',JSON.stringify({tier,action,status:'refused'}));continue;
+        }
+        const restore=engine.load(engine.save(trial));
+        for(const s of [trial,restore])engine.advance(s,{target:{months:6},stopOn:[]});
+        assert.equal(engine.hash(trial),engine.hash(restore));
+        const o=trial.common.orders.find(y=>y.terms.settle===settle);
+        const book=o?.final,e=o?.result;
+        console.log('Program',JSON.stringify({tier,action,status:o?.status,reason:o?.reason,volume:book?.q.market?.volume,price:book?.price,
+          gross:book?.gross,fees:book?.fees,net:e?.net,impact:e?.impact,filled:book?.filled,
+          dilution:e?.dilution,tbv:e?e.proFormaTbvps-e.tbvps:null,eps:e?e.proFormaEps-e.forwardEps:null,
+          epsMonths:comparison?.epsMonths,bookMonths:comparison?.bookMonths,
+          transactions:trial.common.orders.filter(y=>y.result&&y.terms.action===action).length,
+          cet1:trial.bank.capital?.cet1,earnings:trial.valuation.history.at(-1)?.power.reportedCommon,
+          bytes:engine.save(trial).length,packet:engine.forecastPacket(trial).length,previewMs:median(preview)}));
+      }
+    }
     const paired=structuredClone(copy);
     engine.advance(paired,{target:{months:48},stopOn:[]});
     const rows=paired.trading.rows;

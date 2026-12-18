@@ -220,3 +220,10 @@ award, pressure and engagement. A failed director or pay vote, lack
 of quorum or carried proposal triggers review, reduces execution credit
 and costs surprise points. Record succession under 13 §2.4. Leave
 binding strategic consent, supervisory vetoes and failure priority intact.
+
+**§6, 8.13, 17 December 2026.** Minute public terms including price
+limits, maximum shares, issuer, first settlement and optional deadline.
+Require a fresh outstanding majority for the common votes in 15.
+A separate installment minute cannot expand the signed terms.
+Registration, regulatory clearance and board authority are distinct.
+Retain the reason for refusal, expiry, partial settlement or withdrawal.

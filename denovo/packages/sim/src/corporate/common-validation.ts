@@ -1,4 +1,4 @@
-import {tradingProblem} from './trading-validation';
+import { tradingProblem } from './trading-validation';
 import { accessProblem, administrative, publicAction } from './access';
 import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
@@ -13,7 +13,8 @@ import { parentCatalog } from './books';
 import { proposal } from './common';
 import { standalone } from './organization';
 import { portion } from './payout';
-import { founding, ownershipTest, sharesAt } from './register';
+import { registeredSale, retirement, program, excise, affiliate, tenderPrice } from './programs';
+import { parAt, founding, ownershipTest, sharesAt } from './register';
 import { transfer } from './subscriptions';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 export function commonProblem(c: Catalog, s: GameState, packet = false, tick = false) {
@@ -31,7 +32,7 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
     (!packet && b.next !== b.orders.length + 1)
   )
     return invalid;
-  const par = fromDollars(c.config.newGame.share.par);
+
   if (!packet && !tick) {
     const stock = -Number(periodRecord(s.bank.ledger, -1).closing[leafOf(c.chart, c.roles.commonStock)]);
     const bank = standalone(c, stock).entities[0];
@@ -65,6 +66,21 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
     if (tick && o.closed !== null && o.closed < m - 1) continue;
     const t = o.terms;
     if (
+      (t.until !== undefined && !o.previous && t.until >= o.filed + c.config.governance.expires) ||
+      o.illustrative !== undefined ||
+      (o.previous !== undefined &&
+        (!['market', 'atm'].includes(t.action) ||
+          t.settle !== o.filed + 1 ||
+          !t.until ||
+          (!packet &&
+            (b.orders[i - 1]?.id !== o.previous ||
+              b.orders[i - 1]?.status !== 'settled' ||
+              b.orders[i - 1]?.closed !== o.filed ||
+              !same(t, {
+                ...b.orders[i - 1]?.terms,
+                settle: o.filed + 1,
+                shares: b.orders[i - 1]?.final?.unfilled,
+              }))))) ||
       !offeringSchema.safeParse(t).success ||
       (!packet && o.id !== i + 1) ||
       o.id >= b.next ||
@@ -73,11 +89,13 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
       o.filed > m ||
       t.settle <
         o.filed +
-          (publicAction(t.action)
-            ? c.config.access.review
-            : t.action === 'repurchase'
-              ? c.config.governance.distributions.extended
-              : c.config.governance.distributions.review) ||
+          (o.previous
+            ? 1
+            : publicAction(t.action)
+              ? c.config.access.review
+              : t.action === 'repurchase'
+                ? c.config.governance.distributions.extended
+                : c.config.governance.distributions.review) ||
       t.settle > o.filed + c.config.governance.expires ||
       t.issuer !== (o.filed > formed ? 2 : 1) ||
       o.quote.q.month !== o.filed - 1 ||
@@ -100,7 +118,7 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         vote.month !== o.filed ||
         vote.withdrawn !== (o.status === 'cancelled') ||
         vote.effective !== (o.status === 'settled' ? t.settle : null) ||
-        o.opening !== sharesAt(s, o.filed - 1)
+        o.opening !== sharesAt(s, o.previous ? o.filed : o.filed - 1)
       )
         return invalid;
     }
@@ -132,12 +150,14 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         }
       }
     }
-    const buy = t.action === 'repurchase';
+    const buy = retirement(t.action);
+    const split = t.action === 'split';
     const takeover = t.action === 'takePrivate';
     for (const book of [o.quote, o.final]) {
       if (!book) continue;
       if (
-        book.gross !== book.filled * t.price ||
+        (!program(t.action) && book.price !== t.price) ||
+        book.gross !== book.filled * book.price ||
         book.filled > t.shares ||
         book.unfilled !== t.shares - book.filled ||
         book.fees !== portion(book.gross, book.q.fee) ||
@@ -155,7 +175,7 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
                 c.config.access.retailRecords,
                 Math.max(1, Math.floor(Number(book.allocations[0]?.allocated ?? 0) / c.config.access.lot)),
               ))) ||
-        book.net !== (takeover ? 0 : buy ? -book.gross : book.gross - book.fees) ||
+        book.net !== (takeover ? 0 : buy ? -book.gross - book.tax : book.gross - book.fees - book.tax) ||
         book.allocations.some(
           (a) =>
             ![a.entitled, a.requested, a.allocated, a.declined].every((n) => Number.isSafeInteger(n) && n >= 0) ||
@@ -184,25 +204,89 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
           a.filled !== prev.shares ||
           a.allocations.length !== prev.positions.length ||
           a.allocations.some((p, i) => p.id !== prev.positions[i]?.id || p.allocated !== prev.positions[i]?.shares)
-        : Math.abs(a.net) < t.minimum) ||
+        : (buy ? a.gross : a.net) < t.minimum) ||
       e.net !== a.net ||
       e.before !== prev.shares ||
       e.after !== next.shares ||
-      e.par !== (next.shares - prev.shares) * par ||
+      e.par !== (split ? 0 : (next.shares - prev.shares) * parAt(c, prev)) ||
       e.surplus !== a.net - e.par ||
-      e.postMoney !== t.price * next.shares ||
-      e.preMoney !== t.price * prev.shares ||
+      e.postMoney !== a.price * next.shares ||
+      e.preMoney !== a.price * prev.shares ||
       !same(next, { ...transfer(prev, t.settle, buy, a), change: e.shift.change }) ||
       (buy && o.clearance !== 'approved')
     )
       return invalid;
+    if (program(t.action) && !split) {
+      const market = a.q.market,
+        r = c.config.common.market;
+      if (
+        !Number.isSafeInteger(a.price) ||
+        a.price < parAt(c, prev) ||
+        !market?.quote ||
+        (t.action === 'tender'
+          ? a.price !== t.price || !tenderPrice(market.quote, a.price)
+          : a.price !== market.price) ||
+        (t.action === 'followOn' &&
+          (a.price < roundHalfAway(market.quote * (1 - r.maximum)) ||
+            a.price > roundHalfAway(market.quote * (1 - r.discount)))) ||
+        (t.action === 'atm' && a.price !== roundHalfAway(market.quote)) ||
+        e.impact !== (buy ? 1 : -1) * r.impact * Math.min(1, a.filled / Math.max(1, market.volume))
+      )
+        return invalid;
+      if (
+        !market ||
+        !market.quote ||
+        market.month !== t.settle - 1 ||
+        !market.volume ||
+        a.filled > market.capacity ||
+        (buy &&
+          (a.price > t.price ||
+            a.allocations.some((x) => {
+              const holder = prev.positions.find((p) => p.id === x.id);
+              return (
+                !holder ||
+                holder.holder !== x.holder ||
+                affiliate(holder, prev, c.config.access.affiliate) ||
+                x.allocated > holder.shares
+              );
+            }))) ||
+        (t.action === 'market' && a.filled > Math.floor(market.volume / r.days) * r.adv) ||
+        (t.action === 'followOn' && a.filled > market.volume * r.bookMonths) ||
+        (t.action === 'atm' && a.filled > market.volume * r.atm) ||
+        (t.action === 'accelerated' && a.filled > market.volume * r.block) ||
+        a.fees !== portion(a.gross, t.action === 'followOn' ? r.followFee : t.action === 'atm' ? r.fee : 0)
+      )
+        return invalid;
+      if (!packet) {
+        const prior = s.trading.rows.findLast((x) => x.month === market.month);
+        if (
+          a.taxable !== (buy && (prior?.tier === 'national' || prior?.tier === 'premier')) ||
+          prior?.price !== market.quote ||
+          prior.volume !== market.volume ||
+          !prior.tier ||
+          (t.action === 'atm' && prior.tier === 'otc') ||
+          (t.action === 'accelerated' && (prior.cap ?? 0) < fromDollars(r.large))
+        )
+          return invalid;
+      }
+    }
     if (packet) continue;
     const previous = s.valuation.history[t.settle - 1];
     if (
       !previous ||
       e.book !== previous.claim.book ||
       a.q.value !== (previous.result.value ?? previous.result.residual) ||
-      e.dilution !== 1 - e.before / e.after ||
+      e.dilution !== (split ? 0 : 1 - e.before / e.after) ||
+      (split &&
+        (!same(
+          next.positions,
+          prev.positions.map((p) => ({ ...p, shares: p.shares * 2 })),
+        ) ||
+          next.change ||
+          a.price ||
+          a.tax)) ||
+      (!split && !takeover && t.action !== 'repurchase' && a.tax !== excise(c, s, t, t.settle, a.gross)) ||
+      (registeredSale(t.action) && a.price < t.price) ||
       e.proFormaBook !== e.book + e.net ||
       e.proFormaTbvps !== e.proFormaBook / e.after ||
       e.proFormaEps !== previous.claim.earnings / e.after ||
@@ -243,5 +327,5 @@ export function commonProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
     }
   }
-  return tradingProblem(c,s,m,packet,tick) ?? accessProblem(c, s, m, packet, tick);
+  return tradingProblem(c, s, m, packet, tick) ?? accessProblem(c, s, m, packet, tick);
 }

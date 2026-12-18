@@ -11,7 +11,7 @@ export type Position = {
   shares: number;
   records?: number;
 };
-export type Register = { month: number; positions: Position[]; shares: number; change: boolean };
+export type Register = { factor?: number; month: number; positions: Position[]; shares: number; change: boolean };
 export function founding(c: Catalog, owners: Owners): Register {
   const positions: Position[] = [];
   for (const { holder, shares } of owners) {
@@ -95,4 +95,18 @@ export function ownershipTest(history: Register[], after: Register, r: Catalog['
     shift: increases.reduce((v, x) => v + x.increase, 0),
     change: numerator * 2n > denominator,
   };
+}
+
+/** Dated units are immutable. Compare in units of the later record. */
+export function factor(s: GameState, m: number) {
+  return s.common.registers.findLast((x) => x.month <= m)?.factor ?? 1;
+}
+export function scale(s: GameState, from: number, to: number) {
+  return factor(s, to) / factor(s, from);
+}
+export function adjustedShares(s: GameState, m: number, through: number) {
+  return sharesAt(s, m) * scale(s, m, through);
+}
+export function parAt(c: Catalog, row: Register) {
+  return Math.round(c.config.newGame.share.par * 100) / (row.factor ?? 1);
 }

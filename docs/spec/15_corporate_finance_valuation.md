@@ -632,3 +632,77 @@ membership changes, one persistent premium and additional turnover while
 included. Reclassify a share of institutional mandates as passive for
 participation only. Legal ownership, public groups, votes and tax tests
 continue from the actual register. See 18 §6 for meetings and campaigns.
+
+### Capital execution under §§2–3 and 9 (8.13, 17 December 2026)
+
+Use the external issuer. Keep one pending common book, including private
+actions and access applications. Require explicit dated terms. Review
+one month before the first settlement after at least two months' lead.
+At 11a check identity, live mandate, board, applicable shareholder vote,
+listing and condition again. No new public program while deficient,
+under binding enforcement, in restoration, with an unmet support claim,
+a default or preferred skip. Require the same capital standing as for
+admission. A split and a registered issue at least as large as the
+opening share count require the outstanding majority. Keep ATM below
+that size. Recheck major-raise authority. Changing terms requires
+withdrawal and a new application. No proceeds after closure.
+
+Use the last completed independent trading month immediately before each
+check. Missing prints block execution. Use fractional cents for the
+market and round the order price once to cents. Never use synthetic
+forward volume or an internal valuation as a print. Public issues use
+the existing primary book model, including profitability, uncertainty,
+recent financing, concentration, loss and cycle effects. Impose both
+the pre-money constraint and the quantity limits in Appendix B. A
+follow-on may include a higher eligible venue, testing prior book
+without proceeds. Register even an OTC follow-on. Permit ATM only
+on registered national and premier listings. The signed issue price
+is a floor. Neither offer uses the private appraisal haircut.
+
+For open-market retirement use one scheduled session, floor prior
+monthly volume divided by 21, then take at most one quarter of that
+whole-share ADV, rounding down. This is a conservative monthly proxy
+for the volume convention, not a legal safe harbor. Apply rising price
+impact up to the authorized size or liquidity ceiling. The accelerated
+alternative represents prompt delivery by a large-cap dealer at a markup
+with a finite inventory limit and simultaneous seller sourcing. No
+dealer financing or derivative. A tender specifies the share quantity
+against the locked register and a fixed price, rechecked for its premium.
+Block buybacks during public restriction periods. Limit all three to
+actual willing independent accounts. Exclude affiliates. Allocate
+integers by largest remainder and retire the shares. A retail cohort
+cannot retain more accounts than shares. Apply §3, 10 §4 and 17.
+
+ATM and market instructions may run through a signed last month inside
+consent. Each successful partial installment can schedule the unfilled
+balance one month later. Reconsider the remaining terms and enforce
+the original deadline. A missed check or minimum ends the attempt.
+Cancellation affects only the remaining shares. Other transactions
+are one-shot. Charge filing once. An issuer fill is a distinct transfer
+outside the secondary tape. Add its bounded directional news once at
+the close. The new outstanding shares, cash and fees independently
+enter the books. Subsequent prices and liquidity remain uncertain.
+
+Use two-for-one forward splits only. Preserve all original per-share
+records. Adjust to a common unit for later comparisons, including
+weighted share months, previously issued guidance, estimates, released
+EPS, reported prices, ex-distribution amounts, dividend patterns and
+owner returns. Do not resize debt, preferred face, aggregate dividends
+or a pledge of all bank shares. Preserve the bank certificate on a
+parent split. Disallow overlapping common instructions. A continuing
+fixed policy keeps its original units, including cent increases. A
+change of actual ownership still ends incompatible mandates.
+
+**Planning.** Show current, consensus and severely adverse legal and
+group constraints with dates, capital, exposures, requirements,
+management goals, distribution ceilings and the binding dollar gaps.
+Include available parent funds, double leverage, support, debt cash
+flows, retained income, common movements and marks. Report other
+capital changes as a residual. An exposure room is a static sensitivity,
+not permission to grow. A dividend ceiling precedes the amount-specific
+trial. Price alternatives separately. Do not create proceeds from
+hypothetical choices. The decision preview holds the actual filing
+book as a conditional reference for one tranche, separately from the
+ordinary forecast. Report sustained EPS and book crossings only over
+completed matched paths. No macro series means no severe projection.
+Keep acquisitions unpriced until their own phase.

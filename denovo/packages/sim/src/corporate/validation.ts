@@ -1,5 +1,5 @@
 import { commonFlow } from './common';
-import { ownersAt,sharesAt } from './register';
+import { factor,ownersAt,sharesAt } from './register';
 import { usage } from '../bank/limitations';
 import { parentMaturities } from './monitor';
 import {flowsAt,netDebit} from './terms';
@@ -40,7 +40,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   const issuer = org.entities.at(-1);
   const expected=ownersAt(state,next-1);
   if (!expected || !bank || !issuer || bank.id !== 1 || bank.kind !== 'bank' || bank.since !== 0 || org.issuer !== issuer.id ||
-      bank.shares*fromDollars(catalog.config.newGame.share.par)!==-ledgerBalance(catalog,ledger,catalog.roles.commonStock) ||
+      bank.shares*(fromDollars(catalog.config.newGame.share.par)/factor(state,Math.min(next-1,(org.entities[1]?.since??Infinity)-1)))!==-ledgerBalance(catalog,ledger,catalog.roles.commonStock) ||
       issuer.shares!==sharesAt(state,next-1)|| issuer.owners.length !== expected.length ||
       expected.some((o,i) => issuer.owners[i]?.holder !== o.holder || issuer.owners[i]?.shares !== o.shares)) return invalid;
 

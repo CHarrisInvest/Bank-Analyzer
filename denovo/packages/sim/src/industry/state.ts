@@ -1,3 +1,5 @@
+import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
+import type { Placement } from './placement';
 import type { IndustryCoverage } from './ratings';
 /**
  * The part of the industry that changes during play (01_architecture.md §4.1): every AI bank's
@@ -22,6 +24,7 @@ export const RESULT_MONTHS = 12;
 
 export interface IndustryState {
   agency?: IndustryCoverage;
+  placements?: Placement[];
   /** Bank × balance sheet line: the balance sheet as each bank's general ledger carries it. */
   sheet: Float64Array;
   /** Loan cohorts: bank × book × credit tier × seasoning bucket. A book's cells add up to its line of the sheet. */
@@ -614,6 +617,7 @@ function seedResults(model: IndustryModel, state: IndustryState): void {
 
 /** Why a saved industry cannot be played on this model, or null when it can. */
 export function industryStateProblem(model: IndustryModel, state: IndustryState): string | null {
+  if (invalidPlacements(model, state)) return 'the placement history of the save is not valid';
   const { count: n, sheet, books, cohortTiers: tiers, buckets } = model;
   const R = model.securitiesBuckets.length;
   const loans = state.loans;
@@ -717,6 +721,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
  * up to their lines, and nothing that cannot be negative is.
  */
 export function industryFailures(model: IndustryModel, state: IndustryState, limit = 5): string[] {
+  if (invalidPlacements(model, state)) return ['Invalid bank placement'];
   const { count: n, sheet, books, cohortTiers: T, buckets: K } = model;
   const L = sheet.count;
   const B = books.length;
@@ -774,4 +779,33 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
     }
   }
   return failures;
+}
+
+// Annual cohorts are filed in bank order. Only the last cohort can
+// still be marketing. It must not be obscured by a completed record.
+function invalidPlacements(model: IndustryModel, state: IndustryState) {
+  const rows = state.placements;
+  if (rows === undefined) return false;
+  if (!Array.isArray(rows)) return true;
+  let month = 0, bank = -1, pending = false;
+  for (const p of rows) {
+    if (!p || !Number.isInteger(p.bank) || p.bank < 0 || p.bank >= model.count ||
+      !Number.isSafeInteger(p.filed) || p.filed <= 0 || p.filed % MONTHS_PER_YEAR ||
+      p.filed < month || (p.filed === month && p.bank <= bank) ||
+      !Number.isFinite(p.leverage) || !Number.isFinite(p.target) || p.target <= p.leverage ||
+      !Number.isSafeInteger(p.requested) || p.requested <= 0 ||
+      !Number.isSafeInteger(p.gross) || p.gross < 0 || p.gross > p.requested ||
+      p.fee !== Math.round(p.gross * model.config.behavior.capital.placement.fee) ||
+      !(p.dilution >= 0 && p.dilution < 1) || (p.gross === 0) !== (p.dilution === 0) ||
+      !p.reason || typeof p.reason !== 'string') return true;
+    if (pending && (p.closed !== null || p.filed !== month)) return true;
+    if (p.closed === null) {
+      if (p.gross || p.reason !== 'Marketing') return true;
+      pending = true;
+    } else if (!Number.isSafeInteger(p.closed) || p.closed < p.filed + MONTHS_PER_QUARTER ||
+      p.closed % MONTHS_PER_QUARTER || (p.gross && p.closed !== p.filed + MONTHS_PER_QUARTER)) return true;
+    month = p.filed;
+    bank = p.bank;
+  }
+  return false;
 }

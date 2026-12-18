@@ -1,3 +1,4 @@
+import { scale } from './register';
 import {preferredCost} from './terms';
 /** Private common distributions, 8.6. Standing instructions and one-off
  * orders belong to the issuer. Only phase 11a can change either ledger. */
@@ -75,8 +76,8 @@ export function authority(s: GameState, m: Mandate) {
     v.entity === p.issuer && v.accepted && v.authorized && !v.withdrawn && v.effective === m.since &&
     JSON.stringify(v.proposal) === JSON.stringify(p));
 }
-function sameOwners(s: GameState,m: Mandate) {
-  return JSON.stringify(s.organization.entities[m.command.entity-1]?.owners) === JSON.stringify(m.holders);
+export function sameOwners(s: GameState,m: Mandate) {
+  return JSON.stringify(s.organization.entities[m.command.entity-1]?.owners) === JSON.stringify(m.holders.map(h=>({...h,shares:h.shares*scale(s,m.since-1,m.command.entity===1?Math.min((s.organization.entities[1]?.since??Infinity)-1,s.meta.monthIndex):s.meta.monthIndex)})));
 }
 function record(s: GameState,o: Order,month: number,status: Status,reason: string) {
   if (status === 'omitted' && o.review?.result === 'pending') o.review.result = 'cancelled';

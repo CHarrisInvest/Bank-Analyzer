@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 69 adds trading and investor disclosures (8.12). */
-export const SAVE_VERSION = 69;
+/** Layout 70 adds capital programs, share units and AI placements (8.13). */
+export const SAVE_VERSION = 70;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

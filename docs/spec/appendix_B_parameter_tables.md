@@ -390,3 +390,21 @@ withdrawal. Reassess 30% against accuracy. Use 1% per beat and raise,
 at most 3%. Run a cut off over 18 months. Apply §10 index demand for
 three months, persistent premium while included, 25% extra turnover
 and 30% passive participation within actual institutional holdings.
+
+### Capital management (8.13, 17 December 2026)
+
+Specification 15 anchors and first-pass game judgments. See
+`corporate/common.json` and `industry/books.json`. Only independent
+executed volume counts. All participation, impact and behavior
+assumptions are judgments, not fitted market estimates.
+
+| Method | Pricing and limits |
+|---|---|
+| Follow-on | 3% fee. 3% discount plus up to 5 points as the requested share of six months of current volume plus condition stress approaches one. Six times volume is the ceiling. |
+| ATM | 1.75% fee, last price, 10% of monthly volume. Same public group and institutional panel across draws. |
+| Market | One day at 25% ADV, 21 sessions per month. Markup up to 4% with requested participation. |
+| Tender | 15% indication, 10–20% fixed premium band. Seller appetite and approved shares limit the block. |
+| Accelerated | National or premier, $2B prior capitalization, 2.5% dealer markup, half a month's volume. |
+| Public fill | Add or subtract up to 4% to the log return in proportion to filled quantity over volume. Separate $25,000 application cost and any venue entry charge. |
+| Split | 2 for 1, no filing charge, 3% turnover lift once, limited by independent shares. |
+| AI | Annual review at full growth hold. Market one quarter, 4% fee, 20% discount to all-in Tier 1 proxy, capacity 20% of that base, minimum 0.2% of assets. Reduce participation by 0.8 times positive business tightening, 30 times loss ROA and 0.2 per management grade worse than 2. |

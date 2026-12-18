@@ -10,7 +10,7 @@ import { privateOwners } from './access';
 import { roundHalfAway } from '../core/money';
 import { incomeTotals } from '../accounting/selectors';
 import { periodRecord } from '../accounting/ledger';
-import { sharesAt } from './register';
+import { scale, adjustedShares } from './register';
 import { unit } from './scorecard';
 import { bound } from './exchange';
 
@@ -111,7 +111,7 @@ export interface Estimate {
 function actual(c: Catalog, s: GameState, m: number, length: number, prior: Estimate | null) {
   const rows = s.valuation.window.slice(-length);
   const sum = (k: 'reported' | 'preferred' | 'release' | 'gains') => rows.reduce((a, x) => a + x[k], 0);
-  const weighted = rows.reduce((n, x) => n + sharesAt(s, x.month), 0) / rows.length;
+  const weighted = rows.reduce((n, x) => n + adjustedShares(s, x.month, m), 0) / rows.length;
   const common = sum('reported') - sum('preferred'),
     eps = common / weighted;
   const exceptional =
@@ -145,7 +145,7 @@ export function publish(c: Catalog, s: GameState, m: number, mo: number) {
   // Lock at the last formation strictly before the quarter's final close.
   const snap = s.trading.rows.at(-2);
   const prior: { quarter: Estimate; annual: Estimate } | null =
-    snap?.month === m - 2 && !snap.terminal ? snap.consensus : null;
+    snap?.month === m - 2 && !snap.terminal ? rebased(snap.consensus, scale(s, snap.month, m)) : null;
   const quarter = actual(c, s, m, Q, prior?.quarter ?? null);
   const annual = mo === 1 ? actual(c, s, m, Y, prior?.annual ?? null) : null;
   const ytd = mo === 1 ? 0 : mo - 1;
@@ -157,12 +157,12 @@ export function publish(c: Catalog, s: GameState, m: number, mo: number) {
     quarter,
     annual,
     earned: elapsed.reduce((a, x) => a + x.reported - x.preferred, 0),
-    shareMonths: elapsed.reduce((a, x) => a + sharesAt(s, x.month), 0),
+    shareMonths: elapsed.reduce((a, x) => a + adjustedShares(s, x.month, m), 0),
     ytd,
     sustainable: v.claim.earnings,
     book: v.claim.book,
-    fundamental: v.result.price,
-    shares: v.claim.shares,
+    fundamental: v.result.price === null ? null : v.result.price / scale(s, m - 1, m),
+    shares: v.claim.shares * scale(s, m - 1, m),
     trailing: v.power.recurring,
     months: v.power.months,
     streak: v.claim.streak,
@@ -275,4 +275,21 @@ export interface Consensus {
   quarter: Estimate;
   annual: Estimate;
   unguided: number;
+}
+
+export function rebased(x: Consensus | null, f: number): Consensus | null {
+  if (!x || f === 1) return x;
+  const adjust = (e: Estimate) => ({ ...e, eps: e.eps / f, error: e.error / f });
+  return { quarter: adjust(x.quarter), annual: adjust(x.annual), unguided: x.unguided / f };
+}
+export function adjustedInstructions(s: GameState, m: number): Instruction[] {
+  return s.trading.instructions.map((x) => {
+    const cmd = x.command;
+    if (!('ranges' in cmd) || !cmd.ranges.eps) return x;
+    const f = scale(s, x.month - 1, m);
+    return {
+      ...x,
+      command: { ...cmd, ranges: { ...cmd.ranges, eps: [cmd.ranges.eps[0] / f, cmd.ranges.eps[1] / f] } },
+    };
+  });
 }

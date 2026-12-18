@@ -303,3 +303,12 @@ The next 11a may use this quote. Keep forecast comparisons on the same
 conditional path. No random market draws, future filings from the full
 game or executed trades in projection. An indication assumes the modeled
 news and conditional economy. It provides no liquidity. Retain 5.9.14.
+
+**8.13, §§2 and 5, 17 December 2026.** Apply public orders under 15
+at 11a using the immediately preceding independent trade month. A
+partial program schedules at most the signed remainder for the next
+month. Never assume new volume in an ordinary projection. A decision
+comparison may explicitly illustrate one installment from the filing
+book. It cannot become a print or a float observation. AI annual
+marketing and quarterly settlements read only information available
+before the next month's shocks. See 14.

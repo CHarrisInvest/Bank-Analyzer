@@ -10,13 +10,16 @@ import { restrictionsOf } from '../game/enforcement';
 import type { GameState } from '../game/state';
 import type { Offer } from './common';
 import type { Organization } from './organization';
+import { program, registeredSale, retirement, termsAt, affiliate, tenderPrice } from './programs';
+import { scale, parAt } from './register';
 import { table, type Register } from './register';
 import { debtDefault } from './terms';
 
 type Listing = Organization['listing'];
 type Rules = Catalog['config']['access'];
 export const administrative = (a: Offering['action']) => ['list', 'uplist', 'delist', 'deregister'].includes(a);
-export const publicAction = (a: Offering['action']) => administrative(a) || a === 'ipo' || a === 'takePrivate';
+export const publicAction = (a: Offering['action']) =>
+  program(a) || administrative(a) || a === 'ipo' || a === 'takePrivate';
 export const privateOwners = (l: Listing) => l === 'private' || l === 'takenPrivate';
 export const venue = (l: Listing): l is Tier => tiers.some((t) => t === l);
 export const qualifiesTier = (r: Rules, t: Tier, equity: number) => equity >= fromDollars(r[t].equity);
@@ -33,11 +36,7 @@ export function classify(r: Rules, registered: boolean, float: number | null, re
 export function floatEvidence(r: Rules, row: Register, value: number | null, baseShares: number) {
   let affiliates = 0;
   for (const p of row.positions) {
-    if (
-      ['organizers', 'director', 'sponsor'].includes(p.holder) ||
-      (p.holder !== 'retail' && p.shares / row.shares >= r.affiliate)
-    )
-      affiliates += p.shares;
+    if (affiliate(p, row, r.affiliate)) affiliates += p.shares;
   }
   const shares = row.shares - affiliates;
   // Preserve the half cent even when the intermediate product exceeds 2^53.
@@ -47,12 +46,25 @@ export function floatEvidence(r: Rules, row: Register, value: number | null, bas
       : Number((2n * BigInt(value) * BigInt(shares) + BigInt(baseShares)) / (2n * BigInt(baseShares)));
   return { affiliates, shares, baseShares, value, float };
 }
-function marketFloat(r:Rules,s:GameState,m:number,row:Register,baseShares:number):ReturnType<typeof floatEvidence>&{quote:number|null;quoted:number|null}{
- const close:{price:number|null;volume:number;cap:number|null}|undefined=s.trading.rows.findLast(x=>x.month===m-1);
- const quote=close?.volume?close.price:null;
- const prior=floatEvidence(r,row,null,baseShares);
- return {...prior,value:close?.volume?close.cap:null,quote,quoted:quote?m-1:null,
-  float:quote?roundHalfAway(prior.shares*quote):null};
+function marketFloat(
+  r: Rules,
+  s: GameState,
+  m: number,
+  row: Register,
+  baseShares: number,
+): ReturnType<typeof floatEvidence> & { quote: number | null; quoted: number | null } {
+  const close: { price: number | null; volume: number; cap: number | null } | undefined = s.trading.rows.findLast(
+    (x) => x.month === m - 1,
+  );
+  const quote = close?.volume && close.price ? close.price / scale(s, m - 1, m) : null;
+  const prior = floatEvidence(r, row, null, baseShares);
+  return {
+    ...prior,
+    value: close?.volume ? close.cap : null,
+    quote,
+    quoted: quote ? m - 1 : null,
+    float: quote ? roundHalfAway(prior.shares * quote) : null,
+  };
 }
 function annualRevenue(c: Catalog, s: GameState, m: number) {
   if (m < Y) return null;
@@ -89,6 +101,28 @@ export function accessGate(c: Catalog, s: GameState, t: Offering, row: Register,
     s.bank.capital.deNovoLeverageShortfall
   )
     return 'Standing, support or prior claims';
+  if (program(a)) {
+    if (!venue(l) || last?.deficient !== null || !qualifiesTier(r, l, v.claim.book))
+      return 'No current listing in good standing';
+    if (a === 'split')
+      return t.shares !== row.shares || parAt(c, row) % 2 ? 'Require a two-for-one split at whole cent par' : null;
+    if (t.tier && (tiers.indexOf(t.tier) <= tiers.indexOf(l) || !qualifiesTier(r, t.tier, v.claim.book)))
+      return 'Ineligible uplist';
+    if (a === 'atm' && (l === 'otc' || !last.registered)) return 'Require national or premier registration';
+    if (retirement(a) && s.trading.rows.at(-1)?.restricted) return 'Restricted period';
+    const x = termsAt(c, s, a, t.shares, m);
+    if (
+      a === 'accelerated' &&
+      (l === 'otc' || (s.trading.rows.at(-1)?.cap ?? 0) < fromDollars(c.config.common.market.large))
+    )
+      return 'Require large cap and dealer access';
+    if (!x.quote) return 'No independent preceding close';
+    if (a === 'tender' && !tenderPrice(x.quote, t.price)) return 'Tender outside premium band';
+    if ((a === 'market' || a === 'accelerated') && t.price < x.price) return 'Above price ceiling';
+    if (registeredSale(a) && t.price > x.price) return 'Below price floor';
+
+    return null;
+  }
   if (a === 'deregister')
     return last?.registered && mayExit(r, table(row).count) && l !== 'national' && l !== 'premier'
       ? null
@@ -120,7 +154,13 @@ export function accessGate(c: Catalog, s: GameState, t: Offering, row: Register,
 }
 
 export function preparation(r: Rules, a: Offering['action']) {
-  return a === 'ipo' ? fromDollars(r.legal + r.audit) : publicAction(a) ? fromDollars(r.application) : 0;
+  return a === 'split'
+    ? 0
+    : a === 'ipo'
+      ? fromDollars(r.legal + r.audit)
+      : publicAction(a)
+        ? fromDollars(r.application)
+        : 0;
 }
 function monthly(r: Rules, l: Listing, registered: boolean, filer: ReturnType<typeof classify>) {
   const a = r.annual;
@@ -153,7 +193,7 @@ function measure(
 ) {
   const r = c.config.access;
   const settled = orders.find((o) => o.status === 'settled' && o.closed === m)?.terms;
-  const filing = orders.find((o) => o.filed === m && (o.status !== 'cancelled' || o.closed !== m));
+  const filing = orders.find((o) => !o.previous && o.filed === m && (o.status !== 'cancelled' || o.closed !== m));
   const a = settled?.action;
   let listing: Listing =
     settled?.tier ??
@@ -169,8 +209,13 @@ function measure(
   const records = table(row).count;
   const registered =
     a !== 'deregister' &&
-    (!!prior?.registered || mustRegister(r, records) || a === 'ipo' || listing === 'national' || listing === 'premier');
-  const evidence = marketFloat(r,s,m,row,v.claim.shares);
+    (!!prior?.registered ||
+      mustRegister(r, records) ||
+      a === 'ipo' ||
+      a === 'followOn' ||
+      listing === 'national' ||
+      listing === 'premier');
+  const evidence = marketFloat(r, s, m, row, v.claim.shares);
   const revenue = annualRevenue(c, s, m);
   const test = classify(r, registered, evidence.float, revenue);
   // Missing evidence cannot terminate an existing attestation obligation.
@@ -223,7 +268,7 @@ export function applyAccess(c: Catalog, s: GameState, m: number) {
   )
     return;
   const v = s.valuation.history.at(-1) ?? { claim: { shares: row.shares, book: 0 }, result: { value: null } };
-  const current = measure(c, s, m, prior, row, order ? [order] : [], v);
+  const current = measure(c, s, m, prior, row, s.common.orders, v);
   s.access.push(current);
   s.organization.listing = current.listing;
   if (
@@ -298,7 +343,7 @@ export function accessProblem(c: Catalog, s: GameState, next: number, packet: bo
         x.evidence.baseShares !== s.common.registers.findLast((p) => p.month <= x.through)?.shares ||
         (filer !== 'unmeasured' && filer !== x.filer) ||
         !['private', 'takenPrivate', 'unlisted', ...tiers].includes(x.listing) ||
-        JSON.stringify(marketFloat(c.config.access,s,x.month,row,x.evidence.baseShares)) !==
+        JSON.stringify(marketFloat(c.config.access, s, x.month, row, x.evidence.baseShares)) !==
           JSON.stringify(x.evidence) ||
         JSON.stringify(monthly(c.config.access, x.listing, x.registered, x.filer)) !== JSON.stringify(x.charges)
       )
@@ -336,6 +381,7 @@ export function eligibility(c: Catalog, s: GameState, row: Register) {
       eligible: !!v && qualifiesTier(r, tier, v.claim.book),
       shortfall: v ? Math.max(0, fromDollars(r[tier].equity) - v.claim.book) : null,
     })),
-    basis: 'Prior closed tangible common equity. Float uses only preceding-month trading and effective nonaffiliate shares. Missing prices preserve existing obligations.',
+    basis:
+      'Prior closed tangible common equity. Float uses only preceding-month trading and effective nonaffiliate shares. Missing prices preserve existing obligations.',
   };
 }

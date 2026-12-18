@@ -136,7 +136,8 @@ ratings. Stage 8 adds the private financing and issuer exposure
 contracts (15 §6.1, 09 §2). Stage 9 provides valuation (15 §8) and
 Stage 10 adds private common, ownership changes and loss limits (15 §§1–3,
 17 §4). Stage 11 opens public access. Stage 12 provides trading, research
-and meetings (15 §§8 and 10, 18 §6).
+and meetings (15 §§8 and 10, 18 §6). Stage 13 supplies capital management
+and planning (15 §§2–3 and 9) and AI placements outside replay (14 §4).
 Preserve the confirmed stage sequence and separate authorization
 for each later stage.
 

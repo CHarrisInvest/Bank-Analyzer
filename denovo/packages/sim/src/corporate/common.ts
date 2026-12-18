@@ -11,7 +11,9 @@ import type { GameState } from '../game/state';
 import { currentConsent, deliberate, type Proposal } from '../governance/consent';
 import { parentCatalog } from './books';
 import { capacity } from './payout';
-import { founding, ownershipTest, pool, sharesAt, table, type Register } from './register';
+import { retirement, registeredSale, program, termsAt } from './programs';
+import { adjustedShares, parAt, scale } from './register';
+import { founding, ownershipTest, pool, table, type Register } from './register';
 import { indication, subscriptions, transfer, type Subscription } from './subscriptions';
 import type { Organization } from './organization';
 import { debtDefault } from './terms';
@@ -20,6 +22,8 @@ type Status = 'pending' | 'settled' | 'cancelled' | 'failed' | 'expired';
 export interface Offer {
   id: number;
   filed: number;
+  previous?: number;
+  illustrative?: true;
   terms: Offering;
   opening: number;
   quote: Subscription;
@@ -43,11 +47,15 @@ function latest(s: GameState) {
 }
 export function proposal(c: Catalog, o: Offer): Proposal {
   const t = o.terms;
-  const buy = t.action === 'repurchase';
-  const amount = t.shares * t.price;
+  const buy = retirement(t.action);
+  const amount = t.shares * (registeredSale(t.action) ? Math.max(t.price, o.quote.price) : t.price);
   return {
     issuer: t.issuer,
-    kind: buy ? 'repurchase' : publicAction(t.action) && t.action !== 'ipo' ? 'listing' : 'raise',
+    kind: buy
+      ? 'repurchase'
+      : publicAction(t.action) && !registeredSale(t.action) && t.action !== 'ipo'
+        ? 'listing'
+        : 'raise',
     amount,
     cost: buy
       ? amount
@@ -55,9 +63,18 @@ export function proposal(c: Catalog, o: Offer): Proposal {
     common: true,
     shareholderVote:
       t.action === 'takePrivate' ||
+      t.action === 'split' ||
+      (registeredSale(t.action) && t.shares >= o.opening) ||
       t.action === 'ipo' ||
       (t.action === 'placement' && t.shares / (t.shares + o.opening) >= c.config.common.controlVote),
-    terms: JSON.stringify({ id: o.id, filed: o.filed, opening: o.opening, terms: t, fee: o.quote.q.fee }),
+    terms: JSON.stringify({
+      id: o.id,
+      filed: o.filed,
+      opening: o.opening,
+      terms: t,
+      previous: o.previous,
+      fee: o.quote.q.fee,
+    }),
   };
 }
 function minute(c: Catalog, s: GameState, o: Offer) {
@@ -90,11 +107,14 @@ export function requestCommon(c: Catalog, s: GameState, command: CommonCommand):
     return null;
   }
   const row = latest(s),
-    buy = t.action === 'repurchase',
+    buy = retirement(t.action),
     rules = c.config.governance.distributions;
-  const q = indication(c, s, t.action);
+  const q = indication(c, s, t.action, t.shares);
   if (
     prior?.status === 'pending' ||
+    (t.until !== undefined && t.until >= m + c.config.governance.expires) ||
+    (t.action === 'atm' && t.shares >= row.shares) ||
+    (program(t.action) && t.action !== 'split' && !Number.isSafeInteger((row.shares + t.shares) * (q?.price ?? 0))) ||
     !q ||
     (!administrative(t.action) && !q.available) ||
     accessGate(c, s, t, row, m) ||
@@ -104,7 +124,8 @@ export function requestCommon(c: Catalog, s: GameState, command: CommonCommand):
     !Number.isSafeInteger(row.shares + t.shares) ||
     !Number.isSafeInteger((row.shares + t.shares) * t.price) ||
     (!administrative(t.action) &&
-      (buy ? t.shares >= row.shares || t.price < q.price : t.price < fromDollars(c.config.newGame.share.par))) ||
+      t.action !== 'split' &&
+      (buy ? t.shares >= row.shares || (!program(t.action) && t.price < q.price) : t.price < parAt(c, row))) ||
     ((t.action === 'employee' || t.action === 'director') && t.shares > row.shares * c.config.common.staffLimit)
   )
     return no;
@@ -142,13 +163,14 @@ function effect(c: Catalog, s: GameState, o: Offer, b: Subscription, before: Reg
   if (!v) throw Error('No prior close');
   const { book, earnings } = v.claim;
   const shift = ownershipTest(s.common.registers, after, c.config.common);
-  const par = (after.shares - before.shares) * fromDollars(c.config.newGame.share.par);
+  const par = o.terms.action === 'split' ? 0 : (after.shares - before.shares) * parAt(c, before);
   const bankPreferred = s.bank.finance.issues.reduce(
     (n, i) =>
       n + (i.terms.entity === 1 && i.terms.kind === 'preferred' && i.retired === null ? i.par - i.adjustment : 0),
     0,
   );
-  const price = o.terms.price;
+  const price = b.price;
+  const comparable = o.terms.action === 'split' ? after.shares : before.shares;
   return {
     par,
     surplus: b.net - par,
@@ -156,14 +178,15 @@ function effect(c: Catalog, s: GameState, o: Offer, b: Subscription, before: Reg
     shift,
     before: before.shares,
     after: after.shares,
-    dilution: 1 - before.shares / after.shares,
+    dilution: o.terms.action === 'split' ? 0 : 1 - before.shares / after.shares,
+    impact: program(o.terms.action) ? termsAt(c, s, o.terms.action, b.filled, after.month).impact : 0,
     preMoney: price * before.shares,
     postMoney: price * after.shares,
     book,
     proFormaBook: book + b.net,
-    tbvps: book / before.shares,
+    tbvps: book / comparable,
     proFormaTbvps: (book + b.net) / after.shares,
-    forwardEps: earnings / before.shares,
+    forwardEps: earnings / comparable,
     proFormaEps: earnings / after.shares,
     bankCash: o.terms.issuer === 1 ? b.net : 0,
     parentCash: o.terms.issuer === 2 ? b.net : 0,
@@ -193,7 +216,7 @@ export function settleCommon(c: Catalog, s: GameState, m: number, hold: MonthHol
     return;
   }
   const t = o.terms,
-    buy = t.action === 'repurchase';
+    buy = retirement(t.action);
   const vote = minute(c, s, o);
   function end(status: Status, reason: string) {
     if (!o) return;
@@ -228,11 +251,21 @@ export function settleCommon(c: Catalog, s: GameState, m: number, hold: MonthHol
     vote.effective = m;
     return end('settled', 'Effective at corporate settlement');
   }
+  if (m !== s.meta.monthIndex) return end('expired', 'Settlement phase passed');
   const b = subscriptions(c, s, t, o.id, m, before);
+  if (
+    !Number.isSafeInteger((before.shares + t.shares) * b.price) ||
+    (t.action !== 'split' && !administrative(t.action) && b.price < parAt(c, before))
+  )
+    return end('failed', 'Invalid share price');
   o.final = b;
+  if (registeredSale(t.action) && !vote.major && t.shares * b.price > vote.equity * c.config.governance.majorRaise)
+    return end('expired', 'Closing price requires fresh major-raise consent');
   if (
     !b.filled ||
-    (t.action === 'takePrivate' ? b.filled !== before.shares || b.gross < t.minimum : Math.abs(b.net) < t.minimum)
+    (t.action === 'takePrivate'
+      ? b.filled !== before.shares || b.gross < t.minimum
+      : (buy ? b.gross : b.net) < t.minimum)
   )
     return end('failed', 'Pricing or minimum net consideration not met');
   const parent = s.organization.parent;
@@ -243,20 +276,21 @@ export function settleCommon(c: Catalog, s: GameState, m: number, hold: MonthHol
   if (!entity || entity.shares !== o.opening || !Number.isSafeInteger(ledgerBalance(chart, ledger, cash) + b.net))
     return end('failed', 'Invalid issuer balance');
   const after = transfer(before, m, buy, b);
-  const par = fromDollars(c.config.newGame.share.par) * b.filled;
+  const par = parAt(c, before) * b.filled;
+  const cost = -b.net;
   if (buy) {
-    const test = capacity(c, s, m, { entity: t.issuer, internal: false, amount: b.gross }, false, true, true);
+    const test = capacity(c, s, m, { entity: t.issuer, internal: false, amount: cost }, false, true, true);
     if (test.excess) test.reasons.push('Ordinary earnings room');
-    if (b.gross - par > -ledgerBalance(chart, ledger, surplus)) test.reasons.push('Insufficient paid-in surplus');
+    if (cost - par > -ledgerBalance(chart, ledger, surplus)) test.reasons.push('Insufficient paid-in surplus');
     if (
       debtDefault(s.bank.finance, 1) ||
       s.bank.finance.issues.some((i) => i.retired === null && i.skipped !== null) ||
-      b.gross + test.bills + Math.max(0, -ledgerBalance(chart, ledger, c.roles.accruedInterestPayable)) > test.cash
+      cost + test.bills + Math.max(0, -ledgerBalance(chart, ledger, c.roles.accruedInterestPayable)) > test.cash
     )
       test.reasons.push('Prior claims');
     if (test.reasons.length) return end('failed', test.reasons.join(', '));
   }
-  if (t.action !== 'takePrivate') {
+  if (t.action !== 'takePrivate' && t.action !== 'split') {
     if (!parent && !buy) {
       if (b.net > hold.borrowRoom) return end('failed', 'Growth hold');
       hold.borrowRoom -= b.net;
@@ -265,6 +299,15 @@ export function settleCommon(c: Catalog, s: GameState, m: number, hold: MonthHol
       ? [debit(commonStock, cents(par)), debit(surplus, cents(b.gross - par)), credit(cash, cents(b.gross))]
       : [debit(cash, cents(b.gross)), credit(commonStock, cents(par)), credit(surplus, cents(b.gross - par))];
     post(chart.chart, ledger, { period: m, phase: 'corporate', source: buy ? 'common.retire' : 'common.issue', lines });
+    if (b.tax) {
+      const tax = cents(Math.abs(b.tax));
+      post(chart.chart, ledger, {
+        period: m,
+        phase: 'corporate',
+        source: 'common.excise',
+        lines: b.tax > 0 ? [debit(surplus, tax), credit(cash, tax)] : [debit(cash, tax), credit(surplus, tax)],
+      });
+    }
     if (b.fees)
       post(chart.chart, ledger, {
         period: m,
@@ -281,6 +324,32 @@ export function settleCommon(c: Catalog, s: GameState, m: number, hold: MonthHol
   if (parent) parent.shares = after.shares;
   vote.effective = m;
   end('settled', String(b.filled) + ' shares' + (after.change ? ' • ownership limitation applies' : ''));
+  // A dated installment is the only permitted successor. Keep its own
+  // minute so withdrawal never unwinds a completed transfer.
+  if (!o.illustrative && t.until && m < t.until && b.unfilled && b.unfilled * t.price >= t.minimum) {
+    const terms = { ...t, shares: b.unfilled, settle: m + 1 };
+    const next: Offer = {
+      id: s.common.next,
+      previous: o.id,
+      filed: m,
+      opening: after.shares,
+      terms,
+      quote: subscriptions(c, s, terms, s.common.next, m, after),
+      final: null,
+      closed: null,
+      clearance: 'approved',
+      status: 'pending',
+      reason: 'Remaining signed quantity',
+      review: { month: m, through: m - 1, denial: null },
+      result: null,
+    };
+    const renewal = { ...deliberate(c, s, proposal(c, next), true), effective: null, withdrawn: false };
+    s.governance.minutes.push(renewal);
+    if (renewal.accepted) {
+      s.common.next++;
+      s.common.orders.push(next);
+    } else o.reason += ' • board stopped remaining purchases or sales';
+  }
 }
 export function commonFlow(s: GameState, m: number, issuer: number) {
   return s.common.orders.findLast((o) => o.terms.issuer === issuer && o.closed === m && o.result)?.result;
@@ -288,13 +357,14 @@ export function commonFlow(s: GameState, m: number, issuer: number) {
 export function compactCommon(s: GameState) {
   const { registers, orders, next } = s.common;
   const start = s.meta.monthIndex - 36;
+  const edge = registers.findLastIndex((x) => x.month <= start);
   return {
     next,
-    registers: registers.slice(
-      Math.max(
-        0,
-        registers.findLastIndex((r) => r.month <= start),
-      ),
+    registers: registers.filter(
+      (r, i) =>
+        i >= Math.max(0, edge) ||
+        r.factor !== registers[i - 1]?.factor ||
+        r.month === (s.organization.entities[1]?.since ?? Infinity) - 1,
     ),
     orders: orders.filter((o) => o.status === 'pending' || (o.result && o.terms.settle > start)),
   };
@@ -303,11 +373,14 @@ export function perShare(s: GameState) {
   const v = s.valuation.history.at(-1);
   if (!v) return null;
   const { shares, month } = v.claim;
-  const weighted = s.valuation.window.reduce((n, w) => n + sharesAt(s, w.month), 0) / v.claim.months;
+  const weighted = s.valuation.window.reduce((n, w) => n + adjustedShares(s, w.month, month), 0) / v.claim.months;
   const event = s.common.orders.findLast((o) => o.closed === month);
   const cash = s.distributions.orders.reduce(
     (n, d) =>
-      n + (!d.internal && d.paid === month ? d.amount / d.mandate.holders.reduce((a, h) => a + h.shares, 0) : 0),
+      n +
+      (!d.internal && d.paid === month
+        ? d.amount / scale(s, d.mandate.since - 1, month) / d.mandate.holders.reduce((a, h) => a + h.shares, 0)
+        : 0),
     0,
   );
   const transaction = event
@@ -357,7 +430,7 @@ function holderEffects(s: GameState, o: Offer) {
   const holders = Array.from(new Set([...positions.keys(), ...closing.keys()])).map((id) => {
     const opening = positions.get(id) ?? 0,
       shares = closing.get(id) ?? 0;
-    const consideration = (shares - opening) * o.terms.price;
+    const consideration = (shares - opening) * b.price;
     const before = opening / prior.shares,
       ownership = shares / after.shares;
     const value = v?.result.price ?? null;
@@ -377,23 +450,48 @@ function holderEffects(s: GameState, o: Offer) {
     month,
     holders,
     entryReturn:
-      !v || v.result.price === null || o.terms.action === 'repurchase' ? null : v.result.price / o.terms.price - 1,
+      !v || v.result.price === null || retirement(o.terms.action) || !b.price ? null : v.result.price / b.price - 1,
   };
 }
-export function commonView(c: Catalog, s: GameState) {
+export function commonView(c: Catalog, s: GameState, size = 1) {
   return structuredClone({
     ...s.common,
+    adjusted: s.trading.rows.map((x) => {
+      const units = scale(s, x.month, s.meta.monthIndex - 1);
+      return {
+        month: x.month,
+        price: x.price === null ? null : x.price / units,
+        shares: x.shares * units,
+        volume: x.volume * units,
+        eps: x.consensus ? x.consensus.annual.eps / units : null,
+        dividend: x.dividend.paid / units,
+      };
+    }),
     eligibility: eligibility(c, s, latest(s)),
     access: s.access,
     rules: c.config.access,
     ...table(latest(s)),
     current: perShare(s),
-    prices: (['placement', 'rights', 'employee', 'director', 'repurchase', 'ipo', 'takePrivate'] as const).map(
-      (action) => ({
-        action,
-        quote: indication(c, s, action),
-      }),
-    ),
+    prices: (
+      [
+        'placement',
+        'rights',
+        'employee',
+        'director',
+        'repurchase',
+        'ipo',
+        'takePrivate',
+        'followOn',
+        'market',
+        'atm',
+        'tender',
+        'accelerated',
+        'split',
+      ] as const
+    ).map((action) => ({
+      action,
+      quote: indication(c, s, action, size),
+    })),
     effects: s.common.orders.map((o) => holderEffects(s, o)),
     bankLimits: s.bank.tax.limits ?? [],
     parentLimits: s.organization.parent?.tax.limits ?? [],

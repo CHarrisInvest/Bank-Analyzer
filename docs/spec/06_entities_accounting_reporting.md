@@ -371,3 +371,12 @@ claims with weighted common shares. Preserve recognized tax effects,
 the external one-for-one exchange and declaration-date rights. Only
 the subsequent filer test can change public service expense via §4.9.
 See 15 §8 for the public information dates.
+
+**§4, 8.13, 17 December 2026.** As for private common, retire purchased
+shares immediately. Debit stated par and paid-in surplus for the
+balance and credit the selling holders' cash consideration at the
+external issuer. Separate the excise adjustment under 17. A split
+halves unit par without a posting. At BHC formation exchange the
+actual shares one-for-one. A later parent split leaves the subsidiary's
+par and shares alone. Keep incurred filing and entry charges in
+public services and underwriting in equity. No implicit downstream leg.

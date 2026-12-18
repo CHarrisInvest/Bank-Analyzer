@@ -229,8 +229,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v69, expect `c2faae664e472de0` at 24 months and
-`5c532650ce4975a3` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v70, expect `f50678049cc7117f` at 24 months and
+`ee91dc36d1171c53` at 120. Recreate the ten-year export for hardware testing.
 
 P75.10.22 schedules both the accelerated laptop and W12 Edge procedures
 below by Phase 8 acceptance at latest. Both are mandatory before launch.
@@ -538,6 +538,57 @@ and campaign replies require player authority. The optional
 `--valuation --checkpoints` comparison now prints
 `Without trading` for v68 before the earlier body checks.
 
+### Phase 8 Stage 13 capital management
+
+Use `--planning` for the current position, live financing indications,
+dated consensus and severe paths and binding shortfalls. Use
+`--industry` for other banks' placements, attempts and closures. Their
+figures are dollars. Player consideration and operating charges are
+cents. The AI placement history now changes the full-game replay. The
+earlier body comparisons in this guide were reproduced on a control
+with only placement execution disabled. Deleting the placement history
+from an active game cannot undo downstream competition.
+
+```sh
+pnpm sim:run --months 120 --industry --planning --checkpoints
+pnpm exec vitest run packages/sim/test/capital-management.test.ts packages/sim/test/capital.test.ts
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+```
+
+The default Consumer remains below the OTC entry line. The public
+profiler compares decisions on invented, already listed issuers, then
+continues the unchanged long game. Check `Program` rows for first fills,
+subsequent settlement counts, refusals, book and earnings effects,
+conditional earn-back, memory and time. Use the tests for an eligible
+accelerated block and a fixed tender that clears. The paths illustrate
+behavior, not empirical estimates.
+
+For a listed game use `--common MONTH@JSON` as in Stage 11. For example,
+a national issuer with a prior print above $1 might sign
+
+```json
+{"authorized":true,"issuer":1,"action":"atm","shares":500000,"price":100,"minimum":1,"settle":32,"until":34}
+```
+
+Submit at month 30. Use `followOn` with optional higher `tier`, or
+`atm` with a floor, `market` or `accelerated` with a ceiling, and
+`tender` with a fixed premium price. The optional `until` is inclusive
+and only for ATM or market orders. The minimum is per execution, net
+issuer proceeds or gross seller consideration. Use `split` with shares
+equal to the outstanding count and zero price and minimum for a 2-for-1
+split. Use `cancel` with the latest pending ID only. No price fill is
+promised. No always-ask action is delegated.
+
+Stage 14 can call `common(size)`, `trading()`, the projection worker's
+`capitalPlanning(months)` and `previewCommon(command, request)`.
+Show per-share comparisons in common units. Show pending terms apart
+from alternatives, earnings and cash apart from capital and regulatory
+floors apart from targets. Label the single-book conditional preview.
+Ordinary forecasts cannot create secondary volume. Severe planning
+requires an economic scenario. On fixed-rate fixtures that path is null.
+See 15 §§2–3 and 9 and the 8.13 decisions for scope and assumptions.
+
 ### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run
@@ -662,7 +713,8 @@ remain in storage. Use the row's **Export** to retain the original file. Changes
 to state layout require a new `SAVE_VERSION`. For incompatible rule changes not
 already covered by the header, raise `RULE_VERSION` in the simulation's save
 identity. W9 refuses incompatible files without migration. The shared version
-lives in data-schema. Version 69 and rule 12 add trading, publication
+lives in data-schema. Version 70 and rule 13 add public capital programs,
+split units and AI placement history. Version 69 and rule 12 add trading, publication
 and shareholder evidence. Version 68 and rule 11 add public status, filing history,
 float and operating costs. Version 67 and rule 10 add private subscription
 books, beneficial ownership and loss limits. Version 66 and rule 9 include valuation assumptions,

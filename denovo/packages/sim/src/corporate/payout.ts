@@ -1,3 +1,4 @@
+import { retirement } from './programs';
 import {debtDefault} from './terms';
 import { feeDue } from './ratings';
 /** 06 §1, 10 §4. Separate ordinary earnings, buffer, board and cash tests.
@@ -37,7 +38,7 @@ export function incomeWindow(state: GameState, month: number, bank: boolean) {
     else if (d.declared >= through - Y) previous += d.amount;
   }
   for(const o of state.common.orders){
-    if(!o.result||o.terms.action!=='repurchase'||(bank&&o.terms.issuer!==1))continue;
+    if(!o.result||!retirement(o.terms.action)||(bank&&o.terms.issuer!==1))continue;
     if(o.terms.settle>=through)used-=o.result.net;
     else if(o.terms.settle>=through-Y)previous-=o.result.net;
   }
@@ -145,7 +146,7 @@ export function capacity(c: Catalog, s: GameState, month: number, d: Delivery, p
     i.terms.entity===entity&&i.retired===null&&i.skipped!==null))))reasons.push('Prior-ranking claim');
   if(!payment&&!instrument&&s.bank.finance.postings.some(p=>p.month===month&&p.entity===entity&&
     (p.source==='note.borrowed'||p.source==='preferred.issue')))reasons.push('Financing proceeds reserved');
-  if(!payment&&s.common.orders.some(o=>o.result&&o.terms.issuer===entity&&o.closed===month))reasons.push('Common transaction this month');
+  if(!payment&&s.common.orders.some(o=>o.result&&o.terms.action!=='split'&&o.terms.issuer===entity&&o.closed===month))reasons.push('Common transaction this month');
   if (s.status !== 'active' || prior?.period !== month - 1) reasons.push('No active measured bank');
   if (action === 'formal' || action === 'consent' || s.enforcement.restoration >= 0) reasons.push('Bank enforcement or restoration');
   if (amount > available) reasons.push('Insufficient independent cash');

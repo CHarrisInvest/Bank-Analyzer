@@ -1,3 +1,4 @@
+import { scale } from '../corporate/register';
 import { CAMELS_COMPONENTS, ENFORCEMENT_ACTIONS } from '@denovo/config';
 import { maxPayoutShare, targetsMissed } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
@@ -175,12 +176,12 @@ export function assess(catalog: Catalog, state: GameState, month: number, book: 
     total + (!d.internal && d.paid !== null && d.paid > month - Q && d.paid <= month ? d.amount : 0), 0);
   const openingShares=prior?.shares??state.common.registers[0]?.shares??shares;
   const paidPerShare=state.distributions.orders.reduce((n,d)=>n+(!d.internal&&d.paid!==null&&d.paid>month-Q&&d.paid<=month?
-    d.amount/d.mandate.holders.reduce((a,h)=>a+h.shares,0):0),0);
+    d.amount/scale(state,d.mandate.since-1,month)/d.mandate.holders.reduce((a,h)=>a+h.shares,0):0),0);
   const market=state.trading.rows.at(-1);
   const start=state.trading.rows.at(-1-Q);
   const quoted=market?.month===month && market.tier && market.price && start?.month===month-Q && start.price &&
     state.trading.rows.slice(-Q).every(x=>x.tier);
-  const shareholderReturn = quoted ? (Number(market.price)+paidPerShare)/Number(start.price)-1 : privateReturn(opening, openingShares, book, shares,
+  const shareholderReturn = quoted ? (Number(market.price)+paidPerShare)/(Number(start.price)/scale(state,month-Q,month))-1 : privateReturn(opening, openingShares*scale(state,month-Q,month), book, shares,
     state.common.registers.length===1?distributions:paidPerShare*shares);
   const management = Number(state.supervision.ratings[CAMELS_COMPONENTS.indexOf('management')]);
   const findings = state.supervision.findings.filter((f) => f.status !== FINDING.found);

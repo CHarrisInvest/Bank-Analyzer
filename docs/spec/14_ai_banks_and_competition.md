@@ -307,3 +307,21 @@ raising are inferred for competitors. Include losses and fee-heavy banks
 under the existing selection rules. Keep the P75.10 fee sensitivity.
 The sector factor is modeled from macro conditions and public failure
 counts independently of this cross-sectional rank.
+
+### §§4.2–4.5 capital access (8.13.7, 17 December 2026)
+
+Outside driven paths, at each completed year of play consider a raise
+when the bank's existing capital plan has reached full growth restraint.
+Use reported leverage exposure including the effect of new cash on the
+denominator, grossed up for costs. Market the book one quarter. Use
+then-observable prior results, management grade, business tightening
+and all-in capital. No issue after closure, under a consent order,
+on critical capital, on exhausted all-in Tier 1, after recovery to
+target or below the minimum subscription. Leave unsuccessful attempts
+visible. A viable placement may still be insufficient. Measure the
+dilution proxy against discounted all-in capital without reconstructing
+owners. Book net whole dollars to cash and common equity before monthly
+funding and resolution. Include the increase once in CET1. Keep
+retained earnings, deposits and the filed tax model separate. Never
+assume a group, historical issuance, share count or market price. Leave
+forced paths and filing backtests alone. See 6.13.8 and Appendix B.

@@ -1,3 +1,4 @@
+import { scale } from './register';
 import { ENFORCEMENT_ACTIONS, ratings, type TradingRules } from '@denovo/config';
 import type { GameState } from '../game/state';
 import { shares } from './dividends';
@@ -53,7 +54,7 @@ export function dividends(
       (n, x) =>
         n +
         (x.mandate.command.action === 'policy' && x.declared !== null && x.declared >= from && x.declared < to
-          ? x.amount / shares(x.mandate)
+          ? x.amount / shares(x.mandate)/scale(s,x.mandate.since-1,m)
           : 0),
       0,
     );
@@ -67,7 +68,7 @@ export function dividends(
   const due = (type: 'paid' | 'declared', special = false) =>
     orders.reduce(
       (n, x) =>
-        n + (x[type] === m && (!special || x.mandate.command.action === 'special') ? x.amount / shares(x.mandate) : 0),
+        n + (x[type] === m && (!special || x.mandate.command.action === 'special') ? x.amount / shares(x.mandate)/scale(s,x.mandate.since-1,m) : 0),
       0,
     );
   const decay = Math.max(0, (prior?.penalty ?? 0) - (prior?.initial ?? 0) / r.duration);

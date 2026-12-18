@@ -9257,6 +9257,7 @@ On 17 December 2026 the owner authorized Stage 8 alone after verifying Stage 7.
 On 17 December 2026 the owner authorized Stage 9 alone after the Stage 8 consolidated check.
 On 17 December 2026 the owner authorized Stage 10 alone after the Stage 9 consolidated check.
 On 17 December 2026 the owner authorized Stage 11 alone after the Stage 10 consolidated check.
+On 17 December 2026 the owner authorized Stage 12 alone after Stage 11 and Stage 13 alone after Stage 12.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -9273,7 +9274,7 @@ Each later stage still needs fresh instructions and a new session.
 | 10. Private capital | 5, 9 | Placements, rights, employee/director stock, private repurchases, ownership, §382, EPS/TBV dilution and earn-back. Test subscription shortfalls and recovery under growth stress. |
 | 11. Public access | 10 | Fictional tiers, listing, IPO, uplisting, deregistration, going private, holder/float tests, SEC, SOX and public expense steps. Verify proceeds, ownership and recurring cost. |
 | 12. Trading and expectations | 11 | Sector and share returns, earnings releases against prior consensus, coverage, guidance and credibility, index entry/exit, activism and meetings. Test lag, surprises and dividend cuts on paired paths. [17 December record](#2026-12-17--phase-8-stage-12--trading-and-expectations). |
-| 13. Capital management | 12 | Follow-ons, ATM, splits, market, tender and accelerated buybacks, liquidity limits and impact. Other banks’ raises and constraints outside historical replay. Complete sources/uses and adverse plans, repeated decisions and approval checks across modes. |
+| 13. Capital management | 12 | Follow-ons, ATM, splits, market, tender and accelerated buybacks, liquidity limits and impact. Other banks’ raises and constraints outside historical replay. Complete sources/uses and adverse plans, repeated decisions and approval checks across modes. [17 December record](#2026-12-17--phase-8-stage-13--capital-management). |
 | 14. Screens | 1–13 | One pass (19, 26, W11–12) through Corporate, capital planning and affected screens, entity scopes, guidance, projected effects, keyboard and bulk controls, digest, tests and both-theme inspection. Review all outstanding Edge references. |
 | 15. Acceptance | 14 | Hold 23: consolidation invariants, eligible instruments only, specified surprise and dividend reactions, effective board veto and complete Corporate screens. Repeat strict verification, 22 stability panel, strategy diagnostics, deterministic continuation and cross-scope stresses. Require W12 and 01 §8 evidence by this stage and before launch. |
 
@@ -10191,3 +10192,218 @@ warnings and the P75.10 fee concentration of 82.94%. No recalibration.
 FDIC source review remains open. P75.10.22 still requires Windows Edge
 and accelerated hardware by Phase 8 acceptance and before launch.
 Stop before Stage 13. Capital management and screens remain separate.
+
+### 2026-12-17 — Phase 8 Stage 13 — Capital management
+
+**Authority and baseline.** 8.P1 Stage 13 alone. Verified clean de-novo
+at remote `5c3d84d07341df2132eabdadfa32623c8963ec9d`, all six
+[Stage 12 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50143829650)
+and [consolidated log](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50143829650/job/154625295171).
+2,054 Vitest and 74 browser cases each passed exactly once.
+See 8.13.1–9 for the recommended defaults and alternatives. See 15,
+17 and Appendix B for the approximations. W11 holds. No screen,
+network, acquisition, tax pooling, new general automation or resolution
+mechanic. All fixed parameters are first-pass judgments.
+
+**Causal check before re-pin.** On 17 December, using the same Node
+24.22.3, pnpm 12.26.0, Linux EPYC 9V74, four CPUs and shipped data
+`2026-06-30-ba8e91da0b`, ran a separate diagnostic copy of the
+candidate omitting only the call to placements in game/month/decide.
+The control exactly restored both Stage 12 bodies. Removing trading
+then gave `76716bd964791f24` and `a6b74fb989b842ff`. Further cumulative
+exclusions of access, private capital and valuation recovered
+`799940aece84a1fa` / `c39e140dbfca4917`,
+`deda513f28043129` / `bfce4b6490abc3e4` and
+`7a688b0ff1a5124d` / `c630c095e0ca05df` respectively. Keep all earlier
+body comparisons. No unrelated RNG stream or calibration change.
+W9 v70, rule 13, no migration. The other banks' cash, capital,
+investment, growth, competitive offers and failures change the player
+path. There is no public capital action in this default game.
+
+| DE-NOVO Consumer | Stage 12 and control | Stage 13 |
+|---|---:|---:|
+| Month 24 | c2faae664e472de0 | f50678049cc7117f |
+| Month 120 | 5c532650ce4975a3 | ee91dc36d1171c53 |
+| Quarter through 36 | $83,967.35 | $83,967.34 |
+| Month 45 one-time benefit | $418,219.47 | $418,219.50 |
+| Year five ROA | 1.267% | 1.267% |
+| Provisions | $13,897,649.92 | $13,899,944.45 |
+| Pretax income | $12,420,872.29 | $12,426,265.51 |
+| Cumulative NI | $9,096,352.74 | $9,100,942.66 |
+| Loans | $207,282,033.04 | $207,337,617.48 |
+| Assets | $383,210,008.72 | $383,329,667.81 |
+| Equity | $36,883,610.71 | $36,888,127.07 |
+| CET1 | $37,596,352.74 | $37,600,942.66 |
+| AI survivors / assets | 4,229 / $40.70T | 4,230 / $40.71T |
+
+Year-one review received four fills on thirteen applications. Through
+year ten 173 issuers funded 243 of 320 offers, including 186 partial.
+Of the others, 51 lacked subscriptions and 26 failed eligibility or
+viability. Gross $15,902,293,277 less $636,091,731 direct costs gave
+$15,266,201,546. The largest, bank index 613, raised $10.157B gross
+in month 87. Of twenty prior closures, seventeen kept the same
+identity, reason and month. Two capital failures after funded offers
+moved from months 90 to 96 (860) and 91 to 90 (865). Index 1418 no
+longer closed at 119. The resulting 14 capital and five
+liquidity closures compare with 15 and five in the control. Bank 860
+received two fills and bank 865 one. These are zero-based internal
+positions and dates. The direct net inflow need not equal the subsequent asset difference.
+The player gained $4,589.92 NI and CET1, less $73.56 incremental OCI
+loss for $4,516.36 higher equity. Separate tax rules and nonrecurring
+recognition remain unchanged. The 6.13.8 mechanism survives. An invented
+bank counted AFS marks under a scaled threshold, sought funds and then
+lost access when marks worsened before closing. No bridge or guarantee.
+
+At 120 the 24-month consensus ended with $46,179,589.54 CET1 and 10.22%
+leverage, no target gap. Severe first missed in month 120 (zero-based),
+peaked at $23,097,682.30 short and ended at $18,055,518.42 CET1 and
+3.98% leverage against 9% desired. These are exposure-based shortfalls,
+not guaranteed issue sizes. A parent raise requires an independent
+second leg to cure a bank. An issue can improve capital while reducing
+both EPS and book per share. Keep P75.10.22 and 7.11.4 visible.
+
+**Invented paired evidence.** Constant-rate GOLDEN-1, same Stage 11 IPO
+and Stage 12 paths. The first available book from month 39, six months
+of live continuation and a separate 12-month single-installment
+sensitivity. No fitting to exchange data. Cash and prices below in
+dollars. EPS and TBV changes in cents, instantaneous, before subsequent
+earnings. Directional impact is the incremental log-return input.
+
+| Action | Prior volume | Filled at | Issuer net | Impact | Forward EPS / TBV change |
+|---|---:|---:|---:|---:|---:|
+| OTC follow-on | 111,318 | 500,000 at 2.66 | 1,290,100 | −4% | −1.092 / −49.633 |
+| National ATM | 1,413,653 | 108,668 at 2.89 | 308,554.64 | −0.307% | −0.241 / −10.838 |
+| Premier ATM | 2,827,307 | 217,269 at 2.81 | 599,841.69 | −0.307% | −0.471 / −21.613 |
+| OTC market | 111,318 | 1,325 at 2.96 | −3,922 | +0.0476% | +0.003 / +0.133 |
+| National market | 1,413,653 | 10,000 at 2.96 | −29,600 | +0.0283% | +0.022 / +0.997 |
+| Premier market | 2,827,307 | 10,000 at 2.84 | −28,400 | +0.0141% | +0.022 / +1.005 |
+
+OTC follow-on fee $39,900, dilution 3.23%. First ATM fees $5,495.88
+and $10,684.20, dilution 0.72% and 1.43%. Both had three fills.
+The OTC tier denied ATM. Higher-tier follow-ons missed the locked
+floor. All fixed tenders on these dates missed the premium band and
+all three issuers were below the accelerated threshold. Separate
+tests exercise eligible funded cases. The market trials recovered
+book immediately. The ATM sensitivities showed no sustained EPS or
+book recovery in horizon. Each split doubled 14,999,670 shares
+without proceeds. Compare current units, never raw per-share changes.
+
+**Additional matched checks, 18 December UTC.** Used the capital
+management test fixture at month 30, the same independent book and
+unmodified control for six months. One installment, 24-month
+conditional crossover. Tender for 400,000 shares and the 10,000-share
+dealer trade each qualified for excise. For the dealer case only, raised
+the invented initial surplus to $8B to exceed the market-cap floor.
+Used $1 floor on the 500,000-share follow-on.
+
+| Method | Issuer cash at 11a | Six-month CET1 delta | Trailing common NI delta | Conditional EPS / book recovery, months |
+|---|---:|---:|---:|---|
+| Market, 14,871 at $2.68 | −$39,854.28 | −$58,646.28 | −$18,792.00 | 10 / 0 |
+| Tender, $2.95 plus $11,800 excise in aggregate | −$1,191,800 | −$1,218,108.11 | −$26,308.11 | 2 / 0 |
+| Accelerated, $153.88 plus $15,388 excise in aggregate | −$1,554,188 | −$1,584,960.03 | −$30,772.03 | Neither shown |
+| Follow-on, $2.49 | $1,207,650 | $1,198,152.96 | −$9,497.04 | Neither shown |
+| ATM, $2.58 | $179,751.28 | $162,595.40 | −$17,155.88 | Neither shown |
+| Split | $0 | $0 | $0 | Inapplicable |
+
+Do not infer recovery from a pro forma increase. The expensive dealer
+case can settle on the live path even when its frozen-book sensitivity
+does not give a recovery date. Separate filing expenses and carrying
+income change reported EPS. Raw EPS halves on a split. This diagnostic
+caught the unadjusted initial comparison. The corrected preview uses
+the same unit on both paths, tested for zero EPS, TBV and economic share
+change. No book entry or repricing of a past trade.
+
+Repeated annual ATM authorizations from month 30 of the same invented
+premier bank, when the July-start game's month modulo 12 was six and
+there was volume. Each authorized 500,000 shares at a $1 floor, minimum
+one cent, start two months ahead, last installment five months ahead.
+At 600 months, 170 orders including IPO, 169 registers including opening,
+96 closing positions. Compressed 1,569,806 bytes, packet 76,166.
+The original and restored hashes, packet and live forecast and next
+six months agreed. Issuer-specific profiles use artificial inputs.
+No fitted market liquidity claim.
+
+**Runner checks, 18 December.** Consolidated the README diagnostics.
+H4 ended with 1,250 shares, $12,330 bank CET1 and $1,070 parent cash.
+Exercised ratings, group formation, governance, statements, withdrawal,
+payout policy and the planning selector. The $1M floating parent term
+and $500K bank contribution settled separately. Direct OTC settled
+at month 5 with no offering proceeds. Growth at 72 still settled
+1,350,333 shares at $6.06, gross $8,183,017.98 less $286,405.63,
+net $7,896,612.35. No inference that the default bank can list.
+
+The first-quarter calibration passed with the two opening misses
+(community margin 3.66% and adjusted ROA 1.27%). Five high returns
+and smallest-bank efficiency 78.5% remain marked. Checking quote
+betas 0.53 and 0.42 against 0.11 and 0.02 remain visible. Keep the
+FAILURES-4 year-20 concentration finding (five banks, 82.94% of cohort
+fees). In the three ten-year failure checks 51 banks closed, $7.1B
+of assets, 48 whole-bank transfers and three insured-deposit transfers.
+The Stage 7 comparison recorded 53 and 2.2 failures per ordinary year.
+This run recorded 2.0 per ordinary year. The new supply of capital can
+change failure dates and which banks compete. This aggregate comparison
+does not identify which individual closures were prevented. Ordinary opening exposure 2/4,249. Forced runs still hit
+19 banks holding $565B, $396.7B out. Severe closures 9, 75, 104 and
+28, total 216, worst year 2.45%. No change to 5.9.14 or the driven
+paths. Keep the outstanding FDIC source check, Stage 8 financing
+limitations and both Windows Edge and accelerated-hardware procedures
+in STATUS and the workspace README.
+
+**Retention and recovery.** Ran both README 50-year profiles with
+GC exposed, including 10- and 30-year round trips. Checked statements,
+forecast copies and continuation. These diagnostics ran alongside
+untimed work and are not W13 timings. Memory figures are observations
+at the last checkpoint, in decimal MB.
+
+| Invented profile at month 600 | Compressed save / packet, bytes | Heap / array buffers / RSS | Retained evidence |
+|---|---:|---:|---|
+| Premier | 1,409,835 / 75,861 | 144.1 / 30.6 / 667.8 | 600 valuations, 2 appraisals, 574 trading rows, 191 releases, 48 meetings |
+| Rated private group | 1,705,406 / 79,241 | 121.9 / 27.5 / 754.2 | 600 valuations, 50 appraisals, 852 financing postings, 197 reviews |
+
+The public history used 1,386,268 bytes raw. Diagnostic median electorate
+8.70 µs, coverage 0.21 µs, discovery 0.41 µs, investor view 19.89 ms,
+paired preview 361.61 ms under concurrent load. The first three fills
+of the premier ATM case left a 179,385-byte save and 69,390-byte packet.
+The corrected split comparison showed zero EPS and book change on all
+three venues. The first chain picked up the new split assertion with
+the old calculation already loaded. That case failed. Restarted full
+verification after the fix, fresh targeted passes, additional checks
+for rejected votes, cash and timing, and stronger archive validation.
+No change to thresholds or economic judgments.
+
+**Final W13, 18 December UTC.** Alternated detached Stage 12 and the
+completed candidate, three invocations per revision on this machine.
+Used `pnpm sim:run --months 120 --budgets --strict`, with no concurrent
+suite or profile. All six runs reproduced their respective ten-year
+hash. The Stage 12 second forecast was **151 ms against 150 ms**, a
+nonzero exit. Kept it in the comparison. All three Stage 13 runs
+met every strict budget. Removed the detached worktree.
+
+| Milliseconds | Stage 12 | Stage 13 | Median change |
+|---|---|---|---:|
+| Forecast | 130, 151, 127 | 116, 124, 133 | 130 to 124 (−4.62%) |
+| Preview | 151, 184, 152 | 135, 153, 132 | 152 to 135 (−11.18%) |
+| Mean month | 265, 253, 245 | 249, 255, 265 | 253 to 255 |
+| Slowest quarter | 552, 448, 503 | 480, 453, 476 | 503 to 476 |
+
+These timings meet the stage regression rule. Do not infer a general
+speedup. An earlier comparison before the split display correction
+gave 120 to 109 and 136 to 132 ms respectively, with six strict passes.
+Neither exercise is phase acceptance.
+
+**Full chain, same machine and data.** 267.56 ms per month, slowest
+quarter-end 717 ms, forecast 139 ms and preview 176 ms. The ten-year
+compressed save was 25,183,666 bytes, up 16,519 from Stage 12. All
+320 placement decisions retained outside the projection packet.
+Keep the four marked operations rows, Vite chunk and plugin timing
+diagnostics. No change to budgets, backtests or browser references.
+
+The fresh `pnpm verify` passed 14/14 in 750.639 seconds. Reviewed
+the summary and each log. All eight layers, both historical backtests
+(3,973 agent comparisons and the deposit beta replay) and all nine
+portable requirements passed, including both ordered hash checks.
+Independent discovery and `node tools/partitions.ts --local` confirmed
+2,078 Vitest cases in 156 files and 74 Playwright cases in ten files
+passed exactly once. No skipped or flaky browser results. Linux
+evidence only. Stop here under §8.10. Stage 14 requires fresh
+authorization and a separate session.

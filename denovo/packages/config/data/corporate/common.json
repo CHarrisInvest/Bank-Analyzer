@@ -9,5 +9,8 @@
   "capacity": 1.5, "priceElasticity": 3, "sellers": 0.12,
   "organizers": 4, "local": 28, "community": 50, "investors": 3, "employees": 12,
   "alignment": 0.12, "retail": 0.18, "taxExemptRate": 0.035,
-  "window": 36, "holder": 0.05, "trigger": 0.5, "recognition": 60
+  "window": 36, "holder": 0.05, "trigger": 0.5, "recognition": 60,
+  "market":{"bookMonths":6,"days":21,"adv":0.25,"atm":0.1,"fee":0.0175,"followFee":0.03,
+    "discount":0.03,"maximum":0.08,"impact":0.04,"premium":0.15,"dealer":0.025,
+    "large":2000000000,"block":0.5,"splitLift":0.03,"excise":0.01,"exemption":1000000}
 }

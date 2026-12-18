@@ -1,3 +1,4 @@
+import { scale } from './register';
 import { allocate, cents } from '../core/money';
 import {preferredCost} from './terms';
 import type { Catalog } from '../bank/catalog';
@@ -31,6 +32,7 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
   const stop = s.meta.monthIndex;
   const orders = s.distributions.orders.filter(o => scope === 'company' ? !o.internal : o.entity === (scope === 'bank' ? 1 : 2));
 
+  const unit=(sinceMonth:number)=>scale(s,sinceMonth-1,scope==='bank'?Math.min(since-1,stop-1):stop-1);
   const years = [];
   const events = [];
   let last = 0, suspended = false, streak = 0, base = 0;
@@ -49,14 +51,14 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
     for (const o of orders) {
       if (o.paid !== null && o.paid >= from && o.paid < end) paid += o.amount;
       if (o.declared === null || o.declared < from || o.declared >= end) continue;
-      if (o.mandate.command.action === 'special') {special += o.amount;specialDps+=o.amount/shares(o.mandate);}
-      else {ordinary+=o.amount;regularDps+=o.amount/shares(o.mandate);}
+      if (o.mandate.command.action === 'special') {special += o.amount;specialDps+=o.amount/shares(o.mandate)/unit(o.mandate.since);}
+      else {ordinary+=o.amount;regularDps+=o.amount/shares(o.mandate)/unit(o.mandate.since);}
     }
     for (let m = from; m < end; m++) {
       if (m % Q !== Q-1) continue;
       const declared = orders.filter(o => o.declared !== null && o.declared > m-Q && o.declared <= m &&
         o.mandate.command.action === 'policy');
-      const dps = declared.reduce((v,o) => v+o.amount/shares(o.mandate),0);
+      const dps = declared.reduce((v,o) => v+o.amount/shares(o.mandate)/unit(o.mandate.since),0);
       if (dps || last) {
         const kind = !dps ? 'suspension' : suspended ? 'resumption' : !last ? 'initiation' :
           dps < last ? 'cut' : dps > last ? 'increase' : 'unchanged';

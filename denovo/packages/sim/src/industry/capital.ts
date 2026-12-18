@@ -96,6 +96,8 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
   const rwaFiled = col('capRiskWeightedAssets');
   const leverageFiled = col('capLeverageAssets');
   const cblrFiled = col('capCommunityBankLeverage');
+  const stockLine = sheet.columns.indexOf("commonStock");
+  const stockAtStart = stockLine < 0 ? null : col("commonStock");
   const retainedAtStart = col(sheet.columns[sheet.retainedEarnings] as string);
   const startColumns = sheet.columns.map((column) => col(column));
   const pastDue90 = books.map((book) => book.pastDue90);
@@ -188,7 +190,8 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     const marks = ociIncluded[bank] ? (afsShare[bank] as number) * ((state.securitiesGain[bank] as number) - (gainAtStart[bank] as number)) * taxed : 0;
     let intangible = 0;
     for (const line of intangibleLines) intangible += (state.sheet[bank * L + line] as number) - ((startColumns[line] as ArrayLike<number>)[bank] as number);
-    const cet1 = (cet1Filed[bank] as number) + retained + marks - Math.max(0, intangible);
+    const issued = stockAtStart ? Number(state.sheet[bank * L + stockLine]) - Number(stockAtStart[bank]) : 0;
+    const cet1 = (cet1Filed[bank] as number) + retained + issued + marks - Math.max(0, intangible);
     const tier1 = cet1 + Math.max(0, (tier1Filed[bank] as number) - (cet1Filed[bank] as number));
     const riskWeightedAssets = (calibration[bank] as number) * weighted((line) => state.sheet[bank * L + line] as number, (p) => lateOf(state, bank, p));
     const allowance = Math.max(0, state.sheet[bank * L + sheet.allowance] as number);

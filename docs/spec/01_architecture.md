@@ -219,7 +219,7 @@ The UI never reads raw engine state. It calls typed selectors that return compac
 
 - Saves: snapshot of `GameState` serialized as a binary container: JSON header (versions, seed,
   month, settings, checksum) + typed array blobs, compressed with fflate (level 3 since Phase 3, see 24 §7).
-- Check the header before decompressing. Require the current layout (69), rule revision (12),
+- Check the header before decompressing. Require the current layout (70), rule revision (13),
   gameplay configuration, ordered catalogs, data release and content fingerprints including
   the ordered external keys (appendix A §3). Share the layout version through
   data-schema. Include the group configuration in identity even before exchange.
@@ -310,3 +310,11 @@ the latest meeting and campaign for projection. Keep the preceding
 quote in that window to recheck access evidence. Full import checks
 dated status, price arithmetic, shares, weighted releases, prior estimates,
 voting and board mandates. No pre-beta migration.
+
+**8.13.9, 17 December 2026.** W9 layout 70 and rules 13 retain public
+programs, scaled register units and sparse AI placement decisions.
+Validate orders, minutes, conditioned books, settlement evidence, prior
+depth, stock and surplus, tax and register continuity. Catalog identity
+includes the new rules. Keep only the rolling ownership window and
+needed split evidence in projection packets. A projection worker
+provides capitalPlanning and previewCommon. No other banks in packets.

@@ -4,7 +4,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**17 December 2026.** Phase 8 through Stage 12, trading and expectations (8.P1 through 8.12.8).
+**18 December 2026.** Phase 8 through Stage 13, capital management (8.P1 through 8.13.9).
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -552,13 +552,41 @@ isolated W13 runs passed, with median changes of +2.59% and +7.97%
 for forecasts and previews. Both 50-year continuation exercises passed.
 Local verification passed 14/14 including both historical backtests
 and all nine portable requirements. Independent discovery confirmed
-2,054 Vitest and 74 Playwright passes exactly once. Confirm the remote
-commit and consolidated check at handoff.
+2,054 Vitest and 74 Playwright passes exactly once. Remote `5c3d84d07341df2132eabdadfa32623c8963ec9d`
+passed [all six jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50143829650)
+and [consolidated verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50143829650/job/154625295171)
+with these inventories exactly once.
 Recheck outstanding obligations below, including P75.10.22.
 
-**Stop under §8.10.** Next is Stage 13, capital management, only
-on new instructions in a fresh session. Keep later funding and
-distribution choices in their approved stages. Screens remain Stage 14.
+**Stage 13.** [Capital management](24_design_decisions_and_realism_notes.md#2026-12-17--phase-8-stage-13--capital-management)
+and [runner](../../denovo/README.md#phase-8-stage-13-capital-management).
+Use 15 §§2–3 and 9, 14 §4 and 17. Explicit authorization and independent
+11a checks. Keep corporate fills outside gross turnover. Show conditional
+previews separately from committed instructions. Use the projection
+worker's capitalPlanning, with a severe path only when there is a macro
+economy. See the log for indicative economics, tax approximations and
+funding limits. No screens. W9 v70, rules 13. Same shipped data,
+`f50678049cc7117f` at 24 and `ee91dc36d1171c53` at 120. The no-placement
+control restored both Stage 12 bodies. 243 of 320 AI books funded.
+4,230 survivors, $9,100,942.66 player income, $36,888,127.07 equity.
+The $418,219.50 month-45 benefit remains nonrecurring.
+
+Local checks passed 14/14, including eight layers, two historical
+backtests and nine portable requirements. Discovery confirmed 2,078
+Vitest and 74 Playwright passes exactly once. On Linux, 267.56 ms
+mean month, 717 ms slowest quarter-end, 139 ms forecast, 176 ms
+preview and 25,183,666 bytes compressed. W13 medians for forecast
+and preview fell 4.62% and 11.18%. All three candidate runs met
+strict budgets. The second prior-revision forecast took 151 ms,
+1 ms over strict. Retained all measurements. Confirm the Stage 13
+remote commit and consolidated check at handoff.
+
+Keep both P75.10.22 exercises below through Phase 8 acceptance and
+before launch. Neither is cleared by Linux.
+
+**Stop under §8.10.** Next is Stage 14, dedicated Corporate screens,
+only on new instructions in a fresh session. Stage 15 acceptance is
+separate.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
@@ -593,8 +621,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
   leverage): capital raised is Phase 8's, empirical fitting after P75.5 belongs to Phase 12.
 - Phase 9: card rewards, wealth features and safe deposit boxes with their businesses, and per-business scores of satisfaction for
   wealth and insurance (7.P6, 7.4.9).
-- Phase 8: the other banks raising capital, which a bank whose capital counts the marks on its securities needs in a sharp rise in
-  rates (6.13.8; its plan holds its payout and growth, and no more).
+- 8.13.7 adds constrained AI raises. A large bank counting securities marks can still fail in a sharp rate rise (6.13.8).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
 - 8.9.4–5 close the fundamental market treatment of all-in capital (5.6.10–11). The 5.9.1 and 5.9.3 rating dependency closed in 8.7.7. Player assessments and named bank notes close 6.7.4 and the sub debt part of 5.6.1 in 8.8.6.
 - Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
@@ -624,8 +651,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 12.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8 and 8.12.1–8 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 13.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8 and 8.13.1–9 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -1027,7 +1054,7 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v69 at Stage 12). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v70 at Stage 13). Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled

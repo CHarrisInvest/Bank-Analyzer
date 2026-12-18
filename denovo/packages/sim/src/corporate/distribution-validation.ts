@@ -8,7 +8,7 @@ import { leafOf } from '../accounting/coa';
 import type { Catalog } from '../bank/catalog';
 import { MONTHS_PER_QUARTER as Q, MONTHS_PER_YEAR as Y } from '../core/time';
 import type { GameState } from '../game/state';
-import { authority, policyAmount, shares } from './dividends';
+import { sameOwners,authority, policyAmount, shares } from './dividends';
 import { parentCatalog } from './books';
 
 /** A checksum cannot prove that a payable belongs to this issuer, has
@@ -23,7 +23,7 @@ export function distributionProblem(c: Catalog,s: GameState,projection = false,t
       d.next < 1 || (!projection && d.next !== d.orders.length+1) || new Set(d.mandates.map(m => m.command.entity)).size !== d.mandates.length) return invalid;
   for (const m of d.mandates) {
     if (!dividendSchema.safeParse(m.command).success || m.command.action !== 'policy' || !authority(s,m) ||
-        JSON.stringify(m.holders) !== JSON.stringify(s.organization.entities[m.command.entity-1]?.owners)) return invalid;
+        !sameOwners(s,m)) return invalid;
   }
   let id = 0;
   for (const o of d.orders) {

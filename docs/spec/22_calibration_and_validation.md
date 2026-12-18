@@ -881,3 +881,20 @@ estimate. Verify guidance, ballot and annual continuity on worker copies.
 Preserve both 50-year profiles including equality after an index deletion
 has decayed. Keep the default v68 body checks and earlier comparisons.
 See Stage 12 in 24 for the observed differences and limitations.
+
+**8.13, 18 December 2026.** On invented books compare signed and
+unfinanced paths against the same dated market. Reconcile integer
+seller and subscriber lots, fees, excise, register, votes, equity and
+cash. Check first and later installments against independent volume.
+Split-only comparisons must use common units and retain the original
+observations. Test adverse shortfalls without assumed market depth.
+Continue both 50-year exercises and measure repeated programs separately.
+
+Use the shipped replay and a diagnostic control with only AI placements
+disabled. This control recovered the 8.12 bodies at 24 and 120 months,
+including the earlier exclusions. The funded game has different books,
+competition and failures. Do not remove just its placement history to
+compare it. The dated reconciliation in 24 supports v70 and rule 13
+pins `f50678049cc7117f` and `ee91dc36d1171c53`. Preserve the driven
+paths, both backtests, the same institutions, thresholds, observations
+and the P75.10 fee caveat. No recalibration.

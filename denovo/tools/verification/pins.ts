@@ -15,9 +15,12 @@
 // 2026-12-16 8.2. v59 private register alone. Omitting it reproduced both P75.10 hashes exactly.
 // 2026-12-15 P75.10.17–19. Standard bases, per-return DTA evidence and capital feedback (v58).
 // Stage 7, 0d2944c8, 2026-12-14. No change to simulation or state at P75.8.
+// 2026-12-17 8.13 v70. With only AI placements disabled, the candidate reproduced
+// c2faae664e472de0 and 5c532650ce4975a3, including 4,229 survivors and $9,096,352.74 NI.
+// 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'c2faae664e472de0', final: '5c532650ce4975a3',
+  early: 'f50678049cc7117f', final: 'ee91dc36d1171c53',
 };
 
 export function inspectRun(output: string) {

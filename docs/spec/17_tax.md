@@ -260,3 +260,17 @@ mandate allocates existing institutional participation. Neither event
 changes the public group, rolls an ownership low or creates a new
 limitation. Keep the actual dated transfers and separate return tests
 of 8.10 and 8.11. Price appreciation generates no issuer tax base.
+
+**§4, 8.13.4–5, 17 December 2026.** Apply §382 to the resulting
+beneficial register on each genuine transfer. A proportional forward
+split carries basis, holding periods and aggregate votes without adding
+ownership points. Leave the separate bank and parent loss histories
+intact. Model IRC §4501 at 1% when calendar-year qualifying common
+repurchases exceed $1M gross. Proxy fair market value with consideration,
+net same-issuer common issues in that year, floor at zero and true up
+the cumulative rounded charge in cash against paid-in surplus. No income
+tax deduction. Approximate covered corporations with national and
+premier issuers. Omit OTC, private retirement, preferred instruments,
+affiliate attribution, dividend-equivalence analysis, special statutory
+exceptions and individual shareholder returns. A game approximation
+under the frozen framework, not a tax filing calculation.

@@ -524,3 +524,12 @@ in addition to existing capital, enforcement, growth, default and
 source-of-strength rules. Settlement alone can supply eligible common
 capital. Keep FDIC bank audit and asset thresholds separate from public
 securities work and SOX. Mandatory compliance survives a veto or arrears.
+
+**§4, 8.13, 17 December 2026.** Public retirements require conditional
+clearance and a live paid-in surplus, ordinary earnings, claims,
+liquidity and post-payment capital trial. Use the existing conservation
+window including public retirement cash. Respect supervisory limits
+and source of strength. Apply the review to all listed issuers, including
+the de novo period and issuers subject to stress non-objection. Block
+formal orders and remediation under 15. A passing planning sensitivity
+does not waive an application, a stress restriction or any hard gate.

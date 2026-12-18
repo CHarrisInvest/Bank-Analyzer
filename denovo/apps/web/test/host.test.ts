@@ -1324,3 +1324,25 @@ it('keeps a public guidance checkpoint across an annual release, record date and
   expect(recovery.trading().releases[0]?.through).toBe(5);
   expect(live.saveGame('after').stateHash).toEqual(recovery.saveGame('after').stateHash);
 });
+
+it('recovers an authorized split across the projection and committed workers',async()=>{
+ const live=createHost({checkInvariants:true});
+ live.newGame(request({capital:60000000}));
+ const turn={target:{months:3},stopOn:[]};
+ live.advance(turn);
+ expect(live.submitDecisions({common:{authorized:true,issuer:1,action:'list',tier:'otc',price:0,shares:0,minimum:0,settle:5}}).result.ok).toBe(true);
+ live.advance(turn);
+ const shares=Number(live.common().current?.shares);
+ const common={authorized:true,issuer:1,action:'split',price:0,shares,minimum:0,settle:8} as const;
+ const worker=forecasting(live);
+ expect(worker.capitalPlanning(3).baseline.months).toHaveLength(3);
+ expect(worker.previewCommon(common,{months:3}).comparison?.executed).toBe(true);
+ expect(live.submitDecisions({common}).result.ok).toBe(true);
+ const writing=live.checkpoint('split');
+ live.advance(turn);
+ const recovered=createHost({checkInvariants:true});
+ expect(recovered.loadGame((await writing).bytes).ok).toBe(true);
+ recovered.advance(turn);
+ expect(recovered.common().current?.shares).toBe(shares*2);
+ expect(live.saveGame('after').stateHash).toBe(recovered.saveGame('after').stateHash);
+});

@@ -174,6 +174,7 @@ const USAGE = [
   '  --dividend MONTH@JSON submits one instruction at the start of that zero-based month (repeatable).',
   '  --common MONTH@JSON authorizes private or public terms (integer cents, price "quote" locks current indication). --private prints the register.',
   '  --access prints public access, eligibility evidence, reporting and costs. See README for venues and terms.',
+  '  --planning prints current capacity, financing alternatives and matched capital paths.',
   '  --valuation prints monthly private common estimates and the latest annual appraisal (cents).',
   '  --ratings prints agency reviews. Repeat --rating 0:bank:request or --rating 12:parent:withdraw.',
   '  --distributions prints dividend capacity, approvals, allocations and history.',
@@ -339,7 +340,7 @@ const { values: args } = parseArgs({
     ratings: { type: 'boolean' },
     trading:{type:'boolean'},disclosure:{type:'string',multiple:true},
     common:{type:'string',multiple:true},private:{type:'boolean'},access:{type:'boolean'},
-    valuation: { type: 'boolean' },
+    planning:{type:'boolean'},valuation: { type: 'boolean' },
     rating: { type: 'string', multiple: true },
     distributions: { type: 'boolean' },
     instruments:{type:'boolean'}, instrument:{type:'string',multiple:true},
@@ -889,7 +890,7 @@ while (ran < months && state.status === 'active') {
   }
   for(const {common,after} of commonOrders)if(after===ran){
     if(common.action!=='cancel'&&String(common.price)==='quote'){
-      common.price=engine.common(state).prices.find(p=>p.action===common.action)?.quote?.price??0;
+      common.price=engine.common(state,common.shares).prices.find(p=>p.action===common.action)?.quote?.price??0;
     }
     const preview=engine.previewCommon(state,common);
     console.log('Common preview',JSON.stringify({common,result:preview.result,comparison:preview.comparison,
@@ -1049,6 +1050,7 @@ while (ran < months && state.status === 'active') {
   if (args.checkpoints && (ran === 24 || ran === 120)) {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+    if(args.valuation)console.log("Placement history",ran,state.industry?.placements?.length??0);
     if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"trading"); console.log("Without trading",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"access"); console.log("Without access",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"common"); console.log("Without private capital",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
     aside += performance.now() - start;
   }
@@ -1358,6 +1360,11 @@ if (state.failure) {
 console.log(`${ran} months, ${alerts} alerts, ${(elapsed / ran).toFixed(2)} ms a month${args['no-check'] ? '' : ', every invariant checked'}.`);
 if (alerts > 0) console.log(`Alerts, by kind (months): ${[...alertsByKind.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([kind, count]) => `${kind} ${count}`).join(', ')}.`);
 if (state.industry && engine.industry) {
+  const offers=state.industry.placements??[];
+  if(args.industry)console.log('Capital outcomes',JSON.stringify({closures:state.industry.failures.map(x=>[x.bank,x.month,x.reason]),attempts:offers.length,
+    denied:offers.filter(x=>!x.gross).map(x=>x.reason),initial:offers.filter(x=>x.filed===12).map(x=>[x.bank,x.gross]),
+    failedIssuers:offers.filter(x=>x.gross&&Number(state.industry?.closed[x.bank])>=0).map(x=>x.bank)}));
+  console.log("Industry placements (dollars)",JSON.stringify({attempts:offers.length,filled:offers.filter(o=>o.gross).length,partial:offers.filter(o=>o.gross&&o.gross<o.requested).length,gross:offers.reduce((n,o)=>n+o.gross,0),fees:offers.reduce((n,o)=>n+o.fee,0),issuers:new Set(offers.filter(o=>o.gross).map(o=>o.bank)).size,largest:offers.toSorted((a,b)=>b.gross-a.gross)[0]}));
   const totals = industryTotals(engine.industry, state.industry);
   console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
 }
@@ -1580,6 +1587,7 @@ if(args.access){
   console.log('Public access (cents)',JSON.stringify({rules:view.rules,listing:state.organization.listing,
     holders:view.count,eligibility:view.eligibility,history:view.access}));
 }
+if(args.planning)console.log('Capital plan (cents)',JSON.stringify(engine.capitalPlanning(state)));
 if(args.trading||disclosures.length)console.log('Public trading (cents)',JSON.stringify(engine.trading(state)));
 if(args.private||commonOrders.length)console.log('Common capital (cents)',JSON.stringify(engine.common(state)));
 if(args.instruments||instrumentOrders.length)console.log('Instruments (cents)',JSON.stringify(engine.instruments(state)));

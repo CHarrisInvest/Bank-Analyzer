@@ -1,5 +1,6 @@
 import { investorView, compactTrading, projectedTrading } from '../corporate/trading';
 import { disclose } from '../corporate/expectations';
+import {capitalPoint,pathSummary,alternatives} from '../corporate/planning';
 import { commonProblem } from '../corporate/common-validation';
 import { commonView, compactCommon, perShare,requestCommon } from '../corporate/common';
 import { compareCommon } from '../corporate/earn-back';
@@ -308,7 +309,8 @@ export interface Engine {
   organization(state: GameState): ReturnType<typeof organizationView>;
   trading(state:GameState):ReturnType<typeof investorView>;
   previewDisclosure(state:GameState,command:NonNullable<DecisionPatch['disclosure']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null};
-  common(state:GameState):ReturnType<typeof commonView>;
+  capitalPlanning(state:GameState,months?:number):{current:ReturnType<typeof capitalPoint>;options:ReturnType<typeof alternatives>;baseline:ReturnType<typeof pathSummary>;severelyAdverse:ReturnType<typeof pathSummary>|null};
+  common(state:GameState,size?:number):ReturnType<typeof commonView>;
   previewCommon(state:GameState,command:NonNullable<DecisionPatch['common']>,request?:ForecastRequest):{result:ValidationResult;baseline:Forecast|null;forecast:Forecast|null;comparison:ReturnType<typeof compareCommon>|null};
   valuation(state:GameState):ReturnType<typeof valuationView>;
   instruments(state: GameState):ReturnType<typeof financeView>;
@@ -710,11 +712,24 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const result=this.submitDecisions(copy,{disclosure:command});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
-    common:state=>commonView(catalog,state),
+    capitalPlanning(state,months=config.game.budgets.forecastMonths){
+      checkedMonths(state,months);
+      const current=capitalPoint(catalog,state);
+      function plan(scenario:'consensus'|'severelyAdverse'){
+        const path=state.macro?scenarioPath(catalog.macro,state.macro,startOf(state),pathMonths(state,months,scenario),scenario):null;
+        const points:NonNullable<ReturnType<typeof capitalPoint>>[]=[];
+        along(state,path,months,copy=>{const point=capitalPoint(catalog,copy);if(point)points.push(point);});
+        return pathSummary(current,points);
+      }
+      return structuredClone({current,options:alternatives(catalog,state),baseline:plan('consensus'),severelyAdverse:state.macro?plan('severelyAdverse'):null});
+    },
+    common:(state,size)=>commonView(catalog,state,size),
     previewCommon(state,command,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{common:command});
       if(!result.ok)return {result,baseline:null,forecast:null,comparison:null};
+      const signed=copy.common.orders.at(-1);
+      if(command.action!=='cancel'&&signed?.quote.q.market)signed.illustrative=true;
       const baseline=forecast(state,request),changed=forecast(copy,request);
       return {result,baseline,forecast:changed,comparison:compareCommon(baseline,changed,command.action==='cancel'?state.meta.monthIndex:command.settle)};
     },

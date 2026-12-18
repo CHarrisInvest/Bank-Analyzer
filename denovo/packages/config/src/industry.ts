@@ -232,6 +232,7 @@ export const industryConfigSchema = versioned(1, {
      */
     capital: z.strictObject({
       target: z.strictObject({ lowest: z.number().min(0).max(0.3), highest: z.number().min(0).max(0.3) }).refine((t) => t.lowest <= t.highest, 'target.lowest must not be above target.highest'),
+      placement: z.strictObject({capacity:z.number().positive().max(1),fee:z.number().positive().max(0.05),discount:z.number().positive().lt(1),loss:z.number().positive(),tightening:z.number().positive(),weakManagement:z.number().positive(),minimum:z.number().positive().lt(1)}),
       payoutHeldOver: z.number().positive().max(0.1),
       growthHeldOver: z.number().positive().max(0.1),
       growthAtMost: z.number().min(-0.5).max(0.2),

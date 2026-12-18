@@ -5,6 +5,7 @@
  * the bank's own targets; and the other banks' capital, measured from their balance sheets and
  * what they filed, with their dividends held to the buffer.
  */
+import { placements } from '../src/industry/placement';
 import { bankConfig, cohortsConfig, creditConfig, industryConfig, loanProducts, macroModelConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import {
@@ -264,6 +265,45 @@ describe('the other banks’ capital', () => {
   const branch = FIXTURE_BANKS[3] as FixtureBank;
   const model = build([filed, framework, branch]);
   const regulatory = createIndustryCapital(model, capital);
+  it('markets a constrained balance-sheet raise for a quarter and never rescues insolvency',()=>{
+    const state=createIndustryState(model,rates);
+    const reduce=(line:number,x:number)=>{state.sheet[line]=Number(state.sheet[line])-x;};
+    reduce(model.sheet.retainedEarnings,12*M);
+    reduce(model.sheet.cash,12*M);
+    const prior=regulatory.measure(state,0);
+    placements(model,state,regulatory,12,0);
+    const filed = structuredClone(state.placements);
+    placements(model,state,regulatory,12,0);
+    expect(state.placements).toEqual(filed);
+    expect(state.placements?.[0]?.closed).toBeNull();
+    expect(regulatory.measure(state,0)).toEqual(prior);
+    const stress=structuredClone(state);
+    placements(model,stress,regulatory,15,2);
+    expect(stress.placements?.[0]?.gross).toBe(0);
+    placements(model,state,regulatory,15,0);
+    const issue=state.placements?.[0];
+    expect(issue?.gross).toBeGreaterThan(0);
+    expect(issue?.gross).toBeLessThan(Number(issue?.requested));
+    const after=regulatory.measure(state,0);
+    expect(after.cet1-prior.cet1).toBe(Number(issue?.gross)-Number(issue?.fee));
+    expect(after.totalAssets-prior.totalAssets).toBe(after.cet1-prior.cet1);
+    placements(model,state,regulatory,15,0);
+    expect(regulatory.measure(state,0)).toEqual(after);
+  });
+  it('retains the large-bank AOCI vulnerability through marketing',()=>{
+    const rules={...capital,otherBanks:{...capital.otherBanks,accumulatedOciFromAssets:1}};
+    const reg=createIndustryCapital(model,rules);
+    const s=createIndustryState(model,rates);
+    const prior=reg.measure(s,0);
+    s.securitiesGain[0]=Number(s.securitiesGain[0])-30*M;
+    expect(reg.measure(s,0).cet1).toBeLessThan(prior.cet1);
+    placements(model,s,reg,12,0);
+    expect(s.placements?.[0]?.bank).toBe(0);
+    s.securitiesGain[0]=Number(s.securitiesGain[0])-100*M;
+    placements(model,s,reg,15,0);
+    expect(s.placements?.[0]?.gross).toBe(0);
+    expect(reg.measure(s,0).category).toBe('criticallyUndercapitalized');
+  });
   const retained = model.sheet.retainedEarnings;
   const L = model.sheet.count;
 

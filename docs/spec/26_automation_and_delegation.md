@@ -221,3 +221,9 @@ limits on Plan and in the preview.
 - A *Hands-on* scripted expert outperforms *Chair* on average but with wider dispersion.
 - Switching modes mid-game never changes a setting without a visible entry in the change list.
 - Auto-advance always stops on every enabled stop condition (property test).
+
+**§4, 8.13, 17 December 2026.** Explicitly authorize each public
+mandate and any cancellation in every style. The contractual
+installment rule in 15 can execute a signed remainder inside its
+deadline. It cannot reprice outside the limits, choose a new quantity,
+extend the period, switch issuers, or launch a replacement.

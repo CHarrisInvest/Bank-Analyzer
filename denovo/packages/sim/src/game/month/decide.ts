@@ -1,3 +1,4 @@
+import { placements } from '../../industry/placement';
 import { lockMandates } from '../../governance/consent';
 /** The month's first phase: the other banks decide, and the player's settings become the decisions the month runs on. */
 import { APPLICATION_KINDS } from '@denovo/config';
@@ -47,6 +48,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const economy = { priceIndex: state.macro ? read('consumerPriceIndex') : 0, raise: january ? januaryRaise(catalog, state) : 0 };
           // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold, and their costs are as filed.
           industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null, economy);
+          if(work.driven===null && parts.industry && industryMonth.runs) placements(parts.industry,state.industry,industryMonth.runs.capital,ctx.month,tightening?.business??0);
         }
         work.depositFactors = null;
         work.loanOriginations = null;

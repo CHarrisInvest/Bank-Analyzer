@@ -263,3 +263,8 @@ union with authorized true and issuer 1 or 2. Require the current year
 and one or more ordered finite pairs for issue or revise. Withdrawal
 has a year only. A response identifies the campaign by starting month
 and chooses engage or decline. See 15 §8 and 26 §4.
+
+**8.13, 17 December 2026.** Validate the public order kinds and optional
+ATM/market end date with `offeringSchema`. Validate `common.market` and
+`industry.behavior.capital.placement` with their containing schemas.
+Appendix B gives units and bounds. Config identity covers both.

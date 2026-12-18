@@ -383,3 +383,10 @@ No capacity on a missing current print. Accumulate paid distributions
 across missed observations. Do not treat a skipped month as zero return.
 Report prior EPS, exact gap, exceptional items, recurring and forward
 income, filing and formation dates, credibility and scoring by vintage.
+
+**8.13, 17 December 2026.** See 15 §9 for the capital plan and dated
+scope bridges. Keep original publications. Normalize comparative units
+after a split, including reported share months, price ratios and cash
+returns. Show the independent tape separately from corporate blocks.
+Earn-back uses matched forecast months and a sustained crossover to the
+end of the measured window. Missing or failed paths have no recovery date.

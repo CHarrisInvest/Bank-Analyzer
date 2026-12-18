@@ -19,7 +19,18 @@ import {
   tracking,
   type Membership,
 } from './exchange';
-import { credibility, estimates, publish, type Consensus, type Instruction, type Release } from './expectations';
+import { reference as priorPrice } from './programs';
+import { scale, factor } from './register';
+import {
+  adjustedInstructions,
+  rebased,
+  credibility,
+  estimates,
+  publish,
+  type Consensus,
+  type Instruction,
+  type Release,
+} from './expectations';
 import { dividends, information, ratingReaction, signals, surprise } from './news';
 import { environment } from './ratings';
 import { electorate, relations, type Campaign, type Meeting } from './shareholders';
@@ -141,7 +152,14 @@ export function closeTrading(
   // public anchor. Never pass the internal monthly mark to research.
   const admission = !!tier && !prev?.tier;
   const reference = admission ? s.valuation.history.at(-1) : undefined;
-  const fair = release ? release.fundamental : reference ? reference.result.price : (prev?.fair ?? null);
+  const units = scale(s, m - 1, m);
+  const fair = release
+    ? release.fundamental
+    : reference
+      ? reference.result.price
+      : prev?.fair
+        ? prev.fair / units
+        : null;
   const through = release?.through ?? reference?.claim.month ?? prev?.through ?? null;
   const rating = information(s);
   const formal = rating.formal;
@@ -177,10 +195,13 @@ export function closeTrading(
     usable?.through ?? null,
   );
   const trade = tier ? activity(r, tier, available, shares, !!index.members.length, weak, liquidity) : null;
-  const old = prior?.price ?? prior?.indication ?? null;
+  if (trade && factor(s, m) > 1)
+    trade.volume = Math.min(available, Math.floor(trade.volume * (1 + c.config.common.market.splitLift)));
+  const old = priorPrice(s, m, prior) ?? (prior?.indication ? prior.indication / scale(s, prior.month, m) : null);
+  const instructions = adjustedInstructions(s, m);
   const base = tier ? (offer ?? old ?? fair) : null;
-  const audit = credibility(a, b.instructions, prev?.credibility.trust ?? a.trust, m, year, release);
-  const guide = b.instructions.findLast((x) => 'year' in x.command && x.command.year === year);
+  const audit = credibility(a, instructions, prev?.credibility.trust ?? a.trust, m, year, release);
+  const guide = instructions.findLast((x) => 'year' in x.command && x.command.year === year);
   const ranges = guide && 'ranges' in guide.command ? guide.command.ranges : undefined;
   const lastTrust = prev?.credibility.trust ?? a.trust;
   const earningsEffect = release && old ? surprise(n, release.quarter, old, lastTrust) : 0;
@@ -195,11 +216,12 @@ export function closeTrading(
       : null;
   const analysts = coverage(r, tier, researchCap, !!fresh && !stale && !!available, weak);
   const preceding = b.releases.at(-2);
+  const report = fresh ? { ...fresh, shareMonths: fresh.shareMonths * scale(s, fresh.month, m) } : null;
   const estimate =
-    analysts && fresh
+    analysts && report
       ? estimates(
           a,
-          fresh,
+          report,
           preceding,
           m,
           mo,
@@ -211,16 +233,16 @@ export function closeTrading(
           usable?.medianRoa ?? null,
         )
       : null;
-  const consensus = estimate && mo % Q_MONTHS === 0 ? (prev?.consensus ?? null) : estimate;
-  const previous = b.instructions.findLast((x) => x.month < m && 'year' in x.command && x.command.year === year);
+  const consensus = estimate && mo % Q_MONTHS === 0 ? rebased(prev?.consensus ?? null, units) : estimate;
+  const previous = instructions.findLast((x) => x.month < m && 'year' in x.command && x.command.year === year);
   const oldRanges = previous && 'ranges' in previous.command ? previous.command.ranges : undefined;
   // Price only the change attributable to management, keeping the release
   // and the macro outlook identical on both sides.
   const without =
-    estimate && guide?.month === m && fresh
+    estimate && guide?.month === m && report
       ? estimates(
           a,
-          fresh,
+          report,
           preceding,
           m,
           mo,
@@ -252,10 +274,12 @@ export function closeTrading(
       ratingEffect,
       formal && !prev?.formal ? -n.order : 0,
       dividend.reaction < 0,
-    ) + Math.max(0, dividend.reaction);
+    ) +
+    Math.max(0, dividend.reaction) +
+    (s.common.orders.findLast((o) => o.closed === m && o.result)?.result?.impact ?? 0);
   const shock = trade && noise ? trade.sigma * noise.normal() : 0;
   const catchUp = (prev?.carry ?? 0) + (trade?.beta ?? 0) * sector + (!fair && old ? -d.distress : 0);
-  const ex = (prev?.unpaidEx ?? 0) + dividend.ex;
+  const ex = (prev?.unpaidEx ?? 0) / units + dividend.ex;
   const calculation =
     base && trade
       ? discover(d, base, fair, trade.speed, catchUp, news, shock, prior?.overlay ?? 0, premium, ex, shares)
@@ -266,7 +290,7 @@ export function closeTrading(
   if (trade) trade.volume = volume;
   const observed = price !== null || indication !== null;
   const cap = price === null ? null : Math.round(price * shares);
-  const cash = dividend.paid + (prev?.price === null && prev.tier ? prev.cash : 0);
+  const cash = dividend.paid + (prev?.price === null && prev.tier ? prev.cash / units : 0);
   const terminalValue = consideration ?? price;
   const tsr = old && terminalValue !== null ? (terminalValue + cash) / old - 1 : null;
   const row: Trade = {
@@ -347,18 +371,19 @@ export function investorView(c: Catalog, s: GameState) {
     last = b.rows.at(-1),
     reg = s.common.registers.at(-1);
   const start = b.rows.findLastIndex((x) => x.terminal && x !== last) + 1;
-  const session = b.rows.slice(start);
+  const asOf = last?.month ?? -1;
+  const session = b.rows.slice(start).map((x) => ({ ...x, volume: x.volume * scale(s, x.month, asOf) }));
   const rows = session.slice(-12);
   const window = rows.slice(rows.findLastIndex((x) => !x.tier) + 1);
   const trades = window.filter((x) => x.volume > 0);
-  const paid = rows.reduce((total, x) => total + x.dividend.paid, 0);
+  const paid = rows.reduce((total, x) => total + x.dividend.paid / scale(s, x.month, asOf), 0);
   const price = last?.price;
   const v = s.valuation.history.at(-1);
   const published = b.releases.at(-1);
   const trailing = b.releases.slice(-4);
   const income = trailing.reduce((n, x) => n + x.quarter.common, 0);
-  const weighted = trailing.reduce((n, x) => n + x.quarter.weighted, 0) / 4;
-  const active = b.instructions.findLast((x) => 'year' in x.command);
+  const weighted = trailing.reduce((n, x) => n + x.quarter.weighted * scale(s, x.month, asOf), 0) / 4;
+  const active = adjustedInstructions(s, asOf).findLast((x) => 'year' in x.command);
   const guidance =
     active &&
     'ranges' in active.command &&
@@ -380,7 +405,10 @@ export function investorView(c: Catalog, s: GameState) {
     guidance,
     pe: price && trailing.length === 4 && income > 0 ? (price * weighted) / income : null,
     yield: price && rows.length === 12 ? paid / price : null,
-    book: price && published && published.book > 0 ? (price * published.shares) / published.book : null,
+    book:
+      price && published && published.book > 0
+        ? (price * published.shares * scale(s, published.month, asOf)) / published.book
+        : null,
     fundamental: v?.result.price ?? null,
     appraisal: s.valuation.appraisals.at(-1) ?? null,
     assumptions: c.config.trading,

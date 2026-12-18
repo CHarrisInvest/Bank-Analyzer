@@ -347,7 +347,7 @@ export interface EngineApi {
   closeGame(): void;
   submitDecisions(patch: DecisionPatch): { readonly result: ValidationResult; readonly snapshot: Snapshot };
   trading():ReturnType<Engine['trading']>;
-  common(): ReturnType<Engine['common']>;
+  common(size?:number): ReturnType<Engine['common']>;
   valuation(): ReturnType<Engine['valuation']>;
   /** The game without its counties, as a save file: what the forecast worker plays forward. */
   forecastSnapshot(expectedRevision?: number): Uint8Array;
@@ -474,6 +474,7 @@ export interface ForecastApi {
   fan(months: number): FanView;
   /** The change the patch would make to the next twelve months; null if the patch is not valid or the bank is closed. */
   previewDisclosure(command:Parameters<Engine['previewDisclosure']>[1],request?:Parameters<Engine['previewDisclosure']>[2]):ReturnType<Engine['previewDisclosure']>;
+  capitalPlanning(months?:number):ReturnType<Engine['capitalPlanning']>;
   previewCommon(command:Parameters<Engine['previewCommon']>[1],request?:Parameters<Engine['previewCommon']>[2]):ReturnType<Engine['previewCommon']>;
   previewImpact(patch: DecisionPatch): ImpactView | null;
   /** Interest-rate risk with net interest income as the forecast has the bank grow, on the consensus and on each scenario's economy: a forecast for each, so it is asked for and not shown unasked. */
