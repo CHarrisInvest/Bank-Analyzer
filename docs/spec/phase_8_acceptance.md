@@ -704,3 +704,123 @@ reference machine with the same strict command. Preserve failed
 comparisons, the two source and modeling cautions on financing and FDIC
 verification, and the earnings and concentration outliers. No approval
 to start a later phase or launch follows from these results.
+
+## Reference environment closeout
+
+**18 December 2026 · Stage 15 only.** Started clean on `de-novo`
+at the verified remote `3a1d60ff2940a5e01468c8e1a10d1be9f765a0e5`.
+All six [push jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50219185397)
+passed. The [consolidated log](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50219185397/job/154883806329)
+confirms 2,096 Vitest and 88 Playwright cases passed exactly once.
+
+**Continue conditional acceptance.** The available machine was a Debian
+13 x64 VM, EPYC 9V74, five logical CPUs with a four-CPU quota, 16 GiB limit,
+Node 24.22.3, pnpm 12.26.0 and Chromium 156.0.8078.79. No Windows Edge
+host or reference laptop was attached. No `/dev/dri` device. Neither
+[reference exercise](#reference-work) can be signed off. The earlier
+Linux captures, local transfer, callback rates and memory samples remain
+diagnostics. Keep P75.10.22 open and withhold launch.
+
+**Procedure corrections (8.15.10).** Reconciled the capture names in
+`visual.spec.ts` against the tracked PNGs. Each theme requests 141
+comfortable, six compact and six touch views. All 106 existing names
+recur, 200 additional, zero expected removals. No images approved or
+changed. In [W12](../../denovo/README.md#windows-edge-reference-refresh-w12)
+check both tour executables because a failed Edge launch can fall back
+to Chrome. The [laptop commands](../../denovo/README.md#accelerated-laptop-evidence-01-8)
+now enable the profile's optional Corporate path, separate recovery from
+timing and explain when to capture Network evidence before automatic exit.
+These Windows instructions still require execution on the named machines.
+
+### Forecast variability on the cloud machine
+
+Ran the strict W13 command serially in alternating order. The detached
+control and working tree had identical simulation, tooling and shipped
+data (`2026-06-30-ba8e91da0b`). This tests run-to-run variation. Each
+invocation exited 0 with `ee91dc36d1171c53` and 25.2 MB displayed.
+Times in ms, medians recalculated from the 15 printed samples per metric.
+
+| Run | Mean month | Max quarter-end | Forecast | Preview |
+|---|---:|---:|---:|---:|
+| control 1 | 230.97 | 686 | 97.84 | 121.65 |
+| candidate 1 | 219.42 | 408 | 113.25 | 124.92 |
+| control 2 | 228.41 | 468 | 103.51 | 165.32 |
+| candidate 2 | 234.42 | 456 | 106.00 | 128.44 |
+| control 3 | 228.85 | 465 | 116.43 | 128.38 |
+| candidate 3 | 243.54 | 415 | 127.87 | 142.44 |
+
+Median forecast 103.51 to 113.25 ms (+9.41%), preview 128.38 to
+128.44 ms (+0.05%). Both below 20%. Two of 90 forecast samples exceeded
+150 ms, both in candidate 3. Control 2 had a cluster of slower previews.
+No isolated median failed here. No timing change can be attributed to
+an engine edit. Preserve the first 157.94 ms chain and all five misses
+in the last Stage 15 comparison. Repeat against `3a1d60ff` on the
+otherwise idle laptop before resolving the risk.
+
+<details>
+<summary>Closeout W13 and strict chain samples in execution order, ms</summary>
+
+| Run | Metric | Samples |
+|---|---|---|
+| control 1 | Forecast | 114.33, 113.92, 101.38, 104.50, 100.14, 94.89, 97.84, 96.32, 94.66, 100.57, 94.68, 92.90, 92.24, 96.12, 102.62 |
+| control 1 | Preview | 139.35, 150.08, 133.75, 135.34, 127.15, 131.37, 120.87, 119.41, 117.86, 117.79, 117.64, 116.11, 118.47, 121.65, 132.11 |
+| candidate 1 | Forecast | 113.25, 109.61, 116.93, 110.53, 116.58, 116.06, 113.94, 115.25, 103.40, 136.51, 108.06, 103.69, 114.59, 107.20, 102.88 |
+| candidate 1 | Preview | 141.05, 146.45, 139.04, 136.35, 132.73, 124.63, 128.35, 125.26, 124.68, 124.92, 123.46, 121.73, 122.48, 122.18, 123.41 |
+| control 2 | Forecast | 112.71, 111.70, 107.24, 108.10, 109.03, 100.74, 103.51, 102.68, 95.72, 108.56, 96.21, 95.22, 96.52, 102.06, 126.83 |
+| control 2 | Preview | 139.62, 147.33, 163.29, 141.57, 138.18, 139.82, 158.61, 165.32, 252.64, 202.79, 184.94, 239.45, 239.93, 218.09, 177.16 |
+| candidate 2 | Forecast | 117.00, 114.80, 104.60, 103.79, 106.56, 128.46, 115.16, 110.11, 99.40, 116.96, 103.55, 102.98, 106.00, 101.12, 102.04 |
+| candidate 2 | Preview | 234.54, 123.92, 133.05, 128.44, 143.05, 124.15, 123.23, 118.83, 119.58, 125.64, 133.80, 134.07, 129.14, 145.15, 120.01 |
+| control 3 | Forecast | 132.76, 127.20, 120.14, 116.43, 138.49, 109.73, 108.72, 117.33, 134.37, 113.02, 107.47, 132.35, 108.83, 115.85, 109.08 |
+| control 3 | Preview | 162.49, 148.37, 170.20, 140.77, 146.59, 124.77, 126.35, 124.20, 128.38, 126.75, 139.28, 124.74, 126.80, 124.79, 143.30 |
+| candidate 3 | Forecast | 157.19, 145.72, 146.48, 135.34, 123.81, 125.03, 127.87, 139.52, 106.23, 126.33, 115.21, 116.59, 117.90, 163.95, 133.20 |
+| candidate 3 | Preview | 198.83, 152.80, 198.83, 179.50, 160.43, 178.35, 143.95, 130.63, 141.74, 134.50, 135.82, 138.21, 140.21, 139.30, 142.44 |
+| Strict chain | Forecast | 142.73, 130.59, 114.87, 128.17, 118.08, 121.83, 124.51, 229.37, 124.85, 110.29, 106.48, 188.04, 122.80, 114.49, 120.16 |
+| Strict chain | Preview | 147.57, 130.55, 146.20, 140.93, 139.27, 128.09, 198.83, 119.70, 118.32, 121.40, 120.39, 132.80, 138.76, 129.70, 131.71 |
+
+</details>
+
+### Strict replay and financial checks
+
+`pnpm verify --acceptance` exited 0 in 795.656 s. All 14 steps passed.
+The summary identifies `3a1d60ff` with documentation edits, four
+available CPUs, the pinned tools and data above. Independent discovery
+and `node tools/partitions.ts --local` confirmed 2,096 Vitest cases
+in 157 files and 88 Playwright cases in 11 files passed exactly once.
+All nine portable requirements ran in the chain. No release dispatched.
+
+The replay averaged 260.15 ms per month with a 908 ms
+maximum quarter-end. Forecast and preview medians were 122.80 and
+131.71 ms. Forecast samples 8 and 12 reached 229.37 and 188.04 ms.
+The compressed save was 25,183,666 bytes. Both ordered hashes matched.
+Recomputed year-five ROA from the logged income and mean assets
+(1.267%). Matched quarter income through month 36 of $83,967.34,
+month 45 release $418,219.50, cumulative income $9,100,942.66,
+assets $383,329,667.81 and CET1 $37,600,942.66 to the original Consumer path.
+
+All eight layers passed including both historical backtests. The
+3,973-bank comparison and deposit betas reproduced the earlier results.
+Player interest checking still shows 0.53 rising and 0.42 falling
+against 0.11 and 0.02 filed. Retain the two opening misses, five high
+returns, smallest-bank efficiency observation, four marked operations
+rows and build size warning. Re-summed the existing 30 seed rows above.
+Each reconciles opening banks less closures to survivors, with 1,387
+closures and 12,626 funded of 17,094 filed in total. No change to game
+logic, data or pins. The six strategies, severe plan and full stability
+panel remain the Stage 15 results.
+
+### Supplemental Linux browser checks
+
+The browser suite compared fixture balances, voting interests and capital
+gaps with engine results. It exercised the density matrix, focus and
+worker recovery. Pixel comparison was disabled on Linux as specified.
+Both fresh shipped-data tours exited 0 with 106 captures apiece and no
+reported console errors or uncaught exceptions. Reviewed contact sheets
+and enlarged both September 2027 cash-flow reports. In each, liabilities
+plus equity equaled assets, August closing cash became September opening
+cash and both months' flows reconciled to the cent. September closed at
+$3,070,691.90 in Vault and $3,075,982.80 in Ledger on different games.
+
+The isolated 75,000-row fixture exited 0. Sort times were 60, 34, 34,
+50, 50, 50, 50 ms and filter times 30, 33, 49, 134, 33, 33, 33 ms.
+No game defect reproduced in these checks. The [reference work](#reference-work)
+remains outstanding in full.

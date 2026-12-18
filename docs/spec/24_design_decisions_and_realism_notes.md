@@ -10495,7 +10495,7 @@ Phase 11. Stop under §8.10. Stage 15 requires separate instructions.
 
 ### 2026-12-18 — Phase 8 Stage 15 — Final acceptance
 
-[Assessment and procedures](phase_8_acceptance.md), decisions 8.15.1–9.
+[Assessment and procedures](phase_8_acceptance.md), decisions 8.15.1–10.
 Owner authorized Stage 15 only. Stage 14 started clean at the remote
 `987b87159f0b8631363f881539daddb037dddd63`, all six jobs green and
 [2,085 unit and 87 browser cases passed once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50204652918/job/154835795984).
@@ -10543,6 +10543,18 @@ tours. No committed screenshot changed. Keep P75.10.22 open for the
 owner's Windows Edge comparison and 01 §8 on accelerated Chrome. Linux
 used SwiftShader. Retain the build warnings, Stage 8 limitations,
 6.7.1, 5.9.14 and the five-bank fee observation.
+
+**Reference closeout.** `3a1d60ff` matched the clean branch and remote.
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50219185397)
+passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50219185397/job/154883806329)
+confirmed 2,096 unit and 88 browser cases once each. Neither required
+machine was available. 8.15.10 documents the Edge launch check and
+Corporate profile switch. Reconciled 106 recurring and 200 new names.
+No reference changes. [Same-code W13 repeats](phase_8_acceptance.md#reference-environment-closeout)
+passed six times on Linux (+9.41% forecast, +0.05% preview). Retain the
+earlier failures and repeat on the laptop. No simulation or data change.
+Strict repeat 14/14, same counts and hashes. Mean month 260.15 ms,
+maximum quarter-end 908 ms, forecast 122.80 ms, preview 131.71 ms.
 
 Withhold unconditional acceptance. Stop under §8.10. No subsequent
 phase, release or launch is authorized.

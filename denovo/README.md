@@ -668,8 +668,9 @@ bank index and dollars. Read the final `status`, zero-based `removed` and
 The public history profile also tests annual ATM requests through years
 10, 30 and 50 with a separate six-month continuation at each date.
 
-Inspect the temporary images and run both production tours below. Compare
-W13 to `987b87159f0b8631363f881539daddb037dddd63` as described below.
+Inspect the temporary images and run both production tours below. Stage 15
+originally compared against Stage 14 (`987b8715`). For reference closeout
+use `3a1d60ff2940a5e01468c8e1a10d1be9f765a0e5` as the W13 control.
 Keep the raw sample lines from strict runs. After corrections run in order
 without other workloads, then check `.verify/summary.json` and every log.
 
@@ -678,6 +679,17 @@ pnpm verify --acceptance
 pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
 PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json
 node tools/partitions.ts --local
+```
+
+In PowerShell replace the browser discovery line with this block. Check
+each exit status, including verification, before claiming a complete run.
+
+```powershell
+$env:PLAYWRIGHT_JSON_OUTPUT_FILE = Join-Path $PWD '.verify/browser-list.json'
+try {
+  pnpm --filter @denovo/web exec playwright test --list --reporter=json
+  if ($LASTEXITCODE) { throw 'Browser discovery failed' }
+} finally { Remove-Item Env:PLAYWRIGHT_JSON_OUTPUT_FILE }
 ```
 
 Both [Windows Edge](#windows-edge-reference-refresh-w12) and
@@ -695,6 +707,19 @@ themselves. A regression of 20% or more on forecast or preview fails the stage.
 For phase acceptance run `pnpm verify --acceptance` on its own. It checks
 the pinned 24- and 120-month states, reports exact compressed bytes with
 `--checkpoints` and uses fifteen samples for each of the two medians.
+
+Repeat W13 on the reference machine before clearing the forecast risk.
+Prepare the control in a detached worktree outside the checkout and install
+the frozen lockfile in each `denovo/` first. Close browsers and profilers.
+Run control then candidate three times in alternating order, serially.
+Keep all six logs, exits, hashes and both 15-sample series per invocation,
+including failures. Record power mode and any throttling or competing load.
+Compare the middle of the three medians per side for each metric.
+Also check **each** strict exit and its absolute limits (1,500 ms mean,
+3,000 ms max quarter-end, 150 ms forecast, 300 ms preview, 40,000,000
+save bytes). A relative pass cannot clear an absolute miss. Investigate
+reproduced misses in separate profiles, then repeat after corrections.
+Remove the detached worktree when finished.
 
 ```sh
 node --expose-gc --import tsx packages/sim/bin/history-profile.ts
@@ -734,6 +759,7 @@ pnpm web:build
 Set-Location apps/web
 $env:DENOVO_PROFILE_CHROME = '1'
 node e2e/table-profile.ts
+$env:DENOVO_PROFILE_CORPORATE = '1'
 node e2e/profile.ts $game 1
 ```
 
@@ -745,6 +771,22 @@ grid trials and both visits at each of 3, 10 and 30 slots. Separate title
 readiness from opening the export. Check list reads between the list markers
 for any save bodies. Compare RPC times with actions through paint, including
 the preview, independent fan and Plan requested during an automatic save.
+Check the log for ownership, capital plan and Corporate preview at each
+slot count. Verify actual overlap with saving on the trace. Record the
+first usable title against 4 s and both grid operations against 150 ms.
+
+Run recovery separately from timing. After the scripts exit, start
+`pnpm exec vite preview --port 4173 --strictPort` from `apps/web`.
+In visible Chrome open `http://localhost:4173/game/de-novo/` with
+disposable storage. Import the export and wait for Saved. In DevTools
+apply the one-shot `Worker.prototype.postMessage` interception from
+`forecast.spec.ts`, `corporate.spec.ts` and `save-list.spec.ts` on
+separate loads, before requesting the corresponding action. Dispatch
+`messageerror` instead of forwarding the first `forecast`, `review` or
+`advance` respectively. Verify forecast and preview retry without replacing
+the game, invalidation of the old price after editing, and interrupted
+turn reload from the last Saved revision with no double advance. Keep
+fixture results separate. Stop the server before profiling again.
 
 The cold total sums `encodedBodySize` through Home including HTML. Inspect
 `cold resource timing` and the Network panel for caching, missing requests and
@@ -760,12 +802,27 @@ node e2e/profile.ts $game 1
 Remove-Item Env:DENOVO_PROFILE_GZIP
 ```
 
+Save the Network log (sanitized HAR) for each cold open in both modes.
+The script closes Chrome. For separate capture passes use
+`node --inspect-brk e2e/profile.ts $game 1` with the relevant switches.
+Attach a Node debugger and pause before the first `measure(count)` and
+before leaving each count to attach undocked Chrome DevTools and save
+evidence. Leave Preserve log on and Disable cache unchecked. Discard
+debugger-pass timings. Match requests from
+navigation through Home to the timing entries, including workers, and
+resolve discrepancies before applying the 15 MB compressed limit.
+
 On a separate pass record Chrome Performance with source maps. In the Frames
 track count presented frames over the marked drag and zoom intervals separately.
 Check for dropped frames and confirm the map actually moved. For non-drag
 hover inspect deck.gl's pick through the result delivered to the hover callback,
 including any asynchronous wait. The script reports animation callbacks and
 mouse handler time. Neither measures completed GPU work. Retain the trace.
+Report presented frame count and elapsed time per gesture against 60 fps.
+Pair each sampled hover input with the matching county and coordinates in
+`CountyMap`'s `onHover` callback, including the wait for the pick result
+against 16 ms. Record missing or coalesced events separately. Unresolved
+completion times leave this check open.
 
 Sample worker memory separately, in the same shell and directory.
 
@@ -774,7 +831,7 @@ $env:DENOVO_PROFILE_MEMORY = '1'
 $env:ONE = '1'
 $env:SKIP_MAP = '1'
 node e2e/profile.ts $game 1
-Remove-Item Env:DENOVO_PROFILE_MEMORY, Env:ONE, Env:SKIP_MAP, Env:DENOVO_PROFILE_CHROME
+Remove-Item Env:DENOVO_PROFILE_MEMORY, Env:ONE, Env:SKIP_MAP, Env:DENOVO_PROFILE_CHROME, Env:DENOVO_PROFILE_CORPORATE
 Set-Location ../..
 ```
 
@@ -786,7 +843,7 @@ exit for up to 500 ms. A live target still fails the run. Note exits, gaps
 and missed short-lived workers. Discard
 this pass's timings. Capture a memory trace covering load through final
 commit, identify the workers and account for native allocations before making
-a peak claim. Samples alone cannot establish a peak.
+a peak claim against 600 MB. Samples alone cannot establish a peak.
 
 For a test that needs only a default Balanced bank, `existingBank(page, setup)` in
 `apps/web/e2e/opening.ts` founds it on first use per worker and data set. Subsequent
@@ -868,13 +925,21 @@ Windows build and Edge version. In PowerShell, stop on any failed command.
 
 ```powershell
 if ($env:OS -ne 'Windows_NT' -or $env:CI -or $env:DENOVO_LOOK -or $env:DENOVO_BROWSER) { throw 'Check reference environment' }
-pnpm install
+pnpm install --frozen-lockfile
+if ($LASTEXITCODE) { throw 'Install failed' }
+$old = @(Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png).Name
 Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Remove-Item
 pnpm --filter @denovo/web e2e:update
-Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
+if ($LASTEXITCODE) { throw 'Capture failed' }
+$images = @(Get-ChildItem apps/web/e2e/snapshots -File -Filter *.png)
+$images | Group-Object { ($_.BaseName -split '-', 3)[0..1] -join '-' }
+Compare-Object $old $images.Name | Group-Object SideIndicator
 ```
 
-Expect 306 images across Vault and Ledger. Each theme has the following
+For the first refresh from Stage 15 expect 200 additions (`=>`) and no
+missing names (`<=`) among the 106 existing files. Investigate differences
+before accepting any removals. Expect 306 images across Vault and Ledger.
+Each theme has the following
 inventory in `visual.spec.ts`. The interface tests exercise both widths at
 every density. The reference suite selects representative dense views.
 
@@ -914,6 +979,12 @@ Include a long name and check that compatibility text wraps at word boundaries
 and that actions stay reachable. Tab through Load, Export and Delete at 200%
 and check the focus outline and the full Continue and Return labels on the
 title screen. An active game keeps its upcoming month.
+Exercise all [Corporate pages](#phase-8-stage-14-corporate-screens) at
+both widths and each density in each theme. Include supervisory orders,
+board refusals, repeat special rejection, cancellation and reauthorization.
+Compare the same close, legal entity, share units and path to the engine
+fixture for statement amounts, prior periods, CSV, voting interests and
+peak capital gap. Check contrast and signals without color in context.
 Record defects, reproduce them before fixing, delete affected images and
 repeat capture and inspection. Run `pnpm e2e` in that shell with comparisons
 enabled. Check the diff and commit only reviewed references and obsolete-file
@@ -931,6 +1002,13 @@ pnpm --filter @denovo/web exec tsx e2e/tour.ts /tmp/tour-vault http://localhost:
 pnpm --filter @denovo/web exec tsx e2e/tour.ts /tmp/tour-ledger http://localhost:4174/game/de-novo/ ledger comfortable
 ```
 
+For W12 use fresh folders outside the checkout (in PowerShell use
+`(Join-Path $env:TEMP 'tour-vault')` and a separate Ledger folder).
+Leave `CHROMIUM` unset and set `$env:DEBUG = 'pw:browser'` in the tour
+shell. Retain both launch logs and verify the running executable is
+`msedge.exe` each time. The automatic Chrome fallback cannot count.
+Check `$LASTEXITCODE` immediately after each tour and remove `Env:DEBUG`
+when done. Expect 106 images per tour, separate from the 306 references.
 Stop the preview after the tour. Inspect the images and both exit statuses.
 The tour fails on console errors and uncaught page errors. The bank is
 founded interactively, so names and figures can vary. Use the pinned CLI

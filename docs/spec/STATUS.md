@@ -5,7 +5,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
 **18 December 2026.** Phase 8 Stage 15, [final acceptance assessment](phase_8_acceptance.md)
-(8.P1 through 8.15.9). Unconditional acceptance withheld. Windows Edge
+(8.P1 through 8.15.10). Unconditional acceptance withheld. Windows Edge
 and accelerated Chrome evidence remain due under P75.10.22.
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
@@ -620,8 +620,17 @@ measured 115.39 ms forecast and 144.66 ms preview after corrections.
 Recheck variability on the reference machine. Keep the full owner-machine
 inventory below. Linux review cannot close it.
 
-**Stop under §8.10.** No subsequent phase was authorized. Each needs
-a separate instruction and fresh session.
+All six [Stage 15 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50219185397)
+passed at `3a1d60ff2940a5e01468c8e1a10d1be9f765a0e5`. The
+[consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50219185397/job/154883806329)
+confirmed all 2,096 Vitest and 88 Playwright cases passed once each.
+The [reference closeout](phase_8_acceptance.md#reference-environment-closeout)
+retains conditional acceptance. Neither specified machine was available.
+Repeat W13 on the laptop even though all six cloud repeats passed.
+
+**Stop under §8.10.** Phase 9 remains next in two batches under 23.
+It requires separate authorization, a fresh session and owner confirmation
+of the phase plan under §8.2 before implementation.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
@@ -687,7 +696,7 @@ correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
 **Phase 8.** Owner confirmed 8.P1 and authorized through Stage 15.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8, 8.13.1–9, 8.14.1–9 and 8.15.1–9 are available for reconsideration.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8, 8.13.1–9, 8.14.1–9 and 8.15.1–10 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking
@@ -1089,7 +1098,11 @@ reasons, or because a step could not run, is listed here until it is done.
 - **Accelerated hardware (01 §8, due by Phase 8 acceptance).** Use Chrome on the
   specified mid-range laptop with hardware acceleration. Record hardware,
   OS, browser and renderer. Repeat the [production checks](../../denovo/README.md#accelerated-laptop-evidence-01-8)
-  with the same shipped data and a fresh current export (v70 at Stage 14). Verify 60 fps during drag and zoom separately,
+  with the same shipped data and a fresh current export (v70 at Stage 15).
+  Include Corporate previews, recovery and separate Network, compositor
+  and memory captures. Keep every sample and exit of the isolated
+  [W13 comparison](../../denovo/README.md#reproducing-the-stage-8-and-acceptance-measurements)
+  against `3a1d60ff`. Verify 60 fps during drag and zoom separately,
   county picking within 16 ms and a responsive first screen within 4 seconds.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
@@ -1106,7 +1119,7 @@ reasons, or because a step could not run, is listed here until it is done.
   interrupted decisions. Windows Edge remains due by Phase 8 acceptance.
 - **Phase 7.5 screenshots (W12, due by Phase 8 acceptance).** On the owner's Windows machine,
   from `denovo/`, with Edge as the browser and `DENOVO_LOOK` unset, run
-  `pnpm install` then remove
+  `pnpm install --frozen-lockfile` then remove
   the old files in `apps/web/e2e/snapshots/`, run
   `pnpm --filter @denovo/web e2e:update`, inspect every image, correct any
   defects, run `pnpm e2e` with comparisons enabled and commit the reviewed
@@ -1120,7 +1133,8 @@ reasons, or because a step could not run, is listed here until it is done.
   Include the uniform rate in founding, Treasury taxation, Plan, earnings,
   capital and interrupted-turn recovery (P75.10.17–21).
   All 106 existing names recur in the 306 expected images. The other 200 are
-  new. Linux review left Edge files untouched.
+  new. Repeat both 106-image production tours, verify Edge in each
+  launch log and inspect errors and exit codes. Linux review left Edge files untouched.
 - **Independent validation changes in that refresh.** Check `closed`,
   `post-mortem`, `post-mortem-record`, `saves` and the title. With Doomed
   Bank verify February 2027 throughout, including the list action names,
