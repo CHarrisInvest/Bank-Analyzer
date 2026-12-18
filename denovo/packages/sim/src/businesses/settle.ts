@@ -1,0 +1,325 @@
+import { entityBatch, groupConfig, type BusinessCase, type EntityOrder } from '@denovo/config';
+import { credit, debit, openPeriod, post, type Ledger } from '../accounting/ledger';
+import { ledgerBalance } from '../bank/bank';
+import type { Catalog } from '../bank/catalog';
+import { fundingMix } from '../bank/liquidity';
+import { collateralPosition } from '../bank/pledging';
+import { payIncomeTax, returnSchedule } from '../bank/tax';
+import { restrict } from '../bank/limitations';
+import { classTotal } from '../bank/measures';
+import { cents, roundHalfAway } from '../core/money';
+import type { TickCtx } from '../core/tick';
+import { checkCovered, type Covered } from '../corporate/affiliates';
+import { parentCatalog, workingCopy } from '../corporate/books';
+import { trial } from '../corporate/payout';
+import { emptyFlows } from '../corporate/history';
+import type { ValidationResult } from '../game/decisions';
+import type { GameState } from '../game/state';
+import { currentConsent, deliberate, type Proposal } from '../governance/consent';
+import type { RegionalModel } from '../regional/model';
+import { coverage, closeEntities, form, type EntityBooks, type Subsidiary } from './books';
+import { log, mandate } from './lifecycle';
+import { exposure, isParent, powers, profile, schedule } from './powers';
+
+export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder): Proposal {
+  const p = profile(c, b.terms.line);
+  return {
+    kind: p.entity === 'fhc_sub' ? 'fhcActivity' : 'business',
+    terms: JSON.stringify({ id: b.id, entityOrder: order, terms: b.terms }),
+    cost: order.action === 'capitalize' || order.action === 'advance' ? order.amount : 0,
+    ...(isParent(p) && order.action !== 'advance' ? { issuer: 2 as const } : {}),
+  };
+}
+
+function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder) {
+  const b = s.businesses.cases.find((x) => x.id === o.id);
+  if (
+    !b ||
+    b.status !== 'effective' ||
+    b.pending ||
+    b.terms.route.mode === 'buy' ||
+    b.effective === null ||
+    b.effective >= o.month ||
+    b.reviews.some((r) => !r.granted) ||
+    b.jurisdiction !== s.setup.homeState ||
+    !mandate(c, s, b)?.authorized ||
+    mandate(c, s, b)?.effective === null
+  )
+    return;
+  const p = profile(c, b.terms.line);
+  if (b.filed === null) return;
+  const expected = schedule(c, p, b.terms, b.filed, b.extended);
+  if (
+    b.earliest !== expected.earliest ||
+    b.effective < expected.earliest ||
+    b.reviews.length !== expected.filings.length ||
+    b.reviews.some((r, i) => r.kind !== expected.filings[i]?.kind || r.due !== expected.filings[i]?.due || !r.odds)
+  )
+    return;
+  if (p.entity === 'bank' || powers(c, regional, s, p, b.terms.route.mode).length) return;
+  const x = s.entityBooks?.children.find((x) => x.scope === o.id);
+  if (o.action !== 'capitalize' && !x) return;
+  if (o.action === 'commit' && (x?.committed !== null || o.amount !== exposure(b.terms.route))) return;
+  if (o.action === 'capitalize' && !x && o.amount < exposure(b.terms.route)) return;
+  return b;
+}
+
+export function submitEntities(
+  c: Catalog,
+  regional: RegionalModel | null,
+  s: GameState,
+  orders: EntityOrder[],
+): ValidationResult | null {
+  const reject: ValidationResult = { ok: false, issues: [{ control: 'entityOrders', code: 'notAllowed' }] };
+  const parsed = entityBatch.safeParse(orders);
+  if (!parsed.success || !s.decisions || s.entityBooks?.pending.length || parsed.data[0]?.month !== s.meta.monthIndex)
+    return reject;
+  const minutes = s.governance.minutes.slice();
+  for (const order of parsed.data) {
+    const b = permitted(c, regional, s, order);
+    if (!b) return reject;
+    const m = deliberate(c, s, fundingProposal(c, b, order), true);
+    if (!m.accepted) return reject;
+    minutes.push({ ...m, effective: null, withdrawn: false });
+  }
+  s.governance = { ...s.governance, minutes };
+  s.entityBooks = { pending: parsed.data, children: s.entityBooks?.children ?? [] };
+  return null;
+}
+
+function entry(c: Catalog, ledger: Ledger, id: number, source: string, dr: string, cr: string, amount: number) {
+  const a = cents(amount),
+    dims = { subsidiary: id };
+  post(c.chart, ledger, {
+    period: openPeriod(ledger),
+    phase: 'corporate',
+    source,
+    lines: [debit(dr, a, dims), credit(cr, a, dims)],
+  });
+}
+
+function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
+  const review = s.organization.parent?.review;
+  if (
+    review &&
+    (review.request ||
+      review.restricted ||
+      review.debt.excessive ||
+      review.debt.late ||
+      review.liquidityShort ||
+      review.bankLiquidityShort ||
+      review.plan.deficient)
+  )
+    return false;
+  const { cap, group } = trial(c, s, month, { entity: 1, amount: 0, internal: false }, false, false, false, !!register);
+  if (register)
+    for (const item of register) {
+      try {
+        checkCovered(
+          cap.totalCapital,
+          register.filter((other) => other !== item),
+          item,
+        );
+      } catch {
+        return false;
+      }
+    }
+  return (
+    cap.wellCapitalized &&
+    !cap.deNovoLeverageShortfall &&
+    (!group ||
+      (!group.plan.deficient &&
+        !group.debt.excessive &&
+        !group.debt.late &&
+        (group.size.small || group.capital.minimumMet)))
+  );
+}
+
+function apply(c: Catalog, s: GameState, x: Subsidiary, o: EntityOrder, register: Covered[], capital: number) {
+  const { investment, pickup, expense, benchmark } = c.config.authority.books;
+  const { cash, accruedExpenses } = c.roles;
+  const { amount, action } = o;
+  const row = x.history.at(-1);
+  if (!row) throw Error('Missing open entity');
+  const own = x.owner === 1 ? s.bank : s.organization.parent;
+  if (!own) throw Error('Missing issuer');
+  const chart = x.owner === 1 ? c : parentCatalog(c);
+  const available = ledgerBalance(c, x.ledger, cash) - x.tax.payable + ledgerBalance(c, x.ledger, accruedExpenses);
+  const ownerEntry = (dr: string, cr: string) => entry(chart, own.ledger, x.id, 'entity.invest', dr, cr, amount);
+  if (action === 'capitalize' || action === 'advance') {
+    const fromBank = action === 'advance' || x.owner === 1;
+    const source = fromBank ? s.bank.ledger : own.ledger;
+    const balance = (code: string) => ledgerBalance(c, source, code);
+    if (
+      balance(cash) +
+        balance(groupConfig.dividendPayable) +
+        balance(c.roles.accruedInterestPayable) +
+        balance(accruedExpenses) <
+      amount
+    )
+      return 'Cash reserved or insufficient';
+    if (fromBank) {
+      const mix = fundingMix(c, s.bank, s.rates, collateralPosition(c, s.bank, s.rates));
+      if (mix.mixJudged && mix.liquidAssets - amount < mix.totalAssets * s.settings.liquidityLimits.liquidity)
+        return 'Bank liquidity floor';
+    } else if ((s.organization.parent?.review?.capacity ?? 0) < amount) return 'Parent cash unavailable';
+  }
+  switch (action) {
+    case 'capitalize':
+      ownerEntry(investment, cash);
+      entry(c, x.ledger, x.id, 'entity.equity', cash, c.roles.surplus, amount);
+      break;
+    case 'commit':
+      if (amount > available) return 'Unfunded commitment';
+      entry(c, x.ledger, x.id, 'entity.commit', expense, cash, amount);
+      x.committed = o.month;
+      break;
+    case 'distribute':
+      if (amount > available || amount > -Number(x.ledger.balances[c.chart.retainedEarnings]))
+        return 'Trapped cash or deficit';
+      entry(c, x.ledger, x.id, 'entity.equity', c.config.coa.closing.retainedEarnings, cash, amount);
+      ownerEntry(cash, investment);
+      break;
+    case 'advance': {
+      // One closed-month quote. Lock pre-existing external cash, never proceeds.
+      const rate = s.rates[benchmark];
+      const fee = roundHalfAway((amount * rate * c.config.authority.books.advanceMonths) / 12);
+      if (!(rate > 0) || fee <= 0 || available < fee) return 'No market quote or fee cover';
+      const item = coverage(c, x, amount, available - fee);
+      try {
+        checkCovered(capital, register, item);
+      } catch {
+        return 'Reg W collateral or limit';
+      }
+      register.push(item);
+      row.rate = rate;
+      row.fee = fee;
+      row.capital = capital;
+      row.collateral = available - fee;
+      entry(c, s.bank.ledger, x.id, 'entity.advance', investment, cash, amount);
+      entry(c, x.ledger, x.id, 'entity.borrowed', cash, accruedExpenses, amount);
+      entry(c, x.ledger, x.id, 'entity.fee', expense, cash, fee);
+      entry(c, s.bank.ledger, x.id, 'entity.fee', cash, pickup, fee);
+      break;
+    }
+  }
+  row.order = o;
+  return null;
+}
+
+function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
+  if (openPeriod(x.ledger) !== month || x.history.at(-1)?.period === month) throw Error('Duplicate entity settlement');
+  const prior = x.history.at(-1)?.order;
+  if (prior?.action === 'advance') {
+    entry(c, x.ledger, x.id, 'entity.repaid', c.roles.accruedExpenses, c.roles.cash, prior.amount);
+    entry(c, s.bank.ledger, x.id, 'entity.advance', c.roles.cash, c.config.authority.books.investment, prior.amount);
+  }
+  if (month % 3 === 0) payIncomeTax(c, x, month);
+  if (x.since < month && s.common.registers.at(-1)?.month === month && s.common.registers.at(-1)?.change)
+    restrict(c, x.tax, month, Math.max(0, classTotal(c, x.ledger.balances, 'equity')));
+  x.history.push({
+    period: month,
+    settlement: { federal: { paid: 0, refunded: 0 }, state: { paid: 0, refunded: 0 } },
+    tax: returnSchedule(x.tax),
+    flows: emptyFlows(),
+    order: null,
+    rate: 0,
+    fee: 0,
+    capital: 0,
+    collateral: 0,
+  });
+}
+
+/** Mandatory service precedes the optional atomic batch. Only publish
+ * open ledgers after the funded trial. No implicit financing on rejection. */
+export function settleEntities(
+  c: Catalog,
+  regional: RegionalModel | null,
+  s: GameState,
+  ctx: Pick<TickCtx<Catalog>, 'phase' | 'month' | 'calendar'>,
+) {
+  const books = s.entityBooks;
+  if (!books) return;
+  const { month } = ctx;
+  if (books.pending.length && !entityBatch.safeParse(books.pending).success) throw Error('Invalid or repeated order');
+  const parent = s.organization.parent;
+  if (
+    ctx.phase !== 'corporate' ||
+    s.status !== 'active' ||
+    openPeriod(s.bank.ledger) !== month ||
+    (parent && openPeriod(parent.ledger) !== month)
+  )
+    throw Error('Outside entity settlement window');
+  for (const x of books.children) stage(c, s, month, x);
+  if (!books.pending.length) return;
+  const draft: EntityBooks = {
+    pending: [],
+    children: books.children.map((x) => ({
+      ...x,
+      ledger: workingCopy(x.ledger),
+      history: [...x.history.slice(0, -1), ...structuredClone(x.history.slice(-1))],
+    })),
+  };
+  const copy = {
+    ...s,
+    bank: { ...s.bank, ledger: workingCopy(s.bank.ledger) },
+    entityBooks: draft,
+    organization: { ...s.organization, parent: parent && { ...parent, ledger: workingCopy(parent.ledger) } },
+  };
+  const register: Covered[] = [...(parent?.affiliates ?? [])];
+  const votes = books.pending.map((o) => {
+    const b = s.businesses.cases.find((b) => b.id === o.id);
+    if (!b) throw Error('Missing business mandate');
+    const p = fundingProposal(c, b, o);
+    const m = s.governance.minutes.findLast(
+      (m) => m.month === month && JSON.stringify(m.proposal) === JSON.stringify(p),
+    );
+    return { o, b, p, m };
+  });
+  function attempt() {
+    if (!safe(c, s, month)) return 'Pre-action capital or supervisory restriction';
+    for (const { o, b, p, m } of votes) {
+      if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
+        return 'Authority unavailable';
+      let x = draft.children.find((x) => x.scope === o.id);
+      if (!x) {
+        const { entity } = profile(c, b.terms.line);
+        if (entity === 'bank' || o.action !== 'capitalize') return 'Missing subsidiary';
+        x = form(c, o.id, entity, month);
+        stage(c, copy, month, x);
+        draft.children.push(x);
+      }
+      const reason = apply(c, copy, x, o, register, s.bank.capital?.totalCapital ?? 0);
+      if (reason) return reason;
+    }
+    const test = {
+      ...copy,
+      bank: { ...copy.bank, ledger: workingCopy(copy.bank.ledger) },
+      organization: {
+        ...copy.organization,
+        parent: copy.organization.parent && {
+          ...copy.organization.parent,
+          ledger: workingCopy(copy.organization.parent.ledger),
+        },
+      },
+      entityBooks: structuredClone(draft),
+    };
+    closeEntities(c, test, ctx.calendar, month);
+    if (!safe(c, test, month, register)) return 'Funded capital restriction';
+    return null;
+  }
+  const failure = attempt();
+  books.pending = [];
+  if (!failure) {
+    s.bank.ledger = copy.bank.ledger;
+    if (parent && copy.organization.parent) parent.ledger = copy.organization.parent.ledger;
+    s.entityBooks = draft;
+  }
+  for (const { b, m, o } of votes) {
+    if (m && m.effective === null) {
+      if (failure) m.withdrawn = true;
+      else m.effective = month;
+    }
+    log(s, b, o.action + ' ' + o.amount + ' cents ' + (failure ?? 'settled'), !!failure);
+  }
+}

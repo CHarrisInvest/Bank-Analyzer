@@ -67,17 +67,17 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     else if (facilities.has(source)) {
       investing.premisesAndSoftware += money + exitCosts;
       earningsDebits -= exitCosts; // severance and lease termination are operating
-    } else if (source === 'parent.invest') investing.subsidiary += money;
+    } else if (source === 'parent.invest' || source === 'entity.invest' || source === 'entity.advance') investing.subsidiary += money;
     else if (deposits.has(source)) {
       financing.deposits += money + earningsDebits; // keep early withdrawal penalties in interest
       continue;
     } else if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) financing.borrowings += money;
-    else if (equity.has(source)) financing.capitalAndDistributions += money;
+    else if (equity.has(source) || source === 'entity.equity') financing.capitalAndDistributions += money;
     else {
       if (source === 'loans.provision') adj.provision += operating;
       else if (source === 'operations.paid') adj.depreciation += operating;
       else if (source === 'tax.deferred') adj.deferred += operating;
-      else if (source === 'parent.equityMethod') adj.equityMethod += operating;
+      else if (source === 'parent.equityMethod' || source === 'entity.pickup') adj.equityMethod += operating;
       else if (source === 'tax.current' || source.startsWith('parent.') || source.includes('interest') || source === 'tax.paid' || source === 'tax.refund') adj.accruals += operating;
       else adj.other += operating;
       continue;

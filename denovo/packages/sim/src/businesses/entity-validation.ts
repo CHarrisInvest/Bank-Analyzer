@@ -1,0 +1,244 @@
+import { entityBatch, entityOrder } from '@denovo/config';
+import { leafOf } from '../accounting/coa';
+import { checkLedger } from '../accounting/invariants';
+import { openPeriod, periodRecord } from '../accounting/ledger';
+import { incomeTotals } from '../accounting/selectors';
+import type { Catalog } from '../bank/catalog';
+import { classTotal } from '../bank/measures';
+import { roundHalfAway } from '../core/money';
+import { checkCovered, type Covered } from '../corporate/affiliates';
+import { validSchedule } from '../corporate/validation';
+import { roll } from '../bank/limitations';
+import { createCalendar } from '../core/time';
+import { monthIndex } from '../core/ids';
+import type { GameState } from '../game/state';
+import { coverage, details, interests } from './books';
+import { exposure, isParent, profile } from './powers';
+import { fundingProposal } from './settle';
+
+const invalid = 'Invalid subsidiary books, authority or settlement';
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function entityProblem(c: Catalog, s: GameState, packet = false, tick = false) {
+  const books = s.entityBooks;
+  const { chart, roles } = c;
+  const codes = c.config.authority.books;
+  const at = (code: string) => leafOf(chart, code);
+  const next = openPeriod(s.bank.ledger);
+  const minutes = s.governance.minutes.filter(
+    (m) =>
+      m.accepted &&
+      !m.withdrawn &&
+      (m.proposal.kind === 'business' || m.proposal.kind === 'fhcActivity') &&
+      m.proposal.terms.includes('"entityOrder":'),
+  );
+  if (!books)
+    return minutes.length ||
+      s.bank.financialInvestment ||
+      s.bank.operatingCash ||
+      s.bank.ledger.balances[at(codes.investment)]
+      ? invalid
+      : null;
+  if (!Array.isArray(books.children) || !Array.isArray(books.pending)) return invalid;
+  if (books.pending.length && !entityBatch.safeParse(books.pending).success) return invalid;
+  const calendar = createCalendar(c.config.game.startDate);
+  const ids = new Set<number>();
+  const authorized = (o: (typeof books.pending)[number], pending: boolean) => {
+    const b = s.businesses.cases.find((b) => b.id === o.id);
+    return (
+      b &&
+      b.effective !== null &&
+      b.effective < o.month &&
+      (!pending || (b.status === 'effective' && !b.pending)) &&
+      minutes.some(
+        (m) =>
+          m.month === o.month &&
+          m.authorized &&
+          m.effective === (pending ? null : o.month) &&
+          same(m.proposal, fundingProposal(c, b, o)),
+      )
+    );
+  };
+  for (const o of books.pending)
+    if (
+      o.month !== next ||
+      !authorized(o, true) ||
+      (o.action !== 'capitalize' && !books.children.some((x) => x.scope === o.id))
+    )
+      return invalid;
+  let count = books.pending.length;
+  let financial = 0,
+    operating = 0;
+  for (const x of books.children) {
+    const b = s.businesses.cases.find((b) => b.id === x.scope);
+    if (
+      !b ||
+      b.effective === null ||
+      x.since <= b.effective ||
+      x.id !== x.scope + 2 ||
+      ids.has(x.id) ||
+      !Number.isSafeInteger(x.since) ||
+      x.since >= next
+    )
+      return invalid;
+    ids.add(x.id);
+    const p = profile(c, b.terms.line);
+    if (
+      p.entity === 'bank' ||
+      x.kind !== p.entity ||
+      x.owner !== (isParent(p) ? 2 : 1) ||
+      (x.owner === 2 && (s.organization.entities[1]?.since ?? Infinity) > x.since) ||
+      (x.kind === 'fhc_sub' && (s.organization.fhcSince ?? Infinity) > x.since)
+    )
+      return invalid;
+    const { ledger: l, tax: t } = x;
+    const keep = Math.max(12, c.config.tax.valuationAllowance.lookbackMonths);
+    if (
+      openPeriod(l) !== next ||
+      l.firstPeriod !== (packet ? Math.max(x.since - 1, next - keep) : x.since - 1) ||
+      x.history.length !== (packet ? Math.min(keep, next - x.since) : next - x.since) ||
+      l.balances.length !== chart.leaves.length ||
+      l.balances.some((v, i) => v !== l.periods.at(-1)?.closing[i]) ||
+      checkLedger(chart, 'subsidiary', l, packet).length
+    )
+      return invalid;
+    const last = details(x, next - 1).tax;
+    if (
+      t.nol !== last.federal.loss ||
+      t.stateNol !== last.state.loss ||
+      t.payable !== last.payable ||
+      t.valuationAllowance !== last.allowance ||
+      t.dtaLossCarryforward !== last.lossAsset ||
+      t.dtaTimingDifferences !== last.timingAsset ||
+      t.receivable !== last.receivable ||
+      t.federalEvidence.history.length !== c.config.tax.valuationAllowance.lookbackMonths ||
+      t.stateEvidence.history.length !== t.federalEvidence.history.length
+    )
+      return invalid;
+    if (x.kind === 'bank_sub') operating += Number(l.balances[at(roles.cash)]);
+    if (x.kind === 'financial_sub') financial += Math.max(0, classTotal(c, l.balances, 'equity'));
+    const limits = structuredClone(last.limits ?? []);
+    if (calendar.isYearEnd(monthIndex(next - 1)))
+      roll({ limits, ytdTaxableIncome: last.federal.ytd, stateYtdTaxableIncome: last.state.ytd });
+    if (
+      !same(t.limits ?? [], limits) ||
+      (!packet &&
+        !same(
+          limits.map((l) => l.month),
+          s.common.registers.filter((r) => r.change && r.month > x.since).map((r) => r.month),
+        ))
+    )
+      return invalid;
+    if (!packet && !tick && periodRecord(l, x.since - 1).closing.some(Boolean)) return invalid;
+    let committed = null;
+    for (let m = tick ? next - 1 : Math.max(x.since, l.firstPeriod); m < next; m++) {
+      const row = details(x, m);
+      const o = row.order;
+      if (o) {
+        if (
+          !entityOrder.safeParse(o).success ||
+          o.id !== x.scope ||
+          o.month !== m ||
+          (!packet && !authorized(o, false))
+        )
+          return invalid;
+        count++;
+        if (o.action === 'commit') {
+          if (committed !== null || o.amount !== exposure(b.terms.route) || x.committed !== m) return invalid;
+          committed = m;
+        }
+      }
+      if (m === x.since && o?.action !== 'capitalize') return invalid;
+      const r = periodRecord(l, m);
+      const income = incomeTotals(chart, r.activity);
+      const loan = o?.action === 'advance' ? o.amount : 0;
+      const expense = row.fee + (o?.action === 'commit' ? o.amount : 0);
+      const tax = row.tax;
+      const reserve =
+        roundHalfAway(tax.federal.loss * c.config.tax.federalRate) +
+        roundHalfAway(tax.state.loss * c.config.tax.stateRate);
+      const timing = -Number(r.closing[at(roles.allowance)]) - Number(r.closing[at(roles.unfundedReserve)]);
+      const asset = roundHalfAway((timing + (tax.limits?.at(-1)?.blocked ?? 0)) * t.rate);
+      if (
+        r.period !== m ||
+        r.closing.length !== chart.leaves.length ||
+        r.activity.length !== chart.leaves.length ||
+        r.closing.some((v) => !Number.isSafeInteger(v)) ||
+        r.activity.some((v) => !Number.isSafeInteger(v)) ||
+        r.closing[at(roles.accruedExpenses)] !== -loan ||
+        Number(r.closing[at(roles.cash)]) < loan ||
+        r.activity[at(codes.expense)] !== expense ||
+        income.netIncome !== r.netIncome ||
+        income.otherComprehensiveIncome !== r.otherComprehensiveIncome ||
+        classTotal(c, r.closing, 'asset') !==
+          classTotal(c, r.closing, 'liability') + classTotal(c, r.closing, 'equity') ||
+        c.deposits.some((d) => r.closing[at(d.ledger.balance)]) ||
+        r.activity[at(roles.serviceCharges)] ||
+        tax.state.base !== tax.federal.base ||
+        tax.timingAsset !== asset ||
+        tax.allowance !== reserve + asset ||
+        tax.lossAsset !== reserve ||
+        r.closing[at(roles.deferredTaxValuationAllowance)] !== -tax.allowance
+      )
+        return invalid;
+      if (m > l.firstPeriod) {
+        if (!validSchedule(c, l, m, row)) return invalid;
+        const before = periodRecord(l, m - 1);
+        const prior = m === x.since ? null : details(x, m - 1).tax;
+        const old = -Number(before.closing[at(roles.allowance)]) - Number(before.closing[at(roles.unfundedReserve)]);
+        const adjustment = (tax.limits?.at(-1)?.blocked ?? 0) - (prior?.limits?.at(-1)?.blocked ?? 0);
+        const january = calendar.monthOfYear(monthIndex(m)) === 1;
+        if (tax.federal.base !== income.pretaxIncome + timing - old + adjustment) return invalid;
+        for (const key of ['federal', 'state'] as const) {
+          const previous = prior?.[key];
+          if (tax[key].opening !== (january ? previous?.loss : (previous?.opening ?? 0)) && previous) return invalid;
+          if (tax[key].ytd !== tax[key].base + (january ? 0 : (previous?.ytd ?? 0))) return invalid;
+        }
+        const net = o?.action === 'capitalize' ? o.amount : o?.action === 'distribute' ? -o.amount : 0;
+        if (
+          classTotal(c, r.closing, 'equity') !==
+          classTotal(c, before.closing, 'equity') + net + r.netIncome + r.otherComprehensiveIncome
+        )
+          return invalid;
+      }
+    }
+    if (!packet && !tick && x.committed !== committed) return invalid;
+  }
+  if (
+    operating !== (s.bank.operatingCash ?? 0) ||
+    financial !== (s.bank.financialInvestment ?? 0) ||
+    (!tick && !packet && count !== minutes.length)
+  )
+    return invalid;
+  for (let m = packet || tick ? next - 1 : 0; m < next; m++) {
+    const bank = periodRecord(s.bank.ledger, m);
+    const basis = interests(c, books, m, 1);
+    if (
+      bank.closing[at(codes.investment)] !== basis.carrying + basis.claims ||
+      bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee
+    )
+      return invalid;
+    const register: Covered[] = [];
+    for (const x of books.children) {
+      if (x.since > m) continue;
+      const row = details(x, m);
+      if (row.order?.action !== 'advance') {
+        if (row.fee || row.collateral || row.rate || row.capital) return invalid;
+        continue;
+      }
+      const amount = row.order.amount;
+      if (
+        (!packet && row.capital !== s.closes[m - 1]?.bank.capital.totalCapital) ||
+        !(row.rate > 0) ||
+        row.fee <= 0 ||
+        row.fee !== roundHalfAway((amount * row.rate) / 12) ||
+        row.collateral !== Number(periodRecord(x.ledger, m).closing[at(roles.cash)]) - amount
+      )
+        return invalid;
+      const item = coverage(c, x, amount, row.collateral);
+      checkCovered(row.capital, register, item);
+      register.push(item);
+    }
+  }
+  return null;
+}

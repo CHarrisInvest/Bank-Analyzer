@@ -2,7 +2,7 @@ import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms 
 import type { Catalog } from '../bank/catalog';
 import { cashBalance, ledgerBalance } from '../bank/bank';
 import { parentCatalog } from '../corporate/books';
-import { subsidiaryBar } from '../corporate/organization';
+import { fhcEligibility, insuredStanding, subsidiaryBar } from '../corporate/organization';
 import { restrictionsOf } from '../game/enforcement';
 import { needsBusinessReview } from '../game/plan';
 import type { GameState } from '../game/state';
@@ -32,6 +32,9 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
     const reason = subsidiaryBar(catalog, state, restrictedDeal || p.entity === 'fhc_sub');
     if (reason) bars.push(reason);
   }
+  if (p.entity === 'financial_sub' && (charter !== 'national' ||
+    !fhcEligibility(insuredStanding(catalog, state, month), state.organization.parent).eligible))
+    bars.push('National charter and capital, management and CRA clearance required');
   if (p.power === 'smallPlace') {
     // Fixed opening evidence travels with the engine, also in a bounded forecast.
     const population = homeCounty === null ? undefined : regional?.start.population[homeCounty];

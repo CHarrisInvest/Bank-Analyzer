@@ -1,3 +1,4 @@
+import { details, eliminate, interests } from '../businesses/books';
 import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';
@@ -57,9 +58,9 @@ function companyLedger(catalog: Catalog, state: GameState, from: number, to: num
     return result;
   };
   for (let m = from - 1; m <= to; m++) {
-    if (m >= since) ledger.periods.push(consolidatedClose(group, state.bank.ledger, parent.ledger, m, catalog,externalPayable(state,m)).record);
+    if (m >= since) ledger.periods.push(consolidatedClose(group, state.bank.ledger, parent.ledger, m, catalog,externalPayable(state,m),state.entityBooks).record);
     else {
-      const b = periodRecord(state.bank.ledger, m);
+      const b = eliminate(catalog,periodRecord(state.bank.ledger, m),state.entityBooks);
       ledger.periods.push({ ...b, activity: extend(b.activity), closing: extend(b.closing) });
     }
   }
@@ -204,8 +205,10 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
   const partial = from > start || (span !== 'ytd' && to - start + 1 < width);
   const catalog = group || parentOnly ? parentCatalog(bank) : bank;
   const { chart, roles } = catalog;
+  const combined = group || (scope === 'company' && !!state.entityBooks?.children.length);
   const ledger = parentOnly ? state.organization.parent?.ledger : group
-    ? companyLedger(bank, state, from, to, since) : state.bank.ledger;
+    ? companyLedger(bank, state, from, to, since) : combined ?
+      { ...state.bank.ledger, firstPeriod:-1, periods:state.bank.ledger.periods.slice(0,to+2).map(r=>eliminate(bank,r,state.entityBooks)) } : state.bank.ledger;
   if (!ledger) throw new Error('Missing entity');
   const rows: Close[] = [];
   const returns = [];
@@ -219,10 +222,20 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
       include(flows, entity.flows);
       returns.push({ period: m, entity: entity.id, ...entity.tax, settlement: entity.settlement });
     }
+    if (combined) for (const x of state.entityBooks?.children ?? []) {
+      if (m < x.since) continue;
+      const child = details(x,m);
+      include(flows,child.flows);
+      returns.push({period:m,entity:x.id,...child.tax,settlement:child.settlement});
+      flows.adjustments.equityMethod += periodRecord(x.ledger,m).netIncome;
+      flows.investing.subsidiary += child.flows.financing.capitalAndDistributions + child.flows.financing.borrowings;
+      flows.financing.capitalAndDistributions -= child.flows.financing.capitalAndDistributions;
+      flows.financing.borrowings -= child.flows.financing.borrowings;
+    }
     if (group && row.parent) {
       // Reverse the parent's noncash earnings adjustment along with its pickup.
       flows.adjustments.equityMethod += periodRecord(state.bank.ledger, m).netIncome;
-      const contribution = row.parent.flows.investing.subsidiary;
+      const contribution = row.parent.flows.investing.subsidiary + interests(bank,state.entityBooks,m,2).net;
       flows.investing.subsidiary -= contribution;
       flows.financing.capitalAndDistributions += contribution;
       const dividend = -state.distributions.orders.reduce((v,d) => v + (d.internal && d.paid === m ? d.amount : 0),0);
@@ -284,4 +297,34 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     filed: filing ? schedules(catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
       state.closes.slice(fileFrom, to+1), group, true) : null,
   });
+}
+
+/** A subsidiary has no results before formation. Retain the actual short
+ * first span, including its opening zero and signed cash classification. */
+export function entityStatements(c: Catalog, calendar: Calendar, s: GameState, id:number,
+  span:NonNullable<ReportRequest['span']>|'trailing'='month', to=openPeriod(s.bank.ledger)-1) {
+  const x = s.entityBooks?.children.find(v=>v.id===id);
+  if (!x || !Number.isSafeInteger(to) || to<x.since || to>=openPeriod(x.ledger)) throw Error('Missing entity close');
+  const offset = calendar.monthOfYear(monthIndex(to))-1;
+  const start = span==='trailing' ? to-MONTHS_PER_YEAR+1 : span==='month'?to:
+    span==='quarter'?to-offset%MONTHS_PER_QUARTER:to-offset;
+  const from = Math.max(start,x.since);
+  const flows = emptyFlows();
+  const rows = [];
+  for (let m=from;m<=to;m++) {
+    const row = details(x,m);
+    include(flows,row.flows);
+    rows.push(row);
+  }
+  const balance = balanceSheet(c.chart,x.ledger,to);
+  const income = incomeStatement(c.chart,x.ledger,from,to);
+  const equity = equityRollForward(c.chart,x.ledger,from,to);
+  const cash = (m:number)=>Number(periodRecord(x.ledger,m).closing[leafOf(c.chart,c.roles.cash)]);
+  const operating = income.totals.netIncome + sum(flows.adjustments);
+  const investing = sum(flows.investing), financing = sum(flows.financing);
+  if (cash(from-1)+operating+investing+financing!==cash(to) ||
+    rows.reduce((v,r)=>v+r.tax.current+r.tax.deferred,0)!==income.totals.incomeTax ||
+    balance.totalAssets!==balance.totalLiabilities+balance.totalEquity) throw Error('Entity statement mismatch');
+  return structuredClone({id,owner:x.owner,kind:x.kind,scope:x.scope,since:x.since,span,from,to,
+    rows,balance,income,equity,cashFlow:{opening:cash(from-1),operating,investing,financing,closing:cash(to),detail:flows}});
 }

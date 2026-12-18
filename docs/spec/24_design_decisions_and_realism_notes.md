@@ -10783,3 +10783,80 @@ lifetime-loss and delinquency profile, strict passes and misses and the
 | 3 candidate | 310 / 864 | 1 | 198.82, 197.55, 175.53, 171.29, 176.11, 144.55, 138.57, 168.00, 161.53, 160.96, 144.07, 172.54, 160.66, 147.38, 150.70 | 184.81, 174.93, 171.14, 196.07, 231.93, 246.50, 215.36, 174.83, 167.44, 179.18, 159.24, 186.42, 173.04, 165.08, 157.77 |
 
 </details>
+
+### 2026-12-18 — Phase 9 Stage 3 — Entity books
+
+Owner authorized Stage 3 only. Clean `work` was #399. Fetched and
+switched to `de-novo` at [1b7b246f](https://github.com/CHarrisInvest/Bank-Analyzer/commit/1b7b246f2ed9767537d58656593f48ddd9927b98).
+All six [Stage 2 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50330775684)
+passed. [Check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50330775684/job/155259686167)
+counted 2,167 Vitest and 88 Playwright cases once each. Reproduced both
+examples ($500/$520 and filing 1, approval 3, expiry 9, renewal 10, runoff 11).
+
+[Defaults 9.3.1–7](OWNER_DECISIONS.md#phase-9-stage-3--entity-books).
+`businesses/authority.json` defines the new route and settlement assumptions.
+Keep bank and parent shareholder registers intact. Add wholly owned
+operating, national financial and BHC/FHC books by effective business ID.
+No deposit or deposit service charge outside the bank. Keep activity
+approval distinct from payment. Recheck both permissions at 11a.
+Prior claims settle through suspension and runoff. Optional instructions
+settle together or lapse. Neither forecasts nor control styles sign them.
+
+[Entity example](../../denovo/README.md#phase-9-stage-3-entity-books).
+Owner cash −$100,000 and investment +$100,000. Child cash and equity
++$100,000 each. The $10,000 quote creates a separate $2,700 asset
+and reserve. A $20,000 secured advance costs $112.50. Eliminate fee,
+pickup and claim, preserve separate returns. Runoff repayment leaves
+$89,887.50 cash. No cancellation of the original external cost.
+An independent $1,000 receipt less $100 provision leaves $630 NI after
+$270 current tax. A $200 mark adds $146 OCI. Distributing $500 leaves
+group cash unchanged by that transfer. On $1,000 January income, losing
+$1,000 in December permits $800 use or $350 at the illustrated §382 ceiling.
+
+Keep initial outlay separate from later operating costs. Family stages own
+pricing, service, licenses and guarantees beyond the initial quote.
+No external activity generator, automation, screens, marketplace or pooled
+returns here. Existing financing and agency rules continue. Keep Stage 8
+limits, 5.9.14, earlier financial findings and 8.15.11 in [STATUS](STATUS.md#next).
+
+W13 first forecast failed at 136.78 → 170.24 ms (+24.46%). Preview rose
+157.41 → 186.39 ms (+18.41%). One control and two candidates missed
+the strict forecast limit. No child exists in the control. Resolved recurring class,
+pretax and product account membership once per chart/catalog in ledger
+order. Also carry the underlying company report in standalone forecasts.
+No change to numerical order, horizons, gates, timeouts or pins. Separate
+same-game timings as at [8.15](phase_8_acceptance.md#second-comparisons).
+All six final runs met strict limits. Controls varied too. Keep the first
+failure, earlier profiles and the Phase 12 reference investigation open.
+All twelve timed replays ended at `ba5c60f9675f12b6`. One supplied scenario.
+
+| Evidence | Result |
+|---|---|
+| Machine | Linux x64 EPYC 9V74, four CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0, Chromium 156 |
+| Focused | 309 tests in 14 files, then 123 in seven after corrections. 15 new cases. Config, data-schema and sim types passed. |
+| W13 final ms | Forecast 127.01 → 142.31 (+12.05%). Preview 143.04 → 158.30 (+10.67%). |
+| Local verification | Two Vitest workers, 14/14 in 869.052 s. Fan 12.33 s under 20 s. Fresh discovery confirmed 2,182 Vitest and 88 Playwright once each. |
+| Mean / worst quarter-end / forecast / preview | 275.03 / 536 / 150 / 172 ms, five per median. Compressed 25,183,680 bytes. |
+| Save / rules / data | v72 / 15 / `2026-06-30-ba8e91da0b`. Idle bytes unchanged in state. Ordered 24/120 `4de8276a083df04e` / `ba5c60f9675f12b6`. Removing Stage 2 still recovers both v70 pins. |
+| Consumer | Quarter 36 $83,967.34, release 45 $418,219.50, NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. |
+| Eight layers | Passed. Two opening misses, five high returns, smallest 78.5%, four operations marks. Checking 0.53/0.42 vs 0.11/0.02. Short panel 51 failures, $7.1B. Build warning above 1,200 kB. |
+
+<details>
+<summary>W13 in order, isolated alternating pairs. Exit 1 on forecast alone. All times ms.</summary>
+
+| Revision | Mean / worst quarter-end | Exit | 15 forecast samples | 15 preview samples |
+|---|---|---|---|---|
+| Initial 1 control | 327.75 / 659 | 1 | 159.77, 178.16, 131.48, 145.15, 125.36, 138.09, 131.78, 158.68, 136.53, 128.53, 154.51, 196.44, 163.31, 183.98, 157.83 | 230.11, 209.55, 188.66, 165.61, 155.06, 160.36, 161.05, 159.21, 151.91, 167.90, 142.77, 138.17, 143.03, 148.66, 157.62 |
+| Initial 1 candidate | 314.91 / 683 | 1 | 172.94, 167.23, 166.86, 194.22, 150.94, 162.16, 219.90, 164.36, 170.94, 279.01, 235.39, 197.10, 171.41, 171.00, 212.98 | 291.67, 209.13, 223.41, 201.57, 197.70, 188.44, 246.74, 198.74, 215.79, 202.36, 210.66, 205.46, 262.90, 211.63, 191.45 |
+| Initial 2 control | 306.77 / 656 | 0 | 164.36, 136.78, 137.61, 123.39, 154.36, 156.94, 132.37, 134.67, 126.77, 163.29, 137.55, 115.96, 130.79, 148.55, 136.64 | 186.88, 164.36, 165.89, 185.39, 153.29, 139.88, 179.34, 127.88, 143.63, 166.46, 168.73, 152.12, 157.41, 144.94, 136.48 |
+| Initial 2 candidate | 288.60 / 572 | 1 | 188.67, 163.87, 160.26, 152.87, 163.95, 150.79, 177.13, 187.27, 154.84, 174.27, 170.24, 181.92, 164.79, 180.24, 182.65 | 220.50, 192.90, 210.60, 199.61, 186.39, 206.78, 191.14, 171.12, 188.20, 171.78, 167.27, 175.56, 167.28, 183.28, 179.63 |
+| Initial 3 control | 255.11 / 553 | 0 | 118.76, 126.18, 122.02, 137.08, 150.90, 124.76, 118.49, 141.35, 113.09, 116.18, 113.08, 131.93, 117.03, 137.78, 167.47 | 187.39, 185.59, 164.34, 156.74, 166.07, 135.40, 130.87, 130.76, 157.14, 161.26, 133.85, 139.31, 134.54, 130.73, 153.84 |
+| Initial 3 candidate | 262.07 / 637 | 0 | 150.14, 141.07, 137.13, 148.24, 152.86, 144.07, 174.20, 143.20, 133.41, 140.32, 123.05, 119.38, 135.66, 122.45, 138.95 | 134.54, 167.48, 151.83, 168.75, 170.18, 138.68, 135.60, 147.31, 148.18, 162.92, 143.65, 169.69, 149.31, 142.53, 140.01 |
+| Final 1 control | 248.84 / 506 | 0 | 128.70, 125.44, 169.60, 116.49, 119.19, 136.58, 104.32, 104.00, 102.00, 105.98, 107.42, 108.72, 109.43, 113.11, 126.75 | 139.97, 172.33, 153.77, 153.25, 154.90, 144.87, 132.55, 128.58, 135.20, 141.12, 146.27, 138.33, 138.02, 148.70, 142.86 |
+| Final 1 candidate | 242.41 / 478 | 0 | 137.14, 162.52, 156.21, 123.33, 127.04, 113.11, 108.33, 125.29, 116.84, 116.76, 111.22, 112.22, 117.77, 114.16, 111.33 | 163.12, 142.25, 189.78, 143.79, 136.20, 127.44, 125.65, 120.31, 122.75, 128.07, 125.22, 136.76, 130.59, 132.22, 131.23 |
+| Final 2 control | 270.77 / 520 | 0 | 129.62, 137.88, 123.11, 129.98, 138.28, 129.75, 127.01, 134.16, 125.87, 132.11, 104.07, 104.21, 114.00, 114.16, 118.55 | 144.47, 140.13, 138.84, 159.42, 167.80, 167.19, 151.22, 138.54, 162.54, 134.79, 138.70, 160.49, 138.05, 143.04, 140.98 |
+| Final 2 candidate | 268.75 / 477 | 0 | 186.58, 137.64, 140.55, 135.21, 162.42, 142.31, 176.17, 112.76, 124.35, 159.55, 129.69, 138.41, 153.49, 151.54, 159.57 | 158.30, 162.29, 165.99, 170.64, 161.91, 154.51, 160.12, 136.38, 137.34, 158.33, 164.11, 143.49, 142.95, 135.35, 136.02 |
+| Final 3 control | 287.52 / 939 | 0 | 136.35, 134.84, 146.29, 147.49, 198.80, 159.60, 161.51, 142.96, 143.39, 149.29, 135.96, 208.13, 136.07, 153.43, 167.96 | 191.46, 184.50, 163.81, 201.04, 200.37, 154.37, 180.58, 182.53, 181.01, 168.97, 172.35, 179.30, 164.29, 159.48, 151.62 |
+| Final 3 candidate | 283.60 / 602 | 0 | 151.33, 163.14, 150.86, 162.42, 141.95, 137.65, 141.09, 143.73, 128.84, 150.44, 137.08, 145.79, 162.14, 142.89, 153.18 | 253.72, 221.82, 167.05, 212.91, 187.78, 178.20, 183.00, 169.19, 160.92, 164.81, 151.44, 167.66, 140.75, 151.60, 140.64 |
+
+</details>

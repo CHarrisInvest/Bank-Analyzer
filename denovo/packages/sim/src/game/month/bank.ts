@@ -1,3 +1,4 @@
+import { bankPickup } from '../../businesses/books';
 /**
  * The bank's own books through the month: opened, their interest accrued, costs and tax paid,
  * closed and measured, and the month's summary written.
@@ -66,6 +67,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     for (let i = 0; i < observed; i++) {
       const result = incomeTotals(chart, i === 0 ? ledger.balances : periodRecord(ledger, month - i).activity);
       other += result.noninterestIncome - result.noninterestExpense - result.provision;
+      if (i && state.entityBooks) other -= bankPickup(state.entityBooks,month-i);
     }
     return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt) };
   }
@@ -248,6 +250,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),
           nondeductible: state.compliance.penaltyPaid,
+          ...(state.entityBooks ? {pickup:(m:number)=>bankPickup(state.entityBooks,m)} : {}),
           outlook: () => taxOutlook(state, ctx.month),
         });
       },

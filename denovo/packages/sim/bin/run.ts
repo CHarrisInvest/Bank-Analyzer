@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
+  "  --entity-books traces invented sub capital, spending, credit and settlement (cents).",
   '  --business-authority traces an invented business mandate through runoff.',
   '  --business-example compares two invented mortgage schedules (JSON, cents).',
   '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
@@ -353,6 +354,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    "entity-books": { type: "boolean", default: false },
     'business-authority': { type: 'boolean', default: false },
     'business-example': { type: 'boolean', default: false },
     'group-example': { type: 'boolean', default: false },
@@ -401,6 +403,11 @@ if (args.help) {
   process.exit(0);
 }
 
+if (args["entity-books"]) {
+  const { entityExample } = await import("./entity-books");
+  for (const row of entityExample()) console.log(JSON.stringify(row));
+  process.exit(0);
+}
 if (args['business-authority']) {
   const { businessAuthority } = await import('./business-authority');
   for (const row of businessAuthority()) console.log(JSON.stringify(row));

@@ -22,6 +22,7 @@ pnpm sim:run --group-example
                   # H4 only. Four invented closes, JSON in cents. No shipped data or save.
 pnpm sim:run --business-example  # Invented released and retained mortgage examples only.
 pnpm sim:run --business-authority  # Invented bank, monthly approvals and runoff in JSON.
+pnpm sim:run --entity-books  # Invented leasing subsidiary, transfers, separate taxes and runoff.
 pnpm sim:run --months 12 --bhc 0 --organization
 pnpm sim:run --months 120 --checkpoints
                   # Full-state hashes after 24 and 120 closes and default financial checkpoints.
@@ -1078,3 +1079,32 @@ to `../data/processed/reports/`; open `geography.html` for the map, `institution
 The last stage copies the shipped files to `apps/web/public/data/<dataVersion>/` with their `manifest.json`, and writes `apps/web/public/data/current.json` naming that version. It copies nothing if a real name is found in any shipped file or the initial load is over budget. Which files ship is `tools/data-pipeline/config/shipping.json`; a new file in `../data/processed/` stops the build until it is listed there as shipped or kept back. The shipped folder is committed.
 
 `pnpm data:snapshot-listing` refreshes `../data/raw/market/public_banks_listing.csv` (which holding companies are public, and on which exchange) from the BankSift screener data. It is run by hand, once; the build only reads the snapshot.
+
+### Phase 9 Stage 3 entity books
+
+Run `pnpm sim:run --entity-books` for the invented leasing build in cents.
+Month 10 conveys authority. Month 11 exchanges $100,000 for the subsidiary
+interest, 12 commits the $10,000 quote, 13 funds a secured $20,000 advance
+at prime and 14 collects it in runoff. Compare bank and company cash, the
+child's income, fee and loss reserve and the two returns.
+
+After an effective close, submit one dated batch via `submitDecisions`.
+This example signs one instruction for business 1. Use at most one per scope.
+
+```json
+{"entityOrders":[{"month":11,"id":1,"action":"capitalize","amount":10000000}]}
+```
+
+Use `capitalize` to form or add owner cash, `commit` for the exact initial
+quote once, `advance` for one month of secured credit and `distribute` for
+closed retained earnings subject to available cash. These are explicit
+player instructions in every style. A rejected batch posts no optional
+legs. Prior obligations still settle. Compare with
+`engine.previewEntities(state, orders, { months: 12 })` before submission.
+Use `engine.businesses(state)` for IDs, restrictions, remaining cash,
+actions and guidance. `engine.entityStatements(state, 3, 'trailing')`
+uses the legal entity ID. Other spans are month, quarter, YTD and year
+(lowercase). The optional fourth argument is the inclusive close index.
+`engine.statements(state)` includes underlying company balances after
+eliminations. Select bank or parent scope to inspect the owner's investment.
+No family volume, new operating authority or sale follows from funding.

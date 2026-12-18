@@ -46,23 +46,10 @@ function linesOf(chart: ChartOfAccounts, accountClass: AccountClass, balances: A
   return lines;
 }
 
-// An outlook reads the same classes repeatedly over the last year. Resolve
-// membership once per immutable chart, keeping the original summation order.
-const members = new WeakMap<ChartOfAccounts, Map<AccountClass, number[]>>();
 function classTotal(chart: ChartOfAccounts, accountClass: AccountClass, balances: ArrayLike<number>): Cents {
   const sign = naturalSign(accountClass);
   let total = 0;
-  let classes = members.get(chart);
-  if (!classes) {
-    classes = new Map();
-    for (const account of chart.leaves) {
-      const indices = classes.get(account.class);
-      if (indices) indices.push(account.leaf);
-      else classes.set(account.class, [account.leaf]);
-    }
-    members.set(chart, classes);
-  }
-  for (const i of classes.get(accountClass) ?? []) total += sign * (balances[i] as number);
+  for (const i of chart.members.get(accountClass) ?? []) total += sign * (balances[i] as number);
   return cents(total);
 }
 

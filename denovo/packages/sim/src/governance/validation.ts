@@ -28,7 +28,7 @@ export function compactBoard(state: GameState) {
     evaluations: g.evaluations.slice(-1),
     minutes: g.minutes.filter(m => m.accepted && !m.withdrawn && (
       (businesses.size > 0 && ['business','fhcActivity','acquisition'].includes(m.proposal.kind) &&
-        keepConsent(businesses.get(JSON.parse(m.proposal.terms).id), m)) ||
+        (!JSON.parse(m.proposal.terms).entityOrder && keepConsent(businesses.get(JSON.parse(m.proposal.terms).id), m))) ||
       (m.proposal.common && m.effective === null && m.expires === state.meta.monthIndex) ||
       (m.proposal.kind === 'dividendPolicy' && live.has(m.proposal.terms)) ||
       (m.expires > state.meta.monthIndex && (m.effective === null || m.proposal.kind === 'stateEntry'))

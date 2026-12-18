@@ -89,12 +89,12 @@ export function deliver(catalog: Catalog, state: GameState, month: number, d: De
   }
 }
 
-function trial(c: Catalog, s: GameState, month: number, d: Delivery, payment: boolean, immediate: boolean, instrument:boolean) {
+export function trial(c: Catalog, s: GameState, month: number, d: Delivery, payment: boolean, immediate: boolean, instrument:boolean, funded=false) {
   const parent = s.organization.parent;
   const owner = parent ? { ...parent, settledThrough: month, ledger: workingCopy(parent.ledger) } : null;
   const bank = { ...s.bank, ledger: workingCopy(s.bank.ledger) };
   const copy = { ...s, bank, organization: { ...s.organization, parent: owner } };
-  if (!payment) deliver(c, copy, month, d, false,instrument);
+  if (d.amount && !payment) deliver(c, copy, month, d, false,instrument);
   if (payment || immediate) deliver(c, copy, month, d, true);
   closePeriod(c.chart, bank.ledger);
   const category = owner?.review ? requirements(c,owner.review.window).category : null;
@@ -105,7 +105,7 @@ function trial(c: Catalog, s: GameState, month: number, d: Delivery, payment: bo
     ...(mandatory ? { mandatoryOci: true, rates: s.rates } : {}) });
   const last = owner?.review;
   if (!owner || !last || !bank.capitalBasis) return { cap, group: null };
-  const books = closeParent(parentCatalog(c), bank.ledger, owner, c,externalPayable(s,month) - (payment && !d.internal && d.entity === 1 ? d.amount : 0));
+  const books = closeParent(parentCatalog(c), bank.ledger, owner, c,externalPayable(s,month) - (payment && !d.internal && d.entity === 1 ? d.amount : 0), funded ? s.entityBooks : undefined);
   const size = requirements(c, last.window);
   const quarter = month % Q ? last.quarter : [];
   const average = (quarter.reduce((v,n) => v+n,0) + books.consolidated.assets) / (quarter.length + 1);

@@ -1,3 +1,4 @@
+import { entityProblem } from './entity-validation';
 import { businessBookSchema } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
@@ -18,7 +19,7 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
   const b = state.businesses;
   const invalid = 'Invalid business mandate, review or effective date';
-  if (tick && b?.next === 1 && b.cases.length === 0) return null;
+  if (tick && !state.entityBooks && b?.next === 1 && b.cases.length === 0) return null;
   if (!businessBookSchema.safeParse(b).success || !Array.isArray(state.governance?.minutes) ||
     !Array.isArray(state.applications?.pending) || !Array.isArray(state.applications.decided) ||
     !Array.isArray(state.organization?.cases)) return invalid;
@@ -81,5 +82,5 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
   }
   if (!projection && !tick && b.next !== last+1) return invalid;
   if (b.events.some(e => e.month >= next || !b.cases.some(c => c.id === e.id))) return invalid;
-  return null;
+  return entityProblem(catalog,state,projection,tick);
 }

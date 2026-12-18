@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **18 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1 and 2. Stop after Stage 2.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–3. Stop after Stage 3.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -371,7 +371,9 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 **Phase 9 — Business Lines.** [9.P1 in 24 §7](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-proposed-plan--business-lines-9p1) confirmed including [all six recommendations](OWNER_DECISIONS.md#phase-9-plan-and-stage-1--catalog-and-timing).
 [Both batches](23_roadmap.md#phase-9--business-lines-xl-two-batches) remain. Estimates are 16 engine stages in A, 18 in B, one screens stage and acceptance.
 [Stage 2 authority and lifecycle](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-stage-2--authority-and-lifecycle) implemented under separate authority. [Trace and engine commands](../../denovo/README.md#phase-9-stage-2-business-authority).
-Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 2 push and consolidated check. Stage 3 (entity books) requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+All six [Stage 2 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50330775684) succeeded on [1b7b246f](https://github.com/CHarrisInvest/Bank-Analyzer/commit/1b7b246f2ed9767537d58656593f48ddd9927b98). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50330775684/job/155259686167) matched 2,167 Vitest and 88 Playwright passes once each.
+[Stage 3 entity books](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-stage-3--entity-books) implemented under separate authority. [Trace and engine commands](../../denovo/README.md#phase-9-stage-3-entity-books).
+Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 3 push and consolidated check. Stage 4 (demand and operations, depends on 2–3) requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -380,7 +382,9 @@ Stage 1 added the isolated catalog and mortgage trace. Local `pnpm verify` passe
 Stage 1 W13 forecast +5.49%, preview +16.00%. Both relative comparisons passed. All six strict invocations failed on forecast, including all controls. Retain the samples and the separate profile finding in the Stage 1 record. Recheck on the accelerated laptop with the outstanding variability investigation.
 
 **Stage 2.** Local verification 14/14. Fresh inventories reconciled 2,167 Vitest and 88 Playwright passes once each. W13 forecast −3.25%, preview +0.53%. Five strict forecast misses including all candidates. Retain the absolute issue for reference testing. Save v71, rule 14, same data, Consumer hashes `4de8276a083df04e` / `ba5c60f9675f12b6`. Removing the idle register recovers both v70 hashes below. No economic change in the control. Wider strategy and stability figures below remain inherited observations.
-Use signed authority and grant records for later entity and operating work. Subsidiary booking, funded commitments, staffing, break-even and family-specific economics remain outstanding in the approved stages. No new owner choice is pending in Stage 2.
+Stage 3 uses the signed authority and grants above. Staffing, demand, break-even, exits and family economics remain in their approved stages. Use actual commitments to avoid charging the quote again. No pooling or implicit financing.
+
+**Stage 3.** Local 14/14, 2,182 Vitest and 88 Playwright exactly once. Save v72, rule 15. No change to either Stage 2 idle hash, data or financial checkpoint. Initial W13 forecast failed +24.46% and preview rose 18.41%. After indexing account membership, the final comparison passed +12.05% / +10.67%, all six within strict limits. Keep earlier misses and variability in the reference investigation. No new policy choice pending.
 
 Keep W1–W14, P75.P1, Maintenance A, decisions through P75.10.22 as amended, 8.P1 and 8.1.1–8.15.11. Monthly turns, July 1, 2026 powers, H4, separate bank and parent books, eliminations, financing restrictions and explicit strategic authority stand.
 Retest all four corrections (certificate dates through parent splits, duplicate live specials, shared growth room and split-adjusted consensus precision). Preserve 5.9.14, [Stage 8 limits](phase_8_acceptance.md#independent-cross-checks-and-failures-found) and outstanding source checks including 6.7.1.
@@ -718,7 +722,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2 and 9.2.1–5 remain open to reconsideration. Stage 3 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5 and 9.3.1–7 remain open to reconsideration. Stage 4 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

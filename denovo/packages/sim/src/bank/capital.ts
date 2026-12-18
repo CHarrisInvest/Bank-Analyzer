@@ -298,7 +298,11 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   const allowance = -leaf(catalog.roles.allowance);
   const unrealized = optOut ? bank.finance.holdings.reduce((v,h)=>v+h.mark,0)+bank.securities.unrealized + bank.securities.frozenTotal : 0;
   const ociDta = optOut ? tax.dtaUnrealizedLosses : 0;
-  const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed;
+  const operating = bank.operatingCash ?? 0;
+  if (operating) items.push({ id: "operatingCash", exposure: operating, weight: rules.riskWeights.cash });
+  const financial = bank.financialInvestment ?? 0;
+  if (financial) items.push({ id: "financialSubsidiaries", exposure: 0, weight: 0, grossInvestment: financial });
+  const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed - financial - operating;
   items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
   return items;
 }
@@ -315,12 +319,12 @@ export function regulatoryBase(rules: CapitalConfig, common: number,
   let items=itemsFor(taxDeduction,dta.timing-deductedTimingDta);
   // Reapply the threshold independently to gross holdings at each scope,
   // including a breach caused by a fall in capital after the purchase.
-  let deductedInvestments=0;
+  let deductedInvestments=items.find(i=>i.id==="financialSubsidiaries")?.grossInvestment??0;
   const held=items.find(i=>i.id==='security:sub_debt_banks');
   if(held){
     const grossInvestment=held.grossInvestment??held.exposure;
     const exposure=Math.min(grossInvestment,Math.max(0,Math.floor(before*limit)));
-    deductedInvestments=grossInvestment-exposure;
+    deductedInvestments+=grossInvestment-exposure;
     items=items.map(i=>i===held?{...i,grossInvestment,exposure}:i);
   }
   const cet1 = before - deductedTimingDta - deductedInvestments;

@@ -1,3 +1,4 @@
+import { eliminate, interests, type EntityBooks } from '../businesses/books';
 import type { GameState } from '../game/state';
 /** H4, 06 §4. One wholly owned bank. No group cash account or writable group ledger. */
 import { coaConfigSchema, groupConfig as g, type BankConfig } from '@denovo/config';
@@ -71,7 +72,7 @@ export function workingCopy(ledger: Ledger): Ledger {
 }
 
 /** Equity method. Bank distributions reduce carrying value at declaration. */
-export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bankCatalog = catalog, external = 0) {
+export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bankCatalog = catalog, external = 0, children?: EntityBooks) {
   const { chart } = catalog;
   const period = openPeriod(parent.ledger);
   if (parent.settledThrough !== period || openPeriod(bank) !== period + 1) throw new Error('Group close out of order');
@@ -93,7 +94,7 @@ export function closeParent(catalog: Catalog, bank: Ledger, parent: Parent, bank
   closePeriod(chart, ledger);
   const errors = [...checkLedger(bankCatalog.chart, 'bank', bank), ...checkLedger(chart, 'parent', ledger)];
   if (errors.length) throw new Error(errors.join('\n'));
-  const result = groupStatements(catalog, bank, ledger, period, bankCatalog, external);
+  const result = groupStatements(catalog, bank, ledger, period, bankCatalog, external, children);
   parent.ledger = ledger;
   return result;
 }
@@ -108,7 +109,7 @@ function totals(catalog: Catalog, balances: Float64Array, activity: Float64Array
 }
 
 /** Reconstruct any close without relying on retained journal detail. All money in cents. */
-export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog, external = 0) {
+export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog, external = 0, children?: EntityBooks) {
   const { chart } = catalog;
   const b = periodRecord(bank, period);
   const p = periodRecord(parent, period);
@@ -140,20 +141,24 @@ export function consolidatedClose(catalog: Catalog, bank: Ledger, parent: Ledger
     if (a.code === g.equityIncome.code || a.code === g.equityOci.code) activity[i] = 0;
     else if (i < bankCatalog.chart.leaves.length) activity[i] = cents((activity[i] as number) + (b.activity[i] as number));
   }
-  const consolidated = totals(catalog, closing, activity);
-  if (consolidated.cash !== owner.cash + subsidiary.cash || consolidated.equity !== owner.equity+bankPreferred
-    || consolidated.netIncome !== p.netIncome || consolidated.otherComprehensiveIncome !== p.otherComprehensiveIncome
-    || consolidated.assets !== owner.assets - investment - due - advance + subsidiary.assets
-    || consolidated.liabilities !== owner.liabilities + subsidiary.liabilities - due - advance) throw new Error('Group reconciliation failed');
-  const record = { ...p, closing, activity, equityMoves:[...p.equityMoves,
-    ...b.equityMoves.filter(a=>a.account===leafOf(chart,'3130'))] };
+  const base = totals(catalog, closing, activity);
+  if (base.cash !== owner.cash + subsidiary.cash || base.equity !== owner.equity+bankPreferred
+    || base.netIncome !== p.netIncome || base.otherComprehensiveIncome !== p.otherComprehensiveIncome
+    || base.assets !== owner.assets - investment - due - advance + subsidiary.assets
+    || base.liabilities !== owner.liabilities + subsidiary.liabilities - due - advance) throw new Error('Group reconciliation failed');
+  const record = eliminate(bankCatalog, { ...p, closing, activity, equityMoves:[...p.equityMoves,
+    ...b.equityMoves.filter(a=>a.account===leafOf(chart,'3130'))] }, children);
+  const direct = children ? interests(bankCatalog,children,period,2).carrying : 0;
+  const consolidated = children ? totals(catalog,record.closing,record.activity) : base;
+  if (consolidated.equity !== base.equity || consolidated.netIncome !== base.netIncome ||
+    consolidated.otherComprehensiveIncome !== base.otherComprehensiveIncome) throw Error("Subsidiary elimination mismatch");
   return { record, totals: { bank: subsidiary, parent: owner, consolidated, investment, due, debt, advance, preferred, bankPreferred, subordinated, adjustment:amount(p,'2246'),
-    doubleLeverage: owner.equity > 0 ? investment / owner.equity : null,
+    doubleLeverage: owner.equity > 0 ? (investment + direct) / owner.equity : null,
     debtToEquity: owner.equity > 0 ? debt / owner.equity : null } };
 }
 
-export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog, external = 0) {
-  return consolidatedClose(catalog, bank, parent, period, bankCatalog, external).totals;
+export function groupStatements(catalog: Catalog, bank: Ledger, parent: Ledger, period: number, bankCatalog = catalog, external = 0, children?: EntityBooks) {
+  return consolidatedClose(catalog, bank, parent, period, bankCatalog, external, children).totals;
 }
 
 /** Rights fixed before the share exchange remain external. The fixture

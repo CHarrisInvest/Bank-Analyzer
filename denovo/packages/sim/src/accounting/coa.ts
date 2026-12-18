@@ -30,6 +30,9 @@ export interface ChartOfAccounts {
   readonly accounts: readonly Account[];
   /** Leaf accounts, in ledger order. */
   readonly leaves: readonly Account[];
+  /** Resolved once in chart order for both open and closed entity measures. */
+  readonly members: ReadonlyMap<AccountClass, readonly number[]>;
+  readonly pretax: readonly number[];
   /** Leaf position by account code. */
   readonly leafByCode: ReadonlyMap<string, number>;
   readonly retainedEarnings: number;
@@ -120,6 +123,14 @@ export function buildChart(config: CoaConfig): ChartOfAccounts {
     }
   });
 
+  const members = new Map<AccountClass,number[]>();
+  const pretax: number[] = [];
+  for (const a of leaves) {
+    const indices = members.get(a.class);
+    if (indices) indices.push(a.leaf);
+    else members.set(a.class,[a.leaf]);
+    if (!isBalanceSheetClass(a.class) && a.class !== 'incomeTax' && a.class !== 'oci') pretax.push(a.leaf);
+  }
   const closing = (accountCode: string): number => {
     const leaf = leafByCode.get(accountCode);
     if (leaf === undefined) throw new RangeError(`closing account ${accountCode} is not a leaf account`);
@@ -127,7 +138,7 @@ export function buildChart(config: CoaConfig): ChartOfAccounts {
   };
   return {
     accounts,
-    leaves,
+    leaves, members, pretax,
     leafByCode,
     retainedEarnings: closing(config.closing.retainedEarnings),
     aoci: closing(config.closing.accumulatedOtherComprehensiveIncome),

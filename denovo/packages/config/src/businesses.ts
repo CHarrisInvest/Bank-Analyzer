@@ -21,7 +21,7 @@ const gate = z.strictObject({
 
 export const businessLineSchema = versioned(1, {
   id: key, name: label, family: key,
-  entity: z.enum(['bank', 'bank_sub', 'bhc_sub', 'fhc_sub']),
+  entity: z.enum(['bank', 'bank_sub', 'financial_sub', 'bhc_sub', 'fhc_sub']),
   legalGates: z.array(gate), approvals: keys,
   licenses: z.array(z.strictObject({ name: label, cost: dollars, delayMonths: months })),
   recommendation: z.strictObject({ minAssets: dollars.optional(), minCustomers: z.int().nonnegative().optional(), note: label }),

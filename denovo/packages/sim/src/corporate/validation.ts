@@ -1,3 +1,4 @@
+import { interests } from '../businesses/books';
 import { commonFlow } from './common';
 import { factor,ownersAt,sharesAt } from './register';
 import { usage } from '../bank/limitations';
@@ -185,13 +186,15 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     const external = sum(dividends.filter(o => o.entity === 2 && o.paid === period));
     const declared = sum(dividends.filter(o => o.entity === 2 && o.declared === period));
     const internal = sum(dividends.filter(o => o.internal && o.declared === period));
+    const subs = interests(catalog,state.entityBooks,period,2);
+    const codes = catalog.config.authority.books;
     const ending = Number(record.closing[cash]);
     if (!projection) {
       // Full load replays every bill. At tick, the prior close is already validated.
       if (latestOnly && owed) unpaidSince = parent.unpaidSince ?? period-1;
       unpaidSince = !due ? null : available >= owed ? period : unpaidSince;
       if (due !== Math.max(0, owed + bills - available) ||
-          ending !== available - external - (owed+bills-due) ||
+          ending !== available - subs.net - external - (owed+bills-due) ||
           record.closing[receivable] !== Number(prior?.closing[receivable] ?? 0) + internal - sum(receipts) ||
           record.closing[payable] !== Number(prior?.closing[payable] ?? 0) - declared + external ||
           (period === next - 1 && unpaidSince !== parent.unpaidSince)) return invalid;
@@ -199,8 +202,8 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
     if (due < 0 || ending < 0 || (period === next-1 && (current.capacity !== Math.max(0,ending-due + Number(record.closing[payable])+Number(record.closing[leafOf(chart,group.roles.accruedInterestPayable)])) ||
         !!due !== (parent.unpaidSince !== null) || loss !== tax.nol || asset !== tax.valuationAllowance ||
         asset !== tax.dtaLossCarryforward || tax.taxableIncome !== -expense || tax.stateTaxableIncome !== -expense)) ||
-        record.netIncome !== (period < formed ? 0 : b.netIncome - expense) ||
-        record.otherComprehensiveIncome !== (period < formed ? 0 : b.otherComprehensiveIncome) ||
+        record.netIncome !== (period < formed ? 0 : b.netIncome + subs.pickup - expense) ||
+        record.otherComprehensiveIncome !== (period < formed ? 0 : b.otherComprehensiveIncome + subs.oci) ||
         (period >= formed && !equal(record.equityMoves.filter(a=>!a.source.startsWith('common.')&&!a.source.startsWith('preferred.')&&a.source!=='parent.preferredShare'),declared ?
           [{source:'parent.dividendDeclared',account:chart.retainedEarnings,amount:-declared}] : []))) return invalid;
     if (period >= formed && !projection) {
@@ -211,18 +214,18 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
       const instrument=['2240','2245','2246',groupConfig.parentDebt.code,group.roles.accruedInterestPayable,'3130'].includes(a.code);
       const balance = instrument ? (projection?record.closing[a.leaf]:Number(prior?.closing[a.leaf]??0)+netDebit(movements,a.code)) : a.class === 'equity' ? (prior ? Number(prior.closing[a.leaf]) +
         (a.leaf === chart.retainedEarnings ? declared-record.netIncome+subsidiaryCost+netDebit(movements,group.config.coa.closing.retainedEarnings) :
-        Number(b.closing[a.leaf])-Number(periodRecord(ledger,period-1).closing[a.leaf]) + (a.code === group.roles.surplus ? support-(common?.surplus??0) : a.code===group.roles.commonStock?-(common?.par??0):0))
+        (a.leaf===chart.aoci ? -subs.oci : 0)+Number(b.closing[a.leaf])-Number(periodRecord(ledger,period-1).closing[a.leaf]) + (a.code === group.roles.surplus ? support-(common?.surplus??0) : a.code===group.roles.commonStock?-(common?.par??0):0))
         : projection ? record.closing[a.leaf] : b.closing[a.leaf])
-        : a.leaf === investment ? classTotal(catalog, b.closing, 'equity')+Number(b.closing[leafOf(chart,'3130')]) : a.leaf === accrued ? -due
+        : a.code === codes.investment ? subs.carrying : a.leaf === investment ? classTotal(catalog, b.closing, 'equity')+Number(b.closing[leafOf(chart,'3130')]) : a.leaf === accrued ? -due
         : a.leaf === cash || a.leaf === receivable || a.leaf === payable ? record.closing[a.leaf]
         : a.code === group.roles.deferredTaxAsset ? asset : a.code === group.roles.deferredTaxValuationAllowance ? -asset : 0;
       const activity = period < formed ? 0 : a.code === groupConfig.equityIncome.code ? -b.netIncome :
         a.code === groupConfig.equityOci.code ? -b.otherComprehensiveIncome :
-        a.code==='5240'?financing:a.class === 'noninterestExpense' ? costs.reduce((v,c) => c.account === a.code ? v + c.amount : v, 0) : 0;
+        a.code===codes.pickup?-subs.pickup:a.code===codes.mark?-subs.oci:a.code==='5240'?financing:a.class === 'noninterestExpense' ? costs.reduce((v,c) => c.account === a.code ? v + c.amount : v, 0) : 0;
       if (record.closing[a.leaf] !== balance || record.activity[a.leaf] !== activity) return invalid;
     }
     if (period < formed) continue;
-    const books = groupStatements(group, ledger, p, period, catalog,externalPayable(state,period));
+    const books = groupStatements(group, ledger, p, period, catalog,externalPayable(state,period),state.entityBooks);
     if (projection) {
       if (current.input.unpaid !== due || current.capital.totalAssets !== books.consolidated.assets ||
         current.capital.tangibleEquity !== books.consolidated.equity) return invalid;
@@ -255,7 +258,7 @@ export function organizationProblem(catalog: Catalog, state: GameState, projecti
   return null;
 }
 
-function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledger'], period: number,
+export function validSchedule(catalog: Catalog, ledger: GameState['bank']['ledger'], period: number,
   detail: Pick<Close['bank'], 'tax' | 'flows' | 'settlement'>) {
   const { tax, flows, settlement } = detail;
   const { chart, roles } = catalog;

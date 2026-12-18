@@ -123,7 +123,7 @@ export function organizationSteps({ catalog, calendar, industry }: EngineParts, 
     }],
     postingAndCapital: [(state) => {
       const parent = state.organization.parent;
-      work.groupBooks = parent ? closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog,externalPayable(state,openPeriod(state.bank.ledger)-1)) : null;
+      work.groupBooks = parent ? closeParent(parentCatalog(catalog), state.bank.ledger, parent, catalog,externalPayable(state,openPeriod(state.bank.ledger)-1),state.entityBooks) : null;
     }],
     reports: [(state, { month, mode }) => {
       if (work.groupBooks) monitor(catalog,state,work.groupBooks,month,calendar.isYearEnd(month));

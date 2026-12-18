@@ -11,7 +11,7 @@ export function projectedOrganization(state: GameState, catalog: Catalog) {
   const org = state.organization;
   const last = org.cases.at(-1);
   const parent = org.parent;
-  const books = parent ? groupStatements(parentCatalog(catalog), state.bank.ledger, parent.ledger, parent.settledThrough, catalog,externalPayable(state,parent.settledThrough)) : null;
+  const books = parent ? groupStatements(parentCatalog(catalog), state.bank.ledger, parent.ledger, parent.settledThrough, catalog,externalPayable(state,parent.settledThrough),state.entityBooks) : null;
   const liquidity = parent && {
     unpaid: 0 - ledgerBalance(catalog, parent.ledger, catalog.roles.accruedExpenses),
     overdue: parent.unpaidSince !== null && parent.settledThrough - parent.unpaidSince >= groupConfig.operations.termsMonths,

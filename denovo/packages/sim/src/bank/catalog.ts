@@ -44,6 +44,8 @@ export interface PolicyTables {
 export interface Catalog {
   readonly config: BankConfig;
   readonly chart: ChartOfAccounts;
+  readonly loanLeaves: readonly number[];
+  readonly depositLeaves: readonly number[];
   readonly roles: CoaConfig['roles'];
   readonly tiers: number;
   readonly loans: readonly LoanProduct[];
@@ -654,6 +656,8 @@ export function buildCatalog(config: BankConfig): Catalog {
     pipelineSlots: longest + 1 + config.funnel.pipeline.patienceMonths,
     tiers: config.tiers.labels.length,
     loans: config.loanProducts,
+    loanLeaves: [...new Set(config.loanProducts.map(p => leafOf(chart,p.ledger.balance)))],
+    depositLeaves: [...new Set(config.depositProducts.map(p => leafOf(chart,p.ledger.balance)))],
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
     materialSizes: config.loanProducts.map((p) => config.material.sizes[p.id] ?? null),

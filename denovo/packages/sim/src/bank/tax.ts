@@ -131,10 +131,10 @@ function sumAllowance(bank: PlayerBank): number {
 }
 
 /** The current month counts at close. The opening period (-1) never does. */
-function trailingPretax(catalog: Catalog, bank: PlayerBank, period: number, months: number): number | null {
+function trailingPretax(catalog: Catalog, bank: PlayerBank, period: number, months: number, pickup?: (m:number)=>number): number | null {
   if (period + 1 < months) return null;
   let total = pretaxIncome(catalog, bank.ledger.balances);
-  for (let i = 1; i < months; i++) total += pretaxIncome(catalog, periodRecord(bank.ledger, period - i).activity);
+  for (let i = 1; i < months; i++) total += pretaxIncome(catalog, periodRecord(bank.ledger, period - i).activity) - (pickup?.(period-i) ?? 0);
   return total;
 }
 
@@ -154,6 +154,7 @@ export function openTaxYear(catalog: Catalog, bank: PlayerBank): void {
 }
 
 export interface TaxMonth {
+  readonly pickup?: (m:number)=>number;
   readonly quarterEnd: boolean;
   readonly yearEnd: boolean;
   /** Expenses of the month that are never deductible (civil money penalties: 17 §2), cents. */
@@ -238,7 +239,7 @@ export function accrueIncomeTax(catalog: Catalog, bank: PlayerBank, period: numb
   tax.stateTaxableIncome = common;
   const unrealized = bank.finance.holdings.reduce((v,h)=>v+h.mark,0)+bank.securities.unrealized + bank.securities.frozenTotal + hedgeOci(bank.hedges);
   return accrueReturns(catalog, bank, period, month, priorAllowance+previouslyBlocked, unrealized,
-    () => trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths));
+    () => trailingPretax(catalog, bank, period, config.valuationAllowance.lookbackMonths,month.pickup));
 }
 
 type TaxBooks = Pick<PlayerBank, 'ledger' | 'tax'>;
@@ -404,3 +405,19 @@ export function returnSchedule(t: TaxState) {
   };
 }
 export type ReturnSchedule = ReturnType<typeof returnSchedule>;
+
+/** A nonbank supplies its own deductible temporary difference and cumulative
+ * pretax OCI. A family with no forward evidence cannot release its reserve. */
+export function accrueEntityTax(c: Catalog, books: TaxBooks, period: number, month: TaxMonth,
+  temporary: number, unrealized: number) {
+  const t = books.tax;
+  const prior = t.allowanceForLoansAtLastStep;
+  const blocked = t.limits?.at(-1)?.blocked ?? 0;
+  const adjustment = builtIn(t, period, c.config.common.recognition, prior - temporary);
+  t.allowanceForLoansAtLastStep = temporary;
+  t.taxableIncome = t.stateTaxableIncome = pretaxIncome(c, books.ledger.balances) + temporary - prior + adjustment;
+  return accrueReturns(c, books, period, month, prior + blocked, unrealized, () => {
+    const history = t.federalEvidence.history;
+    return books.ledger.periods.length < history.length ? null : history.reduce((v,x) => v+x,0);
+  });
+}

@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 70 adds capital programs, share units and AI placements (8.13). */
-export const SAVE_VERSION = 71;
+/** Layout 72 adds signed subsidiary orders and separately closed books on first use (9.3). */
+export const SAVE_VERSION = 72;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

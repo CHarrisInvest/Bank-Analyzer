@@ -1,3 +1,9 @@
+import { entityStatements } from '../corporate/reporting';
+import { periodRecord } from '../accounting/ledger';
+import { leafOf } from '../accounting/coa';
+import { incomeTotals } from '../accounting/selectors';
+import { compactEntities, eliminate } from '../businesses/books';
+import { submitEntities } from '../businesses/settle';
 import { businessProblem, compactBusinesses } from '../businesses/validation';
 import { businessView, projectedBusinesses } from '../businesses/selectors';
 import { submitBusiness } from '../businesses/lifecycle';
@@ -326,7 +332,11 @@ export interface Engine {
   ratings(state: GameState): ReturnType<typeof ratingView>;
   previewRating(state: GameState, rating: NonNullable<DecisionPatch['rating']>): {result:ValidationResult; forecast:Forecast|null};
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
+  entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   businesses(state: GameState): ReturnType<typeof businessView>;
+  previewEntities(state: GameState, orders: NonNullable<DecisionPatch['entityOrders']>, request?: ForecastRequest): {
+    result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
+  };
   previewBusiness(state: GameState, business: NonNullable<DecisionPatch['business']>, request?: ForecastRequest): {
     result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
   };
@@ -482,6 +492,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   };
   // No parent lookback beyond the last closing balances. Keep absolute ledger dates.
   function withoutParentHistory(state: GameState): GameState {
+    if (state.entityBooks) state = {...state,entityBooks:compactEntities(state.entityBooks, Math.max(MONTHS_PER_YEAR,config.tax.valuationAllowance.lookbackMonths))};
     state = { ...state, businesses: compactBusinesses(catalog, state) };
     state = { ...state, trading:compactTrading(state),access:state.access.slice(-1), common:compactCommon(state), valuation:compactValuation(state), ratings: compactRatings(state), governance: compactBoard(state), distributions: compactDistributions(state) };
     const { parent } = state.organization;
@@ -582,13 +593,17 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       valuation.push(snapshot(copy));
       instruments.push(projectedFinance(copy));
       distributions.push(projectedDistributions(copy));
-      businesses.push(projectedBusinesses(copy));
+      businesses.push(projectedBusinesses(catalog,copy));
       governance.push(projectedBoard(copy));
       const bank = reportingMonth(catalog, copy.bank.ledger, copy.summaries.at(-1) as MonthSummary, releaseBenefit(reserved, copy.bank.tax));
       // The earnings bridge follows the company through formation. Keep legal
       // bank ratios and failure dates on months, and both scopes on organization.
       const group = org.books?.consolidated;
-      reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
+      if (!group && copy.entityBooks?.children.length) {
+        const r = eliminate(catalog,periodRecord(copy.bank.ledger,bank.month),copy.entityBooks);
+        const cash = Number(r.closing[leafOf(catalog.chart,catalog.roles.cash)]);
+        reports.push({...bank,...incomeTotals(catalog.chart,r.activity),cash,totalAssets:totalAssets(catalog,r.closing)});
+      } else reports.push(group ? { ...bank, ...group, totalAssets: group.assets } : bank);
       reserved = copy.bank.tax.valuationAllowanceInPlace;
     });
     return { ...projected, reports, organization, governance, businesses, distributions, ratings, trading, common, valuation, instruments, economy: economy && firstMonths(economy, months) };
@@ -636,6 +651,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const draft = { ...state };
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
+        ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
@@ -648,6 +664,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       }
       state.governance = draft.governance;
       state.businesses = draft.businesses;
+      if (draft.entityBooks) state.entityBooks = draft.entityBooks;
       state.common=draft.common;
       state.trading=draft.trading;
       state.bank = draft.bank;
@@ -718,9 +735,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     capital: (state) => capitalView(catalog, industry && industryMonth?.runs ? { model: industry, capital: industryMonth.runs.capital } : null, state),
     cra: (state) => craView(catalog, { franchise, markets, areas: incomeAreas }, state, industryCra && state.industry ? industryCra.byRating(state.industry) : null),
     statements: (state, request) => statements(catalog, calendar, state, request),
+    entityStatements: (state,id,span,to) => entityStatements(catalog,calendar,state,id,span,to),
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
     businesses: state => businessView(catalog, regional, state),
+    previewEntities(state, entityOrders, request = { months: config.game.budgets.forecastMonths }) {
+      const copy = { ...state };
+      const result = this.submitDecisions(copy, { entityOrders });
+      return result.ok ? { result, baseline: forecast(state, request), forecast: forecast(copy, request) }
+        : { result, baseline: null, forecast: null };
+    },
     previewBusiness(state, business, request = { months: config.game.budgets.forecastMonths }) {
       const copy = { ...state };
       const result = this.submitDecisions(copy, { business });

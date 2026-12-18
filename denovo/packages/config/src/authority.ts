@@ -8,13 +8,15 @@ const natural = z.int().nonnegative();
 const positive = z.int().positive();
 const fraction = z.number().min(0).max(1);
 const modes = ['partner','build','liftout','buy'] as const satisfies readonly LaunchMode[];
-const entities = ['bank','bank_sub','bhc_sub','fhc_sub'] as const satisfies readonly BusinessLine['entity'][];
+const entities = ['bank','bank_sub','financial_sub','bhc_sub','fhc_sub'] as const satisfies readonly BusinessLine['entity'][];
 const profile = z.strictObject({
   id, entity: z.enum(entities), addonOf: id.optional(), note: z.string().trim().min(1),
-  power: z.enum(['ordinary','agency','smallPlace']),
+  power: z.enum(['ordinary','agency','smallPlace','advisory']),
   modes: z.array(z.enum(modes)).nonempty().refine(xs => new Set(xs).size === xs.length),
 });
 export const authoritySchema = versioned(1, {
+  books: z.strictObject({ investment: z.literal("1690"), pickup: z.literal("7190"), expense: z.literal("8390"), mark: z.literal("9510"),
+    advanceMonths: z.literal(1), benchmark: z.literal("prime"), security: z.literal("other") }),
   source: z.string().min(1), newMonths: z.literal(6), shortMonths: z.literal(3),
   planMonths: z.int().min(2).max(3), noticeMonths: z.int().min(1).max(3),
   licenseMonths: positive, smallPlaceExclusive: z.literal(5000),
@@ -22,6 +24,7 @@ export const authoritySchema = versioned(1, {
 }).refine(({profiles}) => profiles.every((p,i) =>
   profiles.findIndex(q => q.id === p.id) === i &&
   (!p.addonOf || profiles.slice(0,i).some(q => q.id === p.addonOf && q.entity === p.entity)) &&
+  ((p.entity === 'financial_sub') === (p.power === 'advisory')) &&
   (p.power !== 'smallPlace' || p.entity === 'bank') &&
   (p.power !== 'agency' || p.entity === 'fhc_sub') &&
   (p.entity !== 'fhc_sub' || p.power === 'agency')
@@ -65,3 +68,12 @@ export const businessBookSchema = z.strictObject({
 });
 export type BusinessCase = z.infer<typeof record>;
 export type BusinessBook = z.infer<typeof businessBookSchema>;
+
+/** Each batch is a new, dated, reserved player action. No client-provided
+ * consent, collateral, eligibility, rate or exemption flags. */
+export const entityOrder = z.strictObject({
+  month: natural, id: positive, action: z.enum(['capitalize','commit','advance','distribute']), amount: positive,
+});
+export const entityBatch = z.array(entityOrder).nonempty().refine(xs =>
+  new Set(xs.map(x => x.id)).size === xs.length && xs.every(x => x.month === xs[0]?.month));
+export type EntityOrder = z.infer<typeof entityOrder>;

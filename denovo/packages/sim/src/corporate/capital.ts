@@ -69,9 +69,10 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
   const { consolidated: group, advance } = books;
   const common = group.equity - (books.preferred??0) - bank.accumulatedOci + bank.accumulatedOciIncluded;
   const dta = { lossCarryforward: basis.dta.lossCarryforward + parentDta.lossCarryforward, timing: basis.dta.timing + parentDta.timing };
-  const cash = group.cash - books.bank.cash;
-  const other = group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
-  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => bank.items.map(item => {
+  const cash = group.cash - books.bank.cash - (bank.items.find(i => i.id === "operatingCash")?.exposure ?? 0);
+  const financial = bank.items.find(i => i.id === "financialSubsidiaries")?.grossInvestment ?? 0;
+  const other = financial + group.assets - bank.totalAssets - cash - parentDta.lossCarryforward - parentDta.timing;
+  const base = regulatoryBase(rules, common, dta, basis.allowance, (_, kept) => bank.items.filter(item => item.id !== "financialSubsidiaries").map(item => {
     if (item.id === 'deferredTaxAssets') return { ...item, exposure: kept };
     if (item.id === 'cash') return { ...item, exposure: item.exposure + cash };
     // The bank carried affiliate advances in other assets. The external balance

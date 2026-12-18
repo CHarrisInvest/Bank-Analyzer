@@ -1,4 +1,4 @@
-import type { BusinessCommand } from '@denovo/config';
+import type { BusinessCommand, EntityOrder } from '@denovo/config';
 import type { BoardPatch } from '../../governance/model';
 /**
  * What the player controls, and how changes to it are checked (26_automation_and_delegation.md
@@ -71,6 +71,7 @@ export interface PlayerDecisions extends ModeDecisions, DepositDecisions, FeeDec
 export interface DecisionPatch extends BoardPatch, ModePatch, DepositPatch, FeePatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch, TechnologyPatch, MarketingPatch, PremisesPatch {
   /** A dated, one-shot player instruction, never a standing policy. */
   readonly business?: BusinessCommand;
+  readonly entityOrders?: EntityOrder[];
 }
 
 /** A set whatever its own settings are. */

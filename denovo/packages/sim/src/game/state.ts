@@ -1,3 +1,4 @@
+import type { EntityBooks } from '../businesses/books';
 import type { BusinessBook } from '@denovo/config';
 import {openingTrading} from '../corporate/trading';
 import type { Access } from '../corporate/access';
@@ -310,6 +311,7 @@ export interface GameState {
   closes: Close[];
   applications: ApplicationsState;
   businesses: BusinessBook;
+  entityBooks?: EntityBooks;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */
   insurance: InsuranceState;
   /** Size thresholds (10 §9): the bank's assets at its quarter ends, and the thresholds it stands over and has crossed. */

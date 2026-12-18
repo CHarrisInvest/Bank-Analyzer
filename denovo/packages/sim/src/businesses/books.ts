@@ -1,0 +1,250 @@
+import { checkCovered, type Covered } from '../corporate/affiliates';
+/** Wholly owned, one voting interest per signed scope. Preserve the top
+ * issuer register (bank 1, parent 2) through exchanges and public issues. */
+import type { AuthorityProfile, EntityOrder } from '@denovo/config';
+import { leafOf } from '../accounting/coa';
+import {
+  closePeriod,
+  createLedger,
+  credit,
+  debit,
+  openPeriod,
+  periodRecord,
+  post,
+  trimJournal,
+  type Ledger,
+  type PeriodRecord,
+} from '../accounting/ledger';
+import type { Catalog } from '../bank/catalog';
+import { classTotal } from '../bank/measures';
+import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxState } from '../bank/tax';
+import { cents, roundHalfAway } from '../core/money';
+import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
+import { monthIndex } from '../core/ids';
+import { parentCatalog } from '../corporate/books';
+import { cashMovements, type Flows } from '../corporate/history';
+import type { GameState } from '../game/state';
+
+export interface EntityClose {
+  period: number;
+  tax: ReturnSchedule;
+  settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
+  flows: Flows;
+  order: EntityOrder | null;
+  rate: number;
+  fee: number;
+  collateral: number;
+  capital: number;
+}
+export interface Subsidiary {
+  id: number;
+  scope: number;
+  kind: Exclude<AuthorityProfile['entity'], 'bank'>;
+  owner: 1 | 2;
+  since: number;
+  committed: number | null;
+  ledger: Ledger;
+  tax: TaxState;
+  history: EntityClose[];
+}
+export interface EntityBooks {
+  pending: EntityOrder[];
+  children: Subsidiary[];
+}
+
+export function form(c: Catalog, scope: number, kind: Subsidiary['kind'], since: number): Subsidiary {
+  const ledger = createLedger(c.chart);
+  ledger.firstPeriod = since - 1;
+  closePeriod(c.chart, ledger);
+  return {
+    id: scope + 2,
+    scope,
+    kind,
+    owner: kind === 'bank_sub' || kind === 'financial_sub' ? 1 : 2,
+    since,
+    ledger,
+    tax: createTaxState(c),
+    committed: null,
+    history: [],
+  };
+}
+
+export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
+  return {
+    pending: b.pending,
+    children: b.children.map((x) => {
+      const l = x.ledger;
+      return {
+        ...x,
+        history: x.history.slice(-keep),
+        ledger: {
+          ...l,
+          firstPeriod: openPeriod(l) - Math.min(l.periods.length, keep),
+          periods: l.periods.slice(-keep),
+          journalOffset: l.journalOffset + l.journal.length,
+          journal: [],
+        },
+      };
+    }),
+  };
+}
+
+export function details(x: Subsidiary, m: number) {
+  const row = x.history[m - (x.history[0]?.period ?? x.since)];
+  if (row?.period !== m) throw Error('Missing subsidiary history');
+  return row;
+}
+
+export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: number) {
+  if (!s.entityBooks) return;
+  const { investment, pickup, mark } = c.config.authority.books;
+  let deduction = 0;
+  let operating = 0;
+  for (const x of s.entityBooks.children) {
+    const month = monthIndex(m);
+    const row = details(x, m);
+    const n = calendar.monthOfYear(month);
+    for (const key of ['federal', 'state'] as const) {
+      const prior = m > x.since ? details(x, m - 1).tax[key] : null;
+      const december = m - n >= x.since ? details(x, m - n).tax[key] : null;
+      row.settlement[key] = {
+        paid: prior && (n - 1) % MONTHS_PER_QUARTER === 0 ? Math.max(0, prior.unpaid) : 0,
+        refunded: december && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
+      };
+    }
+    const balance = (code: string) => Number(x.ledger.balances[leafOf(c.chart, code)]);
+    const tax = accrueEntityTax(
+      c,
+      x,
+      m,
+      { quarterEnd: calendar.isQuarterEnd(month), yearEnd: calendar.isYearEnd(month) },
+      -balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
+      balance(c.config.securities.ledger.unrealized),
+    );
+    closePeriod(c.chart, x.ledger);
+    const r = periodRecord(x.ledger, m);
+    row.tax = tax;
+    row.flows = cashMovements(c, x.ledger, m);
+    const owner = x.owner === 1 ? s.bank : s.organization.parent;
+    if (!owner) throw Error('Missing direct owner');
+    const chart = x.owner === 1 ? c.chart : parentCatalog(c).chart;
+    for (const [code, amount] of [
+      [pickup, r.netIncome],
+      [mark, r.otherComprehensiveIncome],
+    ] as const) {
+      const a = cents(Math.abs(amount));
+      const dims = { subsidiary: x.id };
+      post(chart, owner.ledger, {
+        period: m,
+        phase: 'tax',
+        source: 'entity.pickup',
+        lines:
+          amount < 0
+            ? [debit(code, a, dims), credit(investment, a, dims)]
+            : [debit(investment, a, dims), credit(code, a, dims)],
+      });
+    }
+    if (x.kind === 'bank_sub') operating += balance(c.roles.cash);
+    if (x.kind === 'financial_sub') deduction += Math.max(0, classTotal(c, r.closing, 'equity'));
+    trimJournal(x.ledger, m + 1 - c.config.player.journalMonths);
+  }
+  if (operating || s.bank.operatingCash) s.bank.operatingCash = operating;
+  if (deduction || s.bank.financialInvestment) s.bank.financialInvestment = deduction;
+}
+
+export function interests(c: Catalog, books: EntityBooks | undefined, period: number, owner: 1 | 2) {
+  let carrying = 0,
+    pickup = 0,
+    oci = 0,
+    net = 0,
+    claims = 0,
+    fee = 0;
+  for (const x of books?.children ?? []) {
+    if (x.since > period) continue;
+    const row = details(x, period);
+    const r = periodRecord(x.ledger, period);
+    if (owner === 1) {
+      claims += row.order?.action === 'advance' ? row.order.amount : 0;
+      fee += row.fee;
+    }
+    if (x.owner !== owner) continue;
+    carrying += classTotal(c, r.closing, 'equity');
+    pickup += r.netIncome;
+    oci += r.otherComprehensiveIncome;
+    if (row.order?.action === 'capitalize') net += row.order.amount;
+    if (row.order?.action === 'distribute') net -= row.order.amount;
+  }
+  return { carrying, pickup, oci, net, claims, fee };
+}
+
+/** Overlay the underlying activities once on an equity-method statement.
+ * The callers validate gross reciprocal balances before taking this view. */
+export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks | undefined) {
+  if (!books?.children.length) return record;
+  const { investment, pickup, expense, mark } = c.config.authority.books;
+  const closing = record.closing.slice(),
+    activity = record.activity.slice();
+  const register: Covered[] = [];
+  const bank = interests(c, books, record.period, 1);
+  const parent = interests(c, books, record.period, 2);
+  const at = (code: string) => leafOf(c.chart, code);
+  if (
+    closing[at(investment)] !== bank.carrying + parent.carrying + bank.claims ||
+    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee
+  )
+    throw Error('Unmatched subsidiary investment or pickup');
+  for (const x of books.children) {
+    if (x.since > record.period) continue;
+    const r = periodRecord(x.ledger, record.period);
+    const { order, fee, capital, collateral, rate } = details(x, record.period);
+    const loan = order?.action === 'advance' ? order.amount : 0;
+    if (r.closing[at(c.roles.accruedExpenses)] !== -loan || Number(r.activity[at(expense)]) < fee)
+      throw Error('Unmatched subsidiary claim or charge');
+    if (loan) {
+      if (
+        collateral > Number(r.closing[at(c.roles.cash)]) - loan ||
+        !(rate > 0) ||
+        fee !== roundHalfAway((loan * rate) / 12)
+      )
+        throw Error('Missing security or fee');
+      const item = coverage(c, x, loan, collateral);
+      checkCovered(capital, register, item);
+      register.push(item);
+    }
+    for (const a of c.chart.leaves) {
+      const i = a.leaf;
+      if (i >= r.closing.length) continue;
+      if (a.class !== 'equity') closing[i] = cents(Number(closing[i]) + Number(r.closing[i]));
+      activity[i] = cents(Number(activity[i]) + Number(r.activity[i]));
+    }
+    const adjust = (values: Float64Array, code: string, amount: number) => {
+      values[at(code)] = cents(Number(values[at(code)]) + amount);
+    };
+    adjust(closing, investment, -classTotal(c, r.closing, 'equity') - loan);
+    adjust(closing, c.roles.accruedExpenses, loan);
+    adjust(activity, pickup, r.netIncome + fee);
+    adjust(activity, expense, -fee);
+    adjust(activity, mark, r.otherComprehensiveIncome);
+  }
+  return { ...record, closing, activity };
+}
+
+export function bankPickup(b: EntityBooks | undefined, m: number) {
+  return (
+    b?.children.reduce(
+      (total, x) => total + (x.owner === 1 && x.since <= m ? periodRecord(x.ledger, m).netIncome : 0),
+      0,
+    ) ?? 0
+  );
+}
+
+export function coverage(c: Catalog, x: Subsidiary, amount: number, collateral: number): Covered {
+  return {
+    affiliate: x.id,
+    amount,
+    kind: 'credit',
+    marketTerms: true,
+    lowQuality: false,
+    security: { type: c.config.authority.books.security, value: collateral, perfected: true, affiliateIssued: false },
+  };
+}

@@ -9,7 +9,7 @@ import type { Catalog } from './catalog';
 /** Total of an account class in the sign statements show. */
 export function classTotal(catalog: Catalog, balances: ArrayLike<number>, accountClass: AccountClass): number {
   let total = 0;
-  for (const account of catalog.chart.leaves) if (account.class === accountClass) total += balances[account.leaf] as number;
+  for (const i of catalog.chart.members.get(accountClass) ?? []) total += balances[i] as number;
   // Adding zero turns −0 (an empty credit-side class) into 0.
   return naturalSign(accountClass) * total + 0;
 }
@@ -26,25 +26,21 @@ export function netAssets(catalog: Catalog, balances: ArrayLike<number>): number
 /** Income before income taxes held in the income accounts: the open month's, or a closed period's activity. */
 export function pretaxIncome(catalog: Catalog, balances: ArrayLike<number>): number {
   let debits = 0;
-  for (const account of catalog.chart.leaves) {
-    const c = account.class;
-    if (c === 'asset' || c === 'liability' || c === 'equity' || c === 'incomeTax' || c === 'oci') continue;
-    debits += balances[account.leaf] as number;
-  }
+  for (const i of catalog.chart.pretax) debits += balances[i] as number;
   return 0 - debits;
 }
 
-function accountsTotal(catalog: Catalog, balances: ArrayLike<number>, codes: readonly string[]): number {
+function accountsTotal(balances: ArrayLike<number>, indices: readonly number[]): number {
   let total = 0;
-  for (const code of new Set(codes)) total += balances[catalog.chart.leafByCode.get(code) as number] as number;
+  for (const i of indices) total += balances[i] as number;
   return total;
 }
 
 /** Loans before the allowance. */
 export function grossLoans(catalog: Catalog, balances: ArrayLike<number>): number {
-  return accountsTotal(catalog, balances, catalog.loans.map((p) => p.ledger.balance));
+  return accountsTotal(balances, catalog.loanLeaves);
 }
 
 export function totalDeposits(catalog: Catalog, balances: ArrayLike<number>): number {
-  return 0 - accountsTotal(catalog, balances, catalog.deposits.map((p) => p.ledger.balance));
+  return 0 - accountsTotal(balances, catalog.depositLeaves);
 }

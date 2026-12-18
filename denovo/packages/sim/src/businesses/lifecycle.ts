@@ -57,7 +57,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
   } else {
     const prior = book.cases.find(x => x.id === request.id);
-    if (!prior || prior.pending || !available(prior, request.action, month)) return reject();
+    if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject();
     c = { ...prior, pending: request.action };
@@ -79,7 +79,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   return null;
 }
 
-function log(state: GameState, c: BusinessCase, message: string, red = false) {
+export function log(state: GameState, c: BusinessCase, message: string, red = false) {
   const month = state.meta.monthIndex;
   const text = c.terms.line + ' #' + c.id + ' ' + message;
   state.businesses.events.push({ id: c.id, month, message: text });
