@@ -10568,7 +10568,7 @@ The two checks no longer block Phase 9. No test, budget or phase order changed.
 
 ### 2026-12-18 — Phase 9 proposed plan — Business lines (9.P1)
 
-**For owner confirmation under CLAUDE §8.2. No implementation authorized.** [23](23_roadmap.md#phase-9--business-lines-xl-two-batches) controls scope. Apply [12 §§1–7](12_business_lines.md), appendices A–B and the [pending choices](STATUS.md#waiting-on-the-owner). Estimates only, 16 engine stages in A and 18 in B, then screens and acceptance. One fresh session and separate authority per stage.
+**Owner confirmed 9.P1 under CLAUDE §8.2 on 18 December 2026.** [23](23_roadmap.md#phase-9--business-lines-xl-two-batches) controls scope. Apply [12 §§1–7](12_business_lines.md), appendices A–B and the [confirmed choices](OWNER_DECISIONS.md#phase-9-plan-and-stage-1--catalog-and-timing). Estimates only, 16 engine stages in A and 18 in B, then screens and acceptance. Separate Stage 1 authorization here. A fresh session and separate authority for each later stage.
 Start with an invented mortgage contract. Prove ownership and settlement before exposing new revenue, then complete one live origination through retained servicing and exit before repeating that pattern (27–28, H4). A catalog alone would miss duplicate cash and risk.
 
 **What exists.** Product configs mark eight loan and six deposit products for business activation. game/programs and bank/sales already cover guarantees, purchased parts, portfolio sales and released HFS. bank/fees already handles analysis credits, debit and ATM reimbursement. There is no shared business lifecycle, subsidiary register for these lines, retained MSR book or reconciled line FTP.
@@ -10579,7 +10579,7 @@ The shipped loan-fee-tam has four county fee pools and national loan pools. Five
 - W11 engine stages deliver versioned JSON and strict Zod in `packages/config`, registered family logic, state and decisions, events, selectors, projections, `pnpm sim:run` evidence and focused unit, formula property and integration tests. No screens until 35. Use committed inputs and invented fixtures only. No restricted fetches, shipped real names or runtime network dependencies. Stable IDs, seeded streams, deterministic ordering, integer-cent player books and per-tick invariants (01–03).
 - Follow core/tick and game/month. Lock on prior information, clear before booking, process credit before ordinary fees, accruals and expenses at 9–11. Settle approved transactions at 11a on open books before funding, tax, close, capital and failure. No posting on late news, implicit transfers, issues, draws or waivers. Validate both pre-action and funded pro formas.
 - Keep 21 §4 Consumer and Commercial starts. Attribute the existing deposit, debit, basic cash, consumer, indirect, portfolio, commercial, agricultural and public books (1–2,7–9,14,16,22) in 4–5. Prove no duplicate origination, payroll, incident loss (7.6.5), deposit, fee or reward through launch or runoff. Extend the existing product switches and approvals, including all six business deposit routes.
-- Each route declares entity, powers, approvals, license cost and delay, dependencies, economics, KPIs, alternatives and exit basis. Test every applicable Partner (share and counterparty), Build (team, platform and ramp), Lift-out (signing, guarantees, portable clients, dispute and attrition) and Buy (price, incoming book and integration sensitivity per pending Phase 10 boundary). Explain unavailable combinations.
+- Each route declares entity, powers, approvals, license cost and delay, dependencies, economics, KPIs, alternatives and exit basis. Test every applicable Partner (share and counterparty), Build (team, platform and ramp), Lift-out (signing, guarantees, portable clients, dispute and attrition) and Buy (price, incoming book and integration sensitivity under the 9.P1a Phase 10 boundary). Explain unavailable combinations.
 - Only legal requirements lock eligibility under 12 §1. Test six monthly turns for a new business, three for partners or add-ons, plus applicable reviews. Check the last blocked and first effective turn, refusal, cancellation, expiry, suspension and restart. Show separate funding, capacity and readiness constraints. Always show scale advice and break-even below recommended size.
 - In every line test no activity, normal, overload, adverse and exit. Wind-down stops intake, costs severance and termination, loses customers and services obligations to zero. Compare sale and partner conversion, marking the book by earnings, quality, growth and cycle. Reconcile residual claims, cash, releases and referral income once. Test no buyer and no early proceeds.
 - Reconcile closed monthly, quarterly, YTD and trailing line and entity views to statements, cash, OCI, equity, tax, RC/RI and HC/HI. Include Treasury, shared operations, parent, unassigned legacy items and eliminations explicitly. No balancing plug. Show volumes, prices, direct costs, payout, provision, FTP, allocations, capital, pretax, net, ROE, RAROC vs cost of equity, trends and dated peers where supported.
@@ -10642,3 +10642,79 @@ The shipped loan-fee-tam has four county fee pools and national loan pools. Five
 - Each implementation stage from `denovo/` on Node 24 and pnpm 12.26.0 runs `pnpm exec vitest run <files>`, affected browser tests and package typecheck, then one `pnpm verify` (at 36 use `pnpm verify --acceptance`). W8 allows the opening game and up to five more supplied games, invented extras. Keep W8 judgments fixed and identify their config. Log any deliberate re-pin once with dated cause and old/new reconciliation.
 - W13 on one idle machine, alternating preceding revision and candidate three times each with `pnpm sim:run --months 120 --budgets --strict`. Record machine, versions, every sample, exit and hash. Either median of medians ≥20% slower fails. Investigate absolute misses separately. Stage chain timing allowance 1.5× only. Strict limits are 1,500 ms mean month, 3,000 ms maximum quarter-end, 150/300 ms forecast/preview medians over 15 samples each. Always ≤40,000,000 compressed bytes.
 - Inspect `.verify/summary.json`, all logs, diagnostics, financial checkpoints and ordered hashes. Reconcile fresh runtime Vitest and Playwright lists via `node tools/partitions.ts --local` per [README](../../denovo/README.md#verification-and-diagnostics). Keep both backtests, eight layers and nine replay requirements. One push to de-novo, verify applicable build, four shards and consolidated check against discovery, each case once. Never weaken a gate, budget or pin.
+
+### 2026-12-18 — Phase 9 Stage 1 — Catalog and timing
+
+The owner confirmed 9.P1 including all six recommendations in the
+[decision register](OWNER_DECISIONS.md#phase-9-plan-and-stage-1--catalog-and-timing).
+Separate instruction to start here applied to Stage 1 only. W5 and
+separate authority continue from Stage 2.
+
+**9.1.1 (default).** Keep appendix A validation in an isolated catalog.
+Resolve declared business order, entity, engine and route support, product,
+account, team and role references, drivers, KPIs, synergies and add-on
+dependencies before ticking. Refuse duplicate IDs, cycles, mistaken units,
+account classes and missing references. A valid definition grants no powers.
+Registering it in BankConfig now would put a trial in gameplay identity.
+
+**9.1.2 (default).** Use the real tick runner, ledger, period selectors and
+ledger checks on invented terms (businesses/examples/mortgage.json and
+the CLI hand schedule). Assume prior clearance. Fund one HFS loan and
+expense its commission after six months, or after another quarter for
+retention. Settle once at 11a in the following month. Release for cash
+or carry the mock right alone in 1690 until the final fee and runoff.
+This isolates timing from pricing and leaves the live chart untouched.
+See the [hand reconciliation](../../denovo/README.md#phase-9-stage-1-mortgage-timing-example).
+
+The $100,000 loan costs $600 to originate. Sale gain is $1,100 on both
+paths. Only release pays the extra $100 cash. Retention recognizes a
+$100 right against the $120 final servicing fee. Ending cash $101,100
+and $101,120 respectively, pretax $500 and $520. No seller principal
+remains. Both modes reproduce the schedule without draws. The tests
+reject early fees, wrong or repeated disposition and repeated collection.
+Cancellation or a one-cent shortfall leaves the cash intact. Varying
+the right cannot change total cash or cumulative earnings.
+
+No player action, screen, tax rule, live sale, approval, calibration,
+migration, layout, asset or pin change. Stages 2–5 own the live common
+engine, Stages 6–7 mortgage economics and MSRs. The schedule models
+neither actual servicing duration nor regulatory treatment.
+
+**W13.** Alternated three pairs on the same idle Linux x64 EPYC 9V74
+(four CPUs, 16 GB), against `8f9def16`. All six hashes matched at 120.
+Each strict invocation exited 1 on forecast. The relative tests passed,
+but none met the absolute 150 ms limit. Keep this open with the prior
+misses and the 8.15.11 laptop investigation. A separate CPU profile also
+missed (194 ms forecast, 184 ms preview). The largest sampled forecast
+work included lifetime losses and delinquency. No example module appeared
+in the profile. Only the example command loads it. The sim package is
+ESM and the pinned tsx ran its awaited import on Node 24 (CLAUDE §8.7).
+No production performance correction or waiver inferred from these results.
+
+| Local evidence | Result |
+|---|---|
+| Node / pnpm / data | 24.22.3 / 12.26.0 / `2026-06-30-ba8e91da0b` |
+| Focused tests / typecheck | 126 passed in six files / config and sim passed |
+| Isolated forecast ms, control → candidate | 165.31, 161.78, 188.92 → 170.45, 215.24, 174.39 (median +5.49%) |
+| Isolated preview ms, control → candidate | 182.28, 192.36, 212.24 → 216.16, 259.09, 223.13 (median +16.00%) |
+| `pnpm verify` | 13/14 in 17.6 min. Vitest 2,134/2,135, outlook fan timed out at 21.71 s with a 20 s limit. Playwright 88/88, no skips or retries. |
+| Recheck | After the unit step, corrected appendix A's step-cost trigger to a name and added a case. No effect on game, browser or W13 paths. Same fan passed in 16.48 s with two workers, unchanged timeout. |
+| Consumer, 24 then 120 | `f50678049cc7117f`, `ee91dc36d1171c53`. All financial checkpoints matched, including quarter 36 $83,967.34 and cumulative income $9,100,942.66. |
+| Mean month / worst quarter-end / forecast / preview | 280.78 / 531 / 171 / 196 ms (five samples per median). Stage allowance met. 25,183,666 compressed bytes. |
+| Calibration | All eight layers passed. Retain the two opening misses, five high returns, 78.5% smallest group efficiency and four marked operations rows. Short panel 51 failures, $7.1B. Build still warns about chunks over 1,200 kB. |
+| Stage 1 final suites | Two-worker Vitest rerun passed. Fresh discovery and `node tools/partitions.ts --local` confirmed 2,136 Vitest and 88 Playwright passes, each once. |
+| Corrected catalog | All 40 new tests passed separately, both package types and affected lint passed. CLI cash, earnings, principal and rights checked at every close. |
+
+<details>
+<summary>Six W13 runs in order, milliseconds. Every run exited 1 on forecast.</summary>
+
+| Pair | Mean month / maximum quarter-end | 15 forecast samples | 15 preview samples |
+|---|---|---|---|
+| 1 control | 314 / 570 | 202.56, 185.65, 168.65, 166.65, 142.15, 145.76, 161.26, 188.94, 257.57, 165.31, 154.36, 151.22, 140.98, 157.00, 179.66 | 213.82, 192.58, 179.02, 196.95, 168.46, 192.17, 199.76, 164.47, 168.05, 195.09, 157.66, 182.28, 161.76, 159.03, 192.98 |
+| 1 candidate | 283 / 513 | 169.52, 175.32, 177.96, 178.49, 177.35, 163.72, 179.46, 153.65, 169.27, 207.01, 170.45, 169.67, 155.09, 168.50, 201.15 | 236.79, 289.82, 231.12, 216.16, 246.52, 197.21, 218.03, 231.50, 209.92, 264.61, 187.08, 180.64, 183.08, 203.76, 204.09 |
+| 2 control | 317 / 655 | 157.08, 188.24, 173.61, 177.55, 161.78, 161.55, 153.68, 168.37, 149.96, 165.92, 139.21, 151.87, 131.51, 175.91, 230.53 | 221.22, 210.29, 192.36, 183.13, 213.82, 188.63, 180.98, 175.97, 172.68, 195.50, 190.58, 187.65, 205.84, 231.92, 257.80 |
+| 2 candidate | 296 / 571 | 255.94, 226.86, 214.61, 214.96, 221.61, 269.97, 205.83, 226.11, 212.75, 215.24, 185.68, 237.95, 192.82, 202.74, 225.58 | 308.59, 248.88, 287.85, 251.04, 209.55, 217.58, 242.50, 276.54, 273.35, 226.16, 229.68, 298.72, 259.09, 334.44, 317.87 |
+| 3 control | 327 / 607 | 243.93, 217.83, 233.75, 205.48, 200.12, 174.94, 173.21, 152.18, 191.94, 183.07, 159.33, 150.87, 152.19, 192.78, 188.92 | 230.46, 233.52, 192.92, 219.38, 247.33, 249.00, 206.13, 205.30, 239.99, 207.56, 169.82, 197.71, 195.34, 216.39, 212.24 |
+| 3 candidate | 313 / 605 | 210.34, 205.12, 175.44, 169.03, 167.02, 177.45, 160.43, 150.79, 148.59, 159.28, 158.56, 174.39, 215.23, 217.00, 234.65 | 304.23, 288.78, 243.71, 312.77, 243.93, 255.95, 223.26, 223.13, 195.22, 212.34, 179.69, 206.28, 217.45, 165.67, 171.92 |
+
+</details>

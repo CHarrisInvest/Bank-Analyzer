@@ -19,8 +19,9 @@ pnpm verify       # everything a stage is checked with, in one run with one summ
 pnpm sim:bench    # scale benchmark: 4,300 synthetic banks through a month
 pnpm verify --release  # portable eight-layer check and pinned shipped replay, no timing gate
 pnpm sim:run --group-example
-pnpm sim:run --months 12 --bhc 0 --organization
                   # H4 only. Four invented closes, JSON in cents. No shipped data or save.
+pnpm sim:run --business-example  # Invented released and retained mortgage examples only.
+pnpm sim:run --months 12 --bhc 0 --organization
 pnpm sim:run --months 120 --checkpoints
                   # Full-state hashes after 24 and 120 closes and default financial checkpoints.
                   # Also enforces compressed save size. Add --profit for the month-36 gate.
@@ -696,6 +697,32 @@ Both [Windows Edge](#windows-edge-reference-refresh-w12) and
 [accelerated Chrome](#accelerated-laptop-evidence-01-8) remain due in
 Phase 12 under 8.15.11. Test the integrated build and update the inventory
 for intervening changes. The counts below describe the Stage 15 baseline.
+
+### Phase 9 Stage 1 mortgage timing example
+
+Run `pnpm sim:run --business-example` in `denovo/`. The two JSON lines
+show closed months from a private, invented ledger. All money in the
+output is in cents. Month zero is the request. The first loan can close
+in month 6, or month 9 after adding retained servicing. Compare the paths
+by transaction, since their calendar dates differ.
+
+| Event | Servicing released | Servicing retained |
+|---|---:|---:|
+| Starting cash | 10,060,000 | 10,060,000 |
+| Principal funded and commission paid | 10,000,000 + 60,000 | 10,000,000 + 60,000 |
+| Next month's cash proceeds at 11a | 10,110,000 | 10,100,000 |
+| Noncash right recognized | 0 | 10,000 |
+| Sale gain | 110,000 | 110,000 |
+| Final fee less right consumed | 0 | 12,000 − 10,000 |
+| Ending cash | 10,110,000 | 10,112,000 |
+| Cumulative pretax | 50,000 | 52,000 |
+
+The loan belongs to the buyer after sale. Only the retained path has
+serviced principal outstanding and a duty until the final remittance.
+The private example assumes clearance and an immediate payoff in the
+following month. It prices neither market risk nor tax, leaves the live
+product catalog and saves unchanged and grants no gameplay authority.
+See [9.P1](../docs/spec/24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-proposed-plan--business-lines-9p1).
 
 ### Reproducing the Stage 8 and acceptance measurements
 

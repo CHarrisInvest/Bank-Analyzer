@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
+  '  --business-example compares two invented mortgage schedules (JSON, cents).',
   '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
   '',
   '  pnpm sim:run --seed OAK-7 --months 120 --style balanced --state CA',
@@ -351,6 +352,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    'business-example': { type: 'boolean', default: false },
     'group-example': { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
     deposits: { type: 'boolean', default: false },
@@ -394,6 +396,12 @@ function fail(message: string): never {
 
 if (args.help) {
   console.log(USAGE);
+  process.exit(0);
+}
+
+if (args['business-example']) {
+  const { businessExample } = await import('./business-example');
+  for (const retain of [false, true]) console.log(JSON.stringify({ retain, closes: businessExample(retain) }));
   process.exit(0);
 }
 

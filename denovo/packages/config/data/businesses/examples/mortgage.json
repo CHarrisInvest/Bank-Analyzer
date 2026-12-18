@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "example_mortgage",
+  "name": "Mortgage timing example",
+  "family": "mortgage",
+  "entity": "bank",
+  "legalGates": [],
+  "approvals": [],
+  "licenses": [],
+  "recommendation": { "note": "Invented schedule for testing the order of transactions." },
+  "launchModes": { "build": { "oneTimeCost": 0, "delayMonths": 6, "rampMonths": 0 } },
+  "products": ["res_1st_fixed30"],
+  "accounts": { "cash": "1120", "principal": "1810", "right": "1690", "gain": "7130", "fee": "7160", "commission": "8110" },
+  "volumeMetric": "loans",
+  "revenueModel": { "engine": "exampleSale", "params": {} },
+  "staffing": { "templateId": "exampleTeam" },
+  "costs": { "fixed": {}, "perUnit": { "commission": 600 }, "steps": [] },
+  "capital": { "method": "rwa", "riskWeight": 1 },
+  "macroFactors": [],
+  "synergies": [],
+  "addons": [
+    { "id": "retain", "name": "Keep servicing", "prereqs": [], "cost": 0, "delayMonths": 3,
+      "effects": [{ "id": "retainServicing", "value": 1 }] }
+  ],
+  "kpis": ["sold", "gain", "serviced", "fee"],
+  "exit": { "valuationBasis": "book", "cycleSensitivity": 0 }
+}
