@@ -302,7 +302,9 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   if (operating) items.push({ id: "operatingCash", exposure: operating, weight: rules.riskWeights.cash });
   const financial = bank.financialInvestment ?? 0;
   if (financial) items.push({ id: "financialSubsidiaries", exposure: 0, weight: 0, grossInvestment: financial });
-  const other = totalAssets(catalog, closing) + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed - financial - operating;
+  const rights=bank.msr??0;
+  if(rights)items.push({id:'mortgageServicingRights',grossInvestment:rights,exposure:rights,weight:rules.riskWeights.deferredTaxAssets});
+  const other = totalAssets(catalog, closing) - rights + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed - financial - operating;
   items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
   return items;
 }
@@ -320,6 +322,15 @@ export function regulatoryBase(rules: CapitalConfig, common: number,
   // Reapply the threshold independently to gross holdings at each scope,
   // including a breach caused by a fall in capital after the purchase.
   let deductedInvestments=items.find(i=>i.id==="financialSubsidiaries")?.grossInvestment??0;
+  // The bank and group each re-test the gross servicing asset. Only the
+  // undeducted amount remains in the 250% bucket (same weight as timing DTA).
+  const rights=items.find(i=>i.id==='mortgageServicingRights');
+  if(rights){
+    const gross=rights.grossInvestment??rights.exposure;
+    const exposure=Math.min(gross,Math.max(0,Math.floor(before*rules.deferredTaxThresholdShareOfCet1)));
+    deductedInvestments+=gross-exposure;
+    items=items.map(i=>i===rights?{...i,exposure}:i);
+  }
   const held=items.find(i=>i.id==='security:sub_debt_banks');
   if(held){
     const grossInvestment=held.grossInvestment??held.exposure;

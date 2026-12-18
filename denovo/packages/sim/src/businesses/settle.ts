@@ -64,7 +64,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (powers(c, regional, s, p, b.terms.route.mode).length) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
-      (serviceRoutes[p.id] || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
+      (serviceRoutes[p.id] || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
       o.amount === exposure(b.terms.route) &&
       !s.entityBooks?.services?.desks.some((d) => d.id === o.id)
       ? b
@@ -73,7 +73,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (o.action !== 'capitalize' && !x) return;
   if (
     o.action === 'commit' &&
-    ((!o.amount && !serviceRoutes[p.id] && !b.terms.mortgage) ||
+    ((!o.amount && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
       x?.committed !== null ||
       o.amount !== exposure(b.terms.route))
   )
@@ -344,7 +344,10 @@ export function settleEntities(
         return 'Authority unavailable';
       if (o.action === 'commit') {
         const d = startDesk(c, b, month, s.settings.modes.staffing);
-        if (d || b.terms.line === 'mortgage') {
+        if(b.terms.servicing) draft.servicing=[...(draft.servicing??[]),{
+          id:b.id,paid:month,policy:{retain:false,limit:0,utilization:1},seats:0,portable:false,cohorts:[],due:[],history:[]
+        }];
+        if (d || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
           if (d)
             draft.services = {
               ...draft.services,

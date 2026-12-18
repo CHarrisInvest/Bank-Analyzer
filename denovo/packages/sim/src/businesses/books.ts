@@ -1,3 +1,5 @@
+import type { Servicer } from '@denovo/config';
+import { servicingAssets } from './servicing';
 import type { Services } from './service';
 import { external } from './service';
 import { checkCovered, type Covered } from '../corporate/affiliates';
@@ -51,6 +53,7 @@ export interface Subsidiary {
 }
 export interface EntityBooks {
   insuredReceivables?: {month:number;amount:number}[];
+  servicing?: Servicer[];
   services?: Services;
   pending: EntityOrder[];
   children: Subsidiary[];
@@ -76,6 +79,7 @@ export function form(c: Catalog, scope: number, kind: Subsidiary['kind'], since:
 export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
+    ...(b.servicing?{servicing:b.servicing.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.insuredReceivables?{insuredReceivables:b.insuredReceivables.slice(-keep)}:{}),
     ...(b.services
       ? {
@@ -202,7 +206,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
+    closing[at(investment)] !== servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
     activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
@@ -213,7 +217,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan -
+        -loan - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee

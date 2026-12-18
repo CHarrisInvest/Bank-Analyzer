@@ -41,7 +41,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || (c.pending && !available(c, c.pending, next))) return invalid;
     last = c.id;
     if (c.offer) {
-      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.mortgages?.find(d=>d.id===c.id);
+      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
       if (!desk || o.month <= desk.paid + 1 || o.month > next) return invalid;
       if ((!projection && !tick) || o.month === next) {
@@ -52,7 +52,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.converts!==undefined){
       const source=b.cases.find(x=>x.id===c.converts);
       if(!source||source.id>=c.id||source.terms.line!==p.id||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
-        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank)??[]),...(state.mortgages??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank)??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
     }else if (lines.has(p.id)) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);

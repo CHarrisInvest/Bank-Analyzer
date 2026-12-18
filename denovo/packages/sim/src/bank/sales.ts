@@ -169,7 +169,7 @@ interface Closed {
  * what the loans were carried at is a gain or a loss on the sale. The loan officer's commission
  * was paid when the loan closed (`game/staffing.ts`).
  */
-export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledger, period: number, rates: MarketRates, market: SaleMarket): void {
+export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledger, period: number, rates: MarketRates, market: SaleMarket, retained?: {product:number; srp:number; value:number}): void {
   const { chart, roles } = catalog;
   let proceeds = 0;
   let carried = 0;
@@ -188,7 +188,8 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
     }
     const carrying = (book.cost[p] as number) - (book.writtenDown[p] as number);
     book.month.sold[p] = par;
-    book.month.gain[p] = brought - carrying;
+    const replacement = retained?.product===p ? retained.value-retained.srp : 0;
+    book.month.gain[p] = brought + replacement - carrying;
     proceeds += brought;
     carried += carrying;
     interest += book.accrued[p] as number;
@@ -203,9 +204,10 @@ export function sellHeldForSale(catalog: Catalog, book: SalesBook, ledger: Ledge
   }
   if(book.execution)delete book.execution;
   if (carried === 0 && proceeds === 0) return;
-  const lines: PostingLine[] = [debit(roles.cash, cents(proceeds + interest)), credit(roles.loansHeldForSale, cents(carried))];
+  const lines: PostingLine[] = [debit(roles.cash, cents(proceeds + interest - (retained?.srp??0))), credit(roles.loansHeldForSale, cents(carried))];
   if (interest > 0) lines.push(credit(roles.accruedInterestReceivable, cents(interest)));
-  const gain = proceeds - carried;
+  if(retained)lines.push(debit(catalog.config.authority.books.investment,cents(retained.value)));
+  const gain = proceeds + (retained?retained.value-retained.srp:0) - carried;
   if (gain > 0) lines.push(credit(roles.loanSaleGains, cents(gain)));
   if (gain < 0) lines.push(debit(roles.loanSaleGains, cents(-gain)));
   post(chart, ledger, { period, phase: 'originations', source: 'loans.heldForSaleSold', lines });

@@ -117,3 +117,32 @@ export function registerMortgages(bank:BankConfig,chart:ChartOfAccounts){
  if(line.products.some(p=>!bank.sales.mortgage.products[p])||bank.funnel.closingMonths.residential!==1)throw Error('Unsupported lock or delivery');
  }}]])});
 }
+
+/** Catalog 11. A servicing approval conveys neither seller nor issuer powers. */
+export function registerServicing(bank:BankConfig,chart:ChartOfAccounts){
+ const {authority,servicing:q}=bank;
+ const roles=bank.coa.roles;
+ const products=['res_1st_fixed30','res_1st_fixed15','res_fha_va'];
+ const accounts={cash:roles.cash,rights:authority.books.investment,fees:roles.loanServicingFees,cost:roles.amortizationExpense};
+ const kpis=['stock','late','fees','right','advances','cost','escrow'];
+ const approvals=['servicer','governmentServicer'];
+ const lines=authority.profiles.filter(p=>p.id==='servicing'||p.id==='servicingOffice').map(p=>{
+   const licensed=p.entity==='bhc_sub';
+   return {schemaVersion:1,id:p.id,name:licensed?'Licensed subservicing':'Mortgage servicing',family:'servicing',entity:p.entity,
+    legalGates:[{kind:'approval',value:'servicer',message:'Servicer approval required'},...(licensed?[{kind:'license',value:'home',message:'Home-state license required'}]:[])],approvals,
+    licenses:licensed?[{name:'home',cost:bank.mortgage.cost.license/100,delayMonths:authority.licenseMonths}]:[],
+    recommendation:{minCustomers:q.scale,note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
+    products,accounts,volumeMetric:'loans',revenueModel:{engine:'servicing',params:{conventional:q.conventional,ginnie:q.ginnie}},staffing:{templateId:'servicing'},
+    costs:{fixed:{platform:q.platform/100},perUnit:{performing:q.performing/100,delinquent:q.delinquent/100},steps:[{trigger:'files',oneTime:0,ongoing:q.step/100}]},
+    capital:{method:'rwa',riskWeight:bank.capital.riskWeights.deferredTaxAssets},
+    macroFactors:[{variable:'mortgage30y',type:'linear'}],synergies:[],addons:[],kpis,
+    exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ if(lines.length!==2)throw Error('Missing servicing authority');
+ return businessCatalog(lines,bank,chart,{templates:new Map([['servicing',['servicer','opsSpecialist']]]),approvals,macro:['mortgage30y'],
+ engines:new Map([['servicing',{family:'servicing',entities:['bank','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'loans',
+ products,accounts:{cash:'asset',rights:'asset',fees:'noninterestIncome',cost:'noninterestExpense'},effects:[],kpis,
+ validate(line){
+ if(line.products.some(p=>!bank.sales.mortgage.products[p])||(line.id==='servicing')!==(line.entity==='bank'))throw Error('Unsupported servicing contract');
+ }}]])});
+}

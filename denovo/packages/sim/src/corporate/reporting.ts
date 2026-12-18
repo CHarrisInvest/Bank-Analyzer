@@ -157,9 +157,27 @@ function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated
       amount: cents(sign * (balances[leafOf(chart, account)] as number)),
     }));
   }
+  // 1690 is shared with unrelated claims. Reclassify only the MSR
+  // subledger from other assets to other intangible assets at both scopes.
+  const capital=consolidated?last.parent?.review?.capital:last.bank.capital;
+  const item=capital?.items.find(i=>i.id==='mortgageServicingRights');
+  const rights=item?.grossInvestment??0;
+  const lines=reportLines(chart, ledger, form, first.period, last.period);
+  if(rights){
+    const prefix=consolidated?'HC':'RC';
+    const other=lines.findIndex(l=>l.line===prefix+' 11');
+    const source=lines[other],account=detail.find(x=>x.account===catalog.config.authority.books.investment);
+    if(!source||!account)throw Error('Missing servicing asset classification');
+    lines[other]={...source,amount:cents(source.amount-rights)};
+    account.amount=cents(account.amount-rights);
+    const line=prefix+' 10.b';
+    lines.push({line,amount:cents(rights),mdrm:[]});
+    detail.push({...account,name:'Mortgage servicing assets',line,detail:prefix+'-M',amount:cents(rights)});
+  }
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
     loansByAccount: byAccount(catalog.loans, 1), depositsByAccount: byAccount(catalog.deposits, -1),
-    lines: reportLines(chart, ledger, form, first.period, last.period), detail, credit,
+    lines,detail,credit,
+    servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: last.bank.holdings, hedges: last.bank.hedges,
     holdingCapital: consolidated ? last.parent?.review?.capital ?? null : null,

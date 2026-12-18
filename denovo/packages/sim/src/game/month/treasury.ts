@@ -262,7 +262,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const decisions = decisionsOf(state);
         const positions = ratePositions(catalog, bank, state.rates, ctx.month + 1, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
-        const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits);
+        const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
         standing.outside.forEach((outside, at) => {
           if (outside && !bank.rateRisk.breached[at]) state.alerts.push({ kind: 'rateRiskLimitBreached', severity: 'amber', month: ctx.month, policy: rateLimits[at] ?? '', ratio: standing.change[at] ?? 0 });
           bank.rateRisk.breached[at] = outside ? 1 : 0;

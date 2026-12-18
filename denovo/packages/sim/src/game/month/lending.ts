@@ -1,3 +1,4 @@
+import {retainDelivery} from '../../businesses/servicing';
 import {settleMortgages,prepareMortgage,closeMortgage,finishMortgage} from '../../businesses/mortgage';
 /**
  * The month's lending: the mortgages made for sale are sold, the loans kept one by one are acted
@@ -31,7 +32,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         // The mortgages made for sale last month are sold, at this month's price (07 §11).
         const market = saleMarketOf(catalog, state.macro);
-        sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market);
+        sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market, state.entityBooks?.servicing?retainDelivery(catalog,state):undefined);
         if(state.mortgages)settleMortgages(catalog,state);
         // The bank makes the loans it has the money for: beyond what its cash and the steps of its waterfall that fund lending cover, borrowers are turned away, every product alike.
         // The loans kept one by one: the reviews due, and what the player decided about this loan or that.

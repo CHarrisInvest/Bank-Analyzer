@@ -1,3 +1,5 @@
+import type {Servicer} from '@denovo/config';
+import {strip} from '../businesses/servicing-economics';
 import {notePrice} from '../corporate/bank-notes';
 /**
  * Interest-rate risk (09_securities_alm_irr.md §4, §5), measured on the bank's positions
@@ -210,7 +212,7 @@ export function currentIncome(catalog: Catalog, positions: readonly Position[], 
  * earns or pays interest taken at what its payments are worth at market yields, not at what it
  * is carried at. With `scenario` (a parallel shock or a twist), at once after rates have moved.
  */
-export function economicValue(catalog: Catalog, bank: PlayerBank, positions: readonly Position[], rates: MarketRates, scenario: RateScenario | null): number {
+export function economicValue(catalog: Catalog, bank: PlayerBank, positions: readonly Position[], rates: MarketRates, scenario: RateScenario | null, servicing?: readonly Servicer[]): number {
   if (scenario?.kind === 'ramp') throw new RangeError('economic value is measured at once after a move in rates, not along a ramp');
   const shocked = scenario ? shockedRates(catalog, rates, scenario) : rates;
   const move = scenario ? movesBetween(rates, shocked) : () => 0;
@@ -219,6 +221,13 @@ export function economicValue(catalog: Catalog, bank: PlayerBank, positions: rea
   // Securities are valued by their own book; equity already holds what is marked of them.
   const cost = securitiesCost(catalog, bank.securities);
   let value = netAssets(catalog, bank.ledger.balances) - bank.securities.unrealized - bank.securities.frozenTotal + portfolioValue(catalog, bank.securities, shocked, scenario !== null) - cost.afs - cost.htm;
+  // Rights are already in net assets. Replace their carrying amount with
+  // the same discounted strip used at servicing close, once per rate path.
+  for(const d of servicing??[]){
+    const h=d.history.at(-1);
+    if(h)for(const x of d.cohorts)if(x.channel!=='external')
+      value+=strip(catalog,x,h.month-x.month,shocked.mortgage30y,shocked.sofr).value-x.right;
+  }
   // Positions value the debt from face. Remove the unamortized
   // book discount (or add the premium) before comparing with fair value.
   for(const i of bank.finance.issues)if(i.terms.entity===1&&i.terms.kind!=='preferred')value-=i.adjustment;
@@ -342,12 +351,12 @@ export interface RateRiskStanding {
  * not judged while the bank has no more deposits than equity: a bank funded by its owners' money
  * alone earns whatever rates pay.
  */
-export function rateRiskStanding(catalog: Catalog, bank: PlayerBank, positions: readonly Position[], rates: MarketRates, limits: RateRiskLimits): RateRiskStanding {
+export function rateRiskStanding(catalog: Catalog, bank: PlayerBank, positions: readonly Position[], rates: MarketRates, limits: RateRiskLimits, servicing?: readonly Servicer[]): RateRiskStanding {
   const config = catalog.config.rateRisk.limits;
   const span = config.horizonMonths;
   const work = incomeWork(positions, span);
   const income = staticIncome(catalog, positions, work, rates, span, null);
-  const value = economicValue(catalog, bank, positions, rates, null);
+  const value = economicValue(catalog, bank, positions, rates, null,servicing);
   const balances = bank.ledger.balances;
   const funded = totalDeposits(catalog, balances) > netAssets(catalog, balances);
   const change: number[] = [];
@@ -357,7 +366,7 @@ export function rateRiskStanding(catalog: Catalog, bank: PlayerBank, positions: 
   for (const measure of RATE_RISK_MEASURES) {
     const base = measure === 'netInterestIncome' ? income : value;
     config.shocks.forEach((shock, i) => {
-      const at = (shift: number) => (measure === 'netInterestIncome' ? staticIncome(catalog, positions, work, rates, span, parallel(catalog, shift)) : economicValue(catalog, bank, positions, rates, parallel(catalog, shift)));
+      const at = (shift: number) => (measure === 'netInterestIncome' ? staticIncome(catalog, positions, work, rates, span, parallel(catalog, shift)) : economicValue(catalog, bank, positions, rates, parallel(catalog, shift),servicing));
       const rise = at(shock);
       const fall = at(-shock);
       const worse = base > 0 ? Math.min(rise, fall) / base - 1 : 0;

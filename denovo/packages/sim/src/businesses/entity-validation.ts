@@ -1,3 +1,5 @@
+import {servicingAssets} from './servicing';
+import {servicingProblem} from './servicing-validation';
 import { external } from './service';
 import { serviceProblem } from './service-validation';
 import { entityBatch, entityOrder } from '@denovo/config';
@@ -36,11 +38,13 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
   );
   if (!books)
     return minutes.length ||
+      s.bank.msr || s.bank.msrReserve ||
       s.bank.financialInvestment ||
       s.bank.operatingCash ||
       s.bank.ledger.balances[at(codes.investment)]
       ? invalid
       : null;
+  if (servicingProblem(c,s,packet,tick)) return invalid;
   if (serviceProblem(c, s, packet, tick)) return invalid;
   if (!Array.isArray(books.children) || !Array.isArray(books.pending)) return invalid;
   if (books.pending.length && !entityBatch.safeParse(books.pending).success) return invalid;
@@ -101,6 +105,12 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
       count++;
     }
+  for(const d of books.servicing??[]){
+    const b=s.businesses.cases.find(x=>x.id===d.id);
+    if(!b?.terms.servicing||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    if(b.terms.line==='servicing')count++;
+    else if(!books.children.some(x=>x.scope===d.id&&x.committed===d.paid))return invalid;
+  }
   for (const d of s.mortgages ?? []) {
     const b = s.businesses.cases.find((x) => x.id === d.id);
     if (
@@ -213,7 +223,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         r.activity.length !== chart.leaves.length ||
         r.closing.some((v) => !Number.isSafeInteger(v)) ||
         r.activity.some((v) => !Number.isSafeInteger(v)) ||
-        r.closing[at(roles.accruedExpenses)] !== -loan - (service?.unpaid ?? 0) ||
+        r.closing[at(roles.accruedExpenses)] !== -loan - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
         Number(r.closing[at(roles.cash)]) < loan ||
         r.activity[at(codes.expense)] !== expense ||
         income.netIncome !== r.netIncome ||
@@ -267,7 +277,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== basis.carrying + basis.claims + claim ||
+      bank.closing[at(codes.investment)] !== servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
       bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)
     )
       return invalid;

@@ -312,7 +312,7 @@ export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   shared: number;
   unpaid: number;
 }
-export function deskCash(c: Catalog, s: GameState, d: Desk) {
+export function deskCash(c: Catalog, s: GameState, d: Pick<Desk,"id">) {
   const sub = s.entityBooks?.children.find((x) => x.scope === d.id);
   const owner = sub ?? s.bank;
   const at = (code: string) => ledgerBalance(c, owner.ledger, code);

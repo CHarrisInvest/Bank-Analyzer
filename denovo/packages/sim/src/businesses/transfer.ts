@@ -74,7 +74,7 @@ export function closingMatch(c: Catalog, s: GameState) {
       };
     });
   });
-  return { loans, deposits, observeLoan, overnight:curve(1) };
+  return { loans, deposits, observeLoan, curve, overnight:curve(1) };
 }
 
 export function vintageBalances(c: Catalog, s: GameState, month: number) {

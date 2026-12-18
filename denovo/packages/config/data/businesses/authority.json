@@ -9,6 +9,8 @@
     { "id": "merchant", "entity": "bank", "modes": ["partner"], "power": "ordinary", "note": "Referral only. Own acquiring needs sponsorship and PCI, typically $1B processing." },
     { "id":"mortgage","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"Mortgage banking. Compare $250M annual production, $500M for government channels. Existing portfolio and released sales remain available." },
     { "id":"mortgageOffice","entity":"bhc_sub","modes":["build","liftout","buy"],"power":"ordinary","note":"Licensed home-state sourcing office. The bank underwrites, funds and delivers. Compare $250M annual production or $500M government." },
+    { "id":"servicing","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"11. Bank-owned servicing rights or service for others. Compare 5,000 loans. Approval separate from seller or issuer." },
+    { "id":"servicingOffice","entity":"bhc_sub","modes":["build","liftout","buy"],"power":"ordinary","note":"11. Licensed home-state subservicer for external owners. Compare 5,000 loans. No implicit affiliate transfers." },
     { "id": "lockbox", "entity": "bank", "addonOf": "treasury", "modes": ["partner","build"], "power": "ordinary", "note": "Requires active treasury management. Compare outsourcing with processing capacity." },
     { "id": "leasing", "entity": "bank_sub", "modes": ["build","liftout","buy"], "power": "ordinary", "note": "Typically $500M of assets. Compare direct bank leasing." },
     { "id": "advisory", "entity": "financial_sub", "modes": ["build"], "power": "advisory", "note": "National bank financial subsidiary. Advisory authority and licensing only. No underwriting, merchant banking or development." },

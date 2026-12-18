@@ -25,6 +25,7 @@ pnpm sim:run --business-authority  # Invented bank, monthly approvals and runoff
 pnpm sim:run --business-demand  # Four pools and an invented service-cost example.
 pnpm sim:run --business-profit  # Invented FTP, allocations, six price/stress curves per pool and exit quotes.
 pnpm sim:run --mortgage-example  # Invented channel costs, forward prices, pipeline hedge and buyout in cents.
+pnpm sim:run --servicing-example  # Invented origination, retained right, custody, exit and company statements.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1269,4 +1270,38 @@ Read `cases[].mortgage.history` for lock, settlement, funding and delivery and
 stays unassigned in that cut. HFS basis includes borrower fees or a purchased premium.
 The sale bid includes the servicing release and guarantee adjustment. Do not add them again.
 The next month delivers covered swaps, retaining uncovered AFS pass-throughs with cash
-equalization. Ginnie pools sell through with a limited buyout tail. There is no live retained right.
+equalization. Ginnie pools sell through with a limited buyout tail. Stage 7 adds the separate retention election below.
+
+## Phase 9 Stage 7 mortgage servicing
+
+Run `pnpm sim:run --servicing-example` for an invented bank in cents. The JSON includes delivery,
+custody, claims, six independent price and stress curves, monthly company results and a trailing close.
+Read `engine.businesses(state)`, `engine.profitability(state)` and `engine.statements(state)`.
+Use `engine.previewServicing(state, order, {months: 12})` to compare with unchanged instructions.
+
+1. Launch `servicing` or `servicingOffice` with the usual route and signed
+   `servicing: {government: false, fairValue: false}` terms. Both need a separate servicer grant.
+   Government scope adds another review. The licensed BHC operator needs its own capital and
+   home license. Renew expired consent and commit the exact terms after an effective close.
+2. Submit `{servicing: {id, month, policy: {retain: true, limit: 640000000, utilization: 1}}}`
+   to the bank. Limit caps new monthly principal in cents. An external owner can instead bring
+   a dated `contract` in cents to a staffed operator. Its principal, MSR and advances stay outside.
+   Mortgage Sales governs recurring decisions. Neither automated mode can sign contracts.
+3. A funded Stage 6 sale releases unless the complete delivery fits the mandate and available room.
+   The example's first $542,963.75 sale includes $1,402.42 carry and costs $678.70 to deliver forward.
+   Replace $2,714.82 release cash with $6,599.87 of rights. $542,968.04 cash + $6,599.87 rights
+   − $538,891.52 carrying value − $1,402.42 interest = $9,273.97 gain. The commission was at closing.
+4. On the next turn $3,794.02 collections = $3,680.90 remitted + $113.12 retained fee.
+   $6,515.57 opening custody + $7,465.75 receipts − $554.84 disbursed = $13,426.48 external escrow.
+   The custodian pays $9.85 float. The bank receives $2.71 ancillary income. No custody funding.
+5. A business offer records terms only. Conversion winds down the original and requests partner
+   review. Runoff stops additions. A separate `{servicing: {month, id, transfer: true}}` during
+   runoff surrenders remaining rights for zero after the issuer window. Advances and insurance
+   claims still collect. No marketplace transaction or presumed reinvestment.
+
+The curves use $200,000 average principal, two seats and opening prices. At 25 bp with 2.5% late,
+$487.50 annual performing fees plus $12 ancillary less $117.75 blended processing and $110
+funding and loss allowance leave $271.75 per file before $28,000 monthly fixed and shared costs.
+At 1,236 files the monthly deficit is $9.75. At 1,237 the surplus is $12.90. Above 3,000 files
+add $3,000 monthly. The 5,000-loan recommendation conveys no authority or minimum.
+These are steady cash economics. The accounting close also carries amortization, marks and actual FTP.

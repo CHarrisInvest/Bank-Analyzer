@@ -4,7 +4,7 @@ import { fingerprint } from '../core/hash';
 import type { EngineAssets } from '../game/state';
 
 // Raise for incompatible engine semantics that do not appear in config or in the state layout.
-export const RULE_VERSION = 18;
+export const RULE_VERSION = 19;
 
 const encoder = new TextEncoder();
 

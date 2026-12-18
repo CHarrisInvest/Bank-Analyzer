@@ -122,3 +122,4 @@ export * from './authority';
 export * from './service';
 export * from './profit';
 export * from './mortgage';
+export * from './servicing';

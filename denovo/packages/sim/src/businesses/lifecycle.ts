@@ -52,7 +52,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   if (parsed.data.action === 'offer') {
     const { id, share, askingCents } = parsed.data;
     const prior = state.businesses.cases.find(b => b.id === id);
-    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.mortgages?.find(d=>d.id===id))?.history.at(-1);
+    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
     if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
     const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
@@ -61,12 +61,12 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
   if(conversion&&(!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
-    !(state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id))))return reject();
+    !(state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
   // A conversion signs a runoff and a separately reviewed referral mandate.
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -127,6 +127,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
         if (m && m.effective === null) m.withdrawn = true;
       }
       c.status = action === 'cancel' ? 'cancelled' : 'runoff';
+      const servicer=state.entityBooks?.servicing?.find(d=>d.id===c.id);
+      if(servicer){servicer.exit=month;delete servicer.pending;delete servicer.hire;}
       const office=state.mortgages?.find(d=>d.id===c.id);
       if(office){office.exit=month;delete office.pending;delete office.change;}
       const desk=state.entityBooks?.services?.desks.find(d=>d.id===c.id);

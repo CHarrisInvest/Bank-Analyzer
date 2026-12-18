@@ -1,4 +1,5 @@
-import {registerMortgages} from "../businesses/catalog";
+import {registerMortgages,registerServicing} from "../businesses/catalog";
+import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
 import {submitAllocation, allocate, type Close as ProfitClose} from '../businesses/profit';
@@ -341,6 +342,7 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewServicing(state:GameState,servicing:NonNullable<DecisionPatch["servicing"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewMortgage(state:GameState,mortgage:NonNullable<DecisionPatch["mortgage"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   businesses(state: GameState): ReturnType<typeof businessView>;
@@ -373,6 +375,7 @@ export interface Engine {
 export function createEngine(config: BankConfig, options: EngineOptions): Engine {
   const catalog = buildCatalog(config);
   registerMortgages(config,catalog.chart);
+  registerServicing(config,catalog.chart);
   // Engine inputs are immutable. Hash lazily, once, outside the month loop.
   let signature: SaveIdentity | undefined;
   const identity = () => signature ??= Object.freeze(saveIdentity(config, options.assets));
@@ -525,7 +528,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const copy = structuredClone({ ...state, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // Pending service commitments need the same frozen competitors as an
     // operating desk. Keep only the player's footprint in either projection.
-    if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>o.action==='commit'&&!copy.businesses.cases.find(x=>x.id===o.id)?.terms.mortgage)&&state.industry&&industry&&markets){
+    if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
+      const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
+      return o.action==='commit'&&!terms?.mortgage&&!terms?.servicing;
+    })&&state.industry&&industry&&markets){
       const current=state.industry;
       copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
     }
@@ -676,6 +682,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
+        ?? (patch.servicing!==undefined?submitServicing(catalog,draft,patch.servicing):null)
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
@@ -772,6 +779,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    previewServicing(state,servicing,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state}; const result=this.submitDecisions(copy,{servicing});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
     previewMortgage(state,mortgage,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{mortgage});

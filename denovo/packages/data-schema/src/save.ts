@@ -11,7 +11,7 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 73 adds funded service teams and county contests on first use (9.4). */
-export const SAVE_VERSION = 75;
+export const SAVE_VERSION = 76;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

@@ -100,7 +100,7 @@ export function rateRiskSignals(catalog: Catalog, state: GameState, month: numbe
   const { limits, shocks } = { limits: settings.rateRiskLimits, shocks: catalog.config.rateRisk.limits.shocks };
   const reinvest = decideAutoInvest(catalog, settings.modes.securities, settings)?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths;
   const positions = ratePositions(catalog, bank, state.rates, month, settings.depositAssumptions, reinvest);
-  const standing = rateRiskStanding(catalog, bank, positions, state.rates, limits);
+  const standing = rateRiskStanding(catalog, bank, positions, state.rates, limits,state.entityBooks?.servicing);
   const assets = totalAssets(catalog, bank.ledger.balances);
   const rule = rateRiskRuleOf(catalog, settings.modes.rateRisk, settings);
   const term = rule.swapMonths;

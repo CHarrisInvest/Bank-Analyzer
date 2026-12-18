@@ -25,6 +25,8 @@ import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
+  msr?: number;
+  msrReserve?: number;
   financialInvestment?: number;
   operatingCash?: number;
   finance: Finance;

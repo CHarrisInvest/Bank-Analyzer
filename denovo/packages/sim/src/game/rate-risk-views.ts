@@ -153,7 +153,7 @@ export function gamePositions(catalog: Catalog, state: Pick<GameState, 'bank' | 
   return ratePositions(catalog, state.bank, state.rates, state.meta.monthIndex, state.settings.depositAssumptions, reinvestMonths(catalog, state));
 }
 
-export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): RateRiskView {
+export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'entityBooks' | 'bank' | 'rates' | 'settings' | 'decisions' | 'meta'>): RateRiskView {
   const config = catalog.config.rateRisk;
   const { bank, rates, settings } = state;
   const positions = gamePositions(catalog, state);
@@ -167,18 +167,18 @@ export function rateRiskView(catalog: Catalog, state: Pick<GameState, 'bank' | '
   const horizons = config.horizonsMonths;
   const work = incomeWork(positions, Math.max(...horizons, config.limits.horizonMonths));
   const baseIncome = horizons.map((months) => staticIncome(catalog, positions, work, rates, months, null));
-  const baseValue = economicValue(catalog, bank, positions, rates, null);
+  const baseValue = economicValue(catalog, bank, positions, rates, null,state.entityBooks?.servicing);
   const scenarios = config.scenarios.map((scenario): RateScenarioView => ({
     id: scenario.id,
     label: scenario.label,
     kind: scenario.kind,
     income: horizons.map((months, h) => shocked(staticIncome(catalog, positions, work, rates, months, scenario), baseIncome[h] as number)),
-    value: scenario.kind === 'ramp' ? null : shocked(economicValue(catalog, bank, positions, rates, scenario), baseValue),
+    value: scenario.kind === 'ramp' ? null : shocked(economicValue(catalog, bank, positions, rates, scenario,state.entityBooks?.servicing), baseValue),
     dynamic: null,
   }));
 
   // The limits, each against the parallel moves of its size.
-  const standing = rateRiskStanding(catalog, bank, positions, rates, settings.rateRiskLimits);
+  const standing = rateRiskStanding(catalog, bank, positions, rates, settings.rateRiskLimits,state.entityBooks?.servicing);
   const ids = rateLimitIds(catalog);
   const limitSpan = horizons.indexOf(config.limits.horizonMonths);
   const parallel = (shift: number) => scenarios[config.scenarios.findIndex((entry) => entry.kind === 'parallel' && Math.abs(entry.shift - shift) < 1e-12)];

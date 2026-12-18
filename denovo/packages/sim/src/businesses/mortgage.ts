@@ -44,8 +44,9 @@ export function issuerBars(c: Catalog, s: GameState, b: BusinessCase) {
     bars.push('Product approval required');
   if (m.agency === 'ginnie') {
     const cfg = c.config.mortgage;
+    const retained=s.entityBooks?.servicing?.reduce((v,d)=>v+d.cohorts.reduce((n,x)=>n+(x.ginnie?x.par:0),0),0)??0;
     const pools = s.mortgages?.reduce((n, d) => n + d.pools.reduce((v, x) => v + x.par, 0), 0) ?? 0;
-    if (classTotal(c, s.bank.ledger.balances, 'equity') < cfg.issuerBase + round(cfg.issuerShare * pools))
+    if (classTotal(c, s.bank.ledger.balances, 'equity') < cfg.issuerBase + round(cfg.issuerShare * (pools+retained)))
       bars.push('Issuer net worth');
   }
   return bars;
@@ -281,9 +282,9 @@ export function settleMortgages(c: Catalog, s: GameState) {
         h.forwardCost = round(last.forward * c.config.hedges.forwardSales.cost);
         h.carrying = last.basis - last.marked;
         h.interest = last.accrued;
-        h.cash = h.carrying + h.gain + h.interest;
+        h.cash = h.carrying + h.gain + h.interest - h.msr;
         const price = executionPrice(q, h.delivery);
-        h.srp = round(h.delivered * price.srp);
+        h.srp = h.msr?0:round(h.delivered * price.srp);
         h.guarantee = round(h.delivered * price.guarantee);
         if (h.delivery === 'swap') {
           h.security = h.delivered - last.forward;
@@ -299,7 +300,7 @@ export function settleMortgages(c: Catalog, s: GameState) {
           });
           h.cash -= h.security;
         }
-        if (h.delivery === 'ginnie') d.pools.push({ due: h.month + q.buyoutDelay, par: h.delivered });
+        if (!h.msr && h.delivery === 'ginnie') d.pools.push({ due: h.month + q.buyoutDelay, par: h.delivered });
         if (b.terms.route.mode === 'partner') {
           h.partner = round(Math.max(0, h.gain - last.marked) * (1 - b.terms.route.bankShare));
           cash(c, s, d, h, 'share', c.config.authority.books.expense, -h.partner);
@@ -594,7 +595,8 @@ export function mortgageProblem(c: Catalog, s: GameState, packet: boolean, tick:
         a.due !== a.closed + a.bought + a.fallout ||
         a.closed + a.bought !== a.hfs + a.hfi ||
         (a.bought && a.commission) ||
-        a.cash + a.security !== a.carrying + a.gain + a.interest ||
+        a.srp!==(a.msr?0:round(a.delivered*c.config.mortgage.srp)) ||
+        a.cash + a.security + a.msr !== a.carrying + a.gain + a.interest ||
         a.buyout !== a.claim + a.loss ||
         (prev &&
           (a.tba !==

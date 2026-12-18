@@ -1,3 +1,4 @@
+import {servicingNet} from './servicing';
 import { allocationOrder, STAFFED_FUNCTIONS, type AllocationOrder } from '@denovo/config';
 import { isBalanceSheetClass, naturalSign } from '../accounting/coa';
 import { periodRecord, openPeriod, type PeriodRecord } from '../accounting/ledger';
@@ -43,6 +44,7 @@ export function fact(line: string, product = '', segment = '', entity = 1) {
     months: 0,
     ftp: 0,
     rwa: 0,
+    deduction: 0,
     operational: 0,
     capital: 0,
     expected: 0,
@@ -87,14 +89,15 @@ const fields = [
 ] as const;
 const scale = (k: (typeof fields)[number]) =>
   ['months', 'accounts', 'fte', 'transactions', 'space'].includes(k) ? 1000 : 1;
-type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array };
+type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; deductions?: {i:number;value:number}[] };
 function pack({ month, target, method, rows }: Close): Archive {
   const data: number[] = [];
   const keys = rows.map((f, i) => {
     for (const [j, k] of fields.entries()) if (f[k]) data.push(i * fields.length + j, round(f[k] * scale(k)));
     return [f.entity, f.line, f.product, f.segment, f.driver].join('/');
   });
-  return { month, target, method, keys, data: Float64Array.from(data) };
+  const deductions=rows.flatMap((f,i)=>f.deduction?[{i,value:f.deduction}]:[]);
+  return { month, target, method, keys, data: Float64Array.from(data),...(deductions.length?{deductions}:{}) };
 }
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
@@ -104,14 +107,14 @@ function derive(c: Catalog, rows: Fact[], target: number) {
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome) * 12 * c.config.profit.operationalShare)
       : 0;
-    f.capital = round(f.rwa * target) + f.operational;
+    f.capital = round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
     if (f.originations)
       f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
   }
   return rows;
 }
-export function unpack(c: Catalog, { keys, data, target }: Archive) {
+export function unpack(c: Catalog, { keys, data, target,deductions }: Archive) {
   const rows = keys.map((key) => {
     const [entity, line, product, segment, driver, ...extra] = key.split('/');
     if (
@@ -126,6 +129,11 @@ export function unpack(c: Catalog, { keys, data, target }: Archive) {
     r.driver = (driver as Driver) || null;
     return r;
   });
+  for(const {i,value} of deductions??[]){
+    const f=rows[i];
+    if(!f||f.line!=='servicing'||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
+    f.deduction=value;
+  }
   let prior = -1;
   for (let i = 0; i < data.length; i += 2) {
     const index = Number(data[i]),
@@ -298,6 +306,10 @@ export function capture(
   const products = new Map<string, Fact>();
   for (const d of s.entityBooks?.services?.desks ?? [])
     if (d.bank) products.set('business.' + d.id, row(named(s, d.id), 'business.' + d.id));
+  for(const d of s.entityBooks?.servicing??[]){
+    if(s.businesses.cases.find(b=>b.id===d.id)?.terms.line==='servicing')
+      products.set('business.'+d.id,row('servicing','business.'+d.id));
+  }
   for (const d of s.mortgages ?? []) products.set('business.' + d.id, row('mortgage', 'business.' + d.id));
   const pool = (driver: Driver) => {
     const f = row('shared', driver);
@@ -473,10 +485,37 @@ export function capture(
     f.fte += h.processors;
     const paid = row('portfolio', 'commission');
     const commission = Math.min(paid.payout, h.commission);
+    // The pooled HFS and payroll journals had no channel tag. Move the
+    // identified cash components out of Treasury with their related income.
+    f.cash-=h.basis+commission;
+    sold.cash+=h.cash;
+    alm.cash+=h.basis+commission-h.cash;
     paid.payout -= commission;
     paid.noninterestExpense -= commission;
     f.noninterestExpense += commission;
     f.payout += commission;
+  }
+  for(const d of s.entityBooks?.servicing??[]){
+    const h=d.history.at(-1);
+    if(!h||h.month!==month)continue;
+    const f=rows.find(f=>f.entity>0&&f.product==='business.'+d.id&&f.line.startsWith('servicing'));
+    if(!f)throw Error('Missing servicing attribution');
+    f.fte=h.seats;
+    f.transactions=h.files;
+    f.platform=h.cost?1:0;
+    f.payout=h.partner;
+    f.balance=h.right+h.advances+h.claim;
+    const life=Math.max(1,h.life);
+    f.months=life;
+    const charge=round((h.right*match.curve(life)+h.advances*match.curve(c.config.servicing.delay)+h.claim*match.overnight)/12);
+    f.ftp-=charge;
+    alm.ftp+=charge;
+    const capital=s.bank.capital?.items.find(i=>i.id==='mortgageServicingRights');
+    const share=capital?.grossInvestment?capital.exposure/capital.grossInvestment:1;
+    f.rwa=(h.advances+h.claim)*c.config.capital.riskWeights.otherAssets+
+      h.right*share*c.config.capital.riskWeights.deferredTaxAssets;
+    alm.rwa-=f.rwa;
+    f.deduction=round(h.right*(1-share));
   }
   // Fixed precision on nonmonetary activity only. Same inputs on both forecast paths.
   const active: Fact[] = [];
@@ -564,7 +603,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     const h = m.history[i];
     if (
       !h ||
-      Object.keys(h).length !== 5 ||
+      Object.keys(h).length !== (h.deductions?6:5) ||
+      (h.deductions!==undefined&&(!Array.isArray(h.deductions)||!h.deductions.length)) ||
       h.month !== i ||
       !Number.isFinite(h.target) ||
       !(h.target >= 0 && h.target <= 1) ||
@@ -595,6 +635,14 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     if (i === n - 1 && h.method !== m.method) return 'Allocation election mismatch';
     check(c, record, bank);
     if (!tick) {
+      for(const d of s.entityBooks?.servicing??[]){
+        const a=d.history[i-d.paid-1];
+        if(!a)continue;
+        const f=rows.find(f=>f.entity>0&&f.product==='business.'+d.id);
+        if(!f||f.noninterestIncome!==servicingNet(a)||f.payout!==a.partner||
+           f.balance!==a.right+a.claim+a.advances||f.noninterestExpense!==a.cost+(s.entityBooks?.children.find(x=>x.scope===d.id)?.history.find(x=>x.period===i)?.fee??0))
+          return 'Invalid servicing attribution';
+      }
       for (const d of s.entityBooks?.services?.desks ?? []) {
         const h = d.history[i - d.paid - 1];
         if (!h) continue;

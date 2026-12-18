@@ -108,6 +108,7 @@ const sums = {
   gain: z.int(),
   security: money,
   srp: money,
+  msr: money,
   guarantee: money,
   partner: money,
   cash: z.int(),

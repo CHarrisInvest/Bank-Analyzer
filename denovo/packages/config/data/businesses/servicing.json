@@ -1,0 +1,12 @@
+{
+  "schemaVersion":1,
+  "source":"9.7 W8 first estimates, opening cents. B §6, 12 §4.3. Conventional $200k @25 bp less $90 processing and $110 FTP/advance reserve leaves ~$300 annually. Two loaded seats plus supervision, platform, allocated costs ~$300-450k imply 800-1800 accounts at ordinary credit. Low 15 bp and high 44 bp bracket price. Six-month ramp and $100k launch should pay back by month 18 at 4000 conventional; no payback expected under stressed low fees at half capacity. Custodian pays half overnight yield. Off-site operator handles overload. Recovery two months after advance.",
+  "conventional":0.0025,"ginnie":0.0044,"performing":9000,"delinquent":120000,
+  "ticket":20000000,"ancillary":1200,"escrow":0.012,"floatShare":0.5,
+  "discount":0.1,"arrears":0.025,"advanceLoss":0.05,"delay":2,
+  "reserve":0.01,"capacity":2000,"seat":700000,"platform":900000,"step":300000,"threshold":3000,
+  "overload":1500,"outsourced":15000,"subfee":18000,"termination":300000,"transfer":2500,
+  "approval":3,"filing":10000,"scale":5000,
+  "prices":[0.0015,0.0025,0.0044],"shared":500000,"funding":11000,"ramp":6,"setup":10000000,
+  "horizon":60,"stress":0.15,"band":[800,1800],"payback":18
+}

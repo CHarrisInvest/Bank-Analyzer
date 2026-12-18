@@ -1,3 +1,4 @@
+import {servicingEconomics,servicingQuote} from './servicing-economics';
 import { mortgageQuote } from './mortgage-economics';
 import type { MarketModel } from '../markets/model';
 import { acquisition, deskEconomics, templateQuote } from './economics';
@@ -48,7 +49,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const cash = Number(x.ledger.balances[leafOf(c.chart, c.roles.cash)]);
   const due = row?.order?.action === 'advance' ? row.order.amount : 0;
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
-  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? 0;
+  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
   const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0));
   return {
     cash,
@@ -75,6 +76,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      servicing:s.entityBooks?.servicing?.find(d=>d.id===c.id)?.history.at(-1)??null,
       mortgage: s.mortgages?.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       service: s.entityBooks?.services?.desks.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       entity: subsidiary(catalog, s, c.id),
@@ -103,8 +105,9 @@ export function businessView(
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
+      servicing:'Set retention and a monthly principal limit in cents. Utilization reserves room for arrears. Automatic modes pause on prior losses. External contracts require separate signatures. Surrender on runoff transfers custody without proceeds and writes off remaining rights. Advances still settle.',
       mortgage:
-        'Choose a channel and approved delivery route. The limit caps monthly processing in cents. Processors join after hiring and need existing lenders to close. Hedge covers expected eligible locks until closing. Closing forwards cover only funded sales. Purchases need a fresh order each month. Uncommitted swaps retain pass-throughs. Servicing transfers at delivery.',
+        'Choose a channel and approved delivery route. The limit caps monthly processing in cents. Processors join after hiring and need existing lenders to close. Hedge covers expected eligible locks until closing. Closing forwards cover only funded sales. Purchases need a fresh order each month. Uncommitted swaps retain pass-throughs. Release is the default. An approved, funded servicer can retain instead.',
       allocation:
         'Allocate corporate costs by positive revenue after FTP or by risk-weighted assets next month. Both views leave reported income and cash unchanged.',
       convert:
@@ -142,7 +145,7 @@ export function businessView(
             ? catalog.config.authority.shortMonths
             : catalog.config.authority.newMonths,
       })),
-      breakEven: templateQuote(catalog, state, p, markets),
+      breakEven: p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
       basis:
         'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
@@ -153,6 +156,15 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const servicing=state.entityBooks?.servicing?.find(d=>d.id===c.id);
+      if(servicing){
+        const h=servicing.history.at(-1);
+        constraints.staffing=!!h?.seats;
+        constraints.funding=!!h&&!h.unpaid&&h.reason!=='Advance liquidity';
+        constraints.operational=!!h&&!h.reason;
+        constraints.capacity=h?.capacity??0;
+        constraints.intake=constraints.authority&&!!h?.room;
+      }
       const mortgage = state.mortgages?.find((d) => d.id === c.id);
       if (mortgage) {
         const h = mortgage.history.at(-1);
@@ -178,6 +190,8 @@ export function businessView(
       }
       return {
         ...c,
+        servicing:servicing??null,
+        servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
         desk: desk ?? null,

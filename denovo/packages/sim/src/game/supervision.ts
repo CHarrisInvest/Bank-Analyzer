@@ -111,7 +111,7 @@ export function playerExamFigures(catalog: Catalog, state: GameState, month: num
   const measures = liquidityMeasures(catalog, bank, state.rates, fundingStandingOf(catalog, state), decisions.waterfall, true);
   // Sensitivity: how much of each of the board's limits on interest-rate risk the worst move takes, while they are judged; and what the marks take of capital.
   const positions = ratePositions(catalog, bank, state.rates, month, decisions.depositAssumptions, decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
-  const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits);
+  const standing = rateRiskStanding(catalog, bank, positions, state.rates, decisions.rateRiskLimits,state.entityBooks?.servicing);
   const { shocks } = catalog.config.rateRisk.limits;
   let use = 0;
   RATE_RISK_MEASURES.forEach((measure, m) =>
