@@ -392,3 +392,28 @@ it('blocks competing orders when the issuer cannot fund both and excludes unauth
   expect(engine.entityStatements(s, 3).cashFlow.closing).toBe($(100000));
   expect(s.entityBooks?.children[0]?.committed).toBeNull();
 });
+
+it('carries subsidiary operating obligations after consuming the quoted capital without charging it twice', () => {
+  const s = ready('advisory');
+  expect(request(s, order(s, 'capitalize', $(10000)))).toBe(true);
+  play(s);
+  expect(request(s, order(s, 'commit', $(10000)))).toBe(true);
+  play(s);
+  const paid = s.entityBooks?.children[0]?.committed;
+  play(s);
+  const d = s.entityBooks?.services?.desks[0],
+    r = d?.history.at(-1);
+  expect(r).toMatchObject({ funding: false, technology: false, won: 0, revenue: 0, payroll: 0 });
+  expect(r?.unpaid).toBe(Number(r?.fixed) + Number(r?.shared));
+  const x = s.entityBooks?.children[0];
+  if (!x || !r) throw Error();
+  expect(ledgerBalance(c, x.ledger, c.roles.cash)).toBe(0);
+  expect(ledgerBalance(c, x.ledger, c.roles.accruedExpenses)).toBe(-r.unpaid);
+  expect(x.committed).toBe(paid);
+  expect(x.ledger.periods.at(-1)?.netIncome).toBe(-r.unpaid);
+  expect(engine.hash(reload(s))).toBe(engine.hash(s));
+  expect(request(s, order(s, 'capitalize', $(100000)))).toBe(true);
+  play(s, 2);
+  expect(s.entityBooks?.services?.desks[0]?.history.at(-1)?.unpaid).toBe(0);
+  expect(engine.hash(reload(s))).toBe(engine.hash(s));
+});

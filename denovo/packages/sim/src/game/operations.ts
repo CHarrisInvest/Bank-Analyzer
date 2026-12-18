@@ -109,10 +109,12 @@ export function platformsPerAccount(catalog: Catalog, state: Pick<GameState, 'te
 }
 
 /** The people on staff: every function's and every lender. */
-function peopleOnStaff(state: GameState): number {
+export function peopleOnStaff(state: GameState): number {
   let people = 0;
   for (const value of state.staff.headcount) people += value;
   for (const value of state.staff.lenders) people += value;
+  if(state.entityBooks?.services)for(const d of state.entityBooks.services.desks)
+    if(d.bank)people+=d.team.producers+d.team.support+d.team.managers;
   return people;
 }
 

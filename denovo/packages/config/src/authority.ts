@@ -72,8 +72,8 @@ export type BusinessBook = z.infer<typeof businessBookSchema>;
 /** Each batch is a new, dated, reserved player action. No client-provided
  * consent, collateral, eligibility, rate or exemption flags. */
 export const entityOrder = z.strictObject({
-  month: natural, id: positive, action: z.enum(['capitalize','commit','advance','distribute']), amount: positive,
-});
+  month: natural, id: positive, action: z.enum(['capitalize','commit','advance','distribute']), amount: natural,
+}).refine(o=>o.action==="commit"||o.amount>0);
 export const entityBatch = z.array(entityOrder).nonempty().refine(xs =>
   new Set(xs.map(x => x.id)).size === xs.length && xs.every(x => x.month === xs[0]?.month));
 export type EntityOrder = z.infer<typeof entityOrder>;

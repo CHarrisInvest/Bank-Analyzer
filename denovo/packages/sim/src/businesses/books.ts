@@ -1,3 +1,5 @@
+import type { Services } from './service';
+import { external } from './service';
 import { checkCovered, type Covered } from '../corporate/affiliates';
 /** Wholly owned, one voting interest per signed scope. Preserve the top
  * issuer register (bank 1, parent 2) through exchanges and public issues. */
@@ -48,6 +50,7 @@ export interface Subsidiary {
   history: EntityClose[];
 }
 export interface EntityBooks {
+  services?: Services;
   pending: EntityOrder[];
   children: Subsidiary[];
 }
@@ -72,6 +75,14 @@ export function form(c: Catalog, scope: number, kind: Subsidiary['kind'], since:
 export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
+    ...(b.services
+      ? {
+          services: {
+            markets: b.services.markets,
+            desks: b.services.desks.map((d) => ({ ...d, history: d.history.slice(-keep) })),
+          },
+        }
+      : {}),
     children: b.children.map((x) => {
       const l = x.ledger;
       return {
@@ -190,7 +201,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const at = (code: string) => leafOf(c.chart, code);
   if (
     closing[at(investment)] !== bank.carrying + parent.carrying + bank.claims ||
-    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee
+    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
   for (const x of books.children) {
@@ -198,7 +209,13 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const r = periodRecord(x.ledger, record.period);
     const { order, fee, capital, collateral, rate } = details(x, record.period);
     const loan = order?.action === 'advance' ? order.amount : 0;
-    if (r.closing[at(c.roles.accruedExpenses)] !== -loan || Number(r.activity[at(expense)]) < fee)
+    if (
+      r.closing[at(c.roles.accruedExpenses)] !==
+        -loan -
+          (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
+            ?.unpaid ?? 0) ||
+      Number(r.activity[at(expense)]) < fee
+    )
       throw Error('Unmatched subsidiary claim or charge');
     if (loan) {
       if (

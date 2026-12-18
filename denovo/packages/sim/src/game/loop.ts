@@ -1,3 +1,5 @@
+import {countyPools} from '../businesses/demand';
+import {editServices} from "../businesses/service";
 import { entityStatements } from '../corporate/reporting';
 import { periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
@@ -334,6 +336,9 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   businesses(state: GameState): ReturnType<typeof businessView>;
+  previewService(state: GameState, service: NonNullable<DecisionPatch['service']>, request?: ForecastRequest): {
+    result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
+  };
   previewEntities(state: GameState, orders: NonNullable<DecisionPatch['entityOrders']>, request?: ForecastRequest): {
     result: ValidationResult; baseline: Forecast | null; forecast: Forecast | null;
   };
@@ -507,6 +512,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // A projection plays the bank against its counties as they last cleared, and carries no counties, other banks or markets: they are most of the state.
     // What the bank's counties add to its credit conditions, their areas' factors with it, is already in `credit.local`.
     const copy = structuredClone({ ...state, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
+    // Pending service commitments need the same frozen competitors as an
+    // operating desk. Keep only the player's footprint in either projection.
+    if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>o.action==='commit')&&state.industry&&industry&&markets){
+      const current=state.industry;
+      copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
+    }
     // A county the bank is about to enter has not been cleared with it in: what it would face there is taken from the markets as they stand.
     if (copy.franchise && markets && industry && state.markets && state.industry) {
       // What the survey of its counties will be once each branch under way, or queued, has opened: taken before the queued counties are added.
@@ -652,6 +663,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
+        ?? editServices(draft,patch,settings.modes.staffing)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
         ?? (patch.instrument!==undefined?authorize(catalog,draft,industry,patch.instrument):null)
@@ -739,6 +751,12 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     organization: (state) => organizationView(catalog, state),
     distributions: (state, amount) => distributionView(catalog,state,amount),
     businesses: state => businessView(catalog, regional, state),
+    previewService(state,service,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};
+      const result=this.submitDecisions(copy,{service});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}
+        :{result,baseline:null,forecast:null};
+    },
     previewEntities(state, entityOrders, request = { months: config.game.budgets.forecastMonths }) {
       const copy = { ...state };
       const result = this.submitDecisions(copy, { entityOrders });

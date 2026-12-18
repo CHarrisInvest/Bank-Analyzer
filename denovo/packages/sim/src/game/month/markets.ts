@@ -158,6 +158,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state, ctx) => {
         if (!state.industry || !industry || !industryMonth) return;
         industryMonth.resolve(state.industry, {
+          ...(work.fiduciary?{fiduciary:work.fiduciary}:{}),
           rates: state.rates,
           cycle: work.cycle,
           credit: industryCreditEnv(state, ctx),

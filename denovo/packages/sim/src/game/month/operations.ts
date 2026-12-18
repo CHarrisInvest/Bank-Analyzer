@@ -5,7 +5,7 @@
  * office call for, the head office as crowded as it was and what its platforms let each person carry; the head office's space follows its
  * people; and its people, premises and vendors are paid after the bank's other costs.
  */
-import { openOperationsMonth, operationsStaff, payOperations, planHeadOffice } from '../operations';
+import { peopleOnStaff, openOperationsMonth, operationsStaff, payOperations, planHeadOffice } from '../operations';
 import { openStaffMonth, payStaff, wageIndexes } from '../staffing';
 import { technologyEffects } from '../technology';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
@@ -18,9 +18,7 @@ export function operationSteps(parts: EngineParts, work: MonthWork): MonthSteps 
       (state, ctx) => {
         const decided = decisionsOf(state);
         const crowded = openOperationsMonth(catalog, state, ctx.month);
-        let employees = 0;
-        for (const value of state.staff.headcount) employees += value;
-        for (const value of state.staff.lenders) employees += value;
+        const employees=peopleOnStaff(state);
         const extra = (volumes: { readonly assets: number; readonly loans: ArrayLike<number> }) => {
           let loans = 0;
           for (let f = 0; f < volumes.loans.length; f++) loans += volumes.loans[f] as number;

@@ -10860,3 +10860,79 @@ All twelve timed replays ended at `ba5c60f9675f12b6`. One supplied scenario.
 | Final 3 candidate | 283.60 / 602 | 0 | 151.33, 163.14, 150.86, 162.42, 141.95, 137.65, 141.09, 143.73, 128.84, 150.44, 137.08, 145.79, 162.14, 142.89, 153.18 | 253.72, 221.82, 167.05, 212.91, 187.78, 178.20, 183.00, 169.19, 160.92, 164.81, 151.44, 167.66, 140.75, 151.60, 140.64 |
 
 </details>
+
+### 2026-12-18 — Phase 9 Stage 4 — Demand and operations
+
+Started clean on `de-novo` at live [9e388f0b](https://github.com/CHarrisInvest/Bank-Analyzer/commit/9e388f0be63d5a68bccb66ec32a532d3fbf6724c).
+All six [Stage 3 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50343903977) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50343903977/job/155305875169) reconciled 2,182 Vitest and 88 Playwright cases once each.
+Reproduced $500/$520 pretax, filing 1, approval 3, expiry at launch 9, renewal 10 and runoff 11.
+$100,000 capital less $10,000 setup, $2,700 fully reserved asset, $20,000 borrowed then repaid and $112.50 fee left $89,887.50.
+Independent $630 NI, $146 OCI, $500 distribution eliminated and $800/$350 loss uses held.
+
+[9.4.1–6](OWNER_DECISIONS.md#phase-9-stage-4--demand-and-operations). [Commands](../../denovo/README.md#phase-9-stage-4-demand-and-operations).
+On explicit commitment at 11a, register a desk once. Lock staffing, price, utilization and growth on prior information.
+Keep legal power, cash, controls and capacity separate. Existing work continues on suspension and runoff.
+Charge local teams, payouts, activity, steps and a shared platform to their owner. Keep subsidiary arrears there.
+Read actual stocks and approval paths for both starts. No second customer, deposit, loan, program, reward or sale.
+Use current brand, footprint, customer segments, service, digital effects and eligible rivals to clear before booking.
+Apply regional income growth. Carry switches refused this month to the next. Projections freeze rivals and local growth.
+Records, alerts, digest, selectors, draft comparisons and worker state distinguish service, intake and obligations.
+Monthly service tickets and role proxies in `businesses/service.json` are frozen judgments. No forecast signatures.
+
+**9.P1e.** At June 2026, 875 of 4,249 reported positive fiduciary income. 412 positive balances total
+$7,022,064,725,000 against $51,280,653,000 income. Another 463 with $328,276,000 income lack positive balances.
+The earlier estimate of about 500 December-only filers and 0.35% of wealth (~$246B) cannot be verified from June.
+The 463 are a signal. Neither December-only membership nor missing balances are identifiable here.
+Leave those balances unknown and combined flags unassigned. Compare paired filings on the owner machine before
+changing both seed and TAM and running `pnpm verify --data`. No fetching, balance inference or yield cap.
+For covered wealth activity, remove the attributable slice of established filing yield and apply income per known
+dollar to surviving AI volume. In the test, $60 − $20 + $50 = $90. Preserve residuals for Stage 34.
+
+Across 3,241 counties the national controls are $70,220,647,250,000 wealth, $1.04T premiums, 1,201,694 treasury
+clients and $5,543,978,700,000 merchant volume. National less summed county inputs is −$149,559.23, −$605.78,
+zero and +$7,141.15 respectively. After AI, outside, player and unserved, absolute clearing error is under $0.07
+or one billionth of a client. The CLI bid is illustrative. Demand itself earns nothing.
+
+Of 100 mandates retain 45/50 AI, 36/40 outside and 8/10 player. Two cross-sales and one referral leave eight
+switches at weights 1/1/2. The player fits three of seven (6/7 cross, 3/7 referral, 12/7 open).
+Close 47 + 38 + 11 + 4 unserved = 100. Lift-out 10 × 80% × 75% offers six leads once.
+Two producers, one support FTE and ¼ manager arrive after three, two and two months. At half ramp serve 100.
+With 110 current tasks and ten old, defer 20. Only 90 × $250 earn $22,500. Payout $2,250, processing $1,500,
+step $1,000, fixed $5,000 at opening prices. Two bank desks together pay $600 shared.
+RI 7.a includes existing pay, commissions and workout, desk pay, severance and payout. 8310 gets incremental
+operating costs. 8395 still receives the base and tail incident loss once under 7.6.5.
+The funded advisory fixture failed at $500,000 (refused) and ran short at $100,000. With $200,000 the team
+could wait for technology. Kept the refusal and activation checks. Matched trials give 20% more treasury
+cross-sales from a second desk with the same base customers, holders, loans and deposits.
+
+| Evidence | Result |
+|---|---|
+| Machine | Linux 6.18.64 x64 EPYC 9V74, four CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0, Chromium 156. No power control exposed. Idle apart from timing, cgroup throttled 41 ms over two intervals. |
+| Focused | 362 in 16 files and 23 browser cases, then 43 in two after funding refinements and the two matched tests. Package types and lint passed. |
+| W13 ms | Forecast 126.15 → 127.18 (+0.82%). Preview 130.84 → 147.42 (+12.67%). All six strict exits 0, same DE-NOVO hash `ba5c60f9675f12b6`, 25.2 MB each. |
+| Stage replay | 270.38 ms mean, 486 ms worst quarter-end, 175/195 ms forecast/preview (five samples). Forecast above 150, within the 225 stage limit. No miss on the separate 15-sample strict runs. Save 25,183,680 bytes. |
+| Save / rules / data | v72 → v73, 15 → 16 for service state and decisions, unchanged `2026-06-30-ba8e91da0b`. Idle 24/120 unchanged at `4de8276a083df04e` / `ba5c60f9675f12b6`. No re-pin. |
+| Consumer | Quarter 36 $83,967.34, release 45 $418,219.50, NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. |
+| Eight layers | Both historical backtests passed. Retain two opening misses, five high returns, 78.5% smallest-bank efficiency, four operations marks, checking betas 0.53/0.42 vs 0.11/0.02, 51 short-panel failures ($7.1B) and build warning above 1,200 kB. |
+| Capital planning | 24 months each, no statutory failure. Severe index 141 leverage target $41,366,177.32 less $18,268,495.02 gives peak $23,097,682.30 short. Baseline gap zero. |
+| Verification | Two workers, 14/14 in 895.986 s. Fan 13.36 s under 20 s. Fresh discovery matched 2,210 Vitest and 88 Playwright passes exactly once. Retested 5.9.14 and 8.15.1–4. |
+
+<details>
+<summary>W13, isolated alternating runs in order, Stage 3 then Stage 4, milliseconds</summary>
+
+| Revision | Mean / worst quarter-end | Exit | 15 forecast samples | 15 preview samples |
+|---|---|---|---|---|
+| 1 control | 253.73 / 456 | 0 | 145.62, 218.35, 182.13, 153.60, 153.71, 121.67, 126.15, 131.00, 116.00, 119.20, 109.61, 121.96, 110.18, 188.13, 102.19 | 150.99, 157.88, 150.88, 128.58, 159.20, 134.39, 119.66, 120.14, 118.23, 118.19, 119.25, 125.57, 122.12, 123.58, 123.44 |
+| 1 candidate | 247.75 / 482 | 0 | 156.62, 162.35, 147.06, 135.49, 133.01, 125.53, 131.81, 127.30, 110.19, 114.10, 103.80, 107.95, 120.77, 127.18, 109.49 | 194.47, 165.03, 163.16, 180.05, 201.57, 176.96, 177.94, 208.70, 281.90, 198.32, 169.49, 215.95, 248.25, 274.24, 186.46 |
+| 2 control | 280.47 / 533 | 0 | 146.12, 130.99, 142.32, 147.46, 153.44, 142.41, 139.61, 123.60, 106.28, 105.35, 113.25, 120.14, 139.93, 136.29, 119.49 | 153.71, 158.66, 135.47, 144.34, 142.84, 138.90, 130.62, 150.06, 143.32, 152.47, 132.27, 138.92, 160.99, 189.45, 147.15 |
+| 2 candidate | 268.92 / 453 | 0 | 169.69, 152.28, 134.09, 133.11, 133.61, 123.00, 116.75, 126.59, 116.31, 128.00, 119.69, 113.15, 138.23, 135.97, 116.21 | 191.44, 173.74, 174.01, 165.19, 147.69, 129.36, 130.24, 126.55, 127.18, 125.25, 133.94, 132.44, 128.99, 127.15, 126.84 |
+| 3 control | 253.18 / 484 | 0 | 160.88, 130.04, 132.36, 117.24, 125.52, 115.04, 106.85, 110.41, 100.18, 106.23, 103.44, 105.16, 107.61, 107.90, 132.55 | 128.52, 141.91, 170.61, 150.97, 138.92, 133.98, 125.33, 124.32, 121.49, 140.30, 132.53, 127.76, 124.25, 130.84, 124.98 |
+| 3 candidate | 247.74 / 469 | 0 | 125.38, 118.09, 109.94, 124.72, 127.09, 119.34, 106.82, 123.96, 104.04, 104.86, 101.52, 105.78, 101.10, 111.66, 102.05 | 151.08, 136.64, 149.80, 157.31, 149.61, 137.72, 149.76, 147.42, 146.37, 139.06, 150.83, 140.22, 146.89, 142.72, 152.51 |
+
+</details>
+
+Keep the variation (candidate preview 130.24–194.47 ms), prior Stage 1–3 failures, profiles and 8.15.11 open.
+[STATUS](STATUS.md#next) retains the severe planning gap, stability and concentration findings and owner checks.
+Stop at Stage 4. Leave line reporting, FTP, allocation, break-even and exits for separately authorized Stage 5.
+Family stages replace the service proxies. No mortgage expansion, screens, acquisitions, general calibration or release.

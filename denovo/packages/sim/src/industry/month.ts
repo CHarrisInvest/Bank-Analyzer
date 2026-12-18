@@ -1,3 +1,4 @@
+import {replaceYield,type Replacement} from "../businesses/demand";
 import { band } from '../corporate/scorecard';
 /**
  * A month of every AI bank (14_ai_banks_and_competition.md §1, §4.1): each carries on as its
@@ -54,6 +55,7 @@ export interface IndustryMonthEnv {
    * zero, or leaving this out, has the bank replace what ran off and add its own pace of growth.
    */
   readonly loanOriginations?: ArrayLike<number>;
+  readonly fiduciary?:ReadonlyMap<number,Replacement>;
   /** How far apart lenders' rates usually are: what a bank's pricing posture is counted in. Left out, posture does not move rates. */
   readonly loanRateDispersion?: number;
   /** True while the emergency facility is open (08 §8): the Federal Reserve lends against securities at what they cost. */
@@ -675,7 +677,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       interestExpense += (state.emergency[b] as number) * emergencySpread * year;
 
       // The rest of the income statement keeps its share of assets.
-      const fees = ((model.rates.noninterestIncome[b] as number) * assets) / MONTHS_PER_YEAR;
+      const annual=(model.rates.noninterestIncome[b] as number)*assets;
+      const slice=env.fiduciary?.get(b);
+      const fees=(slice?replaceYield(annual,assets,slice.rate,slice.income):annual) / MONTHS_PER_YEAR;
       // Its costs as built in a game, or at their share of its assets as filed in a replay of the banks' past, and what deposit insurance and the
       // size thresholds it crosses add to what its filings held (10 §8-§9).
       // Deposit insurance on its assets less its tangible equity as the month opened: the fund takes the whole, its costs move by the rate's change since the start.

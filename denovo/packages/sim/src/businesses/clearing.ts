@@ -1,0 +1,299 @@
+import { MONTHS_PER_YEAR } from '../core/time';
+import { CUSTOMER_KINDS, type ServicePool } from '@denovo/config';
+import { credit, debit, openPeriod, post } from '../accounting/ledger';
+import { cents, roundHalfAway } from '../core/money';
+import type { EngineParts, MonthWork } from '../game/month/parts';
+import { attractionEffect, crossSellEffect } from '../game/satisfaction';
+import { technologyEffects } from '../game/technology';
+import type { GameState } from '../game/state';
+import { GROWTH_AT } from '../regional/state';
+import { countyCustomers } from '../game/customers';
+import { distribute, clearPool, countyPools, nationalAdvisers, replacements } from './demand';
+import { deskCash, plan, serviceCosts, type ServiceClose, type Services } from './service';
+import type { Catalog } from '../bank/catalog';
+
+function customers(count: ArrayLike<number>, pool: ServicePool) {
+  let base = 0;
+  for (const [k, kind] of CUSTOMER_KINDS.entries()) {
+    if (
+      pool === 'treasury'
+        ? kind !== 'commercial'
+        : pool === 'merchant'
+          ? kind !== 'commercial' && kind !== 'smallBusinesses'
+          : kind !== 'households' && kind !== 'wealth'
+    )
+      continue;
+    base += Number(count[k]);
+  }
+  return base;
+}
+
+export function refresh(parts: EngineParts, s: GameState, services: Services) {
+  const { markets, industry, config } = parts;
+  if (!markets || !industry || !s.industry) return;
+  for (const county of s.franchise?.counties ?? []) {
+    const fresh = countyPools(config.service, markets, industry, s.industry, county);
+    for (const p of fresh) {
+      const prior = services.markets.find((m) => m.county === county && m.pool === p.pool);
+      if (prior) {
+        prior.reach = p.reach;
+        if (p.pool !== 'wealth') {
+          if (!p.providers.length) {
+            prior.unserved += prior.ai;
+            prior.ai = 0;
+          }
+          prior.providers = distribute(prior.providers, p.providers, prior.ai, 0);
+        }
+      } else services.markets.push(p);
+    }
+  }
+}
+
+// Run once on the prior close. The recurring rule cannot submit any
+// capital order, application, restart, acquisition or licensing instruction.
+export function lock(parts: EngineParts, s: GameState, book: Services, month: number) {
+  const {
+    catalog: c,
+    config: { service: cfg },
+  } = parts;
+  let reserved = 0;
+  return book.desks.map((d) => {
+    const b = s.businesses.cases.find((b) => b.id === d.id);
+    if (!b) throw Error('No mandate for service team');
+    const last = d.history.at(-1);
+    const shared = d.bank && reserved > 0 ? 0 : cfg.sharedCents;
+    const t = cfg.pools[d.pool];
+    const a = plan(c, parts.markets, s, d, b, month, deskCash(c, s, d) - (d.bank ? reserved : 0) - shared);
+    if (d.bank)
+      reserved +=
+        a.payroll +
+        a.severance +
+        (a.fixed
+          ? shared +
+            a.fixed +
+            roundHalfAway(t.step * a.prices) +
+            roundHalfAway((a.opening + a.room + a.backlog) * t.each * a.prices)
+          : 0);
+    if (
+      !last ||
+      !!a.room !== !!last.room ||
+      JSON.stringify(a.policy) !== JSON.stringify(last.policy) ||
+      a.goal !== last.goal ||
+      a.price !== last.price ||
+      a.growth !== last.growth ||
+      a.funding !== last.funding
+    ) {
+      const reason = a.backlog ? 'pipelineFull' : !a.funding ? 'cashBelowMinimum' : 'pipelineCleared';
+      const cause = a.backlog
+        ? 'service backlog'
+        : !a.funding
+          ? 'cash short'
+          : !a.authority
+            ? 'intake stopped'
+            : !a.operational
+              ? 'controls pending'
+              : !a.staffing
+                ? 'hiring'
+                : 'staff and utilization limits';
+      const message =
+        b.terms.line + ' ' + cause + ' → ' + a.goal + ' producers, ' + a.price + ', intake room ' + a.room.toFixed(2);
+      s.changes.push({
+        month,
+        area: 'staffing',
+        mode: d.policy.mode,
+        kind: 'action',
+        control: 'business.' + b.terms.line + '.service',
+        reason: { code: reason, value: a.opening + a.backlog, limit: a.limit },
+        to: message,
+        unit: 'text',
+      });
+      s.businesses.events.push({ month, id: b.id, message });
+    }
+    return { d, b, a, last };
+  });
+}
+
+export function compete(
+  parts: EngineParts,
+  work: MonthWork,
+  s: GameState,
+  book: Services,
+  locked: ReturnType<typeof lock>,
+) {
+  const { config, catalog: c, industry } = parts,
+    cfg = config.service;
+  refresh(parts, s, book);
+  const advisers = industry && s.industry ? nationalAdvisers(industry, s.industry) : null;
+  const digital = technologyEffects(c, s.technology).crossSell;
+  const guest = s.franchise;
+  const localCounts = countyCustomers(c, parts.markets, s, Array.from(s.customers.count));
+  const offices = (county: number) => {
+    const k = guest?.counties.indexOf(county) ?? -1;
+    return (guest?.branches[k] ?? 0) + (guest?.limited[k] ?? 0) * config.marketDynamics.entrant.limitedOfficeWeight;
+  };
+  const network = guest?.counties.reduce((n, k) => n + offices(k), 0) ?? 0;
+  for (const p of book.markets) {
+    const local = offices(p.county),
+      share = network ? local / network : 0;
+    const relevant = locked.filter((l) => l.d.pool === p.pool);
+    const base = customers(s.customers.count, p.pool);
+    const here = customers(localCounts?.find((k) => k.county === p.county)?.customers ?? [], p.pool);
+    const eligible = base
+      ? here * Math.max(0, 1 - relevant.reduce((n, l) => n + (l.last?.attached ?? 0), 0) / base)
+      : 0;
+    const active = relevant.filter((l) => l.a.room > 0).length;
+    const score = Number(s.satisfaction.score[p.pool === 'insurance' ? 0 : 1]);
+    const pull = attractionEffect(config.satisfaction, score);
+    const synergy = locked.some((l) => l.d.pool !== p.pool && l.a.opening > 0) ? 1 + cfg.synergy : 1;
+    const bids = relevant.map(({ d, b, a, last }) => {
+      const stock = p.awards.find((r) => r.id === d.id)?.stock ?? 0;
+      const service = last?.workload ? last.done / last.workload : 1;
+      if (b.status !== 'effective' || b.pending) {
+        a.authority = false;
+        a.room = 0;
+      }
+      const weight =
+        a.authority && a.operational && local
+          ? (local * pull * service * digital * (1 + Math.max(0, s.marketing.national))) / cfg.pricing[a.price]
+          : 0;
+      const churn =
+        b.status === 'runoff'
+          ? stock < 1
+            ? 1
+            : Math.max(cfg.runoff, p.rate)
+          : (p.rate * (1 + cfg.servicePenalty * (1 - service))) / pull;
+      const cross =
+        active && a.room && weight
+          ? (Math.min(
+              1,
+              cfg.crossSell *
+                crossSellEffect(config.satisfaction, score) *
+                work.marketing.crossSell *
+                digital *
+                synergy *
+                work.cycle.demandMultiple,
+            ) *
+              eligible) /
+            active
+          : 0;
+      return {
+        id: d.id,
+        stock,
+        churn,
+        weight,
+        room: a.room * share,
+        cross,
+        referrals: weight * cfg.referral,
+        portable: a.portable * share,
+      };
+    });
+    if (s.industry)
+      p.aiWeight = p.pool === 'wealth' ? (advisers?.book ? (p.reach * advisers.weight) / advisers.book : 0) : p.reach;
+    const growth = s.regional
+      ? Number(s.regional.growth[GROWTH_AT.income * (parts.markets?.counties ?? 0) + p.county] ?? 0)
+      : 0;
+    if (p.pool === 'wealth' && advisers && !advisers.book) {
+      p.unserved += p.ai;
+      p.ai = 0;
+    }
+    Object.assign(
+      p,
+      clearPool({ ...p, outsideWeight: cfg.outsideWeight }, bids, Math.max(-1, growth / MONTHS_PER_YEAR)),
+    );
+    if (p.pool !== 'wealth') p.providers = distribute(p.providers, p.providers, p.ai - p.aiWon, p.aiWon);
+  }
+  if (advisers) {
+    const result = replacements(advisers, book.markets, cfg.pools.wealth.unit, book.advisers ?? []);
+    book.advisers = result.providers;
+    if (locked.some((l) => l.d.pool === 'wealth')) work.fiduciary = result.map;
+  }
+  let bankPlatform = false;
+  for (const { d, b, a, last } of locked) {
+    const awards = book.markets.flatMap((p) => p.awards.filter((w) => w.id === d.id));
+    const sum = (k: keyof (typeof awards)[number]) => awards.reduce((n, w) => n + w[k], 0);
+    const stock = sum('stock'),
+      lost = sum('lost'),
+      cross = sum('cross');
+    const attached = Math.min(
+      stock,
+      customers(s.customers.count, d.pool),
+      (last?.attached ?? 0) * (a.opening ? Math.max(0, 1 - lost / a.opening) : 0) + cross,
+    );
+    const share = b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1;
+    const costs = serviceCosts(cfg, cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices);
+    const shared = a.fixed && (!d.bank || !bankPlatform) ? cfg.sharedCents : 0;
+    if (d.bank && shared) bankPlatform = true;
+    const h: ServiceClose = {
+      ...a,
+      ...costs,
+      stock,
+      lost,
+      cross,
+      attached,
+      asked: sum('asked'),
+      won: sum('won'),
+      refused: sum('refused'),
+      referrals: sum('referrals'),
+      moved: sum('portable'),
+      shared,
+      unpaid: 0,
+    };
+    d.history.push(h);
+    if (!!last?.queue !== !!h.queue || !!last?.refused !== !!h.refused || (!h.funding && last?.funding)) {
+      const message =
+        b.terms.line +
+        ' queue ' +
+        h.queue.toFixed(2) +
+        ', refused ' +
+        h.refused.toFixed(2) +
+        (h.funding ? '' : ' — cash short');
+      s.businesses.events.push({ month: h.month, id: d.id, message });
+      s.alerts.push({
+        month: h.month,
+        kind: 'organization',
+        severity: h.queue || !h.funding ? 'red' : 'amber',
+        policy: message,
+      });
+    }
+  }
+}
+
+export function postService(c: Catalog, s: GameState, month: number, phase: 'feesAndCustomers' | 'opex') {
+  for (const d of s.entityBooks?.services?.desks ?? []) {
+    const h = d.history.at(-1),
+      sub = s.entityBooks?.children.find((x) => x.scope === d.id);
+    const ledger = (sub ?? s.bank).ledger;
+    if (!h || h.month !== month || openPeriod(ledger) !== month || (!sub && !d.bank))
+      throw Error('Missing service close');
+    const entry = (dr: string, cr: string, n: number) => {
+      if (!n) return;
+      const dims = { line: 'business.' + d.id };
+      post(c.chart, ledger, {
+        period: month,
+        phase,
+        source: 'business.' + d.pool,
+        lines: [debit(dr, cents(n), dims), credit(cr, cents(n), dims)],
+      });
+    };
+    if (phase === 'feesAndCustomers') {
+      entry(c.roles.cash, c.config.authority.books.pickup, h.revenue);
+      continue;
+    }
+    const pay = h.payroll + h.severance + h.payout,
+      cost = h.fixed + h.unitCost + h.step + h.shared;
+    const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
+    if (!salary) throw Error('Missing payroll account');
+    // Accrue the full obligation. Subsidiaries cannot draw on bank cash
+    // or use the secured advance to discharge it. Clear arrears first.
+    const due = (d.history.at(-2)?.unpaid ?? 0) + pay + cost;
+    const free = sub ? deskCash(c, s, d) + (d.history.at(-2)?.unpaid ?? 0) : due;
+    const paid = Math.min(due, Math.max(0, free));
+    const payable = c.roles.accruedExpenses;
+    entry(salary, payable, pay);
+    const processing = c.config.opex.lines.find((l) => l.id === c.config.operations.lines.platforms)?.account;
+    if (!processing) throw Error('Missing processing expense');
+    entry(processing, payable, cost);
+    entry(payable, c.roles.cash, roundHalfAway(paid));
+    h.unpaid = due - paid;
+  }
+}

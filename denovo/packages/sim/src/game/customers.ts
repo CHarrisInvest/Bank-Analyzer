@@ -639,7 +639,7 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
 }
 
 /** The bank's customers in each of its counties, split as its deposits are, and the other holders' there at each segment's average balance and the products a customer holds by reference. */
-function countyCustomers(catalog: Catalog, markets: MarketModel | null, state: GameState, totals: readonly number[]): CustomersView['counties'] {
+export function countyCustomers(catalog: Catalog, markets: MarketModel | null, state: GameState, totals: readonly number[]): CustomersView['counties'] {
   const guest = state.franchise;
   if (!guest || !markets) return null;
   const map = customerMap(catalog);

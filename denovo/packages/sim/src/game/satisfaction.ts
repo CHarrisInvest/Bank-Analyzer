@@ -348,6 +348,11 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     ratio((staff.headcount[BRANCHES] as number) + (staff.headcount[OPERATIONS] as number), (staff.required[BRANCHES] as number) + (staff.required[OPERATIONS] as number)),
     ratio(businessLenders + (staff.headcount[OPERATIONS] as number), businessNeeded + (staff.required[OPERATIONS] as number)),
   ];
+  for(const desk of state.entityBooks?.services?.desks??[]){
+    const row=desk.history.at(-1);
+    const k=desk.pool==='insurance'?RETAIL:COMMERCIAL;
+    if(row?.queue)service[k]=Math.min(Number(service[k]),row.done/row.workload);
+  }
   // Convenience: its branches in each county against the average bank's there, its deposits weighing the counties; ATM fees reimbursed.
   let doublings = 0;
   if (guest && markets) {

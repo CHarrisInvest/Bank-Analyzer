@@ -1,3 +1,5 @@
+import { external } from './service';
+import { serviceProblem } from './service-validation';
 import { entityBatch, entityOrder } from '@denovo/config';
 import { leafOf } from '../accounting/coa';
 import { checkLedger } from '../accounting/invariants';
@@ -39,6 +41,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.bank.ledger.balances[at(codes.investment)]
       ? invalid
       : null;
+  if (serviceProblem(c, s, packet, tick)) return invalid;
   if (!Array.isArray(books.children) || !Array.isArray(books.pending)) return invalid;
   if (books.pending.length && !entityBatch.safeParse(books.pending).success) return invalid;
   const calendar = createCalendar(c.config.game.startDate);
@@ -63,10 +66,27 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     if (
       o.month !== next ||
       !authorized(o, true) ||
-      (o.action !== 'capitalize' && !books.children.some((x) => x.scope === o.id))
+      (o.action !== 'capitalize' &&
+        !(
+          o.action === 'commit' &&
+          c.config.authority.profiles.some(
+            (p) => p.id === s.businesses.cases.find((b) => b.id === o.id)?.terms.line && p.entity === 'bank',
+          )
+        ) &&
+        !books.children.some((x) => x.scope === o.id))
     )
       return invalid;
   let count = books.pending.length;
+  for (const d of books.services?.desks ?? [])
+    if (d.bank) {
+      const b = s.businesses.cases.find((b) => b.id === d.id);
+      if (
+        !b ||
+        (!packet && !authorized({ month: d.paid, id: d.id, action: 'commit', amount: exposure(b.terms.route) }, false))
+      )
+        return invalid;
+      count++;
+    }
   let financial = 0,
     operating = 0;
   for (const x of books.children) {
@@ -153,6 +173,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const income = incomeTotals(chart, r.activity);
       const loan = o?.action === 'advance' ? o.amount : 0;
       const expense = row.fee + (o?.action === 'commit' ? o.amount : 0);
+      const service = books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === m);
       const tax = row.tax;
       const reserve =
         roundHalfAway(tax.federal.loss * c.config.tax.federalRate) +
@@ -165,7 +186,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         r.activity.length !== chart.leaves.length ||
         r.closing.some((v) => !Number.isSafeInteger(v)) ||
         r.activity.some((v) => !Number.isSafeInteger(v)) ||
-        r.closing[at(roles.accruedExpenses)] !== -loan ||
+        r.closing[at(roles.accruedExpenses)] !== -loan - (service?.unpaid ?? 0) ||
         Number(r.closing[at(roles.cash)]) < loan ||
         r.activity[at(codes.expense)] !== expense ||
         income.netIncome !== r.netIncome ||
@@ -215,7 +236,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     const basis = interests(c, books, m, 1);
     if (
       bank.closing[at(codes.investment)] !== basis.carrying + basis.claims ||
-      bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee
+      bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)
     )
       return invalid;
     const register: Covered[] = [];

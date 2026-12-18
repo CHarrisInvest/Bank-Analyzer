@@ -1108,3 +1108,49 @@ uses the legal entity ID. Other spans are month, quarter, YTD and year
 `engine.statements(state)` includes underlying company balances after
 eliminations. Select bank or parent scope to inspect the owner's investment.
 No family volume, new operating authority or sale follows from funding.
+
+### Phase 9 Stage 4 demand and operations
+
+Run `pnpm sim:run --business-demand` for the shipped June fiduciary
+evidence, the four national totals and sums across all counties, the
+difference from storing county values at single precision and an invented
+one-client bid in county zero. No game advances. The last examples clear
+100 invented relationships and cost 120 tasks, with prices in cents.
+Keep count, premium, assets and annual processing volume distinct.
+
+The service templates are in `packages/config/data/businesses/service.json`.
+Use the existing launch and renewal steps. For treasury, merchant referral
+or local agency at the bank, submit an explicit `entityOrders` commit for
+the exact setup, build or lift-out quote after authority takes effect.
+Advisory and agency subsidiaries first need separate capitalization.
+Use the same commitment there. A zero quote still requires a signed
+commit. A settlement at 11a starts service planning at the following lock.
+An approved launch alone has no cash, staff or receipts.
+
+For a paid case 1 with next month 12, a sample patch is
+
+```json
+{"service":{"month":12,"lines":[{"id":1,"policy":{"mode":"policy","producers":null,"maximum":3,"pricing":"standard","growth":10,"utilization":0.85,"posture":"standard"}}]}}
+```
+
+Use `engine.previewService(state, patch.service, { months: 12 })` on
+the same starting close as `engine.submitDecisions(state, patch)`.
+Set several lines together by distinct case ID. A style or staffing
+mode change hands all desks back to that mode unless individually
+specified. Only Manual accepts an explicit producer count. A null
+count follows workload. Growth limits new clients per month, maximum
+limits producers, utilization leaves room for service. Delegated
+holds growth during backlog, weak capital or an enforcement hold.
+All modes retain signed terms. No policy can commit or restart a line.
+
+Read `engine.businesses(state)` for cases and desk histories (months,
+FTEs, capacity, queue, costs, receipts and arrears in cents), templates,
+county markets in expected client equivalents and national advisers
+in dollars. Multiply county counts by the template's unit for native
+volume. `products` reads actual bank stocks and switches. It never
+issues a loan, creates a deposit or authorizes an add-on. Forecast
+rows carry the operating close under `businesses[month][case].service`.
+Rivals freeze and local income growth is flat in projections. Projected
+new examinations, automatic hedge changes and new deposit runs remain
+excluded. The contracted service example covers no sale, FTP, allocation
+or family pricing tree. v73 and rule 16 require a new game.

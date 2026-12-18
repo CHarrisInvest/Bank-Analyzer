@@ -1,3 +1,5 @@
+import { lock, compete, postService, refresh } from '../../businesses/clearing';
+import type { MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -5,16 +7,50 @@ import { recheck, step } from '../../businesses/lifecycle';
 import { APPLICATION_DRAWS } from '../applications';
 import type { EngineParts, MonthSteps } from './parts';
 
-export function businessSteps({ catalog, regional, calendar }: EngineParts): MonthSteps {
+export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
+  const { catalog, regional, calendar } = parts;
+  let plans: ReturnType<typeof lock> = [];
   const check = (state: GameState) => recheck(catalog, regional, state);
   return {
-    lockDecisions: [(state, ctx) => {
-      if (!state.businesses.cases.length) return;
-      step(catalog, regional, state, ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null);
-      check(state);
-    }],
-    corporate: [(s,ctx) => settleEntities(catalog,regional,s,ctx)],
-    tax: [(s,ctx) => closeEntities(catalog,s,calendar,ctx.month)],
+    lockDecisions: [
+      (state, ctx) => {
+        delete work.fiduciary;
+        if (!state.businesses.cases.length) return;
+        step(
+          catalog,
+          regional,
+          state,
+          ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
+        );
+        check(state);
+        const book = state.entityBooks?.services;
+        if (book) plans = lock(parts, state, book, ctx.month);
+      },
+    ],
+    clearing: [
+      (s) => {
+        const book = s.entityBooks?.services;
+        if (book?.desks.length) compete(parts, work, s, book, plans);
+      },
+    ],
+    feesAndCustomers: [
+      (s, ctx) => {
+        if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'feesAndCustomers');
+      },
+    ],
+    opex: [
+      (s, ctx) => {
+        if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'opex');
+      },
+    ],
+    corporate: [
+      (s, ctx) => {
+        settleEntities(catalog, regional, s, ctx);
+        const book = s.entityBooks?.services;
+        if (book && !book.markets.length) refresh(parts, s, book);
+      },
+    ],
+    tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],
     regulatoryCalendar: [check],
     reports: [check],
   };

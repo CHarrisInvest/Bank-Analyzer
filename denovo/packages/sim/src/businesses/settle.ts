@@ -1,3 +1,5 @@
+import { startDesk } from './service';
+import { serviceRoutes } from '@denovo/config';
 import { entityBatch, groupConfig, type BusinessCase, type EntityOrder } from '@denovo/config';
 import { credit, debit, openPeriod, post, type Ledger } from '../accounting/ledger';
 import { ledgerBalance } from '../bank/bank';
@@ -56,10 +58,21 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.reviews.some((r, i) => r.kind !== expected.filings[i]?.kind || r.due !== expected.filings[i]?.due || !r.odds)
   )
     return;
-  if (p.entity === 'bank' || powers(c, regional, s, p, b.terms.route.mode).length) return;
+  if (powers(c, regional, s, p, b.terms.route.mode).length) return;
+  if (p.entity === 'bank')
+    return o.action === 'commit' &&
+      serviceRoutes[p.id] &&
+      o.amount === exposure(b.terms.route) &&
+      !s.entityBooks?.services?.desks.some((d) => d.id === o.id)
+      ? b
+      : undefined;
   const x = s.entityBooks?.children.find((x) => x.scope === o.id);
   if (o.action !== 'capitalize' && !x) return;
-  if (o.action === 'commit' && (x?.committed !== null || o.amount !== exposure(b.terms.route))) return;
+  if (
+    o.action === 'commit' &&
+    ((!o.amount && !serviceRoutes[p.id]) || x?.committed !== null || o.amount !== exposure(b.terms.route))
+  )
+    return;
   if (o.action === 'capitalize' && !x && o.amount < exposure(b.terms.route)) return;
   return b;
 }
@@ -83,13 +96,13 @@ export function submitEntities(
     minutes.push({ ...m, effective: null, withdrawn: false });
   }
   s.governance = { ...s.governance, minutes };
-  s.entityBooks = { pending: parsed.data, children: s.entityBooks?.children ?? [] };
+  s.entityBooks = { ...s.entityBooks, pending: parsed.data, children: s.entityBooks?.children ?? [] };
   return null;
 }
 
 function entry(c: Catalog, ledger: Ledger, id: number, source: string, dr: string, cr: string, amount: number) {
   const a = cents(amount),
-    dims = { subsidiary: id };
+    dims = source === 'business.commit' ? { line: 'business.' + id } : { subsidiary: id };
   post(c.chart, ledger, {
     period: openPeriod(ledger),
     phase: 'corporate',
@@ -171,7 +184,7 @@ function apply(c: Catalog, s: GameState, x: Subsidiary, o: EntityOrder, register
       break;
     case 'commit':
       if (amount > available) return 'Unfunded commitment';
-      entry(c, x.ledger, x.id, 'entity.commit', expense, cash, amount);
+      if (amount) entry(c, x.ledger, x.id, 'entity.commit', expense, cash, amount);
       x.committed = o.month;
       break;
     case 'distribute':
@@ -181,6 +194,7 @@ function apply(c: Catalog, s: GameState, x: Subsidiary, o: EntityOrder, register
       ownerEntry(cash, investment);
       break;
     case 'advance': {
+      if (ledgerBalance(c, x.ledger, accruedExpenses) < 0) return 'Outstanding operating arrears';
       // One closed-month quote. Lock pre-existing external cash, never proceeds.
       const rate = s.rates[benchmark];
       const fee = roundHalfAway((amount * rate * c.config.authority.books.advanceMonths) / 12);
@@ -253,6 +267,7 @@ export function settleEntities(
   for (const x of books.children) stage(c, s, month, x);
   if (!books.pending.length) return;
   const draft: EntityBooks = {
+    ...books,
     pending: [],
     children: books.children.map((x) => ({
       ...x,
@@ -281,6 +296,41 @@ export function settleEntities(
     for (const { o, b, p, m } of votes) {
       if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
         return 'Authority unavailable';
+      if (o.action === 'commit') {
+        const d = startDesk(c, b, month, s.settings.modes.staffing);
+        if (d) {
+          draft.services = {
+            ...draft.services,
+            markets: draft.services?.markets ?? [],
+            desks: [...(draft.services?.desks ?? []), d],
+          };
+          if (d.bank) {
+            const balance = (code: string) => ledgerBalance(c, copy.bank.ledger, code);
+            const mix = fundingMix(c, copy.bank, copy.rates, collateralPosition(c, copy.bank, copy.rates));
+            if (
+              balance(c.roles.cash) +
+                balance(groupConfig.dividendPayable) +
+                balance(c.roles.accruedInterestPayable) +
+                balance(c.roles.accruedExpenses) -
+                copy.bank.tax.payable <
+                o.amount ||
+              (mix.mixJudged && mix.liquidAssets - o.amount < mix.totalAssets * s.settings.liquidityLimits.liquidity)
+            )
+              return 'Insufficient free cash';
+            if (o.amount)
+              entry(
+                c,
+                copy.bank.ledger,
+                b.id,
+                'business.commit',
+                c.config.authority.books.expense,
+                c.roles.cash,
+                o.amount,
+              );
+            continue;
+          }
+        }
+      }
       let x = draft.children.find((x) => x.scope === o.id);
       if (!x) {
         const { entity } = profile(c, b.terms.line);

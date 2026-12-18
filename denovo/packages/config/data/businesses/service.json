@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "source": "12 §§1–4, 13 §§1–4, B §§7,9. Monthly cents per relationship at opening prices. Wealth $250k at 80 bp, insurance $2k at 15%, treasury $250 hard service, merchant $300k at 40 bp before partner share. Judgment: book sizes, contact and conversion shares, vendor minimums and file costs, controls, capacity, pay mix, utilization limits and non-wealth bank participation. One platform per legal owner. Dedicated roles use loaded local pay on the staffing curve.",
+  "sharedCents": 60000,
+  "partnerCost": 0.2,
+  "partnerCapacity": 200,
+  "compliance": 0.75,
+  "crossSell": 0.025,
+  "synergy": 0.2,
+  "referral": 0.15,
+  "servicePenalty": 2,
+  "runoff": 0.1,
+  "outsideWeight": 2,
+  "pricing": {"discount":0.9,"standard":1,"premium":1.1},
+  "defaults":{"mode":"manual","producers":null,"maximum":20,"pricing":"standard","growth":25,"utilization":0.9,"posture":"standard"},
+  "pools": {
+    "wealth":{"unit":250000,"bankShare":null,"producer":"commercialLender","support":"opsSpecialist","manager":"branchManager","minimum":2,"capacity":120,"supportRatio":0.5,"managerRatio":0.1,"digital":"standard","fee":16667,"payout":0.3,"fixed":800000,"each":800,"stepAt":200,"step":150000},
+    "insurance":{"unit":2000,"bankShare":0.1,"producer":"personalBanker","support":"opsSpecialist","manager":"branchManager","minimum":1,"capacity":600,"supportRatio":0.5,"managerRatio":0.1,"digital":"basic","fee":2500,"payout":0.35,"fixed":300000,"each":150,"stepAt":500,"step":80000},
+    "treasury":{"unit":1,"bankShare":0.7,"producer":"riskOfficer","support":"opsSpecialist","manager":"branchManager","minimum":1,"capacity":100,"supportRatio":0.5,"managerRatio":0.125,"digital":"basic","fee":25000,"payout":0.1,"fixed":500000,"each":1500,"stepAt":100,"step":100000},
+    "merchant":{"unit":300000,"bankShare":0.25,"producer":"personalBanker","support":"opsSpecialist","manager":"branchManager","minimum":1,"capacity":250,"supportRatio":0.5,"managerRatio":0.1,"digital":"basic","fee":10000,"payout":0.1,"fixed":300000,"each":500,"stepAt":250,"step":75000}
+  }
+}

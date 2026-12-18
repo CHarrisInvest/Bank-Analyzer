@@ -1,0 +1,205 @@
+import { serviceCosts } from './service';
+import { leafOf } from '../accounting/coa';
+import { periodRecord } from '../accounting/ledger';
+import type { Provider } from './demand';
+import { servicePolicy, serviceRoutes, servicePools } from '@denovo/config';
+import { openPeriod } from '../accounting/ledger';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import { profile } from './powers';
+
+function equal(a: number, b: number) {
+  return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+}
+function positive(v: number) {
+  return Number.isFinite(v) && v >= 0;
+}
+
+export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
+  const e = s.entityBooks,
+    book = e?.services;
+  if (!e) return false;
+  if (!Array.isArray(e.children) || !Array.isArray(e.pending)) return true;
+  const ids = new Set<number>();
+  const next = openPeriod(s.bank.ledger);
+  for (const x of e.children) {
+    const b = s.businesses.cases.find((b) => b.id === x.scope);
+    if (x.committed !== null && b && serviceRoutes[b.terms.line] && !book?.desks.some((d) => d.id === x.scope))
+      return true;
+  }
+  if (book === undefined) return false;
+  if (
+    !Array.isArray(book.desks) ||
+    (!book.desks.length && !(packet && e.pending.some((o) => o.action === 'commit'))) ||
+    !Array.isArray(book.markets)
+  )
+    return true;
+  const providers = (rows: Provider[]) =>
+    Array.isArray(rows) &&
+    new Set(rows.map((x) => x.bank)).size === rows.length &&
+    rows.every((x) => Number.isSafeInteger(x.bank) && x.bank >= 0 && positive(x.weight) && positive(x.stock));
+  if (
+    book.advisers &&
+    (!providers(book.advisers) ||
+      !equal(
+        book.advisers.reduce((n, x) => n + x.stock, 0),
+        book.markets.reduce((n, p) => n + (p.pool === 'wealth' ? p.ai * c.config.service.pools.wealth.unit : 0), 0),
+      ))
+  )
+    return true;
+  const keys = new Set<string>();
+  const sharedMonths = new Set<number>();
+  for (const p of book.markets) {
+    const key = p.pool + '.' + p.county;
+    if (
+      !providers(p.providers) ||
+      (p.pool !== 'wealth' &&
+        !equal(
+          p.ai,
+          p.providers.reduce((n, x) => n + x.stock, 0),
+        )) ||
+      keys.has(key) ||
+      !Number.isSafeInteger(p.county) ||
+      p.county < 0 ||
+      !servicePools.includes(p.pool) ||
+      ![
+        p.rate,
+        p.national,
+        p.tam,
+        p.outside,
+        p.unserved,
+        p.ai,
+        p.aiWeight,
+        p.base,
+        p.motion,
+        p.initialAI,
+        p.reach,
+      ].every(positive) ||
+      p.rate > 1 ||
+      !Array.isArray(p.awards) ||
+      new Set(p.awards.map((w) => w.id)).size !== p.awards.length ||
+      p.awards.some(
+        (w) =>
+          !book.desks.some((d) => d.id === w.id && d.pool === p.pool) ||
+          !Object.values(w).every(positive) ||
+          !equal(w.stock + w.lost, w.opening + w.won) ||
+          !equal(w.asked, w.won + w.refused) ||
+          !equal(w.won, w.cross + w.portable + w.referrals + w.competitive),
+      ) ||
+      !equal(p.tam, p.ai + p.outside + p.unserved + p.awards.reduce((n, w) => n + w.stock, 0))
+    )
+      return true;
+    keys.add(key);
+  }
+  for (const d of book.desks) {
+    const b = s.businesses.cases.find((b) => b.id === d.id);
+    if (
+      !b ||
+      ids.has(d.id) ||
+      b.effective === null ||
+      !Number.isSafeInteger(d.paid) ||
+      d.paid <= b.effective ||
+      d.paid >= next ||
+      serviceRoutes[b.terms.line] !== d.pool ||
+      d.bank !== (profile(c, b.terms.line).entity === 'bank') ||
+      (!d.bank && e.children.find((x) => x.scope === d.id)?.committed !== d.paid) ||
+      !servicePolicy.safeParse(d.policy).success ||
+      !Array.isArray(d.hires) ||
+      !Array.isArray(d.history) ||
+      d.hires.some((h) => !Number.isSafeInteger(h.due) || h.due < next) ||
+      [d.team, ...d.hires.map((h) => h.team)].some((t) => ![t.producers, t.support, t.managers].every(positive)) ||
+      d.history.length !==
+        Math.min(next - d.paid - 1, packet ? Math.max(12, c.config.tax.valuationAllowance.lookbackMonths) : Infinity)
+    )
+      return true;
+    ids.add(d.id);
+    for (let k = tick ? Math.max(0, d.history.length - 1) : 0; k < d.history.length; k++) {
+      const h = d.history[k],
+        prev = d.history[k - 1];
+      if (
+        !h ||
+        !Number.isFinite(h.prices) ||
+        !(h.prices > 0) ||
+        h.month !== next - d.history.length + k ||
+        !servicePolicy.safeParse(h.policy).success ||
+        h.price !== h.policy.pricing ||
+        (h.goal > h.policy.maximum && h.authority) ||
+        h.growth > h.policy.growth ||
+        h.room > h.growth ||
+        ![h.authority, h.operational, h.staffing, h.compliance, h.technology, h.funding, h.transferred].every(
+          (v) => typeof v === 'boolean',
+        ) ||
+        ![
+          h.stock,
+          h.opening,
+          h.lost,
+          h.won,
+          h.cross,
+          h.attached,
+          h.referrals,
+          h.moved,
+          h.refused,
+          h.asked,
+          h.queue,
+          h.workload,
+          h.limit,
+          h.room,
+          h.done,
+          h.served,
+        ].every(positive) ||
+        ![h.fixed, h.step, h.payroll, h.severance, h.shared, h.unitCost, h.unpaid, h.revenue, h.gross, h.payout].every(
+          (x) => Number.isSafeInteger(x) && x >= 0,
+        ) ||
+        !equal(h.opening + h.won, h.stock + h.lost) ||
+        !equal(h.asked, h.won + h.refused) ||
+        !equal(h.backlog + h.stock, h.done + h.queue) ||
+        h.won > h.growth + 1e-8 ||
+        h.team.producers !== Math.floor(h.team.producers) ||
+        (h.room > 0 &&
+          (!h.funding || !h.authority || !h.operational || !h.compliance || !h.technology || !h.staffing)) ||
+        h.won > h.room + 1e-8 ||
+        h.revenue > h.gross ||
+        h.served > h.stock ||
+        h.done > h.limit ||
+        h.attached > h.stock ||
+        (prev && (!equal(h.opening, prev.stock) || !equal(h.backlog, prev.queue)))
+      )
+        return true;
+      const cfg = c.config.service,
+        route = b.terms.route,
+        t = cfg.pools[d.pool];
+      const costs = serviceCosts(
+        cfg,
+        t,
+        h.stock,
+        h.backlog,
+        h.limit,
+        route.mode === 'partner' ? route.bankShare : 1,
+        h.price,
+        h.prices,
+      );
+      if (Object.entries(costs).some(([k, v]) => h[k as keyof typeof costs] !== v)) return true;
+      if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
+      if (h.shared && d.bank) sharedMonths.add(h.month);
+      const sub = e.children.find((x) => x.scope === d.id);
+      if (sub) {
+        const r = periodRecord(sub.ledger, h.month);
+        if (
+          r.activity[leafOf(c.chart, c.config.authority.books.pickup)] !== -h.revenue ||
+          r.activity[leafOf(c.chart, c.roles.loanOfficerCommissions)] !== h.payroll + h.severance + h.payout
+        )
+          return true;
+      }
+    }
+    const last = d.history.at(-1);
+    if (last && JSON.stringify(last.team) !== JSON.stringify(d.team)) return true;
+    if (
+      !equal(
+        d.history.at(-1)?.stock ?? 0,
+        book.markets.reduce((v, p) => v + (p.awards.find((w) => w.id === d.id)?.stock ?? 0), 0),
+      )
+    )
+      return true;
+  }
+  return false;
+}

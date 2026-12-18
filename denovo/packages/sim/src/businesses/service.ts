@@ -1,0 +1,316 @@
+import {
+  groupConfig,
+  PLATFORM_TIERS,
+  serviceEdits,
+  serviceRoutes,
+  type BusinessCase,
+  type ServiceConfig,
+  type ServicePolicy,
+  type ServicePool,
+  type ServiceTemplate,
+} from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import type { DecisionPatch, ValidationResult } from '../game/decisions';
+import { totalAssets } from '../bank/measures';
+import { rolePay, wageIndexes } from '../game/staffing';
+import { tierOf, technologyEffects } from '../game/technology';
+import { ledgerBalance } from '../bank/bank';
+import { roundHalfAway } from '../core/money';
+import { MONTHS_PER_YEAR } from '../core/time';
+import type { EngineParts } from '../game/month/parts';
+import type { Provider, CountyPool } from './demand';
+import { profile } from './powers';
+
+export interface Team {
+  producers: number;
+  support: number;
+  managers: number;
+}
+export interface Desk {
+  id: number;
+  pool: ServicePool;
+  bank: boolean;
+  paid: number;
+  policy: ServicePolicy;
+  team: Team;
+  hires: { due: number; team: Team }[];
+  history: ServiceClose[];
+}
+export interface Services {
+  advisers?: Provider[];
+  desks: Desk[];
+  markets: CountyPool[];
+}
+export const emptyTeam = (): Team => ({ producers: 0, support: 0, managers: 0 });
+export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: ServicePolicy['mode']): Desk | null {
+  const pool = serviceRoutes[b.terms.line];
+  if (!pool) return null;
+  return {
+    id: b.id,
+    pool,
+    bank: profile(c, b.terms.line).entity === 'bank',
+    paid: month,
+    policy: { ...c.config.service.defaults, mode },
+    team: emptyTeam(),
+    hires: [],
+    history: [],
+  };
+}
+
+export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
+  const desks = s.entityBooks?.services?.desks;
+  const edit = p.service !== undefined ? serviceEdits.safeParse(p.service) : null;
+  if (
+    edit &&
+    (!edit.success ||
+      edit.data.month !== s.meta.monthIndex ||
+      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id)))
+  )
+    return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
+  if (!s.entityBooks?.services || !desks || (!edit && !p.style && !p.modes?.staffing)) return null;
+  s.entityBooks = {
+    ...s.entityBooks,
+    services: {
+      ...s.entityBooks.services,
+      desks: desks.map((d) => {
+        const change = edit?.data?.lines.find((l) => l.id === d.id);
+        return change
+          ? { ...d, policy: change.policy }
+          : p.style || p.modes?.staffing
+            ? { ...d, policy: { ...d.policy, mode, producers: null } }
+            : d;
+      }),
+    },
+  };
+  return null;
+}
+
+export function shift(d: Desk, wanted: Team, month: number, staffLag: number, producerLag: number, freeze: boolean) {
+  const cuts = emptyTeam();
+  const pending = emptyTeam();
+  for (const h of d.hires) {
+    const target = h.due <= month ? d.team : pending;
+    for (const k of ['producers', 'support', 'managers'] as const) target[k] += h.team[k];
+  }
+  d.hires = d.hires.filter((h) => h.due > month);
+  for (const k of ['producers', 'support', 'managers'] as const) {
+    cuts[k] = Math.max(0, d.team[k] - wanted[k]);
+    d.team[k] -= cuts[k];
+    const need = wanted[k] - d.team[k] - pending[k];
+    if (!freeze && need > 0)
+      d.hires.push({ due: month + (k === 'producers' ? producerLag : staffLag), team: { ...emptyTeam(), [k]: need } });
+  }
+  return cuts;
+}
+
+export function capacity(t: ServiceTemplate, team: Team, ramp: number, productivity: number) {
+  return (
+    Math.min(team.producers, team.support / t.supportRatio, team.managers / t.managerRatio) *
+    t.capacity *
+    ramp *
+    productivity
+  );
+}
+
+export function plan(
+  c: Catalog,
+  markets: EngineParts['markets'],
+  s: GameState,
+  d: Desk,
+  b: BusinessCase,
+  month: number,
+  available: number,
+): Plan {
+  const cfg = c.config.service,
+    t = cfg.pools[d.pool],
+    p = d.policy,
+    route = b.terms.route;
+  const partner = route.mode === 'partner',
+    lift = route.mode === 'liftout';
+  const last = d.history.at(-1);
+  const opening = last?.stock ?? 0,
+    backlog = last?.queue ?? 0;
+  const minimum = partner ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
+  const running = b.status !== 'runoff' || opening > 0 || backlog > 0;
+  const authority = b.status === 'effective' && !b.pending;
+  const stressed = !!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const delegated = p.mode === 'delegated';
+  const price = p.pricing;
+  const growth = authority && (!delegated || !stressed) ? p.growth : 0;
+  const posture = c.config.staffing.postures[p.mode !== 'manual' && s.decisions?.staffingLean ? 'lean' : p.posture];
+  const need = Math.ceil(((opening + backlog + growth) * posture) / t.capacity);
+  const target = Math.min(p.maximum, p.producers ?? Math.max(minimum, need));
+  const goal = partner || !running ? 0 : authority ? target : Math.max(d.team.producers, target);
+  const wanted = { producers: goal, support: goal * t.supportRatio, managers: goal * t.managerRatio };
+  const hiring = c.config.staffing.hiring;
+  const cuts = shift(
+    d,
+    wanted,
+    month,
+    hiring.staffMonths,
+    lift ? hiring.staffMonths : hiring.producerMonths,
+    !!s.decisions?.staffing.hiringFreeze || !authority || available <= t.fixed,
+  );
+  const assets = totalAssets(c, s.bank.ledger.balances) / 100;
+  const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
+  const pay = (team: Team) =>
+    roundHalfAway(
+      ((team.producers * rolePay(c.config.staffing, t.producer, assets) +
+        team.support * rolePay(c.config.staffing, t.support, assets) +
+        team.managers * rolePay(c.config.staffing, t.manager, assets)) *
+        index *
+        100) /
+        MONTHS_PER_YEAR,
+    );
+  const payroll = pay(d.team),
+    severance = roundHalfAway(pay(cuts) * hiring.severanceMonths);
+  const fixed = running ? roundHalfAway(t.fixed * (partner ? cfg.partnerCost : 1) * s.staff.prices) : 0;
+  const funding = available >= fixed + payroll + severance && available > 0;
+  const digital = tierOf(s.technology, 'digital');
+  const technology = partner || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
+  const compliance = s.compliance.strength.every((v) => v >= cfg.compliance);
+  const staffed =
+    d.team.producers >= minimum &&
+    d.team.support >= minimum * t.supportRatio &&
+    d.team.managers >= minimum * t.managerRatio;
+  const months = d.team.producers > 0 ? (last?.months ?? 0) + 1 : 0;
+  const ramp = 'rampMonths' in route ? Math.min(1, months / route.rampMonths) : 1;
+  const limit = !running
+    ? 0
+    : partner
+      ? cfg.partnerCapacity
+      : capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell);
+  const operational = technology && compliance && running;
+  // Reserve the next step and all existing service first, before receipts.
+  const room =
+    authority && operational && staffed && funding
+      ? Math.max(
+          0,
+          Math.min(
+            growth,
+            limit * p.utilization - opening - backlog,
+            (available - payroll - severance - fixed - roundHalfAway(t.step * s.staff.prices)) / Math.max(1, t.each * s.staff.prices) -
+              opening -
+              backlog,
+          ),
+        )
+      : 0;
+  const portable =
+    lift && room > 0 && !last?.transferred
+      ? route.portableClients * (1 - route.attrition) * (1 - route.disputeRisk)
+      : 0;
+  return {
+    month,
+    prices: s.staff.prices,
+    policy: { ...p },
+    goal,
+    price,
+    growth,
+    authority,
+    operational,
+    staffing: staffed,
+    funding,
+    technology,
+    compliance,
+    room,
+    limit,
+    months,
+    ramp,
+    portable,
+    transferred: !!last?.transferred || portable > 0,
+    team: { ...d.team },
+    opening,
+    backlog,
+    payroll,
+    severance,
+    fixed,
+  };
+}
+export interface Plan {
+  month: number;
+  prices: number;
+  policy: ServicePolicy;
+  goal: number;
+  price: ServicePolicy['pricing'];
+  growth: number;
+  authority: boolean;
+  operational: boolean;
+  staffing: boolean;
+  funding: boolean;
+  technology: boolean;
+  compliance: boolean;
+  room: number;
+  limit: number;
+  months: number;
+  ramp: number;
+  portable: number;
+  transferred: boolean;
+  team: Team;
+  opening: number;
+  backlog: number;
+  payroll: number;
+  severance: number;
+  fixed: number;
+}
+
+export function serviceCosts(
+  cfg: ServiceConfig,
+  t: ServiceTemplate,
+  stock: number,
+  backlog: number,
+  limit: number,
+  share: number,
+  price: ServicePolicy['pricing'],
+  prices: number,
+) {
+  const workload = stock + backlog,
+    done = Math.min(limit, workload);
+  const queue = workload - done;
+  // Arrears are service tasks, not a second billable sale.
+  const served = Math.min(stock, Math.max(0, done - backlog));
+  const gross = roundHalfAway(served * t.fee * cfg.pricing[price]);
+  const revenue = roundHalfAway(gross * share);
+  return {
+    workload,
+    done,
+    queue,
+    served,
+    gross,
+    revenue,
+    payout: roundHalfAway(revenue * t.payout),
+    unitCost: roundHalfAway(done * t.each * prices),
+    step: stock >= t.stepAt ? roundHalfAway(t.step * prices) : 0,
+  };
+}
+export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  stock: number;
+  lost: number;
+  asked: number;
+  won: number;
+  refused: number;
+  cross: number;
+  attached: number;
+  referrals: number;
+  moved: number;
+  shared: number;
+  unpaid: number;
+}
+export function deskCash(c: Catalog, s: GameState, d: Desk) {
+  const sub = s.entityBooks?.children.find((x) => x.scope === d.id);
+  const owner = sub ?? s.bank;
+  const at = (code: string) => ledgerBalance(c, owner.ledger, code);
+  return (
+    at(c.roles.cash) -
+    owner.tax.payable +
+    at(c.roles.accruedExpenses) +
+    at(c.roles.accruedInterestPayable) +
+    (sub ? 0 : at(groupConfig.dividendPayable))
+  );
+}
+export function external(services: Services | undefined, period: number) {
+  let result = 0;
+  for (const d of services?.desks ?? [])
+    if (d.bank) result += d.history.findLast((r) => r.month === period)?.revenue ?? 0;
+  return result;
+}

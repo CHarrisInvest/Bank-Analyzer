@@ -1,3 +1,4 @@
+import type {Replacement} from '../../businesses/demand';
 import type { ReturnSchedule } from '../../bank/tax';
 /**
  * What the steps of a month share. `EngineParts` is fixed for the engine's life: the catalog and
@@ -81,6 +82,7 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  fiduciary?:Map<number,Replacement>;
   bankReturn: ReturnSchedule | null;
   groupBooks: Books | null;
   parentReturn: ReturnSchedule | null;
