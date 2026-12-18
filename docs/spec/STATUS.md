@@ -6,8 +6,8 @@ The one page a new session reads to pick the work up. It is updated in every sta
 
 **18 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
-move to Phase 12 before release-candidate sign-off and launch. Next is
-Phase 9 — Business Lines, starting with a proposed plan for owner review.
+move to Phase 12 before release-candidate sign-off and launch. The
+[Phase 9 proposal](#next) awaits owner confirmation. No stage is authorized.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -368,11 +368,23 @@ Stage 5 as last verified (cloud session on Linux, the committed data, `pnpm veri
 
 ## Next
 
-**Phase 9 — Business Lines.** Preserve [both batches](23_roadmap.md#phase-9--business-lines-xl-two-batches).
-In a fresh session, on the owner's instruction, propose the phase plan
-under `CLAUDE.md` §8.2. Await owner confirmation and authorization for the
-first implementation stage. No Phase 9 plan or implementation is in place.
-The [scheduled reference checks](#owed-on-the-owners-machine) do not block this work.
+**Phase 9 — Business Lines.** [9.P1 in 24 §7](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-proposed-plan--business-lines-9p1) is proposed only.
+[Both batches](23_roadmap.md#phase-9--business-lines-xl-two-batches) remain. Estimates are 16 engine stages in A, 18 in B, one screens stage and acceptance.
+Stop under CLAUDE §§8.2 and 8.10 for [confirmation](#waiting-on-the-owner). Stage 1 needs separate authority and a fresh session.
+Start with the isolated mortgage contract and unchanged live pins. No implementation, further Phase 8 stage, 7.5 reopening, release, launch or merge.
+
+Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
+Planning checks cover scope, references and a docs-only diff. A docs/spec-only push is outside the De Novo checks path filter. A filtered workflow supplies no pass.
+
+Keep W1–W14, P75.P1, Maintenance A, decisions through P75.10.22 as amended, 8.P1 and 8.1.1–8.15.11. Monthly turns, July 1, 2026 powers, H4, separate bank and parent books, eliminations, financing restrictions and explicit strategic authority stand.
+Retest all four corrections (certificate dates through parent splits, duplicate live specials, shared growth room and split-adjusted consensus precision). Preserve 5.9.14, [Stage 8 limits](phase_8_acceptance.md#independent-cross-checks-and-failures-found) and outstanding source checks including 6.7.1.
+
+Use [strict replay](phase_8_acceptance.md#strict-replay-and-financial-checks) for the unchanged control. The previous run passed 14/14, both backtests, eight layers, nine portable requirements. Save v70, rule 13, data `2026-06-30-ba8e91da0b`, DE-NOVO hashes at 24 then 120 months `f50678049cc7117f` and `ee91dc36d1171c53`.
+Consumer quarter through month 36 $83,967.34, month 45 release $418,219.50, cumulative NI $9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66. Keep the [severe plan gap](phase_8_acceptance.md#persistence-worker-boundary-and-capital-stress) of $23,097,682.30 distinct from failure.
+[All six strategies survived](phase_8_acceptance.md#six-supplied-strategies-and-matched-experiments). Manual lost $8.488M and ended at 3.295% leverage. Retain [7,200 closes](phase_8_acceptance.md#full-forward-stability-and-concentration), 1,387 closures, high returns, large liquidity failures, checking betas, calibration differences and build warnings.
+Compare Stage 34 with FAILURES-4 year 20, opening $1–3B cohort. Five banks earned 82.94% of fees in 7.5 and 83.032% in 8. Include both and explain volume, cost and residual changes. General fitting stays in Phase 12.
+Keep 122.80/131.71 ms strict medians alongside the [157.94 ms miss and isolated failures](phase_8_acceptance.md#w13-and-strict-verification). The [306 Windows Edge references at Stage 15, both production tours, accelerated Chrome laptop checks and forecast investigation](#owed-on-the-owners-machine) remain open for Phase 12 before release-candidate sign-off and launch under 8.15.11. Conditional software acceptance permits progression. Normal reviews, W13 and strict acceptance continue.
 
 ### Phase 8 handoff
 
@@ -700,6 +712,15 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
   rule is in place. High local concentrations remain possible.
 
 ## Waiting on the owner
+
+**Phase 9 · 9.P1 pending.** Confirm or amend the sequence and these recommendations. None takes effect without the owner’s answer. Record confirmed choices in 24 §7 and OWNER_DECISIONS together. Confirmation alone does not start Stage 1.
+
+- **12 §§1,7 vs 16 and 23.** Recommend playable Partner, Build, Lift-out, runoff and partner conversion where applicable. Model Buy and marketplace sale terms, valuations, integration risks and tested incoming/outgoing book contracts now. Reserve actual listings, matching, diligence, purchase accounting, integration and divestiture closings for Phase 10. Conversion runs off retained obligations until a transfer settles. Requiring live Buy or marketplace disposal for Phase 9 acceptance would move acquisition work forward.
+- **Catalog and dependencies.** Cover HSA, correspondent, safe boxes, marketed partnerships and the specified add-ons under the inherited decisions. Allow partner-delivered brokerage features in A under networking rules, own-only functions after 17. Requiring the example 12 §5 tree literally would move A features to B. Keep standalone merchant banking (39), BOLI (41), check printing and new ATM surcharge mechanics (rest of 42) visible as unassigned scope questions. Adding them exceeds 23 and STATUS. Preserve existing ATM and debit treatment.
+- **Powers and evidence.** Keep 6.4.6 exemptions for ordinary products. Recommend explicit plan review for uncovered new businesses (10 §5). Resolve 6.1.5's omitted trading test against 10 §4.3 before trading exposure. Recommend the specified 5% CBLR trading test once measured. No inferred approvals. For 12 §4.5 recommend a labeled proxy using county population below 5,000 for the national bank route only with owner consent. County population cannot identify every qualifying place. Alternative is owner-supplied place eligibility and state exceptions. Never infer permission from missing evidence.
+- **Credit and authority.** Recommend 07 §13 size bands and cap for identified new SBA production (85% through $150k, 75% above, $3.75M maximum guarantee), retaining the existing 75% aggregate convention where sizes are unknown. Reconcile with 4.9.3 before use. Keep 4.10.1 per-purchase authorization with a rule to propose terms. Automatic execution would change authority.
+- **Economics and data.** Use B and 12 unit ranges plus independently justified line-specific break-even bands, since no complete numerical curve set exists. Prefer measured volume replacement over stacking fees or capping outliers. Keep ambiguous combined seed flags unassigned. At Stage 4 quantify the Phase 0 December-only fiduciary gap (~500 banks) before trusting AUM in Stages 12–13. Retain missing values until verified. A seed correction needs supplied raw files and owner-machine `pnpm verify --data` under §8.9, never a cloud rebuild or silent imputation.
+- **Tax and process.** Recommend extending the [separate-return approach](17_tax.md#8-live-separate-schedules-832-16-december-2026) to new entities. Preserve 21% federal plus 6% modeled state, separate 80% loss limits, allowances and §382. Pooling could offset one entity's losses against another's earnings and remains owner-only. Reserve §2.9, W6 exceptions and material policy for the owner. Consult before extensive additional work, rework or expansion. Record recommended routine defaults with alternatives, rationale and evidence when taken.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through
