@@ -21,6 +21,7 @@ pnpm verify --release  # portable eight-layer check and pinned shipped replay, n
 pnpm sim:run --group-example
                   # H4 only. Four invented closes, JSON in cents. No shipped data or save.
 pnpm sim:run --business-example  # Invented released and retained mortgage examples only.
+pnpm sim:run --business-authority  # Invented bank, monthly approvals and runoff in JSON.
 pnpm sim:run --months 12 --bhc 0 --organization
 pnpm sim:run --months 120 --checkpoints
                   # Full-state hashes after 24 and 120 closes and default financial checkpoints.
@@ -230,8 +231,8 @@ The closeout uses 21% federal plus a uniform net 6% state rate. Treasury
 interest enters both bases. Check municipal relief and carry federally.
 Quarterly deferred recognition requires each return's own history and
 outlook (17 §4). A release can be partial and is noncash. For DE-NOVO on
-`2026-06-30-ba8e91da0b`, v70, expect `f50678049cc7117f` at 24 months and
-`ee91dc36d1171c53` at 120. Recreate the ten-year export for hardware testing.
+`2026-06-30-ba8e91da0b`, v71, rule 14, expect `4de8276a083df04e` at 24 months and
+`ba5c60f9675f12b6` at 120. Recreate the ten-year export for hardware testing.
 
 Under 8.15.11 the outstanding accelerated laptop and W12 Edge procedures
 are due in Phase 12 before release-candidate sign-off and launch. Keep
@@ -723,6 +724,35 @@ The private example assumes clearance and an immediate payoff in the
 following month. It prices neither market risk nor tax, leaves the live
 product catalog and saves unchanged and grants no gameplay authority.
 See [9.P1](../docs/spec/24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-proposed-plan--business-lines-9p1).
+
+### Phase 9 Stage 2 business authority
+
+Run `pnpm sim:run --business-authority` for an invented fixed-rate example.
+The player signs a treasury build in month 1. Review costs $25,000 in opening
+dollars through the existing professional expense line. Approval at 3 leaves
+six launch months. In month 9 the original eight-month consent has expired.
+The player renews at 10, then directs runoff at 11. Each signed instruction
+survives reload. Effective authority alone earns nothing.
+
+Use `engine.businesses(state)` for scope, next ID, constraints, advice,
+digest and history. Pass a dated `business` command to `submitDecisions`
+or compare a draft with `previewBusiness`. For example, after one close
+on a fresh bank, use the following patch. Contract amounts are cents.
+
+```json
+{"business":{"month":1,"id":1,"action":"launch","terms":{"line":"treasury","route":{"mode":"partner","counterparty":"vendor","bankShare":0.25,"setupCents":100}}}}
+```
+
+Only the player can launch, renew, cancel, restart or direct runoff.
+Cancel and submit a new ID to change unexecuted terms. Applications show
+the dated decisions. Plan grants belong to their original scope. Forecasts
+use likely decisions without drawing or granting real powers. The authority
+profiles exercise the common engine. Family stages supply actual staffing,
+capacity, funding, economics and additional route requirements. Buy stops
+at a proposal. No marketplace settlement before Phase 10.
+
+The default `--checkpoints` trace also prints both previous hashes by
+omitting the unused register, keeping the ordered replay lines intact.
 
 ### Reproducing the Stage 8 and acceptance measurements
 

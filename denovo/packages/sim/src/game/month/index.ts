@@ -1,3 +1,4 @@
+import { businessSteps } from './business';
 import { tradingSteps } from './trading';
 import { valuationSteps } from './valuation';
 import { governanceSteps } from './governance';
@@ -34,7 +35,7 @@ import { treasurySteps } from './treasury';
 // Marketing is spent before the markets are sized and cleared, the other banks setting their budgets once they have decided the rest; it closes after the customers are counted.
 // Technology opens its month as soon as decisions are locked: what goes live this month is in force before the markets are sized and the staff set.
 // Operational losses come after operations: they read the month's staff, and are posted with the month's costs before its tax.
-const AREAS = [decideSteps, technologySteps, economySteps, marketingSteps, marketSteps, bankSteps, organizationSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, incidentSteps, customerSteps, marketingCloseSteps, tradingSteps, governanceSteps, valuationSteps];
+const AREAS = [decideSteps, technologySteps, economySteps, marketingSteps, marketSteps, bankSteps, organizationSteps, treasurySteps, runSteps, lendingSteps, creditSteps, failureSteps, regulationSteps, operationSteps, incidentSteps, customerSteps, marketingCloseSteps, tradingSteps, governanceSteps, valuationSteps, businessSteps];
 
 export function monthSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   const steps: MonthSteps = {};

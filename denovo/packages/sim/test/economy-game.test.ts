@@ -296,6 +296,9 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at24 = { ...state };
+    // 2026-12-18 9.2, v71. Removing only the idle business register reproduces v70.
+    Reflect.deleteProperty(v65at24, 'businesses');
+    expect(engine.hash(v65at24)).toBe('3305e02fc4ccd61a');
     // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
     // 2026-12-17 8.12. Removing only trading must reproduce v68.
     Reflect.deleteProperty(v65at24, 'trading');
@@ -320,13 +323,16 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"3305e02fc4ccd61a"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"d08eb1307ad9d467"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     const v65at120 = { ...state };
+    // 2026-12-18 9.2, v71. Removing only the idle business register reproduces v70.
+    Reflect.deleteProperty(v65at120, 'businesses');
+    expect(engine.hash(v65at120)).toBe('505dc58542310e7a');
     // 2026-12-17, 8.11, v68. Removing the empty access history reproduces v67.
     // 2026-12-17 8.12. Removing only trading must reproduce v68.
     Reflect.deleteProperty(v65at120, 'trading');
@@ -351,7 +357,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"505dc58542310e7a"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ee17707fea1af334"`);
   });
 });
 

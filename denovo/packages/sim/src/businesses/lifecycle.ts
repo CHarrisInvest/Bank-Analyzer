@@ -1,0 +1,189 @@
+import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import { privateOwners } from '../corporate/access';
+import type { Rng } from '../core/rng';
+import { businessOdds } from '../game/applications';
+import type { ValidationResult } from '../game/decisions';
+import { restrictionsOf } from '../game/enforcement';
+import type { GameState } from '../game/state';
+import { currentConsent, deliberate, type Proposal } from '../governance/consent';
+import type { RegionalModel } from '../regional/model';
+import { exposure, isParent, powers, profile, schedule } from './powers';
+
+export function proposal(catalog: Catalog, c: BusinessCase): Proposal {
+  const p = profile(catalog, c.terms.line);
+  const { id, terms, jurisdiction } = c;
+  return {
+    kind: terms.route.mode === 'buy' ? 'acquisition' : p.entity === 'fhc_sub' ? 'fhcActivity' : 'business',
+    terms: JSON.stringify({ id, terms, jurisdiction }),
+    cost: exposure(terms.route), shareholderVote: c.vote,
+    ...(isParent(p) ? { issuer: 2 as const } : {}),
+  };
+}
+
+export function mandate(catalog: Catalog, state: GameState, c: BusinessCase) {
+  const expected = proposal(catalog, c);
+  return state.governance.minutes.findLast(m => m.month === c.consent && m.accepted && !m.withdrawn &&
+    JSON.stringify(m.proposal) === JSON.stringify(expected));
+}
+
+const needsVote = (state: GameState, c: BusinessCase) =>
+  c.terms.route.mode === 'buy' && !privateOwners(state.organization.listing);
+
+export function available(c: BusinessCase, action: Exclude<BusinessCommand['action'], 'launch'>, month: number) {
+  switch (action) {
+    case 'cancel': return c.effective === null && !['refused','cancelled'].includes(c.status);
+    case 'runoff': return c.status === 'effective' || c.status === 'suspended';
+    case 'renew': return c.status === 'expired' || (c.status === 'building' && c.earliest === month);
+    case 'restart': return c.status === 'suspended';
+  }
+}
+
+export function submitBusiness(catalog: Catalog, regional: RegionalModel | null, state: GameState, command: BusinessCommand): ValidationResult | null {
+  const parsed = businessCommandSchema.safeParse(command);
+  const reject = (control = 'business'): ValidationResult => ({ ok: false, issues: [{ control, code: 'notAllowed' }] });
+  const month = state.meta.monthIndex;
+  if (!parsed.success || parsed.data.month !== month || !state.decisions) return reject();
+  const request = parsed.data;
+  const book = state.businesses;
+  let c: BusinessCase;
+  if (request.action === 'launch') {
+    const { terms, id } = request;
+    const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
+    if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
+    if (book.cases.some(other => other.terms.line === terms.line && other.status !== 'cancelled' &&
+      (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
+    c = { id, terms, jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
+      earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
+  } else {
+    const prior = book.cases.find(x => x.id === request.id);
+    if (!prior || prior.pending || !available(prior, request.action, month)) return reject();
+    if (request.action === 'renew' && prior.status === 'building' &&
+      prior.consent + catalog.config.governance.expires > month) return reject();
+    c = { ...prior, pending: request.action };
+  }
+  // Copy on write: rejecting another instruction in this patch cannot leave a mandate.
+  if (request.action !== 'cancel' && request.action !== 'runoff') {
+    const p = profile(catalog, c.terms.line);
+    if (powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
+    c.vote = needsVote(state, c);
+    c.consent = month;
+    const m = deliberate(catalog, state, proposal(catalog, c), true);
+    const g = state.governance;
+    state.governance = { ...g, minutes: [...g.minutes, { ...m, effective: null, withdrawn: false }] };
+    if (!m.accepted) return reject('board.' + m.proposal.kind);
+  }
+  state.businesses = request.action === 'launch'
+    ? { ...book, next: book.next + 1, cases: [...book.cases, c] }
+    : { ...book, cases: book.cases.map(x => x.id === c.id ? c : x) };
+  return null;
+}
+
+function log(state: GameState, c: BusinessCase, message: string, red = false) {
+  const month = state.meta.monthIndex;
+  const text = c.terms.line + ' #' + c.id + ' ' + message;
+  state.businesses.events.push({ id: c.id, month, message: text });
+  state.changes.push({ month, area: 'corporate', mode: 'manual', kind: 'action',
+    control: 'business.' + c.terms.line, to: text, unit: 'text' });
+  state.alerts.push({ month, kind: 'organization', severity: red ? 'red' : 'amber', policy: text });
+}
+
+/** Process signed actions once. Activation conveys authority only. No staff,
+ * transfer, purchase, sale, draw, customer or revenue is created here. */
+export function step(catalog: Catalog, regional: RegionalModel | null, state: GameState, rng: Rng | null) {
+  const month = state.meta.monthIndex;
+  for (const c of state.businesses.cases) {
+    const action = c.pending;
+    c.pending = null;
+    if (action === 'cancel' || action === 'runoff') {
+      if (action === 'cancel') {
+        const m = mandate(catalog, state, c);
+        if (m && m.effective === null) m.withdrawn = true;
+      }
+      c.status = action === 'cancel' ? 'cancelled' : 'runoff';
+      log(state, c, c.status);
+      continue;
+    }
+    if (!action && !['queued','review','building'].includes(c.status)) continue;
+    const p = profile(catalog, c.terms.line);
+    const bars = powers(catalog, regional, state, p, c.terms.route.mode);
+    const m = mandate(catalog, state, c);
+    const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
+      c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
+    if (action === 'restart') {
+      if (consent && !bars.length) {
+        c.status = 'effective';
+        m.effective = month;
+        log(state, c, 'restarted');
+      } else {
+        // An intervening charter decision can invalidate a queued restart.
+        // Preserve the last effective mandate and the suspended obligations.
+        const previous = state.governance.minutes.findLast(x => x.effective !== null &&
+          x.proposal.terms === proposal(catalog, c).terms && x.accepted && !x.withdrawn);
+        if (!previous) throw Error('Missing prior authority');
+        if (m) m.withdrawn = true;
+        c.consent = previous.month;
+        log(state, c, 'restart blocked', true);
+      }
+      continue;
+    }
+    if (c.status === 'queued') {
+      if (bars.length || !consent) {
+        if (m) m.withdrawn = true;
+        c.status = 'cancelled';
+        log(state, c, 'filing blocked', true);
+        continue;
+      }
+      c.filed = month;
+      c.extended = restrictionsOf(catalog, state, month).action === 'informal' || !!state.organization.parent?.review?.order;
+      const { filings, earliest } = schedule(catalog, p, c.terms, month, c.extended);
+      c.earliest = earliest;
+      c.reviews = filings.map(r => ({ ...r, id: state.applications.nextId++, odds: null, granted: null }));
+      c.status = c.reviews.length ? 'review' : 'building';
+      log(state, c, filings.length ? 'filed ' + filings.map(r => r.kind).join(', ') : 'launch started');
+    }
+    for (const r of c.reviews) {
+      if (r.granted !== null || r.due !== month) continue;
+      const odds = r.odds = bars.length ? 0 : businessOdds(catalog, state, r.kind);
+      r.granted = rng ? rng.uniform() < odds : odds > 0 && odds >= catalog.config.applications.odds.likely;
+      log(state, c, r.kind + (r.granted ? ' granted' : ' refused'), !r.granted);
+    }
+    if (c.reviews.some(r => r.granted === false)) {
+      c.status = 'refused';
+      continue;
+    }
+    if (c.reviews.some(r => r.granted === null)) continue;
+    c.status = 'building';
+    if (action === 'renew') log(state, c, 'consent renewed');
+    if (c.earliest === null || month < c.earliest) continue;
+    if (bars.length || !consent) {
+      c.status = 'expired';
+      log(state, c, bars.join(', ') || 'fresh consent required', true);
+      continue;
+    }
+    m.effective = month;
+    if (c.terms.route.mode === 'buy') {
+      c.status = 'marketplace';
+      log(state, c, 'proposal only. Acquisition closing unavailable');
+    } else {
+      c.effective = month;
+      c.status = 'effective';
+      log(state, c, 'authority effective');
+    }
+  }
+}
+
+/** Run again after calendar news and the close. A cure permits a request,
+ * never an automatic restart. Parent scopes precede their add-ons. */
+export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState) {
+  if (!state.businesses.cases.length) return;
+  for (const c of state.businesses.cases) {
+    if (c.status !== 'effective') continue;
+    const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
+    if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
+    if (bars.length) {
+      c.status = 'suspended';
+      log(state, c, 'suspended. ' + bars.join(', '), true);
+    }
+  }
+}

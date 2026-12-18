@@ -422,7 +422,9 @@ export function reviewApplications(catalog: Catalog, state: GameState, month: nu
 
 /** Opening dollars paid through ordinary opex. BHC fees post separately at corporate settlement. */
 export function applicationCosts(catalog: Catalog, state: GameState, month: number): AddedCosts | undefined {
+  // A business plan filing is paid once, even on refusal or later withdrawal.
   let cost = 0;
+  for (const c of state.businesses.cases) if (c.filed === month) for (const r of c.reviews) cost += r.cost;
   for (const entry of state.applications.pending) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
   for (const entry of state.applications.decided) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
   return cost > 0 ? { annual: {}, oneTime: { [catalog.config.applications.line]: cost } } : undefined;
@@ -481,6 +483,12 @@ export const planAmendable = (catalog: Catalog, state: GameState): boolean => st
 
 /** Read model for Risk > Applications (19 §3): what the regulator reads of the bank, what is pending and decided, what each kind would take today, the waiver, membership, the charter and the discount window. Dollars of the month. */
 export interface ApplicationsView {
+  /** Dated filings for signed business terms, including those outside the rolling window. */
+  readonly business: readonly {
+    id: number; caseId: number; line: string; filed: number; due: number;
+    kind: 'plan' | 'notice' | 'license'; cost: number; odds: number | null;
+    outcome: 'pending' | 'granted' | 'refused' | 'withdrawn';
+  }[];
   /** What the regulator reads: the last report's composite (null before the first), the capital category lenders read, the rating under the act (null before the first evaluation) and the action in force. */
   readonly standing: { readonly composite: number | null; readonly category: PcaCategory; readonly cra: CraRating | null; readonly action: EnforcementAction };
   readonly pending: readonly { readonly id: number; readonly kind: ApplicationKind; readonly target: string; readonly label: string; readonly filed: number; readonly decides: number; readonly cost: number; readonly odds: number; readonly barred: ApplicationBar | null }[];
@@ -524,6 +532,12 @@ export function applicationsView(catalog: Catalog, markets: MarketModel | null, 
   const book = state.applications;
   const sup = state.supervision;
   return {
+    business: state.businesses.cases.flatMap(c => c.reviews.map(r => ({
+      id: r.id, caseId: c.id, line: c.terms.line, filed: c.signed, due: r.due, kind: r.kind,
+      cost: r.cost * priceLevel(catalog, c.signed), odds: r.odds,
+      outcome: r.granted === null ? (c.status === 'refused' || c.status === 'cancelled' ? 'withdrawn' : 'pending')
+        : r.granted ? 'granted' : 'refused',
+    }))),
     standing: { composite: lastComposite(state) >= 1 ? lastComposite(state) : null, category: lendersCategory(state.bank.capital), cra: craRatingsFrom(state.cra.ratings)?.rating ?? null, action: ENFORCEMENT_ACTIONS[state.enforcement.action] as EnforcementAction },
     pending: book.pending.map((entry) => {
       const kind = kindAt(entry.kind);
@@ -547,4 +561,12 @@ export function applicationsView(catalog: Catalog, markets: MarketModel | null, 
     window: windowCredit(catalog, fundingStandingOf(catalog, state)),
     planAmendable: planAmendable(catalog, state),
   };
+}
+
+/** Business filings keep their outcomes with their mandate beyond the
+ * rolling applications window. Use the common supervisory odds and fee
+ * path. Notice and license reviews use the agency scale, without granting
+ * any lending approval. */
+export function businessOdds(catalog: Catalog, state: GameState, kind: 'plan' | 'notice' | 'license') {
+  return applicationOdds(catalog, state, kind === 'plan' ? 'planAmendment' : 'guaranteedLending').odds;
 }

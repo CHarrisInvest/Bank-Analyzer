@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd [--through N] prints a closed report in cents.',
+  '  --business-authority traces an invented business mandate through runoff.',
   '  --business-example compares two invented mortgage schedules (JSON, cents).',
   '  --group-example runs only the invented four-close H4 schedule (JSON, cents).',
   '',
@@ -352,6 +353,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    'business-authority': { type: 'boolean', default: false },
     'business-example': { type: 'boolean', default: false },
     'group-example': { type: 'boolean', default: false },
     regulation: { type: 'boolean', default: false },
@@ -396,6 +398,12 @@ function fail(message: string): never {
 
 if (args.help) {
   console.log(USAGE);
+  process.exit(0);
+}
+
+if (args['business-authority']) {
+  const { businessAuthority } = await import('./business-authority');
+  for (const row of businessAuthority()) console.log(JSON.stringify(row));
   process.exit(0);
 }
 
@@ -1058,6 +1066,11 @@ while (ran < months && state.status === 'active') {
   if (args.checkpoints && (ran === 24 || ran === 120)) {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+    if (!state.businesses.cases.length) {
+      const prior = { ...state };
+      Reflect.deleteProperty(prior, "businesses");
+      console.log("Without business register", ran, engine.hash(prior));
+    }
     if(args.valuation)console.log("Placement history",ran,state.industry?.placements?.length??0);
     if(args.valuation){const prior={...state}; Reflect.deleteProperty(prior,"trading"); console.log("Without trading",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"access"); console.log("Without access",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"common"); console.log("Without private capital",ran,engine.hash(prior)); Reflect.deleteProperty(prior,"valuation"); console.log("Without valuation",ran,engine.hash(prior));}
     aside += performance.now() - start;

@@ -10718,3 +10718,68 @@ No production performance correction or waiver inferred from these results.
 | 3 candidate | 313 / 605 | 210.34, 205.12, 175.44, 169.03, 167.02, 177.45, 160.43, 150.79, 148.59, 159.28, 158.56, 174.39, 215.23, 217.00, 234.65 | 304.23, 288.78, 243.71, 312.77, 243.93, 255.95, 223.26, 223.13, 195.22, 212.34, 179.69, 206.28, 217.45, 165.67, 171.92 |
 
 </details>
+
+### 2026-12-18 — Phase 9 Stage 2 — Authority and lifecycle
+
+Verified [Stage 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50312897707)
+at `fea0b347` on the live branch. Six successful jobs, [2,136 Vitest and
+88 Playwright once each](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50312897707/job/155197778608).
+Reproduced $500 released and $520 retained pretax. No change to that example.
+
+[Defaults 9.2.1–5](OWNER_DECISIONS.md#phase-9-stage-2--authority-and-lifecycle).
+Business instructions carry exact terms, month and ID in all styles.
+Minutes, required ballots, scoped application decisions, eligibility and
+effectiveness remain distinct. A general amendment cannot silently add
+a business. No change to ordinary products, offices or guarantees.
+See [the trace](../../denovo/README.md#phase-9-stage-2-business-authority).
+The plan review at 1–3 delays Build until 9. Consent then needs renewal.
+The example renews at 10 and starts runoff at 11 without revenue.
+
+`businesses/authority.json` holds the shared judgments and initial power
+profiles. Notices and licenses use the agency odds scale with no separate
+modeled charge yet. The bank pays the plan fee once. The licensed scope
+is home-state only. Preserve the county proxy caveat. An invented FHC
+regained management eligibility but remained restricted by parent review.
+Logs, alerts, changes, guidance and conditional forecasts retain this
+distinction. No recurring control added to the delegation digest.
+
+Authority alone cannot originate or settle. Stage 3 owns subsidiary books
+and funded transfers, 4–5 operating evidence, break-even and exits.
+Family stages supply complete catalog rows, license costs, staffing,
+specific approvals and economics. Buy cannot close before Phase 10.
+No screens. No migration. W9 v71, rule 14. Removing only the idle register
+matches all previous bodies, including [both shipped pins](STATUS.md#next).
+
+W13 alternated against `fea0b347` on idle Linux x64 EPYC 9V74, 4 CPUs,
+16 GiB. Forecast and preview met the relative test. Five absolute forecast
+misses include all three candidates. Even the control ranged from 137.82
+to 174.94 ms. No business reviews ran in this replay. Keep the prior
+lifetime-loss and delinquency profile, strict passes and misses and the
+8.15.11 investigation open. No change to budgets, timeout or assertions.
+
+| Evidence | Result |
+|---|---|
+| Node / pnpm / data | 24.22.3 / 12.26.0 / `2026-06-30-ba8e91da0b` |
+| Targeted | 181 in seven suites including 31 authority cases, 32 save and economy tests separately. Affected types and lint passed. |
+| Forecast ms | 174.94, 137.82, 166.95 → 169.81, 156.23, 161.53. Median 166.95 → 161.53 (−3.25%) |
+| Preview ms | 190.14, 160.82, 207.90 → 191.14, 198.76, 174.93. Median 190.14 → 191.14 (+0.53%) |
+| Consumer hashes, 24 / 120 | `f50678049cc7117f` / `ee91dc36d1171c53` → `4de8276a083df04e` / `ba5c60f9675f12b6`. All strict controls and candidates matched their respective final hash. |
+| Fixed, then economy, 24 / 120 | `d7d4d608368004b5` / `48452bc08ad82d32`, `d08eb1307ad9d467` / `ee17707fea1af334`. Prior pairs asserted in the tests. |
+| Local `pnpm verify` | 14/14, 18.5 min. Two Vitest workers, outlook fan 18.13 s under 20 s. Chromium 156. Fresh runtime lists and `node tools/partitions.ts --local` confirmed 2,167 Vitest and 88 Playwright once each. |
+| Month mean / worst quarter-end / forecast / preview | 315.46 / 602 / 217 / 239 ms, five samples per median. Stage allowance met. 25,183,680 bytes compressed (+14). |
+| Consumer | Quarter 36 $83,967.34, release 45 $418,219.50, cumulative NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. All checkpoints unchanged. |
+| Eight layers | All passed. Same two opening misses, five high returns, 78.5% smallest group, four marked operations rows. Player checking 0.53/0.42 vs 0.11/0.02. Short panel 51 failures, $7.1B. Chunks over 1,200 kB still warned. |
+
+<details>
+<summary>W13 in order, milliseconds. Exit 1 for forecast alone.</summary>
+
+| Pair | Mean month / maximum quarter-end | Exit | 15 forecast samples | 15 preview samples |
+|---|---|---|---|---|
+| 1 control | 311 / 639 | 1 | 208.24, 179.23, 174.94, 170.79, 219.73, 166.53, 175.48, 198.45, 167.79, 170.67, 175.71, 148.00, 203.04, 136.47, 144.66 | 205.71, 192.03, 180.87, 151.31, 201.21, 180.43, 194.26, 190.28, 188.63, 267.54, 172.19, 198.39, 184.80, 190.14, 174.98 |
+| 1 candidate | 286 / 528 | 1 | 220.82, 197.78, 162.43, 167.70, 149.10, 140.75, 203.67, 142.84, 169.81, 159.03, 145.93, 174.83, 191.13, 194.91, 175.14 | 237.98, 226.32, 226.30, 234.41, 180.09, 182.80, 193.90, 191.14, 166.69, 191.47, 189.72, 180.36, 205.84, 152.46, 139.34 |
+| 2 control | 276 / 571 | 0 | 133.46, 199.47, 141.95, 140.10, 137.82, 126.64, 115.19, 126.48, 129.29, 157.37, 130.43, 126.38, 168.11, 152.44, 160.31 | 173.00, 172.36, 160.82, 161.06, 175.32, 138.42, 148.87, 134.64, 184.08, 171.15, 139.54, 147.18, 124.02, 159.88, 161.17 |
+| 2 candidate | 311 / 637 | 1 | 136.49, 144.97, 136.84, 152.37, 161.59, 159.77, 156.23, 135.56, 153.15, 174.63, 151.56, 164.10, 180.59, 156.52, 159.43 | 239.87, 227.60, 252.98, 214.75, 253.20, 230.52, 200.89, 198.76, 180.82, 170.17, 175.58, 176.20, 159.76, 188.16, 183.61 |
+| 3 control | 277 / 508 | 1 | 168.51, 192.80, 158.47, 149.02, 174.11, 170.27, 175.36, 167.63, 150.15, 161.14, 166.82, 201.17, 166.95, 164.16, 155.97 | 264.27, 225.10, 218.18, 207.20, 229.51, 195.60, 216.94, 207.90, 212.40, 209.77, 169.45, 182.65, 170.88, 201.93, 159.69 |
+| 3 candidate | 310 / 864 | 1 | 198.82, 197.55, 175.53, 171.29, 176.11, 144.55, 138.57, 168.00, 161.53, 160.96, 144.07, 172.54, 160.66, 147.38, 150.70 | 184.81, 174.93, 171.14, 196.07, 231.93, 246.50, 215.36, 174.83, 167.44, 179.18, 159.24, 186.42, 173.04, 165.08, 157.77 |
+
+</details>

@@ -1,0 +1,93 @@
+import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import { cashBalance, ledgerBalance } from '../bank/bank';
+import { parentCatalog } from '../corporate/books';
+import { subsidiaryBar } from '../corporate/organization';
+import { restrictionsOf } from '../game/enforcement';
+import { needsBusinessReview } from '../game/plan';
+import type { GameState } from '../game/state';
+import type { RegionalModel } from '../regional/model';
+
+export function profile(catalog: Catalog, line: string) {
+  const p = catalog.config.authority.profiles.find(p => p.id === line);
+  if (!p) throw Error('Unknown business scope');
+  return p;
+}
+
+export function isParent(p: AuthorityProfile) {
+  return p.entity === 'bhc_sub' || p.entity === 'fhc_sub';
+}
+
+export function powers(catalog: Catalog, regional: RegionalModel | null, state: GameState, p: AuthorityProfile, mode?: BusinessTerms['route']['mode']) {
+  const month = state.meta.monthIndex;
+  const bars: string[] = [];
+  const { charter, homeCounty } = state.setup;
+  if (!CHARTERS.includes(charter)) bars.push('Missing charter');
+  if (!state.plan && needsBusinessReview(catalog, month, !!p.addonOf)) bars.push('Missing approved plan');
+  if (!state.bank.capital) bars.push('Await capital close');
+  const bar = restrictionsOf(catalog, state, month).activitiesBarredBy;
+  if (bar) bars.push(bar);
+  const restrictedDeal = mode === 'buy' && state.organization.fhcSince !== null;
+  if (isParent(p) || restrictedDeal) {
+    const reason = subsidiaryBar(catalog, state, restrictedDeal || p.entity === 'fhc_sub');
+    if (reason) bars.push(reason);
+  }
+  if (p.power === 'smallPlace') {
+    // Fixed opening evidence travels with the engine, also in a bounded forecast.
+    const population = homeCounty === null ? undefined : regional?.start.population[homeCounty];
+    if (charter !== 'national' || !population || population < 0 || population >= catalog.config.authority.smallPlaceExclusive)
+      bars.push('National small-place power not evidenced by opening county proxy');
+  }
+  if (p.power !== 'ordinary' && !Object.hasOwn(catalog.config.states.foreclosure, state.setup.homeState))
+    bars.push('Missing home jurisdiction');
+  if (p.addonOf && !state.businesses.cases.some(c => c.terms.line === p.addonOf && c.status === 'effective' && !c.pending))
+    bars.push('Requires active ' + p.addonOf);
+  return bars;
+}
+
+export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessTerms, filed: number, extended: boolean) {
+  const cfg = catalog.config.authority;
+  const extra = extended ? catalog.config.applications.odds.informal.months : 0;
+  const filings: Pick<BusinessCase['reviews'][number], 'kind'|'due'|'cost'>[] = [];
+  if (needsBusinessReview(catalog, filed, !!p.addonOf))
+    filings.push({ kind: 'plan', due: filed + Math.min(3, cfg.planMonths + extra), cost: catalog.config.applications.kinds.planAmendment.cost });
+  if (isParent(p) && !p.addonOf)
+    filings.push({ kind: 'notice', due: filed + Math.min(3, cfg.noticeMonths + extra), cost: 0 });
+  if (p.power !== 'ordinary')
+    filings.push({ kind: 'license', due: filed + cfg.licenseMonths + extra, cost: 0 });
+  // Reviews can overlap. No launch month is credited during review.
+  const lead = p.addonOf || terms.route.mode === 'partner' ? cfg.shortMonths : cfg.newMonths;
+  return { filings, earliest: Math.max(filed, ...filings.map(r => r.due)) + lead };
+}
+
+export function exposure(route: BusinessTerms['route']) {
+  switch (route.mode) {
+    case 'partner': return route.setupCents;
+    case 'build': return route.platformCents;
+    case 'liftout': return route.signingCents + route.guaranteesCents;
+    case 'buy': return route.priceCents + route.integrationCents;
+  }
+}
+
+export function liquidity(catalog: Catalog, state: GameState, p: AuthorityProfile) {
+  const parent = state.organization.parent;
+  return isParent(p) ? parent && ledgerBalance(parentCatalog(catalog), parent.ledger, catalog.roles.cash)
+    : cashBalance(catalog, state.bank);
+}
+
+/** Intake is separate from permission. Only operating engines can supply
+ * these observations. Missing inputs are never treated as positive. */
+export function readiness(c: BusinessCase, cash: number | null, evidence?: {
+  operational: boolean; producers: number; capacity: number; funded: boolean;
+}) {
+  const r = c.terms.route;
+  const required = 'producers' in r ? r.producers : 0;
+  const authority = c.status === 'effective' && !c.pending;
+  const funding = cash !== null && cash >= exposure(r) && evidence?.funded === true;
+  const staffing = required === 0 || (evidence?.producers ?? 0) >= required;
+  const capacity = evidence?.capacity ?? 0;
+  const operational = evidence?.operational === true;
+  return { authority, funding, staffing, capacity, operational,
+    intake: authority && funding && staffing && operational && capacity > 0,
+    serviceExisting: c.effective !== null };
+}

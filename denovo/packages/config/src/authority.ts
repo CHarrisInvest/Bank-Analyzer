@@ -1,0 +1,67 @@
+import { z } from 'zod';
+import raw from '../data/businesses/authority.json' with { type: 'json' };
+import { parseConfig, versioned } from './parse';
+import type { BusinessLine, LaunchMode } from './businesses';
+
+const id = z.string().regex(/^[a-z][a-zA-Z0-9_]*$/);
+const natural = z.int().nonnegative();
+const positive = z.int().positive();
+const fraction = z.number().min(0).max(1);
+const modes = ['partner','build','liftout','buy'] as const satisfies readonly LaunchMode[];
+const entities = ['bank','bank_sub','bhc_sub','fhc_sub'] as const satisfies readonly BusinessLine['entity'][];
+const profile = z.strictObject({
+  id, entity: z.enum(entities), addonOf: id.optional(), note: z.string().trim().min(1),
+  power: z.enum(['ordinary','agency','smallPlace']),
+  modes: z.array(z.enum(modes)).nonempty().refine(xs => new Set(xs).size === xs.length),
+});
+export const authoritySchema = versioned(1, {
+  source: z.string().min(1), newMonths: z.literal(6), shortMonths: z.literal(3),
+  planMonths: z.int().min(2).max(3), noticeMonths: z.int().min(1).max(3),
+  licenseMonths: positive, smallPlaceExclusive: z.literal(5000),
+  profiles: z.array(profile).nonempty(),
+}).refine(({profiles}) => profiles.every((p,i) =>
+  profiles.findIndex(q => q.id === p.id) === i &&
+  (!p.addonOf || profiles.slice(0,i).some(q => q.id === p.addonOf && q.entity === p.entity)) &&
+  (p.power !== 'smallPlace' || p.entity === 'bank') &&
+  (p.power !== 'agency' || p.entity === 'fhc_sub') &&
+  (p.entity !== 'fhc_sub' || p.power === 'agency')
+), 'Invalid business power, duplicate or unregistered prerequisite');
+export const authority = parseConfig('businesses/authority', authoritySchema, raw);
+export type AuthorityProfile = z.infer<typeof profile>;
+
+// Player quotes are commitments in cents, never evidence of power, available cash or hires.
+const team = { producers: positive, rampMonths: positive };
+const route = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('partner'), counterparty: id, bankShare: fraction.gt(0).lt(1), setupCents: natural }),
+  z.strictObject({ mode: z.literal('build'), ...team, platformCents: natural }),
+  z.strictObject({ mode: z.literal('liftout'), ...team, signingCents: natural, guaranteesCents: natural,
+    portableClients: natural, disputeRisk: fraction, attrition: fraction }),
+  z.strictObject({ mode: z.literal('buy'), seller: id, priceCents: positive, incomingBookCents: positive,
+    integrationCents: natural, integrationRisk: fraction }),
+]);
+const terms = z.strictObject({ line: id, route });
+export type BusinessTerms = z.infer<typeof terms>;
+const signature = { month: natural, id: positive };
+export const businessCommandSchema = z.discriminatedUnion('action', [
+  z.strictObject({ ...signature, action: z.literal('launch'), terms }),
+  z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
+]);
+export type BusinessCommand = z.infer<typeof businessCommandSchema>;
+const month = natural.nullable();
+const review = z.strictObject({
+  id: positive, kind: z.enum(['plan','notice','license']), due: natural,
+  odds: fraction.nullable(), granted: z.boolean().nullable(), cost: natural,
+});
+const status = z.enum(['queued','review','building','expired','refused','cancelled','effective','suspended','runoff','marketplace']);
+const record = z.strictObject({
+  id: positive, terms, jurisdiction: z.string().min(1), vote: z.boolean(), signed: natural, filed: month, consent: natural,
+  reviews: z.array(review), earliest: month, effective: month, status,
+  pending: z.enum(['restart','cancel','runoff','renew']).nullable(),
+  extended: z.boolean(),
+});
+export const businessBookSchema = z.strictObject({
+  next: positive, cases: z.array(record),
+  events: z.array(z.strictObject({ id: positive, month: natural, message: z.string().min(1) })),
+});
+export type BusinessCase = z.infer<typeof record>;
+export type BusinessBook = z.infer<typeof businessBookSchema>;

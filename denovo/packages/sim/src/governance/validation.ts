@@ -9,11 +9,17 @@ import { appetite } from './model';
 import { escalation } from './performance';
 import type { MarketModel } from '../markets/model';
 
+function keepConsent(c: GameState['businesses']['cases'][number] | undefined, m: GameState['governance']['minutes'][number]) {
+  return c && c.status !== 'cancelled' && (c.signed === m.month || c.consent === m.month ||
+    (m.effective !== null && (m.effective === c.effective || c.pending === 'restart')));
+}
+
 export function compactBoard(state: GameState) {
   const g = state.governance;
   const d = state.distributions;
   const live = new Set(d.mandates.map(m => JSON.stringify(m)));
   for (const o of d.orders) if (['scheduled','pending','approved'].includes(o.status)) live.add(JSON.stringify(o.mandate));
+  const businesses = new Map(state.businesses.cases.map(c => [c.id, c]));
   return {
     ...g,
     events: [],
@@ -21,6 +27,8 @@ export function compactBoard(state: GameState) {
     quarters: g.quarters.slice(-4),
     evaluations: g.evaluations.slice(-1),
     minutes: g.minutes.filter(m => m.accepted && !m.withdrawn && (
+      (businesses.size > 0 && ['business','fhcActivity','acquisition'].includes(m.proposal.kind) &&
+        keepConsent(businesses.get(JSON.parse(m.proposal.terms).id), m)) ||
       (m.proposal.common && m.effective === null && m.expires === state.meta.monthIndex) ||
       (m.proposal.kind === 'dividendPolicy' && live.has(m.proposal.terms)) ||
       (m.expires > state.meta.monthIndex && (m.effective === null || m.proposal.kind === 'stateEntry'))

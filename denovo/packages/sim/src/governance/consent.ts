@@ -33,6 +33,7 @@ export type Action =
   | 'raise'
   | 'dividendPolicy'
   | 'fhcActivity'
+  | 'business'
   | 'support';
 export interface Proposal {
   kind: Action;

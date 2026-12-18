@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "source": "12 §§1,3–5, 10 §§5,7, 9.P1a,c. Authority profiles only. Judgment: use the lower plan and middle notice duration, extended for supervisory review. License delay and review odds use a modeled home-state process. No subsidiary charges before separate books.",
+  "newMonths": 6, "shortMonths": 3, "planMonths": 2, "noticeMonths": 2,
+  "licenseMonths": 3, "smallPlaceExclusive": 5000,
+  "profiles": [
+    { "id": "treasury", "entity": "bank", "modes": ["partner","build","liftout","buy"], "power": "ordinary", "note": "Typically $300M of assets or 150 commercial clients. Consider a partner below scale." },
+    { "id": "lockbox", "entity": "bank", "addonOf": "treasury", "modes": ["partner","build"], "power": "ordinary", "note": "Requires active treasury management. Compare outsourcing with processing capacity." },
+    { "id": "leasing", "entity": "bank_sub", "modes": ["build","liftout","buy"], "power": "ordinary", "note": "Typically $500M of assets. Compare direct bank leasing." },
+    { "id": "processing", "entity": "bhc_sub", "modes": ["build","buy"], "power": "ordinary", "note": "Typically $10B of assets. Review platform costs before hiring." },
+    { "id": "agency", "entity": "fhc_sub", "modes": ["build","liftout","buy"], "power": "agency", "note": "Full agency. Typically $3M of premiums placed. Requires a home-state license." },
+    { "id": "localAgency", "entity": "bank", "modes": ["build","liftout"], "power": "smallPlace", "note": "National bank route only. Home county population is a proxy for place, not proof of state powers. Requires a home-state license." }
+  ]
+}

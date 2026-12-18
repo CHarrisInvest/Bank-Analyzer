@@ -1,3 +1,4 @@
+// 2026-12-18, 9.2 v71. Without the empty business register: f50678049cc7117f / ee91dc36d1171c53.
 // 2026-12-17 8.12 v69. Verified before re-pin at 24 and 120. Without trading: v68 76716bd964791f24 / a6b74fb989b842ff.
 // 2026-12-17 8.11 v68. Omit only access to reproduce v67 799940aece84a1fa / c39e140dbfca4917.
 // 2026-12-17 8.10 v67. Omitting only common exactly reproduces v66 deda513f28043129 / bfce4b6490abc3e4.
@@ -20,7 +21,7 @@
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'f50678049cc7117f', final: 'ee91dc36d1171c53',
+  early: '4de8276a083df04e', final: 'ba5c60f9675f12b6',
 };
 
 export function inspectRun(output: string) {

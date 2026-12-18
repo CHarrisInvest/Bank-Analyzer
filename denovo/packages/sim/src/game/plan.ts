@@ -213,6 +213,7 @@ export function planCoverage(catalog: Catalog, state: GameState): { readonly loa
 
 /** Read model for New game > the business plan, and Home: how the bank stands against its plan. Dollars. */
 export interface BusinessPlanView {
+  readonly businessGrants: readonly { id: number; line: string }[];
   /** False where the game has no plan (a game started outside the engine's new game). */
   readonly approved: boolean;
   /** Months of the de novo period left, counting the coming one; 0 once it is over. */
@@ -248,6 +249,7 @@ export function businessPlanView(catalog: Catalog, state: GameState): BusinessPl
   const limits = planLimits(catalog, state, month);
   return {
     approved: plan !== null,
+    businessGrants: state.businesses.cases.filter(c => c.status !== "cancelled" && c.status !== "refused" && c.reviews.some(r => r.kind === "plan" && r.granted)).map(c => ({ id: c.id, line: c.terms.line })),
     monthsLeft: plan ? Math.max(0, catalog.config.capital.deNovo.months - month) : 0,
     quarters: plan
       ? Array.from({ length: planQuarters(catalog) }, (_, q) => {
@@ -264,4 +266,11 @@ export function businessPlanView(catalog: Catalog, state: GameState): BusinessPl
     partners: plan?.partners === 1,
     deviation: planDeviation(catalog, state, month),
   };
+}
+
+/** A general amendment or approval for a loan product never covers a new
+ * business. The grant belongs to the signed scope, including its route.
+ * Add-ons within an effective line share its coverage (9.P1c, 6.4.6). */
+export function needsBusinessReview(catalog: Catalog, month: number, addon: boolean): boolean {
+  return !addon && month < catalog.config.capital.deNovo.months;
 }

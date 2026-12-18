@@ -11,7 +11,7 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 70 adds capital programs, share units and AI placements (8.13). */
-export const SAVE_VERSION = 70;
+export const SAVE_VERSION = 71;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

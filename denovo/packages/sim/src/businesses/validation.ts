@@ -1,0 +1,85 @@
+import { businessBookSchema } from '@denovo/config';
+import { openPeriod } from '../accounting/ledger';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import { available, mandate, proposal } from './lifecycle';
+import { schedule } from './powers';
+
+/** Keep the active contract and its review evidence, plus outstanding
+ * refusal waits. Never put the full event archive on the worker path. */
+export function compactBusinesses(catalog: Catalog, state: GameState) {
+  const book = state.businesses;
+  if (!book.cases.length) return book;
+  return { ...book, events: [], cases: book.cases.filter(c => c.status !== 'cancelled' &&
+    (c.status !== 'refused' || c.reviews.some(r => r.granted === false &&
+      r.due + catalog.config.applications.reapplyMonths > state.meta.monthIndex))) };
+}
+
+export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
+  const b = state.businesses;
+  const invalid = 'Invalid business mandate, review or effective date';
+  if (tick && b?.next === 1 && b.cases.length === 0) return null;
+  if (!businessBookSchema.safeParse(b).success || !Array.isArray(state.governance?.minutes) ||
+    !Array.isArray(state.applications?.pending) || !Array.isArray(state.applications.decided) ||
+    !Array.isArray(state.organization?.cases)) return invalid;
+  const next = openPeriod(state.bank.ledger);
+  const ids = new Set(state.applications.pending.map(r => r.id));
+  for (const r of state.applications.decided) ids.add(r.id);
+  for (const r of state.organization.cases) ids.add(r.id);
+  const lines = new Set<string>();
+  let last = 0;
+  for (const c of b.cases) {
+    const p = catalog.config.authority.profiles.find(p => p.id === c.terms.line);
+    if (!p?.modes.includes(c.terms.route.mode) || c.id <= last || c.id >= b.next || (!projection && !tick && c.id !== last+1)
+      || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
+      || (c.pending && !available(c, c.pending, next))) return invalid;
+    last = c.id;
+    if (lines.has(p.id)) return invalid;
+    if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
+    if (c.filed === null) {
+      if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;
+      if (c.earliest !== null || c.reviews.length || (c.status === 'queued' && c.signed !== next)) return invalid;
+    } else {
+      if (c.filed !== c.signed || c.filed >= next || c.status === 'queued') return invalid;
+      const expected = schedule(catalog, p, c.terms, c.filed, c.extended);
+      if (c.earliest !== expected.earliest || c.reviews.length !== expected.filings.length) return invalid;
+      for (const [i,r] of c.reviews.entries()) {
+        const f = expected.filings[i];
+        if (ids.has(r.id) || r.id >= state.applications.nextId || f?.kind !== r.kind || f.due !== r.due || f.cost !== r.cost ||
+          (r.granted === null) !== (r.odds === null) || (r.granted && !r.odds) || (r.granted !== null && r.due >= next)) return invalid;
+        ids.add(r.id);
+      }
+      const failed = c.reviews.some(r => r.granted === false);
+      if (failed !== (c.status === 'refused')) return invalid;
+      if (!failed && c.status !== 'cancelled') {
+        if (c.reviews.some(r => r.granted === null && r.due < next) ||
+          c.reviews.some(r => r.granted === null) !== (c.status === 'review')) return invalid;
+        if (['marketplace','expired','effective','suspended','runoff'].includes(c.status) && c.earliest >= next) return invalid;
+        if (c.status === 'building' && c.earliest < next) return invalid;
+      }
+    }
+    const live = ['effective','suspended','runoff'].includes(c.status);
+    if (live !== (c.effective !== null) || (live && c.terms.route.mode === 'buy') ||
+      (c.status === 'marketplace' && c.terms.route.mode !== 'buy') ||
+      (c.effective !== null && (c.earliest === null || c.effective < c.earliest || c.effective >= next))) return invalid;
+    if (c.status !== 'cancelled') {
+      // A renewal can extend time, never change the scope that was reviewed.
+      const signed = proposal(catalog, c);
+      if (!state.governance.minutes.some(m => m.month === c.signed && m.accepted && m.authorized &&
+        !m.withdrawn && m.proposal.kind === signed.kind && m.proposal.terms === signed.terms &&
+        m.proposal.cost === signed.cost)) return invalid;
+      if (live && !state.governance.minutes.some(m => m.effective === c.effective &&
+        m.proposal.terms === signed.terms && m.accepted && !m.withdrawn)) return invalid;
+      const m = mandate(catalog, state, c);
+      if (!m || !m.authorized || m.decision !== 'approved' || (c.vote && !m.vote?.passed)) return invalid;
+      if (c.pending === 'restart' || c.pending === 'renew') {
+        if (m.effective !== null || c.consent !== next) return invalid;
+      } else if (live || c.status === 'marketplace') {
+        if (m.effective === null || m.effective < (c.effective ?? c.earliest ?? next) || m.effective >= next) return invalid;
+      } else if (m.effective !== null) return invalid;
+    }
+  }
+  if (!projection && !tick && b.next !== last+1) return invalid;
+  if (b.events.some(e => e.month >= next || !b.cases.some(c => c.id === e.id))) return invalid;
+  return null;
+}

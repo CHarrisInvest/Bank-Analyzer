@@ -1,3 +1,4 @@
+import type { BusinessBook } from '@denovo/config';
 import {openingTrading} from '../corporate/trading';
 import type { Access } from '../corporate/access';
 import { openingCommon } from '../corporate/common';
@@ -308,6 +309,7 @@ export interface GameState {
   distributions: Distributions;
   closes: Close[];
   applications: ApplicationsState;
+  businesses: BusinessBook;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */
   insurance: InsuranceState;
   /** Size thresholds (10 §9): the bank's assets at its quarter ends, and the thresholds it stands over and has crossed. */
@@ -445,6 +447,7 @@ export function newGameState(catalog: Catalog, setup: NewGameSetup, assets: Engi
     distributions: { mandates: [], orders: [], next: 1, events: [] },
     governance: organize(catalog, openingEquity(catalog, bank.ledger.balances)),
     applications: createApplicationsState(),
+    businesses: { next: 1, cases: [], events: [] },
     insurance: createInsuranceState(catalog),
     thresholds: createThresholdsState(),
     staff: createStaffState(catalog),

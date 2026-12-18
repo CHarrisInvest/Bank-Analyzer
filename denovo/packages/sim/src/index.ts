@@ -747,3 +747,4 @@ export { playerFigures } from './game/reporting';
 export { statements, type Scope, type ReportRequest } from './corporate/reporting';
 export { indications, investmentGrade, gradeAt, notch, scorecard, type Inputs as RatingInputs } from './corporate/scorecard';
 export { industrySummary as industryRatings, publishedRatings } from './industry/ratings';
+export type { BusinessCase, BusinessCommand, BusinessTerms } from '@denovo/config';
