@@ -85,10 +85,12 @@ export function readForecast(model: CreditModel, source: (ahead: number) => Seri
 export interface AllowanceWork {
   readonly economy: Float64Array;
   readonly odds: Float64Array;
+  /** Bank-relative nonempty cells of just the current product, in grid order. */
+  readonly occupied: Int32Array;
 }
 
-export function createAllowanceWork(_model: CreditModel): AllowanceWork {
-  return { economy: new Float64Array(HORIZON), odds: new Float64Array(LATE_SLOTS) };
+export function createAllowanceWork(model: CreditModel): AllowanceWork {
+  return { economy: new Float64Array(HORIZON), odds: new Float64Array(LATE_SLOTS), occupied: new Int32Array(model.tiers * model.buckets) };
 }
 
 /** How a product's loans come to their end on a vintage grid, by product: quarters of interest only at the start of a loan's life, and the quarter a balloon comes due (0 for none). */
@@ -111,14 +113,17 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
   const perProduct = tiers * buckets;
   const first = bank * products * perProduct;
   for (let p = 0; p < products; p++) {
-    let held = 0;
+    // Record the live cohorts as we determine the horizon. Never carry an
+    // occupancy decision into another product, scenario or month.
+    let count = 0;
     // The longest any of the product's loans has left to run: a bank may write a loan over more months than the product's own.
     let longest = model.amortMonths[p] as number;
     for (let cell = first + p * perProduct, end = cell + perProduct; cell < end; cell++) {
-      held += balance[cell] as number;
-      if ((balance[cell] as number) !== 0 && (remTerm[cell] as number) > longest) longest = remTerm[cell] as number;
+      if (balance[cell] === 0) continue;
+      work.occupied[count++] = cell - first;
+      if ((remTerm[cell] as number) > longest) longest = remTerm[cell] as number;
     }
-    if (held === 0) continue;
+    if (count === 0) continue;
 
     // What the economy multiplies the odds of default by, quarter by quarter: the forecast, the way back, and the long run.
     const scale = model.scale[p] as number;
@@ -151,93 +156,93 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
     chargeOffOdds(model, p, work.odds);
     let lossFunded = 0;
     let lossUnfunded = 0;
-    let at = p * perProduct;
-    for (let t = 0; t < tiers; t++) {
-      for (let k = 0; k < buckets; k++, at++) {
-        const cell = first + at;
-        const owed = balance[cell] as number;
-        if (owed === 0) continue;
-        const lossNow = rates.loss[at] as number;
-        // Of what the cohort is expected to lose, the part on what its borrowers have yet to draw: from what is drawn of its own commitment, where that is kept.
-        const drawnShare = used ? (used[cell] as number) : 0;
-        const undrawnNow = line && drawnShare > 0 ? undrawnShareAt(model, p, forecast.stress, drawnShare) : productUndrawnNow;
-        const undrawnLater = line && drawnShare > 0 ? undrawnShareAt(model, p, 0, drawnShare) : productUndrawnLater;
-        let behind = 0;
-        if (late) {
-          // Loans already behind: what a default loses now, for the share of each stage that goes on to be charged off.
-          for (let s = 0; s < LATE_SLOTS; s++) {
-            const amount = late[cell * LATE_SLOTS + s] as number;
-            if (amount === 0) continue;
-            behind += amount;
-            lossFunded += amount * (work.odds[s] as number) * lossNow * (1 - undrawnNow);
-            lossUnfunded += amount * (work.odds[s] as number) * lossNow * undrawnNow;
-          }
+    const stayYear = stay * stay * stay * stay;
+    const ordinaryLoss = model.lgd[p] as number;
+    for (let i = 0; i < count; i++) {
+      const at = work.occupied[i] as number;
+      const k = at % buckets;
+      const cell = first + at;
+      const owed = balance[cell] as number;
+      const lossNow = rates.loss[at] as number;
+      // Of what the cohort is expected to lose, the part on what its borrowers have yet to draw: from what is drawn of its own commitment, where that is kept.
+      const drawnShare = used ? (used[cell] as number) : 0;
+      const undrawnNow = line && drawnShare > 0 ? undrawnShareAt(model, p, forecast.stress, drawnShare) : productUndrawnNow;
+      const undrawnLater = line && drawnShare > 0 ? undrawnShareAt(model, p, 0, drawnShare) : productUndrawnLater;
+      let behind = 0;
+      if (late) {
+        // Loans already behind: what a default loses now, for the share of each stage that goes on to be charged off.
+        for (let s = 0; s < LATE_SLOTS; s++) {
+          const amount = late[cell * LATE_SLOTS + s] as number;
+          if (amount === 0) continue;
+          behind += amount;
+          lossFunded += amount * (work.odds[s] as number) * lossNow * (1 - undrawnNow);
+          lossUnfunded += amount * (work.odds[s] as number) * lossNow * undrawnNow;
         }
-        const performing = owed - behind;
-        if (!(performing > 0)) continue;
-
-        // The life left: to the balloon, or to the end of the schedule after any interest-only quarters.
-        const months = remTerm[cell] as number;
-        const quietQuarters = Math.max(0, interestOnly - k);
-        let life = quietQuarters + Math.ceil(Math.max(1, months) / MONTHS_PER_QUARTER);
-        if (balloon > 0) life = Math.min(life, Math.max(1, balloon - k));
-        if (k === last && balloon === 0) life = Math.ceil(Math.max(1, months) / MONTHS_PER_QUARTER);
-        life = Math.min(life, HORIZON);
-
-        const base = exp(rates.standing[at] as number);
-        const terms = severity ? (severity[cell] as number) : 1;
-        const rate = (coupon[cell] as number) / MONTHS_PER_YEAR;
-        // (1 + rate)^months, taken down three months a quarter: what a quarter's payments repay of the balance is ((1 + rate)^3 - 1) / ((1 + rate)^months - 1).
-        const cube = (1 + rate) * (1 + rate) * (1 + rate);
-        const cubeYear = cube * cube * cube * cube;
-        const stayYear = stay * stay * stay * stay;
-        let grown = rate > 1e-9 ? pow(1 + rate, Math.min(months, amort ? (amort[cell] as number) : amortMonths)) : 0;
-        let left = months;
-        let share = 1;
-        let lost = 0;
-        let lostUndrawn = 0;
-        for (let j = 0; j < life && share > 1e-9; ) {
-          // A whole year at a time once the forecast and the way back are behind, where a year is left.
-          const year = j >= BY_QUARTER && life - j >= QUARTERS_PER_YEAR;
-          const span = year ? QUARTERS_PER_YEAR : 1;
-          const odds = base * (work.economy[j] as number) * (model.seasoningOdds[ageOffset + Math.min(k + j, last)] as number);
-          const yearly = odds / (1 + odds);
-          // A quarter's probability from a year's: 1 - (1 - p)^(1/4), to the second order.
-          const quarterly = year ? yearly : Math.min(1, yearly * 0.25 * (1 + 0.375 * yearly));
-          let loss = lossNow;
-          let undrawn = undrawnNow;
-          if (j >= forecastQuarters) {
-            const ordinary = Math.min(1, (followed ? (model.ordinaryLoss[p * buckets + Math.min(k + j, last)] as number) : (model.lgd[p] as number)) * terms);
-            const back = j < forecastQuarters + reversionQuarters ? (j - forecastQuarters + 1) / (reversionQuarters + 1) : 1;
-            loss = lossNow + (ordinary - lossNow) * back;
-            undrawn = undrawnNow + (undrawnLater - undrawnNow) * back;
-          }
-          const defaults = share * quarterly;
-          lost += defaults * loss * (1 - undrawn);
-          lostUndrawn += defaults * loss * undrawn;
-          let repaid = 0;
-          if (j >= quietQuarters) {
-            const paid = span * MONTHS_PER_QUARTER;
-            const over = year ? cubeYear : cube;
-            if (left <= paid) repaid = 1;
-            else if (rate > 1e-9) {
-              repaid = Math.min(1, (over - 1) / (grown - 1));
-              grown /= over;
-            } else repaid = paid / left;
-            left -= paid;
-          }
-          share = (share - defaults) * (1 - repaid) * (year ? stayYear : stay);
-          j += span;
-        }
-        lossFunded += performing * lost;
-        // A commitment drawn over months will be drawn in full. What is yet to be lent loses as what has been, for the part of the loan's life it is out: drawn evenly, it is out for all but half the months of drawing left.
-        let toCome = 0;
-        if (drawnOverMonths && drawnShare > 0) {
-          const drawing = (model.drawMonths[p] as number) * (1 - drawnShare);
-          toCome = ((1 - drawnShare) / drawnShare) * Math.max(0, 1 - drawing / (2 * life * MONTHS_PER_QUARTER));
-        }
-        lossUnfunded += performing * (lostUndrawn + lost * toCome);
       }
+      const performing = owed - behind;
+      if (!(performing > 0)) continue;
+
+      // The life left: to the balloon, or to the end of the schedule after any interest-only quarters.
+      const months = remTerm[cell] as number;
+      const quietQuarters = Math.max(0, interestOnly - k);
+      let life = quietQuarters + Math.ceil(Math.max(1, months) / MONTHS_PER_QUARTER);
+      if (balloon > 0) life = Math.min(life, Math.max(1, balloon - k));
+      if (k === last && balloon === 0) life = Math.ceil(Math.max(1, months) / MONTHS_PER_QUARTER);
+      life = Math.min(life, HORIZON);
+
+      const base = exp(rates.standing[at] as number);
+      const terms = severity ? (severity[cell] as number) : 1;
+      const rate = (coupon[cell] as number) / MONTHS_PER_YEAR;
+      // (1 + rate)^months, taken down three months a quarter: what a quarter's payments repay of the balance is ((1 + rate)^3 - 1) / ((1 + rate)^months - 1).
+      const cube = (1 + rate) * (1 + rate) * (1 + rate);
+      const cubeYear = cube * cube * cube * cube;
+      let grown = rate > 1e-9 ? pow(1 + rate, Math.min(months, amort ? (amort[cell] as number) : amortMonths)) : 0;
+      let left = months;
+      let share = 1;
+      let lost = 0;
+      let lostUndrawn = 0;
+      for (let j = 0; j < life && share > 1e-9; ) {
+        // A whole year at a time once the forecast and the way back are behind, where a year is left.
+        const year = j >= BY_QUARTER && life - j >= QUARTERS_PER_YEAR;
+        const span = year ? QUARTERS_PER_YEAR : 1;
+        const age = ageOffset + Math.min(k + j, last);
+        const odds = base * (work.economy[j] as number) * (model.seasoningOdds[age] as number);
+        const yearly = odds / (1 + odds);
+        // A quarter's probability from a year's: 1 - (1 - p)^(1/4), to the second order.
+        const quarterly = year ? yearly : Math.min(1, yearly * 0.25 * (1 + 0.375 * yearly));
+        let loss = lossNow;
+        let undrawn = undrawnNow;
+        if (j >= forecastQuarters) {
+          const ordinary = Math.min(1, (followed ? (model.ordinaryLoss[age] as number) : ordinaryLoss) * terms);
+          const back = j < forecastQuarters + reversionQuarters ? (j - forecastQuarters + 1) / (reversionQuarters + 1) : 1;
+          loss = lossNow + (ordinary - lossNow) * back;
+          undrawn = undrawnNow + (undrawnLater - undrawnNow) * back;
+        }
+        const defaults = share * quarterly;
+        lost += defaults * loss * (1 - undrawn);
+        lostUndrawn += defaults * loss * undrawn;
+        let repaid = 0;
+        if (j >= quietQuarters) {
+          const paid = span * MONTHS_PER_QUARTER;
+          const over = year ? cubeYear : cube;
+          if (left <= paid) repaid = 1;
+          else if (rate > 1e-9) {
+            repaid = Math.min(1, (over - 1) / (grown - 1));
+            grown /= over;
+          } else repaid = paid / left;
+          left -= paid;
+        }
+        share = (share - defaults) * (1 - repaid) * (year ? stayYear : stay);
+        j += span;
+      }
+      lossFunded += performing * lost;
+      // A commitment drawn over months will be drawn in full. What is yet to be lent loses as what has been, for the part of the loan's life it is out: drawn evenly, it is out for all but half the months of drawing left.
+      let toCome = 0;
+      if (drawnOverMonths && drawnShare > 0) {
+        const drawing = (model.drawMonths[p] as number) * (1 - drawnShare);
+        toCome = ((1 - drawnShare) / drawnShare) * Math.max(0, 1 - drawing / (2 * life * MONTHS_PER_QUARTER));
+      }
+      lossUnfunded += performing * (lostUndrawn + lost * toCome);
     }
     funded[p] = (funded[p] as number) + weight * lossFunded;
     unfunded[p] = (unfunded[p] as number) + weight * lossUnfunded;

@@ -319,6 +319,13 @@ color alone; text resize to 200% without loss; reduced motion honored.
 
 ## 11. Visual QA
 
+**Phase 8 Stage 15, 18 December 2026.** Exercise all eight Corporate
+tabs at both desktop widths, in both themes and all three densities.
+For a repeated special dividend wait for the worker response, check that
+review is disabled, then cancel the pending request and sign again.
+Keep the [Linux inventory and production tours](phase_8_acceptance.md)
+separate from the outstanding W12 comparison.
+
 For the single-bank pass cover every screen at comfortable density and
 representative dense screens in compact and touch in Vault and Ledger.
 Use the [W12 procedure and inventory](../../denovo/README.md#windows-edge-reference-refresh-w12)

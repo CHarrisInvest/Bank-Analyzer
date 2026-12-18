@@ -1,3 +1,6 @@
+import { noHold } from '../src/game/enforcement';
+import { settleCommon } from '../src/corporate/common';
+import { settleInstruments } from '../src/corporate/instruments';
 import { regulatoryBase } from '../src/bank/capital';
 import { instrumentSchema } from '@denovo/config';
 import { wipe } from './wipe-equity';
@@ -677,3 +680,42 @@ it('values only external common through formation, direct issuance and downstrea
   expect(preferred.debt.preferred).toBeGreaterThan(0);
   expect(preferred.claim.book-plain.claim.book).toBe(preferred.power.reported-plain.power.reported+preferred.capital.aoci-plain.capital.aoci);
 });
+
+it.each([
+  ['preferred', pref],
+  ['premium note', { ...sub, rate: 'fixed', price: 1.05 }],
+  ['discount note', { ...sub, rate: 'fixed', price: 0.98 }],
+] satisfies [string, Issue][])(
+  'reserves growth room once across a bank %s and common settlement at 11a', (_, issue) => {
+    const s = opening();
+    play(s);
+    const price = must(engine.common(s).prices.find(p => p.action === 'placement')?.quote).price;
+    const settle = s.meta.monthIndex + 2;
+    expect(engine.submitDecisions(s, {
+      common: { action: 'placement', issuer: 1, authorized: true, price, shares: 100000, minimum: 1, settle },
+    }).ok).toBe(true);
+    play(s);
+    expect(submit(s, issue)).toBe(true);
+    play(s);
+    const { net, subscribed } = must(s.bank.finance.orders.at(-1)?.quote);
+    const charge = issue.kind === 'preferred' || issue.price === 1.05 ? net : subscribed;
+    const trial = (room: number) => {
+      const copy = engine.load(engine.save(s));
+      const hold = { ...noHold(), borrowRoom: room, termRoom: subscribed };
+      settleInstruments(engine.catalog, copy, settle, hold, null);
+      expect(copy.bank.finance.orders.at(-1)?.status).toBe('settled');
+      settleCommon(engine.catalog, copy, settle, hold);
+      return { order: must(copy.common.orders.at(-1)), hold };
+    };
+    const common = must(trial(Infinity).order.result).net;
+    expect(common).toBeGreaterThan(0);
+    const tight = trial(charge + common - 1);
+    expect(tight.order.status).toBe('failed');
+    expect(tight.order.reason).toBe('Growth hold');
+    expect(tight.hold.borrowRoom).toBe(common - 1);
+    const exact = trial(charge + common);
+    expect(exact.order.status).toBe('settled');
+    expect(exact.hold.borrowRoom).toBe(0);
+    expect(exact.hold.termRoom).toBe(issue.kind === 'preferred' ? subscribed : 0);
+  },
+);

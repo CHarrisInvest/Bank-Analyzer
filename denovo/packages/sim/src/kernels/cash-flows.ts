@@ -35,7 +35,7 @@ const NO_INTEREST = 1e-8;
  * months 0 to `months`, into `out` (which must hold `months + 1` figures). From `until` on,
  * nothing is.
  */
-export function runoffCurve(coupon: number, payments: number, quiet: number, smm: number, until: number, months: number, out: Float64Array): Float64Array {
+export function runoffCurve(coupon: number, payments: number, quiet: number, smm: number, until: number, months: number, out: Float64Array, offset = 0): Float64Array {
   const i = coupon / MONTHS_PER_YEAR;
   const scheduled = Number.isFinite(payments);
   const straight = scheduled && Math.abs(i) * payments < NO_INTEREST;
@@ -45,7 +45,7 @@ export function runoffCurve(coupon: number, payments: number, quiet: number, smm
   let staying = 1;
   for (let t = 0; t <= months; t++) {
     if (t >= until) {
-      out[t] = 0;
+      out[offset + t] = 0;
       continue;
     }
     const u = t - quiet;
@@ -58,7 +58,7 @@ export function runoffCurve(coupon: number, payments: number, quiet: number, smm
         schedule = Math.max(0, (1 - left) / paid);
       }
     }
-    out[t] = staying * schedule;
+    out[offset + t] = staying * schedule;
     staying *= 1 - smm;
   }
   return out;

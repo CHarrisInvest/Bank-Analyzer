@@ -564,3 +564,38 @@ it('applies the rolling category at the next close, once, across save and foreca
   expect(s.organization.parent?.review?.plan.stress).toEqual(reviewed.plan.stress);
   expect(local.hash(local.load(local.save(s)))).toBe(local.hash(s));
 });
+
+it('reconciles an FHC through a year-end capital failure without losing the prior filings', () => {
+  const s = formed();
+  play(s, 3);
+  rated(s);
+  expect(file(s, 'fhc')).toBe(true);
+  play(s, 2);
+  expect(engine.organization(s).structure).toBe('fhc');
+  const filed = engine.statements(s, { scope: 'consolidated', to: 8 }).filed;
+  expect(filed).toBeTruthy();
+  play(s, 8);
+  const control = reload(s);
+  play(control);
+  expect(control.status).toBe('active');
+  post(catalog.chart, s.bank.ledger, { period: 17, phase: 'opex', source: 'test.loss',
+    lines: [debit('8390', $(40e6)), credit(catalog.roles.cash, $(40e6))] });
+  play(s);
+  const end = reload(s);
+  expect(end.failure).toEqual({ month: 17, reason: 'capital' });
+  expect(engine.statements(end, { scope: 'consolidated', to: 8 }).filed).toEqual(filed);
+  for (let to = 8; to <= 17; to++) {
+    const bank = engine.statements(end, { scope: 'bank', to });
+    const parent = engine.statements(end, { scope: 'parent', to });
+    const group = engine.statements(end, { scope: 'consolidated', to });
+    const legal = required(parent.parent);
+    expect(legal.investment).toBe(bank.balance.totalEquity);
+    expect(legal.pickup).toBe(bank.measures.netIncome);
+    expect(group.balance.totalEquity).toBe(parent.balance.totalEquity);
+    expect(group.balance.totalAssets).toBe(bank.balance.totalAssets + parent.balance.totalAssets - legal.investment);
+    expect(group.cashFlow.closing).toBe(bank.cashFlow.closing + legal.cash);
+    expect(group.measures.netIncome).toBe(bank.measures.netIncome + legal.separatePretax - legal.tax);
+    expect(group.income.totals.incomeTax).toBe(bank.income.totals.incomeTax + legal.tax);
+  }
+  expect(() => engine.advanceMonth(end)).toThrow(/game is over/);
+});

@@ -54,6 +54,28 @@ test('explicit bank instructions, refusal, cancellation and continuing authority
   await expect(page.getByText(/Pending #2/)).toBeVisible();
 });
 
+test('an identical special dividend cannot pass review until the original is withdrawn', async ({ page }) => {
+  await prepare(page);
+  await openSave(page, (await corporateSave()).bytes);
+  await rail(page, 'Corporate').click();
+  await tab(page, 'Dividends');
+  const action = page.getByLabel('Dividend instruction');
+  const review = page.getByRole('button', { name: 'Review terms' });
+  await action.selectOption('special');
+  await submit(page);
+  await expect(page.getByText('scheduled', { exact: true })).toHaveCount(1);
+  await action.selectOption('special');
+  await expect(page.getByText(/Unavailable on these terms/)).toBeVisible();
+  await expect(review).toBeDisabled();
+  await action.selectOption('cancel');
+  await submit(page);
+  await expect(page.getByText('cancelled', { exact: true })).toBeVisible();
+  await action.selectOption('special');
+  await submit(page);
+  await expect(page.getByText('scheduled', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('cancelled', { exact: true })).toHaveCount(1);
+});
+
 test('worker interruption, retry, superseded price and signed funding', async ({ page }) => {
   await prepare(page);
   await page.addInitScript(() => {

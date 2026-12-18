@@ -217,10 +217,13 @@ export function closeTrading(
   const analysts = coverage(r, tier, researchCap, !!fresh && !stale && !!available, weak);
   const preceding = b.releases.at(-2);
   const report = fresh ? { ...fresh, shareMonths: fresh.shareMonths * scale(s, fresh.month, m) } : null;
+  // Estimate precision is per share. Keep the same economic floor through
+  // successive splits, on both sides of the guidance counterfactual.
+  const research = { ...a, epsilon: a.epsilon / factor(s, m) };
   const estimate =
     analysts && report
       ? estimates(
-          a,
+          research,
           report,
           preceding,
           m,
@@ -241,7 +244,7 @@ export function closeTrading(
   const without =
     estimate && guide?.month === m && report
       ? estimates(
-          a,
+          research,
           report,
           preceding,
           m,

@@ -140,8 +140,9 @@ and meetings (15 §§8 and 10, 18 §6). Stage 13 supplies capital management
 and planning (15 §§2–3 and 9) and AI placements outside replay (14 §4).
 Stage 14 connects the eight Corporate tabs, Plan, Reports and affected
 decision screens (19, 26). The W12 and accelerated laptop reviews remain
-due by acceptance and before launch. Stage 15 is separately authorized
-only on the owner's next instruction in a fresh session.
+due by acceptance and before launch. On 18 December 2026 the owner
+authorized Stage 15 only. See the [Stage 15 record](phase_8_acceptance.md).
+Unconditional acceptance is withheld pending both reference exercises.
 Preserve the confirmed stage sequence and separate authorization
 for each later stage.
 

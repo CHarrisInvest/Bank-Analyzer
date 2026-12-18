@@ -95,6 +95,12 @@ and each issuer separately. Exclude specials from both tests. Include them
 in cash returns and total payout. Leave market effects in §4 for later
 stages of 8.P1.
 
+**8.15.1–2, 18 December 2026.** After the exchange, parent splits
+leave the subsidiary certificate unchanged. Cap both ends of the bank's
+unit conversion at the last pre-exchange register in ownership checks,
+dividend history and statements. Retain the actual signed date and
+entitlements. For an identical pending special, see 26 §4.
+
 ## 5. Preferred stock
 
 - Must be **noncumulative perpetual** to count as Additional Tier 1.
@@ -393,6 +399,12 @@ annually in June), a small-cap index (market-cap rank based), a dividend-growth 
 consecutive years of increases), a large-cap financials index. Inclusion triggers a temporary
 demand bump (+2–5% around the reconstitution month, partially reverting) and a small persistent
 liquidity premium (+1–2% to valuation); deletion is the reverse.
+
+**8.15.4, 18 December 2026.** Divide the per-share analyst precision
+floor by the cumulative split factor when estimating EPS and uncertainty.
+Use identical units with and without guidance. This matters when the
+earnings estimate approaches zero. Keep the separate annual credibility
+score in reported units and preserve the historical validation of vintages.
 
 ## 9. Cost of capital and capital planning tools
 

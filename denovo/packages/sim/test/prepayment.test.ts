@@ -1,6 +1,9 @@
 import { bankConfig, loanProducts, prepaymentConfig, tiersConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { buildCatalog, cohortCpr, cprOf, createEngine, createLoanBook, loanParams, marketRatesFromMacro, money, prepaySpeeds, turnoverMultiple, type NewGameSetup } from '../src/index';
+import { lastingSpeeds, refinancingHeld } from '../src/bank/prepayment';
+import { pow } from '../src/core/dmath';
+import { balanceLeft } from '../src/credit/model';
 import { createLoanFlows } from '../src/kernels/loan-grid';
 import { originate, runoff } from '../src/kernels/loan-kernels';
 import { fixtureAssets } from './macro-fixture';
@@ -107,6 +110,29 @@ describe('prepayment that answers to rates', () => {
     expect(paid(fallen)).toBeGreaterThan(2 * paid(same));
     expect(paid(risen)).toBeLessThan(paid(same));
     expect(paid(undefined)).toBeCloseTo($(1_000_000) * (catalog.loanSmm[at('res_1st_fixed30')] as number), -3);
+  });
+
+  it('ties the valuation grid to individual quotes across the lock-in boundary with prior prepayments', () => {
+    const { grid } = createLoanBook(catalog);
+    if (!grid.made || !grid.amort || !grid.penalty) throw new Error('player terms missing');
+    const product = at('res_1st_fixed30');
+    const cell = (product * T + 2) * grid.buckets + 4;
+    const market = 0.06 + (tiersConfig.consumer.rateAdd[2] as number);
+    grid.balance[cell] = $(510_000);
+    grid.made[cell] = $(1_000_000);
+    grid.amort[cell] = 360;
+    grid.remTerm[cell] = 348;
+    grid.penalty[cell] = 0.5;
+    const base = cprOf(catalog.loanSmm[product] as number);
+    const held = refinancingHeld(prepaymentConfig.penalty, grid.penalty[cell], 13);
+    const speeds = new Float64Array(grid.cells);
+    for (const gap of [-0.03, -0.000001, 0, 0.000001, 0.03]) {
+      grid.coupon[cell] = market + gap;
+      const rate = grid.coupon[cell] as number;
+      const left = grid.balance[cell] / (grid.made[cell] * balanceLeft(rate, 348, 360));
+      const yearly = cohortCpr(mortgage, highest, base, rate - market, 13, left, 1, held);
+      expect(lastingSpeeds(catalog, grid, ratesAt(0.06), speeds)[cell]).toBe(1 - pow(1 - yearly, 1 / 12));
+    }
   });
 
   it('names only responses the config has, and none for a rate that floats', () => {

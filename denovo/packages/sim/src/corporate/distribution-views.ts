@@ -1,4 +1,4 @@
-import { scale } from './register';
+import { dividendScale } from './register';
 import { allocate, cents } from '../core/money';
 import {preferredCost} from './terms';
 import type { Catalog } from '../bank/catalog';
@@ -32,7 +32,7 @@ export function dividendHistory(c: Catalog,s: GameState,scope: 'bank'|'parent'|'
   const stop = s.meta.monthIndex;
   const orders = s.distributions.orders.filter(o => scope === 'company' ? !o.internal : o.entity === (scope === 'bank' ? 1 : 2));
 
-  const unit=(sinceMonth:number)=>scale(s,sinceMonth-1,scope==='bank'?Math.min(since-1,stop-1):stop-1);
+  const unit=(sinceMonth:number)=>dividendScale(s, scope === 'bank', sinceMonth, stop - 1);
   const years = [];
   const events = [];
   let last = 0, suspended = false, streak = 0, base = 0;

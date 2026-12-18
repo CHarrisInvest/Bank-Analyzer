@@ -115,6 +115,12 @@ each quarter. Policy and Delegated may only request the approved formula
 and its specified clearances. Neither can accept a counter, change the
 policy or act on a source-of-strength request. See 15 §4.1.
 
+**8.15.2, 18 December 2026.** Reject an identical special while its
+request is scheduled, under review or approved for declaration. This holds
+across save/load and for the entire submitted batch. Cancellation before
+declaration releases those terms for a new instruction. A different special
+still needs independent authorization and the ordinary policy stays separate.
+
 **8.5.3–5, 16 December 2026.** A player submission authorizes only its
 terms. Record board deliberation and any required owner vote before filing.
 A refused batch changes no settings and posts nothing. Preserve its reason

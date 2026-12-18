@@ -104,6 +104,12 @@ export function factor(s: GameState, m: number) {
 export function scale(s: GameState, from: number, to: number) {
   return factor(s, to) / factor(s, from);
 }
+/** The subsidiary certificate stops following external splits at exchange.
+ * Cap both dates, including for a new mandate signed after a parent split. */
+export function dividendScale(s: GameState, bank: boolean, since: number, through: number) {
+  const last = bank ? (s.organization.entities[1]?.since ?? Infinity) - 1 : Infinity;
+  return scale(s, Math.min(since - 1, last), Math.min(through, last));
+}
 export function adjustedShares(s: GameState, m: number, through: number) {
   return sharesAt(s, m) * scale(s, m, through);
 }

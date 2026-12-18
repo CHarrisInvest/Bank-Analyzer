@@ -69,6 +69,13 @@ current exposure method.
 | Significantly undercapitalized | < 3% | < 4% | < 6% | < 3% | Mandatory restrictions; management changes possible |
 | Critically undercapitalized | Tangible equity / total assets ≤ 2% | | | | Receivership generally within 90 days |
 
+**8.15.3, 18 December 2026.** When an existing growth hold binds,
+settlements share its remaining capacity. At 11a charge a bank preferred
+issue at net proceeds. A bank note must fit at face and at net proceeds,
+so charge the larger once and charge face against the separate term limit.
+A subsequent bank common issue needs sufficient remaining room for its net.
+Do not charge an unsuccessful issue or parent borrowing to that allowance.
+
 ### 4.2 Capital conservation buffer
 
 Buffer = min(CET1 − 4.5%, T1 − 6%, Total − 8%) must be > 2.5% to pay unrestricted

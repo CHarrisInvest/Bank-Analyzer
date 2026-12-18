@@ -132,7 +132,6 @@ function execute(c: Catalog, s: GameState, m: number, o: Ticket, hold: MonthHold
     if (t.entity === 1 && q.net > hold.borrowRoom) return 'Growth hold';
     if (t.entity === 1 && t.kind !== 'preferred') {
       if (q.subscribed > Math.min(hold.borrowRoom, hold.termRoom)) return 'Growth or term funding hold';
-      hold.borrowRoom -= q.subscribed;
       hold.termRoom -= q.subscribed;
     }
     if (t.entity === 2) {
@@ -150,6 +149,9 @@ function execute(c: Catalog, s: GameState, m: number, o: Ticket, hold: MonthHold
         return 'Stock collateral or covenant';
       if (q.net < 0 && -q.net > free) return 'Commitment costs not covered';
     }
+    // Common stock settles next against the same growth ceiling. Preferred
+    // uses net cash only. Notes must fit both face and net (including premium).
+    if (t.entity === 1) hold.borrowRoom -= t.kind === 'preferred' ? q.net : Math.max(q.net, q.subscribed);
     originate(c, s, m, o);
     return null;
   }

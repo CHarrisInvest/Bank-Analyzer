@@ -4,7 +4,7 @@
  */
 import { workoutCosts } from '../../bank/workouts';
 import { ratePositions } from '../../bank/rate-positions';
-import { incomeWork, staticIncome } from '../../bank/rate-risk';
+import { currentIncome } from '../../bank/rate-risk';
 import { roundHalfAway } from '../../core/money';
 import { incomeTotals } from '../../accounting/selectors';
 import { closePeriod, periodRecord, trimJournal } from '../../accounting/ledger';
@@ -59,7 +59,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     const positions = ratePositions(catalog, state.bank, state.rates, month + 1, decisions.depositAssumptions,
       decisions.autoInvest?.maturityMonths ?? catalog.config.player.securitiesPolicy.maturityMonths);
     const span = catalog.config.tax.valuationAllowance.forecastMonths;
-    const interest = staticIncome(catalog, positions, incomeWork(positions, span), state.rates, span, null);
+    const { interest, exempt } = currentIncome(catalog, positions, state.rates, span);
     const { ledger } = state.bank;
     const observed = Math.min(month + 1, MONTHS_PER_YEAR);
     let other = 0;
@@ -67,8 +67,6 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       const result = incomeTotals(chart, i === 0 ? ledger.balances : periodRecord(ledger, month - i).activity);
       other += result.noninterestIncome - result.noninterestExpense - result.provision;
     }
-    const municipal = positions.filter(p => p.exempt);
-    const exempt = staticIncome(catalog, municipal, incomeWork(municipal, span), state.rates, span, null);
     return { pretax: roundHalfAway(interest + other * span / observed), exempt: roundHalfAway(exempt) };
   }
 

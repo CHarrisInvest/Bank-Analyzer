@@ -23,11 +23,20 @@ const SQRT2 = 1.4142135623730951;
 const TWO_54 = 18014398509481984;
 const SMALLEST_NORMAL = 2.2250738585072014e-308;
 
-/** 2^k for −1022 ≤ k ≤ 1023, exactly. */
-function powerOfTwo(k: number): number {
-  words[HIGH] = (k + 1023) << 20;
+/** Exact normal powers, indexed by biased exponent. Build the same
+ * binary64 words once instead of twice per exp in every loan cohort. */
+const powers = (() => {
+  const table = new Float64Array(2047);
   words[1 - HIGH] = 0;
-  return bits[0] as number;
+  for (let exponent = 1; exponent < table.length; exponent++) {
+    words[HIGH] = exponent << 20;
+    table[exponent] = bits[0] as number;
+  }
+  return table;
+})();
+
+function powerOfTwo(k: number): number {
+  return powers[k + 1023] as number;
 }
 
 /** 2·atanh(s) / s as a series in z = s²: 2(1 + z/3 + z²/5 + …), good for z up to about 0.03. */

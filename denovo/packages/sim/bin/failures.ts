@@ -133,7 +133,11 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
     ...(options.markets ? { markets: options.markets } : {}),
   };
   const trace = options.earnings ? industryTrace() : null;
-  const engine = createEngine(bankConfig, { checkInvariants: true, assets, ...(trace && { observeIndustry: trace.observe }) });
+  const fees = new Map<number, number>();
+  const engine = createEngine(bankConfig, { checkInvariants: true, assets, ...(trace && { observeIndustry: (line: Parameters<typeof trace.observe>[0]) => {
+    trace.observe(line);
+    fees.set(line.bank, (fees.get(line.bank) ?? 0) + line.fees);
+  } }) });
   const model = engine.industry;
   if (!model) return fail('the engine was built without the banks');
   const capital = createIndustryCapital(model, capitalConfig);
@@ -186,6 +190,20 @@ export function runFailures(options: FailuresOptions, fail: (message: string) =>
       const leverage = leverageOf(model, capital, game.industry);
       const costs = engine.industryCosts(game);
       if (trace) {
+        // Separate from the H5 bridge so its historical format remains comparable.
+        const placements = game.industry.placements ?? [];
+        const from = year * MONTHS_PER_YEAR;
+        const settled = placements.filter(p => p.closed !== null && p.closed >= from);
+        console.log('Capital ' + JSON.stringify({ seed, year: year + 1,
+          attempts: placements.filter(p => p.filed >= from).length,
+          settled, fundCost: closed.reduce((sum, entry) => sum + entry.cost, 0),
+          cohorts: model.peerGroups.map((group, g) => {
+            const members = [...fees].filter(([bank]) => model.peerGroup[bank] === g)
+              .sort((a, b) => b[1] - a[1]);
+            return { size: group.label, total: members.reduce((sum, [, fee]) => sum + fee, 0),
+              top: members.slice(0, 5) };
+          }) }));
+        fees.clear();
         const period = earnings(closes);
         const history = earnings(closes.map(c => ({ amounts: c.stored })));
         if (Math.abs(history.net - results.netIncome) > 0.01 || history.margin === null || history.roa === null ||

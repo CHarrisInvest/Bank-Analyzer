@@ -85,6 +85,14 @@ export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, cond
   const { products, tiers, buckets, balance, coupon, remTerm, value, risk, severity, used, amort } = grid;
   if (products !== model.products || tiers !== model.tiers || buckets !== model.buckets) throw new RangeError('the loan grid is not the shape the credit model was built for');
   let cell = bank * products * tiers * buckets;
+  // Reused output includes cohorts which have since run off. Clear the
+  // six contiguous rows once instead of scattering six writes per empty cell.
+  out.hazard.fill(0);
+  out.loss.fill(0);
+  out.month.fill(0);
+  out.standing.fill(0);
+  out.probability.fill(0);
+  out.lossGivenDefault.fill(0);
   let at = 0;
   for (let p = 0; p < products; p++) {
     const answer = (model.scale[p] as number) * (conditions.amplify[p] as number) * (conditions.cycle[p] as number);
@@ -101,15 +109,7 @@ export function lossRates(model: CreditModel, grid: LoanGrid, bank: number, cond
     for (let t = 0; t < tiers; t++) {
       const level = model.intercept[p * tiers + t] as number;
       for (let k = 0; k < buckets; k++, cell++, at++) {
-        if ((balance[cell] as number) === 0) {
-          out.hazard[at] = 0;
-          out.loss[at] = 0;
-          out.month[at] = 0;
-          out.standing[at] = 0;
-          out.probability[at] = 0;
-          out.lossGivenDefault[at] = 0;
-          continue;
-        }
+        if (balance[cell] === 0) continue;
         let lost = ordinaryLoss;
         // What the cohort's collateral adds to its defaults: its cover against the ordinary for loans of its age.
         let short = 0;

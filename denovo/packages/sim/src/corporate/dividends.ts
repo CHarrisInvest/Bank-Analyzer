@@ -1,4 +1,4 @@
-import { scale } from './register';
+import { dividendScale } from './register';
 import {preferredCost} from './terms';
 /** Private common distributions, 8.6. Standing instructions and one-off
  * orders belong to the issuer. Only phase 11a can change either ledger. */
@@ -77,7 +77,9 @@ export function authority(s: GameState, m: Mandate) {
     JSON.stringify(v.proposal) === JSON.stringify(p));
 }
 export function sameOwners(s: GameState,m: Mandate) {
-  return JSON.stringify(s.organization.entities[m.command.entity-1]?.owners) === JSON.stringify(m.holders.map(h=>({...h,shares:h.shares*scale(s,m.since-1,m.command.entity===1?Math.min((s.organization.entities[1]?.since??Infinity)-1,s.meta.monthIndex):s.meta.monthIndex)})));
+  const units = dividendScale(s, m.command.entity === 1, m.since, s.meta.monthIndex);
+  return JSON.stringify(s.organization.entities[m.command.entity - 1]?.owners) ===
+    JSON.stringify(m.holders.map(h => ({ ...h, shares: h.shares * units })));
 }
 function record(s: GameState,o: Order,month: number,status: Status,reason: string) {
   if (status === 'omitted' && o.review?.result === 'pending') o.review.result = 'cancelled';
@@ -138,6 +140,10 @@ export function instruct(c: Catalog, s: GameState, raw: DividendCommand): Valida
   }
   if (p.lag > rules.distributions.maxLag || (p.action === 'special' &&
       (p.declare < month || p.declare >= month + rules.expires))) return reject();
+  // A resubmission must not duplicate an outstanding cash claim.
+  // Cancellation releases the terms for a new signed instruction.
+  if (p.action === 'special' && d.orders.some(o =>
+    pending(o) && JSON.stringify(o.mandate.command) === JSON.stringify(p))) return reject();
   const m: Mandate = { command:p, since:month, holders:structuredClone(entity.owners) };
   const item = proposal(m);
   const minute: Minute = { ...deliberate(c,s,item,true), effective:null, withdrawn:false };

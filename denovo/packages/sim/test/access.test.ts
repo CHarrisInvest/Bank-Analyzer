@@ -329,3 +329,27 @@ it('denies an application if pre-money equity falls before approval and never sp
   expect(copy.access.at(-1)?.registered).toBe(false);
   expect(copy.closes[t.settle]?.bank.flows.financing.capitalAndDistributions).toBe(0);
 });
+
+it('keeps the bank certificate and a newly signed upstream policy after a parent split', () => {
+  const s = engine.newGame({ ...setup, surplus: $(230000000) });
+  expect(engine.submitDecisions(s, { filings: { bhc: true } }).ok).toBe(true);
+  play(s, 6);
+  execute(s, order(s, 'placement'));
+  play(s, 15);
+  execute(s, order(s, 'ipo', 'premier'));
+  const bankShares = Number(s.organization.entities[0]?.shares);
+  execute(s, { ...order(s, 'split'), shares: Number(s.organization.parent?.shares), price: 0, minimum: 0 });
+  expect(s.organization.entities[0]?.shares).toBe(bankShares);
+  const dividend = { action: 'policy', entity: 1, authorized: true, lag: 1, seekExcess: true,
+    mode: 'policy', policy: { kind: 'fixed', cents: 1 }, limit: $(100000) } as const;
+  expect(engine.submitDecisions(s, { dividend }).ok).toBe(true);
+  const copy = engine.load(engine.save(s));
+  play(s, 6);
+  play(copy, 6);
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+  expect(s.distributions.mandates[0]?.command).toEqual(dividend);
+  expect(s.distributions.orders.at(-1)).toMatchObject({ internal: true, amount: bankShares });
+  expect(engine.distributions(s).bank.years.at(-1)?.regularDps).toBe(2);
+  expect(engine.statements(s, { scope: 'bank', to: 35, span: 'quarter' }).distributions.dps).toBe(1);
+  expect(engine.statements(s, { scope: 'company', to: 35, span: 'quarter' }).distributions.dps).toBe(0);
+});

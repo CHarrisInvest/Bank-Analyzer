@@ -59,7 +59,7 @@ export function experiment(observe = true) {
       player.push(playerClose(engine, game, before));
       rivals.push(trace.close(model, game.industry));
     }
-    return { player, rivals, orders, failure: game.failure, closures: game.industry.failures.length,
+    return { player, rivals, orders, status: game.status, removed: game.governance.removed, failure: game.failure, closures: game.industry.failures.length,
       bank: earnings(player), industry: earnings(rivals) };
   }
   return { engine, start, play };

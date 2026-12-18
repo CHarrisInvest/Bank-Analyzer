@@ -32,9 +32,12 @@ function smmOf(cpr: number): number {
  * housing market and the season put on the ordinary pace.
  */
 export function cohortCpr(response: PrepaymentResponse, highest: number, base: number, gap: number, ageMonths: number, left: number, turnover: number, held = 1): number {
+  return pace(response, highest, base, gap, ageMonths, left, turnover, held, refinancing(response, 0));
+}
+
+function pace(response: PrepaymentResponse, highest: number, base: number, gap: number, ageMonths: number, left: number, turnover: number, held: number, atRest: number): number {
   const ramp = response.ramp ? Math.min(1, response.ramp.start + ((1 - response.ramp.start) * ageMonths) / response.ramp.months) : 1;
   const ordinary = base * ramp * turnover;
-  const atRest = refinancing(response, 0);
   const now = refinancing(response, gap);
   // Rates over the loan's: borrowers stay put, down to the share of the ordinary pace the config allows.
   if (gap <= 0) return Math.min(highest, ordinary * (response.lockIn + ((1 - response.lockIn) * now) / atRest));
@@ -97,6 +100,7 @@ function speeds(catalog: Catalog, grid: LoanGrid, rates: MarketRates, economy: A
       return;
     }
     const base = cprOf(smm);
+    const atRest = refinancing(response, 0);
     const turnover = monthOfYear > 0 ? turnoverMultiple(response, housing, monthOfYear) : 1;
     const benchmark = benchmarkRate(rates, p.rate.benchmark);
     const rateAdd = tierSets[p.credit.tiers].rateAdd;
@@ -109,11 +113,14 @@ function speeds(catalog: Catalog, grid: LoanGrid, rates: MarketRates, economy: A
           out[cell] = smm;
           continue;
         }
-        const lent = made ? (made[cell] as number) : 0;
+        // Burnout and penalties affect only the refinancing branch.
+        const gap = (coupon[cell] as number) - market;
+        const lent = gap > 0 && made ? (made[cell] as number) : 0;
         const scheduled = lent > 0 ? lent * balanceLeft(coupon[cell] as number, remTerm[cell] as number, amort ? (amort[cell] as number) : p.term.amortMonths) : 0;
         const left = scheduled > 0 ? held / scheduled : 1;
         const age = k * MONTHS_PER_QUARTER + 1;
-        out[cell] = smmOf(cohortCpr(response, prepayment.highestCpr, base, (coupon[cell] as number) - market, age, left, turnover, penalty ? refinancingHeld(prepayment.penalty, penalty[cell] as number, age) : 1));
+        const kept = gap > 0 && penalty ? refinancingHeld(prepayment.penalty, penalty[cell] as number, age) : 1;
+        out[cell] = smmOf(pace(response, prepayment.highestCpr, base, gap, age, left, turnover, kept, atRest));
       }
     }
   });

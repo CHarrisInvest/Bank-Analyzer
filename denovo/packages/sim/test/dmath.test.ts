@@ -19,6 +19,17 @@ describe('engine-independent math', () => {
     fc.assert(fc.property(real(0.01, 100), real(-60, 60), (a, b) => close(dmath.pow(a, b), Math.pow(a, b), 1e-13)));
   });
 
+  it('preserves both exact scaling steps across the complete exp range', () => {
+    // Exercise even and odd splits, including the normal/subnormal boundary.
+    for (let k = -1075; k <= 1024; k++) {
+      const x = k * Math.LN2 + (k === 1024 ? -0.1 : 0.1);
+      const remainder = x - k * 6.93147180369123816490e-1 - k * 1.90821492927058770002e-10;
+      const low = Math.floor(k / 2);
+      const expected = (1 + dmath.expm1(remainder)) * 2 ** low * 2 ** (k - low);
+      expect(dmath.exp(x)).toBe(expected);
+    }
+  });
+
   it('handles the edges', () => {
     expect(dmath.exp(0)).toBe(1);
     expect(dmath.exp(Infinity)).toBe(Infinity);

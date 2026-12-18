@@ -1,4 +1,4 @@
-import { adjustedShares,scale } from './register';
+import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';
 /** 06 §§3–4. Company follows the continuing business across the exchange.
@@ -270,7 +270,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     distributions: {
       declared:dividends, special:declared.reduce((v,o) => v+(o.mandate.command.action === 'special' ? o.amount : 0),0),
       paid:orders.reduce((v,o) => v+(o.paid !== null && o.paid >= from && o.paid <= to ? o.amount : 0),0),
-      dps:declared.reduce((n,o)=>n+o.amount/shares(o.mandate)/scale(state,o.mandate.since-1,scope==='bank'?Math.min(since-1,shareDate):shareDate),0),
+      dps:declared.reduce((n,o)=>n+o.amount/shares(o.mandate)/dividendScale(state, scope === 'bank', o.mandate.since, shareDate),0),
       retained:net-dividends-preferred, payout:net > preferred ? dividends/(net-preferred) : null,
     },
     scope, from, to, span, months: rows.length, partial, since: to >= since ? since : null,

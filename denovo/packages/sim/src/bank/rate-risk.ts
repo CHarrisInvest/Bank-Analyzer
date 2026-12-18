@@ -133,7 +133,7 @@ export function incomeWork(positions: readonly Position[], months: number): Inco
   const staying = new Float64Array(positions.length * (months + 1));
   positions.forEach((position, at) => {
     // What is priced again every month has no present terms to stay on beyond the month.
-    if (!position.floats) runoffCurve(position.rate, position.payments, position.quiet, position.smm, position.until, months, staying.subarray(at * (months + 1), (at + 1) * (months + 1)));
+    if (!position.floats) runoffCurve(position.rate, position.payments, position.quiet, position.smm, position.until, months, staying, at * (months + 1));
   });
   return { months, staying };
 }
@@ -145,7 +145,12 @@ export function incomeWork(positions: readonly Position[], months: number): Inco
  * With `scenario`, market rates move as it has them; without, they stay where they are.
  */
 export function staticIncome(catalog: Catalog, positions: readonly Position[], work: IncomeWork, rates: MarketRates, span: number, scenario: RateScenario | null): number {
-  if (span > work.months) throw new RangeError(`income is simulated over at most ${work.months} months, got ${span}`);
+  return sumIncome(catalog, positions, work, rates, span, scenario);
+}
+
+function sumIncome(catalog: Catalog, positions: readonly Position[], work: IncomeWork | null, rates: MarketRates, span: number, scenario: RateScenario | null,
+  detail?: { deposits: number; exempt: number }): number {
+  if (work && span > work.months) throw new RangeError(`income is simulated over at most ${work.months} months, got ${span}`);
   // A parallel shock and a twist stand in full from the first month; a ramp is a new set of rates each month.
   const still = scenario === null || scenario.kind !== 'ramp';
   const moves: ((key: number) => number)[] = [];
@@ -153,7 +158,9 @@ export function staticIncome(catalog: Catalog, positions: readonly Position[], w
     const at = still ? 0 : month;
     return (moves[at] ??= scenario === null ? () => 0 : movesBetween(rates, shockedRates(catalog, rates, scenario, still ? undefined : month)));
   };
-  const row = work.months + 1;
+  // With no subsequent scenarios, a single row suffices for the entire book.
+  const row = work ? work.months + 1 : 0;
+  const staying = work?.staying ?? new Float64Array(span + 1);
   let income = 0;
   positions.forEach((position, at) => {
     const sign = lineIsAsset(position.line) ? 1 : -1;
@@ -165,8 +172,8 @@ export function staticIncome(catalog: Catalog, positions: readonly Position[], w
       if (still) earned += (span - set) * priced(position, moveIn(1)(position.key));
       else for (let month = 1 + set; month <= span; month++) earned += priced(position, moveIn(month)(position.key));
     } else {
-      const staying = work.staying;
       const base = at * row;
+      if (!work) runoffCurve(position.rate, position.payments, position.quiet, position.smm, position.until, span, staying);
       // What left its present terms by the end of month j is replaced at the start of month j + 1, and earns that month's rate for the rest of the span.
       let before = 1;
       let onTerms = 0;
@@ -180,9 +187,22 @@ export function staticIncome(catalog: Catalog, positions: readonly Position[], w
       if (still) replaced = (span - onTerms) * priced(position, moveIn(1)(position.key));
       earned = onTerms * position.rate + replaced;
     }
-    income += (sign * position.amount * earned) / MONTHS_PER_YEAR;
+    const amount = (sign * position.amount * earned) / MONTHS_PER_YEAR;
+    income += amount;
+    if (detail) {
+      if (position.exempt) detail.exempt += amount;
+      if (RATE_LINES[position.line]?.startsWith('deposits.')) detail.deposits += amount;
+    }
   });
   return income;
+}
+
+/** Same ordered sums as pricing each sub-book separately. One runoff
+ * calculation per position, including overlapping tax and income views. */
+export function currentIncome(catalog: Catalog, positions: readonly Position[], rates: MarketRates, months: number) {
+  const detail = { deposits: 0, exempt: 0 };
+  const interest = sumIncome(catalog, positions, null, rates, months, null, detail);
+  return { ...detail, interest };
 }
 
 /**

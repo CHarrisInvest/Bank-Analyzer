@@ -1,8 +1,8 @@
 import { periodRecord } from '../accounting/ledger';
 import { incomeTotals } from '../accounting/selectors';
 import type { Catalog } from '../bank/catalog';
-import { ratePositions, RATE_LINES } from '../bank/rate-positions';
-import { incomeWork, staticIncome } from '../bank/rate-risk';
+import { ratePositions } from '../bank/rate-positions';
+import { currentIncome } from '../bank/rate-risk';
 import { roundHalfAway as round } from '../core/money';
 import { MONTHS_PER_YEAR as Y } from '../core/time';
 import { decisionsOf } from '../game/month/parts';
@@ -127,10 +127,10 @@ export function earningPower(
     d.depositAssumptions,
     d.autoInvest?.maturityMonths ?? c.config.player.securitiesPolicy.maturityMonths,
   );
-  const income = (p: typeof positions) => round(staticIncome(c, p, incomeWork(p, Y), s.rates, Y, null));
-  const depositCost = 0 - income(positions.filter((p) => RATE_LINES[p.line]?.startsWith('deposits.')));
-  const exempt = income(positions.filter((p) => p.exempt));
-  const interest = income(positions) - debt.reinvestmentLost - debt.bank.interest - debt.bank.amortization;
+  const income = currentIncome(c, positions, s.rates, Y);
+  const depositCost = 0 - round(income.deposits);
+  const exempt = round(income.exempt);
+  const interest = round(income.interest) - debt.reinvestmentLost - debt.bank.interest - debt.bank.amortization;
   const parent = s.organization.parent;
   const overhead = parent
     ? runRate + parentCosts(c, m + 1, !!parent.review?.input.overdue).reduce((n, l) => n + Y * l.amount, 0) +

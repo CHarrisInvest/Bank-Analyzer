@@ -313,3 +313,22 @@ it('clears excess over a rolled-off opening profit without waiving a later enfor
   expect(last(s),last(s).reason).toMatchObject({status:'paid',declared:32,review:{result:'approved'}});
   reload(s);
 });
+
+it('does not turn a repeated special instruction into two payable claims', () => {
+  const s = profitable();
+  const request = special(s, 1, 1);
+  expect(submit(s, request)).toBe(true);
+  const saved = reload(s);
+  const hash = engine.hash(saved);
+  expect(submit(saved, request)).toBe(false);
+  // A later rejection must also discard earlier valid parts of the draft.
+  const rating = { entity: 1, action: 'request', authorized: true } as const;
+  expect(engine.submitDecisions(structuredClone(saved), { rating }).ok).toBe(true);
+  expect(engine.submitDecisions(saved, { rating, dividend: request }).ok).toBe(false);
+  expect(engine.hash(saved)).toBe(hash);
+  expect(submit(saved, { action: 'cancel', entity: 1, id: last(saved).id, authorized: true })).toBe(true);
+  expect(submit(saved, request)).toBe(true);
+  play(saved, 3);
+  expect(saved.distributions.orders.map(o => o.status)).toEqual(['cancelled', 'paid']);
+  expect(reload(saved).bank.ledger).toEqual(saved.bank.ledger);
+});

@@ -1636,6 +1636,7 @@ if (args.budgets) {
       run();
       times.push(performance.now() - began);
     }
+    if (strict) console.log('  Samples (ms):', times.map(t => t.toFixed(2)).join(', '));
     return middle(times);
   };
   const over: string[] = [];

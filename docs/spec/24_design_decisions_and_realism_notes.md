@@ -9259,6 +9259,9 @@ On 17 December 2026 the owner authorized Stage 10 alone after the Stage 9 consol
 On 17 December 2026 the owner authorized Stage 11 alone after the Stage 10 consolidated check.
 On 17 December 2026 the owner authorized Stage 12 alone after Stage 11 and Stage 13 alone after Stage 12.
 On 18 December 2026 the owner authorized Stage 14 alone after Stage 13.
+On 18 December the owner authorized Stage 15 alone after the Stage 14
+consolidated check, including the full 22 panel. The [acceptance record](phase_8_acceptance.md)
+retains the two open reference checks. No later phase was authorized.
 Each later stage still needs fresh instructions and a new session.
 
 | Stage | Requires | Work and exit evidence |
@@ -10489,3 +10492,57 @@ accelerated laptop exercise by Phase 8 acceptance and before launch
 (P75.10.22). Keep the Stage 8 financing limits, source verification,
 5.9.14 and the 82.94% concentration finding. Broader automation remains
 Phase 11. Stop under §8.10. Stage 15 requires separate instructions.
+
+### 2026-12-18 — Phase 8 Stage 15 — Final acceptance
+
+[Assessment and procedures](phase_8_acceptance.md), decisions 8.15.1–9.
+Owner authorized Stage 15 only. Stage 14 started clean at the remote
+`987b87159f0b8631363f881539daddb037dddd63`, all six jobs green and
+[2,085 unit and 87 browser cases passed once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50204652918/job/154835795984).
+
+Reconciled H4, bank, BHC, FHC, support and restrictions, capital eligibility,
+board and player authority, placements, listing, trading, disclosures,
+payouts, votes and dismissal. A bank certificate followed a later parent
+split in one calculation. An identical live special could be signed twice.
+Preferred and premium debt left too much room for the next bank issue.
+A split moved near-zero consensus with no other news. Corrected all four
+and added regression checks including reload, one-cent settlement
+boundaries and the changed-terms path. Keep the v70 reporting-unit
+credibility convention, rule 13, the judgment figures and separate taxes.
+
+The full 22 panel passed 7,200 monthly closes. 1,387 closures against
+1,558 at financial closeout, quiet average 1.083, mild and moderate
+worst years 5 and 18. Keep severe draws apart. The 12,626 funded AI
+placements include 10,680 partial fills. Failed assets still increased.
+See the 30-seed ledger, two large liquidity failures and persistent
+fee concentration in the assessment. All six ten-year strategies kept
+the bank open. Growth and Above still needed capital to reach targets.
+Manual ended at 3.295% leverage. Keep the operating, margin, credit,
+profitability, deposit and source observations for their existing phases.
+
+The first strict chain missed forecast at 157.94 ms. Profiled valuation,
+prepayment, deterministic scaling and lifetime losses. Removed repeated
+work with identical forecast bytes and 720 exact paired loss comparisons.
+The last alternating W13 medians were 154 → 169 ms for forecasts and
+198 → 178 ms for previews. Both relative changes passed. Five of those
+six isolated runs missed the absolute forecast limit, including two
+controls. Preserve this risk alongside the strict chain's pass.
+
+| Final local check | Result |
+|---|---|
+| `pnpm verify --acceptance` | 14/14 in 873.937 s |
+| Independent discovery | 2,096 unit and property, 88 browser, each once |
+| Historical / calibration / portable requirements | 2/2, 8/8, 9/9 |
+| Mean month / max quarter-end | 271.10 / 493 ms |
+| Forecast / preview, 15 runs each | 115.39 / 144.66 ms |
+| Compressed ten years | 25,183,666 bytes |
+| 24 / 120 month hashes | `f50678049cc7117f` / `ee91dc36d1171c53` |
+
+Reviewed 306 temporary Linux captures and two 106-image production
+tours. No committed screenshot changed. Keep P75.10.22 open for the
+owner's Windows Edge comparison and 01 §8 on accelerated Chrome. Linux
+used SwiftShader. Retain the build warnings, Stage 8 limitations,
+6.7.1, 5.9.14 and the five-bank fee observation.
+
+Withhold unconditional acceptance. Stop under §8.10. No subsequent
+phase, release or launch is authorized.

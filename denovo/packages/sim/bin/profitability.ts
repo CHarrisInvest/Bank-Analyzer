@@ -20,7 +20,7 @@ for (const seed of ['H5-A', 'H5-B']) {
           industry: earnings(run.rivals.slice(at, at + 12)), policy: rows.map(c => c.policy),
           recession: rows.filter(c => c.recession).length, held: rows.filter(c => c.held).length,
           end: rows.at(-1), ...(at + 12 >= run.player.length && {
-            failure: run.failure, closures: run.closures, orders: run.orders }) }));
+            status: run.status, removed: run.removed, failure: run.failure, closures: run.closures, orders: run.orders }) }));
       }
     }
   }

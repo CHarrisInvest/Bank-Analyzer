@@ -1,3 +1,4 @@
+import { currentIncome } from '../src/bank/rate-risk';
 import { bankConfig, funnelConfig, marketDynamicsConfig, rateRiskConfig, type RateScenario } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -804,4 +805,22 @@ describe('a projection of a bank in the county markets', () => {
     // The game's own copy is left as it was.
     expect(lifted.franchise?.followLag).toEqual({ kinds: {}, segments: [] });
   });
+});
+
+it('ties the valuation and tax sub-books to separately priced cash flows in grid order', () => {
+  const template = positionsOf(newBank())[0];
+  if (!template) throw Error('Missing opening cash');
+  fc.assert(fc.property(fc.integer({ min: 1, max: 36 }), fc.array(fc.record({
+    line: fc.constantFrom(line('securities'), line('deposits.time'), line('cash')),
+    floats: fc.boolean(), amount: fc.integer({ min: 1, max: 100000000 }),
+    payments: fc.integer({ min: 1, max: 120 }), until: fc.integer({ min: 1, max: 60 }),
+    quiet: fc.integer({ min: 0, max: 12 }), exempt: fc.boolean(),
+  })), (months, terms) => {
+    const positions = terms.map(t => ({ ...template, ...t }));
+    const result = currentIncome(catalog, positions, rates, months);
+    const single = (p: Position) => income([p], months);
+    expect(result.interest).toBe(positions.reduce((sum, p) => sum + single(p), 0));
+    expect(result.exempt).toBe(positions.filter(p => p.exempt).reduce((sum, p) => sum + single(p), 0));
+    expect(result.deposits).toBe(of(positions, 'deposits.time').reduce((sum, p) => sum + single(p), 0));
+  }));
 });

@@ -485,3 +485,29 @@ it('publishes neither a quote nor volume without support. A delisting ends price
   );
   expect(latest(unsupported)).toMatchObject({ price: null, volume: 0, cap: null, base: null });
 });
+
+it('keeps a split neutral for locked guidance, released surprise and near-zero research estimates', () => {
+  const control = structuredClone(january);
+  expect(disclose(control, issue)).toBe(true);
+  const split = structuredClone(control);
+  expect(engine.submitDecisions(split, { common: {
+    action: 'split', issuer: 1, authorized: true, shares: latest(split).shares, price: 0, minimum: 0, settle: 32,
+  } }).ok).toBe(true);
+  for (const s of [control, split]) play(s, 4);
+  const before = need(control.trading.releases.at(-1)).quarter;
+  const after = need(split.trading.releases.at(-1)).quarter;
+  expect(after.surprise).toBe(need(before.surprise) / 2);
+  expect(latest(split).earningsEffect).toBeCloseTo(latest(control).earningsEffect, 12);
+  expect(latest(split).tsr).toBeCloseTo(need(latest(control).tsr), 12);
+  expect(split.trading.instructions).toEqual(control.trading.instructions);
+  // Keep the same released book, date, guidance and cycle on both paths.
+  // With no earnings to anchor the band, the precision floor sets the blend.
+  for (const s of [control, split]) {
+    Object.assign(need(s.trading.releases.at(-1)), { sustainable: 0, trailing: 0, earned: 0 });
+    play(s);
+  }
+  const a = need(latest(control).consensus), b = need(latest(split).consensus);
+  expect(a.annual.eps).toBeGreaterThan(0);
+  expect(b.annual.eps).toBe(a.annual.eps / 2);
+  expect(b.quarter.error).toBe(a.quarter.error / 2);
+});

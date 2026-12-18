@@ -4,7 +4,9 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**18 December 2026.** Phase 8 through Stage 14, dedicated Corporate screens (8.P1 through 8.14.9).
+**18 December 2026.** Phase 8 Stage 15, [final acceptance assessment](phase_8_acceptance.md)
+(8.P1 through 8.15.9). Unconditional acceptance withheld. Windows Edge
+and accelerated Chrome evidence remain due under P75.10.22.
 See [Next](#next) for H4 and the outstanding decisions and checks.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -598,9 +600,28 @@ production tours exited cleanly. See the stage log for timings.
 Keep both P75.10.22 exercises below through Phase 8 acceptance and
 before launch. Neither is cleared by Linux.
 
-**Stop under §8.10.** Stage 15 acceptance needs new instructions
-in a fresh session. The strict acceptance chain and long stability
-exercise have not begun.
+All six [Stage 14 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50204652918)
+passed on `987b87159f0b8631363f881539daddb037dddd63`. The
+[consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50204652918/job/154835795984)
+confirmed 2,085 Vitest and 87 Playwright passes exactly once.
+
+**Stage 15.** See the [log entry](24_design_decisions_and_realism_notes.md#2026-12-18--phase-8-stage-15--final-acceptance),
+[acceptance record](phase_8_acceptance.md) and
+[reproduction guide](../../denovo/README.md#phase-8-stage-15-acceptance).
+Retain separate issuer claims after splits, one live special per exact
+instruction, shared 11a capacity and split-adjusted analyst precision.
+Strict verification passed 14/14 with 2,096 Vitest and 88 Playwright
+cases each once. Replays unchanged at v70, rule 13. All 7,200 monthly
+closes passed. The 30 economies recorded 1,387 closures. Keep the large
+liquidity failures and five-bank fee outlier visible. The last isolated
+W13 comparison passed both relative thresholds, but all three candidate
+and two control forecast medians missed 150 ms. The final strict chain
+measured 115.39 ms forecast and 144.66 ms preview after corrections.
+Recheck variability on the reference machine. Keep the full owner-machine
+inventory below. Linux review cannot close it.
+
+**Stop under §8.10.** No subsequent phase was authorized. Each needs
+a separate instruction and fresh session.
 Automation extensions stay in Phase 11 and general fitting in Phase 12.
 
 **Phase 8 context.** The growth case in 7.11.4 reaches $845M of assets on $30M of starting capital at 5.1%
@@ -665,8 +686,8 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 correction and scheduling change on 15 December 2026. Decisions through
 P75.10.22 remain available for reconsideration.
 
-**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 14.
-Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8, 8.13.1–9 and 8.14.1–9 are available for reconsideration.
+**Phase 8.** Owner confirmed 8.P1 and authorized through Stage 15.
+Defaults 8.1.1–5, 8.2.1–5, 8.3.1–5, 8.4.1–7, 8.5.1–7, 8.6.1–8, 8.7.1–9, 8.8.1–7, 8.9.1–7, 8.10.1–8, 8.11.1–8, 8.12.1–8, 8.13.1–9, 8.14.1–9 and 8.15.1–9 are available for reconsideration.
 Later stages await separate authorization.
 
 **Launch.** W14 keeps De Novo unlisted and `noindex` alongside BankCEO at `/game`. Launch would require linking

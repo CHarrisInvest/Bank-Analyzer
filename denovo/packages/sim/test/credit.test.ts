@@ -526,6 +526,27 @@ describe('the allowance for credit losses', () => {
     return run;
   };
 
+  it('reuses allowance and loss work across sparse, empty and replenished grids without carrying stale cohorts', () => {
+    const work = createAllowanceWork(model);
+    const run = newLoans(100);
+    const amounts = run.grid.balance.slice();
+    const conditions = ordinary();
+    const forecast = forecastAt(0.6, 0.5);
+    const length = loanProducts.length;
+    for (const stride of [1, 2, 0, 3, 1]) {
+      run.grid.balance.set(amounts.map((x, i) => stride && i % stride === 0 ? x : 0));
+      lossRates(model, run.grid, 0, conditions, run.rates);
+      const funded = new Float64Array(length);
+      const unfunded = new Float64Array(length);
+      addLifetimeLosses(model, run.grid, 0, run.rates, lives, forecast, ones, 1, work, funded, unfunded);
+      expect({ funded, unfunded }).toEqual(allowance(run, forecast));
+      if (!stride) {
+        for (const row of Object.values(run.rates)) expect(row.every((x: number) => x === 0)).toBe(true);
+        expect([...funded, ...unfunded].every(x => x === 0)).toBe(true);
+      } else expect(funded.some(x => x > 0)).toBe(true);
+    }
+  });
+
   it('provides for a loan’s whole life the day it is made, in step with what is lent', () => {
     const one = allowance(newLoans(1));
     const two = allowance(newLoans(2));

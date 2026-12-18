@@ -638,6 +638,52 @@ This optional profile measures the register, capital path and placement
 preview without committing the draft. Keep it separate from the reference
 procedure below. Linux timings cannot clear the accelerated checks.
 
+### Phase 8 Stage 15 acceptance
+
+See the [dated acceptance record](../docs/spec/phase_8_acceptance.md)
+for methods, scope, exceptions and outcomes. Use Node 24, pnpm 12.26.0,
+the committed data and an otherwise idle machine for timings. Save each
+exit status before inspecting logs. Keep raw logs in scratch space.
+From `denovo/` run the following separately from W13 and verification.
+
+```sh
+pnpm sim:run --group-example
+pnpm sim:calibrate --layer failures --markets --seeds 30 --years 20 --earnings --detail > /tmp/stability.log
+pnpm sim:calibrate --layer operations --markets --strategies > /tmp/strategies.log
+pnpm --filter @denovo/sim exec tsx bin/deposit-volume.ts > /tmp/deposit-volume.jsonl
+pnpm --filter @denovo/sim exec tsx bin/credit-pairs.ts > /tmp/credit-pairs.jsonl
+pnpm --filter @denovo/sim exec tsx bin/profitability.ts > /tmp/profitability.jsonl
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --bhc --distributions --ratings --instruments --common
+node --expose-gc --import tsx packages/sim/bin/history-profile.ts --public --programs
+DENOVO_LOOK=/tmp/denovo-look pnpm --filter @denovo/web exec playwright test visual --update-snapshots
+pnpm --filter @denovo/web exec playwright test interface
+```
+
+Wait for the final failures summary. Check all 600 paired `Capital` and
+`H5` rows, details and windows under 22 §4. The top fee pairs use internal
+bank index and dollars. Read the final `status`, zero-based `removed` and
+`failure` for each invented profit path. Count partial years explicitly.
+The public history profile also tests annual ATM requests through years
+10, 30 and 50 with a separate six-month continuation at each date.
+
+Inspect the temporary images and run both production tours below. Compare
+W13 to `987b87159f0b8631363f881539daddb037dddd63` as described below.
+Keep the raw sample lines from strict runs. After corrections run in order
+without other workloads, then check `.verify/summary.json` and every log.
+
+```sh
+pnpm verify --acceptance
+pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json
+PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json
+node tools/partitions.ts --local
+```
+
+Both [Windows Edge](#windows-edge-reference-refresh-w12) and
+[accelerated Chrome](#accelerated-laptop-evidence-01-8) remain due under
+P75.10.22. Withhold unconditional acceptance and launch pending both.
+
 ### Reproducing the Stage 8 and acceptance measurements
 
 Use Node 24 and the pinned pnpm. On an otherwise idle machine run

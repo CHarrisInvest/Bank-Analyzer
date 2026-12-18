@@ -288,6 +288,19 @@ record the actual map renderer. Check presented frames for drag and zoom
 separately and include completion of the county pick. Distinguish delivered
 bytes from compression estimates and sampled worker heap plus backing storage
 from peak memory during loading, projection and persistence.
+
+**8.15.5–9, 18 December 2026.** For the current-rate path, share runoff
+work within one book and horizon only. Keep position order, signed interest
+and separate rounding of the deposit and exempt subtotals. Price shocks,
+cash flows and the separate entities still use their own inputs. No cache
+of loan balances or rates crosses a close, draft or worker. Use one row
+for current income, the original two exact binary scale steps for exp
+and an ordered list of occupied cells rebuilt for each allowance product.
+The strict CLI prints each timed sample.
+The 24-month forecast median must be at most 150 ms and the decision preview
+median at most 300 ms. See [Phase 8 acceptance](phase_8_acceptance.md)
+for W13, version 70, rule 13 and the two missing reference exercises.
+
 The tick runner has a clock hook. A dev overlay remains a design goal.
 
 ## 9. Determinism and testing infrastructure
