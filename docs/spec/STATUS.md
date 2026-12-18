@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **18 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–5. Stop after Stage 5.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–6. Stop after Stage 6.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -377,7 +377,9 @@ All six [Stage 3 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/ru
 [Stage 4 demand and operations](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-stage-4--demand-and-operations) implemented under separate authority. [Trace and engine commands](../../denovo/README.md#phase-9-stage-4-demand-and-operations).
 All six [Stage 4 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50382143098) passed on [afe1a214](https://github.com/CHarrisInvest/Bank-Analyzer/commit/afe1a2147b22ad894139c2fb7773132cc48ddec1). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50382143098/job/155439774286) confirmed exactly one pass per discovered case, 2,210 Vitest and 88 Playwright.
 [Stage 5 profitability and exits](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-stage-5--profitability-and-exits) implemented under separate authority. [Examples and engine commands](../../denovo/README.md#phase-9-stage-5-profitability-and-exits).
-Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 5 push and consolidated check. Stage 6 (mortgage banking, depends on 5) requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+All six [Stage 5 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50397153294) passed on [c3aa76b9](https://github.com/CHarrisInvest/Bank-Analyzer/commit/c3aa76b959886bf1c95b77d1bc392df1560673ce). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50397153294/job/155492126268) matched 2,226 Vitest and 88 Playwright passes once each.
+[Stage 6 mortgage banking](24_design_decisions_and_realism_notes.md#2026-12-18--phase-9-stage-6--mortgage-banking) implemented under separate authority. [Examples and engine commands](../../denovo/README.md#phase-9-stage-6-mortgage-banking).
+Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 6 push and consolidated check. Stage 7 (mortgage servicing, depends on 6) requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -398,7 +400,12 @@ Local 14/14 with two Vitest workers. Fresh discovery matched 2,210 Vitest and 88
 Save v74, rule 17, same data. DE-NOVO 24/120 hashes `bee5eca34a2ea3ad` / `6d9843a18f2b7f88`. Removing only the management archive reproduces both Stage 4 hashes and the financial checkpoints match.
 Local verification passed 14/14 in 15.7 minutes. Fresh runtime discovery confirmed 2,226 Vitest and 88 Playwright passes once each. Both planning paths survived, with the severe target shortfall unchanged. All eight calibration layers passed with the inherited observations in the record.
 Initial W13 forecast +21.74% failed, preview +14.00%. After sharing closing positions with valuation, forecast +8.39% and preview −4.76% passed. Keep the last 156.33 ms strict forecast miss and the 178 ms five-sample stage forecast in the reference investigation.
-Keep Batch A before B. Carry actual HFS, commissions and guarantees into 6–7 once. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
+**Stage 6.** Save v75, rule 18. Optional mortgage desk, one signed product and channel at a time. Government lending uses the pooled HUD/VA product and separate USDA housing review. Home-state nonbank sourcing leaves loans in the bank. Issuer requirements and buyouts are modeled proxies. Existing HFI and released sales remain in place outside a mandate.
+A $100k lock, $85k close and full forward leave $510 after both trades and one LO commission, before carry and desk costs. At 16 files, $11,687.50 all-in per loan. Base 100 bp misses, 250 bp crosses at 13 and pays back in month 16. The $250M and $500M figures remain advice.
+Both Stage 5 hashes, data, checkpoints, mortgage gains, trailing results and the severe plan gap matched. All eight calibration layers passed with inherited exceptions. Mean 273.90 ms, worst quarter 556 ms, forecast 189 ms, preview 230 ms, save 25,372,493 bytes. The five-sample forecast exceeded strict.
+One local verify recorded 12/13 in 11.4 minutes. Inline type imports failed lint and blocked units. Corrected the imports, passed full lint and ran the omitted two-worker suite independently. Typechecking and build passed. Outlook fan 10.69 s. Fresh discovery matched 2,245 Vitest and 88 Playwright passes exactly once.
+W13 forecast 157.04 → 139.03 ms (−11.47%), preview 166.27 → 154.15 ms (−7.29%). Retain strict forecast misses of 157.04 and 159.44 for Stage 5 and 162.80 for Stage 6. The relative gates passed. Keep earlier results and Phase 12 reference work.
+Keep Batch A before B. Stage 7 must select retention in place of the released premium at delivery, preserve issuer duties and address servicer approval and servicing economics separately. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
 Keep W1–W14, P75.P1, Maintenance A, decisions through P75.10.22 as amended, 8.P1 and 8.1.1–8.15.11. Monthly turns, July 1, 2026 powers, H4, separate bank and parent books, eliminations, financing restrictions and explicit strategic authority stand.
 Retest all four corrections (certificate dates through parent splits, duplicate live specials, shared growth room and split-adjusted consensus precision). Preserve 5.9.14, [Stage 8 limits](phase_8_acceptance.md#independent-cross-checks-and-failures-found) and outstanding source checks including 6.7.1.
@@ -713,7 +720,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 - 8.13.7 adds constrained AI raises. A large bank counting securities marks can still fail in a sharp rate rise (6.13.8).
 - Phase 10: resolving the largest banks through a bridge bank, where no bank is twice the size of the one failing (6.13.8).
 - 8.9.4–5 close the fundamental market treatment of all-in capital (5.6.10–11). The 5.9.1 and 5.9.3 rating dependency closed in 8.7.7. Player assessments and named bank notes close 6.7.4 and the sub debt part of 5.6.1 in 8.8.6.
-- Phase 9: swaps sold to customers (5.P2); the weeks between a mortgage's rate lock and its closing hedged, with the mortgage business (5.8.10); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
+- Phase 9: swaps sold to customers (5.P2); balances at other banks (5.6.1); servicing kept, sales of guaranteed parts, securitization, desks; **the other
   banks selling and buying loans** (4.9.7); a rule for buying parts of loans (4.10.1).
 - Phase 11: a rumour that starts a run (appendix B §13); standing orders, advisors' suggestions and the delegation scorecard (`26` §3,
   §5, §7).
@@ -736,7 +743,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6 and 9.5.1–8 remain open to reconsideration. No new decision pending. Stage 6 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8 and 9.6.1–8 remain open to reconsideration. No new decision pending. Stage 7 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

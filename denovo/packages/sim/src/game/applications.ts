@@ -486,7 +486,7 @@ export interface ApplicationsView {
   /** Dated filings for signed business terms, including those outside the rolling window. */
   readonly business: readonly {
     id: number; caseId: number; line: string; filed: number; due: number;
-    kind: 'plan' | 'notice' | 'license'; cost: number; odds: number | null;
+    kind: 'plan' | 'notice' | 'license' | 'gse' | 'ginnie' | 'usda'; cost: number; odds: number | null;
     outcome: 'pending' | 'granted' | 'refused' | 'withdrawn';
   }[];
   /** What the regulator reads: the last report's composite (null before the first), the capital category lenders read, the rating under the act (null before the first evaluation) and the action in force. */
@@ -567,6 +567,6 @@ export function applicationsView(catalog: Catalog, markets: MarketModel | null, 
  * rolling applications window. Use the common supervisory odds and fee
  * path. Notice and license reviews use the agency scale, without granting
  * any lending approval. */
-export function businessOdds(catalog: Catalog, state: GameState, kind: 'plan' | 'notice' | 'license') {
+export function businessOdds(catalog: Catalog, state: GameState, kind: 'plan' | 'notice' | 'license' | 'gse' | 'ginnie' | 'usda') {
   return applicationOdds(catalog, state, kind === 'plan' ? 'planAmendment' : 'guaranteedLending').odds;
 }

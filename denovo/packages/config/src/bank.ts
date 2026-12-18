@@ -1,3 +1,4 @@
+import {mortgageConfig} from './mortgage';
 import {profitConfig} from './profit';
 import {serviceConfig} from './service';
 import { authority } from './authority';
@@ -107,6 +108,7 @@ export interface BankConfig {
   readonly common: typeof common;
   readonly governance: typeof governanceConfig;
   readonly authority: typeof authority;
+  readonly mortgage: typeof mortgageConfig;
   readonly service: typeof serviceConfig;
   readonly profit: typeof profitConfig;
   /** Premises, vendors and the back office: the price of space, the head office, the platforms, the functions bought or run in-house, the board and what each person and account costs. */
@@ -198,6 +200,7 @@ export const bankConfig: BankConfig = {
   common,
   governance: governanceConfig,
   authority,
+  mortgage:mortgageConfig,
   service: serviceConfig,
   profit: profitConfig,
   operations: operationsConfig,

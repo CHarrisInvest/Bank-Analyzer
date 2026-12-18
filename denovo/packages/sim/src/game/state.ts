@@ -1,6 +1,6 @@
 import type {Management} from '../businesses/profit';
 import type { EntityBooks } from '../businesses/books';
-import type { BusinessBook } from '@denovo/config';
+import type { BusinessBook, MortgageDesk } from '@denovo/config';
 import {openingTrading} from '../corporate/trading';
 import type { Access } from '../corporate/access';
 import { openingCommon } from '../corporate/common';
@@ -312,6 +312,7 @@ export interface GameState {
   closes: Close[];
   applications: ApplicationsState;
   businesses: BusinessBook;
+  mortgages?: MortgageDesk[];
   management: Management;
   entityBooks?: EntityBooks;
   /** Deposit insurance (10 §8): how the FDIC prices the bank for the quarter, and the month's assessment. */

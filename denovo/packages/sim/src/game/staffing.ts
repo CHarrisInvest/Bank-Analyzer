@@ -402,12 +402,13 @@ export function payStaff(catalog: Catalog, state: GameState, period: number, com
 }
 
 /** The commission due on the month's own closings, cents: `closed` by product × tier row, `funded` the share the bank had the money for. */
-export function commissionOn(catalog: Catalog, closed: ArrayLike<number>, funded: number): number {
+export function commissionOn(catalog: Catalog, closed: ArrayLike<number>, funded: number, alreadyFunded?: number): number {
   const T = catalog.tiers;
   let due = 0;
   for (let row = 0; row < closed.length; row++) {
-    const rate = catalog.loanCommission[(row / T) | 0] as number;
-    if (rate > 0) due += (closed[row] as number) * funded * rate;
+    const product = (row / T) | 0;
+    const rate = catalog.loanCommission[product] as number;
+    if (rate > 0) due += (closed[row] as number) * (alreadyFunded === product ? 1 : funded) * rate;
   }
   return due;
 }

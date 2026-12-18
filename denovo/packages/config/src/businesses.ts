@@ -1,4 +1,4 @@
-/** Appendix A. Stage 9.1 validates isolated catalogs only, outside BankConfig and save identity. */
+/** Appendix A. Shared schema for the isolated timing example and registered families. */
 import { z } from 'zod';
 import { versioned } from './parse';
 

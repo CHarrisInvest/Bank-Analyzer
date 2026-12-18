@@ -1,3 +1,4 @@
+import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { privateOwners } from '../corporate/access';
@@ -51,7 +52,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   if (parsed.data.action === 'offer') {
     const { id, share, askingCents } = parsed.data;
     const prior = state.businesses.cases.find(b => b.id === id);
-    const h = state.entityBooks?.services?.desks.find(d => d.id === id)?.history.at(-1);
+    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.mortgages?.find(d=>d.id===id))?.history.at(-1);
     if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
     const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
@@ -60,18 +61,20 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
   if(conversion&&(!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
-    !state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)))return reject();
+    !(state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id))))return reject();
   // A conversion signs a runoff and a separately reviewed referral mandate.
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
   if (request.action === 'launch') {
     const { terms, id } = request;
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
+    if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
+      book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
     if (book.cases.some(other => other.id!==priorDesk?.id && other.terms.line === terms.line && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
@@ -87,7 +90,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // Copy on write: rejecting another instruction in this patch cannot leave a mandate.
   if (request.action !== 'cancel' && request.action !== 'runoff') {
     const p = profile(catalog, c.terms.line);
-    if (powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
+    if (issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
     const m = deliberate(catalog, state, proposal(catalog, c), true);
@@ -124,6 +127,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
         if (m && m.effective === null) m.withdrawn = true;
       }
       c.status = action === 'cancel' ? 'cancelled' : 'runoff';
+      const office=state.mortgages?.find(d=>d.id===c.id);
+      if(office){office.exit=month;delete office.pending;delete office.change;}
       const desk=state.entityBooks?.services?.desks.find(d=>d.id===c.id);
       if(desk){desk.exit=month;desk.hires=[];}
       log(state, c, c.status);
@@ -131,7 +136,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     }
     if (!action && !['queued','review','building'].includes(c.status)) continue;
     const p = profile(catalog, c.terms.line);
-    const bars = powers(catalog, regional, state, p, c.terms.route.mode);
+    const bars = [...powers(catalog, regional, state, p, c.terms.route.mode),...issuerBars(catalog,state,c)];
     const m = mandate(catalog, state, c);
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
@@ -205,6 +210,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
+    bars.push(...issuerBars(catalog,state,c));
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
     if (bars.length) {
       c.status = 'suspended';

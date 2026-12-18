@@ -1,3 +1,4 @@
+import { mortgageQuote } from './mortgage-economics';
 import type { MarketModel } from '../markets/model';
 import { acquisition, deskEconomics, templateQuote } from './economics';
 import { loanTotals } from '../kernels/loan-kernels';
@@ -20,7 +21,12 @@ export interface MortgageAccounts {
 }
 
 /** The isolated fixture has one loan and no tax. Read posted balances, never re-price the sale. */
-export function mortgageClose(chart: ChartOfAccounts, ledger: Ledger, accounts: MortgageAccounts, month: number) {
+export function mortgageClose(
+  chart: ChartOfAccounts,
+  ledger: Ledger,
+  accounts: MortgageAccounts,
+  month: number,
+) {
   const { closing, activity, netIncome } = periodRecord(ledger, month);
   const at = (key: keyof MortgageAccounts) => leafOf(chart, accounts[key]);
   return {
@@ -69,6 +75,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      mortgage: s.mortgages?.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       service: s.entityBooks?.services?.desks.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       entity: subsidiary(catalog, s, c.id),
       id: c.id,
@@ -96,6 +103,8 @@ export function businessView(
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
+      mortgage:
+        'Choose a channel and approved delivery route. The limit caps monthly processing in cents. Processors join after hiring and need existing lenders to close. Hedge covers expected eligible locks until closing. Closing forwards cover only funded sales. Purchases need a fresh order each month. Uncommitted swaps retain pass-throughs. Servicing transfers at delivery.',
       allocation:
         'Allocate corporate costs by positive revenue after FTP or by risk-weighted assets next month. Both views leave reported income and cash unchanged.',
       convert:
@@ -111,7 +120,8 @@ export function businessView(
         'After effectiveness, sign a separate capital order. Commit the exact quoted cost once. Cash stays with its owner.',
       advance:
         'A one-month bank advance costs prime at settlement. Existing cash secures it. Repayment survives runoff.',
-      distribute: 'Return only available cash from closed retained earnings. Existing obligations take priority.',
+      distribute:
+        'Return only available cash from closed retained earnings. Existing obligations take priority.',
       launch:
         'Sign exact terms for board review and filing. Reviews overlap, then allow six months or three for partners and add-ons.',
       renew: 'Request fresh consent for unchanged terms. To change terms, cancel and file again.',
@@ -128,7 +138,9 @@ export function businessView(
         mode,
         bars: powers(catalog, regional, state, p, mode),
         leadMonths:
-          p.addonOf || mode === 'partner' ? catalog.config.authority.shortMonths : catalog.config.authority.newMonths,
+          p.addonOf || mode === 'partner'
+            ? catalog.config.authority.shortMonths
+            : catalog.config.authority.newMonths,
       })),
       breakEven: templateQuote(catalog, state, p, markets),
       basis:
@@ -141,6 +153,20 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const mortgage = state.mortgages?.find((d) => d.id === c.id);
+      if (mortgage) {
+        const h = mortgage.history.at(-1);
+        constraints.funding = (cash ?? 0) > 0;
+        constraints.staffing = !!h?.processors;
+        constraints.operational = !!h && !h.reason;
+        constraints.capacity = h?.capacity ?? 0;
+        constraints.intake =
+          constraints.authority &&
+          constraints.funding &&
+          constraints.staffing &&
+          constraints.operational &&
+          constraints.capacity > 0;
+      }
       const desk = state.entityBooks?.services?.desks.find((d) => d.id === c.id);
       if (desk) {
         const h = desk.history.at(-1);
@@ -152,6 +178,8 @@ export function businessView(
       }
       return {
         ...c,
+        mortgage: mortgage ?? null,
+        mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
         desk: desk ?? null,
         economics: desk ? deskEconomics(catalog, state, desk) : null,
         acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route) : null,
@@ -178,7 +206,12 @@ export function productAttribution(c: Catalog, s: GameState) {
     deposits: c.deposits.map((p, i) => ({
       id: p.id,
       through: p.offered.through,
-      owner: p.offered.through === 'business' ? p.offered.business : p.source === 'customers' ? 'deposits' : 'funding',
+      owner:
+        p.offered.through === 'business'
+          ? p.offered.business
+          : p.source === 'customers'
+            ? 'deposits'
+            : 'funding',
       offered: decisions.depositOffered[i],
       balance: Number(s.bank.deposits.balance[i]),
     })),

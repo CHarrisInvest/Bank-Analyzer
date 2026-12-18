@@ -1,3 +1,4 @@
+import {settleMortgages,prepareMortgage,closeMortgage,finishMortgage} from '../../businesses/mortgage';
 /**
  * The month's lending: the mortgages made for sale are sold, the loans kept one by one are acted
  * on, the month's loans are made as far as the bank has the money and the lenders, loans are
@@ -31,6 +32,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // The mortgages made for sale last month are sold, at this month's price (07 §11).
         const market = saleMarketOf(catalog, state.macro);
         sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market);
+        if(state.mortgages)settleMortgages(catalog,state);
         // The bank makes the loans it has the money for: beyond what its cash and the steps of its waterfall that fund lending cover, borrowers are turned away, every product alike.
         // The loans kept one by one: the reviews due, and what the player decided about this loan or that.
         const drawn = ctx.mode === 'stochastic' && !work.driven;
@@ -69,7 +71,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         const room = Math.max(0, capacity - bills);
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
-        advancePipeline(catalog, bank.loans, loanPlan, lendingCapacityOf(catalog, state), work.params as BankLoanParams, closing);
+        const lenders=lendingCapacityOf(catalog,state);
+        const office=state.mortgages?prepareMortgage(catalog,state,loanPlan,lenders):undefined;
+        advancePipeline(catalog, bank.loans, loanPlan, lenders, work.params as BankLoanParams, closing,office);
         // The loan officers are paid on what they closed, before partners' loans join it: as far as the bank has the money for it (below).
         const ownClosed = Float64Array.from(closing.volume);
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
@@ -98,22 +102,27 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         for (let row = 0; row < closing.volume.length; row++) wanted += closing.volume[row] as number;
         let turnedAway = 0;
         let closes = wanted;
-        if (wanted > room) {
+        // Closed purchases require the premium as well as principal.
+        const buying=state.mortgages?.at(-1)?.history.at(-1);
+        const premium=buying?.closingChannel==='correspondent'?roundHalfAway(buying.due*config.mortgage.purchasePremium):0;
+        const principalRoom=Math.max(0,room-premium);
+        if (wanted > principalRoom) {
           closes = 0;
           for (let row = 0; row < closing.volume.length; row++) {
-            closing.volume[row] = Math.floor(((closing.volume[row] as number) * room) / wanted);
+            closing.volume[row] = Math.floor(((closing.volume[row] as number) * principalRoom) / wanted);
             closes += closing.volume[row] as number;
           }
           turnedAway = wanted - closes;
         }
         // Each partner is paid on what the bank took of its loans.
-        const funded = wanted > room ? room / wanted : 1;
-        work.commission = commissionOn(catalog, ownClosed, funded);
+        const funded = wanted > principalRoom ? principalRoom / wanted : 1;
+        const mortgage=office===undefined?undefined:closeMortgage(catalog,state,closing,ownClosed,office);
+        work.commission = commissionOn(catalog, ownClosed, funded, office);
         // What the bank's own lenders closed, by product, for its customers.
         work.ownClosed.fill(0);
         for (let row = 0; row < ownClosed.length; row++) {
           const p = (row / catalog.tiers) | 0;
-          work.ownClosed[p] = (work.ownClosed[p] as number) + Math.floor((ownClosed[row] as number) * funded);
+          work.ownClosed[p] = (work.ownClosed[p] as number) + Math.floor((ownClosed[row] as number) * (p===office?1:funded));
         }
         const partnerFees = new Float64Array(catalog.loans.length);
         for (const program of state.programs.partners.programs) program.lastMonth = 0;
@@ -129,7 +138,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
         // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
         const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
-        let spare = room - closes;
+        let spare = principalRoom - closes;
         if (chosen.participationOrders.length > 0) {
           spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
           payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
@@ -147,7 +156,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
         if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
         // The share of the month's mortgages that is made to be sold is held for sale, and the rest goes on the books (07 §11).
-        makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, chosen.loanSales.mortgageShare, { share: chosen.mortgageForwardShare, rates: state.rates, market });
+        makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, mortgage?.shares??chosen.loanSales.mortgageShare, { share: chosen.mortgageForwardShare, rates: state.rates, market,...(mortgage?{execution:mortgage.execution}:{}) });
+        if(mortgage)finishMortgage(catalog,state,office);
         originateLoans(catalog, bank.loans, bank.ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
         payPartnerFees(catalog, bank.loans, bank.ledger, ctx.month, partnerFees);
       },

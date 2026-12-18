@@ -45,6 +45,19 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
   if (!Array.isArray(books.children) || !Array.isArray(books.pending)) return invalid;
   if (books.pending.length && !entityBatch.safeParse(books.pending).success) return invalid;
   const calendar = createCalendar(c.config.game.startDate);
+  if (
+    books.insuredReceivables !== undefined &&
+    (!Array.isArray(books.insuredReceivables) ||
+      books.insuredReceivables.some(
+        (x, i) =>
+          !Number.isSafeInteger(x?.month) ||
+          x.month >= next ||
+          x.month <= (books.insuredReceivables?.[i - 1]?.month ?? -1) ||
+          !Number.isSafeInteger(x.amount) ||
+          x.amount <= 0,
+      ))
+  )
+    return invalid;
   const ids = new Set<number>();
   const authorized = (o: (typeof books.pending)[number], pending: boolean) => {
     const b = s.businesses.cases.find((b) => b.id === o.id);
@@ -82,11 +95,23 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const b = s.businesses.cases.find((b) => b.id === d.id);
       if (
         !b ||
-        (!packet && !authorized({ month: d.paid, id: d.id, action: 'commit', amount: exposure(b.terms.route) }, false))
+        (!packet &&
+          !authorized({ month: d.paid, id: d.id, action: 'commit', amount: exposure(b.terms.route) }, false))
       )
         return invalid;
       count++;
     }
+  for (const d of s.mortgages ?? []) {
+    const b = s.businesses.cases.find((x) => x.id === d.id);
+    if (
+      !b?.terms.mortgage ||
+      (!packet &&
+        !authorized({ month: d.paid, id: d.id, action: 'commit', amount: exposure(b.terms.route) }, false))
+    )
+      return invalid;
+    if (b.terms.line === 'mortgage') count++;
+    else if (!books.children.some((x) => x.scope === d.id && x.committed === d.paid)) return invalid;
+  }
   let financial = 0,
     operating = 0;
   for (const x of books.children) {
@@ -173,7 +198,9 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const income = incomeTotals(chart, r.activity);
       const loan = o?.action === 'advance' ? o.amount : 0;
       const expense = row.fee + (o?.action === 'commit' ? o.amount : 0);
-      const service = books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === m);
+      const service = books.services?.desks
+        .find((d) => d.id === x.scope)
+        ?.history.findLast((h) => h.month === m);
       const tax = row.tax;
       const reserve =
         roundHalfAway(tax.federal.loss * c.config.tax.federalRate) +
@@ -206,13 +233,15 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         if (!validSchedule(c, l, m, row)) return invalid;
         const before = periodRecord(l, m - 1);
         const prior = m === x.since ? null : details(x, m - 1).tax;
-        const old = -Number(before.closing[at(roles.allowance)]) - Number(before.closing[at(roles.unfundedReserve)]);
+        const old =
+          -Number(before.closing[at(roles.allowance)]) - Number(before.closing[at(roles.unfundedReserve)]);
         const adjustment = (tax.limits?.at(-1)?.blocked ?? 0) - (prior?.limits?.at(-1)?.blocked ?? 0);
         const january = calendar.monthOfYear(monthIndex(m)) === 1;
         if (tax.federal.base !== income.pretaxIncome + timing - old + adjustment) return invalid;
         for (const key of ['federal', 'state'] as const) {
           const previous = prior?.[key];
-          if (tax[key].opening !== (january ? previous?.loss : (previous?.opening ?? 0)) && previous) return invalid;
+          if (tax[key].opening !== (january ? previous?.loss : (previous?.opening ?? 0)) && previous)
+            return invalid;
           if (tax[key].ytd !== tax[key].base + (january ? 0 : (previous?.ytd ?? 0))) return invalid;
         }
         const net = o?.action === 'capitalize' ? o.amount : o?.action === 'distribute' ? -o.amount : 0;
@@ -234,8 +263,11 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
   for (let m = packet || tick ? next - 1 : 0; m < next; m++) {
     const bank = periodRecord(s.bank.ledger, m);
     const basis = interests(c, books, m, 1);
+    const claim =
+      s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
+    if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== basis.carrying + basis.claims ||
+      bank.closing[at(codes.investment)] !== basis.carrying + basis.claims + claim ||
       bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)
     )
       return invalid;

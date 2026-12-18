@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "source": "9.6 W8 first judgments. B §6 and 12 §4.3. Cents. $400k files. Additional fulfillment excludes existing LO, core and underwriting. Two processing seats at 8 files each, shared review after 10. Independent hurdle for 16 files: $11–13k per file includes $4k commission, about $3k vendor, $2k shared, $3k staff and facilities. Ordinary $7k proceeds cannot cover this. At 250 bp plus 75 bp fee expect sustained crossover between 8 and 16 files. Conditional buyout at 90 days, insurance on net liquidation deficiency next month. Issuer capital proxy, not a legal opinion.",
+  "review": {"gse":3,"ginnie":4,"usda":3},
+  "cost": {"gse":10000,"ginnie":15000,"usda":5000,"license":5000},
+  "issuerBase":250000000,"issuerShare":0.0035,
+  "ticket":40000000,"files":8,"fixed":1800000,"seat":1000000,"step":500000,"threshold":10,"shared":200000,
+  "retail":300000,"direct":250000,"broker":360000,"correspondent":75000,
+  "purchasePremium":0.004,"delivery":0.001,"srp":0.005,"gFee":0.0055,"gnFee":0.0006,
+  "tbaCost":0.00025,"through":0.85,"purchaseResponse":18,"response":180,"refi":0.35,"purchase":0.55,"overload":0.25,
+  "selection":0.25,"discount":0.001,"directReach":1.1,"brokerReach":1.25,
+  "buyoutDelay":3,"delinquency":0.02,"recovery":0.8,"adverse":1.2,
+  "prices":[0.005,0.01,0.025],"horizon":60,"band":[8,16]
+}

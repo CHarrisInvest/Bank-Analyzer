@@ -11015,3 +11015,79 @@ After sharing loan positions, same machine and command
 
 Carry [all inherited findings](STATUS.md#next), earlier timing failures and profiles, 8.15.11 and fiduciary source gaps.
 Stop after 5. Mortgage work needs separate authority in a fresh session. No marketplace closing, new screens or release.
+
+### 2026-12-18 — Phase 9 Stage 6 — Mortgage banking
+
+Only Stage 6 authorized under 9.P1, after Stage 5. Clean older work checkout switched to the live
+[Stage 5 commit](https://github.com/CHarrisInvest/Bank-Analyzer/commit/c3aa76b959886bf1c95b77d1bc392df1560673ce).
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50397153294) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50397153294/job/155492126268) matched 2,226 Vitest and 88 Playwright once each.
+[Decisions 9.6.1–8](OWNER_DECISIONS.md#phase-9-stage-6--mortgage-banking) by default under W6.
+[Commands and hand examples](../../denovo/README.md#phase-9-stage-6-mortgage-banking). W8 judgments frozen in businesses/mortgage.json.
+
+Register bank and licensed BHC sourcing contracts against existing roles, products, accounts and sale eligibility.
+Mandate one product at a time. Keep the old pipeline through transition and count cleared applications only once.
+Bank funds and carries the loans. Parent funds its own sourcing subsidiary. Settle explicit commitments at 11a.
+Separate authority, offer switches, processing, loan officer capacity, limits and funding. Use common board, refusal,
+expiry, renewal and explicit restart. A failed sale leaves the book. Conversion re-enters review and needs new funding.
+Carry locks through suspension and runoff. Pay vendor notice and delayed cuts. No automatic purchases in any mode.
+Apply rate and risk effects to the awarded flow. The four channels use representative files, not named borrowers.
+The capacity discount operates inside the existing competitive award and the existing annual rate-sensitive bid.
+Retain staff and technology costs. Add incremental processing and fulfillment. No new brand, deposit or incident pool.
+Split identified production and realization from the pooled product in management results. Use one-month FTP for HFS.
+Pooled HFI credit, provision and historical legacy items stay with the product. Peer evidence is whole-bank only.
+
+**Implementation deviations and boundaries.** Model one-month locks and close out the short at expiry. Excess desk
+applications expire at the closing limit. One dated correspondent order draws only from eligible cleared demand.
+The pooled government product retains its configured insurance and HUD/VA approval. USDA requires another approval,
+not inferred from B&I. No address-level rural certification or individual agency underwriting data are supplied.
+Issuer equity, conditional delinquency and net claim timing are approximations. Back-to-back Ginnie disposition,
+with residual buyouts. The licensed subsidiary sources only, without a second warehouse or intercompany loan transfer.
+Stage 7 must replace SRP on retained dispositions, with separate servicer approval and MSR accounting.
+Industry transactions stay in 34. No servicing book, marketplace closing, seed change, screens or phase acceptance.
+
+| Check | Evidence |
+|---|---|
+| Prior CLI | $500/$520, 1/3/9/10/11, $89,887.50, 47/38/11/4 and $535/$410/$125 with $525 pretax and $383.25 net all reproduced. Prior detailed reconciliations above stand. |
+| Lock | A $100k five-year duration short at ±100 bp earns $5,000 or loses $5,000 gross. $25 trade cost leaves +$4,975 or −$5,025. Falling rates lose borrowers, excess cover settles in full. |
+| Closing | $100k lock at unchanged rates, $15k fallout, $85k closed. TBA −$21.25. Fee $637.50, cost $84,362.50. Officer $850. 100% forward delivers at $85,850 less $106.25, plus accrued interest. Gain $1,381.25 includes fee, release and guarantee pricing. $510 net before carry and other costs. |
+| Rising | Same lock, ordinary bid held constant. +100 bp before closing gives 96 at five years. $2,762.50 markdown then $106.25 forward expense on delivery. $4,228.75 net TBA less both and $850 commission still leaves $510. |
+| Falling | −100 bp before closing. 85% × exp(−1.8) leaves $14,050.41 funded and $70,949.59 excess cover. Price capped at 105. Net delivery $14,735.37 against $13,945.03 basis. Less $140.50 commission and $4,271.25 short loss leaves −$3,621.41. |
+| Execution | Ordinary $85k close, excluding interest. GSE cash +10 bp yields $85,828.75 after the forward. Swap +20 bp with half covered gives $43,466.87 cash plus $42,500 AFS after $53.13 cost. Forward gain is attribution only. A correspondent purchase at 100.40 costs $85,340 and yields $85,743.75 on full aggregator delivery. No borrower fee or LO payment. |
+| Buyout | $100k pool, $2k paid at 90 days. $1,600 liquidation and $300 insurance leave $100 loss. $1,900 external collection next month. No duplicate guarantee recovery or group elimination. |
+| Economics | 16 × $400k with 100 bp commissions costs $187k, $11,687.50 per loan. At 50/100/250 bp after fees and trades, monthly −$116,600/−$84,600/+$11,400. Only high crosses at 13 files in the 8–16 bracket, payback 16. Stress caps at 8 and misses all. Cost exceeds ordinary proceeds even at capacity. |
+| Focused | Seven browser passes. Of 301 focused tests one unfunded BHC lift-out was rejected. Added explicit placement in the fixture. All 60 focused mortgage and service/profit tests passed including the initial 17 new cases. Kept 5.9.14 and 8.15.1–4. |
+| Identity | v74 → v75, rule 17 → 18, data 2026-06-30-ba8e91da0b. Optional state absent without a commitment. No re-pin. All six W13 replays sold $6.8M for $75K gain and ended at 6d9843a18f2b7f88. |
+| W13 | Debian 13 x64, Linux 6.18.64, EPYC 9V74 with four-CPU quota and 16 GiB. Node 24.22.3, pnpm 12.26.0, Chromium 156. Alternating isolated control c3aa76b9 and Stage 6. Throttled 2.30 ms total. |
+| Comparison | Forecast 157.04 → 139.03 ms (−11.47%), preview 166.27 → 154.15 (−7.29%). Relative gates passed. Two control and one candidate strict forecast misses. Same inactive work and hashes. Keep absolute variability open. |
+| Retest | 19 mortgage tests passed after adding the freeze, two-month cut, $60k severance and channel statement tests. Check both overhead methods over monthly, quarterly, YTD and trailing periods. |
+| History | Ordered DE-NOVO 24 / 120 hashes bee5eca34a2ea3ad / 6d9843a18f2b7f88. Consumer quarter to 36 $83,967.34, release 45 $418,219.50, cumulative net $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. No change to the old mortgage path. |
+| Trailing | Pretax $3,746,087.53, tax $325,662.03, net $3,420,425.50, actual provision $1,256,953.28, expected production loss $647,503.74, RAROC 20.94% vs 10.90% COE. Both capital paths survived 24 months. Severe target gap $23,097,682.30 at index 141. |
+| Stage | 273.90 ms mean, 556 ms maximum quarter, five-run medians 189 ms forecast and 230 ms preview, 25,372,493 compressed bytes. Within stage limits. Forecast above strict. W13 comparisons use the alternating strict runs, not stage values. |
+| Calibration | Both historical backtests and all eight layers passed. 3,973 matched banks. Two as-filed misses, forced runs at 19 banks, worst stress NCO 3.12%, 51 failures ($7.1B) in the short panel. Checking betas 0.53/0.42 vs 0.11/0.02. Five high returns, 78.5% efficiency, four marked operations rows. Median county branch $44.8–48.8M. Keep the 1,200 kB warning. |
+| Verification | One VITEST_MAX_WORKERS=2 pnpm verify. Original summary 12/13 in 11.4 minutes. Two inline import type errors in decisions/index and state blocked Vitest. Moved types to imports. Full lint recheck and typechecks passed. Rechecked the expanded tests with ESLint and sim typecheck. |
+| Coverage | Ran the omitted unit command separately with two workers. 163 files in 407.07 s. Outlook fan 10.69 s with unchanged 20 s limit. Browser 322.26 s. Fresh lists and partitions --local matched 2,245 Vitest and 88 Playwright passes exactly once. No second chain or acceptance run. |
+
+<details>
+<summary>W13 in milliseconds, isolated alternating pnpm sim:run --months 120 --budgets --strict</summary>
+
+| Pair / revision | Mean / max quarter | Exit | Forecast median and 15 samples | Preview median and 15 samples |
+|---|---|---|---|---|
+| 1 control | 262 / 523 | 1 | **157.04** · 264.23, 157.01, 158.94, 148.26, 146.71, 168.17, 179.00, 169.27, 157.04, 151.43, 147.34, 161.20, 178.79, 142.24, 154.24 | **183.64** · 233.29, 204.42, 184.96, 200.68, 184.93, 186.03, 177.58, 166.78, 161.91, 183.64, 235.26, 155.28, 160.28, 169.60, 158.28 |
+| 1 candidate | 246 / 540 | 0 | **132.66** · 155.39, 136.33, 178.08, 165.35, 171.67, 165.70, 131.29, 132.13, 132.16, 132.66, 121.22, 125.25, 119.91, 130.18, 145.48 | **154.15** · 197.82, 175.40, 158.98, 154.15, 180.74, 168.55, 144.37, 143.73, 151.63, 149.32, 136.18, 132.97, 154.66, 156.13, 153.72 |
+| 2 control | 258 / 495 | 0 | **126.29** · 126.28, 139.99, 131.39, 149.63, 129.99, 121.57, 131.34, 126.10, 126.29, 126.74, 112.49, 106.44, 132.77, 121.71, 114.61 | **158.54** · 158.71, 160.02, 172.57, 154.02, 154.64, 138.02, 149.75, 169.93, 132.31, 139.53, 159.93, 147.03, 158.54, 175.96, 180.54 |
+| 2 candidate | 245 / 507 | 0 | **139.03** · 139.03, 142.81, 166.25, 147.98, 152.82, 133.52, 131.09, 122.64, 112.76, 120.92, 135.77, 154.76, 154.38, 143.91, 128.50 | **148.45** · 197.95, 161.90, 162.05, 191.43, 183.63, 186.88, 171.77, 141.64, 148.45, 145.23, 133.69, 129.48, 131.74, 135.34, 132.59 |
+| 3 control | 266 / 539 | 1 | **159.44** · 154.81, 168.03, 152.31, 151.99, 175.22, 144.61, 159.44, 175.78, 176.90, 172.45, 174.54, 146.97, 178.70, 140.97, 125.69 | **166.27** · 183.55, 191.01, 175.48, 166.27, 180.79, 161.21, 160.43, 190.78, 157.44, 156.84, 153.83, 159.53, 159.57, 182.80, 172.29 |
+| 3 candidate | 256 / 560 | 1 | **162.80** · 164.79, 189.42, 149.60, 164.03, 162.84, 133.50, 139.11, 162.80, 136.34, 143.79, 163.70, 187.82, 160.67, 148.77, 174.41 | **172.27** · 246.26, 189.91, 208.56, 176.28, 177.26, 157.82, 164.89, 165.55, 183.50, 172.27, 170.49, 154.68, 166.86, 175.62, 163.47 |
+
+</details>
+
+Preserve previous W13 attempts and profiles. Carry forward the 7,200 closes and 1,387 closures,
+Manual −$8.488M and 3.295% leverage, five-bank concentrations 82.94% and 83.032%, high returns,
+large liquidity failures, 463 fiduciary reporters without positive balances, the Stage 8 limits and
+FDIC source checks. Keep 8.15.11 conditional acceptance. Phase 12 still owes the 306 Windows Edge
+references, production tours, accelerated Chrome laptop checks and reference forecast investigation
+before release-candidate sign-off and launch. Keep the acceptance limits and W13 as written.
+
+Stop under CLAUDE §§8.2 and 8.10. Preserve Batch A before Batch B. Stage 7 requires fresh
+authorization in a new session. No additional Phase 8 stage, reopening 7.5, merge, release or launch.

@@ -41,7 +41,7 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
     if (charter !== 'national' || !population || population < 0 || population >= catalog.config.authority.smallPlaceExclusive)
       bars.push('National small-place power not evidenced by opening county proxy');
   }
-  if (p.power !== 'ordinary' && !Object.hasOwn(catalog.config.states.foreclosure, state.setup.homeState))
+  if ((p.power !== 'ordinary' || p.id==='mortgageOffice') && !Object.hasOwn(catalog.config.states.foreclosure, state.setup.homeState))
     bars.push('Missing home jurisdiction');
   if (p.addonOf && !state.businesses.cases.some(c => c.terms.line === p.addonOf && c.status === 'effective' && !c.pending))
     bars.push('Requires active ' + p.addonOf);
@@ -58,6 +58,13 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
     filings.push({ kind: 'notice', due: filed + Math.min(3, cfg.noticeMonths + extra), cost: 0 });
   if (p.power !== 'ordinary')
     filings.push({ kind: 'license', due: filed + cfg.licenseMonths + extra, cost: 0 });
+  const m=terms.mortgage;
+  if(m){
+    const {review,cost}=catalog.config.mortgage;
+    if(p.id==='mortgageOffice')filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:cost.license});
+    if(m.agency!=='aggregator')filings.push({kind:m.agency,due:filed+review[m.agency],cost:cost[m.agency]});
+    if(m.rural)filings.push({kind:'usda',due:filed+review.usda,cost:cost.usda});
+  }
   // Reviews can overlap. No launch month is credited during review.
   const lead = p.addonOf || terms.route.mode === 'partner' ? cfg.shortMonths : cfg.newMonths;
   return { filings, earliest: Math.max(filed, ...filings.map(r => r.due)) + lead };

@@ -87,3 +87,33 @@ export function businessCatalog(raw: readonly unknown[], bank: BankConfig, chart
     return { id: businessId(index), line };
   });
 }
+
+/** Resolve the live contracts against the same chart, roles and products as
+ * the lending engine. Signed launch prices and ramps replace the empty
+ * quote, never an additional charge on the books. */
+export function registerMortgages(bank:BankConfig,chart:ChartOfAccounts){
+ const authority=bank.authority,q=bank.mortgage;
+ const roles=bank.coa.roles;
+ const products=['res_1st_fixed30','res_1st_fixed15','res_fha_va'];
+ const accounts={cash:roles.cash,principal:roles.loansHeldForSale,gain:roles.loanSaleGains,commission:roles.loanOfficerCommissions};
+ const kpis=['locked','hedged','fallout','closed','bought','delivered','gain','claim'];
+ const approvals=['gse','fhaVaLender','usda','ginnie'];
+ const lines=authority.profiles.filter(p=>p.id==='mortgage'||p.id==='mortgageOffice').map(p=>{
+ const licensed=p.entity==='bhc_sub';
+ return {schemaVersion:1,id:p.id,name:licensed?'Mortgage sourcing office':'Mortgage banking',family:'mortgage',entity:p.entity,
+ legalGates:licensed?[{kind:'license',value:'home',message:'Home-state license required'}]:[],approvals,
+ licenses:licensed?[{name:'home',cost:q.cost.license,delayMonths:authority.licenseMonths}]:[],
+ recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
+ products,accounts,volumeMetric:'loans',revenueModel:{engine:'secondary',params:{}},staffing:{templateId:'mortgage'},
+ costs:{fixed:{desk:q.fixed/100},perUnit:{retail:q.retail/100},steps:[{trigger:'review',oneTime:0,ongoing:q.step/100}]},
+ capital:{method:'rwa',riskWeight:bank.loanProducts.find(p=>p.id===products[0])?.riskWeight},
+ macroFactors:[{variable:'mortgage30y',type:'linear',coef:q.response}],synergies:[],addons:[],kpis,
+ exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ return businessCatalog(lines,bank,chart,{templates:new Map([['mortgage',['mortgageOfficer','opsSpecialist']]]),approvals,macro:['mortgage30y'],
+ engines:new Map([['secondary',{family:'mortgage',entities:['bank','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'loans',
+ products,accounts:{cash:'asset',principal:'asset',gain:'noninterestIncome',commission:'noninterestExpense'},effects:[],kpis,
+ validate(line){
+ if(line.products.some(p=>!bank.sales.mortgage.products[p])||bank.funnel.closingMonths.residential!==1)throw Error('Unsupported lock or delivery');
+ }}]])});
+}

@@ -1,3 +1,4 @@
+import {mortgageMandate,mortgageLines} from "./mortgage";
 import { z } from 'zod';
 import raw from '../data/businesses/authority.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
@@ -42,7 +43,7 @@ const route = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('buy'), seller: id, priceCents: positive, incomingBookCents: positive,
     integrationCents: natural, integrationRisk: fraction }),
 ]);
-const terms = z.strictObject({ line: id, route });
+const terms = z.strictObject({ line: id, route, mortgage:mortgageMandate.optional() }).refine(t=>mortgageLines.includes(t.line)===!!t.mortgage&&(!t.mortgage||!('producers' in t.route)||t.route.producers<=1000));
 export type BusinessTerms = z.infer<typeof terms>;
 const signature = { month: natural, id: positive };
 const offer = { askingCents: positive, share: fraction.gt(0) };
@@ -55,7 +56,7 @@ export const businessCommandSchema = z.discriminatedUnion('action', [
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;
 const month = natural.nullable();
 const review = z.strictObject({
-  id: positive, kind: z.enum(['plan','notice','license']), due: natural,
+  id: positive, kind: z.enum(['plan','notice','license','gse','ginnie','usda']), due: natural,
   odds: fraction.nullable(), granted: z.boolean().nullable(), cost: natural,
 });
 const status = z.enum(['queued','review','building','expired','refused','cancelled','effective','suspended','runoff','marketplace']);

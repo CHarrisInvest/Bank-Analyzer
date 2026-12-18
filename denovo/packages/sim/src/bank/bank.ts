@@ -213,7 +213,8 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     for (const [what, value] of [['owed on', par], ['paid for', cost], ['written off', down], ['accrued on', sales.accrued[product] as number]] as const) {
       if (value < 0 || !Number.isSafeInteger(value)) failures.push(`${bank.name}: ${value} cents is ${what} ${p.id} loans held for sale`);
     }
-    if (down > cost || cost > par) failures.push(`${bank.name}: ${p.id} loans held for sale owe ${par} cents, cost ${cost} and are written down by ${down}`);
+    const premium=sales.execution?.product===product&&sales.execution.purchased?roundHalfAway(par*catalog.config.mortgage.purchasePremium):0;
+    if (down > cost || cost > par+premium) failures.push(`${bank.name}: ${p.id} loans held for sale owe ${par} cents, cost ${cost} and are written down by ${down}`);
     if (par > 0 && !catalog.loanSale[product]) failures.push(`${bank.name}: ${p.id} loans are held for sale, and the product is not one made for sale`);
     const forward = sales.forward[product] as number;
     if (forward < 0 || !Number.isSafeInteger(forward) || forward > par) failures.push(`${bank.name}: ${forward} cents of ${p.id} loans are sold forward, of ${par} held for sale`);

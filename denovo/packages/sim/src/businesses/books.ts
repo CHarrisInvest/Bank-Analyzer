@@ -50,6 +50,7 @@ export interface Subsidiary {
   history: EntityClose[];
 }
 export interface EntityBooks {
+  insuredReceivables?: {month:number;amount:number}[];
   services?: Services;
   pending: EntityOrder[];
   children: Subsidiary[];
@@ -75,6 +76,7 @@ export function form(c: Catalog, scope: number, kind: Subsidiary['kind'], since:
 export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
+    ...(b.insuredReceivables?{insuredReceivables:b.insuredReceivables.slice(-keep)}:{}),
     ...(b.services
       ? {
           services: {
@@ -200,7 +202,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== bank.carrying + parent.carrying + bank.claims ||
+    closing[at(investment)] !== bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
     activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');

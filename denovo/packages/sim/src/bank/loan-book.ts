@@ -304,7 +304,7 @@ function repayModified(grid: LoanGrid, cells: readonly number[], before: ArrayLi
 }
 
 /** Adds `volume` to one slot of a pipeline at the rate and terms `from` has at position `source`, weighing each by volume. */
-function intoPipeline(pipe: Pipeline, at: number, volume: number, from: Carried, source: number): void {
+export function intoPipeline(pipe: Pipeline, at: number, volume: number, from: Carried, source: number): void {
   const total = (pipe.volume[at] as number) + volume;
   if (!(total > 0)) return;
   const w = volume / total;
@@ -325,7 +325,7 @@ function emptySlot(pipe: Pipeline, at: number): void {
  * going elsewhere each month, and all of them after the longest a borrower will wait. A loan
  * closes at the rate it was approved at, but for a floating rate, which is the month's.
  */
-export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings & { readonly applications: Float64Array; readonly approved: Float64Array }, capacity: ArrayLike<number>, params: BankLoanParams, closing: Closings): void {
+export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings & { readonly applications: Float64Array; readonly approved: Float64Array }, capacity: ArrayLike<number>, params: BankLoanParams, closing: Closings, expiringProduct?: number): void {
   const pipe = book.pipeline;
   const { tiers } = catalog;
   const slots = catalog.pipelineSlots;
@@ -390,7 +390,7 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
       }
       const rest = held - closes;
       if (rest > 0) {
-        const stays = w < patience ? roundHalfAway(rest * (1 - falloutPerMonth)) : 0;
+        const stays = p!==expiringProduct && w < patience ? roundHalfAway(rest * (1 - falloutPerMonth)) : 0;
         if (stays > 0) intoPipeline(pipe, base + due + w, stays, pipe, at);
         gone += rest - stays;
       }

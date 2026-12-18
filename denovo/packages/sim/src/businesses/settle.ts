@@ -1,3 +1,4 @@
+import { openMortgage } from './mortgage';
 import { startDesk } from './service';
 import { serviceRoutes } from '@denovo/config';
 import { entityBatch, groupConfig, type BusinessCase, type EntityOrder } from '@denovo/config';
@@ -55,13 +56,15 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.earliest !== expected.earliest ||
     b.effective < expected.earliest ||
     b.reviews.length !== expected.filings.length ||
-    b.reviews.some((r, i) => r.kind !== expected.filings[i]?.kind || r.due !== expected.filings[i]?.due || !r.odds)
+    b.reviews.some(
+      (r, i) => r.kind !== expected.filings[i]?.kind || r.due !== expected.filings[i]?.due || !r.odds,
+    )
   )
     return;
   if (powers(c, regional, s, p, b.terms.route.mode).length) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
-      serviceRoutes[p.id] &&
+      (serviceRoutes[p.id] || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
       o.amount === exposure(b.terms.route) &&
       !s.entityBooks?.services?.desks.some((d) => d.id === o.id)
       ? b
@@ -70,7 +73,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (o.action !== 'capitalize' && !x) return;
   if (
     o.action === 'commit' &&
-    ((!o.amount && !serviceRoutes[p.id]) || x?.committed !== null || o.amount !== exposure(b.terms.route))
+    ((!o.amount && !serviceRoutes[p.id] && !b.terms.mortgage) ||
+      x?.committed !== null ||
+      o.amount !== exposure(b.terms.route))
   )
     return;
   if (o.action === 'capitalize' && !x && o.amount < exposure(b.terms.route)) return;
@@ -85,7 +90,12 @@ export function submitEntities(
 ): ValidationResult | null {
   const reject: ValidationResult = { ok: false, issues: [{ control: 'entityOrders', code: 'notAllowed' }] };
   const parsed = entityBatch.safeParse(orders);
-  if (!parsed.success || !s.decisions || s.entityBooks?.pending.length || parsed.data[0]?.month !== s.meta.monthIndex)
+  if (
+    !parsed.success ||
+    !s.decisions ||
+    s.entityBooks?.pending.length ||
+    parsed.data[0]?.month !== s.meta.monthIndex
+  )
     return reject;
   const minutes = s.governance.minutes.slice();
   for (const order of parsed.data) {
@@ -100,7 +110,15 @@ export function submitEntities(
   return null;
 }
 
-function entry(c: Catalog, ledger: Ledger, id: number, source: string, dr: string, cr: string, amount: number) {
+function entry(
+  c: Catalog,
+  ledger: Ledger,
+  id: number,
+  source: string,
+  dr: string,
+  cr: string,
+  amount: number,
+) {
   const a = cents(amount),
     dims = source === 'business.commit' ? { line: 'business.' + id } : { subsidiary: id };
   post(c.chart, ledger, {
@@ -124,7 +142,16 @@ function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
       review.plan.deficient)
   )
     return false;
-  const { cap, group } = trial(c, s, month, { entity: 1, amount: 0, internal: false }, false, false, false, !!register);
+  const { cap, group } = trial(
+    c,
+    s,
+    month,
+    { entity: 1, amount: 0, internal: false },
+    false,
+    false,
+    false,
+    !!register,
+  );
   if (register)
     for (const item of register) {
       try {
@@ -148,7 +175,14 @@ function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
   );
 }
 
-function apply(c: Catalog, s: GameState, x: Subsidiary, o: EntityOrder, register: Covered[], capital: number) {
+function apply(
+  c: Catalog,
+  s: GameState,
+  x: Subsidiary,
+  o: EntityOrder,
+  register: Covered[],
+  capital: number,
+) {
   const { investment, pickup, expense, benchmark } = c.config.authority.books;
   const { cash, accruedExpenses } = c.roles;
   const { amount, action } = o;
@@ -157,8 +191,10 @@ function apply(c: Catalog, s: GameState, x: Subsidiary, o: EntityOrder, register
   const own = x.owner === 1 ? s.bank : s.organization.parent;
   if (!own) throw Error('Missing issuer');
   const chart = x.owner === 1 ? c : parentCatalog(c);
-  const available = ledgerBalance(c, x.ledger, cash) - x.tax.payable + ledgerBalance(c, x.ledger, accruedExpenses);
-  const ownerEntry = (dr: string, cr: string) => entry(chart, own.ledger, x.id, 'entity.invest', dr, cr, amount);
+  const available =
+    ledgerBalance(c, x.ledger, cash) - x.tax.payable + ledgerBalance(c, x.ledger, accruedExpenses);
+  const ownerEntry = (dr: string, cr: string) =>
+    entry(chart, own.ledger, x.id, 'entity.invest', dr, cr, amount);
   if (action === 'capitalize' || action === 'advance') {
     const fromBank = action === 'advance' || x.owner === 1;
     const source = fromBank ? s.bank.ledger : own.ledger;
@@ -222,11 +258,20 @@ function apply(c: Catalog, s: GameState, x: Subsidiary, o: EntityOrder, register
 }
 
 function stage(c: Catalog, s: GameState, month: number, x: Subsidiary) {
-  if (openPeriod(x.ledger) !== month || x.history.at(-1)?.period === month) throw Error('Duplicate entity settlement');
+  if (openPeriod(x.ledger) !== month || x.history.at(-1)?.period === month)
+    throw Error('Duplicate entity settlement');
   const prior = x.history.at(-1)?.order;
   if (prior?.action === 'advance') {
     entry(c, x.ledger, x.id, 'entity.repaid', c.roles.accruedExpenses, c.roles.cash, prior.amount);
-    entry(c, s.bank.ledger, x.id, 'entity.advance', c.roles.cash, c.config.authority.books.investment, prior.amount);
+    entry(
+      c,
+      s.bank.ledger,
+      x.id,
+      'entity.advance',
+      c.roles.cash,
+      c.config.authority.books.investment,
+      prior.amount,
+    );
   }
   if (month % 3 === 0) payIncomeTax(c, x, month);
   if (x.since < month && s.common.registers.at(-1)?.month === month && s.common.registers.at(-1)?.change)
@@ -255,7 +300,8 @@ export function settleEntities(
   const books = s.entityBooks;
   if (!books) return;
   const { month } = ctx;
-  if (books.pending.length && !entityBatch.safeParse(books.pending).success) throw Error('Invalid or repeated order');
+  if (books.pending.length && !entityBatch.safeParse(books.pending).success)
+    throw Error('Invalid or repeated order');
   const parent = s.organization.parent;
   if (
     ctx.phase !== 'corporate' ||
@@ -298,13 +344,14 @@ export function settleEntities(
         return 'Authority unavailable';
       if (o.action === 'commit') {
         const d = startDesk(c, b, month, s.settings.modes.staffing);
-        if (d) {
-          draft.services = {
-            ...draft.services,
-            markets: draft.services?.markets ?? [],
-            desks: [...(draft.services?.desks ?? []), d],
-          };
-          if (d.bank) {
+        if (d || b.terms.line === 'mortgage') {
+          if (d)
+            draft.services = {
+              ...draft.services,
+              markets: draft.services?.markets ?? [],
+              desks: [...(draft.services?.desks ?? []), d],
+            };
+          if (!d || d.bank) {
             const balance = (code: string) => ledgerBalance(c, copy.bank.ledger, code);
             const mix = fundingMix(c, copy.bank, copy.rates, collateralPosition(c, copy.bank, copy.rates));
             if (
@@ -314,7 +361,8 @@ export function settleEntities(
                 balance(c.roles.accruedExpenses) -
                 copy.bank.tax.payable <
                 o.amount ||
-              (mix.mixJudged && mix.liquidAssets - o.amount < mix.totalAssets * s.settings.liquidityLimits.liquidity)
+              (mix.mixJudged &&
+                mix.liquidAssets - o.amount < mix.totalAssets * s.settings.liquidityLimits.liquidity)
             )
               return 'Insufficient free cash';
             if (o.amount)
@@ -364,6 +412,9 @@ export function settleEntities(
     s.bank.ledger = copy.bank.ledger;
     if (parent && copy.organization.parent) parent.ledger = copy.organization.parent.ledger;
     s.entityBooks = draft;
+    for (const { b, o } of votes)
+      if (o.action === 'commit' && b.terms.mortgage)
+        s.mortgages = [...(s.mortgages ?? []), openMortgage(c, b, month)];
   }
   for (const { b, m, o } of votes) {
     if (m && m.effective === null) {

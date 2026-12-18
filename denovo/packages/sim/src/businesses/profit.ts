@@ -99,8 +99,11 @@ function pack({ month, target, method, rows }: Close): Archive {
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
-    const feeBusiness = f.product === 'debit' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
-    f.operational = feeBusiness ? round(Math.max(0, f.noninterestIncome) * 12 * c.config.profit.operationalShare) : 0;
+    const feeBusiness =
+      f.product === 'debit' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
+    f.operational = feeBusiness
+      ? round(Math.max(0, f.noninterestIncome) * 12 * c.config.profit.operationalShare)
+      : 0;
     f.capital = round(f.rwa * target) + f.operational;
     // Twelve-month through-cycle loss on production. Memo only.
     if (f.originations)
@@ -128,7 +131,8 @@ export function unpack(c: Catalog, { keys, data, target }: Archive) {
     const index = Number(data[i]),
       k = fields[index % fields.length],
       r = rows[Math.floor(index / fields.length)];
-    if (!k || !r || index <= prior || !Number.isSafeInteger(data[i + 1])) throw Error('Invalid management measure');
+    if (!k || !r || index <= prior || !Number.isSafeInteger(data[i + 1]))
+      throw Error('Invalid management measure');
     r[k] = Number(data[i + 1]) / scale(k);
     prior = index;
   }
@@ -294,6 +298,7 @@ export function capture(
   const products = new Map<string, Fact>();
   for (const d of s.entityBooks?.services?.desks ?? [])
     if (d.bank) products.set('business.' + d.id, row(named(s, d.id), 'business.' + d.id));
+  for (const d of s.mortgages ?? []) products.set('business.' + d.id, row('mortgage', 'business.' + d.id));
   const pool = (driver: Driver) => {
     const f = row('shared', driver);
     f.driver = driver;
@@ -384,7 +389,8 @@ export function capture(
         else if (code === c.roles.serviceCharges)
           f = row(dims?.family === 'business' ? 'businessDeposits' : 'consumerDeposits', 'fees');
         else if (code === c.roles.interchangeIncome) f = household;
-        else if (k === 'interestExpense' || k === 'interestIncome' || k === 'securitiesGains' || k === 'oci') f = alm;
+        else if (k === 'interestExpense' || k === 'interestIncome' || k === 'securitiesGains' || k === 'oci')
+          f = alm;
         else if (k === 'incomeTax') f = row('tax');
         else f = legacy;
       }
@@ -429,11 +435,61 @@ export function capture(
     });
   }
   attachService(s, rows, month);
+  for (const d of s.mortgages ?? []) {
+    const h = d.history.at(-1);
+    const id = s.businesses.cases.find((b) => b.id === d.id)?.terms.mortgage?.product;
+    if (!h || h.month !== month || !id) continue;
+    const f = row('mortgage', id, h.closingChannel);
+    const source = loans.get(id);
+    if (!source) throw Error('Missing mortgage product');
+    const prior = d.history.at(-2);
+    const sold = row('mortgage', id, prior?.closingChannel ?? h.closingChannel);
+    const desk = row('mortgage', 'business.' + d.id);
+    const cost = h.expense + h.partner;
+    desk.noninterestExpense -= cost;
+    f.noninterestExpense += h.expense;
+    sold.noninterestExpense += h.partner;
+    desk.noninterestIncome -= h.tba;
+    f.noninterestIncome += h.tba;
+    const posted = h.gain - h.marked;
+    source.noninterestIncome -= posted;
+    sold.noninterestIncome += h.gain;
+    f.noninterestIncome -= h.marked;
+    source.interestIncome -= h.accrued;
+    f.interestIncome += h.accrued;
+    const balance = h.basis - h.marked;
+    if (balance) {
+      const ftp = round((match.overnight * balance) / 12);
+      f.balance += balance;
+      f.months = 1;
+      f.ftp -= ftp;
+      source.ftp += ftp;
+      const rwa = balance * Number(c.loanRiskWeight[c.loans.findIndex((p) => p.id === id)]);
+      source.rwa -= rwa;
+      f.rwa += rwa;
+    }
+    f.originations += h.hfs;
+    f.transactions += h.closed + h.bought ? (h.closed + h.bought) / c.config.mortgage.ticket : 0;
+    f.fte += h.processors;
+    const paid = row('portfolio', 'commission');
+    const commission = Math.min(paid.payout, h.commission);
+    paid.payout -= commission;
+    paid.noninterestExpense -= commission;
+    f.noninterestExpense += commission;
+    f.payout += commission;
+  }
   // Fixed precision on nonmonetary activity only. Same inputs on both forecast paths.
   const active: Fact[] = [];
   for (const f of rows) {
     f.rwa = round(f.rwa);
-    if (f.entity === 1 && loans.has(f.product) && !f.balance && !f.rwa && !f.originations && !flows.some((k) => f[k]))
+    if (
+      f.entity === 1 &&
+      loans.has(f.product) &&
+      !f.balance &&
+      !f.rwa &&
+      !f.originations &&
+      !flows.some((k) => f[k])
+    )
       continue;
     f.months = round(f.months * 1000) / 1000;
     f.accounts = round(f.accounts * 1000) / 1000;
@@ -474,7 +530,8 @@ export function allocate(rows: Fact[], method: Method) {
       pool[field] -= amount;
     });
   }
-  const pre = (r: (typeof out)[number]) => revenue(r) - r.provision - r.noninterestExpense - r.allocated - r.overhead;
+  const pre = (r: (typeof out)[number]) =>
+    revenue(r) - r.provision - r.noninterestExpense - r.allocated - r.overhead;
   const tax = out.find((f) => f.line === 'tax');
   if (tax) {
     const shares = split(
@@ -613,7 +670,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
       )
         return 'Invalid management eliminations';
     }
-    if (bank.reduce((v, r) => v + r.cash, 0) !== cashChange(c, s.bank.ledger, i)) return 'Invalid cash attribution';
+    if (bank.reduce((v, r) => v + r.cash, 0) !== cashChange(c, s.bank.ledger, i))
+      return 'Invalid cash attribution';
   }
   return null;
 }

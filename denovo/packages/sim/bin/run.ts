@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
+  "  --mortgage-example shows invented channel costs, execution, TBA settlement and buyouts in cents.",
   "  --business-profit prints invented FTP, allocations, service curves and exit proposals. --profitability reads the selected operating span.",
   "  --business-demand reconciles shipped pools and illustrates service costs.",
   "  --entity-books traces invented sub capital, spending, credit and settlement (cents).",
@@ -356,6 +357,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    "mortgage-example":{type:"boolean",default:false},
     "business-profit": {type:"boolean",default:false}, profitability:{type:"boolean",default:false},
     "business-demand": { type:"boolean",default:false },
     "entity-books": { type: "boolean", default: false },
@@ -407,6 +409,7 @@ if (args.help) {
   process.exit(0);
 }
 
+if(args["mortgage-example"]){const {mortgageExample}=await import("./mortgage");console.log(JSON.stringify(mortgageExample()));process.exit(0);}
 if(args["business-profit"]){const {profitExample}=await import("./business-profit"); console.log(JSON.stringify(profitExample()));process.exit(0);}
 if (args["entity-books"]) {
   const { entityExample } = await import("./entity-books");

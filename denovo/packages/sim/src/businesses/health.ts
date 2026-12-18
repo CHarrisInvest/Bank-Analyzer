@@ -9,7 +9,7 @@ import { vintageBalances } from './transfer';
 type Row = ReturnType<typeof allocate>[number];
 export interface ProfitRequest extends ReportRequest {
   entity?: number;
-  dimension?: 'line' | 'entity' | 'segment' | 'product';
+  dimension?: 'line' | 'entity' | 'segment' | 'product' | 'channel';
   method?: Method;
   sort?: 'pretax' | 'trend' | 'net' | 'raroc';
 }
@@ -74,7 +74,8 @@ function branchBridge(parts: EngineParts, s: GameState, rows: Row[]) {
   const charges = (p.fees * 12) / 100 - fees;
   const expenses = costs - ((p.direct + p.allocated + p.overhead) * 12) / 100;
   const loaded = (p.pretax * 12) / 100;
-  if (Math.abs(office + pricing + charges + expenses - loaded) > 0.005) throw Error('Branch attribution mismatch');
+  if (Math.abs(office + pricing + charges + expenses - loaded) > 0.005)
+    throw Error('Branch attribution mismatch');
   // A current management estimate. The county stock identifies deposit shares,
   // not individual customer homes. Leave an unlocated amount when no weight exists.
   const weights = offices.map((o) => o.deposits);
@@ -125,7 +126,8 @@ function branchBridge(parts: EngineParts, s: GameState, rows: Row[]) {
     };
   });
   const unlocated = located ? null : p;
-  if (counties.reduce((v, r) => v + r.net, unlocated?.net ?? 0) !== p.net) throw Error('County income mismatch');
+  if (counties.reduce((v, r) => v + r.net, unlocated?.net ?? 0) !== p.net)
+    throw Error('County income mismatch');
   return {
     byOffice,
     counties,
@@ -160,7 +162,12 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
         : scope === 'parent'
           ? r.entity === 2
           : true;
-  const key = (r: Row) => String(r[dimension] || r.line);
+  const key = (r: Row) =>
+    dimension === 'channel'
+      ? r.line === 'mortgage' && r.segment
+        ? r.segment
+        : 'unassigned'
+      : String(r[dimension] || r.line);
   const series = s.management.history.slice(from, to + 1).map((h) => {
     const facts = unpack(c, h);
     const revenue = allocate(facts, 'revenue').filter(relevant);
@@ -233,7 +240,8 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       monthly: trend,
       volume,
       rate,
-      feeVolume: first && last && first.price !== null ? (last.transactions - first.transactions) * first.price : null,
+      feeVolume:
+        first && last && first.price !== null ? (last.transactions - first.transactions) * first.price : null,
       feePrice:
         first && last && first.price !== null && last.price !== null
           ? last.transactions * (last.price - first.price)
@@ -270,6 +278,12 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
           basis: 'Whole banks only',
         }
       : null,
+    mortgageProduction:
+      scope === 'parent' || (entity !== undefined && entity !== 1)
+        ? []
+        : (s.mortgages ?? []).flatMap((d) =>
+            d.history.filter((h) => h.month >= from && h.month <= to).map((h) => ({ id: d.id, ...h })),
+          ),
     programs:
       current && scope !== 'parent' && entity === undefined
         ? s.programs.partners.programs.map((p) => ({
@@ -291,13 +305,15 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
       'Separate loan-program profits after pooling in the product book',
       'Historical office and county P&L',
       'Published line returns',
-      'Channel P&L',
+      ...(s.mortgages ? ['Channels outside identified mortgage production'] : ['Channel P&L']),
       'MSA P&L',
       'Historical loan vintage P&L',
       'Statutory capital until a regulated dealer or insurer operates',
     ],
     branches:
-      current && months === 1 && scope !== 'parent' && entity === undefined ? branchBridge(parts, s, rows) : null,
+      current && months === 1 && scope !== 'parent' && entity === undefined
+        ? branchBridge(parts, s, rows)
+        : null,
     vintage: current && scope !== 'parent' && entity === undefined ? vintageBalances(c, s, to) : null,
   });
 }

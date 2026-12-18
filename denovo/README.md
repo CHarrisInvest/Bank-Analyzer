@@ -24,6 +24,7 @@ pnpm sim:run --business-example  # Invented released and retained mortgage examp
 pnpm sim:run --business-authority  # Invented bank, monthly approvals and runoff in JSON.
 pnpm sim:run --business-demand  # Four pools and an invented service-cost example.
 pnpm sim:run --business-profit  # Invented FTP, allocations, six price/stress curves per pool and exit quotes.
+pnpm sim:run --mortgage-example  # Invented channel costs, forward prices, pipeline hedge and buyout in cents.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1222,3 +1223,50 @@ include its `id` and the open `month` with one of the following.
 
 Save v74 and rule 17 require a new game. The worker receives the election
 and pending instructions without the management history. Shipped data is unchanged.
+
+## Phase 9 Stage 6 Mortgage banking
+
+Run `pnpm sim:run --mortgage-example` for the invented 16-file desk. Prices are decimal fractions,
+volumes in the curves are files, money in cents. Costs include commissions, processing, fixed and
+step charges and an illustrative shared allocation. The $400,000 file costs $11,687.50 at capacity.
+At an unchanged note rate, 100 bp bid plus 75 bp borrower fee less 12.5 bp closing forward and
+2.5 bp pipeline trade earns $6,400. At 250 bp it earns $12,400. Twelve files at $3,400 contribution
+before $43,000 fixed and review costs lose $2,200. Thirteen earn $1,200. The four-month ramp
+at four, eight, twelve and sixteen files starts $100,000 down and recovers in month 16.
+These are opening-price sensitivities. The live desk uses signed terms and the latest allocations.
+Do not infer a gain or a break-even from the $250M annual recommendation or $500M government guide.
+
+Use the existing business command, with an additional mortgage mandate, after the first close.
+For example, file the following through `engine.submitDecisions` in month index 1.
+
+```json
+{"business":{"id":1,"action":"launch","month":1,"terms":{"line":"mortgage",
+  "route":{"mode":"build","producers":2,"rampMonths":4,"platformCents":10000000},
+  "mortgage":{"product":"res_1st_fixed30","agency":"gse","rural":false}}},
+  "modes":{"mortgageSales":"manual"},"loanSales":{"mortgageShare":{"res_1st_fixed30":1}}}
+```
+
+Read `engine.businesses(state)` for reviews, renewal, funding and staffing. If approved, renew
+expired consent explicitly and submit the exact entity commitment after effectiveness. The
+licensed `mortgageOffice` sources for the bank and needs separate parent funding and subsidiary
+capital first. The signed team supplies processing capacity. The bank's existing lenders close
+the loans. The ordinary lending switch, credit controls and funding limits still apply.
+Partner requires aggregator execution. A lift-out's portable leads compete inside the cleared pool.
+Buy and sale indications cannot transfer a book. Keep outstanding contracts until discharged.
+
+Use `engine.previewMortgage(state, order, {months:12})` to compare paths, then
+`engine.submitDecisions(state,{mortgage:order})`. For a committed case, an order can be
+`{id:1,month:state.meta.monthIndex,policy:{channel:'direct',execution:'swap',hedge:0.8,limit:640000000,processors:2}}`.
+The limit caps monthly principal in cents. Retail, direct and broker use prior approved locks.
+The `correspondent` channel needs an explicit `purchase` amount in cents on each dated order,
+full sale allocation and no overlapping locks. No borrower fee or LO commission on a purchase.
+Use `aggregator` for any approved product, `cash` or `swap` for GSE fixed 15/30 and `ginnie`
+for approved government production. The government product requires the existing FHA/VA program.
+Rural adds a USDA housing review, separate from business and farm programs.
+
+Read `cases[].mortgage.history` for lock, settlement, funding and delivery and
+`engine.profitability(state,{dimension:'channel'})` for identifiable production. Other activity
+stays unassigned in that cut. HFS basis includes borrower fees or a purchased premium.
+The sale bid includes the servicing release and guarantee adjustment. Do not add them again.
+The next month delivers covered swaps, retaining uncovered AFS pass-throughs with cash
+equalization. Ginnie pools sell through with a limited buyout tail. There is no live retained right.

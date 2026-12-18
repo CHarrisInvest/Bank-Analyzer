@@ -1,3 +1,4 @@
+import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
 import type { MonthWork } from './parts';
@@ -25,6 +26,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
+        if(state.mortgages)lockMortgage(catalog,state);
         const book = state.entityBooks?.services;
         if (book) plans = lock(parts, state, book, ctx.month);
       },
@@ -42,6 +44,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(s.mortgages)mortgageCosts(catalog,s);
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'opex');
       },
     ],
