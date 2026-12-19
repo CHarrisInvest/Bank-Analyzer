@@ -163,7 +163,9 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves: h.treasury?liveTreasuryCurves(c,model,h.treasury,h.done,last.ftp,c.config.service.pricing[h.price]):curves(c.config, d.pool, model),
+    curves: h.treasury
+      ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
+      : curves(c.config, d.pool, d.pool === 'treasury' ? { ...model, share: 0 } : model),
     overhead,
     sale: {
       months: records.length,

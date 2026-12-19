@@ -1,3 +1,5 @@
+import { deskCash } from '../src/businesses/service';
+import { treasuryEffect } from '../src/businesses/treasury';
 import { treasuryStudy } from '../src/businesses/treasury-economics';
 import { bankConfig, servicePools, serviceConfig, treasuryModules, type TreasuryTerms } from '@denovo/config';
 import { createEngine, money, type GameState, type DecisionPatch } from '../src/index';
@@ -56,7 +58,7 @@ export function sign(s: GameState, p: DecisionPatch) {
       ]),
     );
 }
-export function launch() {
+export function openTreasury() {
   const s = engine.newGame(setup);
   play(s);
   sign(s, {
@@ -73,6 +75,10 @@ export function launch() {
   play(s, 10);
   sign(s, { entityOrders: [{ month: 11, id: 1, action: 'commit', amount: 10000 }] });
   play(s);
+  return s;
+}
+export function launch() {
+  const s = openTreasury();
   sign(s, {
     modes: { fees: 'manual' },
     features: { remoteDeposit: true },
@@ -86,11 +92,14 @@ export function launch() {
     entityOrders: treasuryModules.map((_, k) => ({ month: 18, id: k + 2, action: 'commit', amount: 10000 })),
   });
   play(s);
-  sign(s, { service: { month: 19, lines: [{ id: 1, policy: { ...serviceConfig.defaults, mode: 'policy' } }] } });
+  sign(s, {
+    service: { month: 19, lines: [{ id: 1, policy: { ...serviceConfig.defaults, mode: 'policy' } }] },
+  });
   return s;
 }
 export function treasuryExample() {
   const s = launch();
+  const launchState = engine.save(s);
   const close = (t: TreasuryTerms) => {
     const month = s.meta.monthIndex;
     sign(s, { treasury: { month, id: 1, action: 'terms', terms: t } });
@@ -113,6 +122,7 @@ export function treasuryExample() {
     },
   });
   const results = {
+    corrections: correctiveCases(launchState),
     study: treasuryStudy(engine.catalog),
     repo: close(terms),
     mmf: close({ ...terms, sweep: 'mmf' }),
@@ -136,5 +146,51 @@ export function treasuryExample() {
     company: report.totals,
     statement: report.statement.income.totals,
     line: report.health.find((l) => l.name === 'treasury'),
+  };
+}
+
+// Isolate the boundary checks from the main ledger and from each other.
+function correctiveCases(launchState: ReturnType<typeof engine.save>) {
+  const close = (s: GameState) => {
+    const h = s.entityBooks?.services?.desks[0]?.history.at(-1);
+    if (!h) throw Error('Missing treasury service close');
+    return h;
+  };
+  const before = openTreasury();
+  play(before);
+  const inactive = engine.load(launchState);
+  sign(inactive, { treasury: { action: 'terms', id: 1, month: 19, terms: { ...terms, adoption: 0 } } });
+  play(inactive);
+  const wired = engine.load(launchState);
+  sign(wired, { treasury: { action: 'terms', id: 1, month: 19, terms } });
+  play(wired);
+  const exit = engine.load(engine.save(wired));
+  sign(wired, { business: { month: 20, id: 5, action: 'runoff' } });
+  play(wired);
+  sign(exit, { business: { month: 20, id: 1, action: 'runoff' } });
+  play(exit);
+  const available = deskCash(engine.catalog, exit, { id: 1 });
+  const shared = serviceConfig.sharedCents;
+  const fixed = Math.round(serviceConfig.pools.treasury.fixed * serviceConfig.partnerCost * exit.staff.prices);
+  const interfaces = treasuryModules.length * bankConfig.treasury.interface;
+  const ceiling = available - shared - fixed - interfaces;
+  const offers = [ceiling + interfaces, ceiling + 1, ceiling].map((cost) => {
+    const copy = engine.load(engine.save(exit));
+    sign(copy, { treasury: { action: 'transfer', id: 1, month: 21, counterparty: 'replacement', cost } });
+    play(copy);
+    const h = close(copy);
+    return {
+      cost,
+      accepted: !!h.handoff,
+      stock: h.stock,
+      retainedFees: h.gross,
+      remaining: available - fixed - shared - interfaces - cost,
+    };
+  });
+  return {
+    beforeActivation: close(before),
+    zeroAdoption: { close: close(inactive), effect: treasuryEffect(inactive) },
+    domesticRunoff: close(wired),
+    transfer: { available, shared, fixed, interfaces, ceiling, offers },
   };
 }

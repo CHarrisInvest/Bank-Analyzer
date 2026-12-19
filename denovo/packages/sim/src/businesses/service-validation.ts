@@ -198,6 +198,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         route.mode === 'partner' ? route.bankShare : 1,
         h.price,
         h.prices,
+        d.pool !== 'treasury',
       );
       if (invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !(h.treasury&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;

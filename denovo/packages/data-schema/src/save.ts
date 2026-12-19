@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 79 tracks treasury contracts, customer sweeps and office rentals. */
-export const SAVE_VERSION = 79;
+/** Layout 80 records locked scanner access, processing holds and the opening sweep basis. */
+export const SAVE_VERSION = 80;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

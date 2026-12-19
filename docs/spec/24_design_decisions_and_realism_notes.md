@@ -11379,3 +11379,60 @@ screens and acceptance stay in 34–36. Transactions in Phase 10, broader report
 in 11, calibration in 12. Stop under CLAUDE §§8.2 and 8.10. Stage 10 requires separate authorization
 and a fresh session. Agent cards (5) depend on 9. Test bounties, 10–20 bp spend share and $200–400
 CAC without bank credit exposure. Commercial cards precede integrated payables in 11.
+
+### 2026-12-19 — Phase 9 Stage 9 — Treasury corrective pass
+
+Authorized only the four findings, no Stage 10 work. Clean local and remote `de-novo` at
+[6d94112f](https://github.com/CHarrisInvest/Bank-Analyzer/commit/6d94112f7ad5fed6cd26a0cb4da4fb207a58264b).
+All six [Stage 9 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50432104999) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50432104999/job/155609486780) matched
+2,324 Vitest and 88 Playwright cases once each. Outlook fan 11.13 s under 20 s.
+
+[9.9.9–12](OWNER_DECISIONS.md#phase-9-stage-9--treasury-corrective-pass).
+[Reproduce and reconcile](../../denovo/README.md#treasury-corrective-cases) with
+`pnpm sim:run --treasury-example`. Preserve W8 judgments in `businesses/treasury.json`
+and `businesses/service.json`. Save v80, rule 23. No migration or new seed.
+Only delivered use earns fees and relationship value. The reference price study is unchanged.
+Retain signed access, settle old principal and reject items without their prerequisites.
+Reserve continuing desks before any optional transfer. Preserve bid order, the one platform
+charge and the original payroll, termination and payout rules.
+
+| Evidence | Result |
+|---|---|
+| Starting failures | Four new checks failed independently before fixes. $4,317.41 gross, $3,022.19 retained and $302.22 payout on 17.270 switches before interface funding. Maximum relationship benefit at zero adoption. $46.43 foreign charge and $4.45 processing after domestic runoff. Accepted $979,296.72 handoff despite another $800 due. |
+| Billing | Keep the workload and remove all three proxy amounts. Never infer prior signed coverage from opening stock. The conversion test now funds a wire interface on the successor. $76.98 gross less $23.09 partner compensation gives $53.89 received, zero before delivery. |
+| Relationships | Zero use gives zero benefit even with $800 of access. Active at index 19, 1.149 attached of 21.309 served. Value 0.08847. $283.07 analysis offset, $17.60 incremental plus $106.96 hard, $37.37 partner and $8.72 payout. $268.84 month pretax. |
+| Processing | Standalone domestic exit returns $534,888.25, charges $100 notice, keeps $700 access and earns $6.06 incremental service fees. No foreign units, fees or item cost. Tested cancellation during desk runoff too. Scanner restoration resumes current items. No backbilling. |
+| Transfers | $979,092.81 prior cash − $600 shared − $1,066.68 desk − $800 interfaces = $976,626.13. Equality accepted. Excess $800 or $0.01 refused, 17.260 mandates and $75.37 fees retained. A second desk test first failed when treasury could spend that team's reserve. Both remain funded after refusal. |
+| Sweeps | Unchanged $534,888.25 repo, $545,804.34 pledge and $1,962.97 expense. Smaller earned relationship effect changes later deposits. MMF $595,837.15 → $586,279.75, external yield $2,149.67 → $2,115.19. Both principals return once. Runoff 22, $120 transfer 23, discharge 24. |
+| Profit | Trailing desk −$11,501.37 → −$11,414.92 under revenue and −$8,725.67 → −$8,697.64 by RWA. Fees −$8.96, FTP −$486.90, direct costs down $296.62, allocations down $227.27 and overhead down $58.42. Operational capital $71.12, ROE undefined, RAROC −16,050.22% vs 12.78%. |
+| Company | −$1,043,609.55 → −$1,043,127.81 under either allocation. −$10,174.58 interest income + $4,629.05 less interest expense − $11.97 fees + $1,736.26 less expense + $4,302.98 less provision = +$481.74. Zero tax and net FTP. |
+| Study | 216 study cases identical, 168 crossings, 52 unattainable, Partner 24 and Build 88 in their fixed base bands. All eight inherited CLI examples byte-identical. |
+| Targeted | 404 tests in 15 files including the four Phase 8 regressions, 60 in the final two affected suites after boundary extensions, 27 affected browser cases, three package typechecks and focused lint passed. Repeated treasury evidence byte-identical. |
+| W13 | Linux x64 AMD EPYC 9V74, four vCPUs, 16 GiB. Node 24.22.3, pnpm 12.26.0. Three isolated alternating pairs of `pnpm sim:run --months 120 --budgets --strict` before (6d94112f) and after. All six strict passes. Forecast 116.07 → 122.12 ms (+5.21%), preview 136.68 → 151.72 ms (+11.00%). Both relative gates passed. One throttle period added 258 μs. |
+| Timing | 241.35 ms mean month, maximum quarter-end 540 ms. Five-sample forecast 132 ms, preview 152 ms. Save 25,372,493 compressed bytes. No change to stage or acceptance budgets. |
+| Replay | 2026-06-30-ba8e91da0b. Ordered DE-NOVO 24/120 `bee5eca34a2ea3ad` / `6d9843a18f2b7f88`. No re-pin. Quarter to 36 $83,967.34, month 45 release $418,219.50, cumulative NI $9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66. Mortgage sales $6.8M, gain $75K. |
+| Controls | Keep inherited trailing pretax $3,746,087.53, tax $325,662.03, net $3,420,425.50, provision $1,256,953.28, expected production loss $647,503.74 and RAROC 20.94% vs 10.90%. Severe plan gap $23,097,682.30 at 141 separate from statutory failure. Both 24-month paths survived. No further supplied scenarios. |
+| Portable | Eight layers plus replay passed. Historical comparisons held for 3,973 banks (leverage 37.7% vs 38.6%), credit from 1985 and 2022–25 deposit repricing. Stress peak 3.12%, forced runs 19 banks, separate panel 51 failures with $7.1B of assets. |
+| Diagnostics | As-filed community margin 3.66% vs 3.81%, adjusted ROA 1.27% vs 1.37%. First simulated margin 3.26%. Retain five high returns, 78.5% small-bank efficiency, four marked operations rows, checking betas 0.53/0.42 vs 0.11/0.02, build chunk above 1,200 kB and color warnings. |
+| Verification | One `VITEST_MAX_WORKERS=2 pnpm verify`, 14/14 in 12.9 minutes. Reviewed summary, all logs and marked lines. Fresh runtime discovery matched 2,334 Vitest in 166 files including 27 treasury management tests and 88 Playwright in 11 files once each. Outlook fan 9.35 s under 20 s. Four Phase 8 corrections passed. |
+
+<details><summary>W13 alternating strict runs. Each uses DE-NOVO on 2026-06-30-ba8e91da0b and ends at 6d9843a18f2b7f88.</summary>
+
+| Pair | Mean / max quarter ms | Exit | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|
+| 1 before | 233 / 410 | 0 | **116.07** · 126.06, 140.32, 116.55, 121.00, 122.03, 116.07, 111.32, 122.63, 104.60, 113.26, 106.80, 107.93, 109.85, 113.83, 120.63 | **136.68** · 149.86, 138.87, 136.68, 133.06, 132.71, 141.38, 130.27, 128.50, 138.21, 127.92, 141.17, 128.71, 134.88, 141.09, 137.28 |
+| 1 after | 233 / 401 | 0 | **125.01** · 158.06, 140.64, 144.97, 141.95, 147.62, 112.78, 115.03, 108.74, 106.38, 110.79, 111.15, 125.01, 183.90, 131.91, 116.13 | **154.31** · 160.71, 149.12, 152.19, 152.69, 154.31, 139.58, 140.23, 176.88, 158.57, 160.82, 166.31, 152.80, 150.79, 157.82, 171.79 |
+| 2 before | 232 / 483 | 0 | **110.45** · 132.24, 118.76, 110.45, 111.46, 108.55, 109.49, 113.94, 120.70, 111.04, 108.29, 104.46, 102.71, 103.84, 105.19, 139.73 | **127.78** · 131.38, 133.96, 144.77, 146.54, 133.27, 127.10, 131.82, 127.32, 127.57, 126.01, 127.78, 121.49, 124.84, 129.93, 126.23 |
+| 2 after | 229 / 459 | 0 | **122.12** · 125.13, 123.69, 116.63, 116.17, 129.81, 121.22, 126.53, 124.34, 107.27, 122.12, 163.05, 121.59, 116.26, 181.75, 120.27 | **151.72** · 160.96, 149.13, 137.97, 160.65, 186.84, 150.56, 149.43, 161.46, 156.44, 149.96, 154.51, 151.72, 150.43, 156.12, 151.10 |
+| 3 before | 242 / 434 | 0 | **126.54** · 138.24, 172.00, 120.69, 134.87, 135.21, 122.98, 135.09, 126.49, 118.55, 124.16, 131.76, 121.56, 126.23, 126.54, 169.51 | **151.15** · 220.70, 170.79, 206.04, 165.06, 187.32, 166.30, 150.42, 140.15, 142.35, 128.97, 132.72, 140.32, 155.26, 151.15, 145.21 |
+| 3 after | 225 / 457 | 0 | **116.06** · 122.58, 116.83, 110.19, 113.77, 116.06, 105.87, 115.52, 118.69, 113.58, 113.89, 117.26, 133.17, 115.21, 118.22, 130.10 | **140.92** · 162.81, 148.84, 147.71, 156.04, 139.99, 133.45, 141.23, 131.52, 138.68, 139.53, 140.92, 138.67, 144.73, 169.24, 138.96 |
+
+</details>
+
+The clearing model still uses fractional clients and representative monthly items. It declines
+unavailable new instructions before acceptance. It does not simulate individual intraday files.
+Keep prior Stage 8 and 9 limits, calibration and source checks, performance misses, the stability
+panel and 8.15.11. Keep Batch A before B, Stages 34–36 and Phases 10–12 as approved.
+Stop under CLAUDE §§8.2 and 8.10. Stage 10 agent cards depends on 9 and requires separate
+authorization and a fresh session. Keep commercial cards before integrated payables in 11.

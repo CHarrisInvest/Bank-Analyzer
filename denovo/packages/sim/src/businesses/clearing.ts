@@ -58,25 +58,30 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     config: { service: cfg },
   } = parts;
   let reserved = 0;
-  return book.desks.map((d) => {
+  let platformReserved = false;
+  // Protect continuing service at every signed bank desk before testing
+  // optional transfers. Restore the original order for bids and postings.
+  const order = book.desks.map((d, index) => ({ d, index }));
+  order.sort((l, r) => Number(!!l.d.transfer) - Number(!!r.d.transfer));
+  const locked = order.map(({ d, index }) => {
     const b = s.businesses.cases.find((b) => b.id === d.id);
     if (!b) throw Error('No mandate for service team');
     const last = d.history.at(-1);
-    const shared = d.bank && reserved > 0 ? 0 : cfg.sharedCents;
+    const shared = d.bank && platformReserved ? 0 : cfg.sharedCents;
     const t = cfg.pools[d.pool];
-    const a = plan(c, parts.markets, s, d, b, month, deskCash(c, s, d) - (d.bank ? reserved : 0) - shared);
-    if(d.pool==='treasury')reserved+=lockTreasury(c,s,d,a,deskCash(c,s,d)-reserved-shared);
-    if (d.bank)
-      reserved +=
-        a.payroll +
-        a.severance +
-        a.termination +
-        (a.fixed
-          ? shared +
-            a.fixed +
-            roundHalfAway(t.step * a.prices) +
-            roundHalfAway((a.opening + a.room + a.backlog) * t.each * a.prices)
-          : 0);
+    const available = deskCash(c, s, d) - (d.bank ? reserved : 0) - shared;
+    const a = plan(c, parts.markets, s, d, b, month, available);
+    if (d.pool === 'treasury') reserved += lockTreasury(c, s, d, a, available);
+    if (d.bank) {
+      reserved += a.payroll + a.severance + a.termination;
+      if (a.fixed) {
+        platformReserved = true;
+        reserved += shared + a.fixed;
+        if (!a.handoff)
+          reserved += roundHalfAway(t.step * a.prices) +
+            roundHalfAway((a.opening + a.room + a.backlog) * t.each * a.prices);
+      }
+    }
     if (
       !last ||
       !!a.room !== !!last.room ||
@@ -112,8 +117,9 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       });
       s.businesses.events.push({ month, id: b.id, message });
     }
-    return { d, b, a, last };
+    return { d, b, a, last, index };
   });
+  return locked.sort((l, r) => l.index - r.index);
 }
 
 export function compete(
@@ -224,7 +230,9 @@ export function compete(
       (last?.attached ?? 0) * (a.opening ? Math.max(0, 1 - lost / a.opening) : 0) + cross,
     );
     const share = b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1;
-    const costs = serviceCosts(cfg, cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices);
+    const costs = serviceCosts(
+      cfg, cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool !== 'treasury',
+    );
     const shared = a.fixed && (!d.bank || !bankPlatform) ? cfg.sharedCents : 0;
     if (d.bank && shared) bankPlatform = true;
     const h: ServiceClose = {

@@ -5,7 +5,7 @@ import type { Desk, ServiceClose } from './service';
 import { roundHalfAway as round } from '../core/money';
 import { leafOf } from '../accounting/coa';
 import { periodRecord } from '../accounting/ledger';
-import { sweepAmounts } from './treasury';
+import { blockedModule, deliveredValue, survivingLegacy, sweepAmounts } from './treasury';
 
 const money = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClose, previous?: ServiceClose) {
@@ -13,7 +13,10 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
   if (!t) return h.terms !== undefined || !!d.modules?.some((m) => m.paid < h.month);
   if (
     d.pool !== 'treasury' ||
+    typeof h.scanner !== 'boolean' ||
+    !Number.isFinite(t.sofr) ||
     !treasuryTerms.safeParse(t.terms).success ||
+    t.yieldRate !== Math.max(0, t.sofr + t.terms.spread) ||
     JSON.stringify(t.terms) !== JSON.stringify(h.terms) ||
     !Array.isArray(h.modules) ||
     !Array.isArray(t.uses) ||
@@ -25,6 +28,7 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     ![
       t.notice,
       t.eligible,
+      t.basis,
       t.retained,
       t.credit,
       t.basic,
@@ -60,7 +64,7 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
   const route = s.businesses.cases.find((b) => b.id === d.id)?.terms.route;
   const share = route?.mode === 'partner' ? route.bankShare : 1;
   let vendor = 0;
-  const amounts = sweepAmounts(t.retained + t.repo + t.fund, t.terms.fraction, t.terms.sweep, t.repo, t.yieldRate);
+  const amounts = sweepAmounts(t.basis, t.terms.fraction, t.terms.sweep, t.repo, t.yieldRate);
   if (
     (t.repo && t.pledge < t.repo) ||
     (t.repo && t.fund) ||
@@ -74,7 +78,17 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
       (t.openingRepo !== (previous.treasury?.repo ?? 0) || t.openingFund !== (previous.treasury?.fund ?? 0)))
   )
     return true;
-  if (!money(t.legacy) || t.legacyClients < 0 || t.legacyClients > h.served - t.clients) return true;
+  if (
+    !money(t.legacy) ||
+    !Number.isFinite(t.legacyClients) ||
+    t.legacyClients < 0 ||
+    t.legacyClients > h.served - t.clients ||
+    ((previous || h.month === d.paid + 1) &&
+      t.legacyClients !==
+        survivingLegacy(h.opening, h.lost, h.served, t.clients, previous?.treasury?.legacyClients ?? 0))
+  )
+    return true;
+  const domestic = t.uses.some((u) => u.name === 'domesticWire');
   let hard = round(t.legacyClients * c.config.service.pools.treasury.fee * c.config.service.pricing[h.price]),
     analysis = 0,
     cost = 0,
@@ -84,8 +98,11 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     const def = cfg.modules[u.name];
     if (!def || !d.modules?.some((m) => m.name === u.name && m.id === h.modules?.[i] && m.paid < h.month))
       return true;
+    if (u.blocked !== blockedModule(u.name, h.scanner, domestic) || (u.blocked && h.operational)) return true;
     const units =
-      (u.name === 'sweep' && !t.repo && !t.fund ? 0 : t.clients + t.middle * (cfg.middleUnits - 1)) * def.units;
+      (u.blocked || (u.name === 'sweep' && !t.repo && !t.fund)
+        ? 0
+        : t.clients + t.middle * (cfg.middleUnits - 1)) * def.units;
     const list = round(units * def.price * c.config.service.pricing[h.price]);
     if (
       u.units !== units ||
@@ -102,6 +119,9 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     discount += list - u.charge;
   }
   return (
+    t.value !== deliveredValue(c, h, t) ||
+    t.clients > 0 !== t.uses.some((u) => u.units > 0) ||
+    (t.clients ? t.retained + t.repo + t.fund !== t.basis : t.retained + t.repo + t.fund !== 0) ||
     t.partner !== t.collected - round((t.collected - vendor) * share) ||
     t.hard !== hard ||
     t.analysis !== analysis ||

@@ -251,6 +251,7 @@ export function plan(
 export interface Plan {
   handoff?:Transfer;
   notice?:number;
+  scanner?: boolean;
   modules?:number[];
   terms?:TreasuryTerms;
   month: number;
@@ -289,13 +290,15 @@ export function serviceCosts(
   share: number,
   price: ServicePolicy['pricing'],
   prices: number,
+  useTemplateFee = true,
 ) {
   const workload = stock + backlog,
     done = Math.min(limit, workload);
   const queue = workload - done;
   // Arrears are service tasks, not a second billable sale.
   const served = Math.min(stock, Math.max(0, done - backlog));
-  const gross = roundHalfAway(served * t.fee * cfg.pricing[price]);
+  // The live treasury desk settles actual invoices after deposit clearing.
+  const gross = useTemplateFee ? roundHalfAway(served * t.fee * cfg.pricing[price]) : 0;
   const revenue = roundHalfAway(gross * share);
   return {
     workload,

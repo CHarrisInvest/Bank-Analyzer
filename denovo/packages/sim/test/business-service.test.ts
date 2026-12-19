@@ -26,7 +26,7 @@ import {
   replacements,
   countyPools,
 } from '../src/businesses/demand';
-import { serviceCosts, shift, capacity, emptyTeam, type Desk } from '../src/businesses/service';
+import { deskCash, serviceCosts, shift, capacity, emptyTeam, type Desk } from '../src/businesses/service';
 import { recheck } from '../src/businesses/lifecycle';
 import { industryFixture } from './industry-fixture';
 import { marketsFixture } from './markets-fixture';
@@ -236,7 +236,7 @@ function policy(s: GameState, patch: Partial<ServicePolicy>) {
   return { month: s.meta.monthIndex, lines: [{ id: 1, policy: { ...serviceConfig.defaults, ...patch } }] };
 }
 it('settles a bank commitment once, shares only performed service, and keeps the dedicated payroll separate', () => {
-  const s = open();
+  const s = open(partner, 'merchant');
   play(s);
   const h = row(s);
   expect(h.won).toBeGreaterThan(0);
@@ -267,7 +267,7 @@ it('holds intake until the team arrives, then overloads on an override and clear
   expect(row(s).severance).toBeGreaterThan(0);
 });
 it('holds obligations during suspension, needs restart and keeps costs in runoff', () => {
-  const s = open();
+  const s = open(partner, 'merchant');
   play(s);
   s.enforcement.action = ENFORCEMENT_ACTIONS.indexOf('formal');
   recheck(engine.catalog, null, s);
@@ -392,6 +392,24 @@ function twoTeams() {
   ).toBe(true);
   return s;
 }
+it('keeps the second signed team funded before a treasury transfer can consume the bank cash', () => {
+  const s = twoTeams();
+  play(s, 2);
+  expect(row(s).stock).toBeGreaterThan(0);
+  expect(engine.submitDecisions(s, { business: { id: 1, month: s.meta.monthIndex, action: 'runoff' } }).ok).toBe(true);
+  play(s);
+  const cash = deskCash(engine.catalog, s, desk(s));
+  const cost = cash - serviceConfig.sharedCents - Math.round(100000 * s.staff.prices);
+  expect(engine.submitDecisions(s, {
+    treasury: { month: s.meta.monthIndex, id: 1, action: 'transfer', counterparty: 'replacement', cost },
+  }).ok).toBe(true);
+  play(s);
+  expect(row(s).handoff).toBeUndefined();
+  expect(row(s).stock).toBeGreaterThan(0);
+  const teams = s.entityBooks?.services?.desks;
+  expect(teams?.[1]?.history.at(-1)?.funding).toBe(true);
+  expect(teams?.map((d) => d.history.at(-1)?.shared)).toEqual([60000, 0]);
+});
 it('settles two signed desks together, paying for one bank platform', () => {
   const s = twoTeams();
   const before = engine.hash(s);
@@ -631,8 +649,24 @@ it.each([4, 5])('runs off the original book through a reviewed conversion after 
       .ok,
   ).toBe(true);
   play(s, 2);
+  // A reviewed conversion alone grants no paid interface. Keep the positive
+  // referral check on work actually delivered by the successor.
+  expect(engine.businesses(s).cases[1]?.economics?.referral?.received).toBe(0);
+  expect(engine.submitDecisions(s, {
+    business: { month: s.meta.monthIndex, id: 3, action: 'launch', terms: { line: 'domesticWire', route: build } },
+  }).ok).toBe(true);
+  play(s, 6);
+  expect(engine.submitDecisions(s, {
+    entityOrders: [{ month: s.meta.monthIndex, id: 3, action: 'commit', amount: 10000 }],
+  }).ok).toBe(true);
+  play(s, 2);
   const partnerClose = engine.businesses(s).cases[1];
-  expect(engine.profitability(s).partners[0]?.fees).toBe(partnerClose?.economics?.referral?.received);
+  const invoice = partnerClose?.desk?.history.at(-1)?.treasury;
+  if (!invoice) throw Error('Missing successor service invoice');
+  const fees = engine.profitability(s).partners[0]?.fees;
+  expect(fees).toBe(invoice.collected);
+  expect(Number(fees) - invoice.partner).toBe(partnerClose?.economics?.referral?.received);
+  expect(invoice.partner).toBeGreaterThan(0);
   expect(partnerClose?.economics?.referral?.received).toBeGreaterThan(0);
   expect(partnerClose?.economics?.referral?.received).toBe(
     Math.round(Number(partnerClose?.desk?.history.at(-1)?.gross) * 0.7),

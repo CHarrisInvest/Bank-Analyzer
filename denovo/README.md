@@ -1436,8 +1436,8 @@ command is `engine.submitDecisions(s,{treasury:order})`.
 
 1. Offer business checking. Sign a bank `treasury` case and commit after it becomes
    effective. Set the ordinary `service` policy for producer limits, staffing, price,
-   growth and utilization. Keep growth at zero during setup to avoid preliminary
-   hard-service mandates. Each interface needs its own dated `business` launch and
+   growth and utilization. County awards during setup consume service capacity.
+   Billing begins with delivered items. Unpaid awards never become $250 legacy contracts. Each interface needs its own dated `business` launch and
    `entityOrders` commitment. See `packages/sim/bin/treasury.ts` for all eight.
    Advanced remote capture uses the existing scanner feature. International wires
    require domestic processing. A Build interface specifies processing lanes and ramp
@@ -1484,8 +1484,9 @@ command is `engine.submitDecisions(s,{treasury:order})`.
   $534,888.25. Debit 5215 and credit cash $1,962.97 at 4.40384686% divided by 12.
   Separately, $50,000 of free collateral at 98% fills $49,000 of $60,000, leaving
   $11,000 in checking. At 3% the expense is $122.50. Month 20 returns the prior
-  repo, debits checking and pays $595,837.15 to an outside fund. $2,149.67 goes
-  directly to customers. Month 21 receives $595,837.15 back into checking.
+  repo. Of $1,465,699.37 in attached checking, 40% moves to an outside fund,
+  leaving $879,419.62. At 4.32938645% divided by 12, $2,115.19 goes directly to
+  customers. Month 21 receives $586,279.75 back into checking.
 * At 19 the $1,063.60 desk, $800 interfaces, $339.96 workload, $22.45 processing,
   $37.37 partner share and $8.72 payout sum to $2,272.10 direct cost. $124.56 fees
   + $5,798.46 FTP − $1,962.97 interest − $2,272.10 direct − $899.33 allocated
@@ -1494,11 +1495,35 @@ command is `engine.submitDecisions(s,{treasury:order})`.
   $80 less $100 space and $16 servicing loses $36 before allocations. Release
   all eight immediately for $200. Normal turnover carries no forced-release fee.
 * Index 22 pays $1,070.51 desk notice plus $800 interface notice, retaining
-  58.501 mandates. Transfer at 23 costs $120 with no proceeds. At 24 the team
-  is discharged. Trailing $483.09 fees + $23,470.68 FTP − $1,962.97 interest
-  − $21,676.41 direct − $9,040.06 allocated − $2,775.70 overhead = −$11,501.37.
-  Company net equals statement net of −$1,043,609.55. RWA allocation moves the
-  line to −$8,725.67 without changing company income.
+  51.651 mandates. Transfer at 23 costs $120 with no proceeds. At 24 the team
+  is discharged. Trailing $474.13 fees + $22,983.78 FTP − $1,962.97 interest
+  − $21,379.79 direct − $8,812.79 allocated − $2,717.28 overhead = −$11,414.92.
+  Company net equals statement net of −$1,043,127.81. RWA allocation moves the
+  line to −$8,697.64 without changing company income.
+
+### Treasury corrective cases
+
+The `corrections` section of `--treasury-example` uses independent copies of the
+invented fixture. All costs and receipts in the JSON are cents.
+
+* `beforeActivation` reports 17.270 switches, no bill and no payout. With 100 opening
+  clients, 50 prior signed flat contracts and 20% attrition, up to 40 remain. Serving
+  50 including 30 converted leaves room for 20 legacy bills. Without signed work
+  that number stays zero. Planning prices still appear in the standalone study.
+* `zeroAdoption` pays $800 for access. It earns zero relationship benefit. At 19
+  in the live example, all eight services deliver. Quality is one. Reach is
+  1.14882 / 21.30896. Multiply by (2 − $124.56 / $351.83 − 0.005) for about 0.08847.
+  Only used services count. A full analysis credit can coexist with real service.
+* `domesticRunoff` returns $534,888.25 of principal, pays one $100 notice, keeps
+  seven connections at $700 and collects $6.06 of incremental analysis with no hard
+  wires or sweeps. With no domestic wire route, the bank rejects new foreign items.
+  Losing the scanner similarly stops remote items. Existing mandates, access charges,
+  ordinary queues and settlement continue. Blocked items incur no unit costs or
+  fees. Restoring access resumes current activity without rebilling rejected items.
+* `transfer` starts with $979,092.81 in available cash. Deduct $600 shared, $1,066.68
+  desk and $800 interfaces. The $976,626.13 ceiling clears. A cent more or an $800
+  excess fails, preserving 17.260 mandates and $75.37 of receipts. Other continuing
+  desks reserve cash before transfers. Refused instructions expire at execution.
 
 ### Reading the price study
 

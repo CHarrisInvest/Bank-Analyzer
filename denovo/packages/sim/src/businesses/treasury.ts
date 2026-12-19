@@ -29,7 +29,14 @@ export type BoxClose = {
   income: number;
   cost: number;
 };
-export type ModuleUse = { name: TreasuryModule; units: number; charge: number; cost: number; share: number };
+export type ModuleUse = {
+  name: TreasuryModule;
+  blocked: boolean;
+  units: number;
+  charge: number;
+  cost: number;
+  share: number;
+};
 export type TreasuryClose = {
   legacyClients: number;
   legacy: number;
@@ -38,6 +45,7 @@ export type TreasuryClose = {
   clients: number;
   middle: number;
   eligible: number;
+  basis: number;
   retained: number;
   increment: number;
   rate: number;
@@ -64,6 +72,7 @@ export type TreasuryClose = {
   interest: number;
   externalYield: number;
   pledge: number;
+  sofr: number;
   quality: number;
   value: number;
 };
@@ -121,7 +130,12 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
       (!capacity && !prev)
     )
       return reject;
-    const next = { terms: o.terms, changed: month, occupied: prev?.occupied ?? 0, history: prev?.history ?? [] };
+    const next = {
+      terms: o.terms,
+      changed: month,
+      occupied: prev?.occupied ?? 0,
+      history: prev?.history ?? [],
+    };
     s.entityBooks = {
       children: [],
       pending: [],
@@ -150,8 +164,15 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
       ))
   )
     return reject;
-  const edited = { ...d, changed: month, ...(o.action === 'transfer' ? { transfer: o } : { terms: o.terms }) };
-  s.entityBooks = { ...book, services: { ...services, desks: services.desks.map((x) => (x === d ? edited : x)) } };
+  const edited = {
+    ...d,
+    changed: month,
+    ...(o.action === 'transfer' ? { transfer: o } : { terms: o.terms }),
+  };
+  s.entityBooks = {
+    ...book,
+    services: { ...services, desks: services.desks.map((x) => (x === d ? edited : x)) },
+  };
   return null;
 }
 export function liveModules(s: GameState, d: Desk) {
@@ -159,15 +180,21 @@ export function liveModules(s: GameState, d: Desk) {
     s.businesses.cases.some((b) => b.id === m.id && b.status === 'effective' && !b.pending),
   );
 }
-export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, available: number) {
-  const cfg = c.config.treasury;
-  const last = d.history.at(-1);
+// Cash here already excludes prior desk reservations, the shared platform
+// and accrued obligations. A clean handoff leaves zero billable work.
+function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, contracts: number) {
   if (d.transfer) {
+    const last = d.history.at(-1);
+    const fixed = a.fixed + a.payroll + a.severance + a.termination + contracts;
     if (
       d.transfer.month === a.month &&
+      d.exit !== undefined &&
+      a.opening > 0 &&
       !a.backlog &&
       !last?.unpaid &&
-      available >= a.fixed + a.payroll + d.transfer.cost &&
+      !last?.treasury?.repo &&
+      !last?.treasury?.fund &&
+      d.transfer.cost <= available - fixed &&
       !s.runs.player.months
     ) {
       a.handoff = d.transfer;
@@ -182,8 +209,18 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
     );
     delete d.transfer;
   }
+  return a.handoff?.cost ?? 0;
+}
+
+export function blockedModule(name: TreasuryModule, scanner: boolean, domestic: boolean) {
+  return (name === 'remoteCapture' && !scanner) || (name === 'internationalWire' && !domestic);
+}
+
+export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, available: number) {
+  const cfg = c.config.treasury;
+  const last = d.history.at(-1);
   if (!s.decisions?.depositOffered[c.deposits.findIndex((p) => p.id === 'dda_business')]) a.room = 0;
-  if (!d.modules?.length) return a.handoff?.cost ?? 0;
+  if (!d.modules?.length) return lockHandoff(s, d, a, available, 0);
   const active = liveModules(s, d);
   // An interface leaving standalone service and the entire desk in
   // runoff each owe one notice, never two on the same contract.
@@ -195,11 +232,9 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
       cfg.interface *
       c.config.profit.terminationMonths,
   );
-  const rdc = active.some((m) => m.name === 'remoteCapture');
-  const scanner = s.decisions?.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')];
-  const dependencies =
-    (!rdc || scanner) &&
-    (!active.some((m) => m.name === 'internationalWire') || active.some((m) => m.name === 'domesticWire'));
+  const scanner =
+    s.decisions?.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')] === true;
+  a.scanner = scanner;
   const terms = d.terms ?? {
     middle: 0,
     adoption: cfg.adoption,
@@ -214,14 +249,26 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
   // The desk can restart before its interfaces. Until every contracted
   // interface resumes, service the prior basket without adding customers
   // or rolling another overnight position. Honor explicit cancellations.
-  const contracted = d.modules.filter(
-    (m) => last?.modules?.includes(m.id) && (d.exit !== undefined || !cancelled.includes(m)),
-  );
+  const contracted = d.modules.filter((m) => last?.modules?.includes(m.id) && !cancelled.includes(m));
   const pendingRestart = contracted.some((m) =>
     s.businesses.cases.some((b) => b.id === m.id && b.status === 'suspended'),
   );
   const servicing = (!a.authority || pendingRestart) && (a.opening > 0 || a.backlog > 0);
-  a.modules = working ? (servicing ? contracted : active).map((m) => m.id) : [];
+  const basket = working ? (servicing ? contracted : active) : [];
+  a.modules = basket.map((m) => m.id);
+  const domestic = basket.some((m) => m.name === 'domesticWire');
+  const blocked = basket.filter((m) => blockedModule(m.name, scanner, domestic));
+  const dependencies = blocked.length === 0;
+  const previous = last?.treasury?.uses.filter((u) => u.blocked).map((u) => u.name) ?? [];
+  if (previous.join() !== blocked.map((m) => m.name).join())
+    change(
+      s,
+      d.id,
+      dependencies
+        ? 'Processing hold cleared'
+        : 'No processing or item fees pending prerequisites for ' + blocked.map((m) => m.name).join(', '),
+      a.policy.mode,
+    );
   if (pendingRestart) a.operational = false;
   // One processing lane per contracted producer. All interfaces use
   // the same service team, so the slowest lane sets basket throughput.
@@ -235,16 +282,19 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
   const risk = incident || !safe || !a.technology || !dependencies;
   const scale = 1 + terms.middle * (cfg.middleUnits - 1) * terms.adoption;
   a.limit = (a.limit * (risk ? cfg.shockCapacity : 1)) / scale;
+  const contracts = a.notice + cfg.interface * a.modules.length;
+  const handoff = lockHandoff(s, d, a, available, contracts);
   const reserve =
-    a.notice +
-    cfg.interface * a.modules.length +
-    round(
-      (a.opening + a.backlog + a.room) *
-        scale *
-        Object.values(cfg.modules).reduce((n, m) => n + m.cost * m.units, 0) *
-        a.prices,
-    );
-  if (available < reserve + a.fixed + a.payroll + a.severance) a.funding = false;
+    contracts +
+    (a.handoff
+      ? handoff
+      : round(
+          (a.opening + a.backlog + a.room) *
+            scale *
+            Object.values(cfg.modules).reduce((n, m) => n + m.cost * m.units, 0) *
+            a.prices,
+        ));
+  if (available < reserve + a.fixed + a.payroll + a.severance + a.termination) a.funding = false;
   if (!safe || !dependencies || (!active.length && working)) a.operational = false;
   a.room =
     a.funding && a.operational
@@ -279,7 +329,7 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
         a.terms.concession,
       a.policy.mode,
     );
-  return reserve + (a.handoff?.cost ?? 0);
+  return reserve;
 }
 
 // Overnight positions mature first. During a run the client takes the
@@ -304,6 +354,29 @@ export function sweepAmounts(
     externalYield: round((fund * yieldRate) / 12),
   };
 }
+// A switch is not evidence of a prior flat-price contract.
+export function survivingLegacy(opening: number, lost: number, served: number, clients: number, prior: number) {
+  return Math.min(served - clients, opening ? prior * Math.max(0, 1 - lost / opening) : 0);
+}
+
+// Only realized units earn relationship value. Reach is the share of
+// serviced mandates attached to checking. ECR can fully offset real work.
+export function deliveredValue(
+  c: Catalog,
+  h: Pick<Plan, 'authority' | 'operational'> & { served: number },
+  t: Omit<TreasuryClose, 'value'>,
+) {
+  if (!h.authority || !h.operational || !h.served || !t.clients) return 0;
+  const used = t.uses.filter((u) => u.units > 0);
+  const reference = used.reduce((n, u) => n + u.units * c.config.treasury.modules[u.name].price, 0);
+  if (!reference) return 0;
+  const pricing = 2 - (t.collected - t.legacy) / reference;
+  const spread = t.repo || t.fund ? t.yieldRate - t.sofr : 0;
+  return (
+    (used.length / treasuryModules.length) * (t.clients / h.served) * t.quality * Math.max(0, pricing + spread)
+  );
+}
+
 export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
   const desks = s.entityBooks?.services?.desks.filter((d) => d.pool === 'treasury' && d.history.at(-1)?.terms);
   if (!desks?.length) return;
@@ -372,11 +445,11 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
       h.authority && h.operational
         ? h.served * terms.adoption
         : Math.min(h.served, (prev?.clients ?? 0) * continuing);
-    const clients = h.modules?.length ? Math.min(count, eligibleClients) : 0;
-    const middle = clients * terms.middle;
-    assigned += clients;
+    const basket = (d.modules ?? []).filter((m) => h.modules?.includes(m.id));
+    const domestic = basket.some((m) => m.name === 'domesticWire');
+    const enrolled = basket.length ? Math.min(count, eligibleClients) : 0;
     const relationship = Number(book.segmentBalance[cell]) - Number(book.rateBalance[cell]) - reserved;
-    const attached = count ? Math.max(0, round((relationship * clients) / count)) : 0;
+    const attached = count ? Math.max(0, round((relationship * enrolled) / count)) : 0;
     const before = collateralPosition(c, bank, s.rates);
     const sweep = sweepAmounts(
       attached,
@@ -393,7 +466,14 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
     bank.borrowings.customerRepo += repo;
     bank.borrowings.customerRate = sweep.yieldRate;
     const pledge = repo ? collateralPosition(c, bank, s.rates).pledged.repurchase - before.pledged.repurchase : 0;
-    const retained = attached - repo - fund;
+    // A blocked-only basket or an unfilled sweep alone gets no checking
+    // allocation, basic bill replacement or funding credit.
+    const delivered =
+      repo || fund || basket.some((m) => m.name !== 'sweep' && !blockedModule(m.name, !!h.scanner, domestic));
+    const clients = delivered ? enrolled : 0;
+    const middle = clients * terms.middle;
+    assigned += clients;
+    const retained = delivered ? attached - repo - fund : 0;
     reserved += retained;
     const eligible = round(retained * cfg.collected);
     const multiplier = c.config.service.pricing[h.price];
@@ -402,23 +482,33 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
       analysis = 0,
       processing = 0,
       concession = 0;
-    for (const m of d.modules ?? []) {
-      if (!h.modules?.includes(m.id)) continue;
+    for (const m of basket) {
+      // Keep signed access and its fixed cost. Reject unavailable items
+      // before processing, with no charge, unit expense or later rebill.
+      const blocked = blockedModule(m.name, !!h.scanner, domestic);
       const def = cfg.modules[m.name],
         route = s.businesses.cases.find((b) => b.id === m.id)?.terms.route;
       const units =
-        (m.name === 'sweep' && !repo && !fund ? 0 : clients + middle * (cfg.middleUnits - 1)) * def.units;
+        (blocked || (m.name === 'sweep' && !repo && !fund) ? 0 : clients + middle * (cfg.middleUnits - 1)) *
+        def.units;
       const list = round(units * def.price * multiplier),
         charge = round(list * (1 - terms.concession)),
         cost = round(units * def.cost * h.prices);
-      uses.push({ name: m.name, units, charge, cost, share: route?.mode === 'partner' ? route.bankShare : 1 });
+      uses.push({
+        name: m.name,
+        blocked,
+        units,
+        charge,
+        cost,
+        share: route?.mode === 'partner' ? route.bankShare : 1,
+      });
       if (def.hard) hard += charge;
       else analysis += charge;
       processing += cost;
       concession += list - charge;
     }
     // Unconverted signed contracts retain the original hard service.
-    const legacyClients = Math.min(h.served - clients, (prev?.legacyClients ?? h.opening) * continuing);
+    const legacyClients = survivingLegacy(h.opening, h.lost, h.served, clients, prev?.legacyClients ?? 0);
     const legacy = round(legacyClients * c.config.service.pools.treasury.fee * multiplier);
     hard += legacy;
     const family = Number(c.feeFamilyOf[seg]),
@@ -441,13 +531,8 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
     );
     const partner = collected - round((collected - vendor) * share);
     const quality = h.workload ? h.done / h.workload : 1;
-    const reference = legacy + uses.reduce((v, u) => v + u.units * cfg.modules[u.name].price, 0);
-    const pricing = reference ? 2 - collected / reference : 1;
-    const value =
-      (uses.length / treasuryModules.length) *
-      quality *
-      (pricing + (repo || fund ? sweep.yieldRate - s.rates.sofr : 0));
-    h.treasury = {
+    const statement = {
+      sofr: s.rates.sofr,
       legacyClients,
       legacy,
       terms,
@@ -455,6 +540,7 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
       clients,
       middle,
       eligible,
+      basis: attached,
       retained,
       ...invoice,
       analysis,
@@ -472,8 +558,8 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
       ...sweep,
       pledge,
       quality,
-      value,
     };
+    h.treasury = { ...statement, value: deliveredValue(c, h, statement) };
     h.gross = collected;
     h.revenue = collected - partner;
     h.payout = round(h.revenue * c.config.service.pools.treasury.payout);
