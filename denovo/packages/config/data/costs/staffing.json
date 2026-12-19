@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "line": "salaries",
   "roles": {
+    "wealthAdvisor":{"name":"Wealth advisor","salary":140000},
+    "relationshipSupport":{"name":"Relationship support","salary":60000},
     "trustOfficer":{"name":"Trust officer","salary":130000},
     "portfolioManager":{"name":"Portfolio manager","salary":170000},
     "executive": { "name": "Executive", "salary": 350000, "elasticity": 0.3 },

@@ -1,0 +1,174 @@
+import type { BankConfig, WealthContract } from '@denovo/config';
+import { roundHalfAway as round } from '../core/money';
+import { sweep, type Model } from './economics';
+import type { ServiceClose } from './service';
+import { annualAdvice, bankShare, type WealthClose } from './wealth';
+
+interface Assumptions {
+  ticket: number;
+  market: number;
+  retention: number;
+  referral: number;
+  adoption: number;
+}
+interface Live {
+  h: ServiceClose;
+  w: WealthClose;
+  terms: WealthContract;
+  ftp: number;
+  expense: number;
+  active: boolean;
+}
+
+// Solve in original county units. Never infer the installed client count
+// from current dollars or apply a new offer to a signed invoice.
+export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assumptions) {
+  const q = c.wealth,
+    t = c.service.pools.wealth,
+    network = m.share !== 1;
+  const { ticket = 1, market = 1, retention = 1, referral = c.service.referral, adoption = 0 } = study ?? {};
+  const { h, w, terms } = live ?? {};
+  const current = h?.stock ?? 0;
+  const observed = live
+    ? {
+        accounts: live.w.accounts,
+        aum: live.w.total,
+        fund: live.w.fund,
+        model: live.w.model,
+        gross: live.w.gross,
+        billed: live.w.billed,
+        income: live.w.income,
+        expense: live.expense,
+        ftp: live.ftp,
+        pretax: live.w.income + live.ftp - live.expense,
+      }
+    : null;
+  const available = live
+    ? live.active &&
+      live.terms.expires > live.h.month + 1 &&
+      live.h.authority &&
+      live.h.staffing &&
+      live.h.funding &&
+      live.h.operational
+    : true;
+  const fixed = live
+    ? live.expense - live.h.payout - live.h.unitCost - live.h.step - live.w.referrals
+    : m.fixed + (network ? q.networkReview : q.review + (adoption ? q.administration : 0)) * m.prices;
+  const capacity = available ? Math.max(0, m.capacity * (h?.policy.utilization ?? 1) - (h?.backlog ?? 0)) : 0;
+  const attrition = h?.opening ? Math.min(1, h.lost / h.opening) : 1 - retention;
+  const large = terms?.large ?? Number(ticket === q.largeTicket);
+  const accounts = 1 - large + large / q.largeTicket;
+  const aum = t.unit * 100 * market;
+  return (['discount', 'standard', 'premium'] as const).flatMap((price) =>
+    [false, true].map((stress) => {
+      const cost = stress ? c.profit.stressCost : 1,
+        demand = stress ? c.profit.stressVolume : 1;
+      const fee = (size: number) =>
+        annualAdvice(c, aum * size, 1, terms?.schedule ?? 'blended', c.service.pricing[price]) / size;
+      const offer =
+        (fee(1) * (1 - large) + fee(q.largeTicket) * large + aum * q.fund * (terms?.fund ?? adoption)) / 12;
+      const result = (n: number, prior = n) => {
+        const fraction = current ? Math.min(1, n / current) : 0;
+        const extra = Math.max(0, n - current);
+        const newUnits = Math.max(0, extra - Math.max(0, prior - current) * (1 - attrition));
+        const installedRamp = current ? Math.max(0, Math.min(current, n) - prior) / current : 0;
+        const billed =
+          round((w?.billed ?? 0) * (fraction - installedRamp * (1 - c.trust.partial))) +
+          bankShare(round(offer * (extra - newUnits * (1 - c.trust.partial))), m.share);
+        const operating =
+          fixed +
+          round(Math.min(m.capacity, n + (h?.backlog ?? 0)) * t.each * m.prices) +
+          (n >= t.stepAt ? round(t.step * m.prices) : 0) +
+          round(
+            (w?.referrals ?? 0) * fraction + newUnits * accounts * referral * c.trust.referralCost * m.prices,
+          );
+        return (
+          billed -
+          round((w?.reversal ?? 0) * fraction) -
+          (network ? 0 : round(billed * t.payout)) +
+          (live?.ftp ?? 0) -
+          round(cost * operating)
+        );
+      };
+      const curve = sweep(
+        c.service,
+        t,
+        { ...m, capacity },
+        price,
+        cost,
+        c.profit.paybackMonths,
+        demand,
+        result,
+        result,
+      );
+      const first = available ? curve.first : null;
+      const next = curve.crossings.find((x) => x.volume > current && x.after >= 0);
+      const contribution = observed
+        ? observed.income + observed.ftp - round(cost * observed.expense)
+        : curve.contribution;
+      const installed = first === null || !current ? 0 : Math.min(1, first / current);
+      const added = first === null ? 0 : Math.max(0, first - current);
+      return {
+        ...curve,
+        observed,
+        available,
+        current,
+        contribution,
+        first,
+        attainable: first !== null,
+        crossingAum: first === null ? null : round(installed * (w?.total ?? 0) + added * aum),
+        crossingAccounts: first === null ? null : installed * (w?.accounts ?? 0) + added * accounts,
+        capacityGap: result(curve.capacity),
+        distance: contribution >= 0 ? 0 : next ? next.volume - current : null,
+        cases: available ? curve.cases : curve.cases.map((r) => ({ ...r, payback: null })),
+      };
+    }),
+  );
+}
+
+export function wealthStudy(c: BankConfig) {
+  const q = c.wealth,
+    s = q.study,
+    t = c.service.pools.wealth;
+  const salary = (name: string) => c.staffing.roles[name]?.salary ?? 0;
+  const pay = (seats: number) =>
+    round(
+      (seats *
+        (salary(t.producer) + t.supportRatio * salary(t.support) + t.managerRatio * salary(t.manager)) *
+        c.staffing.pay.loading *
+        100) /
+        12,
+    );
+  const paths = [];
+  for (const share of [1, ...s.shares])
+    for (const capacity of share === 1 ? s.capacities : [c.service.partnerCapacity])
+      for (const seats of share === 1 ? [t.minimum, t.minimum * 2] : [0])
+        for (const ticket of s.tickets)
+          for (const market of s.market)
+            for (const retention of s.retention)
+              for (const referral of s.referrals)
+                for (const adoption of share === 1 ? s.adoption : [0]) {
+                  const model = {
+                    current: 0,
+                    capacity: share === 1 ? seats * capacity : capacity,
+                    share,
+                    prices: 1,
+                    fixed:
+                      (share === 1 ? pay(seats) + t.fixed : round(t.fixed * c.service.partnerCost)) +
+                      c.service.sharedCents,
+                    upfront: s.installation,
+                    ramp: s.ramp,
+                  };
+                  const assumptions = { ticket, market, retention, referral, adoption };
+                  const curves = wealthCurves(c, model, undefined, assumptions);
+                  paths.push({ seats, model, assumptions, curves });
+                }
+  const curves = paths.flatMap((p) => p.curves);
+  return {
+    bands: [q.band, q.partnerBand, q.payback],
+    crossings: curves.reduce((n, x) => n + x.crossings.length, 0),
+    unattainable: curves.filter((x) => !x.attainable).length,
+    recoveries: curves.flatMap((x) => x.cases).filter((x) => x.payback !== null).length,
+    paths,
+  };
+}

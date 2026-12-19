@@ -94,10 +94,13 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
           services: {
             markets: b.services.markets,...(b.services.advisers?{advisers:b.services.advisers}:{}),
             desks: b.services.desks.map((d) => {
+              const w=d.history.at(-keep-1)?.wealth;
               const before = d.history.at(-keep - 1)?.trust;
               return {
                 ...d,
                 ...(d.trustBasis ? { trustBasis: d.trustBasis.slice(-keep) } : {}),
+                ...(d.wealthBasis?{wealthBasis:d.wealthBasis.slice(-keep)}:{}),
+                ...(w?{wealthOpening:{rows:w.rows,claim:w.claim,linked:w.linked,score:w.score,total:w.total}}:{}),
                 ...(before ? { trustOpening: {claim: before.claim, linked: before.linked, rows: before.rows, total: before.total} } : {}),
                 history: d.history.slice(-keep),
               };

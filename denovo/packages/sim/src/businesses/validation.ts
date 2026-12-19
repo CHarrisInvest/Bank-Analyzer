@@ -55,7 +55,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     }
     if(c.converts!==undefined){
       const source=b.cases.find(x=>x.id===c.converts);
-      if(!source||source.id>=c.id||source.terms.line!==p.id||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
+      if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
         ![...(state.entityBooks?.services?.desks.filter(d=>d.bank)??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
     }else if (lines.has(p.id)) return invalid;

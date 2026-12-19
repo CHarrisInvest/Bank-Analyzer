@@ -47,7 +47,7 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
     if (charter !== 'national' || !population || population < 0 || population >= catalog.config.authority.smallPlaceExclusive)
       bars.push('National small-place power not evidenced by opening county proxy');
   }
-  if ((p.power !== 'ordinary' || p.id==='mortgageOffice'||p.id==='servicingOffice') && !Object.hasOwn(catalog.config.states.foreclosure, state.setup.homeState))
+  if ((p.id==='privateBanking'||p.id==='networking'||p.power !== 'ordinary' || p.id==='mortgageOffice'||p.id==='servicingOffice') && !Object.hasOwn(catalog.config.states.foreclosure, state.setup.homeState))
     bars.push('Missing home jurisdiction');
   if(p.id==='integratedPayables'&&!commercialCards(state))bars.push('Requires active commercial cards');
   if (p.addonOf && !state.businesses.cases.some(c => c.terms.line === p.addonOf && c.status === 'effective' && !c.pending))
@@ -55,6 +55,7 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   return bars;
 }
 
+const isRegistered=(p:AuthorityProfile)=>p.power==='registered'||p.power==='advisory';
 export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessTerms, filed: number, extended: boolean) {
   const cfg = catalog.config.authority;
   const extra = extended ? catalog.config.applications.odds.informal.months : 0;
@@ -66,7 +67,9 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   if (p.power === 'fiduciary'){
     const q=catalog.config.trust;
     filings.push({kind:'powers',due:filed+(extended?q.extended:q.review),cost:q.filing});
-  } else if (p.power !== 'ordinary')
+  } else if (terms.wealth && isRegistered(p))
+    filings.push({kind:'license',due:filed+catalog.config.wealth.registration+extra,cost:0});
+  else if (p.power !== 'ordinary')
     filings.push({ kind: 'license', due: filed + cfg.licenseMonths + extra, cost: 0 });
   if(terms.servicing){
     const q=catalog.config.servicing;

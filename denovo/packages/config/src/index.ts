@@ -1,3 +1,4 @@
+export * from "./wealth";
 export { ConfigError, parseConfig, versioned } from './parse';
 export { bankConfig, type BankConfig } from './bank';
 export { gameConfig, gameConfigSchema, type GameConfig } from './game';

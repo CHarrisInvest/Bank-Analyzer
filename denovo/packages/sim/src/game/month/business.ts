@@ -24,7 +24,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         delete work.fiduciary;
         lockAllocation(state);
         if (!state.businesses.cases.length) return;
-        if(ctx.mode==='stochastic'&&state.entityBooks?.services?.desks.some(d=>d.fiduciary))
+        if(ctx.mode==='stochastic'&&state.entityBooks?.services?.desks.some(d=>d.pool==='wealth'))
           turnover(catalog,state,ctx.rngFor('regulation',APPLICATION_DRAWS+2));
         step(
           catalog,

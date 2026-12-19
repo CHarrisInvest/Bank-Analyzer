@@ -374,7 +374,7 @@ export function closeTrust(
 }
 export function trustClaims(book: Services | undefined, m: number) {
   return (book?.desks ?? []).reduce(
-    (n, d) => n + (d.history.findLast((h) => h.month === m)?.trust?.claim ?? 0),
+    (n,d)=>{const h=d.history.findLast(h=>h.month===m);return n+(d.bank?(h?.trust?.claim??h?.wealth?.claim??0):0);},
     0,
   );
 }

@@ -224,7 +224,7 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
     row.transactions = h.done;
-    row.accounts = h.trust?.accounts??h.stock;
+    row.accounts = h.trust?.accounts??h.wealth?.accounts??h.stock;
     row.payout = h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
     row.platform = h.fixed ? 1 : 0;
@@ -335,7 +335,7 @@ export function capture(
         }
       }
       const card=d.history.at(-1)?.cards;
-      const trust=d.history.at(-1)?.trust;
+      const trust=d.history.at(-1)?.trust??d.history.at(-1)?.wealth;
       if(card||trust){
         f.balance=trust?.claim??card?.receivable??0;
         f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
@@ -357,6 +357,8 @@ export function capture(
         f.ftp=ftp+round(t.repo*match.overnight/12);
       }
     }
+  for(const d of s.entityBooks?.services?.desks??[])if(!d.bank&&d.history.at(-1)?.wealth?.inputs.media)
+    products.set('business.'+d.id,row(named(s,d.id),'referrals.'+d.id));
   if(s.entityBooks?.boxes){
     const f=row('boxes','boxes');
     f.accounts=s.entityBooks.boxes.reduce((v,b)=>v+b.occupied,0);
@@ -511,6 +513,13 @@ export function capture(
     const f = fact(named(s, x.scope), 'business.' + x.scope, '', x.id);
     addRecord(c, periodRecord(x.ledger, month), f);
     f.cash = cashChange(c, x.ledger, month);
+    const wealth=s.entityBooks?.services?.desks.find(d=>d.id===x.scope)?.history.at(-1)?.wealth;
+    if(wealth){
+      // Equity-funded subsidiary. Retain actual financing expense and
+      // parent capital treatment, with no fictitious bank funding leg.
+      f.balance=wealth.claim;
+      f.rwa=wealth.claim*c.config.capital.riskWeights.otherAssets;
+    }
     rows.push(f);
     const fee = x.history.at(-1)?.fee ?? 0;
     rows.push({
@@ -745,6 +754,16 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.wealth){
+          const w=h.wealth;
+          const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+
+            (h.handoff?.cost??0)+w.oversight+w.referrals+(d.bank?w.inputs.media:h.shared);
+          const child=s.entityBooks?.children.find(x=>x.scope===d.id);
+          if(service.balance!==w.claim||service.accounts!==round(w.accounts*1000)/1000||
+            service.noninterestExpense!==cost+(child?.history.find(r=>r.period===i)?.fee??0)||
+            (d.bank?service.cash!==w.cash-cost-h.shared:(rows.find(f=>f.product==='referrals.'+d.id)?.noninterestExpense??0)!==w.inputs.media))
+            return 'Invalid wealth fees, costs or claims';
+        }
         if(h.trust){
           const t=h.trust;
           const direct=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+
@@ -792,7 +811,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         return 'Invalid management dimension';
       for (const r of rows) {
         if (r.entity === 1) continue;
-        if (r.driver !== null || r.ftp || r.rwa || (r.provision && !r.entity))
+        const child=s.entityBooks?.children.find(x=>x.id===r.entity);
+        const claim=child&&r.product==='business.'+child.scope?
+          s.entityBooks?.services?.desks.find(d=>d.id===child.scope)?.history[i-(child.committed??i)-1]?.wealth?.claim:0;
+        if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {
           if (

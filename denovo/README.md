@@ -32,6 +32,7 @@ pnpm sim:run --cards-example      # Invented applications, spend, collections, a
 pnpm sim:run --issuing-example    # Invented bank issuing, conversion, statements, two allocations and 432 budgets.
 pnpm sim:run --issuing-corrections # Invented renewal stops, payables eligibility and grace recovery.
 pnpm sim:run --trust-example       # Invented bank trust powers, fiduciary flows, fees, studies and discharge.
+pnpm sim:run --wealth-example      # Invented networking, private bank, RIA, internal funds, pricing, exit and payback.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1936,3 +1937,57 @@ interruption does not withdraw an investment or create a second market return.
   Capacity scenarios hold current allocations and operating conditions fixed.
   `available` is false when the desk cannot quote a live expansion. The separate
   `study` and pre-launch quotes retain the frozen assumptions.
+
+### Wealth example
+
+Run `pnpm sim:run --wealth-example` from `denovo/`. Read the final JSON line.
+The three banks are independent inventions. Amounts are cents, ages and dates
+are monthly indices, account counts are expectations. In each example
+`view` is the decision view after month 25, `reports` compares the two expense
+allocations, `filing` shows the external classification and `history` continues
+through runoff. The six live curves use the observed book, price only incremental
+awards and hold the team and allocation fixed. A null crossing or payback means
+none within capacity or the 120-month window.
+
+* $100M × 0.008 = $800,000 annually. On one $6M mandate the marginal slices
+  earn $10,000 + $30,000 + $5,000 = $45,000. Six $1M mandates earn $60,000.
+  Half a month on the single award earns $1,875. Collect $1,837.50 and carry
+  $37.50. Next month credit $0.38 and collect $37.12. Incentive $562.50.
+  With 60% equity returning 10%, flat bonds at zero and one month of aging,
+  $6M + $12,500 − $20,083.33 − $6,000 + $359,185 = $6,345,601.67.
+  Prices lock on admission. Annual tiers apply per like mandate within each
+  ticket, vehicle and price cohort. Partial service scales both principal and
+  mandate count. The mark starts after the award month.
+* $100,000 eligible provider revenue yields $30,000–40,000 to the bank.
+  Month 25 gross $26,053.97 × 35% rounds to $9,118.89. The provider keeps
+  $16,935.08. Reverse $1.86 of the prior $186.49, collect $184.63 and
+  $8,936.51, carry $182.38. Income $9,117.03 equals cash + ending claim
+  − opening claim. Fees less $0.75 FTP, $4,003.74 direct, $2,346.99 allocated
+  and $975.54 overhead give $1,790.01 pretax. Only the referral share net
+  of credits enters 5.d.(1). No bank advisor payout or provider securities.
+* Private banking opens month 25 with $31,323,602.04. Subtract departures
+  $415,843.56, add $64,391.16 contributions, deduct $106,232.87 distributions
+  and $30,907.76 withdrawals. No awards. Equity loses $382,718.80 and bonds
+  gain $47,339.84. End $30,499,630.05. $24,209.67 billed less $4.95 credits,
+  $2 FTP and $131,777.51 loaded expense gives −$107,574.79 pretax.
+* The holding company's registered subsidiary has $12,058,921.86 including
+  $4,823,568.75 in proprietary funds and $2,411,784.36 in models. Allocate
+  $203.19 within $9,528.87 advice, add $812.77 distinct fund management
+  and reverse $1.58 for $10,340.06 in 5.l. Payroll $35,657.56, payout
+  $3,102.49, administration and review $8,783.80, platform $8,569.56 +
+  $600 and servicing $420.69 sum to $57,134.10. Add $48.36 outreach.
+  Subtract $57,182.46 from $10,340.06 for −$46,842.40 pretax.
+  $200,000 initial equity plus three $150,000 equity votes precede runoff.
+  No fresh bill in month 26. The month 27 successor takes $11,416,384.94
+  with consent. Costs discharge at 28. A failed vote, cash shortage or
+  unpaid balance can prevent discharge. No support or automatic acquisition.
+* In the independent `study.paths`, two seats cost
+  2 × ($140k + 0.5 × $60k + 0.1 × $170k) × 1.32 / 12 = $41,140 monthly.
+  Add $8,000 platform, $600 shared, $1,200 controls and $1,500 at 200 units.
+  Each $250k at 80 bp retains $1,400 annually after payout, less $96 upkeep.
+  $52,440 × 12 / $1,304 needs 483 units, beyond 240. At 600, monthly
+  surplus is $12,760. Full use repays $100k plus six-month ramp at 24.
+  At 35% the provider route needs $3,000 × 12 / ($700 − $96) or 60 units.
+  The 30% and 40% cases need 72 and 52. Keep the misses against the frozen
+  70–105 prior. Inspect every transition in `crossings`, the next profitable
+  distance, capacity result and three sustained recovery cases per curve.

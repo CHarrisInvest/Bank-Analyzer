@@ -110,7 +110,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
 
 /** The main forms use configured numbers. Supporting amounts retain product IDs,
  * not a second mapping of ledger accounts. The subsidiary RC-R remains distinct from HC-R. */
-function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close[], consolidated: boolean, filed = false) {
+function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close[], consolidated: boolean, filed = false, combined=consolidated) {
   const first = rows[0] as Close;
   const last = rows.at(-1) as Close;
   const { chart } = catalog;
@@ -177,6 +177,26 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
         fiduciary[key]+=h.trust[key];
     }
   }
+  const wealth={advisory:0,networking:0,providerAssets:0,managed:0,claim:0};
+  let hasWealth=false;
+  for(const d of state.entityBooks?.services?.desks??[]){
+    if(!d.bank&&!combined)continue;
+    for(const h of d.history){
+      const w=h.wealth;
+      if(!w||h.month<first.period||h.month>last.period)continue;
+      hasWealth=true;
+      if(state.businesses.cases.find(x=>x.id===d.id)?.terms.wealth?.network)wealth.networking+=w.income;
+      else wealth.advisory+=w.income;
+      if(h.month===last.period)for(const key of ['managed','providerAssets','claim'] as const)wealth[key]+=w[key];
+    }
+  }
+  if(hasWealth){
+    const prefix=consolidated?'HI':'RI';
+    const residual=lines.find(l=>l.line===prefix+' 5.l');
+    if(!residual)throw Error('Missing residual income');
+    lines[lines.indexOf(residual)]={...residual,amount:cents(residual.amount-wealth.networking)};
+    lines.push({line:prefix+' 5.d.(1)',amount:cents(wealth.networking),mdrm:[]});
+  }
   if(hasTrust){
     const prefix=consolidated?'HI':'RI';
     const at=lines.findIndex(l=>l.line===prefix+' 5.l');
@@ -198,7 +218,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
   }
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
     loansByAccount: byAccount(catalog.loans, 1), depositsByAccount: byAccount(catalog.deposits, -1),
-    lines,detail,credit,...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
+    lines,detail,credit,...(hasWealth?{wealth}:{}),...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: last.bank.holdings, hedges: last.bank.hedges,
@@ -297,7 +317,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     equity.rows.slice(0,-1).reduce((v,r) => v + r.total, 0) !== balance.totalEquity)
     throw new Error('Statement reconciliation failed');
   const measures = management(catalog, ledger, rows, parentOnly, state);
-  const schedulesForPeriod = parentOnly ? null : schedules(state,catalog, ledger, rows, group);
+  const schedulesForPeriod = parentOnly ? null : schedules(state,catalog, ledger, rows, group,false,combined);
   const filing = !parentOnly && calendar.isQuarterEnd(end);
   const fileFrom = Math.max(group ? since : 0, to-offset);
   if (filing && state.closes.slice(fileFrom, to + 1).some((r,i) => r.period !== fileFrom + i))
@@ -335,7 +355,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to) : null,
     // Filed income runs from January (or the first month of this issuer).
     filed: filing ? schedules(state,catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
-      state.closes.slice(fileFrom, to+1), group, true) : null,
+      state.closes.slice(fileFrom, to+1), group, true,combined) : null,
   });
 }
 

@@ -1,3 +1,4 @@
+import type { WealthEvidence } from './wealth-validation';
 import type { TrustBasis } from './trust-validation';
 import type {TrustRelease,TrustModule} from '@denovo/config';
 import type {TrustClose} from './trust';
@@ -34,7 +35,10 @@ export interface Team {
 }
 import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
+import type {WealthClose} from './wealth';
 export interface Desk {
+  wealthBasis?:WealthEvidence[];
+  wealthOpening?:Pick<WealthClose,'rows'|'claim'|'linked'|'score'|'total'>;
   fiduciary?: {id:number;name:TrustModule;paid:number}[];
   trustBasis?: TrustBasis[];
   trustOpening?: Pick<TrustClose, 'claim' | 'linked' | 'rows' | 'total'>;
@@ -156,7 +160,7 @@ export function plan(
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
   const running = !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
-  const stressed = !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const stressed = !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
   const price = p.pricing;
   const growth = authority && (!delegated || !stressed) ? p.growth : 0;
@@ -167,7 +171,7 @@ export function plan(
     outsourced || !running
       ? 0
       : b.status === 'runoff'
-        ? Math.max(1, d.team.producers)
+        ? Math.max(b.terms.wealth?minimum:1, d.team.producers)
         : authority
           ? target
           : Math.max(d.team.producers, target);
@@ -179,7 +183,7 @@ export function plan(
     month,
     hiring.staffMonths,
     lift ? hiring.staffMonths : hiring.producerMonths,
-    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
+    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.wealth && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
   );
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
   const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
@@ -328,6 +332,7 @@ export function serviceCosts(
   };
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  wealth?:WealthClose;
   trust?:TrustClose;
   cards?:CardClose;
   issuing?:IssuingClose;

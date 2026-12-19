@@ -1,3 +1,4 @@
+import {wealthContract,wealthLines} from "./wealth";
 import {trustContract} from "./trust";
 import {processor} from './issuing';
 import {servicingMandate, servicingLines} from './servicing';
@@ -15,7 +16,7 @@ const modes = ['partner','build','liftout','buy'] as const satisfies readonly La
 const entities = ['bank','bank_sub','financial_sub','bhc_sub','fhc_sub'] as const satisfies readonly BusinessLine['entity'][];
 const profile = z.strictObject({
   id, entity: z.enum(entities), addonOf: id.optional(), note: z.string().trim().min(1),
-  power: z.enum(['ordinary','agency','smallPlace','advisory','fiduciary']),
+  power: z.enum(['ordinary','registered','agency','smallPlace','advisory','fiduciary']),
   modes: z.array(z.enum(modes)).nonempty().refine(xs => new Set(xs).size === xs.length),
 });
 export const authoritySchema = versioned(1, {
@@ -47,7 +48,11 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  wealthLines.includes(t.line)===!!t.wealth && (!t.wealth||((t.line==='networking')===!!t.wealth.network &&
+   (!t.wealth.network||t.route.mode==='partner'&&t.route.bankShare>=0.3&&t.route.bankShare<=0.4)&&
+   (!('producers' in t.route)||t.route.producers<=500)&&
+   (['advisory','ria'].includes(t.line)||!(t.wealth.fund||t.wealth.model)))) &&
   (t.line==='trust')===!!t.trust && (!t.trust||!('producers' in t.route)||t.route.producers<=500) &&
   (t.line==='ownCards')===!!t.issuing && (!t.issuing || t.route.mode!=='partner'||t.route.counterparty===t.issuing.processor) &&
   (t.line==='agentCards')===!!t.cards &&
@@ -59,7 +64,7 @@ const offer = { askingCents: positive, share: fraction.gt(0) };
 export const businessCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...signature, action: z.literal('launch'), terms }),
   z.strictObject({ ...signature, action: z.literal('offer'), ...offer }),
-  z.strictObject({ ...signature, action:z.literal('convert'), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
+  z.strictObject({ ...signature, action:z.literal('convert'), wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
   z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
 ]);
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;

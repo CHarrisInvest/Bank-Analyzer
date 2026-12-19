@@ -1,3 +1,4 @@
+import {wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
@@ -63,11 +64,14 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
   if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
     !(state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
+  if(conversion && (!!conversion.wealth!==!!priorDesk?.terms.wealth ||
+    (conversion.wealth&&(!conversion.wealth.network||conversion.wealth.fund||conversion.wealth.model||
+      conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject();
   // A conversion signs a runoff and a separately reviewed referral mandate.
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -76,6 +80,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const transfer=terms.issuing?.conversion;
     if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
       !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
+    if(terms.wealth&&terms.wealth.expires<=month)return reject();
     if(terms.trust&&terms.trust.expires<=month)return reject();
     if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject();
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
@@ -153,6 +158,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
     if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
+    if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
     if (action === 'restart') {
       if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
@@ -200,7 +206,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
       log(state,c,'issuer declined the contract',true);
       continue;
@@ -229,7 +235,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
-    bars.push(...issuerBars(catalog,state,c),...trustBars(catalog,state,c));
+    bars.push(...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c));
     if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');

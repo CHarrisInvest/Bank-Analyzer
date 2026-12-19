@@ -190,6 +190,7 @@ export interface MarketingParts {
 /** The month's marketing: set as the markets are sized, read as they clear, paid with the month's costs and closed at its end. Never part of the state. */
 export interface MarketingMonth {
   cardLeads?: Map<number,{channel:number; applications:number; more:number}[]>;
+  wealth?:{id:number;media:number;disclosure:number;leads:Map<number,number>}[];
   trust?:{id:number;media:number;disclosure:number;leads:Map<number,number>};
   cardCosts?: {id:number; media:number; disclosure:number; level:number};
   /** Channel × (target, own customers): what is spent, dollars of the month. */
@@ -390,6 +391,7 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   const holdings = offeredHoldings(catalog, decided);
   const offered = MARKETING_TARGETS.map((_, t) => holdings[(map.kind[t] as number) * HOLDINGS.length + (map.holding[t] as number)] === true);
   delete work.trust;
+  work.wealth=state.entityBooks?.services?.desks.filter(d=>d.pool==='wealth'&&!d.fiduciary&&state.businesses.cases.some(b=>b.id===d.id&&b.status==='effective'&&!b.pending)).map(d=>({id:d.id,media:0,disclosure:0,leads:new Map()}))??[];
   const fiduciary=state.entityBooks?.services?.desks.find(d=>d.fiduciary&&state.businesses.cases.some(b=>b.id===d.id&&b.status==='effective'&&!b.pending));
   if(fiduciary)work.trust={id:fiduciary.id,media:0,disclosure:0,leads:new Map()};
   delete work.cardLeads;
@@ -437,6 +439,13 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
       mkt.adstock[c * W + w] = (work.spend[c * W + w] as number) / level + (carry[c] as number) * (mkt.adstock[c * W + w] as number);
       if (w < T) acquiring += work.spend[c * W + w] as number;
     }
+    if(work.wealth.length&&acquiring){
+      const share=Number(work.spend[c*W+MARKETING_TARGETS.indexOf('wealth')])*catalog.config.wealth.mediaShare/work.wealth.length;
+      for(const target of work.wealth){
+        target.media+=share;
+        target.disclosure+=share*(config.compliance.disclosurePerChannel*level/acquiring+config.compliance.disclosureShare);
+      }
+    }
     if(work.trust&&acquiring){
       const share=Number(work.spend[c*W+MARKETING_TARGETS.indexOf('wealth')])*catalog.config.trust.mediaShare;
       trustSpend+=share;
@@ -450,6 +459,10 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
       cardDisclosure+=cards*(config.compliance.disclosurePerChannel*level/acquiring+config.compliance.disclosureShare);
     }
     if (acquiring > 0) work.disclosure += config.compliance.disclosurePerChannel * level + config.compliance.disclosureShare * acquiring;
+  }
+  for(const target of work.wealth){
+    target.media=roundHalfAway(target.media*CENTS);
+    target.disclosure=roundHalfAway(target.disclosure*CENTS);
   }
   if(work.trust){
     work.trust.media=roundHalfAway(trustSpend*CENTS);
@@ -550,8 +563,13 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
           const half = most * unit * entry.costScale;
           let won = fit * most * hill(stock * reaching, half, spec.shape) * synergy;
           if (!(won > 0)) return;
+          if(tid==='wealth'&&work.wealth?.length){
+            const portion=won*catalog.config.wealth.mediaShare;
+            for(const target of work.wealth)target.leads.set(countyId,(target.leads.get(countyId)??0)+portion/work.wealth.length);
+            won-=portion;
+          }
           if(tid==='wealth'&&work.trust){
-            const portion=won*catalog.config.trust.mediaShare;
+            const portion=won*catalog.config.trust.mediaShare/(work.wealth?.length?1-catalog.config.wealth.mediaShare:1);
             const leads=work.trust.leads;
             leads.set(countyId,(leads.get(countyId)??0)+portion);
             won-=portion;
@@ -565,7 +583,7 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
             return;
           }
           // What a tenth more spent this month would win besides: the cost of the next customer.
-          if (measure) work.more[t] = (work.more[t] as number) + (tid==='wealth'&&work.trust?1-catalog.config.trust.mediaShare:1)*fit * most * hill((stock + (0.1 * spent) / level) * reaching, half, spec.shape) * synergy - won;
+          if (measure) work.more[t] = (work.more[t] as number) + (tid==='wealth'?1-(work.trust?catalog.config.trust.mediaShare:0)-(work.wealth?.length?catalog.config.wealth.mediaShare:0):1)*fit * most * hill((stock + (0.1 * spent) / level) * reaching, half, spec.shape) * synergy - won;
           work.won[c * T + t] = (work.won[c * T + t] as number) + won;
           // What they bring: a holder's accounts at its kind's average balance, or the loans it asks for at a typical loan of its kind.
           const holding = HOLDINGS[map.holding[t] as number] as (typeof HOLDINGS)[number];
@@ -643,6 +661,11 @@ export function payMarketing(catalog: Catalog, state: GameState, work: Marketing
   const lines: PostingLine[] = [];
   const cost=work.cardCosts;
   const split=(id:string,total:number,part:number)=>{
+    for(const w of work.wealth??[]){
+      const portion=id==='marketing'?w.media:w.disclosure;
+      if(portion)lines.push(debit(account(id),cents(portion),{line:'business.'+w.id}));
+      part+=portion;
+    }
     const target=work.trust;
     const amount=target?(id==='marketing'?target.media:target.disclosure):0;
     if(total>part+amount)lines.push(debit(account(id),cents(total-part-amount)));
@@ -652,8 +675,13 @@ export function payMarketing(catalog: Catalog, state: GameState, work: Marketing
   split('marketing',marketing,cost?.media??0);
   split(config.compliance.line,disclosure,cost?.disclosure??0);
   if (lines.length === 0) return 0;
-  const attributable=cost?cost.media+cost.disclosure:0;
+  let attributable=cost?cost.media+cost.disclosure:0;
   if(cost&&attributable)lines.push(credit(catalog.roles.cash,cents(attributable),{line:'business.'+cost.id}));
+  for(const w of work.wealth??[]){
+    const portion=w.media+w.disclosure;
+    if(portion)lines.push(credit(catalog.roles.cash,cents(portion),{line:'business.'+w.id}));
+    attributable+=portion;
+  }
   const tagged=work.trust?work.trust.media+work.trust.disclosure:0;
   if(work.trust&&tagged)lines.push(credit(catalog.roles.cash,cents(tagged),{line:'business.'+work.trust.id}));
   if(marketing+disclosure>attributable+tagged)lines.push(credit(catalog.roles.cash,cents(marketing+disclosure-attributable-tagged)));

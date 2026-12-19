@@ -515,7 +515,7 @@ it('gates a financed financial subsidiary on its platform and reconciles externa
   s.cra.ratings[0] = CRA_RATINGS.indexOf('outstanding') + 1;
   s.supervision.nextExam = 99;
   s.supervision.reportDue = -1;
-  const terms = { line: 'advisory', route: { ...build, producers: 2 } };
+  const terms = { line: 'advisory', wealth:{qualified:true,schedule:'blended',large:0,equity:0.6,fund:0,model:0,expires:240} as const, route: { ...build, producers: 2 } };
   expect(engine.submitDecisions(s, { business: { action: 'launch', id: 1, month: 1, terms } }).ok).toBe(true);
   play(s, 9);
   expect(engine.submitDecisions(s, { business: { action: 'renew', id: 1, month: 10 } }).ok).toBe(true);
@@ -538,7 +538,7 @@ it('gates a financed financial subsidiary on its platform and reconciles externa
   const sub = s.entityBooks?.children[0];
   if (!sub) throw Error('Missing financial subsidiary');
   const revenue = leafOf(engine.catalog.chart, '7190');
-  expect(r.revenue).toBe(Math.round(r.served * 16667));
+  expect(r.revenue).toBe(Math.round(Math.round(r.served * 25000000 * 0.5) * 0.008 / 12));
   expect(periodRecord(sub.ledger, r.month).activity[revenue]).toBe(-r.revenue);
   expect(periodRecord(s.bank.ledger, r.month).activity[revenue]).toBe(-periodRecord(sub.ledger, r.month).netIncome);
   const recovered = engine.load(engine.save(s));

@@ -1,3 +1,4 @@
+import {wealthCurves} from './wealth-economics';
 import {liveTrust, trustQuote} from './trust-economics';
 import {assumptions,issueCurves} from './issuing-economics';
 import {cardCurves} from './card-economics';
@@ -144,6 +145,15 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     if (!close) return null;
     const rows=allocate(unpack(c,close),close.method);
     const service=rows.find(x=>x.entity>0&&x.product==='business.'+d.id);
+    if(service&&r.wealth&&!d.bank){
+      const referral=rows.find(x=>x.product==='referrals.'+d.id);
+      if(referral){
+        service.pretax+=referral.pretax;
+        service.noninterestExpense+=referral.noninterestExpense;
+        service.allocated+=referral.allocated;
+        service.overhead+=referral.overhead;
+      }
+    }
     if(service&&r.issuing)for(const loan of rows.filter(x=>x.line==='ownCards'&&x.product.startsWith('credit_card_'))){
       service.pretax+=loan.pretax;
       service.allocated+=loan.allocated;
@@ -176,7 +186,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves:h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
+    curves:h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{h,w:h.wealth,terms:b.terms.wealth,expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
         last.noninterestExpense+overhead, b.status==='effective' && !b.pending,
         (d.fiduciary??[]).filter(m=>s.businesses.cases.some(x=>x.id===m.id && x.status==='effective' && !x.pending)).map(m=>m.name)):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
@@ -212,14 +222,14 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     },
     referral: b.converts ? { from: b.converts, received: h.revenue } : null,
     payout: h.payout,
-    fixed: h.fixed+(h.trust?.oversight??0)+(h.treasury?.interfaces??0),
+    fixed: h.fixed+(h.wealth?.oversight??0)+(h.trust?.oversight??0)+(h.treasury?.interfaces??0),
     payroll: h.payroll,
-    unitCost:h.unitCost+(h.trust?.referrals??0)+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
+    unitCost:h.unitCost+(h.wealth?h.wealth.referrals+h.wealth.inputs.media:0)+(h.trust?.referrals??0)+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
     step: h.step,
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis: h.trust ?
+    basis: h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
       'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };
@@ -250,7 +260,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       capacity: partner&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
       current: 0,
       fixed: (partner&&p.id!=='trust' ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
-      share: partner ? (t.bankShare ?? c.config.trust.partnerShare) : 1,
+      share: partner ? (t.bankShare ?? (p.id==='networking'?c.config.wealth.partnerShare:c.config.trust.partnerShare)) : 1,
       prices,
       ramp: 1,
       upfront: 0,
@@ -258,9 +268,9 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
     return {
       mode,
       model,
-      feeCents: t.fee,
+      feeCents: pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
       ticket: t.unit,
-      curves: (p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+      curves: (pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),

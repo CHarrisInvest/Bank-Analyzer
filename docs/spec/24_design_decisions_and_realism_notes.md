@@ -11769,3 +11769,84 @@ Retain the earlier local misses, source checks, build warnings and calibration d
 Leave industry work to 34, screens to 35, acceptance to 36 and real transactions to
 Phase 10. Stop under CLAUDE §§8.2 and 8.10. Stage 13 Wealth needs fresh authorization
 and a new session. Keep Trust clients and holdings out of duplicate Wealth totals.
+
+### 2026-12-19 — Phase 9 Stage 13 — Wealth
+
+Batch A, 25–26 only. Separate authorization after Trust. Clean local and
+remote de-novo at `addcf582`. All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50499882825)
+passed. [Check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50499882825/job/155822084923)
+matched 2,383 Vitest in 169 files and 88 Playwright in 11 exactly once.
+[Defaults 9.13.1–11](OWNER_DECISIONS.md#phase-9-stage-13--wealth).
+[Calculations](../../denovo/README.md#wealth-example) and JSON from `--wealth-example`.
+
+* Bank introductions only under a signed outside broker agreement. Nonfiduciary
+  private banking in bank. Register the holding-company RIA or restricted
+  national financial subsidiary for one quarter alongside applicable reviews.
+  Keep launch, consent, funding, qualification, capacity and actual awards distinct.
+* Replace the flat advisory proxy. Allocate finite switches once across desks.
+  Track new clients, cross-sales, introductions, marketing, lift-outs, CAC, value
+  and wealth scores. Mark each vintage once. Fund and model shares sign at
+  inception, activate after a quarter and apply to new awards only. Models
+  share advice. Only fund management adds an invoice. No Trust assets.
+* Outside assets never enter capital, liquidity, statutory portfolios or RC-T.
+  Claims and collections stay with their issuer. Preserve 5.a for Trust, leave
+  advice in 5.l and move net networking to 5.d.(1). Retain explicit restart,
+  consented handoff, salary and arrears. Save 86, rule 29. Replay inputs against
+  close evidence. One opening position set per desk in bounded forecasts.
+* First networking commitment at 7 lacked free cash. The example waits until
+  11. A $1M RIA vote failed. $200k alone left arrears, still $2,715,241.11
+  after runoff at 105. A later top-up was refused. The funded case votes three
+  $150k additions before exit. No automatic support. Separate subsidiary
+  funding avoids an unmatched bank FTP offset exposed by focused testing.
+
+| Independent invented closes at 25 | Networking | Private | Holding-company RIA |
+|---|---:|---:|---:|
+| Effective / funded / discharged | 6 / 11 / 76 | 9 / 11 / 74 | 17 / 19 / 28 |
+| Expected mandates / score | 122.800575 / 64.58 | 100.787504 / 64.40 | 37.329963 / 64.84 |
+| Client assets including internal vehicles | $38,655,895.63 outside | $30,499,630.05 | $12,058,921.86 |
+| Gross / net income before costs | $26,053.97 / $9,117.03 | $24,209.67 / $24,204.72 | $10,341.64 / $10,340.06 |
+| Claim / payroll / incentive | $182.38 / $0 / $0 | $484.19 / $35,703.19 / $7,262.90 | $206.83 / $35,657.56 / $3,102.49 |
+| Expense after allocation / FTP | $7,326.27 / −$0.75 | $131,777.51 / −$2 | $57,182.46 / $0 |
+| Pretax revenue / RWA method | $1,790.01 / $2,765.38 | −$107,574.79 / −$105,089.72 | −$46,842.40 both |
+| Standard live crossing / stressed | 125 / 163 units | All six unattainable | All six unattainable |
+
+Frozen W8 priors in businesses/wealth.json. Two advisors need 483 units at
+80 bp vs 240 available. At 600, payback 24 months. Partner 72/60/52 at
+30/35/40%, two below band. Across 264 combinations, 1,584 curves and 4,752
+ramps, 854 transitions, 740 unattainable curves, 1,044 sustained recoveries.
+Keep expected cohorts, average aging, pooled attrition, duration proxy, fixed
+allocations, extreme returns on small claim capital and all misses.
+
+W13 isolated alternating strict replays, Linux x64 Xeon Platinum 8573C,
+4 CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0, data 2026-06-30-ba8e91da0b.
+All six exited 1 solely on forecast, saves 25.4 MB. Forecast 178.67 → 182.67 ms
+(+2.24%), preview 198.65 → 190.67 (−4.02%). Keep strict budgets unchanged.
+
+| Pair | Exit | Hash | Mean / quarter ms | Forecast ms | Preview ms |
+|---|---|---|---|---|---|
+| 1 addcf582 | 1 | c58c467d841d4490 | 342 / 862 | **175.14** · 197.29, 194.18, 169.76, 176.28, 169.20, 160.25, 163.61, 165.94, 152.65, 165.47, 181.11, 192.55, 182.50, 197.40, 175.14 | **198.65** · 241.60, 198.65, 205.81, 216.57, 211.37, 183.00, 207.98, 187.86, 188.79, 182.01, 192.67, 201.93, 194.83, 216.93, 193.06 |
+| 1 Wealth | 1 | c58c467d841d4490 | 291 / 581 | **165.99** · 214.74, 190.82, 169.20, 171.46, 165.99, 161.22, 164.93, 159.20, 190.10, 162.87, 154.13, 147.76, 171.31, 173.74, 155.75 | **190.67** · 195.18, 222.03, 192.30, 188.25, 209.05, 193.70, 195.86, 180.80, 177.27, 190.67, 181.93, 182.95, 197.29, 180.70, 182.04 |
+| 2 addcf582 | 1 | c58c467d841d4490 | 289 / 652 | **178.67** · 192.26, 178.67, 171.52, 201.48, 168.03, 161.43, 159.24, 189.99, 207.35, 165.32, 301.60, 360.85, 207.83, 152.75, 160.20 | **186.22** · 225.99, 206.98, 187.47, 184.69, 193.07, 198.75, 207.84, 181.16, 175.24, 186.22, 184.96, 178.50, 187.88, 181.01, 178.36 |
+| 2 Wealth | 1 | c58c467d841d4490 | 317 / 592 | **186.08** · 205.79, 194.71, 194.91, 199.47, 194.21, 181.72, 190.70, 181.92, 175.26, 186.08, 188.69, 177.96, 173.01, 173.87, 184.90 | **223.05** · 270.58, 236.28, 234.66, 244.89, 218.65, 275.46, 232.50, 223.05, 207.04, 218.25, 220.40, 225.41, 219.06, 217.32, 213.00 |
+| 3 addcf582 | 1 | c58c467d841d4490 | 349 / 613 | **192.50** · 210.01, 203.18, 196.94, 184.32, 198.49, 194.05, 194.25, 176.46, 180.65, 247.74, 179.78, 192.50, 178.23, 176.35, 177.09 | **224.43** · 248.13, 222.59, 225.40, 224.43, 245.54, 349.36, 314.82, 213.15, 213.45, 211.68, 220.18, 208.79, 236.24, 207.95, 232.01 |
+| 3 Wealth | 1 | c58c467d841d4490 | 304 / 600 | **182.67** · 193.84, 188.04, 172.46, 176.68, 189.70, 298.03, 167.15, 244.55, 196.70, 172.39, 157.38, 192.71, 182.67, 170.49, 162.14 | **190.67** · 209.77, 216.88, 195.85, 227.55, 221.83, 184.15, 191.35, 183.37, 183.13, 190.67, 188.72, 182.01, 188.39, 203.68, 180.31 |
+
+All 14 inherited CLI examples ran, including --issuing-corrections and
+--trust-example. Trust still holds $13,065,376.01 collectively at 51, earns
+zero new fees and discharges at 103. Focused 123 cases, 41 selected follow-ups
+including the four Phase 8 fixes, nine browser cases, lint and typecheck passed.
+One verify, 1,228.225 s, 13/14. Only treasury-policies expected v85. Updated
+the assertion to v86. W9 pins unchanged. Full unit retry passed in 611.75 s.
+Fresh discovery matched 2,398 Vitest in 170 files and 88 Playwright in 11
+exactly once. Fan 16.216 s then 13.646 s with the 20 s limit unchanged.
+Both backtests, eight layers and nine portable requirements passed. Retain
+12 marked observations, checking betas, 3.12% stress, 19 runs, 51 failures,
+7/7 efficiency years and 1,200 kB warning. Mean / quarter / forecast / preview
+291.60 / 586 / 179 / 198 ms, 25,372,585 bytes. Ordered hashes `2695f9b2009f2386`
+and `c58c467d841d4490`. Same consumer checkpoints, $6.8M sold, $75K gain.
+Trailing $3,746,087.53 − $325,662.03 = $3,420,425.50. Provision $1,256,953.28,
+expected $647,503.74. RAROC 20.94% vs 10.90%. Both capital paths survived.
+Peak severe target gap $23,097,682.30 at 141. Keep 463 filings / $328,276,000
+unresolved pending owner pairing. Preserve 8.15.11, source and timing work.
+Stop under §§8.2 and 8.10. Separate authorization and fresh session for 14.
+Keep brokerage products there, own dealer in 17 and actual closings in Phase 10.

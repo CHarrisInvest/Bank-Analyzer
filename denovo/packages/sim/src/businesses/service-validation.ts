@@ -1,3 +1,4 @@
+import {invalidWealth} from './wealth-validation';
 import {invalidTrust,invalidRelease} from './trust-validation';
 import {invalidIssuing,invalidStatements} from './issuing-validation';
 import {issuePolicy} from '@denovo/config';
@@ -113,7 +114,9 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       (!!d.fiduciary!==!!b.terms.trust)||
-      (d.fiduciary?invalidRelease(d.transfer,d.release):!!d.release)||
+      (b.terms.wealth&&((d.transfer&&(b.terms.wealth.network||d.exit===undefined||d.transfer.id!==d.id||d.transfer.month!==next))||d.fiduciary||d.trustOpening||
+        (!d.history.length&&(d.wealthOpening||d.wealthBasis||d.trustBasis||d.team.producers||d.team.managers||d.team.support||d.hires.length))))||
+      (d.pool==='wealth'?invalidRelease(d.transfer,d.release):!!d.release)||
       (d.fiduciary&&(!Array.isArray(d.fiduciary)||new Set(d.fiduciary.map(x=>x.name)).size!==d.fiduciary.length))||
       d.bank !== (profile(c, b.terms.line).entity === 'bank') ||
       (!d.bank && e.children.find((x) => x.scope === d.id)?.committed !== d.paid) ||
@@ -161,7 +164,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
           h.done,
           h.served,
         ].every(positive) ||
-        ![h.fixed, h.step, h.payroll, h.severance, h.shared, h.unitCost, h.unpaid, h.trust?Math.abs(h.revenue):h.revenue, h.gross, h.payout].every(
+        ![h.fixed, h.step, h.payroll, h.severance, h.shared, h.unitCost, h.unpaid, h.trust||h.wealth?Math.abs(h.revenue):h.revenue, h.gross, h.payout].every(
           (x) => Number.isSafeInteger(x) && x >= 0,
         ) ||
         !equal(h.opening + h.won, h.stock + h.lost) ||
@@ -207,15 +210,16 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         route.mode === 'partner' ? route.bankShare : 1,
         h.price,
         h.prices,
-        !d.fiduciary&&d.pool !== 'treasury' && d.pool!=='cards',
+        d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
       if (sub) {
         const r = periodRecord(sub.ledger, h.month);
         if (
+          (h.wealth&&r.closing[leafOf(c.chart,c.config.authority.books.investment)]!==h.wealth.claim)||
           r.activity[leafOf(c.chart, c.config.authority.books.pickup)] !== -h.revenue ||
           r.activity[leafOf(c.chart, c.roles.loanOfficerCommissions)] !== h.payroll + h.severance + h.payout
         )
@@ -229,9 +233,9 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),book.desks.filter(x=>x.pool==='cards').reduce((n,x)=>{const row=x.history.at(-1);return n+(row?.issuing?.books[0]?.accounts??row?.stock??0)},0)))
     ))return true;
     if(last?.issuing&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
-    if(d.fiduciary&&last){
+    if(d.pool==='wealth'&&last){
       if(d.departed!==undefined&&(!Number.isSafeInteger(d.departed)||d.departed<=d.paid||d.departed>last.month||
-         (!packet&&!d.history[d.departed-d.paid-1]?.trust?.inputs.departure)))return true;
+         (!packet&&!(d.history[d.departed-d.paid-1]?.trust??d.history[d.departed-d.paid-1]?.wealth)?.inputs.departure)))return true;
       const awards=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id));
       for(const key of ['opening','won','lost','cross','asked','refused','referrals'] as const)
         if(!equal(last[key],awards.reduce((sum,r)=>sum+r[key],0)))return true;

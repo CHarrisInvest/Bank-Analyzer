@@ -28,14 +28,14 @@ export function archiveTrustBasis(c: Catalog, s: GameState, month: number) {
   const desks = s.entityBooks?.services?.desks;
   if (!desks) return;
   for (const d of desks) {
-    if (!d.fiduciary || month <= d.paid) continue;
+    if (d.pool!=='wealth' || month <= d.paid) continue;
     (d.trustBasis ??= []).push(observation(c, s, d, month));
   }
 }
 
-function invalidBasis(c: Catalog, s: GameState, d: Desk, h: ServiceClose, k: number, partner: boolean) {
+export function invalidBasis(c: Catalog, s: GameState, d: Desk, h: ServiceClose, k: number, partner: boolean) {
   const a = d.trustBasis?.[k],
-    x = h.trust?.inputs,
+    x = h.trust?.inputs??h.wealth?.inputs,
     tech = c.config.technology;
   if (
     !a ||
@@ -78,7 +78,7 @@ function invalidBasis(c: Catalog, s: GameState, d: Desk, h: ServiceClose, k: num
     )
       return true;
   } else if (a.equity !== 0 || a.start !== a.end || a.end !== tenYear(c, s)) return true;
-  const team = c.config.trust.team;
+  const team = d.fiduciary?c.config.trust.team:c.config.service.pools.wealth;
   let productivity = tech.crossSell[a.digital];
   tech.upgrades.forEach((u, i) => {
     if (a.upgrades[i]) productivity *= u.effects.crossSell ?? 1;
@@ -86,7 +86,7 @@ function invalidBasis(c: Catalog, s: GameState, d: Desk, h: ServiceClose, k: num
   const technology = partner || PLATFORM_TIERS.indexOf(a.digital) >= PLATFORM_TIERS.indexOf(team.digital);
   return (
     h.technology !== technology ||
-    h.limit !== (h.operational ? capacity(team, a.team, h.ramp, productivity) : 0) ||
+    h.limit !== (h.operational ? partner&&!d.fiduciary?c.config.service.partnerCapacity:capacity(team, a.team, h.ramp, productivity) : 0) ||
     h.room > Math.max(0, h.limit * h.policy.utilization - h.opening - h.backlog) + 1e-8
   );
 }

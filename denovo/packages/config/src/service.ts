@@ -11,6 +11,7 @@ export const deskPools = [...servicePools,'cards'] as const;
 export type ServicePool = (typeof deskPools)[number];
 export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
   trust: "wealth",
+  networking:"wealth", privateBanking:"wealth", ria:"wealth",
   advisory: 'wealth',
   agency: 'insurance',
   localAgency: 'insurance',

@@ -77,7 +77,7 @@ function launch(s: GameState, line: string, id = 1) {
         action: 'launch',
         id,
         month: s.meta.monthIndex,
-        terms: { line, route: { mode: 'build', producers: 2, rampMonths: 6, platformCents: $(10000) } },
+        terms: { line, ...(line==='advisory'?{wealth:{qualified:true,schedule:'blended',large:0,equity:0.6,fund:0,model:0,expires:240}}:{}), route: { mode: 'build', producers: 2, rampMonths: 6, platformCents: $(10000) } },
       },
     }).ok,
   ).toBe(true);
@@ -420,7 +420,7 @@ it('carries subsidiary operating obligations after consuming the quoted capital 
   const d = s.entityBooks?.services?.desks[0],
     r = d?.history.at(-1);
   expect(r).toMatchObject({ funding: false, technology: false, won: 0, revenue: 0, payroll: 0 });
-  expect(r?.unpaid).toBe(Number(r?.fixed) + Number(r?.shared));
+  expect(r?.unpaid).toBe(Number(r?.fixed) + Number(r?.shared) + c.config.wealth.review);
   const x = s.entityBooks?.children[0];
   if (!x || !r) throw Error();
   expect(ledgerBalance(c, x.ledger, c.roles.cash)).toBe(0);

@@ -1,3 +1,4 @@
+import {wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
 import {CUSTOMER_KINDS} from '@denovo/config';
 import {allocate,unpack} from './profit';
@@ -172,6 +173,7 @@ export function businessView(
       const p = profile(catalog, c.terms.line);
       const cash = liquidity(catalog, state, p);
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
+      bars.push(...wealthBars(catalog,state,c));
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
@@ -230,6 +232,11 @@ export function businessView(
         constraints.operational = h?.operational ?? false;
         constraints.capacity = h?.limit ?? 0;
         constraints.intake = constraints.authority && !bars.length && (h?.room ?? 0) > 0;
+        if (c.terms.wealth && (state.incidents.tail||bars.length||!constraints.authority)){
+          constraints.intake=false;
+          constraints.operational=false;
+          constraints.capacity=0;
+        }
       }
       return {
         ...c,
@@ -239,6 +246,13 @@ export function businessView(
         servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
+        wealth:c.terms.wealth?{
+          statement:desk?.history.at(-1)?.wealth,
+          recommended:(desk?.history.at(-1)?.wealth?.managed??0)>=catalog.config.wealth.advice,
+          registered:c.reviews.some(r=>r.kind==='license'&&r.granted),
+          guidance:'The $100M target is advice. Sign first, renew expired consent, then capitalize subsidiaries and commit separately. Growth and utilization bound intake. Hire qualified staff before delivery. Pricing affects new mandates only. Fund and model weights apply to new RIA accounts after three months. Runoff stops fees. Transfer needs consent and a qualified successor. Provider assets stay outside the bank.',
+          reporting:'Networking share only in 5.d.(1). Nonfiduciary advice in 5.l. Only unpaid claims enter other assets. RC-T excludes these accounts.'
+        }:null,
         trust:c.terms.trust?{
           examiner:state.setup.charter==='national'?'OCC':'Home state and federal supervisor',
           officer:c.officer,modules:desk?.fiduciary,statement:desk?.history.at(-1)?.trust,
@@ -258,7 +272,7 @@ export function businessView(
         }:null,
         desk: desk ?? null,
         economics: desk ? deskEconomics(catalog, state, desk) : null,
-        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route,!!c.terms.trust) : null,
+        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route,!!c.terms.trust||!!c.terms.wealth) : null,
         entity,
         expires: c.consent + catalog.config.governance.expires,
         cash,

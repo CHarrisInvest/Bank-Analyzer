@@ -121,7 +121,7 @@ export function officerExpense(parts: EngineParts, s: GameState) {
 export function turnover(c: Catalog, s: GameState, rng: Rng) {
   for (const d of s.entityBooks?.services?.desks ?? []) {
     if (
-      !d.fiduciary ||
+      d.pool!=='wealth' ||
       !d.team.producers ||
       d.completed !== undefined ||
       rng.uniform() >= c.config.staffing.hiring.turnover
@@ -132,7 +132,7 @@ export function turnover(c: Catalog, s: GameState, rng: Rng) {
     s.businesses.events.push({
       id: d.id,
       month: d.departed,
-      message: 'Qualified officer left. Mandates at risk.',
+      message: d.fiduciary?'Qualified officer left. Mandates at risk.':'Wealth advisor left. Mandates at risk.',
     });
   }
 }
