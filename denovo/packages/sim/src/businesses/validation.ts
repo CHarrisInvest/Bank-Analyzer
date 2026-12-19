@@ -41,6 +41,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if (!p?.modes.includes(c.terms.route.mode) || c.id <= last || c.id >= b.next || (!projection && !tick && c.id !== last+1)
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
+    if(c.officer!==undefined&&(c.terms.trust?.engagement!=='qualified'||c.filed===null||c.officer<c.filed+catalog.config.staffing.hiring.producerMonths||c.officer>=next))return invalid;
+    if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.granted&&(c.officer===undefined||c.officer>r.due)))return invalid;
     last = c.id;
     if (c.offer) {
       const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);

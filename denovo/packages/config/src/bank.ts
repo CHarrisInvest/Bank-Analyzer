@@ -1,3 +1,4 @@
+import {trustConfig} from "./trust";
 import {issuingConfig} from './issuing';
 import {cardConfig} from './cards';
 import {treasuryConfig} from './treasury';
@@ -113,6 +114,7 @@ export interface BankConfig {
   readonly common: typeof common;
   readonly governance: typeof governanceConfig;
   readonly authority: typeof authority;
+  readonly trust:typeof trustConfig;
   readonly issuing: typeof issuingConfig;
   readonly cards: typeof cardConfig;
   readonly treasury:typeof treasuryConfig;
@@ -210,6 +212,7 @@ export const bankConfig: BankConfig = {
   common,
   governance: governanceConfig,
   authority,
+  trust:trustConfig,
   issuing:issuingConfig,
   cards:cardConfig,
   treasury:treasuryConfig,

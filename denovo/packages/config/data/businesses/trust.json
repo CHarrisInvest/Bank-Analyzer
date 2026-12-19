@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "source": "12 §4.4, B §§7–9, 10 §§6–7. Annual decimal rates. Cents except advice and filing in dollars. Judgment: expected dollar shares, tickets in county units, plan size, half-month admissions, settlement on distribution, deferrals, controls and overhead. Frozen before measurement: at $250k per personal account, $3k minimum less 10% incentive and $120 upkeep against $450–550k loaded annual cost gives 170–220 accounts. 2 seats x 120 units. $100k installation plus ramp, 18–48 months to recover at full use.",
+  "partnerShare":0.5,"mediaShare":0.25,"assets":300000000,"potential":250000000,"review":3,"extended":6,"filing":12000,
+  "examMonths":12,"examCost":750000,"controlCost":160000,"moduleCost":60000,
+  "team":{"unit":250000,"bankShare":null,"producer":"trustOfficer","support":"opsSpecialist","manager":"portfolioManager","minimum":1,"capacity":120,"supportRatio":0.5,"managerRatio":0.25,"digital":"basic","fee":25000,"payout":0.1,"fixed":600000,"each":1000,"stepAt":200,"step":150000},
+  "minimum":300000,"blended":0.0075,"tiers":[[100000000,0.01],[400000000,0.0075],[null,0.005]],
+  "estate":0.02,"settle":0.1,"participant":6000,"fund":0.002,"fundShare":0.4,
+  "participants":100,"duration":5,"partial":0.5,"collection":0.98,"reversal":0.01,
+  "contribution":0.025,"distribution":0.04,"aging":0.002,"withdrawal":0.012,
+  "departureLoss":0.2,"drawdown":0.5,"examLoss":0.05,"referralCost":30000,"attorney":0.6,
+  "mix":{"personal":[0.45,1],"estate":[0.1,2],"custody":[0.15,4],"institutional":[0.15,40],"retirement":[0.15,12]},
+  "band":[170,220],"payback":[18,48]
+}

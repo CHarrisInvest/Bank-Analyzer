@@ -109,6 +109,10 @@ export function businessView(
     markets: state.entityBooks?.services?.markets ?? [],
     advisers: state.entityBooks?.services?.advisers ?? [],
     templates: catalog.config.service.pools,
+    trust:{config:catalog.config.trust,
+      recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.trust.assets*100||
+        (state.franchise?.counties??[]).reduce((sum,k)=>sum+Number(markets?.assets.loanTam.table.columns[markets.assets.loanTam.meta.fees.find(f=>f.id==='wealth')?.poolColumn??'']?.[k]??0),0)>=catalog.config.trust.potential,
+      peerBasis:'Only paired filing income and balances identify yield. No client mix from flags.'},
     treasury:{config:catalog.config.treasury,boxes:state.entityBooks?.boxes??[],
       recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.treasury.thresholdAssets*100||
         Number(state.customers.count[CUSTOMER_KINDS.indexOf('commercial')])>=catalog.config.treasury.thresholdClients},
@@ -235,6 +239,12 @@ export function businessView(
         servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
+        trust:c.terms.trust?{
+          examiner:state.setup.charter==='national'?'OCC':'Home state and federal supervisor',
+          officer:c.officer,modules:desk?.fiduciary,statement:desk?.history.at(-1)?.trust,
+          guidance:'Sign a qualified engagement. Review takes three to six months before build. Renew expired consent and fund the desk, then each service separately. Price changes affect only new mandates. Service failures stop intake and billing. Runoff keeps client duties and prior claims. Transfers require consent and a qualified successor.',
+          reporting:'RC-T managed and custody include internal funds once. RI and HI 5.a net earned. RC and HC other assets include only unpaid fees. Missing filed balances remain unknown.',
+        }:null,
         issuing:c.terms.issuing?{
           years:cardYears(catalog.config.cards,desk?.history??[]),
           guidance:'Processor and co-brand terms require a signed proposal. Set the weakest admitted tier, income multiple, six-month review, fee on activation and anniversary, annual prime spread and reward. Larger lines absorb funding. Rewards attract spend but settle next month. Policy adjusts spread for positioning. Delegation tightens after credit or service stress. Runoff stops purchases and retains collection and reward duties. A service transfer cannot sell bank loans.',
@@ -248,7 +258,7 @@ export function businessView(
         }:null,
         desk: desk ?? null,
         economics: desk ? deskEconomics(catalog, state, desk) : null,
-        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route) : null,
+        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route,!!c.terms.trust) : null,
         entity,
         expires: c.consent + catalog.config.governance.expires,
         cash,

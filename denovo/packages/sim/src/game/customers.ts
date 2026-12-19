@@ -338,6 +338,9 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
       customers.fresh[at] = Math.max(0, (opened[at] as number) - (customers.sold[at] as number));
       closed += Math.max(0, (customers.holders[at] as number) + (opened[at] as number) - (now[at] as number));
     }
+    // Fiduciary-only clients have no synthetic savings account. Keep their
+    // product in the subledger, with one sponsor per plan, never one per participant.
+    const trust=kind==='wealth'?trustRelationships(state):null;
     const before = customers.count[c] as number;
     const products = (customers.products[c] as number) > 0 ? (customers.products[c] as number) : entry.atOpening;
     const crossed = Math.min(fresh, sold);
@@ -348,14 +351,17 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
     const after = kept + won;
     const each = after > 0 ? Math.min(config.mostProducts, Math.max(1, (products * kept + entry.atOpening * (won-newCards)+newCards + crossed) / after)) : entry.atOpening;
     const count = held > 0 ? Math.max(most, held / each) : 0;
-    customers.count[c] = count;
-    customers.products[c] = each;
+    const standalone=trust?trust.accounts-trust.linked:0;
+    customers.count[c] = count+standalone;
+    customers.products[c] = trust&&count+standalone>0?Math.min(config.mostProducts,(count*each+trust.accounts)/(count+standalone)):each;
     const checking = now[c * H + CHECKING] as number;
     customers.primary[c] = count > 0 ? Math.min(config.relationship.mostPrimary, checking / count, entry.primary.base + entry.primary.perProduct * (each - 1) + (primaryAdd[c] as number)) : 0;
-    customers.won[c] = won;
-    customers.lost[c] = lost;
-    customers.wonYear[c * MONTHS_PER_YEAR + slot] = won;
-    customers.lostYear[c * MONTHS_PER_YEAR + slot] = lost;
+    const gained=won+(trust?Math.max(0,trust.newClients-trust.cross):0);
+    const gone=lost+(trust?.lost??0);
+    customers.won[c] = gained;
+    customers.lost[c] = gone;
+    customers.wonYear[c * MONTHS_PER_YEAR + slot] = gained;
+    customers.lostYear[c * MONTHS_PER_YEAR + slot] = gone;
   });
   customers.holders.set(now);
   customers.at = (slot + 1) % MONTHS_PER_YEAR;
@@ -502,6 +508,18 @@ export function primaryCardSpending(catalog: Catalog, customers: CustomersState)
 }
 
 /** Read model for Customers > Segments and households and Cross-sell (19 §3). Counts of customers; money in dollars of today. */
+function trustRelationships(state:GameState){
+ let accounts=0,linked=0,newClients=0,cross=0,lost=0,offered=false;
+ for(const desk of state.entityBooks?.services?.desks??[]){
+   const h=desk.history.at(-1),t=h?.trust;
+   if(!t)continue;
+   accounts+=t.accounts; linked+=t.linked; newClients+=t.newClients; cross+=t.cross;
+   const prior=desk.history.at(-2)?.trust;
+   lost+=t.lost*(prior?.accounts?1-prior.linked/prior.accounts:0);
+   offered||=!!h?.room;
+ }
+ return accounts||lost||offered?{accounts,linked,newClients,cross,lost,offered}:null;
+}
 export interface CustomersView {
   readonly kinds: readonly {
     readonly id: CustomerKind;
@@ -510,6 +528,7 @@ export interface CustomersView {
     readonly productsEach: number;
     readonly primaryShare: number;
     /** By holding: customers holding it, and how many were sold it at the last month end; whether the bank offers it to them. */
+    readonly trust?:ReturnType<typeof trustRelationships>;
     readonly holdings: readonly { readonly id: Holding; readonly holders: number; readonly sold: number; readonly offered: boolean }[];
     readonly wonMonth: number;
     readonly lostMonth: number;
@@ -607,6 +626,12 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
     const k=CUSTOMER_KINDS.indexOf('households');
     margin[k]=Number(margin[k])+(card.cards.share*(1-catalog.config.service.pools.cards.payout)-card.unitCost)*MONTHS_PER_YEAR/CENTS;
   }
+  for(const d of state.entityBooks?.services?.desks??[]){
+    const h=d.history.at(-1);
+    if(!h?.trust)continue;
+    const k=CUSTOMER_KINDS.indexOf('wealth');
+    margin[k]=Number(margin[k])+(h.revenue-h.payout-h.unitCost-h.trust.claim*fedFunds/MONTHS_PER_YEAR)*MONTHS_PER_YEAR/CENTS;
+  }
   // What an account costs to keep a year: the core's fee for it, its share of digital banking, its statements and postage.
   const ops = catalog.config.operations;
   const growth = pow(1 + catalog.config.opex.annualGrowth, state.meta.monthIndex / MONTHS_PER_YEAR);
@@ -655,6 +680,7 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
       customers: count,
       productsEach: customers.products[c] as number,
       primaryShare: customers.primary[c] as number,
+      ...(id==='wealth'?{trust:trustRelationships(state)}:{}),
       holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: holding==='agentCard'?!!state.entityBooks?.services?.desks.some(d=>d.pool==='cards'&&d.history.at(-1)?.authority&&(id==='households'||(id==='smallBusinesses'&&d.issuing))):offered[c * H + h] === true })),
       wonMonth: customers.won[c] as number,
       lostMonth: customers.lost[c] as number,

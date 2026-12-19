@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "line": "salaries",
   "roles": {
+    "trustOfficer":{"name":"Trust officer","salary":130000},
+    "portfolioManager":{"name":"Portfolio manager","salary":170000},
     "executive": { "name": "Executive", "salary": 350000, "elasticity": 0.3 },
     "financeOfficer": { "name": "Finance and accounting", "salary": 95000 },
     "complianceOfficer": { "name": "Compliance and BSA officer", "salary": 130000 },

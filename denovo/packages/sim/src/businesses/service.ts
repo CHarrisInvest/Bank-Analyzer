@@ -1,3 +1,5 @@
+import type {TrustRelease,TrustModule} from '@denovo/config';
+import type {TrustClose} from './trust';
 import type {IssuingClose} from './issuing';
 import {
   groupConfig,
@@ -32,6 +34,9 @@ export interface Team {
 import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 export interface Desk {
+  fiduciary?: {id:number;name:TrustModule;paid:number}[];
+  departed?:number;
+  release?:TrustRelease;
   issuing?:IssuePolicy;
   modules?:Interface[];
   terms?:TreasuryTerms;
@@ -62,9 +67,10 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
     pool,
     bank: profile(c, b.terms.line).entity === 'bank',
     paid: month,
+    ...(b.terms.trust?{fiduciary:[]}:{}),
     ...(b.terms.issuing?{issuing:b.terms.issuing.policy}:{}),
     policy: { ...c.config.service.defaults, mode },
-    team: emptyTeam(),
+    team: b.terms.trust?{...emptyTeam(), producers:1}:emptyTeam(),
     hires: [],
     history: [],
   };
@@ -135,7 +141,7 @@ export function plan(
   available: number,
 ): Plan {
   const cfg = c.config.service,
-    t = cfg.pools[d.pool],
+    t = b.terms.trust?c.config.trust.team:cfg.pools[d.pool],
     p = d.policy,
     route = b.terms.route;
   const partner = route.mode === 'partner',
@@ -143,10 +149,11 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const minimum = partner ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
+  const outsourced = partner && !b.terms.trust;
+  const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
   const running = !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
-  const stressed = !!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const stressed = !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
   const price = p.pricing;
   const growth = authority && (!delegated || !stressed) ? p.growth : 0;
@@ -154,7 +161,7 @@ export function plan(
   const need = Math.ceil(((opening + backlog + growth) * posture) / t.capacity);
   const target = Math.min(p.maximum, p.producers ?? Math.max(minimum, need));
   const goal =
-    partner || !running
+    outsourced || !running
       ? 0
       : b.status === 'runoff'
         ? Math.max(1, d.team.producers)
@@ -169,7 +176,7 @@ export function plan(
     month,
     hiring.staffMonths,
     lift ? hiring.staffMonths : hiring.producerMonths,
-    !!s.decisions?.staffing.hiringFreeze || (!authority && !(b.status === 'runoff' && running)) || available <= t.fixed,
+    !!s.decisions?.staffing.hiringFreeze || (!authority && !b.terms.trust && !(b.status === 'runoff' && running)) || available <= t.fixed,
   );
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
   const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
@@ -201,7 +208,7 @@ export function plan(
   const ramp = 'rampMonths' in route ? Math.min(1, months / route.rampMonths) : 1;
   const limit = !running
     ? 0
-    : partner
+    : outsourced
       ? d.pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity
       : capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell);
   const operational = technology && compliance && running;
@@ -318,6 +325,7 @@ export function serviceCosts(
   };
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  trust?:TrustClose;
   cards?:CardClose;
   issuing?:IssuingClose;
   treasury?:TreasuryClose;

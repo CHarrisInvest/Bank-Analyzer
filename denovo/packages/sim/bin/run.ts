@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
+  "  --trust-example follows fiduciary authority, client assets, fees and runoff.",
   "  --issuing-example follows bank-issued card billing, conversion, losses and runoff.",
   "  --issuing-corrections checks renewals, commercial attachment and statement recovery.",
   "  --cards-example follows invented partner applications, activation, spend, residual settlement and exit.",
@@ -363,6 +364,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    "trust-example":{type:"boolean",default:false},
     "issuing-example":{type:"boolean",default:false},
     "issuing-corrections":{type:"boolean",default:false},
     "cards-example":{type:"boolean",default:false},
@@ -421,6 +423,7 @@ if (args.help) {
   process.exit(0);
 }
 
+if(args["trust-example"]){const {trustExample}=await import("./trust");console.log(JSON.stringify(trustExample()));process.exit(0);}
 if(args["issuing-example"]){const {issuingExample}=await import("./issuing");console.log(JSON.stringify(issuingExample()));process.exit(0);}
 if(args["issuing-corrections"]){const {issuingCorrections}=await import("./issuing");console.log(JSON.stringify(issuingCorrections()));process.exit(0);}
 if(args["cards-example"]){const {cardsExample}=await import("./cards");console.log(JSON.stringify(cardsExample()));process.exit(0);}

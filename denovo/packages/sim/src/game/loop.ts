@@ -1,6 +1,6 @@
 import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
-import {registerMortgages,registerServicing} from "../businesses/catalog";
+import {registerMortgages,registerServicing,registerTrust} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
@@ -345,6 +345,7 @@ export interface Engine {
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
   previewSba(state:GameState,sba:NonNullable<DecisionPatch["sba"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
+  previewTrustTransfer(state:GameState,order:NonNullable<DecisionPatch['trustTransfer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewCardTransfer(state:GameState,order:NonNullable<DecisionPatch['cardTransfer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewTreasury(state:GameState,treasury:NonNullable<DecisionPatch["treasury"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewServicing(state:GameState,servicing:NonNullable<DecisionPatch["servicing"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
@@ -381,6 +382,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const catalog = buildCatalog(config);
   registerMortgages(config,catalog.chart);
   registerServicing(config,catalog.chart);
+  registerTrust(config,catalog.chart);
   // Engine inputs are immutable. Hash lazily, once, outside the month loop.
   let signature: SaveIdentity | undefined;
   const identity = () => signature ??= Object.freeze(saveIdentity(config, options.assets));
@@ -799,6 +801,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    previewTrustTransfer(state,trustTransfer,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};
+      const result=this.submitDecisions(copy,{trustTransfer});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
     previewCardTransfer(state,cardTransfer,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};
       const result=this.submitDecisions(copy,{cardTransfer});

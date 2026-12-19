@@ -63,7 +63,10 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
     filings.push({ kind: 'plan', due: filed + Math.min(3, cfg.planMonths + extra), cost: catalog.config.applications.kinds.planAmendment.cost });
   if (isParent(p) && !p.addonOf)
     filings.push({ kind: 'notice', due: filed + Math.min(3, cfg.noticeMonths + extra), cost: 0 });
-  if (p.power !== 'ordinary')
+  if (p.power === 'fiduciary'){
+    const q=catalog.config.trust;
+    filings.push({kind:'powers',due:filed+(extended?q.extended:q.review),cost:q.filing});
+  } else if (p.power !== 'ordinary')
     filings.push({ kind: 'license', due: filed + cfg.licenseMonths + extra, cost: 0 });
   if(terms.servicing){
     const q=catalog.config.servicing;

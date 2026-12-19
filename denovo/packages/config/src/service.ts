@@ -10,6 +10,7 @@ export const servicePools = ['wealth', 'insurance', 'treasury', 'merchant'] as c
 export const deskPools = [...servicePools,'cards'] as const;
 export type ServicePool = (typeof deskPools)[number];
 export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
+  trust: "wealth",
   advisory: 'wealth',
   agency: 'insurance',
   localAgency: 'insurance',
@@ -22,7 +23,7 @@ const count = z.int().nonnegative(),
   positive = z.int().positive(),
   fraction = z.number().min(0).max(1);
 const role = z.string().refine((r) => Object.hasOwn(staffingConfig.roles, r));
-const template = z.strictObject({
+export const template = z.strictObject({
   unit: positive,
   bankShare: fraction.nullable(),
   producer: role,

@@ -1,3 +1,4 @@
+import {trustContract} from "./trust";
 import {processor} from './issuing';
 import {servicingMandate, servicingLines} from './servicing';
 import {mortgageMandate,mortgageLines} from "./mortgage";
@@ -14,7 +15,7 @@ const modes = ['partner','build','liftout','buy'] as const satisfies readonly La
 const entities = ['bank','bank_sub','financial_sub','bhc_sub','fhc_sub'] as const satisfies readonly BusinessLine['entity'][];
 const profile = z.strictObject({
   id, entity: z.enum(entities), addonOf: id.optional(), note: z.string().trim().min(1),
-  power: z.enum(['ordinary','agency','smallPlace','advisory']),
+  power: z.enum(['ordinary','agency','smallPlace','advisory','fiduciary']),
   modes: z.array(z.enum(modes)).nonempty().refine(xs => new Set(xs).size === xs.length),
 });
 export const authoritySchema = versioned(1, {
@@ -46,7 +47,8 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.line==='trust')===!!t.trust && (!t.trust||!('producers' in t.route)||t.route.producers<=500) &&
   (t.line==='ownCards')===!!t.issuing && (!t.issuing || t.route.mode!=='partner'||t.route.counterparty===t.issuing.processor) &&
   (t.line==='agentCards')===!!t.cards &&
   (!t.cards || t.route.mode!=='partner' || (t.route.counterparty===t.cards.issuer && t.route.bankShare===t.cards.bps/10000)) &&
@@ -63,12 +65,12 @@ export const businessCommandSchema = z.discriminatedUnion('action', [
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;
 const month = natural.nullable();
 const review = z.strictObject({
-  id: positive, kind: z.enum(['plan','notice','license','gse','ginnie','usda','servicer','governmentServicer']), due: natural,
+  id: positive, kind: z.enum(['plan','notice','license','powers','gse','ginnie','usda','servicer','governmentServicer']), due: natural,
   odds: fraction.nullable(), granted: z.boolean().nullable(), cost: natural,
 });
 const status = z.enum(['queued','review','building','expired','refused','cancelled','effective','suspended','runoff','marketplace']);
 const record = z.strictObject({
-  id: positive, terms, jurisdiction: z.string().min(1), vote: z.boolean(), signed: natural, filed: month, consent: natural,
+  id: positive, officer:natural.optional(), terms, jurisdiction: z.string().min(1), vote: z.boolean(), signed: natural, filed: month, consent: natural,
   reviews: z.array(review), earliest: month, effective: month, status,
   pending: z.enum(['restart','cancel','runoff','renew']).nullable(),
   extended: z.boolean(), converts: positive.optional(),

@@ -110,7 +110,7 @@ function management(catalog: Catalog, ledger: Ledger, rows: Close[], parentOnly:
 
 /** The main forms use configured numbers. Supporting amounts retain product IDs,
  * not a second mapping of ledger accounts. The subsidiary RC-R remains distinct from HC-R. */
-function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated: boolean, filed = false) {
+function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close[], consolidated: boolean, filed = false) {
   const first = rows[0] as Close;
   const last = rows.at(-1) as Close;
   const { chart } = catalog;
@@ -163,6 +163,28 @@ function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated
   const item=capital?.items.find(i=>i.id==='mortgageServicingRights');
   const rights=item?.grossInvestment??0;
   const lines=reportLines(chart, ledger, form, first.period, last.period);
+  // Remove fiduciary receipts from 7190's residual line once. RC-T
+  // reports ending client positions outside the bank's trial balance.
+  const fiduciary={managed:0,custodial:0,accounts:0,participants:0,collective:0,income:0,claim:0};
+  let hasTrust=false;
+  for(const d of state.entityBooks?.services?.desks??[]){
+    if(!d.fiduciary||d.paid>last.period)continue;
+    hasTrust=true;
+    for(const h of d.history){
+      if(!h.trust||h.month<first.period||h.month>last.period)continue;
+      fiduciary.income+=h.trust.income;
+      if(h.month===last.period)for(const key of ['managed','custodial','accounts','participants','collective','claim'] as const)
+        fiduciary[key]+=h.trust[key];
+    }
+  }
+  if(hasTrust){
+    const prefix=consolidated?'HI':'RI';
+    const at=lines.findIndex(l=>l.line===prefix+' 5.l');
+    const residual=lines[at];
+    if(!residual)throw Error('Missing unclassified noninterest income');
+    lines[at]={...residual,amount:cents(residual.amount-fiduciary.income)};
+    lines.push({line:prefix+' 5.a',amount:cents(fiduciary.income),mdrm:[]});
+  }
   if(rights){
     const prefix=consolidated?'HC':'RC';
     const other=lines.findIndex(l=>l.line===prefix+' 11');
@@ -176,7 +198,7 @@ function schedules(catalog: Catalog, ledger: Ledger, rows: Close[], consolidated
   }
   return { form, from: first.period, to: last.period, averages, averageMonths: observations.length,
     loansByAccount: byAccount(catalog.loans, 1), depositsByAccount: byAccount(catalog.deposits, -1),
-    lines,detail,credit,
+    lines,detail,credit,...(hasTrust?{fiduciary,rcT:consolidated?null:fiduciary}:{}),
     servicing:{rights,deducted:rights-(item?.exposure??0),weighted:(item?.exposure??0)*(item?.weight??0)},
     equity: equityRollForward(chart, ledger, first.period, last.period),
     securities: last.bank.holdings, hedges: last.bank.hedges,
@@ -275,7 +297,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     equity.rows.slice(0,-1).reduce((v,r) => v + r.total, 0) !== balance.totalEquity)
     throw new Error('Statement reconciliation failed');
   const measures = management(catalog, ledger, rows, parentOnly, state);
-  const schedulesForPeriod = parentOnly ? null : schedules(catalog, ledger, rows, group);
+  const schedulesForPeriod = parentOnly ? null : schedules(state,catalog, ledger, rows, group);
   const filing = !parentOnly && calendar.isQuarterEnd(end);
   const fileFrom = Math.max(group ? since : 0, to-offset);
   if (filing && state.closes.slice(fileFrom, to + 1).some((r,i) => r.period !== fileFrom + i))
@@ -312,7 +334,7 @@ export function statements(bank: Catalog, calendar: Calendar, state: GameState, 
     parent: parentOnly ? parentSchedule(catalog, ledger, from, to) : null,
     parentFiled: parentOnly && calendar.isQuarterEnd(end) ? parentSchedule(catalog, ledger, Math.max(since, to-offset), to) : null,
     // Filed income runs from January (or the first month of this issuer).
-    filed: filing ? schedules(catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
+    filed: filing ? schedules(state,catalog, group ? companyLedger(bank, state, fileFrom, to, since) : ledger,
       state.closes.slice(fileFrom, to+1), group, true) : null,
   });
 }

@@ -1,3 +1,4 @@
+import {officerReview,trustBars} from './trust-office';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -66,7 +67,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),line:priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -75,6 +76,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const transfer=terms.issuing?.conversion;
     if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
       !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
+    if(terms.trust&&terms.trust.expires<=month)return reject();
     if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject();
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
@@ -123,6 +125,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
   const month = state.meta.monthIndex;
   for (const c of state.businesses.cases) {
     if (c.offer?.month === month) log(state, c, 'sale proposed at ' + c.offer.askingCents + ' cents, no buyer. Book and obligations retained.');
+    officerReview(catalog,state,c);
     const action = c.pending;
     c.pending = null;
     if (action === 'cancel' || action === 'runoff') {
@@ -149,6 +152,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
     if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
+    if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
     if (action === 'restart') {
       if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
@@ -225,7 +229,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
-    bars.push(...issuerBars(catalog,state,c));
+    bars.push(...issuerBars(catalog,state,c),...trustBars(catalog,state,c));
     if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');

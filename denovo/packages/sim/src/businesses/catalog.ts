@@ -146,3 +146,31 @@ export function registerServicing(bank:BankConfig,chart:ChartOfAccounts){
  if(line.products.some(p=>!bank.sales.mortgage.products[p])||(line.id==='servicing')!==(line.entity==='bank'))throw Error('Unsupported servicing contract');
  }}]])});
 }
+
+/** Catalog 24. Fund allocations and custody are fiduciary records. Only
+ * the unpaid fee belongs to the bank. */
+export function registerTrust(bank:BankConfig,chart:ChartOfAccounts){
+ const {authority,trust:q}=bank;
+ const p=authority.profiles.find(p=>p.id==='trust');
+ if(!p||p.power!=='fiduciary'||q.team.unit!==bank.service.pools.wealth.unit)throw Error('Missing powers or mismatched county unit');
+ const accounts={cash:bank.coa.roles.cash,claim:authority.books.investment,income:authority.books.pickup};
+ const kpis=['accounts','participants','managed','custodial','income','claim'];
+ const approvals=['powers'];
+ const macro=['equityReturn','treasury10y'];
+ const team=q.team;
+ const addons=authority.profiles.filter(a=>a.addonOf==='trust'||a.addonOf==='custody').map(a=>({
+   id:a.id,name:a.id,prereqs:a.addonOf==='trust'?[]:['custody'],delayMonths:authority.shortMonths,cost:0,effects:[{id:'eligibility',value:1}]
+ }));
+ return businessCatalog([{schemaVersion:1,id:p.id,name:'Trust department',family:'trust',entity:p.entity,
+ legalGates:[{kind:'approval',value:'powers',message:'Trust powers and a qualified officer required'}],approvals,licenses:[],
+ recommendation:{minAssets:q.assets,note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
+ products:[],accounts,volumeMetric:'clients',revenueModel:{engine:'fiduciary',params:{minimum:q.minimum}},staffing:{templateId:'trust'},
+ costs:{fixed:{desk:team.fixed/100},perUnit:{administration:team.each/100},steps:[{trigger:'units',oneTime:0,ongoing:team.step/100}]},
+ capital:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},
+ macroFactors:macro.map(variable=>({variable,type:'linear'})),synergies:[],addons,kpis,
+ exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}}],bank,chart,{
+ templates:new Map([['trust',[team.producer,team.support,team.manager]]]),approvals,macro,
+ engines:new Map([['fiduciary',{family:'trust',entities:['bank'],modes:['partner','build','liftout','buy'],metric:'clients',products:[],
+ accounts:{cash:'asset',claim:'asset',income:'noninterestIncome'},effects:['eligibility'],kpis,
+ validate(line){if(line.addons.length!==Object.keys(q.mix).length)throw Error('Incomplete trust services');}}]])});
+}

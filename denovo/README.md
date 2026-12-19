@@ -31,6 +31,7 @@ pnpm sim:run --treasury-example   # Invented mandates, itemized analysis, sweep 
 pnpm sim:run --cards-example      # Invented applications, spend, collections, all-in CAC, transfer and 162 budgets.
 pnpm sim:run --issuing-example    # Invented bank issuing, conversion, statements, two allocations and 432 budgets.
 pnpm sim:run --issuing-corrections # Invented renewal stops, payables eligibility and grace recovery.
+pnpm sim:run --trust-example       # Invented bank trust powers, fiduciary flows, fees, studies and discharge.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1881,3 +1882,34 @@ stress inputs, approvals from the organic and paid channel mix and gross
 purchases from qualifying dollars and the refund rate. The tests also change
 a single cent of grace, shift it between tiers, and add equal amounts to
 purchases and refunds while holding net purchases constant.
+
+### Trust example
+
+`pnpm sim:run --trust-example` runs catalog 24 against invented counties. Money is cents,
+rates are fractions, and counts are expectations. The command prints study budgets, signed
+terms, service closes, both trailing allocation views and the runoff discharge month.
+Each county unit represents $250,000 at acquisition. A $10M custody ticket consumes 40 units.
+Dividing original units by ticket size gives mandates. Market gains do not win clients.
+One retirement sponsor counts once regardless of participant count.
+
+Hand checks at standard pricing
+
+* The blended floor ends at $400,000 and the tier floor at $300,000. At $6M the tiers
+  earn $10,000 + $30,000 + $5,000 annually. Custody at 2–5 bp on $100M earns $20,000–50,000.
+* At 17, 25 personal accounts bring $6.25M and half of $250 per account. Of $3,125 earned,
+  $3,062.50 arrives now. A disruption next month reverses the entire $62.50 claim.
+* $100,000 invested 60/40 with equity down 25% and bonds up 5% ends at $87,000. $10,000
+  of settled estate proceeds earns $200. A 100-person plan earns $500 for a whole month.
+  Internal management on $400,000 at 20 bp adds $66.67 for the month, zero new assets.
+* In each row deduct transferred and departed money, distribute and withdraw from retained
+  balances, include contributions and allocated market P&L, then add new awards. Collective
+  holdings are included in managed money. Only fees move into bank books. Claim movement
+  plus cash equals signed income. See the dated Stage 12 table for the operating case.
+
+The independent study uses two seats at national pay, a $100,000 commitment and six-month ramp
+for its frozen personal case. At two seats the $410,000 team costs $541,200 loaded per year.
+Desk and shared platform cost $79,200, controls $19,200 and annual examination $7,500.
+At 240 accounts add $18,000 step expense. After incentive and file cost each contributes
+$2,580 per year. $619,200 less $665,100 leaves a $45,900 annual deficit. The live curves use
+actual payroll, capacity, signed terms, latest allocations and claim FTP. A null distance or
+payback means no achievable crossing or sustained recovery within the modeled range.

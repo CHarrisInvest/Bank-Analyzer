@@ -1,3 +1,4 @@
+import {officerExpense,turnover} from '../../businesses/trust-office';
 import {postBoxes} from '../../businesses/treasury';
 import {lockSba,costSba,postSba} from '../../businesses/sba';
 import {lockServicing,postServicing} from '../../businesses/servicing';
@@ -22,6 +23,8 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         delete work.fiduciary;
         lockAllocation(state);
         if (!state.businesses.cases.length) return;
+        if(ctx.mode==='stochastic'&&state.entityBooks?.services?.desks.some(d=>d.fiduciary))
+          turnover(catalog,state,ctx.rngFor('regulation',APPLICATION_DRAWS+2));
         step(
           catalog,
           regional,
@@ -52,6 +55,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(s.businesses.cases.length)officerExpense(parts,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');
         if(s.entityBooks?.boxes)postBoxes(catalog,s,ctx.month,'opex');
         if(s.entityBooks?.sba)costSba(catalog,s);

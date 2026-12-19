@@ -11630,3 +11630,81 @@ The pooled estimates, same-statement refunds, incident proxy, unresolved filing 
 inherited stability and source findings and 8.15.11 owner-machine checks remain open.
 Preserve Batch A before B, 34–36 and Phases 10–12. Stop under CLAUDE §§8.2 and 8.10.
 Stage 12 Trust needs separate owner authorization and a fresh session. No release or merge.
+
+### 2026-12-19 — Phase 9 Stage 12 — Trust
+
+Only catalog 24 authorized, after 7 and the shared engine, under confirmed 9.P1.
+Stage 4 records end at 9.4.6. No 9.4.7–8 text found. Retain the explicit filing constraints.
+Clean de-novo and live origin matched a57b7857 after leaving work. Six
+[corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50478586685) succeeded.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50478586685/job/155756473533)
+matched 2,366 Vitest across 168 files and 88 Playwright across 11 exactly once.
+All 12 inherited commands reproduced byte for byte against that checkout. The prior tables
+including 9.8, 9.9 and 9.11 corrections and all W8 misses stand.
+
+[Decisions 9.12.1–9](OWNER_DECISIONS.md#phase-9-stage-12--trust).
+[Hand checks](../../denovo/README.md#trust-example) and `pnpm sim:run --trust-example`.
+W8 judgments in businesses/trust.json. Annual rates, cents, expected counts.
+Save 84, rule 27 for signed engagements, staff, funded services, release and fee evidence.
+No migration, seed or pin change. $300M bank or $250M potential assets remain advice.
+One bank powers path per charter, ordinary or extended. State review is a proxy.
+Use the same team for the paid engagement and delivery. An outsourcing partner supplies
+processing. Each internal service needs authority, lead time and cash. No separate sale.
+Policy observes growth and utilization bounds, Delegated pauses under stress. Dated
+Manual staffing overrides do not confer powers. Preserve applications, funding, restarts,
+transfers and exits for the player. Service changes reach digest and forecasts.
+Retain annual and disrupted control costs, queue and surviving duties. One operating loss path.
+
+| Invented bank | Evidence |
+|---|---|
+| Timeline | Apply 1, plan 3, qualified head and powers 4 (extended 7), consent expired at launch 10, renewal 11. $100,000 commitment refused at 12 for cash in the early test. Fund at 13. Support and manager onboarding precede intake at 17. |
+| Customers | One $250k county unit at entry. Count sponsor once. Partition introduced, paid, portable and organic demand, cross-sales inside the existing base. Keep the national competition adjustment once. $328,276,000 across 463 unpaired filings remains unresolved. No inferred authority, outlier cap or December imputation. |
+| Close 50 | $52,508,012.48 − $1,130,330.23 departures + $78,552.17 contributions − $123,801.25 distributions − $119,655.10 settlement − $51,377.67 withdrawn − $965,661.68 stocks + $161,168.77 bonds = $50,356,907.49. No new awards. |
+| RC-T | 146.036916 mandates and 108.098013 participants. $38,089,281.70 managed includes $14,812,198.91 internal, plus $12,267,625.79 custody. No client asset or mark in bank capital or securities. |
+| RI/HI 5.a | Personal $31,939.78 + estate $2,393.10 + custody $225.60 and $189.85 + administration $540.49 + fund $2,508.14 = $37,796.96. Credit $7.81. Opening $780.91 + earned net $37,789.15 − collected $37,814.12 = $755.94 in RC/HC 11. Remove 5.a from 5.l. |
+| Trailing | Fees $484,534.04 − FTP $32.62 − direct $761,561.85 (including $48,463.10 payout) − shared $1,025,818.19 − overhead $46,756.76 or $9.12 = pretax −$1,349,635.38 or −$1,302,887.74. NI −$1,346,700.33 or −$1,300,021.64. Company NI $2,728.91 either way. |
+| Returns | RAROC −1,850.76% / −1,786.61% vs 11.17% required. Tiny claim RWA makes statutory-basis ROE extreme. Desk absorbs substantial shared activity costs. Both methods preserve totals. No peer mix inferred. |
+| Exit | Runoff 51, reverse $7.56, clear claim. Last mandate 102, final discharge 103. Separate tests reject unaffordable transfer, honor consent, resume only on signature and refuse corrupted gross flows. Buy and conversion create no assumed buyer or client cash. |
+| W8 | Nine cases × three teams × three prices × two stresses. 14 crossings, 150 unattainable, seven sustained recoveries in 486 paths. $250k case misses 170–220 and 18–48 months. Actual loaded fixed expense $647,100 before the $18,000 step, above the $450–550k prior. Monthly gap $3,825 at 240. Double the marks and two seats first cross at 199 standard with month 32 payback at full use. Six live curves have no crossing. |
+
+W13, idle Linux x64 Intel Xeon Platinum 8573C, four CPU quota, 16 GiB, Node 24.22.3,
+pnpm 12.26.0, data 2026-06-30-ba8e91da0b. Alternate strict 120-month runs.
+All six exit 1 only on forecast, saves 25.4 MB. Forecast 176.36 → 184.90 (+4.84%),
+preview 204.08 → 207.14 (+1.50%). Both below 20%. In each run the final five forecasts had a lower
+median than the first five (candidate 191.71 → 176.53, 191.51 → 158.36, 196.34 → 182.89).
+Even the fastest 15-sample baseline missed. Keep earlier EPYC evidence and profiles,
+the strict 150 ms limit and the reference-machine investigation. No acceptance claim.
+
+| Pair | Exit | Hash | Mean / quarter ms | Forecast ms | Preview ms |
+|---|---|---|---|---|---|
+| 1 a57b7857 | 1 | c58c467d841d4490 | 280 / 564 | **189.98** · 221.36, 211.17, 191.44, 191.44, 197.09, 189.52, 223.21, 189.04, 175.80, 183.27, 179.64, 170.75, 197.63, 189.98, 178.32 | **223.35** · 240.83, 248.92, 244.22, 218.69, 278.77, 228.08, 214.28, 206.95, 224.15, 207.20, 205.48, 217.35, 209.31, 237.33, 223.35 |
+| 1 Trust | 1 | c58c467d841d4490 | 319 / 608 | **184.90** · 229.24, 201.21, 183.54, 187.98, 191.71, 184.90, 180.64, 176.87, 163.54, 187.13, 283.58, 169.25, 176.53, 190.12, 173.41 | **215.08** · 205.01, 235.21, 265.33, 221.18, 241.32, 215.08, 204.35, 202.28, 202.35, 196.21, 197.44, 225.71, 226.47, 206.87, 226.23 |
+| 2 a57b7857 | 1 | c58c467d841d4490 | 287 / 568 | **160.61** · 190.99, 186.74, 166.42, 166.22, 176.64, 158.87, 159.54, 167.23, 156.01, 160.61, 150.57, 169.90, 157.48, 151.96, 160.51 | **187.48** · 224.36, 229.67, 214.16, 190.32, 188.08, 187.48, 175.82, 197.16, 177.35, 174.09, 172.93, 189.74, 177.61, 176.15, 177.37 |
+| 2 Trust | 1 | c58c467d841d4490 | 287 / 575 | **166.60** · 191.51, 178.60, 185.84, 192.47, 196.90, 163.37, 166.47, 165.62, 166.60, 156.32, 167.03, 158.36, 152.39, 169.43, 156.48 | **201.91** · 212.39, 203.35, 266.57, 258.64, 271.04, 218.20, 213.39, 188.70, 191.44, 183.18, 179.65, 201.91, 196.40, 190.39, 177.54 |
+| 3 a57b7857 | 1 | c58c467d841d4490 | 335 / 672 | **176.36** · 222.69, 191.15, 186.22, 183.25, 209.28, 189.64, 176.36, 165.57, 170.06, 169.73, 166.33, 173.25, 192.55, 168.07, 171.06 | **204.08** · 255.90, 207.80, 211.28, 214.09, 217.64, 199.09, 192.70, 202.23, 222.22, 222.34, 195.35, 190.38, 202.87, 204.08, 201.36 |
+| 3 Trust | 1 | c58c467d841d4490 | 326 / 639 | **193.73** · 209.32, 208.40, 192.57, 196.34, 194.41, 192.19, 188.78, 196.35, 181.05, 214.50, 193.73, 175.92, 207.95, 172.24, 182.89 | **207.14** · 239.76, 236.05, 226.22, 209.61, 213.41, 209.65, 204.13, 199.41, 219.58, 196.99, 205.78, 204.15, 207.14, 206.88, 190.82 |
+
+**Verification.** One `VITEST_MAX_WORKERS=2 pnpm verify` stopped at step 12 of 14 in
+866.25 s with 11 passes. Stage replay 366.69 / 779 / **265** / 277 ms, forecast over 225 ms.
+Kept the failed summary. Identical isolated replay command exited 0 at
+331.84 / 621 / **215** / 244 ms. Both 25,372,585 bytes. No timeout or allowance change.
+Same 2695f9b2009f2386 / c58c467d841d4490. Quarter 36 $83,967.34, release 45 $418,219.50,
+cumulative NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66.
+All eight layers and portable replay evidence passed. 3,973 reporting pairs and
+1985–2026 credit backtest. Keep the two opening misses, 0.53/0.42 checking betas vs
+0.11/0.02, five high returns, 78.5% efficiency, four operating flags, 19 forced runs,
+3.12% worst severe losses and 51 failures. Trailing 120, severe planning gap,
+two surviving paths, long stability and fee concentrations remain inherited evidence.
+Manual review covered fee eligibility, double counting, failed transfers, released
+services, gross flow corruption, officer and module costs, tax and FTP. Tested one
+new unit file including signed reauthorization, bounded packet and continuing claims.
+Outlook fan 13.289 s. Standalone web build passed with existing 1,200 kB warning.
+Three-worker Chromium 87/88. National capital planning still calculating after 5 s.
+Full unchanged two-worker suite passed in 8.1 minutes. Fresh runtime lists and
+local partition check matched 2,379 Vitest in 169 files and 88 Playwright in 11
+exactly once. All four Phase 8 regressions passed. No clean single-chain result.
+Keep expected cohorts, average aging, Treasury carry and duration proxy, modeled
+controls and pooled attrition. No individual account instruments or paired filing rebuild.
+Preserve 8.15.11 and the Phase 12 reference investigation. Batch A precedes B.
+Stop under CLAUDE §§8.2 and 8.10. Stage 13 Wealth needs separate owner authorization
+in a fresh session. Exclude Trust mandates, fees and client assets. No release or merge.

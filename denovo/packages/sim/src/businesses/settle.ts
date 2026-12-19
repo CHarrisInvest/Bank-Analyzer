@@ -1,4 +1,5 @@
 import { openMortgage } from './mortgage';
+import {trustHost} from './trust-office';
 import {moduleName,canAttach,operating} from './treasury';
 import { startDesk } from './service';
 import { serviceRoutes } from '@denovo/config';
@@ -69,7 +70,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (powers(c, regional, s, p, b.terms.route.mode).length) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
-      (canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
+      (trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
       o.amount === exposure(b.terms.route) &&
       !s.entityBooks?.services?.desks.some((d) => d.id === o.id)
       ? b
@@ -353,13 +354,18 @@ export function settleEntities(
         if(b.terms.servicing) draft.servicing=[...(draft.servicing??[]),{
           id:b.id,paid:month,policy:{retain:false,limit:0,utilization:1},seats:0,portable:false,cohorts:[],due:[],history:[]
         }];
+        const addon=trustHost(s,b);
+        if(addon&&draft.services){
+          draft.services={...draft.services,desks:draft.services.desks.map(t=>t.id===addon.host.id?
+           {...t,fiduciary:[...(t.fiduciary??[]),{id:b.id,name:addon.name,paid:month}]}:t)};
+        }
         const name=moduleName(b.terms.line);
         const host=operating(copy);
         if(name&&host&&draft.services){
           draft.services={...draft.services,desks:draft.services.desks.map(t=>t.id===host.id?
            {...t,modules:[...(t.modules??[]),{id:b.id,name,paid:month}]}:t)};
         }
-        if (d || name || b.terms.line==='sba' || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
+        if (d || addon || name || b.terms.line==='sba' || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
           if (d)
             draft.services = {
               ...draft.services,
@@ -384,7 +390,7 @@ export function settleEntities(
               entry(
                 c,
                 copy.bank.ledger,
-                name&&host?host.id:b.id,
+                addon?.host.id??(name&&host?host.id:b.id),
                 'business.commit',
                 c.config.authority.books.expense,
                 c.roles.cash,

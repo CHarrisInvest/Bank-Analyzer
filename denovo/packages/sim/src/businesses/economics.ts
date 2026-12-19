@@ -1,3 +1,4 @@
+import {liveTrust} from './trust-economics';
 import {assumptions,issueCurves} from './issuing-economics';
 import {cardCurves} from './card-economics';
 import {liveTreasuryCurves} from './treasury-economics';
@@ -109,7 +110,7 @@ export function indication(
   const factor = 1 + Math.min(cfg.growthCap, Math.max(-cfg.growthCap, growth));
   return Math.max(0, round(going * factor * quality * (stress ? 1 - cfg.cycleDiscount : 1)));
 }
-export function acquisition(route: Extract<BusinessTerms['route'], { mode: 'buy' }>) {
+export function acquisition(route: Extract<BusinessTerms['route'], { mode: 'buy' }>,fiduciary=false) {
   const cost = route.priceCents + route.integrationCents;
   const cases = [0, route.integrationRisk, 1].map((loss) => {
     const lost = round(route.incomingBookCents * loss);
@@ -118,7 +119,8 @@ export function acquisition(route: Extract<BusinessTerms['route'], { mode: 'buy'
       lost,
       retained: route.incomingBookCents - lost,
       cost,
-      netBookLessCost: route.incomingBookCents - lost - cost,
+      netBookLessCost: fiduciary?null:route.incomingBookCents - lost - cost,
+      ...(fiduciary?{clientAssets:route.incomingBookCents-lost,bankAssets:0}:{}),
     };
   });
   return {
@@ -174,7 +176,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves:h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
+    curves:h.trust?liveTrust(c.config,model,b.terms.trust,h.trust,last.ftp):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
       : curves(c.config, d.pool, d.pool === 'treasury' ? { ...model, share: 0 } : model),
     overhead,
@@ -208,9 +210,9 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     },
     referral: b.converts ? { from: b.converts, received: h.revenue } : null,
     payout: h.payout,
-    fixed: h.fixed+(h.treasury?.interfaces??0),
+    fixed: h.fixed+(h.trust?.oversight??0)+(h.treasury?.interfaces??0),
     payroll: h.payroll,
-    unitCost:h.unitCost+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
+    unitCost:h.unitCost+(h.trust?.referrals??0)+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
     step: h.step,
     shared: h.shared,
     severance: h.severance,
@@ -226,7 +228,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
   const pool = serviceRoutes[p.id];
   if (!pool) return null;
   const cfg = c.config.service,
-    t = cfg.pools[pool],
+    t = p.id==='trust'?c.config.trust.team:cfg.pools[pool],
     prices = s.staff.prices;
   const choices = p.modes.filter((m) => m === 'build' || m === 'partner');
   const assets = totalAssets(c, s.bank.ledger.balances) / 100;
@@ -242,10 +244,10 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
   return choices.map((mode) => {
     const partner = mode === 'partner';
     const model = {
-      capacity: partner ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
+      capacity: partner&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
       current: 0,
-      fixed: (partner ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
-      share: partner ? (t.bankShare ?? 0) : 1,
+      fixed: (partner&&p.id!=='trust' ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
+      share: partner ? (t.bankShare ?? c.config.trust.partnerShare) : 1,
       prices,
       ramp: 1,
       upfront: 0,
@@ -255,7 +257,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       model,
       feeCents: t.fee,
       ticket: t.unit,
-      curves: (p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+      curves: (p.id==='trust'?liveTrust(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),

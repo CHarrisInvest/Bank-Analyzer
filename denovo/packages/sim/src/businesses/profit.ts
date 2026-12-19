@@ -213,6 +213,10 @@ const depositLine = (id: string) =>
       : id === 'wholesale'
         ? 'alm'
         : 'consumerDeposits';
+function exposureOf(s:GameState,id:number){
+ const route=s.businesses.cases.find(x=>x.id===id)?.terms.route;
+ return route?.mode==='build'?route.platformCents:0;
+}
 function attachService(s: GameState, rows: Fact[], month: number) {
   for (const d of s.entityBooks?.services?.desks ?? []) {
     const h = d.history.at(-1);
@@ -220,7 +224,7 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
     row.transactions = h.done;
-    row.accounts = h.stock;
+    row.accounts = h.trust?.accounts??h.stock;
     row.payout = h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
     row.platform = h.fixed ? 1 : 0;
@@ -313,6 +317,8 @@ export function capture(
   const household = row('consumerDeposits', 'debit');
   household.transactions = b.fees.purchases;
   const products = new Map<string, Fact>();
+  for(const mandate of s.businesses.cases)if(mandate.terms.trust&&(mandate.filed===month||mandate.officer!==undefined)&&!s.entityBooks?.services?.desks.some(d=>d.id===mandate.id))
+    products.set('business.'+mandate.id,row('trust','business.'+mandate.id));
   for (const d of s.entityBooks?.services?.desks ?? [])
     if (d.bank) {
       const f=row(named(s,d.id),'business.'+d.id);
@@ -329,8 +335,9 @@ export function capture(
         }
       }
       const card=d.history.at(-1)?.cards;
-      if(card){
-        f.balance=card.receivable;
+      const trust=d.history.at(-1)?.trust;
+      if(card||trust){
+        f.balance=trust?.claim??card?.receivable??0;
         f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
         alm.rwa-=f.rwa;
         f.ftp=-round(f.balance*match.curve(1)/12);
@@ -738,6 +745,13 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.trust){
+          const t=h.trust;
+          const direct=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+
+            (h.handoff?.cost??0)+t.oversight+t.inputs.media+t.referrals+(d.fiduciary??[]).reduce((n,m)=>n+(m.paid===h.month?exposureOf(s,m.id):0),0);
+          if(service.balance!==t.claim||service.cash!==t.cash-direct-h.shared||service.noninterestExpense!==direct)
+            return 'Invalid trust claims or spending';
+        }
         if(h.issuing){
           const r=h.issuing;
           const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+r.media+r.disclosure+r.cost;

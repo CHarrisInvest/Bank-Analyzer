@@ -1,5 +1,5 @@
 import {
-  treasuryModules,
+  trustRelease,treasuryModules,
   treasuryOrder,
   type TreasuryModule,
   type TreasuryTerms,
@@ -103,7 +103,7 @@ function change(s: GameState, id: number, message: string, mode: BoxTerms['mode'
     area: 'staffing',
     mode,
     kind: 'action',
-    control: s.businesses.cases.some(b=>b.id===id&&b.terms.issuing)?'business.ownCards.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
+    control: s.businesses.cases.some(b=>b.id===id&&b.terms.trust)?'business.trust.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.issuing)?'business.ownCards.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
     to: message,
     unit: 'text',
   });
@@ -118,9 +118,11 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
     };
   }
   const cards=p.cardTransfer!==undefined;
-  if (p.treasury === undefined && !cards) return null;
+  const trust=p.trustTransfer;
+  if(trust!==undefined&&(!trustRelease.safeParse(trust).success||cards||p.treasury!==undefined))return reject;
+  if (p.treasury === undefined && !cards&&!trust) return null;
   if(cards && (p.treasury!==undefined || p.cardTransfer?.action!=='transfer'))return reject;
-  const parsed = treasuryOrder.safeParse(cards?p.cardTransfer:p.treasury);
+  const parsed = treasuryOrder.safeParse(trust?{action:trust.action,id:trust.id,month:trust.month,counterparty:trust.counterparty,cost:trust.cost}:cards?p.cardTransfer:p.treasury);
   if (!parsed.success || parsed.data.month !== month || !s.decisions) return reject;
   const o = parsed.data;
   if (o.action === 'boxes') {
@@ -151,12 +153,12 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   }
   const book = s.entityBooks,
     services = book?.services,
-    d = services?.desks.find((x) => x.id === o.id && x.pool===(cards?'cards':'treasury'));
+    d = services?.desks.find((x) => x.id === o.id && (trust?!!x.fiduciary:x.pool===(cards?'cards':'treasury')));
   const b = s.businesses.cases.find((x) => x.id === o.id);
   if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
-    if ((b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+    if ((trust&&s.incidents.tail>0)||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
     b.status !== 'effective' ||
@@ -172,6 +174,7 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   const edited = {
     ...d,
     changed: month,
+    ...(trust?{release:trust}:{}),
     ...(o.action === 'transfer' ? { transfer: o } : { terms: o.terms }),
   };
   s.entityBooks = {
@@ -200,6 +203,7 @@ export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, c
       (!last?.cards || (!s.incidents.tail &&
         s.businesses.cases.some(b=>b.id===d.id&&b.terms.cards?.issuer===d.transfer?.counterparty))) &&
       (!last?.issuing||(!last.issuing.outstanding&&!s.incidents.tail&&s.businesses.cases.some(b=>b.id===d.id&&b.terms.issuing?.processor===d.transfer?.counterparty)))&&
+      (!d.fiduciary||(!s.incidents.tail&&d.release?.month===a.month&&a.staffing&&a.operational))&&
       !last?.treasury?.repo &&
       !last?.treasury?.fund &&
       d.transfer.cost <= available - fixed &&
@@ -216,6 +220,7 @@ export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, c
       'manual',
     );
     delete d.transfer;
+    delete d.release;
   }
   return a.handoff?.cost ?? 0;
 }

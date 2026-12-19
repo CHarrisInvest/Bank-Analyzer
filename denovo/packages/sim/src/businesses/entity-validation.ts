@@ -1,3 +1,4 @@
+import {trustClaims} from './trust';
 import {cardReceivable} from './cards';
 import {invalidTreasury} from './treasury-validation';
 import {servicingAssets} from './servicing';
@@ -98,6 +99,12 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     )
       return invalid;
   let count = books.pending.length;
+  for(const d of books.services?.desks??[])for(const m of d.fiduciary??[]){
+    const b=s.businesses.cases.find(x=>x.id===m.id);
+    if(!b||b.terms.line!==m.name||b.effective===null||m.paid<=b.effective||m.paid<=d.paid||m.paid>=next||
+      (!packet&&!authorized({month:m.paid,id:b.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    count++;
+  }
   for(const d of books.services?.desks??[])for(const m of d.modules??[]){
     const b=s.businesses.cases.find(x=>x.id===m.id);
     if(!b||d.pool!=='treasury'||moduleName(b.terms.line)!==m.name||m.paid<=d.paid||m.paid>=next||
@@ -292,7 +299,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
+      bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + trustClaims(books.services,m) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
       bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)-rentIncome(books.boxes,m)
     )
       return invalid;

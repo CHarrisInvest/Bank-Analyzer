@@ -27,6 +27,12 @@
     { "id": "advisory", "entity": "financial_sub", "modes": ["build"], "power": "advisory", "note": "National bank financial subsidiary. Advisory authority and licensing only. No underwriting, merchant banking or development." },
     { "id": "processing", "entity": "bhc_sub", "modes": ["build","buy"], "power": "ordinary", "note": "Typically $10B of assets. Review platform costs before hiring." },
     { "id": "agency", "entity": "fhc_sub", "modes": ["build","liftout","buy"], "power": "agency", "note": "Full agency. Typically $3M of premiums placed. Requires a home-state license." },
-    { "id": "localAgency", "entity": "bank", "modes": ["build","liftout"], "power": "smallPlace", "note": "National bank route only. Home county population is a proxy for place, not proof of state powers. Requires a home-state license." }
+    { "id": "localAgency", "entity": "bank", "modes": ["build","liftout"], "power": "smallPlace", "note": "National bank route only. Home county population is a proxy for place, not proof of state powers. Requires a home-state license." },
+    {"id": "trust", "entity": "bank", "modes": ["partner", "build", "liftout", "buy"], "power": "fiduciary", "note": "24. Bank personal trust. $300M bank or $250M potential AUM advisory. Partner supplies technology only. Buy proposal only."},
+    {"id": "estate", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
+    {"id": "custody", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
+    {"id": "institutional", "entity": "bank", "addonOf": "custody", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
+    {"id": "retirement", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
+    {"id": "collective", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."}
   ]
 }
