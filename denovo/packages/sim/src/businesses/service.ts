@@ -1,3 +1,4 @@
+import type { TrustBasis } from './trust-validation';
 import type {TrustRelease,TrustModule} from '@denovo/config';
 import type {TrustClose} from './trust';
 import type {IssuingClose} from './issuing';
@@ -35,6 +36,8 @@ import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 export interface Desk {
   fiduciary?: {id:number;name:TrustModule;paid:number}[];
+  trustBasis?: TrustBasis[];
+  trustOpening?: Pick<TrustClose, 'claim' | 'linked' | 'rows' | 'total'>;
   departed?:number;
   release?:TrustRelease;
   issuing?:IssuePolicy;

@@ -8,13 +8,17 @@ import {
   DECISION_AREAS,
 } from '@denovo/config';
 import { engine, play, sign } from '../bin/treasury';
-import { applyTrust, build, contract, openTrust, trustExample } from '../bin/trust';
+import { applyTrust, attach, build, contract, openTrust, trustExample } from '../bin/trust';
 import { custody, personal, performance, statement } from '../src/businesses/trust';
+import type { liveTrust } from '../src/businesses/trust-economics';
 import { profile, schedule } from '../src/businesses/powers';
 import { recheck } from '../src/businesses/lifecycle';
 import { delegationDigest, type GameState } from '../src/index';
 
 const c = engine.catalog;
+function assertTrustCurve(curve: unknown): asserts curve is ReturnType<typeof liveTrust>[number] {
+  if (!curve || typeof curve !== 'object' || !('observed' in curve)) throw Error('Missing trust curve');
+}
 function need<T>(x: T | undefined) {
   if (!x) throw Error('No record');
   return x;
@@ -156,7 +160,31 @@ it('delivers every service once, separates collective interests, and discharges 
   expect(r.study.base?.capacityGap).toBe(-382500);
   expect(r.study.base?.first).toBeNull();
   expect(r.study.base?.cases.at(-1)?.payback).toBeNull();
-  expect(r.study.crossings).toBeGreaterThan(0);
+  expect(r.study.crossings).toBe(14);
+  expect(r.study.unattainable).toBe(150);
+  expect(r.study.recoveries).toBe(7);
+  const after = need(r.closes?.find((x) => x.month === 51)?.trust);
+  expect(after).toMatchObject({
+    collective: 1306537601,
+    total: 4443169178,
+    gross: 0,
+    income: -756,
+    claim: 0,
+  });
+  const live = need(r.view?.economics);
+  for (const curve of live.curves) {
+    assertTrustCurve(curve);
+    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(146.0369155578192, 9);
+    expect(curve.observed).toMatchObject({
+      aum: 5035690749,
+      collective: 1481219891,
+      billed: 3779696,
+      income: 3778915,
+      pretax: -11779259,
+    });
+    if (curve.cost === 1) expect(curve.contribution).toBe(curve.observed.pretax);
+    expect(curve.attainable).toBe(false);
+  }
 });
 it('keeps client losses outside income, isolates pricing vintages and blocks stale capabilities', () => {
   const s = start(),
@@ -337,4 +365,170 @@ it('caps lift-out wins at consented portable relationships and charges signing o
   expect(moved).toHaveLength(1);
   expect(moved[0]?.moved).toBeLessThanOrEqual(6);
   expect(record(s).accounts).toBeCloseTo(last(s).stock);
+});
+
+it('carries invested collective interests through an outage, recovery, runoff and signed transfer', () => {
+  const s = engine.load(initial);
+  attach(s, 'collective');
+  play(s, 4);
+  expect(record(s).collective).toBe(898590090);
+  const partial = { ...last(s), served: last(s).stock / 2 };
+  const firstFund = statement(c, partial, contract, 1, desk(s).history.at(-2)?.trust, {
+    ...record(s).inputs,
+    enabled: ['collective'],
+  });
+  const row = need(firstFund.rows[0]);
+  expect(row.managedBase).toBe(
+    Math.round(
+      (row.fund.opening - row.fund.departed - row.fund.released) / 2 +
+        row.fund.subscribed -
+        Math.round((row.additions * q.fundShare) / 2) * (1 - q.partial),
+    ),
+  );
+  s.incidents.tail = 1;
+  play(s);
+  const interrupted = record(s);
+  expect(interrupted.gross).toBe(0);
+  expect(interrupted.collective).toBeGreaterThan(0);
+  expect(interrupted.rows.every((r) => r.fund.subscribed === 0 && r.management === 0)).toBe(true);
+  const erased = structuredClone(s);
+  record(erased).collective = 0;
+  expect(() => engine.load(engine.save(erased))).toThrow();
+  const tampered = structuredClone(s);
+  const broken = need(record(tampered).rows[0]);
+  broken.fund.released++;
+  broken.fund.subscribed++;
+  expect(() => engine.load(engine.save(tampered))).toThrow();
+  expect(engine.statements(s, { scope: 'bank', span: 'month' }).schedules?.rcT?.collective).toBe(
+    interrupted.collective,
+  );
+  play(s, 2);
+  expect(record(s).gross).toBeGreaterThan(0);
+  sign(s, { business: { action: 'runoff', month: s.meta.monthIndex, id: 1 } });
+  play(s);
+  expect(record(s).collective).toBeGreaterThan(0);
+  expect(record(s).gross).toBe(0);
+  const pending = record(s).collective;
+  sign(s, {
+    trustTransfer: {
+      action: 'transfer',
+      id: 1,
+      month: s.meta.monthIndex,
+      counterparty: 'Successor',
+      clientConsent: true,
+      successorQualified: true,
+      cost: 0,
+    },
+  });
+  play(s);
+  expect(record(s).collective).toBe(0);
+  expect(record(s).rows.reduce((v, r) => v + r.fund.transfer, 0)).toBe(pending);
+  let owned = 0;
+  for (const h of desk(s).history) {
+    const t = need(h.trust);
+    for (const row of t.rows) {
+      const f = row.fund;
+      owned += f.subscribed + f.return - f.released - f.departed - f.transfer;
+      expect(row.collective).toBeLessThanOrEqual(row.ending);
+    }
+    expect(owned).toBe(t.collective);
+  }
+  expect(owned).toBe(0);
+  expect(engine.load(engine.save(s)).meta.monthIndex).toBe(s.meta.monthIndex);
+});
+
+it('rejects recomputed statements that contradict the actual equity or Treasury observation', () => {
+  const s = start(8);
+  for (const change of [{ equityReturn: -1 }, { yieldEnd: 0.21 }]) {
+    const v = structuredClone(s),
+      h = last(v);
+    h.trust = statement(c, h, contract, 1, desk(v).history.at(-2)?.trust, { ...record(v).inputs, ...change });
+    expect(h.trust.billed).toBe(record(s).billed);
+    expect(h.trust.total).not.toBe(record(s).total);
+    expect(() => engine.load(engine.save(v))).toThrow();
+  }
+  const matched = structuredClone(s);
+  last(matched).trust = statement(c, last(matched), contract, 1, desk(matched).history.at(-2)?.trust, {
+    ...record(s).inputs,
+    equityReturn: -1,
+  });
+  need(desk(matched).trustBasis?.at(-1)).equity = -1;
+  expect(() => engine.load(engine.save(matched))).toThrow();
+  const early = need(desk(s).history[0]?.trust);
+  early.inputs.equityReturn = 0.4;
+  expect(() => engine.load(engine.save(s))).toThrow();
+});
+
+it('rebuilds historic and current trust capacity, including the compact forecast boundary', () => {
+  const s = start(c.config.tax.valuationAllowance.lookbackMonths + 4);
+  for (const i of [4, -1]) {
+    const v = structuredClone(s);
+    need(desk(v).history.at(i)).limit += 99999;
+    expect(() => engine.load(engine.save(v))).toThrow();
+    if (i === -1) expect(() => engine.loadForecast(engine.forecastPacket(v))).toThrow();
+  }
+  const badTeam = structuredClone(s);
+  need(desk(badTeam).history[4]).team.managers += 0.5;
+  expect(() => engine.load(engine.save(badTeam))).toThrow();
+  const bad = structuredClone(s);
+  need(desk(bad).history[4]?.trust).inputs.equityReturn = 0.7;
+  expect(() => engine.loadForecast(engine.forecastPacket(bad))).toThrow();
+  const p = engine.loadForecast(engine.forecastPacket(s));
+  expect(desk(p).history.length).toBeLessThan(desk(s).history.length);
+  expect(engine.forecast(p, { months: 2 })).toEqual(engine.forecast(s, { months: 2 }));
+});
+
+it('uses the signed book for live curves and stops quoting intake and revenue in runoff', () => {
+  const s = start(5);
+  sign(s, {
+    service: {
+      month: s.meta.monthIndex,
+      lines: [{ id: 1, policy: { ...serviceConfig.defaults, pricing: 'premium' } }],
+    },
+  });
+  attach(s, 'retirement');
+  attach(s, 'collective');
+  play(s, 5);
+  const h = last(s),
+    t = record(s);
+  const view = () => need(engine.businesses(s).cases[0]?.economics);
+  const active = view();
+  expect(new Set(t.rows.map((r) => r.price)).size).toBe(2);
+  const quotes = active.curves.map((curve) => {
+    assertTrustCurve(curve);
+    return curve.capacityGap;
+  });
+  expect(quotes[0]).not.toBe(quotes[4]);
+  expect(t.participants).toBeGreaterThan(0);
+  for (const curve of active.curves) {
+    assertTrustCurve(curve);
+    expect(curve.accountsPerUnit * h.stock).toBeCloseTo(t.accounts, 9);
+    expect(curve.current).toBe(h.stock);
+    expect(curve.observed).toMatchObject({
+      accounts: t.accounts,
+      aum: t.total,
+      participants: t.participants,
+      gross: t.gross,
+      billed: t.billed,
+      income: t.income,
+      collective: t.collective,
+    });
+    expect(curve.contribution).toBe(
+      t.income -
+        h.payout +
+        curve.observed.ftp -
+        Math.round(
+          curve.cost *
+            (active.model.fixed + h.unitCost + h.step + t.oversight + t.referrals + t.inputs.media),
+        ),
+    );
+  }
+  sign(s, { business: { action: 'runoff', month: s.meta.monthIndex, id: 1 } });
+  play(s);
+  for (const curve of view().curves) {
+    assertTrustCurve(curve);
+    expect(curve.observed.billed).toBe(0);
+    expect(curve.attainable).toBe(false);
+    expect(curve.cases.every((r: { payback: number | null }) => r.payback === null)).toBe(true);
+  }
 });

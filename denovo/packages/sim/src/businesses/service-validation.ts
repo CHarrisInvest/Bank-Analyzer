@@ -209,7 +209,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         h.prices,
         !d.fiduciary&&d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidTrust(c,d,b,h,prev,packet)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);

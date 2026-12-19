@@ -1,7 +1,95 @@
-import { trustRelease, trustModules, type BusinessCase } from '@denovo/config';
+import { past } from '../macro/state';
+import { tierOf } from '../game/technology';
+import type { GameState } from '../game/state';
+import { capacity } from './service';
+import { PLATFORM_TIERS, trustRelease, trustModules, type BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { Desk, ServiceClose } from './service';
-import { statement } from './trust';
+import { statement, tenYear } from './trust';
+
+// Archive the bank's own market and operating observations after settlement.
+// The macro window rolls off. Keep only these inputs beyond it, one per close.
+function observation(c: Catalog, s: GameState, d: Desk, month: number) {
+  const layout = c.macro.layout,
+    macro = s.macro;
+  const tenor = layout.yieldAt[layout.tenor10y] as number;
+  return {
+    month,
+    digital: tierOf(s.technology, 'digital'),
+    upgrades: Array.from(s.technology.live),
+    team: { ...d.team },
+    equity: macro ? past(layout, macro, layout.at.equityReturn, 0) : 0,
+    start: macro ? past(layout, macro, tenor, 1) : tenYear(c, s),
+    end: macro ? past(layout, macro, tenor, 0) : tenYear(c, s),
+  };
+}
+export type TrustBasis = ReturnType<typeof observation>;
+export function archiveTrustBasis(c: Catalog, s: GameState, month: number) {
+  const desks = s.entityBooks?.services?.desks;
+  if (!desks) return;
+  for (const d of desks) {
+    if (!d.fiduciary || month <= d.paid) continue;
+    (d.trustBasis ??= []).push(observation(c, s, d, month));
+  }
+}
+
+function invalidBasis(c: Catalog, s: GameState, d: Desk, h: ServiceClose, k: number, partner: boolean) {
+  const a = d.trustBasis?.[k],
+    x = h.trust?.inputs,
+    tech = c.config.technology;
+  if (
+    !a ||
+    !x ||
+    d.trustBasis?.length !== d.history.length ||
+    a.month !== h.month ||
+    !PLATFORM_TIERS.includes(a.digital) ||
+    !Array.isArray(a.upgrades) ||
+    a.upgrades.length !== tech.upgrades.length ||
+    a.upgrades.some((v) => v !== 0 && v !== 1) ||
+    a.team.producers !== h.team.producers ||
+    a.team.managers !== h.team.managers ||
+    a.team.support !== h.team.support ||
+    a.equity !== x.equityReturn ||
+    a.start !== x.yieldStart ||
+    a.end !== x.yieldEnd
+  )
+    return true;
+  const { layout } = c.macro;
+  const latest = k === d.history.length - 1;
+  if (
+    latest &&
+    (a.end !== tenYear(c, s) ||
+      a.equity !== (s.macro?.values[layout.at.equityReturn] ?? 0) ||
+      a.digital !== tierOf(s.technology, 'digital') ||
+      a.upgrades.some((v, i) => v !== s.technology.live[i]))
+  )
+    return true;
+  const macro = s.macro;
+  if (macro) {
+    const lag = macro.historyFirstMonth + macro.historyRows - 1 - h.month;
+    const tenor = layout.yieldAt[layout.tenor10y] as number;
+    if (
+      lag < 0 ||
+      (latest && lag !== 0) ||
+      (lag < macro.historyRows &&
+        (past(layout, macro, layout.at.equityReturn, lag) !== a.equity ||
+          past(layout, macro, tenor, lag) !== a.end)) ||
+      (lag + 1 < macro.historyRows && past(layout, macro, tenor, lag + 1) !== a.start)
+    )
+      return true;
+  } else if (a.equity !== 0 || a.start !== a.end || a.end !== tenYear(c, s)) return true;
+  const team = c.config.trust.team;
+  let productivity = tech.crossSell[a.digital];
+  tech.upgrades.forEach((u, i) => {
+    if (a.upgrades[i]) productivity *= u.effects.crossSell ?? 1;
+  });
+  const technology = partner || PLATFORM_TIERS.indexOf(a.digital) >= PLATFORM_TIERS.indexOf(team.digital);
+  return (
+    h.technology !== technology ||
+    h.limit !== (h.operational ? capacity(team, a.team, h.ramp, productivity) : 0) ||
+    h.room > Math.max(0, h.limit * h.policy.utilization - h.opening - h.backlog) + 1e-8
+  );
+}
 
 const equal = (a: number, b: number) => Math.abs(a - b) <= 1e-8 * Math.max(1, b);
 export function invalidRelease(transfer: Desk['transfer'], release: Desk['release']) {
@@ -16,15 +104,19 @@ export function invalidRelease(transfer: Desk['transfer'], release: Desk['releas
 }
 export function invalidTrust(
   c: Catalog,
+  s: GameState,
   d: Desk,
   b: BusinessCase,
   h: ServiceClose,
   prev: ServiceClose | undefined,
   packet: boolean,
+  k: number,
 ) {
   const t = h.trust,
     terms = b.terms.trust;
   if (!t || !terms) return !!t !== !!terms;
+  const prior = prev?.trust ?? (packet ? d.trustOpening : undefined);
+  if (!!d.trustOpening !== (packet && (d.history[0]?.month ?? 0) > d.paid + 1)) return true;
   const x = t.inputs;
   const route = b.terms.route;
   const q = c.config.trust.team;
@@ -40,6 +132,7 @@ export function invalidTrust(
   const paid = d.fiduciary?.filter((m) => m.paid < h.month);
   if (
     !x ||
+    invalidBasis(c, s, d, h, k, route.mode === 'partner') ||
     invalidRelease(h.handoff, x.release) ||
     h.staffing !== staffed ||
     h.fixed !== fixed ||
@@ -76,13 +169,20 @@ export function invalidTrust(
     ) ||
     !equal(
       t.rows.reduce((n, r) => n + r.opening, 0),
-      prev?.trust?.total ?? (packet ? t.rows.reduce((n, r) => n + r.opening, 0) : 0),
+      prior?.total ?? 0,
     ) ||
     t.rows.some(
       (r) =>
         !Number.isSafeInteger(r.ending) ||
         r.ending < 0 ||
+        !Number.isSafeInteger(r.collective) ||
+        r.collective < 0 ||
         r.collective > r.ending ||
+        !r.fund ||
+        r.fund.opening + r.fund.subscribed + r.fund.return !==
+          r.collective + r.fund.released + r.fund.departed + r.fund.transfer ||
+        r.fund.departed > r.departed ||
+        r.fund.transfer > r.transfer ||
         r.opening + r.additions + r.contribution + r.stock + r.bond !==
           r.ending + r.departed + r.transfer + r.settlement + r.distribution + r.withdrawal,
     ) ||
@@ -93,13 +193,12 @@ export function invalidTrust(
     h.payout !== t.payout
   )
     return true;
-  if (!prev && packet && h.month > d.paid + 1) return false;
   const expected = statement(
     c,
     h,
     terms,
     b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
-    prev?.trust,
+    prior,
     x,
   );
   return JSON.stringify(expected) !== JSON.stringify(t);

@@ -1913,3 +1913,26 @@ At 240 accounts add $18,000 step expense. After incentive and file cost each con
 $2,580 per year. $619,200 less $665,100 leaves a $45,900 annual deficit. The live curves use
 actual payroll, capacity, signed terms, latest allocations and claim FTP. A null distance or
 payback means no achievable crossing or sustained recovery within the modeled range.
+
+#### Trust corrections
+
+The same command includes the collective interest roll-forward in each row's `fund`.
+The interest stays inside managed AUM. Opening + subscriptions + investment return
+− releases for underlying withdrawals and distributions − departures − transfers
+equals the closing interest. Only delivered service earns a fee. An operational
+interruption does not withdraw an investment or create a second market return.
+
+* At month 51, $14,812,198.91 − $1,481,219.90 leaving − $57,252.80 released
+  − $208,350.20 market loss leaves $13,065,376.01 in collective interests.
+  No subscription, transfer or new fee. Of the old $755.94 claim, $748.38
+  arrives and $7.56 reverses. Month 102 releases the last $79,408.85.
+* At month 50, 205.870116 original county units represent 146.036916 mandates,
+  108.098013 participants and $50,356,907.49 of marked assets. The live curves
+  report the exact close in `observed`. $37,789.15 income − $2.06 claim FTP
+  − $155,579.68 direct and allocated expense = −$117,792.59 pretax.
+* Live comparisons scale the signed book through its current size, keeping
+  the current fee elections and delivered mix. Beyond it, price eligible new
+  mandates using the observed ticket sizes, participants and internal holdings.
+  Capacity scenarios hold current allocations and operating conditions fixed.
+  `available` is false when the desk cannot quote a live expansion. The separate
+  `study` and pre-launch quotes retain the frozen assumptions.

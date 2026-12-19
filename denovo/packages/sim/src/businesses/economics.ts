@@ -1,4 +1,4 @@
-import {liveTrust} from './trust-economics';
+import {liveTrust, trustQuote} from './trust-economics';
 import {assumptions,issueCurves} from './issuing-economics';
 import {cardCurves} from './card-economics';
 import {liveTreasuryCurves} from './treasury-economics';
@@ -176,7 +176,9 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves:h.trust?liveTrust(c.config,model,b.terms.trust,h.trust,last.ftp):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
+    curves:h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
+        last.noninterestExpense+overhead, b.status==='effective' && !b.pending,
+        (d.fiduciary??[]).filter(m=>s.businesses.cases.some(x=>x.id===m.id && x.status==='effective' && !x.pending)).map(m=>m.name)):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
       : curves(c.config, d.pool, d.pool === 'treasury' ? { ...model, share: 0 } : model),
     overhead,
@@ -217,7 +219,8 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis:
+    basis: h.trust ?
+      'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };
 }
@@ -257,7 +260,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       model,
       feeCents: t.fee,
       ticket: t.unit,
-      curves: (p.id==='trust'?liveTrust(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+      curves: (p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),

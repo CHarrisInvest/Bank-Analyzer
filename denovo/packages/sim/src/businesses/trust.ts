@@ -98,6 +98,7 @@ interface Holding {
   accounts: number;
   age: number;
   ending: number;
+  collective: number;
 }
 interface Inputs extends TrustLock {
   equityReturn: number;
@@ -163,12 +164,34 @@ export function allocation(
       const safekeeping = custodial ? round(custody(base, bps) / 12) : 0;
       const admin =
         kind === 'retirement' ? round((billable * q.participants * q.participant * rate) / 12) : 0;
-      const fractionInFund =
-        (kind === 'personal' || kind === 'retirement') && x.enabled.includes('collective') && delivered
-          ? q.fundShare
-          : 0;
-      const collective = round(ending * fractionInFund * delivered);
-      const management = round((base * fractionInFund * q.fund) / 12);
+      // A fund interest is a slice of the mandate. Release it with the underlying
+      // outflows. An interruption stops new subscriptions and fees, never ownership.
+      const authorized = (kind === 'personal' || kind === 'retirement') && x.enabled.includes('collective');
+      const openingFund = before?.collective ?? 0;
+      const leaving = round(openingFund * loss);
+      const retainedFund = openingFund - leaving;
+      const released = held ? round((retainedFund * (withdrawal + distribution)) / held) : 0;
+      const carried = retainedFund - released;
+      const enrollment = authorized ? delivered : 0;
+      const subscription = round(Math.max(0, invested * q.fundShare - carried) * enrollment);
+      const admittedFund = round(additions * q.fundShare * enrollment);
+      const fundPrincipal = carried + subscription;
+      // Attribute an existing mark once, before adding this month's new awards.
+      const mark = invested ? round(((stock + bond) * fundPrincipal) / invested) : 0;
+      const collective = fundPrincipal + mark + admittedFund;
+      const fund = {
+        opening: openingFund,
+        departed: h.handoff ? 0 : leaving,
+        transfer: h.handoff ? leaving : 0,
+        released,
+        subscribed: subscription + admittedFund,
+        return: mark,
+      };
+      // New subscriptions already reflect delivery. Apply the served share only to carried interests.
+      const managedBase = authorized
+        ? round(carried * delivered + subscription + admittedFund * q.partial)
+        : 0;
+      const management = round((managedBase * q.fund) / 12);
       const gross = trust + estate + safekeeping + admin + management;
       rows.push({
         kind,
@@ -194,6 +217,8 @@ export function allocation(
         billable,
         base,
         collective,
+        fund,
+        managedBase,
         trust,
         estate,
         safekeeping,

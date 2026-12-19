@@ -1,3 +1,4 @@
+import { archiveTrustBasis } from '../../businesses/trust-validation';
 import {officerExpense,turnover} from '../../businesses/trust-office';
 import {postBoxes} from '../../businesses/treasury';
 import {lockSba,costSba,postSba} from '../../businesses/sba';
@@ -72,6 +73,6 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],
     regulatoryCalendar: [check],
-    reports: [check],
+    reports: [check, (s, ctx) => archiveTrustBasis(catalog, s, ctx.month)],
   };
 }

@@ -1554,3 +1554,14 @@ Keep 9.P1, 9.4.2, 9.5 and the prior corrective decisions. Judgments in businesse
 | 9.12.7 | Require signed successor and client consent in runoff. No revenue after privileges stop. Conversion requires separate review and commitment. Show retained client AUM on Buy, no bank asset or closing. | Force transfer or charge through runoff | 9.P1a. treasury, trust, economics. Refusal, conversion, expiry, zero proceeds and final release tested. |
 | 9.12.8 | Sweep original county units at a fixed team and current allocation. Keep both independent misses. | Change staffing economics to fit advice | 9.P1e, W8. trust-economics, trust-example. $3,825 monthly gap at capacity. |
 | 9.12.9 | Save 84, rule 27. Replay charges, gross asset flows and transfers. Retain bounded service history and frozen competition in forecasts. | Infer past terms from today's policy | W9, 03, 26. service-validation, trust-validation, books. Corrupt gross offsets rejected, compact forecast and continuation match. |
+
+### Phase 9 Stage 12 — Trust corrective pass
+
+19 December 2026. The owner authorized the three reproduced findings. These
+decisions amend 9.12.4–6 and 9.12.8–9. [Worked example](../../denovo/README.md#trust-corrections).
+
+| ID | Decision | Alternative | Reason and evidence |
+|---|---|---|---|
+| 9.12.10 | Maintain collective interests within the mandate across disruption and runoff. Record subscriptions, proportional releases, losses, withdrawals and consented transfers. Bill only delivered management. | Infer ownership from current service or redeem on suspension | trust, trust-validation. $13,065,376.01 remains invested in month 51 with zero new fees. |
+| 9.12.11 | Save 85 and rule 28. Compare saved charges, flows, capacity and returns with independent close evidence and retained market history. Keep one opening basis at the worker boundary. | Replay only the desk’s own inputs or carry all history into previews | trust-validation, service-validation, books and month/business. Reject a false market loss, altered Treasury mark and an additional 99,999 units. |
+| 9.12.12 | Anchor live curves to signed fees, actual AUM, mandates, participants, claim FTP and allocated costs. Vary only incremental prices and separate stress assumptions. Keep independent planning priors. | Apply the target mix and current offer to every vintage | trust-economics and economics. 146.036916 actual vs 114.000577 implied mandates, both overhead reports unchanged. |

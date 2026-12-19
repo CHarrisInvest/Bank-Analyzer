@@ -93,7 +93,15 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
       ? {
           services: {
             markets: b.services.markets,...(b.services.advisers?{advisers:b.services.advisers}:{}),
-            desks: b.services.desks.map((d) => ({ ...d, history: d.history.slice(-keep) })),
+            desks: b.services.desks.map((d) => {
+              const before = d.history.at(-keep - 1)?.trust;
+              return {
+                ...d,
+                ...(d.trustBasis ? { trustBasis: d.trustBasis.slice(-keep) } : {}),
+                ...(before ? { trustOpening: {claim: before.claim, linked: before.linked, rows: before.rows, total: before.total} } : {}),
+                history: d.history.slice(-keep),
+              };
+            }),
           },
         }
       : {}),

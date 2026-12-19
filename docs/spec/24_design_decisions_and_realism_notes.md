@@ -11708,3 +11708,64 @@ controls and pooled attrition. No individual account instruments or paired filin
 Preserve 8.15.11 and the Phase 12 reference investigation. Batch A precedes B.
 Stop under CLAUDE §§8.2 and 8.10. Stage 13 Wealth needs separate owner authorization
 in a fresh session. Exclude Trust mandates, fees and client assets. No release or merge.
+
+### 2026-12-19 — Phase 9 Stage 12 — Trust corrective pass
+
+The owner authorized these three corrections and a record of deferred work.
+Clean de-novo and live origin matched [1d9e0777](https://github.com/CHarrisInvest/Bank-Analyzer/commit/1d9e0777c6febe31da110c0cd99efcf8f279c999).
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50485761554) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50485761554/job/155778715272)
+matched 2,379 Vitest across 169 files and 88 Playwright across 11 exactly once.
+[Decisions 9.12.10–12](OWNER_DECISIONS.md#phase-9-stage-12--trust-corrective-pass).
+[Evidence and hand checks](../../denovo/README.md#trust-corrections) from `pnpm sim:run --trust-example`.
+Four failing reproductions before the fixes. Save 85 and rule 28. No migration,
+pin, seed, fee schedule, timing allowance or judgment change. Keep businesses/trust.json.
+
+| Finding | Corrected evidence |
+|---|---|
+| Fund title | A disruption erased $8,985,900.90 of interests without a redemption. Track the owned portion through client flows and allocate earned marks inside the underlying balance. Preserve unserved interests. Consent and qualified successor required for handoff. |
+| Runoff | Close 51 now carries $13,065,376.01 inside $44,431,691.78. Zero new fees, $7.56 credit, $748.38 collected and no claim. Last $79,408.85 leaves at 102, discharge 103. Same total AUM, fees, cash, claims and trailing allocations as the original example. |
+| Recovery | A fabricated −100% equity return previously reduced $23,560,516.76 to $9,578,989.26 and next RI 5.a from $23,585.58 to $16,755.64. Refuse the reconstructed statement and inconsistent Treasury yields. Check the retained macro series and archive independent monthly readings for older periods. |
+| Capacity | Reject 99,999 excess units and altered historical staffing. Rebuild capacity from officers, support, portfolio managers, ramp, technology and operational readiness. Keep the same bounded forecast window plus the opening claim and holdings needed to replay its first bill. |
+| Economics | Original mix implied 114.000577 mandates. Close 50 now uses 146.036916 on 205.870116 county units, 108.098013 participants and $50,356,907.49. Observed month pretax −$117,792.59. Standard capacity gap $112,607.66 per month. Preserve signed prices, stress costs separately and quote only eligible incremental business. Six curves still unattainable. |
+| Controls | Independent W8 study unchanged, including 14 crossings, 150 unattainable and seven sustained recoveries in 486 paths. Keep both misses. All 12 inherited commands identical. 142 focused tests in six files, six affected Chromium cases, focused lint and simulation typecheck passed. |
+
+W13, isolated alternating strict 120-month replays on Linux x64 Intel Xeon Platinum
+8573C, four CPUs and 16 GiB. Node 24.22.3, pnpm 12.26.0, data 2026-06-30-ba8e91da0b.
+All six exited 1 solely on forecast, with the same 25.4 MB saves. Forecast median
+179.67 → 162.29 ms (−9.67%), preview 207.20 → 194.34 ms (−6.21%). Keep all
+prior variability. Both revisions miss 150 ms consistently on this machine.
+Keep the stage allowance, the 20% rule and the strict phase limits unchanged.
+
+| Pair | Exit | Hash | Mean / quarter ms | Forecast ms | Preview ms |
+|---|---|---|---|---|---|
+| 1 1d9e0777 | 1 | c58c467d841d4490 | 293 / 556 | **186.23** · 205.28, 200.20, 297.89, 197.76, 186.23, 176.44, 174.63, 186.77, 199.79, 181.91, 171.67, 217.24, 179.01, 174.73, 179.22 | **224.64** · 215.91, 246.09, 236.29, 234.58, 251.50, 224.64, 306.90, 213.98, 217.60, 212.41, 201.08, 257.59, 211.28, 217.20, 233.77 |
+| 1 Corrected | 1 | c58c467d841d4490 | 300 / 609 | **171.30** · 181.97, 184.57, 171.30, 163.72, 187.58, 160.19, 174.11, 160.34, 150.74, 223.66, 165.83, 179.53, 167.67, 167.82, 191.43 | **196.48** · 204.42, 201.80, 218.33, 199.86, 225.31, 216.06, 182.97, 181.80, 186.58, 182.51, 183.54, 199.81, 182.24, 196.48, 179.93 |
+| 2 1d9e0777 | 1 | c58c467d841d4490 | 305 / 609 | **179.67** · 245.75, 203.80, 187.36, 204.82, 196.04, 184.78, 177.07, 175.49, 190.12, 179.67, 168.29, 164.39, 175.54, 173.12, 178.26 | **207.20** · 246.42, 202.42, 228.18, 223.43, 234.73, 209.35, 199.82, 204.44, 207.20, 212.68, 192.80, 201.39, 209.55, 199.58, 198.80 |
+| 2 Corrected | 1 | c58c467d841d4490 | 296 / 598 | **157.75** · 184.25, 176.15, 165.29, 165.22, 179.37, 157.75, 164.36, 151.55, 147.32, 164.59, 151.19, 154.72, 146.76, 152.74, 152.19 | **194.34** · 197.22, 194.34, 211.30, 195.58, 276.75, 197.18, 189.98, 192.13, 178.92, 188.00, 213.27, 199.57, 179.52, 188.29, 182.02 |
+| 3 1d9e0777 | 1 | c58c467d841d4490 | 294 / 641 | **158.27** · 205.25, 203.63, 185.62, 196.69, 175.31, 166.11, 164.04, 156.33, 150.50, 156.17, 156.34, 158.27, 153.41, 155.61, 152.66 | **189.77** · 201.03, 193.84, 194.88, 215.58, 236.31, 189.77, 182.34, 194.42, 184.88, 180.59, 184.02, 182.83, 192.68, 185.02, 178.35 |
+| 3 Corrected | 1 | c58c467d841d4490 | 295 / 547 | **162.29** · 189.96, 172.85, 170.61, 167.17, 181.25, 161.64, 161.03, 165.04, 166.26, 157.69, 162.29, 155.15, 155.37, 155.58, 155.92 | **186.84** · 255.18, 216.30, 192.89, 204.73, 195.33, 218.99, 182.14, 203.94, 185.86, 182.81, 184.55, 178.47, 181.78, 186.84, 182.91 |
+
+One local `VITEST_MAX_WORKERS=2 pnpm verify` passed 14/14 in 1,252.321 s.
+Fresh runtime discovery matched 2,383 Vitest in 169 files and 88 Playwright
+in 11 exactly once. All 17 Trust cases and the four Phase 8 corrections passed.
+Outlook fan 16.027 s. All eight layers, both historical backtests and nine portable
+requirements passed. Ordered hashes 2695f9b2009f2386 and c58c467d841d4490.
+Mean 298.04 ms, max quarter 631 ms, five-run forecast 171 ms, preview 198 ms,
+save 25,372,585 bytes. Same financial checkpoints, capital outcomes and placements.
+Quarter 36 $83,967.34, release 45 $418,219.50, cumulative NI $9,100,942.66,
+assets $383,329,667.81, CET1 $37,600,942.66, $6.8M mortgage sales and $75K gain.
+Keep the 12 marked observations across industry, failures and operations. The
+3.12% severe losses, 19 forced runs, 51 failures and 1,200 kB warning stand.
+
+**Deferred limitations.** Expected cohorts, average aging, pooled attrition, the
+Treasury duration proxy and modeled controls remain. Live capacity comparisons
+hold staffing and allocations fixed and assume demand. Retain the independent
+economic misses for acceptance and Phase 12. Under 9.4.2, 463 filings and $328,276,000
+remain unresolved. Preserve unknown balances and unassigned flags until owner-machine
+verification and coordinated rebuilding. Preserve 8.15.11, all 306 Edge references,
+production tours, accelerated Chrome and forecast investigation before RC sign-off.
+Retain the earlier local misses, source checks, build warnings and calibration differences.
+Leave industry work to 34, screens to 35, acceptance to 36 and real transactions to
+Phase 10. Stop under CLAUDE §§8.2 and 8.10. Stage 13 Wealth needs fresh authorization
+and a new session. Keep Trust clients and holdings out of duplicate Wealth totals.
