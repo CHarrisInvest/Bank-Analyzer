@@ -1,3 +1,5 @@
+import {invalidIssuing,invalidStatements} from './issuing-validation';
+import {issuePolicy} from '@denovo/config';
 import {invalidCards} from './card-validation';
 import {invalidInvoice} from './treasury-validation';
 import { serviceCosts } from './service';
@@ -20,6 +22,7 @@ function positive(v: number) {
 export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   const e = s.entityBooks,
     book = e?.services;
+  if(invalidStatements(c,s))return true;
   if (!e) return false;
   if (!Array.isArray(e.children) || !Array.isArray(e.pending)) return true;
   const ids = new Set<number>();
@@ -106,6 +109,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       !Number.isSafeInteger(d.paid) ||
       d.paid <= b.effective ||
       d.paid >= next ||
+      (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       d.bank !== (profile(c, b.terms.line).entity === 'bank') ||
       (!d.bank && e.children.find((x) => x.scope === d.id)?.committed !== d.paid) ||
@@ -187,7 +191,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         (d.exit !== undefined && h.month >= d.exit && (h.won || h.authority)) ||
         (d.completed !== undefined &&
           h.month >= d.completed &&
-          (h.stock || h.queue || h.unpaid || h.fixed || h.payroll))
+          (h.stock || h.queue || h.unpaid || h.fixed || h.payroll || h.issuing?.outstanding))
       )
         return true;
       const costs = serviceCosts(
@@ -201,7 +205,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         h.prices,
         d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.treasury||h.cards)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -216,10 +220,11 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     }
     const last = d.history.at(-1);
     if(d.pool==='cards' && (
-      d.modules || d.terms || (d.transfer && (d.transfer.action!=='transfer'||d.transfer.counterparty!==b.terms.cards?.issuer)) ||
+      d.modules || d.terms || (d.transfer && (d.transfer.action!=='transfer'||d.transfer.counterparty!==(b.terms.cards?.issuer??b.terms.issuing?.processor))) ||
       (!packet && d.history[0]?.cards?.due) ||
-      (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.stock))
+      (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),book.desks.filter(x=>x.pool==='cards').reduce((n,x)=>{const row=x.history.at(-1);return n+(row?.issuing?.books[0]?.accounts??row?.stock??0)},0)))
     ))return true;
+    if(last?.issuing&&!equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('smallBusinesses')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.issuing.books[1]?.accounts??0))return true;
     if (last && JSON.stringify(last.team) !== JSON.stringify(d.team)) return true;
     if (
       !equal(

@@ -25,6 +25,7 @@ import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
+  rewardPayable?:number;
   msr?: number;
   msrReserve?: number;
   financialInvestment?: number;
@@ -294,7 +295,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
 
   // Deposit insurance and taxes.
   const { tax } = bank;
-  tie('accrued deposit insurance', bank.assessmentAccrued, catalog.roles.accruedExpenses, -1);
+  tie('accrued deposit insurance and rewards', bank.assessmentAccrued+(bank.rewardPayable??0), catalog.roles.accruedExpenses, -1);
   tie('federal funds purchased', bank.borrowed, catalog.roles.fedFundsPurchased, -1);
   // Wholesale borrowing: each lender's balance in its own account, the Home Loan Bank's stock, and what is lent overnight.
   const { borrowings } = bank;

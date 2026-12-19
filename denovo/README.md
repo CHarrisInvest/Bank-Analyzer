@@ -29,6 +29,7 @@ pnpm sim:run --servicing-example  # Invented origination, retained right, custod
 pnpm sim:run --sba-example        # Invented 7(a) desk, sales, servicing, claims, runoff and company tie.
 pnpm sim:run --treasury-example   # Invented mandates, itemized analysis, sweep flows, boxes, runoff and 216 price cases.
 pnpm sim:run --cards-example      # Invented applications, spend, collections, all-in CAC, transfer and 162 budgets.
+pnpm sim:run --issuing-example    # Invented bank issuing, conversion, statements, two allocations and 432 budgets.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1677,3 +1678,145 @@ All six live curves have null distance and payback. At the full normal
 capacity of 2,500 the 10/15/20 bp cases lose $7,167.55/$6,227.15/$5,286.77
 monthly. With 25% higher costs and 1,250 attainable clients, losses are
 $9,174.78/$8,704.58/$8,234.39. These sensitivities do not change the contract.
+
+## Phase 9 Stage 11 — Own cards
+
+Run `pnpm sim:run --issuing-example` in denovo. This invented game starts with
+the agent contract, authorizes a new bank line and submits a separate commitment.
+The command prints JSON. Inspect `closes[].issuing` for counts, prior obligations,
+cents and rates, `books` for consumer then business, `years` for acquisition and
+`reports` for the two trailing allocations. `study` contains all crossings through
+capacity, the next profitable distance and three 120-month paths per case.
+`economics.curves` uses the live team's installed base, terms, allocation and cost.
+Test independently with `pnpm exec vitest run packages/sim/test/issuing.test.ts`.
+
+A launch uses `terms.line = 'ownCards'` and `terms.issuing` as in
+`packages/sim/bin/issuing.ts`. The player's processor quote includes expiry,
+processor acceptance, rates, business share and optional co-brand. The optional
+conversion names a live funded agent and its releasing issuer. Without release,
+do not request conversion. No loan purchase is implied. The signed processor
+and distributor remain separate from recurring `service.lines[].issuing` policy.
+Use `previewService` on a draft. Read `businesses`, `profitability`, the decision
+digest and credit views after applying it. Own cards have one new-business funnel
+across both products. Keep the ordinary loan pipeline closed to independent card
+orders. Existing debit, checking analysis and ATM controls have no pricing effect
+on this network. All examples below are invented.
+
+### Hand bridges
+
+- In a 100-applicant pool the top three tiers approve 15 × .95 + 25 × .85 +
+  35 × .65 = 58.25 before channel effects. At 90% completion that gives 52.425
+  openings, 41.94 active and 10.485 dormant with sufficient room. At opening prices,
+  $60,000 consumer income and an 8% T3 line give $4,800. A scheduled 10% raise
+  gives $5,280. A subsequent 10% cut gives $4,752. With $1,000 owed that leaves
+  $3,752 available. A cut below principal cannot repay the debt. Each existing
+  line pool shrinks with attrition before review. Only new accounts get today's
+  income multiple. At 8% prime the reference spreads give 21% and 19% APR.
+- 100 open, 80 active, 44 revolving and 36 paying in full. At 50% of a $2,000
+  wallet each would spend $1,000 in a neutral month before product and reward
+  effects. December at 1.20 gives $96,000 across 80. A $50 annual fee gives
+  $4,000 on activation and $3,500 at renewal if 70 of those survive. Dormant
+  accounts have lines but no spend or fee. Reviews and fees use expected cohorts.
+- $1,000,000 net gives $18,000 / $20,000 / $22,000 credit interchange at
+  1.8% / 2% / 2.2%. Rewards are $0, $10,000, $16,000 or $20,000 at none,
+  1% cash, premium or 2% cash. On the 2% interchange example subtract $1,500
+  network, $2,000 processing, $1,000 purchase fraud, $2,000 distributor at
+  90% bank share and $2,000 optional brand share. Premium leaves −$4,500
+  before interest, funding, credit and operations. Separately, $1M gross with
+  $20,000 returned removes $400 of 2% income and $200 of 1% rewards.
+  Post $9,800 expense and payable. Pay it once next statement or keep the debt
+  through interruption. Returns precede settlement. No delayed disputes modeled.
+- On $1,500 opening, $500 in grace pays in full with zero interest. The other
+  $1,000 pays $300. At 20% APR, $850 average carried × .20 / 12 = $14.17.
+  With $400 new net purchases, $1,500 + $400 − $800 = $1,100 before losses.
+  New balances start in grace. Exclude arrears and use the existing cure entries.
+  $10,000 charged off at 90% severity leaves $1,000 scheduled collections
+  in months 6–24. A $1M consumer book at B's annual references loses $40,000
+  through cycle or $105,000 at peak. These are calibration anchors, not monthly
+  loss orders. Delinquency moves on actual funded cells.
+- On $1M current drawn and $3M undrawn, credit stress EAD at 70% / 90% would
+  be $3.1M / $3.7M. This is a scenario measure. Funded current RWA is $1M,
+  unused contributes $0 under 6.1.2 and still enters liquidity stress. ASC 326-20-30-11
+  excludes unconditionally cancellable future draws from off-balance-sheet credit
+  losses. Funded lifetime loss follows forecast, reversion, tier, seasoning,
+  arrears and monthly payment decay. At a flat 1% monthly hazard, 90% severity,
+  $1,000 principal and 30% payment, the first two modeled monthly losses
+  are $9 and $6.237 before further runoff and final rounding.
+- With 500 surviving agent holders, 80% consent, T1–4 weighted approval 63.5%
+  and 90% completion, 228.6 could switch. At 150 slots only 150 do. $25
+  conversion cost × 150 = $3,750 before inflation, issue and application work.
+  No replacement bounty. At 80% activation 120 may spend. If the issuer owed
+  $500 at opening, settling it debits cash and clears 1690. Only remaining agent
+  spend can earn a new residual. In the command, the first $169,610.51 gross
+  less $3,392.21 refunds funds $166,218.30 of bank loans. The $1,249,314.57
+  limit leaves $1,083,096.27 available. First provision and ACL are $865.11.
+- Integrated payables requires an active commercial portfolio and funded treasury.
+  Attach the separate `integratedPayables` module. With 10 enrolled checking
+  clients but six active commercial cards, six × 100 items × $0.25 = $150 hard
+  receipts and $30 unit cost at standard prices. The $100 interface still costs
+  $100 when blocked. No second purchase or deposit. A raw 75% adoption target
+  cannot attach clients lacking eligible checking. Release costs follow Stage 9.
+- At month 35 the bank holds $1,278,662.26. Months 36–47 add $10,571,839.73 net,
+  collect $9,534,325.60 and write off $15,874.95, closing at $2,300,301.44.
+  $10,171.20 opening ACL + $29,752.95 provision − $15,874.95 gross losses +
+  $236.51 collections = $24,285.71. Ledger figures are integer cents. Counts
+  and acquisition dollars before the final division retain fractional precision.
+
+### Independent operating budget
+
+W8 estimated 1,100–1,600 accounts from about $9 contribution and $12,000 fixed.
+The miss remains. Gross $800 less returns gives $784 monthly. Revolvers carry
+$784 × .55 / .30 = $1,437.33, full payers $352.80. After half a payment the
+interest base earns $20.8713 at 20.5%. Subtract $15.6637 for 6.5% funding and
+4% losses on $1,790.13, add $7.84 interchange net of cash back, subtract
+$3.528 network, processor and fraud, $0.35 servicing and $6 replacement CAC.
+$3.1696 monthly before the $500 step at 1,500 gives a crossing at 3,944
+(−$2.22 at 3,943 and +$0.95 at 3,944). The initial estimate understated
+total funded balances and counted too much interest on transactors.
+Even 5,000 slots do not repay acquisition and setup within ten years at base.
+Premium pricing reaches 2,402 but adverse demand halves reachable capacity.
+At 5,000 standard slots the no-reward crossing is 1,090 with full ramp recovery
+in month 43. Premium rewards never cross. Changing payment to 15% crosses at
+793 and recovers at 31, whereas 37.5% never crosses. See the JSON for each
+approval, limit, wallet, revolve, loss, fraud, processor, interchange and CAC
+shock. Price and cost sensitivities are illustrative. The budget normalizes to
+a consumer statement, fixed FTP and replacement CAC, with no sale or tax credit.
+
+### Close and reporting checks
+
+For the issued example use months 36 through 47 inclusive. Carry fractional
+accounts but round posted money to cents. These are separate principal bridges.
+
+| Book | Start | Purchases after refunds | Payments | Gross loss | End | Available | End ACL |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Consumer | $852,536.71 | $7,047,893.23 | $6,355,498.91 | $11,167.97 | $1,533,763.06 | $3,692,148.44 | $17,443.68 |
+| Business | $426,125.55 | $3,523,946.50 | $3,178,826.69 | $4,706.98 | $766,538.38 | $1,846,417.44 | $6,842.03 |
+
+At 47 the limits sum to $7,838,867.32. Utilization is 29.35% and 29.34%.
+The 6.75% prime produces 19.75% and 17.75% APR. For each of the 96 closes
+check opening plus net less payments and write-offs against ending funded.
+Carry previous ACL plus provision plus recoveries less write-offs. At runoff
+disable additional draws, keep scheduled collections and clear the last payable.
+Principal remains through 94 and the last recovery arrives at 104.
+
+Use the existing bank and holding company chart mappings. Both books
+feed RC and HC 4.b. Consumer principal 1434 feeds RC-C and HC-C 6.a,
+business 1424 feeds item 4. Consumer $160,317.91 on 4135 maps to RI
+1.a.(3)(a) and business $72,291.93 on 4120 to RI 1.a.(2). Both map to
+HI 1.a.(1)(c). The bank's $211,436.79 on 7190 feeds RI and HI 5.l.
+Fee detail is a management attribution within that total. Unidentified peer
+fees stay outside the issuing estimate. Debiting rewards expense and crediting
+accrued expenses creates one liability. Debit that liability on settlement.
+
+The year costs $8,920.46 for applications and issuance, $24,000 for media
+and $2,473.80 for disclosure. This Partner fixture has zero acquisition wages.
+Deflate each month's cost before summing. $31,955.90 in opening dollars
+divided by 60.759861 incremental wins gives $525.94. Absorb those costs once.
+$78,350.19 including issuance, network, partner, processor, fraud and collections
+plus $105,718.41 rewards, $26,473.80 campaigns and $16,978.85 fixed and unit
+cost gives $227,521.25 direct. Interest plus fees less $78,780.84 FTP gives
+$365,265.79. Subtract direct, $331,958.35 allocation and $29,752.95 provision
+to get −$223,966.76 before overhead. Subtract $27,368.44 or $15,682.78.
+Revenue allocation leaves −$249,457.57 after line tax. Divide by $196,075.96
+to get −127.22% ROE. Add $31,715.52 operational capital to that denominator
+for −109.51% RAROC. The $68,385.21 TTC memo does not charge income again.

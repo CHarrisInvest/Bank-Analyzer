@@ -1,3 +1,4 @@
+import {completeIssue} from '../../businesses/issuing';
 import { beforeCredit, serviceSba } from '../../businesses/sba';
 import { seven } from '../../businesses/sba-economics';
 /**
@@ -77,6 +78,7 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Apply defaulted residual basis before measuring the provision.
         if (prior || state.entityBooks?.sba) serviceSba(catalog, state, prior);
         provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, allowanceBasis(catalog, state, conditions, work.driven, ctx.month, (calendar.monthOfYear(ctx.month) % MONTHS_PER_YEAR) + 1, conditionsWork));
+        if(state.bank.loans.grid.issuing)completeIssue(catalog,state);
         const desk = state.entityBooks?.sba?.at(-1)?.history.at(-1);
         if (desk) desk.allowance = Number(state.bank.loans.allowance[seven(catalog)]);
       },

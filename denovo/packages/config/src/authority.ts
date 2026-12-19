@@ -1,3 +1,4 @@
+import {processor} from './issuing';
 import {servicingMandate, servicingLines} from './servicing';
 import {mortgageMandate,mortgageLines} from "./mortgage";
 import { z } from 'zod';
@@ -45,7 +46,8 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.line==='ownCards')===!!t.issuing && (!t.issuing || t.route.mode!=='partner'||t.route.counterparty===t.issuing.processor) &&
   (t.line==='agentCards')===!!t.cards &&
   (!t.cards || t.route.mode!=='partner' || (t.route.counterparty===t.cards.issuer && t.route.bankShare===t.cards.bps/10000)) &&
   (t.line!=='sba'||!('producers' in t.route)||t.route.producers<=1000)&&servicingLines.includes(t.line)===!!t.servicing&&(!t.servicing||!("producers" in t.route)||t.route.producers<=1000)&&mortgageLines.includes(t.line)===!!t.mortgage&&(!t.mortgage||!('producers' in t.route)||t.route.producers<=1000));

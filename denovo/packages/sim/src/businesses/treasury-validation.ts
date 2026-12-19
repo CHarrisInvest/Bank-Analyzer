@@ -95,14 +95,14 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     discount = 0;
   if (hard !== t.legacy) return true;
   for (const [i, u] of t.uses.entries()) {
-    const def = cfg.modules[u.name];
+    const def = u.name==='integratedPayables'?cfg.payables:cfg.modules[u.name];
     if (!def || !d.modules?.some((m) => m.name === u.name && m.id === h.modules?.[i] && m.paid < h.month))
       return true;
-    if (u.blocked !== blockedModule(u.name, h.scanner, domestic) || (u.blocked && h.operational)) return true;
+    if (u.blocked !== blockedModule(u.name, h.scanner, domestic,h.commercialCards) || (u.blocked && h.operational)) return true;
     const units =
       (u.blocked || (u.name === 'sweep' && !t.repo && !t.fund)
         ? 0
-        : t.clients + t.middle * (cfg.middleUnits - 1)) * def.units;
+        : u.name==='integratedPayables'?Math.min(t.clients,h.commercialCards??0):t.clients + t.middle * (cfg.middleUnits - 1)) * def.units;
     const list = round(units * def.price * c.config.service.pricing[h.price]);
     if (
       u.units !== units ||

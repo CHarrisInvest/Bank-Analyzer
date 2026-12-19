@@ -316,6 +316,7 @@ export function formLoans(
   const ltvTerm = catalog.terms.findIndex((term) => term.id === 'loanToValue');
   let room = Math.max(0, spare);
   catalog.loans.forEach((product, p) => {
+    if(product.id.startsWith('credit_card_'))return;
     const size = catalog.materialSizes[p];
     if (!size) return;
     let closed = 0;

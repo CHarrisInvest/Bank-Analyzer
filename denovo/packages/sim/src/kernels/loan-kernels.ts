@@ -124,6 +124,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
   let row = 0;
   for (let b = 0; b < banks; b++) {
     for (let p = 0; p < products; p++) {
+      const statement=grid.issuing?.[p];
       const productSmm = params.smm[p] as number;
       const interestOnly = params.interestOnlyBuckets[p] as number;
       let scheduled = 0;
@@ -136,6 +137,18 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
           const n = remTerm[i] as number;
           const smm = speeds ? (speeds[i] as number) : productSmm;
           const seasoned = (k === 0 ? held - (fresh[row] as number) : held) - (late ? lateIn(late, i) : 0);
+          if(statement){
+            const j=i-p*tiers*buckets;
+            const grace=Number(statement.grace[j]);
+            const revolving=seasoned-grace;
+            if(revolving<0)throw Error('Grace balance exceeds paying balance');
+            const paid=grace+(revolving>0?Math.max(1,roundHalfAway(revolving*statement.payment)):0);
+            statement.interest+=roundHalfAway((revolving-(paid-grace)/2)*Number(coupon[i])/12);
+            statement.grace[j]=0;
+            balance[i]=held-paid;
+            scheduled+=paid;
+            continue;
+          }
           // A loan still in its interest-only years pays no principal by schedule, and its amortization has not begun; it may still prepay.
           if (k < interestOnly) {
             if (seasoned > 0) {
@@ -290,6 +303,14 @@ export function rollVintages(grid: LoanGrid): void {
     const amount = balance[oldest] as number;
     if (amount > 0) blendInto(grid, oldest, base + last, amount);
     joinHistory(grid, oldest, base + last);
+    const statement=grid.issuing?.[Math.floor(row/grid.tiers)];
+    if(statement)for(const a of [statement.grace,statement.d120,statement.d150]){
+      const start=(row%grid.tiers)*buckets;
+      const end=start+last;
+      a[end]=Number(a[end])+Number(a[end-1]);
+      a.copyWithin(start+1,start,end-1);
+      a[start]=0;
+    }
     if (late) {
       late.copyWithin((base + 1) * LATE_SLOTS, base * LATE_SLOTS, oldest * LATE_SLOTS);
       late.fill(0, base * LATE_SLOTS, (base + 1) * LATE_SLOTS);

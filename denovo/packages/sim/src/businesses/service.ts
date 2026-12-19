@@ -1,3 +1,4 @@
+import type {IssuingClose} from './issuing';
 import {
   groupConfig,
   PLATFORM_TIERS,
@@ -5,7 +6,7 @@ import {
   serviceRoutes,
   type BusinessCase,
   type ServiceConfig,
-  type ServicePolicy,
+  type IssuePolicy, type ServicePolicy,
   type ServicePool,
   type ServiceTemplate,
 } from '@denovo/config';
@@ -31,6 +32,7 @@ export interface Team {
 import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 export interface Desk {
+  issuing?:IssuePolicy;
   modules?:Interface[];
   terms?:TreasuryTerms;
   transfer?:Transfer;
@@ -60,6 +62,7 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
     pool,
     bank: profile(c, b.terms.line).entity === 'bank',
     paid: month,
+    ...(b.terms.issuing?{issuing:b.terms.issuing.policy}:{}),
     policy: { ...c.config.service.defaults, mode },
     team: emptyTeam(),
     hires: [],
@@ -74,7 +77,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
-      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id)))
+      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
   )
     return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
   if (!s.entityBooks?.services || !desks || (!edit && !p.style && !p.modes?.staffing)) return null;
@@ -85,7 +88,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
       desks: desks.map((d) => {
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
-          ? { ...d, policy: change.policy }
+          ? { ...d, policy: change.policy,...(change.issuing?{issuing:change.issuing}:{}) }
           : p.style || p.modes?.staffing
             ? { ...d, policy: { ...d.policy, mode, producers: null } }
             : d;
@@ -141,7 +144,7 @@ export function plan(
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
   const minimum = partner ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
-  const running = b.status !== 'runoff' || opening > 0 || backlog > 0;
+  const running = !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
   const stressed = !!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
@@ -253,6 +256,7 @@ export interface Plan {
   handoff?:Transfer;
   notice?:number;
   scanner?: boolean;
+  commercialCards?:number;
   modules?:number[];
   terms?:TreasuryTerms;
   month: number;
@@ -315,6 +319,7 @@ export function serviceCosts(
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   cards?:CardClose;
+  issuing?:IssuingClose;
   treasury?:TreasuryClose;
   stock: number;
   lost: number;

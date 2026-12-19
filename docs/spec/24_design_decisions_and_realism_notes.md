@@ -11494,3 +11494,81 @@ existing tax and stress distinctions, loss limits, pricing and valuation assumpt
 source checks, the 7,200-close panel and the 8.15.11 owner-machine work. No calibration changes.
 Keep Batch A before B, 34–36 and Phases 10–12 as approved. Stop under CLAUDE §§8.2 and 8.10.
 Stage 11 needs a fresh session and separate owner authorization. Keep commercial before payables.
+
+### 2026-12-19 — Phase 9 Stage 11 — Own cards
+
+Batch A, catalog 6, after 10 and shared Stages 1–5. Owner authorized only 11.
+At [f6e7843e](https://github.com/CHarrisInvest/Bank-Analyzer/commit/f6e7843e932aaa9172683ed136df0f6645a6a121)
+all six [GitHub jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50440846221) succeeded.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50440846221/job/155637828192)
+confirmed 2,346 Vitest in 167 files and 88 Playwright in 11 exactly once.
+
+[Defaults 9.11.1–12](OWNER_DECISIONS.md#phase-9-stage-11--own-cards).
+[Commands, invented statements and independent budget](../../denovo/README.md#phase-9-stage-11--own-cards).
+W8 judgments in businesses/issuing.json and treasury.json. No minimum scale.
+A funded processor opens the bank's consumer and business products. Policy, delegation and
+staffing operate under signed bounds. Reprice at prime. Renew fees by activation anniversary.
+Record one contested relationship, carry dormant limits, reverse refunds before billing,
+pay rewards one statement later. Conversion requires a named release and consumer consent.
+Keep prior issuer compensation and loans separate. No new ordinary loan pipeline or debit fees.
+Reserve growth and fund net purchases through the lending pass. Keep transactors in grace,
+track 120/150 inside 90+, charge off at 180 and retain scheduled recoveries. Cancellable
+unused lines enter liquidity, zero capital conversion and no unfunded CECL. Keep funded ACL.
+Commercial activation precedes integrated payables. Adoption, blocked items, signed interfaces
+and termination use Stage 9. No duplicated purchases. Bank facts retain actual credit and
+matched funding. Keep residual interest risk in Treasury. Existing tax, timing and H4 stand.
+
+| Evidence | Measurement |
+|---|---|
+| Inherited | All ten CLI bodies identical to f6e7843e. Includes both corrective passes, SBA basis and receipts, $976,626.13 transfer reserve boundary tests, agent 990 crossing, 162 budgets and $431.32 CAC. |
+| Authority | Partner review refused on month 12 application in treasury fixture. Month 17 application funded at 23. Build and Lift-out renew explicitly at 10 and wait for staff. Buy is indication only. |
+| Conversion | 150 consented openings at 24, 120 active. Zero incoming principal. $166,218.30 new receivables, $865.11 ACL, $3,324.37 interchange, $1,662.18 rewards payable. |
+| Acquisition | Year 3 $610.13 CAC. Year 4 933.015 applications, 593.504 approvals, 534.153 openings, 427.323 activations. 473.394 organic, 74.278 attributed and 60.760 incremental. $31,955.90 opening spend / lift = $525.94, above B. No lift gives undefined. |
+| Year 4 | $10,787,591.56 gross less $215,751.83 returns. $9,534,325.60 payments, $15,874.95 charge-offs, $236.51 recoveries. $2,300,301.44 funded, $25,936.61 late, $5,538,565.88 available and $24,285.71 ACL. |
+| Purchases | $211,436.79 interchange, $105,718.41 rewards, $10,571.84 fraud, $15,857.77 network, $21,143.68 processor and $21,143.66 distributor. No annual fee in this case. Ordinary 100% risk weight with the existing past-due treatment. |
+| Profit | $232,609.84 interest less $78,780.84 FTP, $29,752.95 provision, $227,521.25 direct and $331,958.35 allocated plus $27,368.44 / $15,682.78 overhead. Pretax −$251,335.20 revenue / −$239,649.54 RWA. Both group NI $142,976.99. |
+| Risk | Average RWA $1,867,390.10. $227,791.48 allocated capital including $31,715.52 operational. $68,385.21 TTC exposure loss. Revenue ROE −127.22%, RAROC −109.51% vs 11.79% cost. |
+| Independent | 432 budgets, 76 crossings, 368 unattainable and 59 sustained recoveries in 1,296 paths. Frozen 1,100–1,600 misses at 3,944 after grace, funding and step. At standard 5,000 slots, halving line gives 4,950, 32.5% approval 4,169, 62.5% utilization 2,253, 68.75% revolve 2,021, half loss 2,032, half fraud 3,510, half processing 3,162 and half CAC 2,027. |
+| Live budget | No crossing in six cases. At 2,500 accounts discount / standard / premium lose $49,714.98 / $43,962.69 / $38,210.40 monthly. Stress at 1,250 loses $64,328.02 / $61,451.88 / $58,575.73. |
+| Exit | Runoff 48. No further purchases. Payment, reward and recovery duties continue. Discharge 114. Separate test refuses an encumbered handoff and accepts a clean one. |
+| Dependencies | Reject payables before commercial activation, fund module at 31, bill adopted items, block on runoff 33 and retain interface expense. |
+| Reconciliation | Independent check of 192 product-months. First arrears 25, losses 30, recoveries 36. Last payable 47, principal 94, recovery 104. Both principal and ACL bridges clear. Chart 1434/1424, 4135/4120 and 7190. See README for RC/RI and HC/HI. |
+| Credit | 1985–2026 credit backtest passed. Consumer / business annual NCO 4.001% / 3.001%, 2008–12 peaks 10.50% / 8%. Separate severe forecast peaks 10.76% / 8.21%. Industry severe peak 3.12% all loans, 10.83% cards. |
+| Calibration | 3,973 banks compared in 2024–26. Retain opening margin 3.66% vs 3.81% and ROA 1.27% vs 1.37%. Simulated margin 3.26%. Checking 0.53/0.42 vs 0.11/0.02. Forced runs 19 banks on $565B. Short panel 51 closures on $7.1B, $0.1B cost. Five high returns, 78.5% efficiency, four operations marks. Median branch $44.8–48.8M. |
+| Focused | Package types and lint passed. 13 issuing cases, including formula properties and persistence, plus 15 affected browser passes. Kept the refused month 12 proposal and used 17 for the funded fixture. No additional supplied strategy. |
+| Layout | Save v82, rule 25, no migration. Optional active statements leave DE-NOVO on 2026-06-30-ba8e91da0b at 2695f9b2009f2386 / c58c467d841d4490 at 24 / 120. No re-pin. |
+| Checkpoints | Quarter 36 $83,967.34, release 45 $418,219.50. Ten years $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1, $6.8M mortgage sales for $75K gain. |
+| Inherited at the same close | Trailing pretax $3,746,087.53 less $325,662.03 tax = $3,420,425.50 net. $1,256,953.28 provision, $647,503.74 expected production loss. RAROC 20.94% vs 10.90%. Both 24-month capital paths survived. Severe plan gap $23,097,682.30 at 141, separate from statutory failure. |
+| Replay | 252.40 ms mean, 535 ms max quarter, 140 ms forecast / 158 ms preview over five. 25,372,585 bytes. Retest 8.15.1–4 and 5.9.14 passed. Keep the 1,200 kB build warning. |
+| Local | One `VITEST_MAX_WORKERS=2 pnpm verify` passed 14/14 in 793.816 s. Inspected summary and logs, eight layers plus pinned replay. Runtime discovery reconciled 2,359 Vitest in 168 files and 88 Playwright in 11 once each. Outlook fan 9.006 s within 20 s. |
+| W13 | Linux x64 AMD EPYC 9V74, four CPUs, 16 GiB. Node 24.22.3, pnpm 12.26.0. Same idle host, alternating `pnpm sim:run --months 120 --budgets --strict` on f6e7843e and Stage 11. All six passed. No 20% regression. |
+
+Forecast / preview medians 126.53 → 114.95 ms (-9.15%) / 150.74 → 144.68 ms (-4.02%).
+
+<details><summary>W13 isolated strict runs and all samples in ms</summary>
+
+| Run | Exit | Hash | Mean / max quarter | Save MB | Forecast | Preview |
+|---|---|---|---|---|---|---|
+| 1 control | 0 | c58c467d841d4490 | 239 / 431 | 25.4 | **126.53** · 147.85, 151.96, 143.75, 134.50, 141.36, 131.07, 144.11, 123.38, 126.39, 118.36, 125.45, 125.22, 126.53, 114.68, 115.36 | **154.28** · 154.28, 176.19, 163.87, 156.21, 211.92, 157.64, 164.46, 148.30, 140.94, 138.02, 141.99, 146.02, 139.81, 154.98, 144.90 |
+| 1 candidate | 0 | c58c467d841d4490 | 226 / 479 | 25.4 | **114.95** · 137.50, 134.31, 117.41, 125.34, 122.56, 114.01, 108.40, 157.38, 102.91, 108.34, 108.82, 108.86, 111.69, 117.48, 114.95 | **137.55** · 151.46, 151.57, 161.51, 143.27, 190.61, 134.75, 133.49, 129.21, 131.81, 133.65, 138.64, 149.58, 133.22, 137.55, 129.54 |
+| 2 control | 0 | c58c467d841d4490 | 231 / 437 | 25.4 | **142.38** · 171.96, 164.06, 149.09, 166.80, 152.00, 156.89, 142.38, 122.18, 119.90, 137.14, 144.65, 134.37, 123.16, 120.37, 130.65 | **150.74** · 168.70, 146.34, 147.41, 149.94, 196.98, 160.81, 148.59, 186.42, 150.74, 158.40, 157.97, 186.42, 135.13, 140.27, 136.59 |
+| 2 candidate | 0 | c58c467d841d4490 | 229 / 412 | 25.4 | **114.68** · 136.17, 128.81, 127.50, 116.59, 118.42, 116.23, 114.68, 120.97, 104.76, 109.22, 105.15, 108.44, 105.66, 107.86, 113.82 | **144.68** · 146.11, 152.30, 145.46, 148.36, 162.30, 144.68, 148.52, 131.92, 139.99, 132.66, 132.38, 132.93, 136.43, 145.93, 133.04 |
+| 3 control | 0 | c58c467d841d4490 | 227 / 431 | 25.4 | **115.42** · 163.77, 140.28, 132.00, 126.60, 138.41, 126.70, 115.39, 113.14, 106.53, 116.97, 108.76, 109.87, 108.23, 115.42, 112.52 | **146.46** · 148.95, 145.84, 143.80, 152.71, 159.62, 158.84, 148.36, 142.21, 163.48, 140.90, 146.46, 143.08, 147.92, 138.76, 135.07 |
+| 3 candidate | 0 | c58c467d841d4490 | 236 / 489 | 25.4 | **121.85** · 148.32, 132.59, 112.15, 117.82, 130.05, 120.02, 121.85, 119.12, 111.20, 135.77, 126.70, 126.79, 133.27, 108.98, 112.04 | **146.72** · 168.38, 146.72, 151.13, 147.92, 146.82, 151.30, 141.62, 156.53, 131.96, 133.03, 148.23, 134.62, 129.74, 130.02, 138.44 |
+
+</details>
+
+Keep the prior profiles and timing variability, including 170 / 168 ms in 7 / 9 and
+156.53 ms on unchanged 9. Preserve 1.5× stage timing and strict 1,500 / 3,000 / 150 /
+300 ms month, quarter, forecast and preview with 15 samples at acceptance and 40 MB exact.
+No acceptance run. The W13 control matched the tracked denovo sources before editing.
+
+Expected counts and a common county funnel split by contracted business share approximate
+the two segments. Immediate activation or dormancy, pooled lines, issuer disruption proxy,
+same-statement refunds and modeled fraud remain. Peer detail and unidentified fees await 34.
+Keep the inherited stability panel, Manual loss, fee concentrations, 463 unknown balances,
+liquidity and calibration findings, FDIC and SBA checks and pooled prepayment limitations.
+Phase 12 owes the 306 Edge references, production tours, accelerated Chrome and forecast
+investigation under 8.15.11. Batch A before B. Keep 34–36 and Phases 10–12 as approved.
+Stop under CLAUDE §§8.2 and 8.10. No release, launch or merge. Stage 12 Trust requires
+separate authorization in a fresh session.

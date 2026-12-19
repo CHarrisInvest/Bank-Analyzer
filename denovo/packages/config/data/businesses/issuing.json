@@ -1,0 +1,12 @@
+{
+  "schemaVersion":1,
+  "source":"12 §4.2, 07 §§2,7–9,17, B §§2,6,8. W8 invented processor and portfolio assumptions. Dollars in cents. At $800 spend per open, $1400 receivable, gross float margin 14%, 4% loss, $8 interchange after cash back, ~$5 operations and $6 replacement CAC leave ~$9 monthly. $12000 allocated fixed suggests 1100–1600 opens before step. Capacity 2500 partner. No scale gate.",
+  "season":[0.92,0.9,0.96,0.98,1,1,1,1,0.97,1,1.07,1.2],
+  "income":[6000000,12000000],"multiples":[0.16,0.12,0.08,0.04,0.02],
+  "mix":[0.15,0.25,0.35,0.15,0.10],"approve":[0.95,0.85,0.65,0.35,0.15],
+  "payment":0.30,"revolve":0.55,"businessSpend":2,"stressDraw":0.4,
+  "network":0.0015,"fraud":0.001,"premium":0.016,"coBrand":0.002,"lift":0.1,
+  "conversion":2500,"consent":0.8,"issue":600,"collection":0.003,
+  "step":0.1,"premiumPrice":0.02,"points":3,"reviewMonths":6,
+  "study":{"cash":0.01,"interchange":0.02,"processor":0.002,"fixed":1200000,"setup":5000000,"prime":0.075,"ftp":0.065,"cac":30000,"ramp":12,"months":120,"band":[1100,1600]}
+}

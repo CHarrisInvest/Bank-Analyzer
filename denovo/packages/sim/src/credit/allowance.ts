@@ -149,8 +149,10 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
     const balloon = lives.balloonQuarter[p] as number;
     const amortMonths = model.amortMonths[p] as number;
     const followed = (model.collateral[p] as number) >= 0;
-    const productUndrawnNow = undrawnShare(model, p, forecast.stress);
-    const productUndrawnLater = undrawnShare(model, p, 0);
+    // Unconditionally cancellable lines have no contractual future draws.
+    const statement=grid.issuing?.[p];
+    const productUndrawnNow = statement?0:undrawnShare(model, p, forecast.stress);
+    const productUndrawnLater = statement?0:undrawnShare(model, p, 0);
     const line = used !== undefined && (model.use[p] as number) > 0;
     const drawnOverMonths = used !== undefined && (model.drawMonths[p] as number) > 0;
     chargeOffOdds(model, p, work.odds);
@@ -163,11 +165,11 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
       const k = at % buckets;
       const cell = first + at;
       const owed = balance[cell] as number;
-      const lossNow = rates.loss[at] as number;
+      const lossNow = Number(statement?rates.lossGivenDefault[at]:rates.loss[at]);
       // Of what the cohort is expected to lose, the part on what its borrowers have yet to draw: from what is drawn of its own commitment, where that is kept.
       const drawnShare = used ? (used[cell] as number) : 0;
-      const undrawnNow = line && drawnShare > 0 ? undrawnShareAt(model, p, forecast.stress, drawnShare) : productUndrawnNow;
-      const undrawnLater = line && drawnShare > 0 ? undrawnShareAt(model, p, 0, drawnShare) : productUndrawnLater;
+      const undrawnNow = !statement && line && drawnShare > 0 ? undrawnShareAt(model, p, forecast.stress, drawnShare) : productUndrawnNow;
+      const undrawnLater = !statement && line && drawnShare > 0 ? undrawnShareAt(model, p, 0, drawnShare) : productUndrawnLater;
       let behind = 0;
       if (late) {
         // Loans already behind: what a default loses now, for the share of each stage that goes on to be charged off.
@@ -217,6 +219,18 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
           const back = j < forecastQuarters + reversionQuarters ? (j - forecastQuarters + 1) / (reversionQuarters + 1) : 1;
           loss = lossNow + (ordinary - lossNow) * back;
           undrawn = undrawnNow + (undrawnLater - undrawnNow) * back;
+        }
+        // Run down only the statement in hand. Monthly payments reduce
+        // exposure within each quarter and through forecast reversion.
+        if(statement){
+          const periods=span*MONTHS_PER_QUARTER;
+          const monthly=1-pow(1-quarterly,1/periods);
+          for(let m=0;m<periods;m++){
+            lost+=share*monthly*loss;
+            share*=(1-monthly)*(1-statement.payment);
+          }
+          j+=span;
+          continue;
         }
         const defaults = share * quarterly;
         lost += defaults * loss * (1 - undrawn);

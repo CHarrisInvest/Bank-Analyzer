@@ -235,6 +235,11 @@ export function businessView(
         servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
+        issuing:c.terms.issuing?{
+          years:cardYears(catalog.config.cards,desk?.history??[]),
+          guidance:'Processor and co-brand terms require a signed proposal. Set the weakest admitted tier, income multiple, six-month review, fee on activation and anniversary, annual prime spread and reward. Larger lines absorb funding. Rewards attract spend but settle next month. Policy adjusts spread for positioning. Delegation tightens after credit or service stress. Runoff stops purchases and retains collection and reward duties. A service transfer cannot sell bank loans.',
+          reporting:'RC-C / HC-C 6.a consumer, 4 business. RC-L / HC-L cancellable unused. RI / HI loan interest and 5.l fees. Combined filing income unidentified.'
+        }:null,
         cards: c.terms.cards ? {
           conversion:'Separate own-issuer authority and customer consent required. No credit transfers.',
           transferable: c.status==='runoff'&&!!desk?.history.at(-1)?.stock&&!desk.history.at(-1)?.queue&&!state.incidents.tail&&!state.runs.player.months,

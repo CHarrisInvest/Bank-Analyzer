@@ -417,7 +417,11 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     put(r, 'rate', scaled >= 0 ? scaled * drivers.rate.most : -scaled * drivers.rate.least);
     const weight = feeWeight[r] as number;
     put(r, "fees",(weight > 0 ? (feePoints[r] as number) / weight : 0)+(r===RETAIL?0:treasuryEffect(state)*catalog.config.treasury.points));
-    put(r, 'features', clamp(featurePoints[r] as number, drivers.features.least, drivers.features.most));
+    const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1)?.issuing;
+    const issued=own?.books[r];
+    const impact=own&&issued?.active?catalog.config.issuing.points*Math.min(1,issued.active/Math.max(1,Number(counted[r])))*
+      (Number(own.policy.reward.kind!=='none')-Number(own.disrupted)-Number(own.policy.annual>0)-Number(issued.requested>issued.purchases+catalog.tiers)):0;
+    put(r, 'features', clamp(Number(featurePoints[r])+impact, drivers.features.least, drivers.features.most));
     put(r, 'service', clamp(drivers.service.perShare * ((service[r] as number) - 1), drivers.service.least, drivers.service.most));
     put(r, 'convenience', clamp(convenience[r] as number, drivers.convenience.least, drivers.convenience.most));
     const n = counted[r] as number;

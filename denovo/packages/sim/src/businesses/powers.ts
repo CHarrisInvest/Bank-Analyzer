@@ -18,6 +18,12 @@ export function isParent(p: AuthorityProfile) {
   return p.entity === 'bhc_sub' || p.entity === 'fhc_sub';
 }
 
+export function commercialCards(state:GameState){
+ const d=state.entityBooks?.services?.desks.find(d=>d.issuing);
+ const h=d?.history.at(-1);
+ return h?.authority&&h.operational&&!state.incidents.tail&&state.businesses.cases.some(b=>b.id===d?.id&&b.status==='effective'&&!b.pending)
+   ?h.issuing?.books[1]?.active??0:0;
+}
 export function powers(catalog: Catalog, regional: RegionalModel | null, state: GameState, p: AuthorityProfile, mode?: BusinessTerms['route']['mode']) {
   const month = state.meta.monthIndex;
   const bars: string[] = [];
@@ -43,6 +49,7 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   }
   if ((p.power !== 'ordinary' || p.id==='mortgageOffice'||p.id==='servicingOffice') && !Object.hasOwn(catalog.config.states.foreclosure, state.setup.homeState))
     bars.push('Missing home jurisdiction');
+  if(p.id==='integratedPayables'&&!commercialCards(state))bars.push('Requires active commercial cards');
   if (p.addonOf && !state.businesses.cases.some(c => c.terms.line === p.addonOf && c.status === 'effective' && !c.pending))
     bars.push('Requires active ' + p.addonOf);
   return bars;

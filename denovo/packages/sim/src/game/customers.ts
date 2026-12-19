@@ -140,6 +140,7 @@ function customerMap(catalog: Catalog): CustomerMap {
   const loanKind = new Int32Array(catalog.loans.length).fill(-1);
   const loanHolding = new Int32Array(catalog.loans.length).fill(-1);
   catalog.loans.forEach((product, i) => {
+    if(product.id.startsWith('credit_card_'))return;
     if (product.offered.through !== 'lending' && product.offered.through !== 'business') return;
     loanKind[i] = CUSTOMER_KINDS.findIndex((kind) => (config.kinds[kind].loanSegments as readonly string[]).includes(product.segment));
     loanHolding[i] = HOLDINGS.indexOf(product.family);
@@ -304,11 +305,21 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
   const now = holdersOf(catalog, state.bank.deposits, loans, month.prices);
   const opened = newHolders(catalog, month.inflow, month.closed, month.prices, new Float64Array(K * H));
   const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
+  const issued=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
   const cardAt=CUSTOMER_KINDS.indexOf('households')*H+HOLDINGS.indexOf('agentCard');
   if(card?.cards){
     now[cardAt]=card.stock;
     opened[cardAt]=card.won;
     customers.sold[cardAt]=card.cross;
+  }
+  const businessAt=CUSTOMER_KINDS.indexOf('smallBusinesses')*H+HOLDINGS.indexOf('agentCard');
+  const share=issued?.stock?(issued.issuing?.books[1]?.accounts??0)/issued.stock:0;
+  if(issued?.issuing){
+    for(const [at,f] of [[cardAt,1-share],[businessAt,share]] as const){
+      now[at]=(at===cardAt?(card?.cards?card.stock:0):0)+issued.stock*f;
+      opened[at]=(issued.won-issued.issuing.converted)*f;
+      customers.sold[at]=(issued.cross-issued.issuing.converted)*f;
+    }
   }
   const slot = customers.at;
   CUSTOMER_KINDS.forEach((kind, c) => {
@@ -330,7 +341,7 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
     const before = customers.count[c] as number;
     const products = (customers.products[c] as number) > 0 ? (customers.products[c] as number) : entry.atOpening;
     const crossed = Math.min(fresh, sold);
-    const newCards=kind==='households'&&card?card.won-card.cross:0;
+    const newCards=issued?(issued.won-issued.cross)*(kind==='households'?1-share:kind==='smallBusinesses'?share:0):kind==='households'&&card?card.won-card.cross:0;
     const won = Math.max(0, fresh - crossed-newCards) / entry.atOpening+newCards;
     const lost = Math.min(before, closed / products);
     const kept = before - lost;
@@ -355,7 +366,10 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
   const offered = offeredHoldings(catalog, decided);
   const scores = scoreMap(catalog).ofKind;
   customers.sold.fill(0);
-  if(card)customers.sold[cardAt]=card.cross;
+  if(issued?.issuing){
+    customers.sold[cardAt]=(issued.cross-issued.issuing.converted)*(1-share);
+    customers.sold[businessAt]=(issued.cross-issued.issuing.converted)*share;
+  }else if(card)customers.sold[cardAt]=card.cross;
   customers.bringDeposits.fill(0);
   customers.bringLoans.fill(0);
   CUSTOMER_KINDS.forEach((kind, c) => {
@@ -580,6 +594,15 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
   });
   // Recurring compensation only. Acquisition bounty is not a perpetual margin.
   const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
+  const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
+  if(own?.issuing){
+    const r=own.issuing;
+    r.books.forEach((b,i)=>{
+      const k=CUSTOMER_KINDS.indexOf(i?'smallBusinesses':'households');
+      const weight=own.stock?b.accounts/own.stock:0;
+      margin[k]=Number(margin[k])+((own.revenue-r.cost+r.direct-r.rewards-own.unitCost)*weight+b.interest-b.balance*fedFunds/MONTHS_PER_YEAR-b.provision)*MONTHS_PER_YEAR/CENTS;
+    });
+  }
   if(card?.cards){
     const k=CUSTOMER_KINDS.indexOf('households');
     margin[k]=Number(margin[k])+(card.cards.share*(1-catalog.config.service.pools.cards.payout)-card.unitCost)*MONTHS_PER_YEAR/CENTS;
@@ -632,7 +655,7 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
       customers: count,
       productsEach: customers.products[c] as number,
       primaryShare: customers.primary[c] as number,
-      holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: holding==='agentCard'?id==='households'&&!!state.entityBooks?.services?.desks.some(d=>d.pool==='cards'&&d.history.at(-1)?.authority):offered[c * H + h] === true })),
+      holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: holding==='agentCard'?!!state.entityBooks?.services?.desks.some(d=>d.pool==='cards'&&d.history.at(-1)?.authority&&(id==='households'||(id==='smallBusinesses'&&d.issuing))):offered[c * H + h] === true })),
       wonMonth: customers.won[c] as number,
       lostMonth: customers.lost[c] as number,
       wonYear: yearOf(customers.wonYear, c),

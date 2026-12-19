@@ -42,6 +42,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.status !== 'effective' ||
     b.pending ||
     b.terms.route.mode === 'buy' ||
+    (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
+    (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||
+      (b.terms.issuing.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer))))||
     (b.terms.cards && (!b.terms.cards.accepted || b.terms.cards.expires<=o.month+1)) ||
     b.effective === null ||
     b.effective >= o.month ||

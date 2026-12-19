@@ -28,10 +28,11 @@ export function cardContest(
   growth: number,
   leads: { channel: number; applications: number; more: number }[],
   funnel: Funnel,
+  approval = c.config.cards.approval,
 ) {
   const q = c.config.cards;
-  const bid = bids[0];
-  if (!bid || bids.length !== 1) throw Error('Expected one card mandate');
+  const bid = bids.at(-1);
+  if (!bid) throw Error('Expected one card mandate');
   const clear = (scale: number) => {
     const paid = leads.map((x) =>
       bid.room ? (scale === 0 ? 0 : x.applications + (scale === 1 ? 0 : x.more)) : 0,
@@ -39,10 +40,10 @@ export function cardContest(
     const volume = paid.reduce((a, b) => a + b, 0);
     const result = clearPool(
       market,
-      [{ ...bid, room: Number.MAX_SAFE_INTEGER, referrals: bid.referrals + volume }],
+      [...bids.slice(0,-1),{ ...bid, room: Number.MAX_SAFE_INTEGER, referrals: bid.referrals + volume }],
       growth,
     );
-    const a = result.awards[0];
+    const a = result.awards.at(-1);
     if (!a) throw Error('Missing issuer award');
     const paidApplications = volume ? (a.referrals * volume) / (bid.referrals + volume) : 0;
     const organic = Math.max(0, a.asked - paidApplications);
@@ -52,10 +53,10 @@ export function cardContest(
       if (!id) throw Error('Unknown introduction channel');
       const quality = c.config.marketing.channels[id].leadQuality;
       return volume
-        ? ((paidApplications * v) / volume) * Math.min(1, q.approval * (1 - q.quality * quality))
+        ? ((paidApplications * v) / volume) * Math.min(1, approval * (1 - q.quality * quality))
         : 0;
     });
-    const approvals = organic * q.approval + accepted.reduce((n, x) => n + x, 0);
+    const approvals = organic * approval + accepted.reduce((n, x) => n + x, 0);
     const won = Math.min(bid.room, approvals * q.completion);
     const take = approvals ? won / approvals : 0;
     if (scale === 1) {
@@ -67,7 +68,7 @@ export function cardContest(
       });
     }
     // Restore origin proportions before the room cap, then apply issuer decisions.
-    const ratio = q.approval * take;
+    const ratio = approval * take;
     a.cross *= ratio;
     a.portable *= ratio;
     a.referrals = Math.max(0, a.referrals - paidApplications) * ratio;
@@ -190,13 +191,14 @@ export function cardCAC(c: CardConfig, spend: number, wins: number) {
 export function cardYears(c: CardConfig, history: ServiceClose[]) {
   const years = new Map<number, { spend: number; wins: number; organic: number; attributed: number }>();
   for (const h of history) {
-    if (!h.cards) continue;
+    const card=h.cards??h.issuing;
+    if (!card) continue;
     const year = Math.floor(h.month / 12) + 1;
     const row = years.get(year) ?? { spend: 0, wins: 0, organic: 0, attributed: 0 };
-    row.spend += h.cards.acquisition / h.cards.level;
-    row.wins += h.cards.incremental;
-    row.organic += h.cards.organic;
-    row.attributed += h.cards.attributed;
+    row.spend += card.acquisition / card.level;
+    row.wins += card.incremental;
+    row.organic += card.organic;
+    row.attributed += card.attributed;
     years.set(year, row);
   }
   return Array.from(years, ([year, row]) => ({

@@ -70,6 +70,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
   const first = bank * products * tiers * buckets;
   let at = 0;
   for (let p = 0; p < products; p++) {
+    const card=grid.issuing?.[p];
     const lateShare = model.late[p] as number;
     const lateCure = model.lateCure[p] as number;
     const cure60 = model.cure60[p] as number;
@@ -82,7 +83,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
     const forecloses = workout !== undefined && workout.forecloses[p] === 1;
     const completes = forecloses ? (workout.completes[p] as number) : 0;
     const worth = forecloses ? Math.min(1, Math.max(0, workout.worth[p] as number)) : 1;
-    const takeUp = workout && modified ? (workout.terms.takeUp[p] as number) : 0;
+    const takeUp = !card && workout && modified ? (workout.terms.takeUp[p] as number) : 0;
     const induced = takeUp > 0 && workout ? (workout.terms.induced[p] as number) : 0;
     const failAgain = workout ? (workout.failAgain[p] as number) : 0;
     let chargedOff = 0;
@@ -147,8 +148,16 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
           // 90 days late: caught up, charged off, or still there.
           const at90 = (late[slot + LATE.days90] as number) - (apart ? (apart.late[kept + LATE.days90] as number) : 0);
           if (at90 > 0) {
-            off = whole(at90 * roll90);
-            const back = Math.min(at90 - off, whole(at90 * cure90));
+            const j=t*buckets+k;
+            // Only the 150 DPD cohort can reach 180 this month. Resolve
+            // cure versus eventual charge-off once on entry to 120.
+            const first90=card?at90-Number(card.d120[j])-Number(card.d150[j]):at90;
+            off = card?Number(card.d150[j]):whole(at90 * roll90);
+            const back = card?whole(first90*cure90/(roll90+cure90)):Math.min(at90 - off, whole(at90 * cure90));
+            if(card){
+              card.d150[j]=Number(card.d120[j]);
+              card.d120[j]=first90-back;
+            }
             late[slot + LATE.days90] = (late[slot + LATE.days90] as number) - off - back;
             cured += back;
             curedInterest += back * monthly * 3;
@@ -212,8 +221,8 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             }
           }
           if (at60 > 0) {
-            const on = whole(at60 * roll60);
-            const back = Math.min(at60 - on, whole(at60 * cure60));
+            const on = whole(at60 * (card?roll60/(roll60+cure60):roll60));
+            const back = card?at60-on:Math.min(at60 - on, whole(at60 * cure60));
             late[slot + LATE.days60] = (late[slot + LATE.days60] as number) - on - back;
             late[slot + LATE.days90] = (late[slot + LATE.days90] as number) + on;
             cured += back;
@@ -231,7 +240,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
             // Where a program is on offer, some who would have caught up stay behind to be offered it (07 §8.4): they are 60 days late now.
             const stays = induced > 0 ? whole(missed * induced) : 0;
             if (stays > 0) late[slot + LATE.days60] = (late[slot + LATE.days60] as number) + stays;
-            const back = whole((missed - stays) * lateCure);
+            const back = card?missed:whole((missed - stays) * lateCure);
             late[slot + LATE.missed] = (late[slot + LATE.missed] as number) - back - stays;
             cured += back;
             curedInterest += back * monthly;

@@ -1,3 +1,4 @@
+import {lockIssue,openIssue,underwriting} from './issuing';
 import {cardContest,closeCards,newFunnel} from './cards';
 import {lockTreasury,lockHandoff} from './treasury';
 import { MONTHS_PER_YEAR } from '../core/time';
@@ -74,6 +75,17 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const available = deskCash(c, s, d) - (d.bank ? reserved : 0) - shared;
     const a = plan(c, parts.markets, s, d, b, month, available);
     const disrupted=d.pool==='cards' && s.incidents.tail>0;
+    const policy=d.issuing&&lockIssue(c,d.issuing,a.policy.mode,a.price,last);
+    if(policy){
+      const q=c.config.issuing;
+      a.room=Math.min(a.room,Math.max(0,available-a.fixed-a.payroll-a.severance)/(q.issue+q.conversion+c.config.cards.review)/a.prices);
+      if(JSON.stringify(policy)!==JSON.stringify(last?.issuing?.policy)){
+        const message='Issue up to tier '+policy.tier+', prime + '+(100*policy.spread).toFixed(2)+'%, '+policy.review+' lines, '+policy.reward.kind+' rewards';
+        s.changes.push({month,area:'loanPricing',mode:a.policy.mode,kind:'action',control:'business.ownCards.terms',to:message,unit:'text'});
+        s.businesses.events.push({month,id:d.id,message});
+      }
+    }
+    if(b.terms.cards&&book.desks.some(d=>d.issuing))a.room=0;
     if(d.pool==='cards'){
       if(disrupted){
         a.limit*=c.config.cards.incidentCapacity;
@@ -130,7 +142,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       });
       s.businesses.events.push({ month, id: b.id, message });
     }
-    return { d, b, a, last, index, disrupted };
+    return { d, b, a, last, index, disrupted,policy };
   });
   return locked.sort((l, r) => l.index - r.index);
 }
@@ -145,6 +157,13 @@ export function compete(
   const { config, catalog: c, industry } = parts,
     cfg = config.service;
   const funnel=newFunnel();
+  const own=locked.find(l=>l.policy);
+  const credit=own?.policy&&underwriting(c,own.policy);
+  let converted=0;
+  const transfer=own?.b.terms.issuing?.conversion;
+  const agent=locked.find(l=>l.d.id===transfer?.agent);
+  const invite=agent&&agent.b.status==='effective'&&!agent.b.pending&&own&&!own.last?.issuing?.invited&&own.a.room&&credit
+    ? config.issuing.consent*credit.approval*config.cards.completion:0;
   refresh(parts, s, book);
   const advisers = industry && s.industry ? nationalAdvisers(industry, s.industry) : null;
   const digital = technologyEffects(c, s.technology).crossSell;
@@ -177,10 +196,12 @@ export function compete(
         a.authority = false;
         a.room = 0;
       }
+      const appeal=b.terms.issuing&&own?.policy?
+        config.issuing.lift*(Number(!!b.terms.issuing.coBrand)+Number(own.policy.reward.kind!=='none')-own.policy.annual/config.issuing.income[0]-(own.policy.spread/config.issuing.premiumPrice-1)*config.issuing.step):0;
       const value=last?.treasury?.value??0;
       const weight =
-        a.authority && a.operational && local
-          ? (local * (p.pool==='cards'?work.cycle.demandMultiple:1) * pull * (1+config.treasury.appeal*value) * service * digital * (1 + Math.max(0, s.marketing.national))) / cfg.pricing[a.price]
+        a.authority && a.operational && local && !(own&&b.terms.cards)
+          ? (local * (1+appeal) * (p.pool==='cards'?work.cycle.demandMultiple:1) * pull * (1+config.treasury.appeal*value) * service * digital * (1 + Math.max(0, s.marketing.national))) / cfg.pricing[a.price]
           : 0;
       const churn = a.handoff?1:
         b.status === 'runoff'
@@ -224,9 +245,19 @@ export function compete(
     }
     const market={...p,outsideWeight:cfg.outsideWeight};
     const change=Math.max(-1,growth/MONTHS_PER_YEAR);
+    const prior=bids.find(b=>b.id===transfer?.agent),issuer=bids.find(b=>b.id===own?.d.id);
+    const move=prior&&issuer?Math.min(issuer.room,prior.stock*invite*Math.min(1,1+change)*(1-Math.min(1,prior.churn))):0;
+    if(issuer)issuer.room-=move;
     Object.assign(p,p.pool==='cards'
-      ?cardContest(c,market,bids,change,work.marketing.cardLeads?.get(p.county)??[],funnel)
+      ?cardContest(c,market,bids,change,work.marketing.cardLeads?.get(p.county)??[],funnel,credit?.approval)
       :clearPool(market,bids,change));
+    if(move){
+      const old=p.awards.find(a=>a.id===prior?.id),next=p.awards.find(a=>a.id===issuer?.id);
+      if(!old||!next)throw Error('Missing conversion legs');
+      old.stock-=move;old.lost+=move;
+      next.stock+=move;next.won+=move;next.asked+=move;next.cross+=move;
+      converted+=move;
+    }
     if (p.pool !== 'wealth') p.providers = distribute(p.providers, p.providers, p.ai - p.aiWon, p.aiWon);
   }
   if (advisers) {
@@ -235,7 +266,7 @@ export function compete(
     if (locked.some((l) => l.d.pool === 'wealth')) work.fiduciary = result.map;
   }
   let bankPlatform = false;
-  for (const { d, b, a, last, disrupted } of locked) {
+  for (const { d, b, a, last, disrupted,policy } of locked) {
     const awards = book.markets.flatMap((p) => p.awards.filter((w) => w.id === d.id));
     const sum = (k: keyof (typeof awards)[number]) => awards.reduce((n, w) => n + w[k], 0);
     const stock = sum('stock'),
@@ -267,8 +298,16 @@ export function compete(
       shared,
       unpaid: 0,
     };
+    if(policy&&b.terms.issuing){
+      h.issuing=openIssue(c,h,last,b.terms.issuing,policy,funnel,work.marketing,converted,disrupted,share,!!invite);
+      if(converted||!last||disrupted!==last.issuing?.disrupted||!!last.stock!==!!h.stock){
+        const message=disrupted?'Processor unavailable. Spending paused.':'Issued '+h.won.toFixed(2)+', converted '+converted.toFixed(2)+'. Partner keeps all prior receivables.';
+        s.businesses.events.push({month:h.month,id:d.id,message});
+        s.alerts.push({month:h.month,kind:'organization',severity:disrupted?'red':'amber',policy:message});
+      }
+    }
     if(b.terms.cards){
-      h.cards=closeCards(c,h,last,b.terms.cards,funnel,work.marketing,disrupted);
+      h.cards=closeCards(c,h,last,b.terms.cards,own?newFunnel():funnel,own?{...work.marketing,won:work.marketing.won.slice(),more:work.marketing.more.slice(),cardCosts:{id:d.id,level:work.marketing.cardCosts?.level??1,media:0,disclosure:0}}:work.marketing,disrupted);
       if(disrupted!==!!last?.cards?.disrupted || !!h.cards.activated!==!!last?.cards?.activated){
         const message=disrupted?'Issuer disrupted. Intake and settlement paused.':
           'Agent cards activated '+h.cards.activated.toFixed(2)+', compensation '+h.revenue+' cents';
@@ -314,6 +353,13 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       });
     };
     if (phase === 'feesAndCustomers') {
+      if(h.issuing){
+        const r=h.issuing;
+        entry(c.roles.cash,c.config.authority.books.pickup,r.interchange);
+        entry(c.roles.cash,c.config.authority.books.pickup,r.annual);
+        entry(c.roles.accruedExpenses,c.roles.cash,r.settled);
+        continue;
+      }
       if(h.cards){
         const {investment,pickup}=c.config.authority.books;
         entry(c.roles.cash,investment,h.cards.settled);
@@ -331,7 +377,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = (h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
+      cost = (h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
        +(h.treasury?h.treasury.notice+h.treasury.partner+h.treasury.processing+h.treasury.interfaces:0);
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
@@ -345,10 +391,11 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     const processing = c.config.opex.lines.find((l) => l.id === c.config.operations.lines.platforms)?.account;
     if (!processing) throw Error('Missing processing expense');
     entry(processing, payable, cost);
+    if(h.issuing)entry(processing,payable,h.issuing.rewards);
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed

@@ -13,7 +13,7 @@ export const treasuryModules = [
   'reconciliation',
   'sweep',
 ] as const;
-export type TreasuryModule = (typeof treasuryModules)[number];
+export type TreasuryModule = (typeof treasuryModules)[number] | 'integratedPayables';
 const positive = z.int().positive(),
   share = z.number().min(0).max(1),
   count = z.int().nonnegative();
@@ -22,6 +22,7 @@ const band = z.tuple([positive, positive]).refine(([a, b]) => a <= b);
 export const treasurySchema = versioned(1, {
   source: z.string().min(1),
   modules: z.record(z.enum(treasuryModules), tariff),
+  payables:tariff,
   middleUnits: positive,
   interface: positive,
   collected: share,

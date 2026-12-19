@@ -67,6 +67,7 @@ export const saleControls: ControlSet<SaleSettings, SaleDecisions> = {
         const i = catalog.loans.findIndex((p) => p.id === entry.product);
         const control = `poolSales.${n}`;
         if (i < 0 || (entry.kind !== 'paying' && entry.kind !== 'defaulted')) issues.push({ control, code: 'unknown' });
+        else if (entry.product.startsWith('credit_card_')) issues.push({control,code:'notAllowed'});
         else if (!inRange(`${control}.share`, entry.share, 0, 1)) return;
         // One sale of each kind for a product: a later one replaces an earlier.
         else if (entry.share > 0) next.poolSales = [...next.poolSales.filter((sale) => sale.product !== i || sale.kind !== entry.kind), { product: i, share: entry.share, kind: entry.kind }];

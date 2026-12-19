@@ -111,7 +111,9 @@ function derive(c: Catalog, rows: Fact[], target: number) {
       : 0;
     f.capital = round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
-    if (f.originations && !(f.line==='sba'&&f.product==='sba_7a'))
+    if(f.line==='ownCards'&&f.product.startsWith('credit_card_'))
+      f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
+    else if (f.originations && !(f.line==='sba'&&f.product==='sba_7a'))
       f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
   }
   return rows;
@@ -275,7 +277,7 @@ export function capture(
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
-    const f = fact(s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
+    const f = fact(book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
     f.balance = Number(balances[i]);
@@ -315,6 +317,17 @@ export function capture(
     if (d.bank) {
       const f=row(named(s,d.id),'business.'+d.id);
       products.set(f.product,f);
+      const issued=d.history.at(-1)?.issuing;
+      if(issued){
+        for(const credit of issued.books){
+          const product=loans.get(credit.id);
+          if(!product)throw Error('Unmapped card');
+          const i=c.loans.findIndex(x=>x.id===credit.id);
+          const cash=credit.payments+credit.recovered+Number(book.curedInterest[i])+
+            (d.history.at(-2)?.issuing?.books.find(x=>x.id===credit.id)?.accrued??0)-credit.qualifying;
+          product.cash+=cash;alm.cash-=cash;
+        }
+      }
       const card=d.history.at(-1)?.cards;
       if(card){
         f.balance=card.receivable;
@@ -725,6 +738,17 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.issuing){
+          const r=h.issuing;
+          const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+r.media+r.disclosure+r.cost;
+          if(service.noninterestExpense!==cost+r.rewards||service.cash!==h.revenue-cost-h.shared-r.settled)
+            return 'Invalid issuing fees or spending';
+          for(const credit of r.books){
+            const loan=rows.find(x=>x.product===credit.id&&x.line==='ownCards');
+            if(!loan||loan.balance!==credit.balance||loan.provision!==credit.provision||
+              loan.interestIncome!==credit.interest||loan.originations!==credit.qualifying)return 'Invalid issuing loan';
+          }
+        }
         if(h.cards){
           const r=h.cards;
           const direct=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+

@@ -126,3 +126,4 @@ export * from './servicing';
 export * from './sba';
 export * from './treasury';
 export * from './cards';
+export * from './issuing';

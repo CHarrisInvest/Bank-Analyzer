@@ -1,3 +1,4 @@
+import {issuePolicy} from './issuing';
 import { z } from 'zod';
 import raw from '../data/businesses/service.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
@@ -15,6 +16,7 @@ export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
   treasury: 'treasury',
   merchant: 'merchant',
   agentCards: 'cards',
+  ownCards: 'cards',
 };
 const count = z.int().nonnegative(),
   positive = z.int().positive(),
@@ -54,7 +56,7 @@ export type ServicePolicy = z.infer<typeof servicePolicy>;
 export const serviceEdits = z
   .strictObject({
     month: count,
-    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy })).nonempty(),
+    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, issuing:issuePolicy.optional() })).nonempty(),
   })
   .refine((x) => new Set(x.lines.map((r) => r.id)).size === x.lines.length);
 export type ServiceEdits = z.infer<typeof serviceEdits>;

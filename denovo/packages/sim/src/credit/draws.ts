@@ -21,6 +21,7 @@ export function drawCommitments(model: CreditModel, grid: LoanGrid, bank: number
   if (!used) return;
   const { adjustmentPerMonth, highest } = model.config.exposure.utilization;
   for (let p = 0; p < products; p++) {
+    if(grid.issuing?.[p])continue;
     const use = model.use[p] as number;
     const months = model.drawMonths[p] as number;
     if (use === 0 && months === 0) continue;
@@ -67,7 +68,7 @@ export function undrawnByProduct(grid: LoanGrid, bank: number, out: Float64Array
       const share = used[cell] as number;
       if (share > 0) undrawn += ((balance[cell] as number) * (1 - share)) / share;
     }
-    out[p] = undrawn;
+    out[p] = grid.issuing?.[p]?.unused??undrawn;
   }
   return out;
 }

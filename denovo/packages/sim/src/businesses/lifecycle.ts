@@ -60,7 +60,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   }
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
-  if(conversion&&(!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
+  if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
     !(state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
   // A conversion signs a runoff and a separately reviewed referral mandate.
   // No buyer, transfer, commitment or proceeds are presumed.
@@ -72,6 +72,10 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   let c: BusinessCase;
   if (request.action === 'launch') {
     const { terms, id } = request;
+    const transfer=terms.issuing?.conversion;
+    if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
+      !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
+    if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject();
     const p = catalog.config.authority.profiles.find(p => p.id === terms.line);
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
       book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
@@ -144,6 +148,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     const m = mandate(catalog, state, c);
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
+    if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
     if (action === 'restart') {
       if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
@@ -191,7 +196,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if (c.terms.cards && !c.terms.cards.accepted) {
+    if ((c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
       log(state,c,'issuer declined the contract',true);
       continue;
@@ -221,6 +226,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
     bars.push(...issuerBars(catalog,state,c));
+    if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
     if (bars.length) {

@@ -1,3 +1,4 @@
+import {authorize} from '../../businesses/issuing';
 import {intake,limitSba,place,type File} from '../../businesses/sba';
 import {retainDelivery} from '../../businesses/servicing';
 import {settleMortgages,prepareMortgage,closeMortgage,finishMortgage} from '../../businesses/mortgage';
@@ -79,6 +80,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(state.entityBooks?.sba)limitSba(catalog,state,closing);
         // The loan officers are paid on what they closed, before partners' loans join it: as far as the bank has the money for it (below).
         const ownClosed = Float64Array.from(closing.volume);
+        if(state.entityBooks?.services)authorize(catalog,state,closing,calendar.monthOfYear(ctx.month),Math.max(0,1-work.cycle.demandMultiple));
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
         if (chosen.growthGate) {
           const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing, state.governance.late > state.governance.creditLimit);

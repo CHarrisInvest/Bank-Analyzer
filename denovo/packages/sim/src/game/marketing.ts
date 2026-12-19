@@ -390,12 +390,12 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   const offered = MARKETING_TARGETS.map((_, t) => holdings[(map.kind[t] as number) * HOLDINGS.length + (map.holding[t] as number)] === true);
   delete work.cardLeads;
   delete work.cardCosts;
-  const desk = state.entityBooks?.services?.desks.find(d=>d.pool==='cards');
+  const desk = state.entityBooks?.services?.desks.findLast(d=>d.pool==='cards');
   const mandate = desk && state.businesses.cases.find(b=>b.id===desk.id);
   if (desk) {
     work.cardLeads=new Map();
     work.cardCosts={id:desk.id,media:0,disclosure:0,level};
-    offered[cardTarget]=mandate?.status==='effective' && !mandate.pending && month<(mandate.terms.cards?.expires??0);
+    offered[cardTarget]=mandate?.status==='effective' && !mandate.pending && month<(mandate.terms.cards?.expires??mandate.terms.issuing?.expires??0);
   }
   plannedSpend(config, decided, totalAssets(catalog, state.bank.ledger.balances) / CENTS, month, work.spend, pinned, offered);
   if(!offered[cardTarget]) {
@@ -694,7 +694,8 @@ export function closeMarketingMonth(parts: MarketingParts, state: GameState, wor
     let won = 0;
     for (let c = 0; c < C; c++) won += work.won[c * T + t] as number;
     if(t===cardTarget){
-      mkt.organic[t]=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1)?.cards?.organic??0;
+      const h=state.entityBooks?.services?.desks.findLast(d=>d.pool==='cards')?.history.at(-1);
+      mkt.organic[t]=h?.issuing?.organic??h?.cards?.organic??0;
       continue;
     }
     mkt.organic[t] = Math.max(0, (close.fresh[(map.kind[t] as number) * H + (map.holding[t] as number)] as number) - won);

@@ -736,7 +736,7 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
   const waiting = inForeclosure(catalog, book.grid, new Float64Array(outLoans.length));
   for (let p = 0; p < outLoans.length; p++) {
     outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay)) + Math.max(0, (waiting[p] as number) - (book.workouts.foreclosing[p] as number));
-    outUnfunded[p] = roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
+    outUnfunded[p] = book.grid.issuing?.[p]?0:roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
   }
 }
 
@@ -801,6 +801,8 @@ export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Led
   const lines: PostingLine[] = [];
   let total = 0;
   catalog.loans.forEach((p, i) => {
+    const statement=book.grid.issuing?.[i];
+    if(statement)book.interest[i]=statement.interest;
     const interest = book.interest[i] as number;
     book.accrued[i] = (book.accrued[i] as number) + interest;
     if (interest > 0) lines.push(credit(p.ledger.interestIncome, cents(interest), { product: p.id }));

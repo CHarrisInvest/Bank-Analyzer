@@ -33,6 +33,8 @@ export interface LoanGrid extends LoanGridShape {
   readonly rows: number;
   /** rows × buckets. */
   readonly cells: number;
+  /** Open-end billing and 120/150 DPD subsets of days90, local to product. */
+  issuing?: Record<number,{payment:number;unused:number;interest:number;grace:number[];d120:number[];d150:number[]}>;
   /** Outstanding principal. */
   readonly balance: Float64Array;
   /** Balance-weighted annual coupon, decimal. */

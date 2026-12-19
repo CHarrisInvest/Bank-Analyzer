@@ -11,6 +11,7 @@
     "reconciliation":{"units":100,"price":25,"cost":1,"hard":false},
     "sweep":{"units":1,"price":1500,"cost":100,"hard":true}
   },
+  "payables":{"units":100,"price":25,"cost":5,"hard":true},
   "middleUnits":10, "interface":10000, "collected":0.9, "adoption":0.75,
   "controls":0.75,"shockCapacity":0.5,"wireRisk":0.25,"appeal":0.18,"primary":0.08,"points":4,
   "thresholdAssets":300000000,"thresholdClients":150,

@@ -542,7 +542,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     }
     const services=copy.entityBooks?.services;
     if(services && state.industry && industry && markets &&
-       copy.entityBooks?.pending.some(o=>o.action==='commit'&&copy.businesses.cases.some(b=>b.id===o.id&&b.terms.cards))){
+       copy.entityBooks?.pending.some(o=>o.action==='commit'&&copy.businesses.cases.some(b=>b.id===o.id&&(b.terms.cards||b.terms.issuing)))){
       for(const county of copy.franchise?.counties??[]){
         if(!services.markets.some(p=>p.pool==='cards'&&p.county===county)){
           services.markets.push(...countyPools(config.service,markets,industry,state.industry,county,

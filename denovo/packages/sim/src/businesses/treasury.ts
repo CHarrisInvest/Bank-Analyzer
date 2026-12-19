@@ -6,6 +6,7 @@ import {
   type TreasuryOrder,
   type BoxTerms,
 } from '@denovo/config';
+import {commercialCards} from './powers';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { ValidationResult, DecisionPatch } from '../game/decisions';
@@ -77,6 +78,7 @@ export type TreasuryClose = {
   value: number;
 };
 export function moduleName(line: string) {
+  if(line==='integratedPayables')return line;
   return treasuryModules.find((k) => k === line);
 }
 export function operating(s: GameState) {
@@ -86,7 +88,7 @@ export function canAttach(c: Catalog, s: GameState, id: number, line: string) {
   const d = operating(s);
   return (
     !!d &&
-    !!moduleName(line) &&
+    (line!=='integratedPayables'||commercialCards(s)>0)&&!!moduleName(line) &&
     !d.modules?.some((m) => m.id === id) &&
     s.businesses.cases.some((b) => b.id === d.id && b.status === 'effective' && !b.pending) &&
     s.settings.depositOffered[c.deposits.findIndex((p) => p.id === 'dda_business')] === true
@@ -100,7 +102,7 @@ function change(s: GameState, id: number, message: string, mode: BoxTerms['mode'
     area: 'staffing',
     mode,
     kind: 'action',
-    control: s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
+    control: s.businesses.cases.some(b=>b.id===id&&b.terms.issuing)?'business.ownCards.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
     to: message,
     unit: 'text',
   });
@@ -153,7 +155,7 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
-    if ((b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+    if ((b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
     b.status !== 'effective' ||
@@ -196,6 +198,7 @@ export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, c
       !last?.unpaid &&
       (!last?.cards || (!s.incidents.tail &&
         s.businesses.cases.some(b=>b.id===d.id&&b.terms.cards?.issuer===d.transfer?.counterparty))) &&
+      (!last?.issuing||(!last.issuing.outstanding&&!s.incidents.tail&&s.businesses.cases.some(b=>b.id===d.id&&b.terms.issuing?.processor===d.transfer?.counterparty)))&&
       !last?.treasury?.repo &&
       !last?.treasury?.fund &&
       d.transfer.cost <= available - fixed &&
@@ -216,7 +219,8 @@ export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, c
   return a.handoff?.cost ?? 0;
 }
 
-export function blockedModule(name: TreasuryModule, scanner: boolean, domestic: boolean) {
+export function blockedModule(name: TreasuryModule, scanner: boolean, domestic: boolean, cards=0) {
+  if(name==='integratedPayables')return !(cards>0);
   return (name === 'remoteCapture' && !scanner) || (name === 'internationalWire' && !domestic);
 }
 
@@ -261,7 +265,8 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
   const basket = working ? (servicing ? contracted : active) : [];
   a.modules = basket.map((m) => m.id);
   const domestic = basket.some((m) => m.name === 'domesticWire');
-  const blocked = basket.filter((m) => blockedModule(m.name, scanner, domestic));
+  if(basket.some(m=>m.name==='integratedPayables'))a.commercialCards=commercialCards(s);
+  const blocked = basket.filter((m) => blockedModule(m.name, scanner, domestic,a.commercialCards));
   const dependencies = blocked.length === 0;
   const previous = last?.treasury?.uses.filter((u) => u.blocked).map((u) => u.name) ?? [];
   if (previous.join() !== blocked.map((m) => m.name).join())
@@ -295,7 +300,7 @@ export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, availab
       : round(
           (a.opening + a.backlog + a.room) *
             scale *
-            Object.values(cfg.modules).reduce((n, m) => n + m.cost * m.units, 0) *
+            Object.values(cfg.modules).reduce((n, m) => n + m.cost * m.units, a.commercialCards?cfg.payables.units*cfg.payables.cost:0) *
             a.prices,
         ));
   if (available < reserve + a.fixed + a.payroll + a.severance + a.termination) a.funding = false;
@@ -372,7 +377,7 @@ export function deliveredValue(
 ) {
   if (!h.authority || !h.operational || !h.served || !t.clients) return 0;
   const used = t.uses.filter((u) => u.units > 0);
-  const reference = used.reduce((n, u) => n + u.units * c.config.treasury.modules[u.name].price, 0);
+  const reference = used.reduce((n, u) => n + u.units * (u.name==='integratedPayables'?c.config.treasury.payables:c.config.treasury.modules[u.name]).price, 0);
   if (!reference) return 0;
   const pricing = 2 - (t.collected - t.legacy) / reference;
   const spread = t.repo || t.fund ? t.yieldRate - t.sofr : 0;
@@ -473,7 +478,7 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
     // A blocked-only basket or an unfilled sweep alone gets no checking
     // allocation, basic bill replacement or funding credit.
     const delivered =
-      repo || fund || basket.some((m) => m.name !== 'sweep' && !blockedModule(m.name, !!h.scanner, domestic));
+      repo || fund || basket.some((m) => m.name !== 'sweep' && !blockedModule(m.name, !!h.scanner, domestic,h.commercialCards));
     const clients = delivered ? enrolled : 0;
     const middle = clients * terms.middle;
     assigned += clients;
@@ -489,11 +494,11 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
     for (const m of basket) {
       // Keep signed access and its fixed cost. Reject unavailable items
       // before processing, with no charge, unit expense or later rebill.
-      const blocked = blockedModule(m.name, !!h.scanner, domestic);
-      const def = cfg.modules[m.name],
+      const blocked = blockedModule(m.name, !!h.scanner, domestic,h.commercialCards);
+      const def = m.name==='integratedPayables'?cfg.payables:cfg.modules[m.name],
         route = s.businesses.cases.find((b) => b.id === m.id)?.terms.route;
       const units =
-        (blocked || (m.name === 'sweep' && !repo && !fund) ? 0 : clients + middle * (cfg.middleUnits - 1)) *
+        (blocked || (m.name === 'sweep' && !repo && !fund) ? 0 : m.name==='integratedPayables'?Math.min(clients,h.commercialCards??0):clients + middle * (cfg.middleUnits - 1)) *
         def.units;
       const list = round(units * def.price * multiplier),
         charge = round(list * (1 - terms.concession)),
@@ -530,7 +535,7 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
     const vendor = uses.reduce(
       (v, r) =>
         v +
-        (1 - r.share) * r.charge * (cfg.modules[r.name].hard ? 1 : analysis ? invoice.increment / analysis : 0),
+        (1 - r.share) * r.charge * (r.name==='integratedPayables'||cfg.modules[r.name].hard ? 1 : analysis ? invoice.increment / analysis : 0),
       0,
     );
     const partner = collected - round((collected - vendor) * share);

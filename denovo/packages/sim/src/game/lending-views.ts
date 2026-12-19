@@ -205,7 +205,9 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
   const closedByFamily = new Float64Array(catalog.families.length);
   const effects = noTermEffects();
   const products = catalog.loans.map((p, i): LendingProductView => {
-    const offered = settings.loanOffered[i] === true;
+    const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
+    const statement=issued?.issuing?.books.find(b=>b.id===p.id);
+    const offered = settings.loanOffered[i] === true||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
     const rows = (values: ArrayLike<number>) => Array.from({ length: T }, (_, t) => (values[i * T + t] as number) / CENTS);
     // At a month end nothing is left in the slot of loans due at once: the next slot closes in the coming month.
     const pipeline = new Array<number>(due - 1).fill(0);
@@ -239,7 +241,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
         return [{ id: spec.id, label: spec.label, what: spec.what, chosen: spec.options[settings.loanTerms[i * catalog.terms.length + k] as number]?.id ?? spec.default, standard: spec.default, options: spec.options.map((option) => ({ ...option })) }];
       }),
       tierLimits: Array.from({ length: T }, (_, t) => settings.loanTierLimits[i * T + t] as number),
-      approvalRates,
+      approvalRates:issued?.issuing?catalog.config.issuing.approve.map((rate,k)=>k<(issued.issuing?.policy.tier??0)?rate:0):approvalRates,
       applications: rows(book.applied),
       approved: rows(book.approved),
       booked: rows(book.booked),

@@ -1,3 +1,4 @@
+import {assumptions,issueCurves} from './issuing-economics';
 import {cardCurves} from './card-economics';
 import {liveTreasuryCurves} from './treasury-economics';
 import { serviceRoutes, type AuthorityProfile } from '@denovo/config';
@@ -139,12 +140,19 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   const earning = records.map((r) => {
     const close = s.management.history[r.month];
     if (!close) return null;
-    return allocate(unpack(c, close), close.method).find((x) => x.entity > 0 && x.product === 'business.' + d.id);
+    const rows=allocate(unpack(c,close),close.method);
+    const service=rows.find(x=>x.entity>0&&x.product==='business.'+d.id);
+    if(service&&r.issuing)for(const loan of rows.filter(x=>x.line==='ownCards'&&x.product.startsWith('credit_card_'))){
+      service.pretax+=loan.pretax;
+      service.allocated+=loan.allocated;
+      service.overhead+=loan.overhead;
+    }
+    return service;
   });
   const last = earning.at(-1);
   if (!last) return null;
   const annual = (n: number) => round((n * 12) / records.length);
-  const revenue = annual(records.reduce((n, r) => n + r.revenue, 0)),
+  const revenue = annual(records.reduce((n, r) => n + r.revenue+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
     profit = annual(earning.reduce((v, r) => v + (r?.pretax ?? 0), 0));
   const first = records[0]?.opening ?? 0;
   const growth = first ? h.stock / first - 1 : 0;
@@ -166,7 +174,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves: h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
+    curves:h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
       : curves(c.config, d.pool, d.pool === 'treasury' ? { ...model, share: 0 } : model),
     overhead,
@@ -202,7 +210,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     payout: h.payout,
     fixed: h.fixed+(h.treasury?.interfaces??0),
     payroll: h.payroll,
-    unitCost: h.unitCost+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
+    unitCost:h.unitCost+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
     step: h.step,
     shared: h.shared,
     severance: h.severance,
@@ -247,7 +255,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       model,
       feeCents: t.fee,
       ticket: t.unit,
-      curves: (pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+      curves: (p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),
