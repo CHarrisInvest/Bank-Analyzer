@@ -334,7 +334,7 @@ it('limits portable wins to the one surviving lift-out and books genuine introdu
   play(s, 12);
   const rows = desk(s).history;
   expect(rows.filter((h) => h.moved > 0)).toHaveLength(1);
-  expect(rows.reduce((n, h) => n + h.moved, 0)).toBeLessThanOrEqual(6);
+  expect(rows.reduce((n, h) => n + (h.wealth?.portable ?? 0), 0)).toBeLessThanOrEqual(6);
   expect(
     rows.some(
       (h) =>

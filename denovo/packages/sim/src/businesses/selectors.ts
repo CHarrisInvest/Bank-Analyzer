@@ -1,4 +1,4 @@
-import {wealthBars} from './wealth';
+import {providerDue,wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
 import {CUSTOMER_KINDS} from '@denovo/config';
 import {allocate,unpack} from './profit';
@@ -174,6 +174,7 @@ export function businessView(
       const cash = liquidity(catalog, state, p);
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
       bars.push(...wealthBars(catalog,state,c));
+      if (providerDue(state,c)) bars.push('Outside provider will terminate at the next lock');
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
@@ -248,9 +249,10 @@ export function businessView(
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
         wealth:c.terms.wealth?{
           statement:desk?.history.at(-1)?.wealth,
+          providerWithdrawal:providerDue(state,c),
           recommended:(desk?.history.at(-1)?.wealth?.managed??0)>=catalog.config.wealth.advice,
           registered:c.reviews.some(r=>r.kind==='license'&&r.granted),
-          guidance:'The $100M target is advice. Sign first, renew expired consent, then capitalize subsidiaries and commit separately. Growth and utilization bound intake. Hire qualified staff before delivery. Pricing affects new mandates only. Fund and model weights apply to new RIA accounts after three months. Runoff stops fees. Transfer needs consent and a qualified successor. Provider assets stay outside the bank.',
+          guidance:'The $100M target is advice. Sign first, renew expired consent, then capitalize subsidiaries and commit separately. Growth and utilization bound intake. Hire qualified staff before delivery. Pricing affects new mandates only. Fund and model weights apply to new RIA accounts after three months. Runoff stops fees. Transfer needs consent and a qualified successor. Provider assets stay outside the bank. A missed signed asset minimum ends introductions at the following lock. Claims and runoff duties continue.',
           reporting:'Networking share only in 5.d.(1). Nonfiduciary advice in 5.l. Only unpaid claims enter other assets. RC-T excludes these accounts.'
         }:null,
         trust:c.terms.trust?{

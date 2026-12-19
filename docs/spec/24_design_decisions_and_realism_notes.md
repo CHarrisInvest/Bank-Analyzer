@@ -11850,3 +11850,68 @@ Peak severe target gap $23,097,682.30 at 141. Keep 463 filings / $328,276,000
 unresolved pending owner pairing. Preserve 8.15.11, source and timing work.
 Stop under §§8.2 and 8.10. Separate authorization and fresh session for 14.
 Keep brokerage products there, own dealer in 17 and actual closings in Phase 10.
+
+### 2026-12-19 — Phase 9 Stage 13 — Wealth corrective pass
+
+Owner authorized only the three findings and integration coverage. Remote
+and clean local de-novo at [33dfcc4a](https://github.com/CHarrisInvest/Bank-Analyzer/commit/33dfcc4ae809242ce11f6e107ec4edf0c7e9b65c).
+All six [Stage 13 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50507092888)
+passed. [Check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50507092888/job/155844341537)
+confirmed exactly 2,398 Vitest in 170 files and 88 Playwright in 11 once each.
+[Decisions 9.13.12–15](OWNER_DECISIONS.md#phase-9-stage-13--wealth-corrective-pass).
+[Hand calculations](../../denovo/README.md#wealth-corrections) and
+`pnpm sim:run --wealth-corrections`. Keep businesses/wealth.json and
+service.json judgments. All additional scenarios use invented inputs.
+
+| Finding | Reproduction and result |
+|---|---|
+| Source units | Six eligible lift-outs became 3.125 mixed or 0.25 large clients. Convert all household leads before the single county contest. Ample cases win six at 6/11.52/144 units. Scarce case still wins only 2.172767 large mandates. Professional and marketing wins retain their shares. |
+| Pricing period | Holding team readiness fixed, early fund charges overstated a constructed capacity quote by $5,690.98. Exclude early awards even after commissioning. Independent $25M example gives $7,866.67 early and $9,033.33 when ready. With one service month left, 24 and five months to pay back become unattainable. |
+| Provider | Previously the launch rejected the review clause and an accepted arrangement continued without a provider decision. Optional signed review uses the prior close. Below the minimum, terminate at lock. Review at 15, exit at 16, $23,481,091.36 outside, $101.10 cash, $1.02 reversal, one $1,678.38 charge, discharge 61. |
+| Shared clients | Trust, private and partner desks contest one pool. During a simultaneous interruption keep collective holdings and outside assets. Release only consenting managed clients. Verify the independent continuation, coincident exits, long packets, threshold equality and tamper rejection. Save 87, rule 30. |
+| Reconciliation | At 25 the three routes' linked counts increase by 8.374081, 6.859863 and 3.017003. Same mandates, AUM, marks, receipts and live crossings. Private direct −$0.38, allocation +$5.71, revenue overhead +$0.33. Pretax −$107,574.79 → −$107,580.45 and −$105,089.72 → −$105,095.05 by RWA. Networking and RIA pretax unchanged. |
+| Controls | All 14 earlier commands through Trust byte-identical, including --issuing-corrections and --trust-example. Same independent Wealth results across 4,752 paths, 854 crossings, 740 unattainable curves and 1,044 sustained recoveries. No retuning or seed changes. |
+
+W13, isolated alternating 120-month strict replays. Linux x64 Intel Xeon
+Platinum 8573C, four CPUs, 16 GiB. Node 24.22.3, pnpm 12.26.0, data
+2026-06-30-ba8e91da0b. Compared all 1,221 tracked denovo files in the
+baseline archive to 33dfcc4a. All six exited 1 solely on forecast.
+Saves 25.4 MB. Forecast 159.15 → 159.85 ms (+0.44%), preview
+180.44 → 183.13 ms (+1.49%). Preserve prior timing misses and limits.
+
+| Pair | Exit | Hash | Mean / quarter ms | Forecast ms | Preview ms |
+|---|---|---|---|---|---|
+| 1 33dfcc4a | 1 | c58c467d841d4490 | 332 / 620 | **195.76** · 225.90, 205.46, 204.01, 205.29, 192.95, 207.20, 193.25, 187.30, 183.64, 196.54, 182.43, 186.14, 179.29, 195.76, 231.01 | **224.78** · 247.60, 281.98, 244.85, 236.18, 244.25, 224.78, 217.33, 219.05, 236.89, 221.46, 216.53, 247.68, 216.99, 213.72, 217.07 |
+| 1 Correction | 1 | c58c467d841d4490 | 305 / 642 | **159.85** · 188.03, 183.76, 169.31, 161.11, 203.77, 163.91, 170.56, 159.85, 147.17, 151.53, 150.25, 145.96, 149.85, 153.38, 155.79 | **185.59** · 206.35, 188.38, 193.50, 180.44, 183.46, 181.03, 173.87, 176.97, 185.59, 173.63, 194.59, 200.62, 263.48, 186.86, 169.52 |
+| 2 33dfcc4a | 1 | c58c467d841d4490 | 281 / 666 | **150.37** · 177.72, 176.16, 162.89, 170.02, 176.36, 159.63, 150.35, 150.60, 141.56, 150.37, 148.09, 144.74, 145.91, 148.42, 145.91 | **180.44** · 195.14, 192.35, 179.32, 204.86, 186.49, 171.95, 185.81, 172.63, 184.10, 179.17, 174.57, 169.70, 181.33, 180.44, 169.86 |
+| 2 Correction | 1 | c58c467d841d4490 | 286 / 838 | **167.96** · 186.71, 180.10, 172.71, 171.66, 177.40, 172.60, 154.42, 167.96, 145.50, 152.86, 149.52, 154.60, 206.28, 149.46, 150.17 | **183.13** · 205.76, 186.37, 196.64, 193.18, 179.88, 182.05, 176.09, 179.29, 191.20, 177.81, 175.04, 183.13, 171.77, 197.02, 186.07 |
+| 3 33dfcc4a | 1 | c58c467d841d4490 | 291 / 602 | **159.15** · 189.78, 204.91, 167.94, 190.72, 182.83, 159.15, 158.53, 158.11, 147.97, 179.90, 147.28, 143.44, 155.82, 156.16, 162.36 | **180.30** · 206.05, 186.18, 226.74, 192.08, 186.21, 180.30, 171.47, 185.78, 173.32, 177.14, 176.98, 182.81, 170.44, 175.29, 174.52 |
+| 3 Correction | 1 | c58c467d841d4490 | 297 / 625 | **150.61** · 199.20, 193.58, 179.07, 156.28, 161.53, 150.92, 155.24, 150.17, 146.52, 147.59, 146.48, 144.99, 146.54, 150.61, 149.63 | **178.95** · 202.47, 185.21, 191.16, 181.81, 176.12, 173.26, 176.80, 171.32, 175.23, 172.59, 188.50, 174.79, 189.08, 191.48, 178.95 |
+
+Focused lint passed after a strict null comparison in the test helper.
+Simulation typecheck, 134 focused cases, eight further cases covering
+all four Phase 8 corrections and nine affected browser cases passed.
+One two-worker verify passed 14/14 in 1,230.725 s. Fresh discovery matched
+2,409 Vitest in 171 files and 88 Playwright in 11 exactly once. Outlook fan
+17.235 s under 20 s. Both backtests, eight calibration layers and all nine
+portable requirements passed. All 12 diagnostics match 33dfcc4a. Keep the
+checking beta gaps, 3.12% stress losses, 19 forced runs, 51 failures,
+7/7 efficiency years, build warning and previous local failure records.
+
+Ordered DE-NOVO hashes unchanged at 24 and 120, `2695f9b2009f2386` then
+`c58c467d841d4490`. No re-pin. Mean month 296.71 ms, maximum quarter
+598 ms, forecast 212 ms, preview 215 ms, 25,372,585 bytes. The five-run
+forecast increased from 179 ms, within the stage allowance. W13 compares
+isolated 15-sample medians. Keep the reference investigation and strict limits.
+Unchanged $83,967.34 quarter at 36, $418,219.50 release at 45, $9,100,942.66
+cumulative NI, $383,329,667.81 assets and $37,600,942.66 CET1. $6.8M sold
+for $75k gain. Trailing $3,746,087.53 pretax less $325,662.03 tax gives
+$3,420,425.50 net, $1,256,953.28 provision vs $647,503.74 expected,
+20.94% RAROC vs 10.90% COE. Both 24-month paths survived. Peak severe
+plan gap $23,097,682.30 at 141.
+
+Keep pooled cohorts, aging, duration, fixed allocations, arrears risk and
+economic misses. Provider withdrawal is one contractual review. No random
+provider failure. Preserve 463 unresolved filings / $328,276,000, source
+checks and 8.15.11. Stop under §§8.2 and 8.10. Brokerage needs separate
+owner authorization and a fresh session. Keep Batch A ahead of B.

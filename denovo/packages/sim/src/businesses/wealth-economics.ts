@@ -2,7 +2,7 @@ import type { BankConfig, WealthContract } from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
 import { sweep, type Model } from './economics';
 import type { ServiceClose } from './service';
-import { annualAdvice, bankShare, type WealthClose } from './wealth';
+import { annualAdvice, bankShare, householdsPerUnit, providerWithdraws, type WealthClose } from './wealth';
 
 interface Assumptions {
   ticket: number;
@@ -12,8 +12,36 @@ interface Assumptions {
   adoption: number;
 }
 interface Live {
-  h: ServiceClose;
-  w: WealthClose;
+  paid: number;
+  h: Pick<
+    ServiceClose,
+    | 'month'
+    | 'stock'
+    | 'opening'
+    | 'lost'
+    | 'authority'
+    | 'staffing'
+    | 'funding'
+    | 'operational'
+    | 'payout'
+    | 'unitCost'
+    | 'step'
+    | 'policy'
+    | 'backlog'
+  >;
+  w: Pick<
+    WealthClose,
+    | 'accounts'
+    | 'total'
+    | 'providerAssets'
+    | 'fund'
+    | 'model'
+    | 'gross'
+    | 'billed'
+    | 'income'
+    | 'referrals'
+    | 'reversal'
+  >;
   terms: WealthContract;
   ftp: number;
   expense: number;
@@ -43,9 +71,24 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         pretax: live.w.income + live.ftp - live.expense,
       }
     : null;
+  // The comparison starts immediately after this close. A still-unknown
+  // review cannot authorize earnings on the other side of the review date.
+  const nextMonth = (h?.month ?? 0) + 1;
+  const review = terms?.network?.review;
+  const reviewMonth = live && review ? live.paid + review.afterMonths + 1 : Infinity;
+  const stop = live
+    ? Math.min(
+        live.terms.expires,
+        reviewMonth > nextMonth || providerWithdraws(live.terms, live.paid, nextMonth, live.w.providerAssets)
+          ? reviewMonth
+          : Infinity,
+      )
+    : Infinity;
+  const horizon = Math.min(c.profit.paybackMonths, Math.max(0, stop - nextMonth));
+  const ready = live ? live.paid + c.authority.shortMonths : 0;
   const available = live
     ? live.active &&
-      live.terms.expires > live.h.month + 1 &&
+      horizon > 0 &&
       live.h.authority &&
       live.h.staffing &&
       live.h.funding &&
@@ -57,7 +100,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
   const capacity = available ? Math.max(0, m.capacity * (h?.policy.utilization ?? 1) - (h?.backlog ?? 0)) : 0;
   const attrition = h?.opening ? Math.min(1, h.lost / h.opening) : 1 - retention;
   const large = terms?.large ?? Number(ticket === q.largeTicket);
-  const accounts = 1 - large + large / q.largeTicket;
+  const accounts = householdsPerUnit(large, q.largeTicket);
   const aum = t.unit * 100 * market;
   return (['discount', 'standard', 'premium'] as const).flatMap((price) =>
     [false, true].map((stress) => {
@@ -65,16 +108,19 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         demand = stress ? c.profit.stressVolume : 1;
       const fee = (size: number) =>
         annualAdvice(c, aum * size, 1, terms?.schedule ?? 'blended', c.service.pricing[price]) / size;
-      const offer =
-        (fee(1) * (1 - large) + fee(q.largeTicket) * large + aum * q.fund * (terms?.fund ?? adoption)) / 12;
-      const result = (n: number, prior = n) => {
+      const advice = fee(1) * (1 - large) + fee(q.largeTicket) * large;
+      const management = aum * q.fund * (terms?.fund ?? adoption);
+      const result = (n: number, prior = n, elapsed = 1, earlySurvivors = 0) => {
         const fraction = current ? Math.min(1, n / current) : 0;
         const extra = Math.max(0, n - current);
         const newUnits = Math.max(0, extra - Math.max(0, prior - current) * (1 - attrition));
         const installedRamp = current ? Math.max(0, Math.min(current, n) - prior) / current : 0;
+        const base = extra - newUnits * (1 - c.trust.partial);
+        const commissioned = nextMonth + elapsed - 1 >= ready;
+        const offer = (advice + (commissioned ? management : 0)) / 12;
         const billed =
           round((w?.billed ?? 0) * (fraction - installedRamp * (1 - c.trust.partial))) +
-          bankShare(round(offer * (extra - newUnits * (1 - c.trust.partial))), m.share);
+          bankShare(round(offer * base - (commissioned ? (earlySurvivors * management) / 12 : 0)), m.share);
         const operating =
           fixed +
           round(Math.min(m.capacity, n + (h?.backlog ?? 0)) * t.each * m.prices) +
@@ -90,17 +136,15 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
           round(cost * operating)
         );
       };
-      const curve = sweep(
-        c.service,
-        t,
-        { ...m, capacity },
-        price,
-        cost,
-        c.profit.paybackMonths,
-        demand,
-        result,
-        result,
-      );
+      // Keep pre-commissioning additions in advice as they age. Only
+      // replacement clients and fresh growth can elect the fund later.
+      let early = 0;
+      const rampResult = (n: number, prior: number, elapsed: number) => {
+        if (elapsed === 1) early = 0;
+        early = nextMonth + elapsed - 1 < ready ? Math.max(0, n - current) : early * (1 - attrition);
+        return result(n, prior, elapsed, early);
+      };
+      const curve = sweep(c.service, t, { ...m, capacity }, price, cost, horizon, demand, result, rampResult);
       const first = available ? curve.first : null;
       const next = curve.crossings.find((x) => x.volume > current && x.after >= 0);
       const contribution = observed
@@ -112,6 +156,8 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         ...curve,
         observed,
         available,
+        paybackMonths: available ? horizon : 0,
+        fundReady: !!terms?.fund && nextMonth >= ready && available,
         current,
         contribution,
         first,

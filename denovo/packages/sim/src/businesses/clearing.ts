@@ -1,5 +1,5 @@
 import {wealthEvidence} from './wealth-validation';
-import {lockWealth,closeWealth} from './wealth';
+import {lockWealth,closeWealth,householdsPerUnit} from './wealth';
 import {lockTrust,closeTrust} from './trust';
 import {lockIssue,openIssue,underwriting} from './issuing';
 import {cardContest,closeCards,newFunnel} from './cards';
@@ -190,7 +190,12 @@ export function compete(
     const here = customers(localCounts?.find((k) => k.county === p.county)?.customers ?? [], p.pool);
     // New-to-bank cardholders are now customers too. Exclude the entire
     // county opening card stock, including inactive cards and this month's exits.
-    const committed=p.pool==='wealth'?relevant.reduce((n,l)=>n+(l.last?.trust?.accounts??l.last?.wealth?.accounts??l.last?.attached??0),0):0;
+    // Only linked introductions consume a bank household. A provider's
+    // standalone accounts are already excluded from the bank customer base.
+    const committed = p.pool === 'wealth' ? relevant.reduce((n, {b, last}) => {
+      const relationships = b.terms.wealth?.network ? last?.wealth?.linked : last?.wealth?.accounts;
+      return n + (last?.trust?.accounts ?? relationships ?? last?.attached ?? 0);
+    }, 0) : 0;
     const eligible = p.pool==='wealth'?Math.max(0,here-committed*share):p.pool==='cards'?Math.max(0,here-p.awards.reduce((n,w)=>n+w.stock,0)):base
       ? here * Math.max(0, 1 - relevant.reduce((n, l) => n + (l.last?.attached ?? 0), 0) / base)
       : 0;
@@ -234,15 +239,20 @@ export function compete(
               eligible) /
             active
           : 0;
+      const density = b.terms.wealth ? householdsPerUnit(b.terms.wealth.large, config.wealth.largeTicket) : 1;
+      const campaign = b.terms.wealth ? work.marketing.wealth?.find(x => x.id === d.id)
+        : work.marketing.trust?.id === d.id ? work.marketing.trust : undefined;
+      const mediaUnits = weight ? (campaign?.leads.get(p.county) ?? 0) / density : 0;
       return {
         id: d.id,
         stock,
         churn,
         weight,
         room: a.room * share,
-        cross,
-        referrals: weight * cfg.referral+(weight?work.marketing.wealth?.find(x=>x.id===d.id)?.leads.get(p.county)??0:0)+(weight&&work.marketing.trust?.id===d.id?work.marketing.trust.leads.get(p.county)??0:0),
-        portable: a.portable * share,
+        cross: cross / density,
+        referrals: weight * cfg.referral / density + mediaUnits,
+        portable: a.portable * share / density,
+        mediaUnits,
       };
     });
     if (s.industry)
@@ -266,7 +276,7 @@ export function compete(
       const bid=bids.find(x=>x.id===campaign.id);
       if(bid?.referrals){
         const won=p.awards.find(w=>w.id===campaign.id)?.referrals??0;
-        media.set(bid.id,(media.get(bid.id)??0)+won*(campaign.leads.get(p.county)??0)/bid.referrals);
+        media.set(bid.id,(media.get(bid.id)??0)+won*bid.mediaUnits/bid.referrals);
       }
     }
     if(move){

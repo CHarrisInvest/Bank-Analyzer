@@ -32,6 +32,7 @@ pnpm sim:run --cards-example      # Invented applications, spend, collections, a
 pnpm sim:run --issuing-example    # Invented bank issuing, conversion, statements, two allocations and 432 budgets.
 pnpm sim:run --issuing-corrections # Invented renewal stops, payables eligibility and grace recovery.
 pnpm sim:run --trust-example       # Invented bank trust powers, fiduciary flows, fees, studies and discharge.
+pnpm sim:run --wealth-corrections  # Household bids, fee timing, contract expiry and provider withdrawal.
 pnpm sim:run --wealth-example      # Invented networking, private bank, RIA, internal funds, pricing, exit and payback.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
@@ -1947,7 +1948,7 @@ are monthly indices, account counts are expectations. In each example
 allocations, `filing` shows the external classification and `history` continues
 through runoff. The six live curves use the observed book, price only incremental
 awards and hold the team and allocation fixed. A null crossing or payback means
-none within capacity or the 120-month window.
+none within capacity or the applicable horizon of up to 120 months.
 
 * $100M × 0.008 = $800,000 annually. On one $6M mandate the marginal slices
   earn $10,000 + $30,000 + $5,000 = $45,000. Six $1M mandates earn $60,000.
@@ -1969,7 +1970,7 @@ none within capacity or the 120-month window.
   $415,843.56, add $64,391.16 contributions, deduct $106,232.87 distributions
   and $30,907.76 withdrawals. No awards. Equity loses $382,718.80 and bonds
   gain $47,339.84. End $30,499,630.05. $24,209.67 billed less $4.95 credits,
-  $2 FTP and $131,777.51 loaded expense gives −$107,574.79 pretax.
+  $2 FTP and $131,783.17 loaded expense gives −$107,580.45 pretax.
 * The holding company's registered subsidiary has $12,058,921.86 including
   $4,823,568.75 in proprietary funds and $2,411,784.36 in models. Allocate
   $203.19 within $9,528.87 advice, add $812.77 distinct fund management
@@ -1991,3 +1992,51 @@ none within capacity or the 120-month window.
   The 30% and 40% cases need 72 and 52. Keep the misses against the frozen
   70–105 prior. Inspect every transition in `crossings`, the next profitable
   distance, capacity result and three sustained recovery cases per curve.
+
+### Wealth corrections
+
+Run `pnpm sim:run --wealth-corrections` in `denovo/`. The last line contains
+four invented comparisons. All money fields are integer cents. The examples
+use the same open-book service engine and prior-close authority as the game.
+
+* `mixes` tests an offer of 10 households × 80% undisputed × 75% retained = 6.
+  If the fraction of dollars in $6M mandates is L, expected households per
+  $250k unit are (1 − L) + L / 24. Divide household bids by this figure.
+  For 0%, 50% and 100% large, 6 households need 6, 11.52 and 144 units, or
+  $1.5M, $2.88M and $36M. At 50%, 5.76 small and 0.24 large accounts sum to six.
+  Twelve advisors and 10% monthly switches isolate conversion. All three
+  mixes also win 21.424273 cross-sales, 0.162019 professional introductions
+  and 0.028271 marketing clients apiece. With two advisors and the original
+  market, 52.146398 units buy only 2.172767 large accounts. All sources
+  share the county's available switches. Avoid counting provider-only
+  accounts as existing bank relationships.
+* `commission` isolates the date boundary with an empty qualified desk.
+  On 100 units ($25M), steady monthly advice earns $16,666.67. Withhold
+  $5,000 incentive and $3,800 fixed and unit cost for $7,866.67 contribution.
+  When commissioned, 40% in a 20 bp fund earns another $1,666.67 before
+  rounding the combined charge. $18,333.33 − $5,500 − $3,800 = $9,033.33.
+  Early awards keep their original service. With $20k upfront, a one-month
+  ramp, half-period billing and 15% referrals at $300, payback at half,
+  three-quarter and full use takes 11/6/4 months early vs 9/5/4 when ready.
+* `expiry` quotes after month 16, expiring at 18. Only 17 remains billable.
+  The 135 and 180 unit standard paths previously showed 24 and five months
+  to recover. Both now report null. `paybackMonths` is the eligible horizon.
+  `fundReady` requires both a signed election and next-month readiness.
+* `provider` adds an optional signed `network.review` with `afterMonths` and
+  `minimumAssets` in cents. Review the prior close once. Until then, cap
+  the recovery horizon at the review. Equality satisfies the contract.
+  Below the minimum the provider terminates before the next contest.
+  At 15, $25,710,725.66 misses the four-close $100M contractual floor.
+  At 16 subtract $2,571,072.57 departures, add $48,207.61 contributions,
+  subtract $77,931.60 distributions and $23,139.65 withdrawals, add
+  $359,854.28 equity and $34,447.63 bonds. The provider retains $23,481,091.36.
+  The bank collects $101.10 and credits $1.02 on the $102.12 prior claim.
+  One $1,678.38 termination cost, no fresh fee, final discharge at 61.
+  A concurrent bank exit settles once. Agreements without the clause have
+  no asset minimum. The $100M general recommendation remains advisory.
+
+At month 25 in `--wealth-example`, changed relationship attribution leaves
+assets and fees unchanged. Private direct expense falls $0.38, allocations
+rise $5.71 and revenue-based overhead rises $0.33. Total expense rises $5.66
+from $131,777.51. RWA-based pretax falls $5.33 to −$105,095.05. Networking
+and RIA pretax and all independent planning results are unchanged.

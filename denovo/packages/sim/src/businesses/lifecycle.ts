@@ -1,4 +1,4 @@
-import {wealthBars} from './wealth';
+import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
@@ -94,6 +94,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   } else {
     const prior = book.cases.find(x => x.id === request.id);
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
+    if (request.action === 'restart' && providerDue(state,prior)) return reject();
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject();
     c = { ...prior, pending: request.action };
@@ -131,7 +132,10 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
   for (const c of state.businesses.cases) {
     if (c.offer?.month === month) log(state, c, 'sale proposed at ' + c.offer.askingCents + ' cents, no buyer. Book and obligations retained.');
     officerReview(catalog,state,c);
-    const action = c.pending;
+    // An outside withdrawal uses the signed test and last close only. A
+    // concurrent bank runoff settles through this same exit exactly once.
+    const withdrawal = providerDue(state,c);
+    const action = withdrawal ? 'runoff' : c.pending;
     c.pending = null;
     if (action === 'cancel' || action === 'runoff') {
       if (action === 'cancel') {
@@ -147,7 +151,9 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       if(office){office.exit=month;delete office.pending;delete office.change;}
       const desk=state.entityBooks?.services?.desks.find(d=>d.id===c.id);
       if(desk){desk.exit=month;desk.hires=[];}
-      log(state, c, c.status);
+      if (withdrawal && c.terms.route.mode === 'partner')
+        log(state,c,'Provider '+c.terms.route.counterparty+' terminated networking at the asset review. Runoff, no new fees.',true);
+      else log(state, c, c.status);
       continue;
     }
     if (!action && !['queued','review','building'].includes(c.status)) continue;

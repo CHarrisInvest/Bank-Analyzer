@@ -21,6 +21,33 @@ export function bankShare(gross: number, share: number) {
   return round(gross * share);
 }
 
+// The mix is a dollar weight. One large mandate consumes several county
+// units, while introductions and portable relationships arrive as households.
+export function householdsPerUnit(large: number, ticket: number) {
+  return 1 - large + large / ticket;
+}
+
+export function providerWithdraws(t: WealthContract, paid: number, month: number, assets: number) {
+  const review = t.network?.review;
+  return (
+    !!review && month < t.expires && month === paid + review.afterMonths + 1 && assets < review.minimumAssets
+  );
+}
+
+export function providerDue(s: GameState, b: BusinessCase) {
+  const t = b.terms.wealth;
+  if (!t?.network?.review) return false;
+  const d = s.entityBooks?.services?.desks.find((x) => x.id === b.id);
+  const h = d?.history.at(-1);
+  return (
+    !!d &&
+    d.exit === undefined &&
+    !!h?.wealth &&
+    h.month === s.meta.monthIndex - 1 &&
+    providerWithdraws(t, d.paid, s.meta.monthIndex, h.wealth.providerAssets)
+  );
+}
+
 export function wealthBars(c: Catalog, s: GameState, b: BusinessCase) {
   const t = b.terms.wealth;
   if (!t) return [];
@@ -247,6 +274,7 @@ export function wealthStatement(
     households: accounts,
     clients: accounts,
     providerAssets: t.network ? total : 0,
+    providerTerminated: !!prior && h.termination > 0 && providerWithdraws(t, paid, h.month, prior.total),
     managed: t.network ? 0 : total,
     fund,
     model,

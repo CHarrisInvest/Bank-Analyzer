@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
+  "  --wealth-corrections checks client units, live pricing windows and provider withdrawal.",
   "  --wealth-example follows networking, bank advice, registered portfolios and runoff.",
   "  --trust-example follows fiduciary authority, client assets, fees and runoff.",
   "  --issuing-example follows bank-issued card billing, conversion, losses and runoff.",
@@ -365,6 +366,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    "wealth-corrections":{type:"boolean",default:false},
     "wealth-example":{type:"boolean",default:false},
     "trust-example":{type:"boolean",default:false},
     "issuing-example":{type:"boolean",default:false},
@@ -425,6 +427,7 @@ if (args.help) {
   process.exit(0);
 }
 
+if(args["wealth-corrections"]){const {wealthCorrections}=await import("./wealth-corrections");console.log(JSON.stringify(wealthCorrections()));process.exit(0);}
 if(args["wealth-example"]){const {wealthExample}=await import("./wealth");console.log(JSON.stringify(wealthExample()));process.exit(0);}
 if(args["trust-example"]){const {trustExample}=await import("./trust");console.log(JSON.stringify(trustExample()));process.exit(0);}
 if(args["issuing-example"]){const {issuingExample}=await import("./issuing");console.log(JSON.stringify(issuingExample()));process.exit(0);}

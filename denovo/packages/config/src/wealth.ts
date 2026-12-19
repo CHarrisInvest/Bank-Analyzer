@@ -59,6 +59,8 @@ export const wealthContract = z
         disclosures: z.literal(true),
         referralsOnly: z.literal(true),
         accepted: z.boolean(),
+        // One outside review of closed provider assets, in cents, after funding.
+        review: z.strictObject({ afterMonths: p, minimumAssets: p }).optional(),
       })
       .optional(),
   })

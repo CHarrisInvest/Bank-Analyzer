@@ -3,7 +3,7 @@ import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { Desk, ServiceClose } from './service';
 import { invalidBasis, invalidRelease } from './trust-validation';
-import { wealthStatement, type WealthClose } from './wealth';
+import { providerWithdraws, wealthStatement, type WealthClose } from './wealth';
 
 // Retain operating facts independently of the invoice and derived position rows.
 // Market, technology and actual seats are observed separately at regulatory close.
@@ -81,6 +81,9 @@ export function invalidWealth(
     JSON.stringify(d.wealthBasis[k]) !== JSON.stringify(wealthEvidence(h, w)) ||
     !!d.wealthOpening !== (packet && (d.history[0]?.month ?? 0) > d.paid + 1) ||
     invalidBasis(c, s, d, h, k, partner) ||
+    (prior &&
+      providerWithdraws(t, d.paid, h.month, prior.total) &&
+      (d.exit === undefined || d.exit > h.month)) ||
     invalidRelease(h.handoff, x.release) ||
     h.staffing !== staffed ||
     h.fixed !== fixed ||
@@ -92,6 +95,15 @@ export function invalidWealth(
     (h.authority && h.month >= t.expires) ||
     (h.won && (!h.authority || !h.operational || !h.staffing || !h.funding)) ||
     h.won > h.room + 1e-8 ||
+    !Number.isFinite(h.portable) ||
+    h.portable < 0 ||
+    w.portable > h.portable + 1e-8 ||
+    (prev?.transferred && !h.transferred) ||
+    (h.portable &&
+      (route.mode !== 'liftout' ||
+        prev?.transferred ||
+        !h.transferred ||
+        h.portable !== route.portableClients * (1 - route.attrition) * (1 - route.disputeRisk))) ||
     h.cross + h.referrals + h.moved > h.won + 1e-8 ||
     !Number.isSafeInteger(x.media) ||
     x.media < 0 ||
