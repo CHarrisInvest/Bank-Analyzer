@@ -1,3 +1,4 @@
+import {lockSba,costSba,postSba} from '../../businesses/sba';
 import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
@@ -27,6 +28,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
+        if(state.entityBooks?.sba)lockSba(catalog,state);
         if(state.entityBooks?.servicing)lockServicing(catalog,state);
         if(state.mortgages)lockMortgage(catalog,state);
         const book = state.entityBooks?.services;
@@ -41,6 +43,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     feesAndCustomers: [
       (s, ctx) => {
+        if(s.entityBooks?.sba)postSba(catalog,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'feesAndCustomers');
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'feesAndCustomers');
       },
@@ -48,6 +51,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     opex: [
       (s, ctx) => {
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');
+        if(s.entityBooks?.sba)costSba(catalog,s);
         if(s.mortgages)mortgageCosts(catalog,s);
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'opex');
       },

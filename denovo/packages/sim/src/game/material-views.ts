@@ -100,6 +100,7 @@ const STAGE_OF: Record<number, LoanStage> = { [PAYING]: 'paying', [LATE.missed]:
 function actionsFor(loan: MaterialLoan): LoanActionKind[] {
   const out: LoanActionKind[] = ['review', loan.watch ? 'unwatch' : 'watch'];
   // A part of another bank's loan is that bank's to manage: the buyer can only sell it.
+  if(loan.sbaSold)return out;
   if (loan.lead !== '') return loan.stage !== LATE.liquidation ? [...out, 'sell'] : out;
   if (!loan.secured && loan.stage !== LATE.liquidation) out.push('secure');
   if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) out.push('restructure');
@@ -168,7 +169,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
       inForeclosure: loan.stage === LATE.liquidation && Boolean(catalog.loanProperty[loan.product]),
       restructureOn: actions.includes('restructure') ? workouts.programs.flatMap((program, k) => (program.takeUp > 0 && catalog.programApplies[k]?.[loan.product] ? [program.id] : [])) : [],
       queuedProgram: state.settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'restructure')?.program ?? null,
-      share: loan.share,
+      share: loan.sbaSold?1-loan.sbaSold/loan.lent:loan.share,
       lead: loan.lead === '' ? null : leads ? leadName(leads, loan.lead) : loan.lead,
       queuedShare: state.settings.loanActions.findLast((entry) => entry.loan === loan.id && entry.action === 'participate')?.share ?? null,
     };

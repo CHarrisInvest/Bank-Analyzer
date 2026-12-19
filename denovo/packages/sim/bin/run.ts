@@ -181,6 +181,7 @@ const USAGE = [
   '  --governance prints board packages, plans, votes, annual awards and warnings.',
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
+  "  --sba-example follows invented commercial approvals through guaranteed sales and runoff.",
   "  --servicing-example follows an invented retained delivery through transfer and consolidated close.",
   "  --mortgage-example shows invented channel costs, execution, TBA settlement and buyouts in cents.",
   "  --business-profit prints invented FTP, allocations, service curves and exit proposals. --profitability reads the selected operating span.",
@@ -358,6 +359,7 @@ const { values: args } = parseArgs({
     through: { type: 'string' },
     bhc: { type: 'string' },
     fhc: { type: 'string' },
+    "sba-example":{type:"boolean",default:false},
     "servicing-example":{type:"boolean",default:false},
     "mortgage-example":{type:"boolean",default:false},
     "business-profit": {type:"boolean",default:false}, profitability:{type:"boolean",default:false},
@@ -411,6 +413,7 @@ if (args.help) {
   process.exit(0);
 }
 
+if(args["sba-example"]){const {sbaExample}=await import("./sba");console.log(JSON.stringify(sbaExample()));process.exit(0);}
 if(args["servicing-example"]){const {servicingExample}=await import("./servicing");console.log(JSON.stringify(servicingExample()));process.exit(0);}
 if(args["mortgage-example"]){const {mortgageExample}=await import("./mortgage");console.log(JSON.stringify(mortgageExample()));process.exit(0);}
 if(args["business-profit"]){const {profitExample}=await import("./business-profit"); console.log(JSON.stringify(profitExample()));process.exit(0);}

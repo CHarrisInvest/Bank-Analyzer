@@ -1,3 +1,4 @@
+import {sbaConfig} from './sba';
 import {servicingConfig} from './servicing';
 import {mortgageConfig} from './mortgage';
 import {profitConfig} from './profit';
@@ -109,6 +110,7 @@ export interface BankConfig {
   readonly common: typeof common;
   readonly governance: typeof governanceConfig;
   readonly authority: typeof authority;
+  readonly sba: typeof sbaConfig;
   readonly servicing: typeof servicingConfig;
   readonly mortgage: typeof mortgageConfig;
   readonly service: typeof serviceConfig;
@@ -202,6 +204,7 @@ export const bankConfig: BankConfig = {
   common,
   governance: governanceConfig,
   authority,
+  sba:sbaConfig,
   servicing:servicingConfig,
   mortgage:mortgageConfig,
   service: serviceConfig,

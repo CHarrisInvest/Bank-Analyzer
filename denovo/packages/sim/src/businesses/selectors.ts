@@ -1,3 +1,6 @@
+import {allocate,unpack} from './profit';
+import {indication} from './economics';
+import {sweep} from './sba-economics';
 import {servicingEconomics,servicingQuote} from './servicing-economics';
 import { mortgageQuote } from './mortgage-economics';
 import type { MarketModel } from '../markets/model';
@@ -76,6 +79,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      sba:s.entityBooks?.sba?.find(d=>d.id===c.id)?.history.at(-1)??null,
       servicing:s.entityBooks?.servicing?.find(d=>d.id===c.id)?.history.at(-1)??null,
       mortgage: s.mortgages?.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       service: s.entityBooks?.services?.desks.find((d) => d.id === c.id)?.history.at(-1) ?? null,
@@ -105,6 +109,7 @@ export function businessView(
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
+      sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. A transfer on runoff releases only current servicing at zero. Retained credit continues.',
       servicing:'Set retention and a monthly principal limit in cents. Utilization reserves room for arrears. Automatic modes pause on prior losses. External contracts require separate signatures. Surrender on runoff transfers custody without proceeds and writes off remaining rights. Advances still settle.',
       mortgage:
         'Choose a channel and approved delivery route. The limit caps monthly processing in cents. Processors join after hiring and need existing lenders to close. Hedge covers expected eligible locks until closing. Closing forwards cover only funded sales. Purchases need a fresh order each month. Uncommitted swaps retain pass-throughs. Release is the default. An approved, funded servicer can retain instead.',
@@ -145,7 +150,7 @@ export function businessView(
             ? catalog.config.authority.shortMonths
             : catalog.config.authority.newMonths,
       })),
-      breakEven: p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
+      breakEven: p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
       basis:
         'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
@@ -156,6 +161,15 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const sba=state.entityBooks?.sba?.find(d=>d.id===c.id);
+      if(sba){
+        const h=sba.history.at(-1);
+        constraints.staffing=!!h?.seats;
+        constraints.funding=(cash??0)>0&&h?.reason!=='Liquidity';
+        constraints.operational=!!h&&!h.reason;
+        constraints.capacity=h?.capacity??0;
+        constraints.intake=constraints.authority&&!!h?.capacity&&!h.reason&&h.lender;
+      }
       const servicing=state.entityBooks?.servicing?.find(d=>d.id===c.id);
       if(servicing){
         const h=servicing.history.at(-1);
@@ -165,6 +179,21 @@ export function businessView(
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&!!h?.room;
       }
+      const estimate=()=>{
+        const history=sba?.history.slice(-12)??[];
+        const facts=history.flatMap(h=>{
+          const a=state.management.history[h.month];
+          return a?allocate(unpack(catalog,a),a.method).filter(f=>f.entity===1&&f.line==='sba'):[];
+        });
+        const annual=12/Math.max(1,history.length);
+        const latest=history.at(-1),initial=history[0]?.held;
+        const value=(stress:boolean)=>indication(catalog.config.profit,
+          Math.round(annual*facts.reduce((v,f)=>v+f.interestIncome+f.noninterestIncome+f.ftp,0)),
+          Math.round(annual*facts.reduce((v,f)=>v+f.pretax,0)),
+          latest?.held?1-latest.arrears/latest.held:0,initial&&latest?latest.held/initial-1:0,stress);
+        return {advice:catalog.config.sba.advice,indication:value(false),adverse:value(true),offer:c.offer??null,proceeds:0,
+          curves:sweep(catalog,c,sba,facts.length?Math.round(annual*facts.reduce((v,f)=>v+f.allocated+f.overhead,0)):undefined)};
+      };
       const mortgage = state.mortgages?.find((d) => d.id === c.id);
       if (mortgage) {
         const h = mortgage.history.at(-1);
@@ -190,6 +219,8 @@ export function businessView(
       }
       return {
         ...c,
+        sba:sba??null,
+        sbaQuote:c.terms.line==='sba'?estimate():null,
         servicing:servicing??null,
         servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,

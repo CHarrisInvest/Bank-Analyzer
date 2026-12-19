@@ -105,6 +105,11 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
       count++;
     }
+  for(const d of books.sba??[]){
+    const b=s.businesses.cases.find(x=>x.id===d.id);
+    if(b?.terms.line!=='sba'||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    count++;
+  }
   for(const d of books.servicing??[]){
     const b=s.businesses.cases.find(x=>x.id===d.id);
     if(!b?.terms.servicing||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
@@ -277,7 +282,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
+      bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
       bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)
     )
       return invalid;

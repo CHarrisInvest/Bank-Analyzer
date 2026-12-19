@@ -63,7 +63,7 @@ export interface LoansApart {
  * is done, at what the property is booked at; loans 60 days late are modified on the product's
  * program; and modified loans fail again or are seasoned.
  */
-export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows, apart?: LoansApart, workout?: Workout): void {
+export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number, rates: LossRates, flows: DelinquencyFlows, apart?: LoansApart, workout?: Workout, guaranteed = -1): void {
   const { products, tiers, buckets, quantized, balance, coupon, fresh, late, lost, modified } = grid;
   if (!late) throw new TypeError('stepDelinquency needs a grid that keeps what is behind');
   const whole = (amount: number) => (quantized ? roundHalfAway(amount) : amount);
@@ -135,7 +135,10 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
               }
             } else {
               // Collateral awaiting sale: some is sold, and pays down what was left of its loans.
-              const sold = sellRate >= 1 ? waiting : whole(waiting * sellRate);
+              // As for material collateral, settle the last indivisible
+              // installment rather than keeping a zero-cent payment forever.
+              const due = whole(waiting * sellRate);
+              const sold = sellRate >= 1 || (p===guaranteed && !due) ? waiting : due;
               late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - sold;
               left -= sold;
               liquidated += sold;

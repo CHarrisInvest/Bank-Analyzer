@@ -1,3 +1,4 @@
+import type {File} from '../businesses/sba';
 /**
  * Loans kept one by one (07_lending_and_credit.md §10, §7.1). A commercial loan large enough to
  * matter to the bank has a record of its own: a made-up borrower, a size, a place in its
@@ -46,6 +47,9 @@ export interface MaterialLoan {
   /** Cents the bank lent at closing, and cents of the same loan sold to other banks then. */
   readonly lent: number;
   readonly participated: number;
+  sbaSold?:number;
+  /** Individual 7(a) severity on what we kept. Grid severity remains blended for CECL. */
+  sbaSeverity?:number;
   /** Cents owed to the bank now. */
   balance: number;
   /** `PAYING`, or the stage of `LATE` it is in. */
@@ -300,6 +304,8 @@ export function formLoans(
   spare: number,
   month: number,
   rng: Rng,
+  files?: File[],
+  slots=Infinity,
 ): void {
   const config = catalog.config.material;
   const T = catalog.tiers;
@@ -324,6 +330,7 @@ export function formLoans(
     /** What the product has lent this month. Beyond what closed this month it takes cash the month's closings did not count on. */
     let out = 0;
     for (let made = 0; made < 10_000; made++) {
+      if(product.id==='sba_7a'&&made>=slots)break;
       if ((book.forming[p] as number) === 0) book.forming[p] = Math.max(CENTS, roundHalfAway(exp(log(size.median * CENTS) + size.sigma * rng.normal())));
       const asked = book.forming[p] as number;
       // Made when enough has closed; or ahead of it, when more than half has.
@@ -347,6 +354,7 @@ export function formLoans(
       const sold = asked - lent;
       book.month.participated += sold;
       closing.volume[p * T + tier] = (closing.volume[p * T + tier] as number) + lent;
+      if(product.id==='sba_7a')files?.push({tier,asked,lent,id:lent<threshold?0:book.nextId});
       if (lent < threshold) continue;
       const property = catalog.materialKind[p] === 'property';
       const industry = property ? -1 : catalog.materialKind[p] === 'farm' ? catalog.materialFarmIndustry : Math.max(0, pick(rng, cdf));
@@ -378,7 +386,7 @@ export function formLoans(
         secured: false,
         modified: false,
         exit: false,
-        loanToValue: choice > 0 ? Math.max(0.2, Math.min(1, choice + config.terms.loanToValue.spread * (rng.uniform() - 0.5) * 2)) : 0,
+        loanToValue: product.id==='sba_504_first'?catalog.config.sba.first:choice > 0 ? Math.max(0.2, Math.min(1, choice + config.terms.loanToValue.spread * (rng.uniform() - 0.5) * 2)) : 0,
         debtService: product.credit.tiers === 'commercial' ? Math.max(1, (config.terms.debtService[tier] as number) * (1 + config.terms.debtServiceSpread * (rng.uniform() - 0.5) * 2)) : 0,
         share: lent / asked,
         lead: '',
@@ -478,7 +486,7 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
         break;
       case LATE.days90:
         if (draw < (model.roll90[p] as number)) {
-          const loss = Math.min(loan.balance, roundHalfAway(loan.balance * Math.min(1, (rates.loss[cell] as number) * loan.cover)));
+          const loss = Math.min(loan.balance, roundHalfAway(loan.balance * Math.min(1, (loan.sbaSeverity??rates.loss[cell] as number) * loan.cover)));
           const rest = loan.balance - loss;
           const sellRate = model.liquidationRate[p] as number;
           book.month.chargedOff += loss;
@@ -592,6 +600,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
   for (const { loan: id, action, program: named, share } of actions) {
     const loan = byId.get(id);
     if (!loan || loan.balance <= 0) continue;
+    if(loan.sbaSold&&(action==='sell'||action==='participate'||action==='restructure'))continue;
     if (loan.lead !== '' && (action === 'secure' || action === 'restructure' || action === 'exitAtMaturity' || action === 'renewAtMaturity' || action === 'participate')) continue;
     switch (action) {
       case 'review':

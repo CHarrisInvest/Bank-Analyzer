@@ -104,6 +104,8 @@ export interface PartnerProgramView extends PartnerTerms {
 }
 
 export interface ProgramsView {
+  /** Identified 7(a) positions in dollars. Product terms below continue to show unknown-size benchmarks. */
+  readonly sba?:{held:number;insured:number;sold:number;serviced:number;plp:boolean;secondary:boolean};
   /** False while the bank is too short of capital to apply for an approval, or to be given one. */
   readonly approvalsAllowed: boolean;
   readonly approvals: readonly ApprovalView[];
@@ -225,6 +227,14 @@ export function programsView(catalog: Catalog, state: GameState): ProgramsView {
   const levels = config.partners.development;
   return {
     approvalsAllowed: approvalsAllowed(catalog, state),
+    ...(state.bank.loans.sba?{sba:{
+      held:dollars(state.bank.loans.sba.reduce((v,x)=>v+x.held,0)),
+      insured:dollars(state.bank.loans.sba.reduce((v,x)=>v+x.guarantee,0)),
+      sold:dollars(state.bank.loans.sba.reduce((v,x)=>v+x.sold,0)),
+      serviced:dollars(state.bank.loans.sba.reduce((v,x)=>v+(x.transferred?0:x.sold),0)),
+      plp:state.entityBooks?.sba?.at(-1)?.history.at(-1)?.plp??false,
+      secondary:state.entityBooks?.sba?.at(-1)?.history.at(-1)?.secondary??false,
+    }}:{}),
     approvals,
     development: { level: levels[settings.partners.development]?.id ?? config.partners.defaultDevelopment, levels: levels.map((level) => ({ ...level })) },
     offers,

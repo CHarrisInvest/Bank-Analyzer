@@ -1,3 +1,4 @@
+import {programs} from './sba-economics';
 import {servicingNet} from './servicing';
 import { allocationOrder, STAFFED_FUNCTIONS, type AllocationOrder } from '@denovo/config';
 import { isBalanceSheetClass, naturalSign } from '../accounting/coa';
@@ -89,15 +90,16 @@ const fields = [
 ] as const;
 const scale = (k: (typeof fields)[number]) =>
   ['months', 'accounts', 'fte', 'transactions', 'space'].includes(k) ? 1000 : 1;
-type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; deductions?: {i:number;value:number}[] };
+type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; production?: {i:number;value:number}[];deductions?: {i:number;value:number}[] };
 function pack({ month, target, method, rows }: Close): Archive {
   const data: number[] = [];
   const keys = rows.map((f, i) => {
     for (const [j, k] of fields.entries()) if (f[k]) data.push(i * fields.length + j, round(f[k] * scale(k)));
     return [f.entity, f.line, f.product, f.segment, f.driver].join('/');
   });
+  const production=rows.flatMap((f,i)=>f.line==='sba'&&f.product==='sba_7a'&&f.originations?[{i,value:f.expected}]:[]);
   const deductions=rows.flatMap((f,i)=>f.deduction?[{i,value:f.deduction}]:[]);
-  return { month, target, method, keys, data: Float64Array.from(data),...(deductions.length?{deductions}:{}) };
+  return { month, target, method, keys, data: Float64Array.from(data),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
 }
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
@@ -109,12 +111,12 @@ function derive(c: Catalog, rows: Fact[], target: number) {
       : 0;
     f.capital = round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
-    if (f.originations)
+    if (f.originations && !(f.line==='sba'&&f.product==='sba_7a'))
       f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
   }
   return rows;
 }
-export function unpack(c: Catalog, { keys, data, target,deductions }: Archive) {
+export function unpack(c: Catalog, { keys, data, target,deductions,production }: Archive) {
   const rows = keys.map((key) => {
     const [entity, line, product, segment, driver, ...extra] = key.split('/');
     if (
@@ -129,6 +131,11 @@ export function unpack(c: Catalog, { keys, data, target,deductions }: Archive) {
     r.driver = (driver as Driver) || null;
     return r;
   });
+  for(const {i,value} of production??[]){
+    const f=rows[i];
+    if(!f||!(f.line==='sba'&&f.product==='sba_7a')||f.expected||!Number.isSafeInteger(value)||value<0)throw Error('Invalid 7(a) production');
+    f.expected=value;
+  }
   for(const {i,value} of deductions??[]){
     const f=rows[i];
     if(!f||f.line!=='servicing'||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
@@ -268,7 +275,7 @@ export function capture(
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
-    const f = fact(loanLine(p.id, p.family), p.id, p.segment);
+    const f = fact(s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
     f.balance = Number(balances[i]);
@@ -306,9 +313,37 @@ export function capture(
   const products = new Map<string, Fact>();
   for (const d of s.entityBooks?.services?.desks ?? [])
     if (d.bank) products.set('business.' + d.id, row(named(s, d.id), 'business.' + d.id));
+  for(const d of s.entityBooks?.sba??[]){
+    const f=row('sba','business.'+d.id);
+    products.set('business.'+d.id,f);
+    const h=d.history.at(-1);
+    if(h){
+      const product=loans.get('sba_7a');
+      if(product&&h.gross){
+        // Keep gross originations and mark the retained production's loss
+        // once. A sold guarantee changes funding, never expected loss.
+        product.originations+=h.sold;
+        const loan=c.loans.find(x=>x.id==='sba_7a');
+        if(loan?.guarantee){
+          product.expected=round(h.exposed*loan.credit.ttcNco/(1-loan.guarantee.share));
+        }
+      }
+      f.fte=s.businesses.cases.find(x=>x.id===d.id)?.terms.route.mode==='partner'?0:h.seats;f.transactions=h.files;f.payout=h.partner;
+      f.platform=h.cost;f.balance=h.right;f.rwa=h.right*c.config.capital.riskWeights.otherAssets;alm.rwa-=f.rwa;
+      f.ftp=-round(h.right*match.curve(c.config.sba.duration*12)/12);
+    }
+  }
   for(const d of s.entityBooks?.servicing??[]){
     if(s.businesses.cases.find(b=>b.id===d.id)?.terms.line==='servicing')
       products.set('business.'+d.id,row('servicing','business.'+d.id));
+  }
+  if(s.entityBooks?.sba){
+    const f=loans.get('sba_7a'),h=s.entityBooks.sba.at(-1)?.history.at(-1);
+    const i=c.loans.findIndex(x=>x.id==='sba_7a');
+    if(f&&h){
+      const cash=h.collectedInterest+Number(book.curedInterest[i])+Number(book.liquidated[i])+Number(book.recovered[i])+Number(book.flows.scheduled[i])+Number(book.flows.prepaid[i])-Number(book.flows.originated[i])-Number(book.sales.month.guaranteeFees[i]);
+      f.cash+=cash;alm.cash-=cash;
+    }
   }
   for (const d of s.mortgages ?? []) products.set('business.' + d.id, row('mortgage', 'business.' + d.id));
   const pool = (driver: Driver) => {
@@ -524,6 +559,7 @@ export function capture(
     if (
       f.entity === 1 &&
       loans.has(f.product) &&
+      !f.cash &&
       !f.balance &&
       !f.rwa &&
       !f.originations &&
@@ -603,7 +639,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     const h = m.history[i];
     if (
       !h ||
-      Object.keys(h).length !== (h.deductions?6:5) ||
+      Object.keys(h).length !== (h.deductions?6:5)+(h.production?1:0) ||
+      (h.production!==undefined&&(!Array.isArray(h.production)||h.production.length!==1)) ||
       (h.deductions!==undefined&&(!Array.isArray(h.deductions)||!h.deductions.length)) ||
       h.month !== i ||
       !Number.isFinite(h.target) ||
@@ -614,6 +651,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     )
       return 'Invalid profitability close';
     const rows = unpack(c, h);
+    if(rows.some(f=>f.line==='sba'&&f.product==='sba_7a'&&f.originations>0)!==!!h.production)return 'Missing SBA production';
     const bank = rows.filter((f) => f.entity === 1);
     if (
       !tick &&
@@ -635,6 +673,13 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     if (i === n - 1 && h.method !== m.method) return 'Allocation election mismatch';
     check(c, record, bank);
     if (!tick) {
+      for(const d of s.entityBooks?.sba??[]){
+        const a=d.history[i-d.paid-1];
+        if(!a)continue;
+        const f=rows.find(f=>f.entity===1&&f.product==='business.'+d.id);
+        if(!f||f.noninterestIncome!==a.gain+a.servicing-a.amortization||f.payout!==a.partner||f.balance!==a.right||f.noninterestExpense!==a.cost)
+          return 'Invalid SBA attribution';
+      }
       for(const d of s.entityBooks?.servicing??[]){
         const a=d.history[i-d.paid-1];
         if(!a)continue;

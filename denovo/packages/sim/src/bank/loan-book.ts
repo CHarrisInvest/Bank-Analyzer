@@ -1,3 +1,4 @@
+import type {SbaPosition} from '@denovo/config';
 /**
  * The player bank's loans: quarterly vintages by product and credit tier, in integer cents
  * (07_lending_and_credit.md §6). Every change to a balance posts to the ledger in the same call,
@@ -79,6 +80,7 @@ export interface LoanBook {
   drawn: Float64Array;
   /** The loans kept one by one (07 §10): records of single loans, each a slice of its cohort in the grid. */
   material: MaterialBook;
+  sba?: SbaPosition[];
   /** Foreclosures under way, property taken in foreclosure, and how often modified loans fail again (07 §8.3, §8.4). */
   workouts: WorkoutBook;
   /** Loans held for sale, the month's sales, and fees paid to partners and not yet expensed (07 §11, §14). */
@@ -325,7 +327,7 @@ function emptySlot(pipe: Pipeline, at: number): void {
  * going elsewhere each month, and all of them after the longest a borrower will wait. A loan
  * closes at the rate it was approved at, but for a floating rate, which is the month's.
  */
-export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings & { readonly applications: Float64Array; readonly approved: Float64Array }, capacity: ArrayLike<number>, params: BankLoanParams, closing: Closings, expiringProduct?: number): void {
+export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings & { readonly applications: Float64Array; readonly approved: Float64Array }, capacity: ArrayLike<number>, params: BankLoanParams, closing: Closings, expiringProduct?: number, delegatedProduct?:number): void {
   const pipe = book.pipeline;
   const { tiers } = catalog;
   const slots = catalog.pipelineSlots;
@@ -348,7 +350,7 @@ export function advancePipeline(catalog: Catalog, book: LoanBook, plan: Closings
       emptySlot(pipe, base + s);
     }
     const taken = plan.volume[row] as number;
-    if (taken > 0) intoPipeline(pipe, base + (catalog.loanClosingMonths[p] as number), taken, plan, row);
+    if (taken > 0) intoPipeline(pipe, base + (p===delegatedProduct?0:catalog.loanClosingMonths[p] as number), taken, plan, row);
     let ready = pipe.volume[base] as number;
     for (let s = due; s < slots; s++) ready += pipe.volume[base + s] as number;
     const family = catalog.loanFamily[p] as number;
@@ -651,11 +653,12 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   // What restructuring single loans wrote off earlier in the month is kept: the pass writes its own over it.
   const forgiven = Float64Array.from(workouts.done.forgiven);
   const taken: TakenLoan[] = [];
+  const guaranteed=book.sba?.length?catalog.loans.findIndex(p=>p.id==='sba_7a'):-1;
   if (draws && book.material.loans.length > 0) {
     const apart = loansApart(book.grid, book.material, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
-    stepDelinquency(model, book.grid, 0, rates, flows, apart, workout);
+    stepDelinquency(model, book.grid, 0, rates, flows, apart, workout,guaranteed);
     stepMaterial(catalog, book.grid, book.material, rates, flows, period, draws, { workout, pace: plan.pace, taken });
-  } else stepDelinquency(model, book.grid, 0, rates, flows, undefined, workout);
+  } else stepDelinquency(model, book.grid, 0, rates, flows, undefined, workout,guaranteed);
   for (let p = 0; p < products; p++) workouts.done.forgiven[p] = (workouts.done.forgiven[p] as number) + (forgiven[p] as number);
   settleWorkouts(catalog, book.grid, workouts, plan.settings, stock, taken, period);
   scheduleRecoveries(model, book.recoveries, flows, true);
@@ -996,7 +999,8 @@ export function settleLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger,
     if (!(rate > 0)) continue;
     let owed = 0;
     for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) owed += grid.balance[cell] as number;
-    const fee = roundHalfAway((owed * rate) / MONTHS_PER_YEAR);
+    const guaranteed=catalog.loans[p]?.id==='sba_7a'&&book.sba?book.sba.reduce((v,x)=>v+x.guarantee+x.sold,0):undefined;
+    const fee = roundHalfAway((guaranteed===undefined?owed * rate:guaranteed*(catalog.config.programs.guarantees.sba_7a?.annualFee??0)) / MONTHS_PER_YEAR);
     sales.month.guaranteeFees[p] = fee;
     guarantee += fee;
   }

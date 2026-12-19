@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "source": "07 §§13,17 and 12 §3. 9.P1d. W8 judgments in cents. One specialist, 5 files a month, common lenders extra. A $250k median file sold three quarters at 8.5 points yields about $12k before costs. Against $240k loaded, allow $9k–$15k contribution per file and a six month ramp. Stress removes half capacity.",
+  "small": 15000000, "high": 0.85, "limit": 375000000,
+  "first": 0.5, "debenture": 0.4,
+  "season": 6, "record": 6, "window": 12, "delinquency": 0.05,
+  "advice": 20, "minimum": 0.01, "maximum": 0.015, "prices": [0.05,0.085,0.12],
+  "referenceSpread": 0.0275, "duration": 3, "perYear": 0.003, "discount": 0.1,
+  "files": 5, "seat": 1200000, "platform": 400000, "processing": 140000,
+  "perFile": 5000, "lateCost": 25000, "stepAt": 36, "step": 1200000,
+  "termination": 1200000, "transfer": 50000, "serviceLoad": 120,
+  "shared": 4800000, "ticket": 25000000, "margin": 0.035,
+  "ramp": 6, "setup": 6000000, "horizon": 60, "band": [16,27], "payback": 18,
+  "stress": 0.5, "shares":[0,0.75,1], "volumes":[0.25,0.5,1]
+}

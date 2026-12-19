@@ -11157,3 +11157,82 @@ Keep [all outstanding findings](STATUS.md#next) including 7,200 closes, 1,387 cl
 Stage 8 limits and 8.15.11. Phase 12 owes 306 Windows Edge references, tours, accelerated Chrome and timing work.
 Stop after 7. Batch A precedes B. Stage 8 SBA depends on 7 and requires separate authority in a fresh session.
 No Phase 7.5 or 8 extension, screens, acceptance, release, launch or merge.
+
+### 2026-12-19 — Phase 9 Stage 8 — SBA desk
+
+Verified [Stage 7 b19e79df](https://github.com/CHarrisInvest/Bank-Analyzer/commit/b19e79df5bb6518b97c48163a79659ca24effcb2) on live de-novo after switching from the clean work checkout.
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50411343584) passed. The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50411343584/job/155539938656) counted 2,262 Vitest and 88 Playwright passes exactly once.
+Separate authorization for 15 only. [Defaults 9.8.1–8](OWNER_DECISIONS.md#phase-9-stage-8--sba-desk).
+W8 figures frozen in businesses/sba.json. [Commands, hand checks and all crossings](../../denovo/README.md#phase-9-stage-8-sba-desk).
+
+Use bank powers and reviews, existing Programs grants and commercial underwriting. No separate affiliate license.
+Consent expires at eight months. The new desk needs six months after approvals, a partner three. Commit at 11a.
+The fixture files the lender application at 0, launches at 1, renews at 10 and pays at 11. Two hiring turns.
+Limit already cleared demand by the awarded mix, staff, service load, ramp, cash and capital before booking.
+Seven actual files at 15–17 and prior approved history qualify for same-turn delegation at 18.
+Poor performance removes PLP at 22. Ordinary lending continues. Recheck authority and require explicit restart.
+Apply 9.P1d to identified formation, retaining 4.9.3 for aggregate sizes and existing rate and fee tables.
+The bank keeps a 50% 504 first alongside the external CDC. B&I stays on its own approval and 80% guarantee.
+Default to holding. Price eligible sales at origination only. Reserve purchases. Preserve mortgage and FSA terms.
+Loan Pricing modes use signed ceilings and prior outcomes. Track changes, events, projections and the digest.
+No second disposition, internal commission or 25 bp participation servicing on a guaranteed delivery.
+Keep existing credit and custody conventions. External claims pay next month without a bank advance.
+Charge the lender 55 bp annually on surviving covered principal including sold amounts. Service payments remain separate.
+Post excess rights in 1690, net their amortization in RI 5.f and recognize the allocated sale gain in 5.i.
+Use only retained risk in the grid, individual severity where identified, and insured and past-due shares in RWA.
+Retain existing entity taxes, capital, funding, loss restrictions, eliminations and matched-maturity FTP.
+Partner shares actual earnings. Lift-out improves take-up inside awards. Buy and offers are sensitivities only.
+A conversion starts separate review. Runoff at 30 retains claims, remittance and charged servicing through discharge.
+A performing book can surrender for zero. Pay notice, severance, termination and transfer costs as applicable.
+
+**Limits.** PLP seasoning and loss tests, pricing duration and excess valuation are judgments. Source verification stays open.
+The 1% strip covers adequate compensation. No separate inadequate-fee liability under these terms.
+Material loans follow individual stages, smaller files use tier-vintage balances, product payment mix and estimated cure interest.
+Split held insurance out of existing liquidation cash by coverage. No new guarantee cash in addition to net LGD.
+The last desk shows program-level credit flows. Profit uses whole bank products from funding, including prior balances.
+Current cohorts support balance analysis. No inferred cohort overhead or peer earnings. Forecast volumes remain pooled.
+An initial trial exposed a missing production archive key check, trapped residual cents and a dropped final cash-only fact.
+Reconcile production separately, release the final cent on covered liquidation and retain cash-only attribution. No retuning.
+
+| Evidence | Result |
+|---|---|
+| Inherited CLI | $500/$520, 1/3/9/10/11, $100k − $10k + $20k − $112.50 − $20k = $89,887.50 with $2,700 initial reserved loss asset, 47/38/11/4, $535/$410/$125 and $525/$383.25. Mortgage $11,687.50, 13 files and month 16. Servicing $3,766,811.03 discharged, $45,786.63 expensed, company −$4,336,389.37. Retain all earlier independent examples. |
+| Coverage | $150,000 → $127,500. One cent more → $112,500.01. Above $5M cap covered dollars at $3.75M. Unknown size stays at 75%. Fee and spread cutoffs tested on both sides. |
+| Independent sale | $200k at 108.5. $162,750 cash − $152,996.47 basis = $9,753.53 gain. Remaining cost $47,003.53. At 9% annually, a full month of $1,125 collected on sold principal pays $125 servicing and $1,000 investor. Bank fee $68.75. A 25 bp excess would add a $968.48 right with a lower execution price. |
+| Default | 60% of $50k uninsured loses $30k with or without sale. Before sale $150k purchase + $20k collateral. After sale only $20k returns to the bank. Current principal RWA $80k before and $50k after, before deferred yield. |
+| Invented production | $57,406,559.02 applications, $39,713,857.43 approved. 39 files $15,371,507.40 = $11,623,370.49 insured + $3,748,136.91 exposed. $366,657.17 borrower charges outside bank books. $253,687.32 lender expense. |
+| Delivery | $11,716,974.45 retained. $3,894,328.64 cash + $23,595.51 rights − $3,715,938.72 allocated cost = $201,985.43 gain. $239,795.69 cash premium plus rights less $61,405.77 deferred discount ties. Rights fully expensed. |
+| Investor | $3,654,532.95 sold = $1,954,299.29 scheduled + $1,588,746.42 prepaid + $111,487.24 default. $4,899,798.51 collections + $111,487.24 reimbursements = $4,825,008.11 remitted + $186,277.64 servicing. |
+| Bank | $198,948.37 charged off. $934,225.72 held purchases + $131,106.82 collateral. $893,850 costs including $48,000 exit. Last four cents at index 209. Principal, claims, rights, seats and ACL end at zero. |
+| SBA trailing at runoff | $622,356.97 interest + $146,461.75 net fees and gains − $253,000.35 FTP − $138,312.67 provision − $311,418.32 direct − $562,499.39 shared − $68,166.60 overhead = −$564,578.61. RWA allocation −$565,676.85. Expected loss memo $40,778.22. Capital $376,327.12, ROE −159.32%, RAROC −150.02%, hurdle 12.58%. |
+| Company | Trailing −$1,267,187.24, zero tax and zero net FTP, shared and overhead. Lifetime allocated SBA pretax −$560,588.80. All 210 company closes tie to $13,803,353.33 NI. Sales lasted just four turns. Allocations and the servicing tail make the live build uneconomic. |
+| Scale | Before measuring, $240k fixed divided by $9–15k estimated contribution implied 16–27 files, six-month ramp plus up to a year to recover setup at capacity. Base $11,792.19 crosses at 21, payback none/15/6. Adverse 25 and none/none/30. Low premium 75% sale 100 bp crosses 35/36/37. Pure hold never crosses. Keep 20 advisory. |
+| W13 | Linux x64 AMD EPYC 9V74, 4 vCPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0. Median of medians forecast 113.95 → 116.93 ms (+2.62%), preview 130.80 → 136.46 (+4.33%). Six strict passes. Last forecast 149.74 ms close to the strict limit. One throttle period added 405 μs over the panel. Preserve earlier variability, corrections and misses including Stage 7 at 170 ms. |
+| Identity | Save v76 → v77, rule 19 → 20. No migration, re-pin or data change. DE-NOVO 2026-06-30-ba8e91da0b ordered 24/120 bee5eca34a2ea3ad / 6d9843a18f2b7f88. Inactive economics identical including $6.8M mortgages sold for $75k. |
+| Checkpoints | Quarter to 36 $83,967.34. Month 45 release $418,219.50. Cumulative NI $9,100,942.66. Assets $383,329,667.81. CET1 $37,600,942.66. |
+| Verification | 31 focused SBA, 244 inherited and 27 browser cases, package typecheck and focused lint passed after correcting a loose equality. Retested 5.9.14 and 8.15.1–4. One VITEST_MAX_WORKERS=2 pnpm verify passed 14/14 in 810.429 s. Inspected summary, diagnostics and 14 logs. Fresh runtime discovery matched 2,293 Vitest in 165 files and 88 Playwright in 11 exactly once. Outlook fan 9.66 s within 20 s. Keep 1,200 kB build warning and NO_COLOR notices. |
+| Portable | Passed all nine including eight calibrations and shipped replay. Historical 3,973 banks and 1985–2026 credit passed. 7(a) 0.45%/1.20%, 504 0.15%/1.20%, B&I 0.30%/0.80%. Stress peak 3.12%, forced 19 banks with $565B deposits, short panel 51 failures costing $0.1B. Efficiency in band 7/7 years. |
+| Diagnostics | Retain opening community margin 3.66% vs 3.81%, ROA 1.27% vs 1.37%, first simulated margin 3.26%. Checking betas 0.53/0.42 vs 0.11/0.02, five high return flags, one efficiency flag and four operations rows. |
+| Stage | 245.15 ms mean, 574 ms worst quarter-end, 124/158 ms forecast/preview medians of five. Save 25,372,493 bytes. Keep 1.5× stage time allowance and strict 1,500/3,000/150/300 ms with 15-sample medians and 40,000,000 bytes. No acceptance run. |
+| Trailing | Same hash with --profitability --span trailing --planning. $3,746,087.53 pretax − $325,662.03 tax = $3,420,425.50 NI. $1,256,953.28 provision and $647,503.74 production loss memo. RAROC 20.94% vs 10.90% hurdle. Both 24-month paths survived. Severe plan gap peaks at $23,097,682.30 at index 141. |
+
+<details>
+<summary>W13 isolated alternating pnpm sim:run --months 120 --budgets --strict, milliseconds. Before b19e79df, after Stage 8. All hashes 6d9843a18f2b7f88.</summary>
+
+| Pair and revision | Mean / max quarter | Exit | Forecast median and 15 samples | Preview median and 15 samples |
+|---|---|---|---|---|
+| 1 before | 237 / 413 | 0 | **113.07** · 146.55, 132.98, 129.31, 122.70, 119.34, 113.07, 114.86, 112.45, 105.55, 113.22, 104.96, 106.30, 106.74, 103.33, 102.20 | **139.41** · 168.42, 139.41, 143.37, 147.02, 150.97, 130.47, 130.86, 134.70, 155.09, 139.24, 142.81, 162.02, 129.86, 132.61, 138.55 |
+| 1 after | 224 / 472 | 0 | **116.93** · 177.32, 136.37, 131.58, 117.09, 118.73, 131.35, 116.93, 111.42, 115.26, 109.04, 102.27, 104.98, 119.79, 115.55, 115.68 | **136.46** · 172.28, 136.29, 144.49, 152.07, 136.46, 123.78, 126.64, 145.56, 175.25, 171.90, 122.48, 126.43, 131.10, 128.05, 139.13 |
+| 2 before | 226 / 409 | 0 | **113.95** · 132.30, 128.42, 116.62, 113.22, 116.35, 111.06, 113.95, 113.87, 110.48, 124.97, 114.05, 122.28, 111.70, 111.00, 109.65 | **129.07** · 137.94, 141.87, 130.42, 136.00, 161.31, 126.02, 120.80, 139.73, 124.70, 124.96, 122.88, 129.07, 124.10, 128.15, 145.12 |
+| 2 after | 229 / 409 | 0 | **107.76** · 124.78, 125.35, 114.29, 118.93, 124.75, 109.63, 105.52, 107.02, 100.67, 110.05, 103.82, 105.70, 103.99, 107.51, 107.76 | **129.84** · 167.67, 141.20, 143.13, 147.52, 147.04, 144.14, 129.84, 131.10, 129.44, 127.84, 124.56, 121.92, 124.94, 122.83, 124.20 |
+| 3 before | 222 / 395 | 0 | **115.20** · 124.72, 120.36, 120.72, 115.99, 112.83, 114.32, 127.27, 115.20, 105.75, 111.29, 113.13, 129.13, 118.79, 112.54, 107.17 | **130.80** · 141.82, 144.65, 145.21, 130.80, 148.17, 129.59, 124.43, 124.10, 131.97, 124.56, 141.17, 135.36, 124.36, 125.52, 128.26 |
+| 3 after | 230 / 435 | 0 | **149.74** · 155.40, 152.61, 141.38, 153.82, 149.93, 164.66, 130.10, 130.63, 117.26, 149.74, 143.12, 138.80, 152.49, 133.84, 177.58 | **150.65** · 170.61, 180.25, 162.84, 177.96, 169.14, 165.48, 170.36, 150.65, 143.85, 143.45, 148.99, 150.03, 144.24, 142.86, 150.12 |
+
+</details>
+
+Keep [outstanding findings](STATUS.md#next), 7,200 closes, 1,387 closures, Manual −$8.488M at 3.295% leverage,
+82.94% / 83.032% fee concentrations, liquidity failures, 463 unknown balances, FDIC and SBA source checks.
+Retain Phase 8 Stage 8 limits and 8.15.11. Phase 12 still owes 306 Windows Edge references, production tours,
+accelerated Chrome laptop checks and reference forecast investigation before release-candidate sign-off and launch.
+Stop under CLAUDE §§8.2 and 8.10. Batch A precedes B. Stage 9 treasury management needs 5 and 7 and separate
+owner authorization in a fresh session. Preserve 34/35/36 and Phases 10–12. No release, launch or merge.

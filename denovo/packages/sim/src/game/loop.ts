@@ -1,3 +1,4 @@
+import {submitSba} from '../businesses/sba';
 import {registerMortgages,registerServicing} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
@@ -342,6 +343,7 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewSba(state:GameState,sba:NonNullable<DecisionPatch["sba"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewServicing(state:GameState,servicing:NonNullable<DecisionPatch["servicing"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewMortgage(state:GameState,mortgage:NonNullable<DecisionPatch["mortgage"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
@@ -530,7 +532,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // operating desk. Keep only the player's footprint in either projection.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
       const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
-      return o.action==='commit'&&!terms?.mortgage&&!terms?.servicing;
+      return o.action==='commit'&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
     })&&state.industry&&industry&&markets){
       const current=state.industry;
       copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
@@ -676,12 +678,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         filings: filingStanding(catalog, state),
       });
       if (!result.ok) return result;
+      if(settings.poolSales.some(o=>catalog.loans[o.product]?.id==='sba_7a')&&state.bank.loans.sba?.some(x=>x.sold)||
+        settings.loanActions.some(o=>['sell','participate','restructure'].includes(o.action)&&state.bank.loans.material.loans.some(l=>l.id===o.loan&&l.sbaSold)))
+        return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
+        ?? (patch.sba!==undefined?submitSba(draft,patch.sba):null)
         ?? (patch.servicing!==undefined?submitServicing(catalog,draft,patch.servicing):null)
         ?? editServices(draft,patch,settings.modes.staffing)
         ?? submitAllocation(draft,patch)
@@ -779,6 +785,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    previewSba(state,sba,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{sba});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
     previewServicing(state,servicing,request={months:config.game.budgets.forecastMonths}){
       const copy={...state}; const result=this.submitDecisions(copy,{servicing});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};

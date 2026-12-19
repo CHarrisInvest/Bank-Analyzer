@@ -1,3 +1,4 @@
+import {intake,limitSba,place,type File} from '../../businesses/sba';
 import {retainDelivery} from '../../businesses/servicing';
 import {settleMortgages,prepareMortgage,closeMortgage,finishMortgage} from '../../businesses/mortgage';
 /**
@@ -74,7 +75,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         const lenders=lendingCapacityOf(catalog,state);
         const office=state.mortgages?prepareMortgage(catalog,state,loanPlan,lenders):undefined;
-        advancePipeline(catalog, bank.loans, loanPlan, lenders, work.params as BankLoanParams, closing,office);
+        advancePipeline(catalog, bank.loans, loanPlan, lenders, work.params as BankLoanParams, closing,office,state.entityBooks?.sba?intake(catalog,state,loanPlan):undefined);
+        if(state.entityBooks?.sba)limitSba(catalog,state,closing);
         // The loan officers are paid on what they closed, before partners' loans join it: as far as the bank has the money for it (below).
         const ownClosed = Float64Array.from(closing.volume);
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
@@ -148,17 +150,19 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           turnedAway += purchases.unfunded;
         }
         if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
+        const files:File[]=[];
         // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
         if (drawn) {
           const guest = state.franchise;
           const where = guest ? { counties: guest.counties, weights: guest.counties.map((_, k) => (guest.branches[k] as number) + (guest.loanOffices[k] as number)) } : { counties: state.setup.homeCounty === null ? [] : [state.setup.homeCounty], weights: [1] };
-          formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS));
+          formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS),files,state.entityBooks?.sba?.at(-1)?.history.at(-1)?.capacity);
         }
         const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
         if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });
         // The share of the month's mortgages that is made to be sold is held for sale, and the rest goes on the books (07 §11).
         makeForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, closing, mortgage?.shares??chosen.loanSales.mortgageShare, { share: chosen.mortgageForwardShare, rates: state.rates, market,...(mortgage?{execution:mortgage.execution}:{}) });
         if(mortgage)finishMortgage(catalog,state,office);
+        if(files.length||state.entityBooks?.sba)place(catalog,state,closing,files,drawn);
         originateLoans(catalog, bank.loans, bank.ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
         payPartnerFees(catalog, bank.loans, bank.ledger, ctx.month, partnerFees);
       },

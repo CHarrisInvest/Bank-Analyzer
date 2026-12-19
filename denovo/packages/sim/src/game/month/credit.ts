@@ -1,3 +1,4 @@
+import {beforeCredit,serviceSba} from '../../businesses/sba';
 /**
  * The month's credit: what the bank's loans meet, draws on commitments, sales out of the
  * portfolio, property held and sold, charge-offs, and the allowance.
@@ -17,6 +18,7 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   return {
     credit: [
       (state, ctx) => {
+        const prior=state.bank.loans.sba?beforeCredit(catalog,state):undefined;
         const lossRates = (work.lossRates ??= createLossRates(state.bank.loans.grid));
         const conditions = playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic');
         // Borrowers draw on their lines, harder in a downturn, and construction loans take the month's part.
@@ -72,6 +74,7 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (owed > 0 && bad / owed > config.player.allowance.nonperformingAlertShare) state.alerts.push({ kind: 'nonperformingLoans', severity: 'amber', month: ctx.month, ratio: bad / owed, amount: bad });
         }
         provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, allowanceBasis(catalog, state, conditions, work.driven, ctx.month, (calendar.monthOfYear(ctx.month) % MONTHS_PER_YEAR) + 1, conditionsWork));
+        if(prior||state.entityBooks?.sba)serviceSba(catalog,state,prior);
       },
     ],
   };

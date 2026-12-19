@@ -44,7 +44,7 @@ const route = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('buy'), seller: id, priceCents: positive, incomingBookCents: positive,
     integrationCents: natural, integrationRisk: fraction }),
 ]);
-const terms = z.strictObject({ line: id, route, servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>servicingLines.includes(t.line)===!!t.servicing&&(!t.servicing||!("producers" in t.route)||t.route.producers<=1000)&&mortgageLines.includes(t.line)===!!t.mortgage&&(!t.mortgage||!('producers' in t.route)||t.route.producers<=1000));
+const terms = z.strictObject({ line: id, route, servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>(t.line!=='sba'||!('producers' in t.route)||t.route.producers<=1000)&&servicingLines.includes(t.line)===!!t.servicing&&(!t.servicing||!("producers" in t.route)||t.route.producers<=1000)&&mortgageLines.includes(t.line)===!!t.mortgage&&(!t.mortgage||!('producers' in t.route)||t.route.producers<=1000));
 export type BusinessTerms = z.infer<typeof terms>;
 const signature = { month: natural, id: positive };
 const offer = { askingCents: positive, share: fraction.gt(0) };

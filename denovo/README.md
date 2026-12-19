@@ -26,6 +26,7 @@ pnpm sim:run --business-demand  # Four pools and an invented service-cost exampl
 pnpm sim:run --business-profit  # Invented FTP, allocations, six price/stress curves per pool and exit quotes.
 pnpm sim:run --mortgage-example  # Invented channel costs, forward prices, pipeline hedge and buyout in cents.
 pnpm sim:run --servicing-example  # Invented origination, retained right, custody, exit and company statements.
+pnpm sim:run --sba-example        # Invented 7(a) desk, sales, servicing, claims, runoff and company tie.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1305,3 +1306,95 @@ funding and loss allowance leave $271.75 per file before $28,000 monthly fixed a
 At 1,236 files the monthly deficit is $9.75. At 1,237 the surplus is $12.90. Above 3,000 files
 add $3,000 monthly. The 5,000-loan recommendation conveys no authority or minimum.
 These are steady cash economics. The accounting close also carries amortization, marks and actual FTP.
+
+
+## Phase 9 Stage 8. SBA desk
+
+Run `pnpm sim:run --sba-example` for JSON in cents. Only this invented bank changes stand-in
+7(a) demand to 18% of its county deposits annually. `history` starts after funding and uses
+zero-based turns. `lifetime` includes every company close. `line`, `company` and `statement`
+cover the trailing window at runoff. `curves` is a separate forward cash exercise.
+
+1. Use `approvals: ['sbaLender']` in Programs and offer `sba_7a` once approved. Existing
+   approved commercial production can stay in portfolio. Launch `line: 'sba'` with the
+   common route terms, complete reviews, renew expired consent and fund the exact
+   `entityOrders` commitment on open books. USDA requires its own grant. The 504 first has
+   no 7(a) sale. Consult `engine.businesses` for authority, staffing, quote and operating history.
+2. The desk initially retains all principal. Send
+   `{sba: {id, month, policy: {share: 0.75, fee: 0.0125, utilization: 1}}}` to sell up to
+   three quarters of each eligible guarantee at closing with 125 bp servicing.
+   `engine.previewSba(state, order, {months: 12})` takes the inner order. Loan Pricing modes
+   use prior closes. Policy pauses on uncovered prior losses and Delegated also caps sales
+   at 75%. No mode signs a purchase. Check `engine.programs` for balances in dollars and
+   `engine.profitability` for closed earnings and supporting program and cohort balances.
+3. In the fixture the application is at 0, launch at 1, renewal at 10, funding at 11 and
+   instruction at 12. Seven prior completions qualify at 18. Three files for $2,318,938.52
+   deliver $1,743,220 of guarantees. $1,848,639.42 cash + $11,255.10 rights − $1,770,750.53
+   allocated cost = $89,143.99 gain. $575,718.52 stays on book before the deferred discount.
+4. Sign runoff at 30. A separate `{sba: {month, id, transfer: true}}` can surrender a
+   performing investor book for zero if there are no pending claims. The bank keeps its
+   credit exposure and annual lender charge. Delinquency prevents surrender here.
+   Collections and filings continue through final discharge. An offer records terms only.
+
+### Independent 7(a) cash checks
+
+A $200,000 file has $150,000 insured, a $4,500 agency charge to the borrower and a $68.75
+monthly lender charge at opening principal. At prime + 275 bp, ten years and 100 bp retained,
+108.5 gives $162,750 cash. Relative cost is $200,000 × $162,750 / $212,750 = $152,996.47.
+The $12,750 premium divides into $9,753.53 gain and $2,996.47 deferred yield on the $50,000
+residual. Net cash funding is $37,250. Residual cost $47,003.53 less funding equals the gain.
+There is no accrued interest at delivery. At a flat 9% for a full paying month the bank earns
+$375 on its residual and collects $1,125 for the investor side, retaining $125 and forwarding
+$1,000. $10,000 principal paid early at that mix means $2,500 bank principal and $7,500
+remitted. At 125 bp on the original sold amount the monthly fee would be $156.25, with
+$31.25 above adequate compensation. Discount this excess monthly over at most 36 months.
+Amortize the booked right with time and principal runoff. A surrender expenses the balance.
+
+At immediate default before payments and 60% severity on the uninsured $50,000, loss is
+$30,000 in either case. Before sale $170,000 remains to liquidate, including a $150,000
+purchase. After sale the bank has $20,000 collateral proceeds. The $150,000 agency payment
+goes to the investor next turn outside bank cash. With no other changes a $3,000 opening
+ACL, $30,000 charge-off and zero closing ACL require $27,000 provision. A later $500
+recovery reduces that provision by $500 at the same closing ACL. Current principal RWA
+before fees is $80,000 held or $50,000 after delivery, with carrying adjustments in the
+actual capital calculation. With $500,000 project cost a 504 first is $250,000 alongside
+a $200,000 outside CDC debenture and $50,000 equity. No insured sale proceeds.
+
+### Scale and payback
+
+The one-seat W8 check uses a $250,000 ticket, a 3.5% net funding margin on retained loans,
+half-year balances, $1,400 processing and six months of $50 service ($250 adverse).
+Fixed costs are $144,000 loaded pay + $48,000 platform + $48,000 shared, with another
+$12,000 per 36 annual files. Setup is $60,000 and the ramp takes six months. In the
+central case $140,625 sold × 8.5% + ($109,375 × 3.5% − $250,000 × 0.45% − $187,500
+× 0.55% + $140,625 × 1%) / 2 − $1,700 = $11,792.19 per file. Twenty files miss by
+$4,156.20 and 21 clear by $7,635.99. Twenty remains advice. The live quote uses route
+terms, utilization and available allocated cost evidence. The closed books use actual
+provision, amortization, matched funding, direct costs and allocations.
+
+Each row gives all annual whole-file crossings through capacity and the first sustained
+payback month through month 60 at 25%, 50% and 100% volume. A dash means unattainable
+within those limits. Normal capacity is 60 (15/30/60), adverse 30 (7/15/30) at 1.20%
+loss. Premium and servicing move independently here to expose their sensitivities.
+The transaction quote reprices for the retained fee, term and spread.
+
+| Premium | Share sold | Fee (bp) | Normal crossings | Months | Adverse crossings | Months |
+|---|---|---|---|---|---|---|
+| 5% | 0% | 100 | – | – / – / – | – | – / – / – |
+| 5% | 0% | 150 | – | – / – / – | – | – / – / – |
+| 5% | 75% | 100 | 35, 36, 37 | – / – / 11 | – | – / – / – |
+| 5% | 75% | 150 | 34 | – / – / 10 | – | – / – / – |
+| 5% | 100% | 100 | 28 | – / – / 8 | – | – / – / – |
+| 5% | 100% | 150 | 27 | – / 43 / 7 | – | – / – / – |
+| 8.5% | 0% | 100 | – | – / – / – | – | – / – / – |
+| 8.5% | 0% | 150 | – | – / – / – | – | – / – / – |
+| 8.5% | 75% | 100 | 21 | – / 15 / 6 | 25 | – / – / 30 |
+| 8.5% | 75% | 150 | 20 | – / 14 / 6 | 24 | – / – / 25 |
+| 8.5% | 100% | 100 | 16 | – / 9 / 5 | 19 | – / – / 12 |
+| 8.5% | 100% | 150 | 16 | – / 9 / 5 | 18 | – / – / 11 |
+| 12% | 0% | 100 | – | – / – / – | – | – / – / – |
+| 12% | 0% | 150 | – | – / – / – | – | – / – / – |
+| 12% | 75% | 100 | 15 | – / 8 / 5 | 17 | – / – / 10 |
+| 12% | 75% | 150 | 15 | – / 8 / 4 | 17 | – / – / 9 |
+| 12% | 100% | 100 | 12 | 19 / 6 / 4 | 13 | – / 28 / 7 |
+| 12% | 100% | 150 | 11 | 18 / 6 / 4 | 12 | – / 25 / 7 |

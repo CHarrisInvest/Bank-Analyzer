@@ -237,8 +237,12 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number) + (bank.loans.sales.deferredCosts[i] as number);
     // What is 90 days past due or no longer accruing weighs more (10 §3).
     const late = Math.min(carried, pastDue[i] as number);
-    items.push({ id: `loan:${p.id}`, exposure: carried - late, weight: catalog.loanRiskWeight[i] as number });
-    if (late > 0) items.push({ id: `pastDue:${p.id}`, exposure: late, weight: catalog.loanPastDueWeight[i] as number });
+    const parts=p.id==='sba_7a'?bank.loans.sba:undefined;
+    const insured=parts?.reduce((v,x)=>v+x.guarantee,0)??0;
+    const bad=parts?.reduce((v,x)=>v+x.liquidGuarantee+Math.round((x.guarantee-x.liquidGuarantee)*(x.nonaccrual-x.liquidating)/Math.max(1,x.held-x.liquidating)),0)??0;
+    const weight=(ordinary:number,residual:number,share:number)=>!parts?.length||!p.guarantee?ordinary:share*p.guarantee.riskWeight+(1-share)*residual;
+    items.push({ id: `loan:${p.id}`, exposure: carried - late, weight: weight(Number(catalog.loanRiskWeight[i]),p.riskWeight,Math.min(1,(insured-bad)/Math.max(1,Number(loans[i])-late))) });
+    if (late > 0) items.push({ id: `pastDue:${p.id}`, exposure: late, weight: weight(Number(catalog.loanPastDueWeight[i]),Math.max(p.riskWeight,rules.riskWeights.pastDue),Math.min(1,bad/late)) });
     listed += carried;
   });
   // Loans held for sale take their product's weight.
