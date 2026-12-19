@@ -33,8 +33,20 @@ export interface LoanGrid extends LoanGridShape {
   readonly rows: number;
   /** rows × buckets. */
   readonly cells: number;
+  // A failed call remains a subset of ordinary grid arrears until
+  // charge-off. Cell offsets are local to the secured product.
+  securedLine?: {
+    product: number;
+    unused: number;
+    limit: number;
+    qualified: boolean;
+    repayment: number;
+    availableSale: number;
+    called: number;
+    holdMaturity: boolean;
+    deficiencies: { cell: number; stage: number; amount: number }[];
+  };
   /** Open-end billing and 120/150 DPD subsets of days90, local to product. */
-  securedLine?: {product:number;unused:number;limit:number;qualified:boolean;repayment:number};
   issuing?: Record<number,{payment:number;unused:number;interest:number;grace:number[];d120:number[];d150:number[]}>;
   /** Outstanding principal. */
   readonly balance: Float64Array;

@@ -304,6 +304,11 @@ export function rollVintages(grid: LoanGrid): void {
   if (grid.scheme.kind !== 'vintage') throw new TypeError('rollVintages needs a vintage grid');
   const { rows, buckets, balance, coupon, spread, remTerm, firstCoupon, value, risk, severity, late, made, lost, used, modified } = grid;
   const last = buckets - 1;
+  if (grid.securedLine) {
+    for (const call of grid.securedLine.deficiencies) {
+      if (call.cell % buckets < last) call.cell++;
+    }
+  }
   for (let row = 0; row < rows; row++) {
     const base = row * buckets;
     const oldest = base + last - 1;
@@ -417,6 +422,9 @@ export function matureBalloons(grid: LoanGrid, rules: VintageRules, quoteCoupon:
     const bankProduct = (row / tiers) | 0;
     const p = bankProduct % products;
     const at = rules.balloonQuarter[p] as number;
+    // Calls were priced at clearing from the opening principal. Do not
+    // collect it a second time at a simultaneous contractual maturity.
+    if (grid.securedLine?.product === p && grid.securedLine.holdMaturity) continue;
     if (at <= 0 || at >= buckets) continue;
     const base = row * buckets;
     const quoteRow = row % (products * tiers);

@@ -115,6 +115,9 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       !Number.isSafeInteger(d.paid) ||
       d.paid <= b.effective ||
       d.paid >= next ||
+      (d.ownership !== undefined &&
+        (!b.terms.wealth?.network?.brokerage?.sweep || d.ownership.month !== next ||
+          (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
       (!!d.brokerage!==!!b.terms.wealth?.network?.brokerage)||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||

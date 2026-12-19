@@ -4,7 +4,7 @@ import { brokeredAllowed } from '../bank/wholesale';
 import { waiverHeld } from '../game/applications';
 import type { MonthWork } from '../game/month/parts';
 import type { GameState } from '../game/state';
-import { lateIn } from '../kernels/loan-grid';
+import { LATE, LATE_SLOTS, lateIn } from '../kernels/loan-grid';
 import type { Desk, ServiceClose } from './service';
 import type { BrokerInputs } from './brokerage';
 
@@ -21,7 +21,8 @@ function exposure(c: Catalog, s: GameState) {
     debt += amount;
     paying += Math.max(0, amount - (g.late ? lateIn(g.late, j) : 0) - Number(g.modified?.[j] ?? 0));
   }
-  return { debt, paying };
+  const deficiency = g.securedLine?.deficiencies.reduce((n, x) => n + x.amount, 0) ?? 0;
+  return { debt, paying, deficiency };
 }
 export function brokerInputs(
   c: Catalog,
@@ -59,9 +60,27 @@ export function brokerInputs(
     s.businesses.events.push({ month: h.month, id: d.id, message });
   }
   const old = Number(s.bank.deposits.balance[deposit(c)]);
+  const sweep = s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth?.network?.brokerage?.sweep;
+  const initialFile = !!sweep && !d.ownership && !prev?.wealth?.broker?.fileUsed;
+  const existing = initialFile ? sweep.existing : (d.ownership?.existing ?? null);
+  // An attestation is a dated observation, never a standing policy.
+  if (d.ownership) {
+    s.changes.push({
+      month: h.month,
+      area: 'staffing',
+      mode: h.policy.mode,
+      kind: 'action',
+      control: 'business.networking.linkedDeposits',
+      to: existing === null ? 'Unavailable' : existing + ' cents per owner',
+      unit: 'text',
+    });
+    delete d.ownership;
+  }
   const operating = (prev?.wealth?.inputs.broker?.operating ?? 0) + Number(!!prev?.wealth?.broker?.enabled);
   return {
     policy,
+    existing,
+    initialFile,
     operating,
     sofr: s.rates.sofr,
     run: s.runs.player.rate,
@@ -74,6 +93,21 @@ export function brokerInputs(
 export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, work: MonthWork) {
   const r = h.wealth?.broker;
   if (!r) return;
+  const line = s.bank.loans.grid.securedLine;
+  if (line) line.holdMaturity = r.bankCalls > 0;
+  if (
+    r.sweep &&
+    h.wealth?.linked &&
+    h.wealth.inputs.broker?.existing === null &&
+    d.history.at(-1)?.wealth?.inputs.broker?.existing !== null
+  ) {
+    s.businesses.events.push({
+      month: h.month,
+      id: d.id,
+      message:
+        'Linked sweep coverage needs current same-category deposit evidence. Unverified balances are uninsured.',
+    });
+  }
   const i = deposit(c),
     book = s.bank.deposits,
     plan = work.depositPlan;
@@ -132,18 +166,24 @@ export function requestLine(c: Catalog, s: GameState, x: Closings, room: number)
   const i = product(c),
     g = s.bank.loans.grid,
     row = i * g.tiers;
-  const { debt, paying } = exposure(c, s);
+  const { debt, paying, deficiency } = exposure(c, s);
   const spread = c.config.brokerage.spread,
     rate = Math.max(0, s.rates.sofr + spread);
   const limit = Math.min(r.limit, debt + Math.floor(room));
   const active = h.wealth?.inputs.broker;
   const target = active && !active.runoff && !r.enabled ? debt : r.target;
+  // A breached limit stops new advances. It is not a cash receipt.
+  if (r.sale + r.shortfall > paying) throw Error('Call exceeds performing principal');
   g.securedLine = {
     product: i,
     unused: 0,
     limit,
     qualified: debt <= r.limit,
-    repayment: Math.min(paying, Math.max(r.sale, debt - target)),
+    repayment: r.bankCalls ? r.sale : deficiency ? 0 : Math.min(paying, Math.max(0, debt - target)),
+    availableSale: r.availableSale,
+    called: r.shortfall,
+    holdMaturity: false,
+    deficiencies: g.securedLine?.deficiencies ?? [],
   };
   for (let j = row; j < row + g.tiers; j++) {
     if (x.volume[j]) throw Error('Duplicate brokerage loan');
@@ -181,7 +221,7 @@ function readBooks(c: Catalog, s: GameState, h: ServiceClose) {
     i = product(c),
     p = deposit(c),
     deposits = s.bank.deposits;
-  const { debt } = exposure(c, s),
+  const { debt, deficiency } = exposure(c, s),
     span = c.credit.config.recoveries.toMonth;
   const pending = b.recoveries.subarray(i * span, (i + 1) * span).reduce((a, v) => a + v, 0);
   const unused = g.securedLine?.unused ?? 0;
@@ -194,6 +234,11 @@ function readBooks(c: Catalog, s: GameState, h: ServiceClose) {
     expense,
     concentration: total ? sweep / total : 0,
     debt,
+    deficiency,
+    call60:
+      g.securedLine?.deficiencies.reduce((n, x) => n + (x.stage === LATE.days60 ? x.amount : 0), 0) ?? 0,
+    call90:
+      g.securedLine?.deficiencies.reduce((n, x) => n + (x.stage === LATE.days90 ? x.amount : 0), 0) ?? 0,
     unused,
     interest,
     cured: Number(b.curedInterest[i]),
@@ -227,14 +272,17 @@ export function recordCustody(c: Catalog, s: GameState) {
   }
 }
 // Sales in the credit phase remove securities from the same client
-// statement. Any shortfall has already left with departing accounts.
+// statement. Cash must never exceed the surviving pledged lots.
 export function realize(w: NonNullable<ServiceClose['wealth']>, amount: number) {
   const r = w.broker;
   if (!r) return;
+  if (amount > r.availableSale) throw Error('Liquidation exceeds surviving collateral');
   for (const row of w.rows) {
     const lot = row.lot;
     if (!lot || !amount) continue;
-    const sold = Math.min(amount, lot.bankPledge);
+    const sold = Math.min(amount, lot.availableSale);
+    lot.availableSale -= sold;
+    r.availableSale -= sold;
     lot.bankPledge -= sold;
     lot.bankSale += sold;
     lot.equities -= sold;
@@ -247,6 +295,31 @@ export function realize(w: NonNullable<ServiceClose['wealth']>, amount: number) 
     r.sale += sold;
     amount -= sold;
   }
+  if (amount) throw Error('Liquidation exceeds surviving collateral');
+}
+function invalidDeficiencies(
+  s: GameState,
+  line: NonNullable<GameState['bank']['loans']['grid']['securedLine']>,
+) {
+  const grid = s.bank.loans.grid;
+  const size = grid.tiers * grid.buckets;
+  const seen = new Map<number, number>();
+  for (const { cell, stage, amount } of line.deficiencies) {
+    if (
+      !Number.isSafeInteger(cell) ||
+      cell < 0 ||
+      cell >= size ||
+      !Number.isSafeInteger(amount) ||
+      amount <= 0 ||
+      !(stage === LATE.troubled || stage === LATE.days60 || stage === LATE.days90)
+    )
+      return true;
+    const slot = (line.product * size + cell) * LATE_SLOTS + stage;
+    const total = (seen.get(slot) ?? 0) + amount;
+    if (!grid.late || total > Number(grid.late[slot])) return true;
+    seen.set(slot, total);
+  }
+  return false;
 }
 export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClose, prev?: ServiceClose) {
   const x = h.custody,
@@ -267,7 +340,12 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     return true;
   if (
     prev?.custody &&
-    (a.debt !== prev.custody.debt ||
+    (x.call60 !== prev.wealth?.broker?.shortfall ||
+      x.call90 !== prev.custody.call60 ||
+      prev.custody.call90 > x.charged ||
+      a.debt !== prev.custody.debt ||
+      a.deficiency !== prev.custody.deficiency ||
+      (a.initialFile && prev.wealth?.broker?.fileUsed) ||
       a.operating !== (prev.wealth?.inputs.broker?.operating ?? 0) + Number(!!prev.wealth?.broker?.enabled))
   )
     return true;
@@ -276,7 +354,20 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     a.runoff !== (d.exit !== undefined && h.month >= d.exit) ||
     a.run < 0 ||
     a.run > 1 ||
-    a.paying > a.debt ||
+    (a.existing !== null && (!Number.isSafeInteger(a.existing) || a.existing < 0)) ||
+    (a.initialFile &&
+      a.existing !==
+        s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth?.network?.brokerage?.sweep?.existing) ||
+    a.deficiency < 0 ||
+    !Number.isSafeInteger(a.deficiency) ||
+    a.paying > a.debt - a.deficiency ||
+    x.deficiency !== r.shortfall + x.call60 + x.call90 ||
+    x.deficiency > x.debt ||
+    x.deficiency > x.allowance ||
+    x.deficiency > a.deficiency + r.shortfall ||
+    a.deficiency + r.shortfall - x.deficiency > x.charged ||
+    (r.bankCalls && (x.paid !== r.sale - x.liquidated || x.originated || x.unused)) ||
+    (a.deficiency && (x.originated || x.unused)) ||
     a.paying < 0 ||
     !Number.isSafeInteger(a.room)
   )
@@ -286,6 +377,12 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     if (
       !g ||
       g.product !== product(c) ||
+      g.called !== 0 ||
+      g.repayment !== 0 ||
+      g.holdMaturity !== false ||
+      g.availableSale !== r.availableSale ||
+      !Array.isArray(g.deficiencies) ||
+      invalidDeficiencies(s, g) ||
       g.qualified !== x.debt <= g.limit ||
       g.unused !== Math.max(0, g.limit - x.debt) ||
       g.limit > r.limit ||
@@ -325,6 +422,7 @@ export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
     !b.pending &&
     !s.incidents.tail &&
     s.meta.monthIndex < (b.terms.wealth?.expires ?? 0) &&
+    (product !== 'credit' || (!h?.custody?.deficiency && !h?.wealth?.broker?.bankCalls)) &&
     (product !== 'sweep' || h?.wealth?.inputs.broker?.eligible) &&
     h?.wealth?.broker?.live.some((a) => a.product === product)
   );

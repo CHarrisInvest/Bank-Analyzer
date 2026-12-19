@@ -740,6 +740,7 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
     if(secured?.product===p){
       const l=catalog.loans[p];
       if(!l)throw Error('Missing credit terms');
+      outLoans[p] = Number(outLoans[p]) + secured.deficiencies.reduce((n, x) => n + x.amount, 0);
       outUnfunded[p]=secured.unused*l.credit.ttcNco*l.term.months/MONTHS_PER_YEAR;
     }
     outUnfunded[p] = book.grid.issuing?.[p]?0:roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));

@@ -22,6 +22,17 @@ export function bankShare(gross: number, share: number) {
   return round(gross * share);
 }
 
+// Brokerage invoices settle the signed decimal share in cents. For
+// example 35% of 21,950 cents is 7,682.5 even if binary multiplication
+// produces 7,682.499999999999. No change to legacy referral agreements.
+export function brokerageShare(gross: number, share: number) {
+  if (!Number.isSafeInteger(gross) || gross < 0 || !(share >= 0.3 && share <= 0.4))
+    throw Error('Invalid brokerage invoice');
+  const fraction = share.toString().slice(2);
+  const denominator = BigInt('1' + '0'.repeat(fraction.length));
+  return Number((BigInt(gross) * BigInt(fraction) + denominator / 2n) / denominator);
+}
+
 // The mix is a dollar weight. One large mandate consumes several county
 // units, while introductions and portable relationships arrive as households.
 export function householdsPerUnit(large: number, ticket: number) {
@@ -226,6 +237,7 @@ export function wealthStatement(
           invested,
           additions,
           accounts,
+          admitted,
           billable,
           price: c.service.pricing[price],
           loss,
@@ -280,14 +292,14 @@ export function wealthStatement(
   const model = rows.reduce((n, r) => n + (r.product === 'model' ? r.ending : 0), 0);
   const returns = sum('stock') + sum('bond'),
     gross = sum('gross'),
-    billed = bankShare(gross, share);
+    billed = broker ? brokerageShare(gross, share) : bankShare(gross, share);
   const due = prior?.claim ?? 0,
     reversal = x.incident || !h.compliance ? due : round(due * f.reversal);
   const collected = due - reversal,
     immediate = round(billed * f.collection),
     claim = billed - immediate;
-  const insurance = bankShare(broker?.insurance ?? 0, share),
-    data = Math.min(billed - insurance, bankShare(broker?.research ?? 0, share));
+  const insurance = broker ? brokerageShare(broker.insurance, share) : 0,
+    data = broker ? Math.min(billed - insurance, brokerageShare(broker.research, share)) : 0;
   const insuranceClaim = Math.min(claim, round(insurance * (1 - f.collection)));
   const dataClaim = Math.min(claim - insuranceClaim, round(data * (1 - f.collection)));
   const insuranceCredit = due ? round((reversal * (prior?.insuranceClaim ?? 0)) / due) : 0;

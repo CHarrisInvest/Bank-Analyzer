@@ -59,7 +59,9 @@ export type ServicePolicy = z.infer<typeof servicePolicy>;
 export const serviceEdits = z
   .strictObject({
     month: count,
-    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional() })).nonempty(),
+    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional(),
+    // Dated same-category ownership evidence, in cents per linked owner.
+    linkedDeposits: count.nullable().optional() })).nonempty(),
   })
   .refine((x) => new Set(x.lines.map((r) => r.id)).size === x.lines.length);
 export type ServiceEdits = z.infer<typeof serviceEdits>;

@@ -48,6 +48,7 @@ export interface Desk {
   release?:TrustRelease;
   issuing?:IssuePolicy;
   brokerage?:BrokeragePolicy;
+  ownership?: { month: number; existing: number | null };
   modules?:Interface[];
   terms?:TreasuryTerms;
   transfer?:Transfer;
@@ -94,6 +95,9 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
+      edit.data.lines.some(row => row.linkedDeposits !== undefined &&
+        (!s.businesses.cases.find(b => b.id === row.id)?.terms.wealth?.network?.brokerage?.sweep ||
+          desks?.find(d => d.id === row.id)?.exit !== undefined)) ||
       edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
   )
     return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
@@ -105,7 +109,9 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
       desks: desks.map((d) => {
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
-          ? { ...d, policy: change.policy,...(change.brokerage?{brokerage:change.brokerage}:{}),...(change.issuing?{issuing:change.issuing}:{}) }
+          ? { ...d, policy: change.policy,
+              ...(change.linkedDeposits !== undefined ? {ownership:{month:s.meta.monthIndex,existing:change.linkedDeposits}} : {}),
+              ...(change.brokerage?{brokerage:change.brokerage}:{}),...(change.issuing?{issuing:change.issuing}:{}) }
           : p.style || p.modes?.staffing
             ? { ...d, policy: { ...d.policy, mode, producers: null } }
             : d;

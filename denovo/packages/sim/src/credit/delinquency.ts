@@ -71,6 +71,9 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
   let at = 0;
   for (let p = 0; p < products; p++) {
     const card=grid.issuing?.[p];
+    const line = grid.securedLine?.product === p ? grid.securedLine : undefined;
+    const claims = line?.deficiencies;
+    if (line) line.deficiencies = [];
     const lateShare = model.late[p] as number;
     const lateCure = model.lateCure[p] as number;
     const cure60 = model.cure60[p] as number;
@@ -111,7 +114,16 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
         // Loans on modified terms have their own odds: they fail again, or pay until they are loans like any other.
         const eased = modified ? (modified[cell] as number) : 0;
         // A loan made this month has had no time to miss a payment.
-        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind - (apart ? (apart.paying[at] as number) : 0) - eased;
+        // A failed collateral call is identified arrears. Isolate it
+        // from pooled cures, workouts and the ordinary LGD assumption.
+        const local = t * buckets + k;
+        const called = line ? Math.min(line.called, Math.max(0, held - behind - eased)) : 0;
+        if (line) line.called -= called;
+        if (claims?.length) for (const call of claims) {
+          if (call.cell !== local) continue;
+          late[slot + call.stage] = Number(late[slot + call.stage]) - call.amount;
+        }
+        const performing = (k === 0 ? held - (fresh[row] as number) : held) - behind - (apart ? (apart.paying[at] as number) : 0) - eased - called;
         const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
         let left = held;
         /** What is charged off this month: loans that fall out of 90 days, and modified loans that fail again. */
@@ -139,7 +151,16 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
               // As for material collateral, settle the last indivisible
               // installment rather than keeping a zero-cent payment forever.
               const due = whole(waiting * sellRate);
-              const sold = sellRate >= 1 || ((p===guaranteed||grid.securedLine?.product===p) && !due) ? waiting : due;
+              const sold = line ? Math.min(waiting, line.availableSale) :
+                sellRate >= 1 || (p===guaranteed && !due) ? waiting : due;
+              if (line) {
+                line.availableSale -= sold;
+                const unsecured = waiting - sold;
+                chargedOff += unsecured;
+                left -= unsecured;
+                late[slot + LATE.liquidation] = Number(late[slot + LATE.liquidation]) - unsecured;
+                if (lost) lost[cell] = Number(lost[cell]) + unsecured;
+              }
               late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - sold;
               left -= sold;
               liquidated += sold;
@@ -171,7 +192,10 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
           failed += again;
         }
         if (off > 0) {
-          const loss = whole(off * (rates.loss[at] as number));
+          const expectedLoss = whole(off * (rates.loss[at] as number));
+          // Limit proceeds before the ledger or recovery queue sees them.
+          const loss = line ? Math.max(expectedLoss, off - line.availableSale) : expectedLoss;
+          if (line) line.availableSale -= off - loss;
           if (collections) {
             left -= off;
             chargedOff += off;
@@ -254,9 +278,29 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
           if (miss > 0) late[slot + LATE.missed] = (late[slot + LATE.missed] as number) + miss;
           entered += trouble + miss;
         }
+        if (line) {
+          const carry = (stage: number, amount: number) => {
+            late[slot + stage] = Number(late[slot + stage]) + amount;
+            line.deficiencies.push({ cell: local, stage, amount });
+          };
+          if (called) {
+            carry(LATE.troubled, called);
+            entered += called;
+          }
+          if (claims?.length) for (const call of claims) {
+            if (call.cell !== local) continue;
+            if (call.stage === LATE.days90) {
+              // No additional recovery without a remaining pledge.
+              chargedOff += call.amount;
+              left -= call.amount;
+              if (lost) lost[cell] = Number(lost[cell]) + call.amount;
+            } else carry(call.stage === LATE.troubled ? LATE.days60 : LATE.days90, call.amount);
+          }
+        }
         balance[cell] = left;
       }
     }
+    if (line?.called) throw Error('Unassigned collateral call');
     flows.chargedOff[p] = chargedOff;
     flows.recoverable[p] = recoverable;
     flows.liquidated[p] = liquidated;

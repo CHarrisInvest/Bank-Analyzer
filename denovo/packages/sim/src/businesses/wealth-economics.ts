@@ -1,8 +1,16 @@
+import { brokerMonth } from './brokerage';
 import type { BankConfig, WealthContract } from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
 import { sweep, type Model } from './economics';
 import type { ServiceClose } from './service';
-import { annualAdvice, bankShare, householdsPerUnit, providerWithdraws, type WealthClose } from './wealth';
+import {
+  annualAdvice,
+  bankShare,
+  brokerageShare,
+  householdsPerUnit,
+  providerWithdraws,
+  type WealthClose,
+} from './wealth';
 
 interface Assumptions {
   ticket: number;
@@ -43,11 +51,60 @@ interface Live {
     | 'referrals'
     | 'reversal'
   >;
+  close?: ServiceClose;
   bank?: NonNullable<ServiceClose['custody']> & { net: number };
   terms: WealthContract;
   ftp: number;
   expense: number;
   active: boolean;
+}
+
+// Quote one original county unit at the new offer. Keep each ticket's
+// marginal schedule, then weight by dollars. Admission and ongoing fees
+// come from separate invoices. No assumed elections after this close.
+export function incrementalBroker(
+  c: BankConfig,
+  h: ServiceClose,
+  terms: WealthContract,
+  paid: number,
+  price: number,
+) {
+  const w = h.wealth;
+  const x = w?.inputs.broker;
+  if (!w?.broker || !x) throw Error('Missing brokerage close');
+  let admitted = 0,
+    recurring = 0,
+    firstData = 0,
+    recurringData = 0;
+  for (const ticket of [1, c.wealth.largeTicket]) {
+    const weight = (ticket === 1 ? 1 - terms.large : terms.large) / ticket;
+    if (!weight) continue;
+    const principal = c.service.pools.wealth.unit * ticket * 100;
+    const quote = (equity: number) => brokerMonth(c, terms, h, paid, x, equity, 0, 1, 0, 0, 1);
+    const flow = { accounts: 1, price, loss: 0 };
+    const entry = quote(w.inputs.equityReturn).mark({
+      ...flow,
+      opening: 0,
+      invested: 0,
+      billable: c.trust.partial,
+      additions: principal,
+    });
+    // Hold the installed ticket flat. Do not bill another admission,
+    // repeat an initial token purchase or apply another market mark.
+    const next = quote(0).mark({
+      ...flow,
+      before: entry,
+      opening: entry.ending,
+      invested: entry.ending,
+      billable: 1,
+      additions: 0,
+    });
+    admitted += entry.gross * weight;
+    recurring += (next.gross - next.cryptoFees) * weight;
+    firstData += entry.data * weight;
+    recurringData += next.data * weight;
+  }
+  return { admitted, recurring, firstData, recurringData };
 }
 
 // Solve in original county units. Never infer the installed client count
@@ -101,7 +158,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
       live.h.operational
     : true;
   const fixed = live
-    ? live.expense - live.h.payout - live.h.unitCost - live.h.step - live.w.referrals
+    ? live.expense - live.h.payout - live.h.unitCost - live.h.step - live.w.referrals - (broker?.data ?? 0)
     : m.fixed + (network ? q.networkReview : q.review + (adoption ? q.administration : 0)) * m.prices;
   const capacity = available ? Math.max(0, m.capacity * (h?.policy.utilization ?? 1) - (h?.backlog ?? 0)) : 0;
   const attrition = h?.opening ? Math.min(1, h.lost / h.opening) : 1 - retention;
@@ -116,6 +173,10 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         annualAdvice(c, aum * size, 1, terms?.schedule ?? 'blended', c.service.pricing[price]) / size;
       const advice = fee(1) * (1 - large) + fee(q.largeTicket) * large;
       const management = aum * q.fund * (terms?.fund ?? adoption);
+      const quote =
+        broker && live?.close
+          ? incrementalBroker(c, live.close, live.terms, live.paid, c.service.pricing[price])
+          : null;
       const result = (n: number, prior = n, elapsed = 1, earlySurvivors = 0) => {
         const fraction = current ? Math.min(1, n / current) : 0;
         const extra = Math.max(0, n - current);
@@ -124,31 +185,32 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         const base = extra - newUnits * (1 - c.trust.partial);
         const commissioned = nextMonth + elapsed - 1 >= ready;
         const offer = (advice + (commissioned ? management : 0)) / 12;
-        if (broker && bank && live) {
-          // Preserve signed rates and actual holdings. A one-off admission
-          // commission cannot become a recurring yield on all mandates.
+        if (broker && bank && live && quote) {
+          // No repricing of the installed book. Its recurring invoice
+          // excludes one-time premiums. Prices affect new tickets only.
           const upfront =
             terms?.network?.brokerage?.annuity?.arrangement === 'upfront' ? broker.insurance : 0;
-          const steady = current ? (broker.gross - upfront) / current : 0;
-          const orders = current ? (broker.trades * c.brokerage.commission) / current : 0;
-          const old = Math.min(current, n);
-          const offer = current
-            ? steady + orders * (c.service.pricing[price] - 1)
-            : accounts * c.brokerage.orders * c.brokerage.commission * c.service.pricing[price];
-          const admissions = live.h.stock - live.h.opening + live.h.lost;
-          const single = admissions > 0 ? upfront / admissions : 0;
-          const receipts = bankShare(
-            round(Math.max(0, (old * steady + offer * base + newUnits * single) * demand)),
+          const installed = fraction - installedRamp * (1 - c.trust.partial);
+          const continuing = extra - newUnits;
+          const receipts = brokerageShare(
+            round(
+              demand *
+                (installed * (broker.gross - upfront) +
+                  continuing * quote.recurring +
+                  newUnits * quote.admitted),
+            ),
             m.share,
           );
-          const multiple = current ? n / current : 0;
+          const multiple = current ? installed + base / current : 0;
           const funding = round((live.ftp + net - live.w.reversal) * multiple);
           const costs =
             fixed +
-            Math.min(m.capacity, n + live.h.backlog) * t.each * m.prices +
-            (n >= t.stepAt ? t.step * m.prices : 0) +
-            live.w.referrals * fraction +
-            newUnits * accounts * referral * c.trust.referralCost * m.prices;
+            round(Math.min(m.capacity, n + live.h.backlog) * t.each * m.prices) +
+            (n >= t.stepAt ? round(t.step * m.prices) : 0) +
+            round(installed * broker.data + continuing * quote.recurringData + newUnits * quote.firstData) +
+            round(
+              live.w.referrals * fraction + newUnits * accounts * referral * c.trust.referralCost * m.prices,
+            );
           return receipts + funding - round(cost * costs);
         }
         const billed =
@@ -187,6 +249,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
       const added = first === null ? 0 : Math.max(0, first - current);
       return {
         ...curve,
+        ...(quote ? { incremental: quote } : {}),
         observed,
         available,
         paybackMonths: available ? horizon : 0,

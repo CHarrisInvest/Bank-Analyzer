@@ -34,6 +34,7 @@ pnpm sim:run --issuing-corrections # Invented renewal stops, payables eligibilit
 pnpm sim:run --trust-example       # Invented bank trust powers, fiduciary flows, fees, studies and discharge.
 pnpm sim:run --wealth-corrections  # Household bids, fee timing, contract expiry and provider withdrawal.
 pnpm sim:run --wealth-example      # Invented networking, private bank, RIA, internal funds, pricing, exit and payback.
+pnpm sim:run --brokerage-corrections # Calls, ownership evidence, new fees and full-robo comparison.
 pnpm sim:run --brokerage-example   # Partner custody, bank sweeps and credit, live curves, independent study and exit.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
@@ -2109,8 +2110,8 @@ margin through a service instruction. Outside securities stay off RC-T.
   Less $1.40 reversal gives $6,823.71, also $6,827.11 cash plus $136.50
   closing claim less $139.90 opening. Interest $5,540.52 less $4,747.45
   expense plus $7,531.43 FTP and $6,823.71 fees less $2.16 provision,
-  $42,201.93 direct costs, $89,285.81 allocated and $1,612.96 overhead
-  gives −$117,954.65. The second allocation gives −$116,611.43.
+  $42,201.93 direct costs, $89,285.81 allocated and $1,612.98 overhead
+  gives −$117,954.67. The second allocation gives −$116,611.43.
 
 #### Scale and limits
 
@@ -2127,3 +2128,45 @@ recurring mix per unit, bank spreads, loss experience and team fixed, adjust
 new orders for price and stop at the known authority horizon. Uncommissioned
 add-ons earn no assumed benefit. Actual accepted volume still requires county
 demand. Preserve negative and unattainable results.
+
+### Brokerage corrections
+
+Run `pnpm sim:run --brokerage-corrections` in `denovo/` for an invented
+four-close crash, alternative ownership files on the same close, partial
+and full advisory invoices and the fully managed comparison. Amounts are
+cents. Run `--brokerage-example` for every study path, incremental quotes,
+both overhead allocations and the complete exit.
+
+* A service line accepts `linkedDeposits`, the verified same-category cents
+  per linked owner for the edit month. The signed file covers the initial
+  placement. After that, send the current balance each month, including
+  zero when confirmed. Omission or `null` leaves linked sweeps uninsured.
+  It changes the insurance calculation and run exposure, never the deposit
+  principal. The example refreshes $240,000 at month 25. The simulation
+  cannot identify individual owners in the pooled retail book.
+* On a $25,000 performing draw with $20,000 of pledged stock left, the
+  bank receives $20,000 and retains a $5,000 deficiency. The specific
+  allowance is $5,000. Track the claim inside 30, 60 and 90 days past due.
+  With no collateral remaining, charge it off against the allowance on
+  the next close. No new draws while it is unresolved. Ordinary defaults
+  still use the existing loss model, capped to available sale proceeds.
+  A 99% departure from a $100,000 pledge leaves at most $1,000 for sale,
+  even with $250,000 of new client assets. An uncovered default creates
+  no second claim on the dealer's block or a departing customer's stock.
+* A new $56,250 managed position bills $28,125 × 0.8% / 12 = $18.75
+  on admission and $37.50 for a full month. The marginal schedule scales
+  both the ticket count and fee basis. For the mixed-price test, two
+  established invoices of $47.75 and $57.25 pay 35% × $105 = $36.75.
+  Less two at $8 handling and $1.50 data leaves $17.75. Two more premium
+  tickets bring the total invoice to $219.50. The bank gets $76.83,
+  leaving $38.83 after handling and data. Free subscriptions still cost
+  $0.75 on admission and $1.50 for a full month at base prices.
+* Full robo adoption leaves no self-directed orders once commissioned.
+  In the one-unit, two-order, 35% lean path with no sweep or loan, the
+  worksheet crosses at 54 instead of 51. At 120 units, $30M × 0.8% / 12
+  × 35% less $2,700 and $960 leaves $3,340 per month. Keep the first
+  three months of equity trading. Recovery remains month eight. Across
+  the study there are 778 crossings, 1,010 unattainable paths and 622
+  sustained recoveries. Its trades are realized activity sensitivities.
+  The live quotes use separate admission and continuing invoices, with
+  signed rates on installed positions and offer rates on additions.

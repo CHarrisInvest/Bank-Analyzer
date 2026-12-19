@@ -177,8 +177,14 @@ export function addLifetimeLosses(model: CreditModel, grid: LoanGrid, bank: numb
           const amount = late[cell * LATE_SLOTS + s] as number;
           if (amount === 0) continue;
           behind += amount;
-          lossFunded += amount * (work.odds[s] as number) * lossNow * (1 - undrawnNow);
-          lossUnfunded += amount * (work.odds[s] as number) * lossNow * undrawnNow;
+          // Exhausted collateral is reserved at face once, outside
+          // pooled forecasts and the management overlay.
+          let pooled = amount;
+          if (grid.securedLine?.product === p)
+            for (const call of grid.securedLine.deficiencies)
+              if (call.cell === at - p * tiers * buckets && call.stage === s) pooled -= call.amount;
+          lossFunded += pooled * (work.odds[s] as number) * lossNow * (1 - undrawnNow);
+          lossUnfunded += pooled * (work.odds[s] as number) * lossNow * undrawnNow;
         }
       }
       const performing = owed - behind;

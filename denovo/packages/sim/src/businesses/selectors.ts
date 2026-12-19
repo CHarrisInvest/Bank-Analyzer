@@ -251,13 +251,14 @@ export function businessView(
         wealth:c.terms.wealth?{
           statement:desk?.history.at(-1)?.wealth,
           ...(c.terms.wealth.network?.brokerage?{brokerage:{
+            ownership:desk?.ownership??null,
             policy:desk?.brokerage??c.terms.wealth.network.brokerage.policy,
             schedule:desk?commissioning(catalog.config,c.terms.wealth.network.brokerage,desk.paid).map(a=>({...a,
               remaining:Math.max(0,a.ready-desk.paid-1-(desk.history.at(-1)?.wealth?.inputs.broker?.operating??0)-Number(!!desk.history.at(-1)?.wealth?.broker?.enabled))
             })):[],
             bank:desk?.history.at(-1)?.custody,
             provider:c.terms.route.mode==='partner'?c.terms.route.counterparty:null,
-            guidance:'Elect programs at signature. Equities first. Options precede margin. Only the licensed partner holds securities, crypto and margin debt. Higher sweep rates improve retention at a funding cost. Existing deposits use insurance room. Free data forgoes subscriptions. Higher bank LTV increases draw and call risk. Policy caps rates at the previous SOFR target. Delegation also adjusts research and credit. Separate bank advice can build or lift out a team. Buy remains a proposal. No internal dealer.'
+            guidance:'Elect programs at signature. Equities first. Options precede margin. Only the licensed partner holds securities, crypto and margin debt. Higher sweep rates improve retention at a funding cost. Refresh linkedDeposits each month after the initial sweep. Without a current ownership file, linked balances have no proven coverage. Free data forgoes subscriptions. Higher bank LTV increases draw and call risk. Policy caps rates at the previous SOFR target. Delegation also adjusts research and credit. Separate bank advice can build or lift out a team. Buy remains a proposal. No internal dealer.'
           }}:{}),
           providerWithdrawal:providerDue(state,c),
           recommended:(desk?.history.at(-1)?.wealth?.managed??0)>=catalog.config.wealth.advice,

@@ -37,13 +37,16 @@ export function brokerageStudy(c: BankConfig) {
                       seats;
                     function result(n: number, elapsed = Infinity) {
                       const ready = elapsed > q.lead;
-                      const brokerage = Math.round((n * trades * q.commission) / ticket);
+                      // The desk can trade before commissioning. Once the entire
+                      // settled book is managed there is no self-directed stock.
+                      const brokerage =
+                        ready && adoption === 1 ? 0 : Math.round((n * trades * q.commission) / ticket);
                       const managed = ready ? Math.round((n * advice * c.wealth.blended) / 12) : 0;
                       const margin = ready
                         ? Math.round((n * (deposit * (s.ftp - rate) + credit * q.spread)) / 12)
                         : 0;
                       return (
-                        Math.round(share * (brokerage + managed)) +
+                        Math.round((share * 100 * (brokerage + managed)) / 100) +
                         margin -
                         Math.round(stress * (fixed + n * t.each + (n >= t.stepAt ? t.step : 0)))
                       );

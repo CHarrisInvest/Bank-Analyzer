@@ -11993,3 +11993,59 @@ earlier timing misses and recoveries and 8.15.11. Stage 34 industry, 35
 screens, 36 acceptance. Stop under §§8.2 and 8.10. Stage 15 Agency needs
 new authority and a fresh session. No own dealer until 17, no marketplace
 closing before Phase 10, no release or merge.
+
+### 2026-12-19 — Phase 9 Stage 14 — Brokerage corrective pass
+
+Separately authorized after [642e9fc0](https://github.com/CHarrisInvest/Bank-Analyzer/commit/642e9fc09410ed27fb3d88308f7f147ae402c2bb).
+All six [Stage 14 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50531989004)
+passed. [Check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50531989004/job/155921561595)
+matched 2,425 Vitest in 172 files and 88 Playwright in 11 exactly once.
+Clean de-novo matched live. Batch A, 9.P1b and 9.P1e. Save 88 → 89,
+rule 31 → 32. No migration or repin. Same `businesses/brokerage.json`,
+judgments, seeds and prior agreements. [9.14.14–19](OWNER_DECISIONS.md#phase-9-stage-14--brokerage-corrective-pass).
+[Independent checks](../../denovo/README.md#brokerage-corrections).
+
+| Finding | Corrected evidence |
+|---|---|
+| Calls | A $25,000 draw with $20,000 left in the bank block previously scheduled $25,000 cash on a zero target. Collect only the $20,000 sale. Retain $5,000 arrears with $5,000 ACL. Separate dealer loss $20,000. Hold coincident maturity and further advances through the unresolved call. |
+| Credit and custody | 80% shock at 26. $956,233.77 opening less $736,314.46 sale and $135.91 ordinary charge equals $219,783.40 debt, including $209,357.53 exhausted. ACL $209,409.76. The deficiency ages through 60 and 90 days across a vintage roll. Ordinary 100% then past-due 150% risk. Charge $209,427.73 including $70.20 other at 29. No recovery from exhausted collateral. Cap credit sales to continuing marked pledges before posting. Full loss and runoff also discharge. |
+| Insurance | Signed file for first placement and dated amounts per linked owner thereafter. On $2,945,225.95 unchanged swept cash, $240k, $250k and zero existing balances give $1,837,207.06, $1,407,406.40 and $2,539,146.19 insured. Missing update gives $1,407,406.40, covering only unrelated interests. Refresh before run flight. Grouped evidence, no named depositor register. |
+| Fees | Correct $37.50 to $18.75 for new $56,250 managed, then $37.50. Half principal and accounts. Separate tiered, established, admission and data costs. Exact decimal settlement fixes a half-cent discovered in the mixed offer test. |
+| Scale | At full robo, commission equities only before commissioning. 384 of 1,728 target results change, 154 first crossings, 95 paybacks. 774 → 778 total crossings, 1,010 unattainable unchanged, 630 → 622 sustained. Lean 73 and 13 remain inside 65–90 and 6–15. Live signed prices stay on installed positions. Price additions separately. Both allocations tie. |
+| Month 25 | Comparison file refreshed at $240k. Same client balances, $19,500.32 gross, $6,823.71 net fees and $42,201.93 direct costs. Allocated overhead $1,612.96 → $1,612.98 changes revenue pretax −$117,954.65 → −$117,954.67. RWA stays −$116,611.43. Six live curves still miss. Discharge at 74. |
+| Regression | 367 targeted cases across 18 files including the four Phase 8 corrections. All ten final corrective tests passed. A driven path retains the prior survey, so use model forecasts for packet comparison on that path. Sim typecheck, focused lint and 25 affected Chromium cases passed. All 16 inherited CLI outputs through Wealth identical. Both Brokerage examples passed. |
+
+W13 alternating, idle Linux x64 AMD EPYC 9V74, 4 CPUs, 16 GiB, Node
+24.22.3, pnpm 12.26.0. Data 2026-06-30-ba8e91da0b. Each save 25.4 MB.
+Forecast 121.12 → 121.20 ms (+0.07%). Preview 142.09 → 153.08 ms (+7.73%).
+All six strict passes. Retain the prior misses and machine variability.
+
+| Pair | Exit | Hash | Mean / quarter ms | Forecast ms | Preview ms |
+|---|---|---|---|---|---|
+| 1 642e9fc0 | 0 | c58c467d841d4490 | 249 / 445 | **146.20** · 154.75, 154.31, 146.20, 140.85, 133.84, 147.46, 164.89, 144.38, 137.58, 180.72, 130.99, 121.35, 162.71, 146.75, 135.22 | **156.15** · 227.18, 182.89, 179.30, 159.46, 176.95, 201.41, 143.91, 222.81, 148.90, 143.58, 144.26, 156.15, 152.11, 136.14, 143.71 |
+| 1 corrected | 0 | c58c467d841d4490 | 247 / 494 | **131.45** · 140.75, 133.10, 136.93, 118.79, 125.20, 122.09, 133.64, 148.16, 140.85, 129.11, 128.35, 113.54, 116.61, 131.45, 145.76 | **153.08** · 160.48, 160.26, 140.03, 165.11, 157.60, 143.76, 137.93, 131.39, 140.33, 141.13, 136.51, 153.08, 197.09, 170.69, 163.60 |
+| 2 642e9fc0 | 0 | c58c467d841d4490 | 230 / 480 | **114.08** · 128.86, 130.45, 128.61, 118.84, 114.08, 114.00, 114.84, 108.82, 102.89, 113.42, 111.96, 107.62, 120.27, 113.64, 161.30 | **141.49** · 148.25, 139.84, 157.29, 140.88, 155.40, 128.54, 129.25, 131.98, 132.90, 163.54, 142.28, 141.49, 143.08, 144.44, 134.38 |
+| 2 corrected | 0 | c58c467d841d4490 | 243 / 406 | **118.28** · 169.15, 136.22, 126.21, 126.13, 137.78, 115.60, 123.06, 113.78, 112.91, 112.84, 111.60, 108.65, 116.75, 125.21, 118.28 | **160.33** · 194.11, 169.34, 171.26, 160.33, 171.04, 139.44, 151.02, 157.35, 164.88, 206.18, 166.40, 148.41, 159.78, 147.83, 139.88 |
+| 3 642e9fc0 | 0 | c58c467d841d4490 | 239 / 420 | **121.12** · 154.68, 152.07, 122.97, 122.19, 124.59, 118.78, 121.12, 133.09, 118.63, 115.07, 116.91, 121.78, 117.90, 118.62, 113.44 | **142.09** · 151.58, 144.05, 142.60, 163.23, 201.10, 132.46, 136.80, 139.80, 144.63, 142.09, 133.92, 138.77, 129.89, 158.31, 135.88 |
+| 3 corrected | 0 | c58c467d841d4490 | 233 / 483 | **121.20** · 135.13, 128.93, 121.47, 133.92, 129.38, 112.97, 113.71, 114.17, 101.43, 109.13, 105.58, 108.45, 123.86, 121.20, 157.53 | **139.82** · 167.15, 153.67, 137.47, 133.46, 155.56, 126.99, 125.43, 132.74, 139.82, 128.70, 135.26, 145.33, 193.65, 144.49, 141.52 |
+
+One two-worker verify passed 14/14 in 848.252 s. Fresh runtime discovery
+matched 2,435 Vitest in 173 files and 88 Playwright in 11 exactly once.
+Outlook fan 9.296 s under the unchanged 20 s limit. Both historical checks,
+eight calibration layers and all nine portable requirements passed.
+3,973 historical bank comparisons. Securities-based annual NCO 0.010%,
+severe peak 0.10%. Keep 2 opening, 6 failures and 4 operations diagnostics,
+3.12% stress NCO, 19 forced runs / $565B, 51 failures, deposit betas
+0.39/0.24, software timing history and the large-chunk build warning.
+
+Inactive replay unchanged at 24 and 120, `2695f9b2009f2386` and
+`c58c467d841d4490`. Mean month 246.00 ms, maximum quarter 403 ms,
+forecast 140 ms, preview 171 ms, 25,372,585 compressed bytes.
+$83,967.34 quarter at 36, $418,219.50 release at 45, $9,100,942.66
+cumulative NI, $383,329,667.81 assets, $37,600,942.66 CET1.
+$6.8M mortgage sales and $75k gain. Retain Stage 14 trailing results,
+prior capital paths and plan shortfall, frozen misses, grouped cohorts,
+valuation proxies, review horizons and fixed-allocation limitations.
+No tuning. Preserve 463 unresolved filings / $328,276,000, owner-machine
+source checks and 8.15.11. Stop under §§8.2 and 8.10. Agency requires
+separate owner authority and a fresh session. No release or merge.
