@@ -3,7 +3,9 @@ import { MARKETING_CHANNELS, issuePolicy, type Processor } from '@denovo/config'
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
 import type { ServiceClose } from './service';
-import { economics, products, underwriting } from './issuing';
+import { cardSpread, economics, privileges, products, requestedSpend, underwriting } from './issuing';
+import { createCalendar } from '../core/time';
+import { monthIndex } from '../core/ids';
 import { costLevel } from '../game/marketing';
 import { roundHalfAway as round } from '../core/money';
 import { lateIn, LATE, LATE_SLOTS } from '../kernels/loan-grid';
@@ -20,6 +22,9 @@ const record = z.strictObject({
   activated: count,
   inactive: count,
   applications: count,
+  paidApplications: z.array(count).length(MARKETING_CHANNELS.length),
+  prime: z.number(),
+  stress: count,
   approvals: count,
   channels: z.array(count).length(MARKETING_CHANNELS.length),
   baseline: count,
@@ -116,7 +121,8 @@ export function invalidIssuing(
       r.active,
       r.anniversaries.reduce((a, b) => a + b, 0),
     ) ||
-    r.annual !== round(Number(r.anniversaries[h.month % 12]) * r.policy.annual) ||
+    r.annual !==
+      (privileges(h, r.disrupted) ? round(Number(r.anniversaries[h.month % 12]) * r.policy.annual) : 0) ||
     !same(
       r.attributed,
       r.channels.reduce((a, b) => a + b, 0),
@@ -164,12 +170,28 @@ export function invalidIssuing(
     )
   )
     return true;
-  const { weights } = underwriting(c, r.policy);
+  const { weights, approval } = underwriting(c, r.policy);
+  const paid = r.paidApplications.reduce((sum, n) => sum + n, 0);
+  const approvals = MARKETING_CHANNELS.reduce(
+    (sum, id, k) => {
+      const quality = c.config.marketing.channels[id].leadQuality;
+      return (
+        sum + Number(r.paidApplications[k]) * Math.min(1, approval * (1 - c.config.cards.quality * quality))
+      );
+    },
+    (r.applications - paid) * approval,
+  );
+  if (paid > r.applications + 1e-7 || !same(approvals, r.approvals)) return true;
+  const calendarMonth = createCalendar(c.config.game.startDate).monthOfYear(monthIndex(h.month));
   return r.books.some((b, i) => {
     const old = prior?.books[i],
       f = i ? t.businessShare : 1 - t.businessShare;
     return (
       b.id !== products[i] ||
+      b.apr !== Math.max(0, r.prime + cardSpread(c, r.policy, b.id)) ||
+      b.requested !== requestedSpend(c, h, r, t, i, calendarMonth) ||
+      b.qualifying > b.requested ||
+      b.purchases !== round(b.qualifying / (1 - c.config.cards.returns)) ||
       b.late > b.balance ||
       !same(b.accounts, h.stock * f) ||
       !same(b.active, r.active * f) ||
@@ -199,7 +221,13 @@ export function invalidStatements(c: Catalog, s: GameState) {
     records = g.issuing;
   const r = s.entityBooks?.services?.desks.find((d) => d.issuing)?.history.at(-1)?.issuing;
   if (!r) return records !== undefined || s.bank.rewardPayable !== undefined;
-  if (!records || Object.keys(records).length !== 2 || r.payable !== s.bank.rewardPayable) return true;
+  if (
+    !records ||
+    Object.keys(records).length !== 2 ||
+    r.payable !== s.bank.rewardPayable ||
+    r.prime !== s.rates.prime
+  )
+    return true;
   const width = g.tiers * g.buckets;
   return r.books.some((b) => {
     const p = c.loans.findIndex((l) => l.id === b.id),
@@ -209,6 +237,12 @@ export function invalidStatements(c: Catalog, s: GameState) {
       v.payment !== c.config.issuing.payment ||
       v.interest !== b.accrued ||
       v.unused !== b.available ||
+      b.qualifying !== loans.flows.originated[p] ||
+      b.payments !== loans.flows.scheduled[p] ||
+      b.chargedOff !== loans.chargedOff[p] ||
+      b.recovered !== loans.recovered[p] ||
+      b.interest !== b.accrued + Number(loans.curedInterest[p]) ||
+      b.provision !== loans.provision[p] ||
       b.allowance !== loans.allowance[p] ||
       loans.unfunded[p] ||
       !g.late ||
@@ -217,13 +251,23 @@ export function invalidStatements(c: Catalog, s: GameState) {
       )
     )
       return true;
-    let held = 0,
+    let funded = 0,
+      held = 0,
       late = 0;
     for (let j = 0; j < width; j++) {
       const cell = p * width + j,
         owed = Number(g.balance[cell]),
         behind = lateIn(g.late, cell);
+      // Only this month's funded purchases qualify. Rounding is per tier,
+      // even when fresh credit shares its quarterly vintage with older debt.
+      const fresh = j % g.buckets === 0 ? Number(g.fresh[cell / g.buckets]) : 0;
+      funded += fresh;
       if (
+        !Number.isSafeInteger(fresh) ||
+        fresh < 0 ||
+        fresh > owed - behind ||
+        v.grace[j] !== round(fresh * (1 - c.config.issuing.revolve)) ||
+        (owed && !same(Number(g.coupon[cell]), b.apr)) ||
         Number(v.d120[j]) + Number(v.d150[j]) > Number(g.late[cell * LATE_SLOTS + LATE.days90]) ||
         Number(v.grace[j]) > owed - behind
       )
@@ -231,6 +275,6 @@ export function invalidStatements(c: Catalog, s: GameState) {
       held += owed;
       late += behind;
     }
-    return held !== b.balance || late !== b.late;
+    return funded !== b.qualifying || held !== b.balance || late !== b.late;
   });
 }

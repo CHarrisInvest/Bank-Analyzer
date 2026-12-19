@@ -7,8 +7,9 @@ import { clearPool, type Bid, type Contest } from './demand';
 
 export const target = MARKETING_TARGETS.indexOf('cards');
 const T = MARKETING_TARGETS.length;
-export function newFunnel() {
+export function newFunnel(issuing = false) {
   return {
+    ...(issuing ? { paidApplications: MARKETING_CHANNELS.map(() => 0) } : {}),
     applications: 0,
     approvals: 0,
     baseline: 0,
@@ -64,6 +65,8 @@ export function cardContest(
       funnel.approvals += approvals;
       leads.forEach(({ channel: k }, i) => {
         const v = Number(accepted[i]);
+        if (funnel.paidApplications && volume)
+          funnel.paidApplications[k] = Number(funnel.paidApplications[k]) + paidApplications * Number(paid[i]) / volume;
         funnel.channels[k] = Number(funnel.channels[k]) + v * take;
       });
     }

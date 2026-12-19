@@ -156,8 +156,8 @@ export function compete(
 ) {
   const { config, catalog: c, industry } = parts,
     cfg = config.service;
-  const funnel=newFunnel();
   const own=locked.find(l=>l.policy);
+  const funnel = newFunnel(!!own);
   const credit=own?.policy&&underwriting(c,own.policy);
   let converted=0;
   const transfer=own?.b.terms.issuing?.conversion;

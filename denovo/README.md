@@ -30,6 +30,7 @@ pnpm sim:run --sba-example        # Invented 7(a) desk, sales, servicing, claims
 pnpm sim:run --treasury-example   # Invented mandates, itemized analysis, sweep flows, boxes, runoff and 216 price cases.
 pnpm sim:run --cards-example      # Invented applications, spend, collections, all-in CAC, transfer and 162 budgets.
 pnpm sim:run --issuing-example    # Invented bank issuing, conversion, statements, two allocations and 432 budgets.
+pnpm sim:run --issuing-corrections # Invented renewal stops, payables eligibility and grace recovery.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1820,3 +1821,63 @@ to get −$223,966.76 before overhead. Subtract $27,368.44 or $15,682.78.
 Revenue allocation leaves −$249,457.57 after line tax. Divide by $196,075.96
 to get −127.22% ROE. Add $31,715.52 operational capital to that denominator
 for −109.51% RAROC. The $68,385.21 TTC memo does not charge income again.
+
+### Issuing corrective cases
+
+Use `pnpm sim:run --issuing-corrections` from denovo. The three invented checks
+print cents and fractional expected accounts. For the regression suite use
+`pnpm exec vitest run packages/sim/test/issuing.test.ts`. Save 83 and rule 26
+record the close inputs for validation. No pre-beta migration. The comparisons
+below use the same fixtures on 0750ce61 and the correction.
+
+**Renewals.** With a $50 fee, months 12 and 13 earn $1,352.52 and $1,456.88.
+At 14 either expire the processor or sign runoff. In both cases $744.57 of
+earned rewards settle at 14. The survivors still have a billing history.
+A renewal requires authority and functioning service on the anniversary.
+Skip a disabled anniversary without later catch-up. Retain receivables,
+credit losses, reward liabilities and recovery work.
+
+| Months 14–25 | Expiry | Runoff |
+|---|---:|---:|
+| Removed month 24 and 25 fees | $1,052.79 + $1,134.15 | $415.66 + $411.47 |
+| Corrected annual fees | $0 | $0 |
+| Revenue allocation pretax before → after | −$28,375.77 → −$30,308.89 | −$27,055.52 → −$27,786.33 |
+| RWA allocation pretax before → after | −$27,989.03 → −$30,175.97 | −$26,826.26 → −$27,653.39 |
+| Group net before → after | −$954,064.88 → −$956,260.54 | −$956,429.23 → −$957,259.73 |
+
+Revenue overhead falls $253.82 and $96.32 respectively. At group level
+−$2,186.94 fees − $8.93 extra interest expense + $0.21 lower direct expense
+= −$2,195.66. The runoff bridge is −$827.13 − $3.45 + $0.08 = −$830.50.
+Group taxes were unchanged under both allocations.
+
+**Integrated payables.** Issue 1% commercial, fund the add-on at 31 and read
+the month 32 invoice. Commercial eligibility comes from the prior lock. In
+the payables-only case 1.48985203175 eligible cards serve a potential
+2.56383145147 checking clients. The deposit basis is $2,983,526.65 ×
+1.48985203175 / 2.56383145147 = $1,733,738.48. At 90% collected, $1,560,364.63
+× 1.652% / 12 = $2,148.10 earnings credit, down from $3,696.59. $95.35 basic
+less $95.30 applied leaves $0.05. Use full precision until posting.
+148.9852 items × $0.25 still earn $37.25. The interface remains $100.
+Relationship value falls from 0.00179861 to 0.00104518.
+
+Treasury FTP falls from $12,111.19 to $7,037.86. Revenue overhead falls
+$524.67. Line pretax moves from $3,812.50 to −$736.16 by revenue and
+$5,068.88 to −$4.45 by RWA. The internal funding offset cancels on the bank
+books. Group NI changes by two cents from $9,448.79 to $9,448.77 after the
+checking schedule settles the uncovered accounts. No principal leaves the bank
+merely because attribution changed. With ACH also delivered, keep the full
+$2,983,526.56 basis and $9,328.12 NI. Weight payables by its own eligible
+fraction and ACH by its full reach. Combined value falls from 0.00622010 to
+0.00491731. If the cards stop, ACH can continue for contracted clients.
+
+**Recovery.** After four closes, save and restore both products. The only
+grace amount in each tier is 45% of this month's funded purchases rounded to
+cents. Older vintages carry zero. Check total funding against the loan flows.
+Next-month interest is $1,486.68 + $671.87 = $2,158.55 and principal received
+is $75,408.57 + $37,709.46 = $113,118.03. Erasing grace had raised interest
+to $3,123.79 and cut payments to $65,621.33. Recovery now rejects that save.
+Rebuild the APR from prime and the product spread, demand from seasonal and
+stress inputs, approvals from the organic and paid channel mix and gross
+purchases from qualifying dollars and the refund rate. The tests also change
+a single cent of grace, shift it between tiers, and add equal amounts to
+purchases and refunds while holding net purchases constant.

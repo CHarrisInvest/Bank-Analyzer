@@ -182,6 +182,7 @@ const USAGE = [
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
   "  --issuing-example follows bank-issued card billing, conversion, losses and runoff.",
+  "  --issuing-corrections checks renewals, commercial attachment and statement recovery.",
   "  --cards-example follows invented partner applications, activation, spend, residual settlement and exit.",
   "  --treasury-example follows invented cash management, commercial sweeps and rentals.",
   "  --sba-example follows invented commercial approvals through guaranteed sales and runoff.",
@@ -363,6 +364,7 @@ const { values: args } = parseArgs({
     bhc: { type: 'string' },
     fhc: { type: 'string' },
     "issuing-example":{type:"boolean",default:false},
+    "issuing-corrections":{type:"boolean",default:false},
     "cards-example":{type:"boolean",default:false},
     "treasury-example":{type:"boolean",default:false},
     "sba-example":{type:"boolean",default:false},
@@ -420,6 +422,7 @@ if (args.help) {
 }
 
 if(args["issuing-example"]){const {issuingExample}=await import("./issuing");console.log(JSON.stringify(issuingExample()));process.exit(0);}
+if(args["issuing-corrections"]){const {issuingCorrections}=await import("./issuing");console.log(JSON.stringify(issuingCorrections()));process.exit(0);}
 if(args["cards-example"]){const {cardsExample}=await import("./cards");console.log(JSON.stringify(cardsExample()));process.exit(0);}
 if(args["treasury-example"]){const {treasuryExample}=await import("./treasury");console.log(JSON.stringify(treasuryExample()));process.exit(0);}
 if(args["sba-example"]){const {sbaExample}=await import("./sba");console.log(JSON.stringify(sbaExample()));process.exit(0);}

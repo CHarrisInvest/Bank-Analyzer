@@ -9,6 +9,16 @@ import type { ServiceClose } from './service';
 import { type newFunnel, target } from './cards';
 
 export const products = ['credit_card_consumer', 'credit_card_business'] as const;
+export function privileges(h: Pick<ServiceClose, 'authority' | 'operational'>, disrupted: boolean) {
+  return h.authority && h.operational && !disrupted;
+}
+export function cardSpread(c: Catalog, policy: IssuePolicy, product: string) {
+  const contract = c.loans.find((l) => l.id === product)?.rate;
+  const retail = c.loans.find((l) => l.id === products[0])?.rate;
+  if (contract?.type !== 'floating' || retail?.type !== 'floating')
+    throw Error('Expected prime card contracts');
+  return policy.spread + (contract.spread - retail.spread);
+}
 export function underwriting(c: Catalog, p: IssuePolicy) {
   const q = c.config.issuing;
   const accepted = q.mix.map((v, t) => (t < p.tier ? v * Number(q.approve[t]) : 0));
@@ -80,7 +90,8 @@ export function openIssue(
   const anniversaries = Array.from({ length: 12 }, (_, i) => (prev?.anniversaries[i] ?? 0) * keep);
   const slot = h.month % 12;
   anniversaries[slot] = Number(anniversaries[slot]) + activated;
-  const annual = round(Number(anniversaries[slot]) * policy.annual);
+  // A surviving statement is not a renewal. Never back-bill a missed anniversary.
+  const annual = privileges(h, disrupted) ? round(Number(anniversaries[slot]) * policy.annual) : 0;
   const attributed = f.channels.reduce((a, b) => a + b, 0);
   const incremental = Math.max(0, h.won - converted - f.baseline);
   let distribution = 0;
@@ -140,6 +151,9 @@ export function openIssue(
   });
   return {
     ...f,
+    paidApplications: f.paidApplications ?? MARKETING_CHANNELS.map(() => 0),
+    prime: 0,
+    stress: 0,
     policy,
     converted,
     invited: invite || !!prev?.invited,
@@ -172,6 +186,31 @@ export function openIssue(
 }
 export type IssuingClose = ReturnType<typeof openIssue>;
 
+export function requestedSpend(
+  c: Catalog,
+  h: ServiceClose,
+  r: IssuingClose,
+  t: Processor,
+  i: number,
+  calendarMonth: number,
+) {
+  if (!privileges(h, r.disrupted) || !h.stock) return 0;
+  const q = c.config.issuing,
+    a = c.config.cards;
+  const lift = 1 + q.lift * (Number(!!t.coBrand) + Number(r.policy.reward.kind !== 'none'));
+  return round(
+    Number(r.books[i]?.active) *
+      a.opportunity *
+      a.utilization *
+      h.prices *
+      Number(q.season[calendarMonth - 1]) *
+      (h.served / h.stock) *
+      lift *
+      (i ? q.businessSpend : 1) *
+      (1 + r.stress * q.stressDraw),
+  );
+}
+
 function current(s: GameState) {
   const desk = s.entityBooks?.services?.desks.find((d) => d.issuing);
   const h = desk?.history.at(-1);
@@ -190,6 +229,8 @@ export function authorize(c: Catalog, s: GameState, x: Closings, calendarMonth: 
   const g = s.bank.loans.grid;
   const width = g.tiers * g.buckets;
   const ledger = (g.issuing ??= {});
+  r.prime = s.rates.prime;
+  r.stress = stress;
   for (const [i, b] of r.books.entries()) {
     const p = c.loans.findIndex((l) => l.id === b.id);
     const empty = () => Array<number>(width).fill(0);
@@ -202,28 +243,9 @@ export function authorize(c: Catalog, s: GameState, x: Closings, calendarMonth: 
       d150: empty(),
     });
     statement.interest = 0;
-    const contract = c.loans[p]?.rate,
-      retail = c.loans.find((l) => l.id === products[0])?.rate;
-    if (contract?.type !== 'floating' || retail?.type !== 'floating')
-      throw Error('Expected prime card contracts');
-    const spread = r.policy.spread + (i ? contract.spread - retail.spread : 0);
-    b.apr = Math.max(0, s.rates.prime + spread);
-    const support = h.stock ? h.served / h.stock : 0;
-    const lift = 1 + q.lift * (Number(!!t.coBrand) + Number(r.policy.reward.kind !== 'none'));
-    b.requested =
-      h.authority && h.operational && !r.disrupted
-        ? round(
-            b.active *
-              a.opportunity *
-              a.utilization *
-              h.prices *
-              Number(q.season[calendarMonth - 1]) *
-              support *
-              lift *
-              (i ? q.businessSpend : 1) *
-              (1 + stress * q.stressDraw),
-          )
-        : 0;
+    const spread = cardSpread(c, r.policy, b.id);
+    b.apr = Math.max(0, r.prime + spread);
+    b.requested = requestedSpend(c, h, r, t, i, calendarMonth);
     for (const [k, v] of b.tiers.entries()) {
       const row = p * g.tiers + k;
       // The funnel is in line dollars, funding is net purchases only.

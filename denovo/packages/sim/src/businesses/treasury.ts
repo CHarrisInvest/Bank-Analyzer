@@ -43,6 +43,7 @@ export type TreasuryClose = {
   legacy: number;
   terms: TreasuryTerms;
   uses: ModuleUse[];
+  payablesBase?: { accounts: number; balance: number };
   clients: number;
   middle: number;
   eligible: number;
@@ -381,8 +382,12 @@ export function deliveredValue(
   if (!reference) return 0;
   const pricing = 2 - (t.collected - t.legacy) / reference;
   const spread = t.repo || t.fund ? t.yieldRate - t.sofr : 0;
+  // A mixed basket can serve more checking customers than have cards.
+  // Weight only the payables component by its actual enrolled fraction.
+  const reach = used.reduce((n, u) => n + (u.name === 'integratedPayables'
+    ? Math.min(1, u.units / (c.config.treasury.payables.units * t.clients)) : 1), 0);
   return (
-    (used.length / treasuryModules.length) * (t.clients / h.served) * t.quality * Math.max(0, pricing + spread)
+    (reach / treasuryModules.length) * (t.clients / h.served) * t.quality * Math.max(0, pricing + spread)
   );
 }
 
@@ -456,17 +461,28 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
         : Math.min(h.served, (prev?.clients ?? 0) * continuing);
     const basket = (d.modules ?? []).filter((m) => h.modules?.includes(m.id));
     const domestic = basket.some((m) => m.name === 'domesticWire');
-    const enrolled = basket.length ? Math.min(count, eligibleClients) : 0;
+    const payables = basket.some((m) => m.name === 'integratedPayables');
+    let enrolled = basket.length ? Math.min(count, eligibleClients) : 0;
     const relationship = Number(book.segmentBalance[cell]) - Number(book.rateBalance[cell]) - reserved;
-    const attached = count ? Math.max(0, round((relationship * enrolled) / count)) : 0;
+    const basis = () => count ? Math.max(0, round((relationship * enrolled) / count)) : 0;
     const before = collateralPosition(c, bank, s.rates);
-    const sweep = sweepAmounts(
-      attached,
+    const quote = () => sweepAmounts(
+      basis(),
       run ? 0 : terms.fraction,
       terms.sweep,
       before.room.repurchase,
       s.rates.sofr + terms.spread,
     );
+    let sweep = quote();
+    // An unfilled sweep or blocked interface cannot justify attachment.
+    // Restrict the checking basis before posting or computing earnings credits.
+    if (payables && !sweep.repo && !sweep.fund && !basket.some((m) =>
+      m.name !== 'integratedPayables' && m.name !== 'sweep' && !blockedModule(m.name, !!h.scanner, domestic)
+    )) {
+      enrolled = Math.min(enrolled, h.commercialCards ?? 0);
+      sweep = quote();
+    }
+    const attached = basis();
     const { repo, fund } = sweep;
     entry(dda, repoCode, repo);
     entry(dda, c.roles.cash, fund);
@@ -541,6 +557,7 @@ export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
     const partner = collected - round((collected - vendor) * share);
     const quality = h.workload ? h.done / h.workload : 1;
     const statement = {
+      ...(payables ? { payablesBase: { accounts: count, balance: Math.max(0, relationship) } } : {}),
       sofr: s.rates.sofr,
       legacyClients,
       legacy,

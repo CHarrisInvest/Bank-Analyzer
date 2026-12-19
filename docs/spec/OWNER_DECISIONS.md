@@ -1526,3 +1526,14 @@ Judgments in businesses/issuing.json, cards.json, treasury.json and service.json
 | 9.11.10 | Require live business cards before integrated payables. Cap attached items by active cards. Keep blocked interfaces and continuing duties through suspension. | Treat an approved application as installed capacity or bill blocked items | powers, treasury and invoice validation. Refusal, adoption and runoff tests. |
 | 9.11.11 | Apply service styles to issuance. Policy adjusts spreads within limits. Delegated intake responds to staffing, stress and arrears. Reserve commitments, exits and transfers. Only a clean processor handoff can end service early. | Automate signatures, discharge rewards with cancellation or sell credit without a buyer | service, issuing, treasury. Draft, compact forecast, staff stop and transfer tests. |
 | 9.11.12 | Retain the independent W8 miss, all crossings and sustainable ramp tests. Save 82 and rule 25 add optional billing, processor and payable state. | Fit to 25,000 or migrate earlier games | issuing-economics, save/identity, data-schema. 3,944 standard crossing and unchanged inactive controls. |
+
+### Phase 9 Stage 11 — Own cards corrective pass
+
+19 December 2026. The owner authorized the three findings only. These defaults
+amend 9.11.5, 9.11.10 and 9.11.12. See the [paired calculations](../../denovo/README.md#issuing-corrective-cases).
+
+| Decision | Course and reason | Alternative | Location and evidence |
+|---|---|---|---|
+| 9.11.13 | Require live privileges on the anniversary. Skip missed renewals permanently and keep earned fees, reward settlement and collections. | Bill surviving cohorts in runoff, on suspension or retroactively at restart | issuing and issuing-validation. Expiry removes $2,186.94 and runoff $827.13. |
+| 9.11.14 | Apply the active commercial cap before assigning payables-only checking balances, ECR and relationship benefits. A second delivered service supports its own reach. Weight the card component by actual eligible clients. | Cap only item counts or shrink all other services to the card count | treasury and treasury-validation. $1,733,738.48 payables-only, full $2,983,526.56 with ACH. |
+| 9.11.15 | Rebuild grace by tier and vintage from fresh funded purchases. Verify current grid and statement flows, APR, gross refunds, spending requests and weighted approvals. Save 83, rule 26 retain close inputs. | Accept any grace inside performing principal and check only net activity | issuing, cards and issuing-validation. Refuse erased grace, shifted cents and inconsistent historical records. No migration. |

@@ -60,6 +60,24 @@ export function invalidInvoice(c: Catalog, s: GameState, d: Desk, h: ServiceClos
   )
     return true;
   const cfg = c.config.treasury;
+  const payables = t.uses.some((u) => u.name === 'integratedPayables');
+  if (payables) {
+    const base = t.payablesBase, cards = h.commercialCards;
+    if (!base || !Number.isFinite(base.accounts) || base.accounts < 0 || !money(base.balance) ||
+      cards === undefined || !Number.isFinite(cards) || cards < 0) return true;
+    const prior = s.entityBooks?.services?.desks.find((desk) => desk.issuing)?.history
+      .find((entry) => entry.month === h.month - 1)?.issuing;
+    if (cards && prior && cards !== prior.books[1]?.active) return true;
+    const other = t.uses.some((u) => u.name !== 'integratedPayables' && u.units > 0);
+    if (t.clients > base.accounts || (!other && t.clients > cards) ||
+      t.basis !== (base.accounts ? round(base.balance * t.clients / base.accounts) : 0)) return true;
+    if ((h.authority && h.operational) || previous || h.month === d.paid + 1) {
+      const eligible = h.authority && h.operational
+        ? h.served * t.terms.adoption
+        : Math.min(h.served, (previous?.treasury?.clients ?? 0) * (h.opening ? Math.max(0, 1 - h.lost / h.opening) : 0));
+      if (t.clients !== Math.min(eligible, base.accounts, other ? Infinity : cards)) return true;
+    }
+  } else if (t.payablesBase !== undefined) return true;
   if (t.notice !== (h.notice ?? 0) || t.quality !== (h.workload ? h.done / h.workload : 1)) return true;
   const route = s.businesses.cases.find((b) => b.id === d.id)?.terms.route;
   const share = route?.mode === 'partner' ? route.bankShare : 1;

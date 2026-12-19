@@ -11572,3 +11572,61 @@ Phase 12 owes the 306 Edge references, production tours, accelerated Chrome and 
 investigation under 8.15.11. Batch A before B. Keep 34–36 and Phases 10–12 as approved.
 Stop under CLAUDE §§8.2 and 8.10. No release, launch or merge. Stage 12 Trust requires
 separate authorization in a fresh session.
+
+### 2026-12-19 — Phase 9 Stage 11 — Own cards corrective pass
+
+Owner authorized these three findings only. Clean local and remote `de-novo` at
+[0750ce61](https://github.com/CHarrisInvest/Bank-Analyzer/commit/0750ce613450e8ea5adad2a899ef2ba8afe3b4e4).
+All six [Stage 11 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50445272027) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50445272027/job/155652106124)
+matched 2,359 Vitest in 168 files and 88 Playwright in 11, once each. Outlook fan 13.15 s.
+
+[9.11.13–15](OWNER_DECISIONS.md#phase-9-stage-11--own-cards-corrective-pass).
+[Paired evidence and financial reconciliation](../../denovo/README.md#issuing-corrective-cases)
+via `pnpm sim:run --issuing-corrections`. Retain W8 inputs in businesses/issuing.json,
+cards.json and treasury.json. Save v83, rule 26. Store the closing prime, stress,
+paid application mix and checking basis for replay validation. No migration.
+Require live privileges at renewal. No catch-up billing. Honor accrued obligations.
+Limit checking attachment before fee analysis. Keep separate ACH work and interface costs.
+Recompute the funded tier's grace, current flows and historical statement economics.
+
+| Evidence | Measurement |
+|---|---|
+| Expiry | $50 fees earn $2,809.40 at 12–13. Pay $744.57 prior rewards at 14. Remove $1,052.79 and $1,134.15 renewals. Trailing line pretax −$30,308.89 revenue / −$30,175.97 RWA. Group NI lower by $2,195.66 including funding effects. |
+| Runoff | At 14 retain prior charges, rewards and debt. Remove $415.66 and $411.47 renewals. Trailing pretax −$27,786.33 / −$27,653.39. Group NI lower by $830.50. Test separate temporary disruption and recovery. |
+| Payables only | 1% commercial at 32 caps 2.563831 checking clients to 1.489852. $2,983,526.65 → $1,733,738.48 attached. ECR $3,696.59 → $2,148.10. Same $37.25 hard bill. Shift $5,073.33 funding credit out of treasury management. Consolidated NI $9,448.79 → $9,448.77. |
+| With ACH | Preserve $2,983,526.56 for clients also receiving ACH. Relationship value 0.00622010 → 0.00491731. Both allocations tie to $9,328.12. After runoff block payables only and retain $200 interfaces. |
+| Recovery | Refuse erased, shifted and overstated grace. Both products continue at $2,158.55 interest and $113,118.03 principal. Previously accepted erased grace had $3,123.79 and $65,621.33. Reject inconsistent APR, request, approvals and equal gross purchase and refund changes. |
+| Prior evidence | Ten prior command outputs identical. Original issuing example unchanged over all 96 closes and 432 budgets after excluding only new validation inputs. Keep $525.94 opening CAC, the frozen miss at 3,944 and six unattainable live curves. |
+| Focused | 161 tests across eight files, package types and focused lint passed. 21 affected Chromium cases passed. Full suite includes all four 8.15 corrections, run handling, forecast packet parity and identical continuation. |
+| Inactive | 2026-06-30-ba8e91da0b. Ordered DE-NOVO hashes unchanged 2695f9b2009f2386 / c58c467d841d4490 at 24 / 120. No re-pin. Quarter 36 $83,967.34, release 45 $418,219.50, NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. Still $6.8M mortgages sold for $75K. |
+| Carried at same close | Trailing pretax $3,746,087.53, tax $325,662.03, NI $3,420,425.50, provision $1,256,953.28, expected production loss $647,503.74. RAROC 20.94% vs 10.90%. Both capital paths survived, severe plan gap $23,097,682.30 at 141 separate from statutory failure. |
+| Layers | 3,973-bank and 1985–2026 credit histories passed. Consumer / business annual NCO 4.001% / 3.001%. Preserve two opening misses, five high returns, 78.5% efficiency, four operations marks, 0.53/0.42 vs 0.11/0.02 checking betas. Forced runs 19 banks, 51 short-panel failures on $7.1B, branch $44.8–48.8M. Vite 1,200 kB warning remains. |
+| Replay | 279.01 ms mean, 515 ms maximum quarter, 164 ms forecast / 177 ms preview over five. Save 25,372,585 bytes. Forecast above the 150 ms strict limit, within the 225 ms stage limit. No acceptance run. |
+| Local | One `VITEST_MAX_WORKERS=2 pnpm verify` passed 14/14 in 836.65 s. Inspected summary, diagnostics and all step logs. Eight layers plus pinned replay passed. Runtime discovery matched 2,366 Vitest in 168 files and 88 Playwright in 11 exactly once. Outlook fan 9.992 s within 20 s. |
+| W13 | Linux x64 AMD EPYC 9V74, four CPUs, 16 GiB. Node 24.22.3, pnpm 12.26.0. Alternated `pnpm sim:run --months 120 --budgets --strict` in isolation against 0750ce61 (1,206 tracked denovo files matched). All six exit 0. Both comparisons below 20%. |
+
+Forecast / preview medians 123.62 → 113.78 ms (-7.96%) / 135.09 → 142.55 ms (+5.52%).
+
+<details><summary>W13 isolated strict runs and all samples in ms</summary>
+
+| Run | Exit | Hash | Mean / max quarter | Save MB | Forecast | Preview |
+|---|---|---|---|---|---|---|
+| 1 control | 0 | c58c467d841d4490 | 249 / 576 | 25.4 | **131.69** · 146.76, 144.13, 138.96, 133.85, 183.76, 124.59, 136.99, 131.69, 123.14, 124.11, 137.14, 121.29, 117.26, 119.33, 124.11 | **134.79** · 132.97, 152.40, 144.45, 141.96, 153.18, 128.00, 131.05, 129.35, 131.78, 136.16, 145.27, 134.79, 134.83, 134.26, 133.07 |
+| 1 candidate | 0 | c58c467d841d4490 | 234 / 397 | 25.4 | **113.78** · 130.23, 130.65, 121.71, 118.20, 125.04, 113.78, 107.72, 114.92, 101.33, 108.65, 105.24, 118.17, 105.85, 110.34, 110.81 | **142.55** · 142.55, 134.53, 155.95, 138.24, 148.35, 153.47, 157.13, 185.66, 135.78, 136.35, 135.04, 145.31, 142.75, 137.96, 135.95 |
+| 2 control | 0 | c58c467d841d4490 | 233 / 450 | 25.4 | **123.62** · 139.32, 131.94, 118.56, 118.83, 123.62, 142.12, 126.25, 126.16, 115.72, 120.40, 122.08, 128.34, 129.19, 109.62, 104.70 | **135.09** · 153.06, 145.82, 148.44, 135.41, 156.45, 136.52, 127.40, 130.36, 134.36, 130.58, 128.33, 135.09, 128.29, 145.45, 125.69 |
+| 2 candidate | 0 | c58c467d841d4490 | 238 / 469 | 25.4 | **126.92** · 167.52, 153.43, 159.11, 130.17, 133.65, 133.46, 116.11, 120.72, 109.56, 121.09, 110.02, 111.73, 114.32, 126.92, 127.22 | **143.81** · 168.52, 144.69, 139.26, 143.22, 148.13, 148.54, 143.21, 132.36, 141.05, 143.81, 132.53, 135.73, 158.14, 152.68, 147.63 |
+| 3 control | 0 | c58c467d841d4490 | 238 / 466 | 25.4 | **114.58** · 136.65, 138.94, 125.59, 114.58, 126.15, 114.66, 114.73, 111.26, 107.74, 115.65, 107.86, 108.79, 107.95, 110.41, 114.56 | **139.32** · 155.65, 141.20, 140.34, 148.28, 164.12, 126.78, 129.09, 127.13, 132.50, 129.12, 132.71, 139.32, 144.88, 131.78, 152.17 |
+| 3 candidate | 0 | c58c467d841d4490 | 228 / 463 | 25.4 | **111.35** · 153.95, 141.48, 118.26, 111.35, 114.44, 111.79, 107.21, 108.76, 106.06, 113.41, 108.02, 105.79, 109.23, 106.85, 111.37 | **134.47** · 160.50, 145.81, 152.08, 141.14, 155.26, 137.47, 129.61, 128.38, 134.47, 127.76, 124.59, 130.65, 127.41, 135.89, 126.85 |
+
+</details>
+
+Candidate 2 forecast median by consecutive groups of five was 153.43, 120.72 and
+114.32 ms. All three 15-sample medians were within 150 ms. Retain the separate 164 ms
+observation, earlier 170 / 168 / 156.53 ms misses and the reference investigation.
+Keep 1.5× stage timing and strict 1,500 / 3,000 / 150 / 300 ms and 40,000,000 bytes.
+
+The pooled estimates, same-statement refunds, incident proxy, unresolved filing income,
+inherited stability and source findings and 8.15.11 owner-machine checks remain open.
+Preserve Batch A before B, 34–36 and Phases 10–12. Stop under CLAUDE §§8.2 and 8.10.
+Stage 12 Trust needs separate owner authorization and a fresh session. No release or merge.

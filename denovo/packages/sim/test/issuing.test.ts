@@ -7,7 +7,7 @@ import {
   serviceConfig,
   businessCommandSchema,
 } from '@denovo/config';
-import { launchIssuing, processor, route, issuingExample } from '../bin/issuing';
+import { launchIssuing, processor, route, issuingExample, feeExit, payablesFixture } from '../bin/issuing';
 import { engine, play, sign, openTreasury } from '../bin/treasury';
 import { delegationDigest, undrawnByProduct, type GameState } from '../src/index';
 import { economics, underwriting } from '../src/businesses/issuing';
@@ -398,5 +398,140 @@ it('refuses a processor decline and prices Buy without creating receivables', ()
     expect(b?.status).toBe(accepted ? 'marketplace' : 'refused');
     if (accepted) expect(b?.acquisition?.settled).toBe(0);
     expect(s.bank.loans.grid.issuing).toBeUndefined();
+  }
+});
+
+it.each([true, false])('ends renewals, keeps earned fees and pays prior rewards (expiry %s)', (expiry) => {
+  const s = feeExit(expiry);
+  const history = desk(s).history;
+  expect(history.slice(0, 2).map((h) => h.issuing?.annual)).toEqual([135252, 145688]);
+  expect(history[2]?.issuing?.settled).toBe(74457);
+  expect(s.businesses.cases[0]?.status).toBe(expiry ? 'suspended' : 'runoff');
+  for (const h of history.slice(2)) {
+    expect(h.authority).toBe(false);
+    expect(h.issuing?.annual).toBe(0);
+    expect(h.revenue).toBe(0);
+    expect(h.issuing?.books.every((b) => !b.available && !b.purchases)).toBe(true);
+  }
+  expect(need(row(s).anniversaries[1])).toBeGreaterThan(0);
+  const report = engine.profitability(s, { span: 'trailing' });
+  expect(report.health.find((x) => x.name === 'ownCards')?.fees).toBe(0);
+  expect(report.totals.net).toBe(report.statement.income.totals.netIncome);
+  const copy = engine.load(engine.save(s));
+  play(copy);
+  play(s);
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+});
+
+it('skips a disrupted renewal without later catch-up or losing the prior payable', () => {
+  const s = launchIssuing(false, { ...processor, policy: { ...processor.policy, annual: 5000 } });
+  play(s, 12);
+  const due = row(s).payable;
+  expect(due).toBeGreaterThan(0);
+  s.incidents.tail = 500;
+  play(s);
+  expect(row(s)).toMatchObject({ disrupted: true, annual: 0, payable: due, settled: 0 });
+  expect(need(row(s).anniversaries[0])).toBeGreaterThan(0);
+  s.incidents.tail = 0;
+  play(s);
+  expect(row(s).settled).toBe(due);
+  expect(row(s).annual).toBe(Math.round(need(row(s).anniversaries[1]) * 5000));
+});
+
+it('caps payables-only checking, earnings credit, billing and relationship value at active business cards', () => {
+  const s = payablesFixture();
+  const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
+  const t = need(h.treasury);
+  expect(h.commercialCards).toBeCloseTo(1.48985203175, 9);
+  expect(t.clients).toBe(h.commercialCards);
+  expect(t.payablesBase?.accounts).toBeCloseTo(2.56383145147, 9);
+  expect(t.basis).toBe(Math.round((298352665 * t.clients) / 2.563831451472402));
+  expect(t).toMatchObject({
+    basis: 173373848,
+    retained: 173373848,
+    eligible: 156036463,
+    credit: 214810,
+    basic: 9535,
+    offset: 9530,
+    basicNet: 5,
+    collected: 3725,
+    processing: 810,
+  });
+  expect(t.value).toBeCloseTo(0.001045178955, 10);
+  expect(t.uses[0]?.units).toBeCloseTo(t.clients * 100, 9);
+  const loaded = engine.load(engine.save(s));
+  const packet = engine.loadForecast(engine.forecastPacket(loaded));
+  expect(engine.forecast(packet, { months: 2 })).toEqual(engine.forecast(s, { months: 2 }));
+  t.clients = 2.563831451472402;
+  expect(() => engine.load(engine.save(s))).toThrow();
+});
+
+it('keeps non-card ACH attachment and weights only the delivered commercial-card share', () => {
+  const s = payablesFixture(true);
+  const h = need(s.entityBooks?.services?.desks[0]?.history.at(-1));
+  const t = need(h.treasury);
+  const cards = need(h.commercialCards);
+  expect(t.clients).toBeGreaterThan(cards);
+  expect(t.uses[0]?.units).toBeCloseTo(cards * 100, 9);
+  expect(t.uses[1]?.units).toBeCloseTo(t.clients * 200, 9);
+  expect(t.basis).toBe(298352656);
+  expect(t.credit).toBe(369659);
+  expect(t.value).toBeCloseTo((0.006220099590103659 * (1 + cards / t.clients)) / 2, 11);
+  const copy = engine.load(engine.save(s));
+  sign(copy, { business: { action: 'runoff', id: 2, month: 33 } });
+  play(copy);
+  const after = need(copy.entityBooks?.services?.desks[0]?.history.at(-1)?.treasury);
+  expect(after.uses[0]).toMatchObject({ blocked: true, units: 0, charge: 0, cost: 0 });
+  expect(after.uses[1]?.units).toBeGreaterThan(0);
+  expect(after.interfaces).toBe(20000);
+});
+
+it('rejects erased, shifted or overstated grace in either product and preserves valid payments', () => {
+  const s = start();
+  play(s, 4);
+  const saved = engine.save(s);
+  for (const id of ['credit_card_consumer', 'credit_card_business']) {
+    for (const change of ['erase', 'shift', 'add']) {
+      const copy = engine.load(saved);
+      const g = copy.bank.loans.grid;
+      const grace = need(g.issuing?.[c.loans.findIndex((p) => p.id === id)]).grace;
+      expect(need(grace[0])).toBeGreaterThan(1);
+      if (change === 'erase') grace.fill(0);
+      if (change === 'shift') {
+        grace[0] = need(grace[0]) - 1;
+        grace[g.buckets] = need(grace[g.buckets]) + 1;
+      }
+      if (change === 'add') grace[0] = need(grace[0]) + 1;
+      expect(() => engine.load(engine.save(copy))).toThrow();
+    }
+  }
+  const copy = engine.load(saved);
+  play(s);
+  play(copy);
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+  expect(row(copy).books.map((b) => [b.interest, b.payments])).toEqual([
+    [148668, 7540857],
+    [67187, 3770946],
+  ]);
+});
+
+it('recomputes pricing, approvals, request and gross refunds on historical and current statements', () => {
+  const s = start();
+  play(s, 5);
+  const saved = engine.save(s);
+  for (const index of [0, -1]) {
+    for (const key of ['apr', 'reversals', 'requested', 'approvals']) {
+      const copy = engine.load(saved);
+      const r = need(desk(copy).history.at(index)?.issuing);
+      const b = need(r.books[0]);
+      if (key === 'approvals') r.approvals += 1;
+      if (key === 'requested') b.requested++;
+      if (key === 'apr') b.apr += 0.0001;
+      if (key === 'reversals') {
+        b.reversals += 100000;
+        b.purchases += 100000;
+      }
+      expect(() => engine.load(engine.save(copy))).toThrow();
+    }
   }
 });
