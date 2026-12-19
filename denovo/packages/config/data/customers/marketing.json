@@ -3,55 +3,61 @@
   "channels": {
     "tv": {
       "role": "brand", "unit": "a media market's spot", "unitCost": 0, "costPerAccount": 600, "shape": 1.5, "carryover": 0.7, "congestion": 0.3, "targeted": false, "leadQuality": 0.1, "udaap": 0, "brand": 1, "otherBanks": 0.2,
-      "fit": { "checking": 0.7, "savings": 0.5, "certificates": 0.4, "mortgage": 0.3, "consumerLoans": 0.3, "wealth": 0.2, "smallBusiness": 0.3, "businessLoans": 0.1, "commercial": 0 }
+      "fit": { "checking": 0.7, "savings": 0.5, "certificates": 0.4, "mortgage": 0.3, "consumerLoans": 0.3, "wealth": 0.2, "smallBusiness": 0.3, "businessLoans": 0.1, "commercial": 0, "cards": 0.3 }
     },
     "display": {
       "role": "brand", "unit": "1,000 impressions", "unitCost": 4, "costPerAccount": 270, "shape": 1, "carryover": 0.3, "congestion": 0.3, "targeted": true, "leadQuality": 0.2, "udaap": 0, "brand": 0.5, "otherBanks": 0.1,
-      "fit": { "checking": 0.6, "savings": 0.6, "certificates": 0.4, "mortgage": 0.4, "consumerLoans": 0.5, "wealth": 0.1, "smallBusiness": 0.3, "businessLoans": 0.1, "commercial": 0 }
+      "fit": { "checking": 0.6, "savings": 0.6, "certificates": 0.4, "mortgage": 0.4, "consumerLoans": 0.5, "wealth": 0.1, "smallBusiness": 0.3, "businessLoans": 0.1, "commercial": 0, "cards": 0.55 }
     },
     "social": {
       "role": "performance", "unit": "1,000 impressions", "unitCost": 12, "costPerAccount": 240, "shape": 1, "carryover": 0.2, "congestion": 0.4, "targeted": true, "leadQuality": 0.2, "udaap": 0.3, "brand": 0.3, "otherBanks": 0.12,
-      "fit": { "checking": 0.7, "savings": 0.8, "certificates": 0.5, "mortgage": 0.4, "consumerLoans": 0.7, "wealth": 0.1, "smallBusiness": 0.4, "businessLoans": 0.2, "commercial": 0 }
+      "fit": { "checking": 0.7, "savings": 0.8, "certificates": 0.5, "mortgage": 0.4, "consumerLoans": 0.7, "wealth": 0.1, "smallBusiness": 0.4, "businessLoans": 0.2, "commercial": 0, "cards": 0.9 }
     },
     "search": {
       "role": "performance", "unit": "click", "unitCost": 10, "costPerAccount": 165, "shape": 1, "carryover": 0, "congestion": 0.6, "targeted": true, "leadQuality": 0.1, "udaap": 0, "brand": 0.05, "otherBanks": 0.18,
-      "fit": { "checking": 0.8, "savings": 1, "certificates": 0.8, "mortgage": 1, "consumerLoans": 1, "wealth": 0.3, "smallBusiness": 0.8, "businessLoans": 0.6, "commercial": 0.1 }
+      "fit": { "checking": 0.8, "savings": 1, "certificates": 0.8, "mortgage": 1, "consumerLoans": 1, "wealth": 0.3, "smallBusiness": 0.8, "businessLoans": 0.6, "commercial": 0.1, "cards": 1 }
     },
     "mail": {
       "role": "performance", "unit": "piece", "unitCost": 0.65, "costPerAccount": 160, "shape": 1, "carryover": 0.1, "congestion": 0, "targeted": true, "leadQuality": 0.4, "udaap": 0.3, "brand": 0, "otherBanks": 0.12,
-      "fit": { "checking": 0.4, "savings": 0.3, "certificates": 0.8, "mortgage": 0.6, "consumerLoans": 0.9, "wealth": 0.2, "smallBusiness": 0.4, "businessLoans": 0.3, "commercial": 0 }
+      "fit": { "checking": 0.4, "savings": 0.3, "certificates": 0.8, "mortgage": 0.6, "consumerLoans": 0.9, "wealth": 0.2, "smallBusiness": 0.4, "businessLoans": 0.3, "commercial": 0, "cards": 1 }
     },
     "rateTables": {
       "role": "performance", "unit": "click", "unitCost": 6, "costPerAccount": 120, "shape": 1, "carryover": 0, "congestion": 0.5, "targeted": true, "leadQuality": 0.15, "udaap": 0.5, "brand": 0, "otherBanks": 0.03,
-      "fit": { "checking": 0, "savings": 1, "certificates": 1, "mortgage": 0.8, "consumerLoans": 0.6, "wealth": 0.2, "smallBusiness": 0, "businessLoans": 0, "commercial": 0 }
+      "fit": { "checking": 0, "savings": 1, "certificates": 1, "mortgage": 0.8, "consumerLoans": 0.6, "wealth": 0.2, "smallBusiness": 0, "businessLoans": 0, "commercial": 0, "cards": 0 }
     },
     "leads": {
       "role": "performance", "unit": "lead", "unitCost": 80, "costPerAccount": 200, "shape": 1, "carryover": 0, "congestion": 0.3, "targeted": true, "leadQuality": 0.6, "udaap": 0.5, "brand": 0, "otherBanks": 0.03,
-      "fit": { "checking": 0, "savings": 0, "certificates": 0, "mortgage": 1, "consumerLoans": 0.8, "wealth": 0, "smallBusiness": 0.3, "businessLoans": 0.4, "commercial": 0 }
+      "fit": { "checking": 0, "savings": 0, "certificates": 0, "mortgage": 1, "consumerLoans": 0.8, "wealth": 0, "smallBusiness": 0.3, "businessLoans": 0.4, "commercial": 0, "cards": 0.7 }
     },
     "creators": {
       "role": "performance", "unit": "campaign", "unitCost": 5000, "costPerAccount": 250, "shape": 1, "carryover": 0.3, "congestion": 0.2, "targeted": true, "leadQuality": 0.3, "udaap": 1, "brand": 0.4, "otherBanks": 0.01,
-      "fit": { "checking": 0.5, "savings": 0.8, "certificates": 0.3, "mortgage": 0.1, "consumerLoans": 0.4, "wealth": 0, "smallBusiness": 0.2, "businessLoans": 0, "commercial": 0 }
+      "fit": { "checking": 0.5, "savings": 0.8, "certificates": 0.3, "mortgage": 0.1, "consumerLoans": 0.4, "wealth": 0, "smallBusiness": 0.2, "businessLoans": 0, "commercial": 0, "cards": 0.6 }
     },
     "content": {
       "role": "brand", "unit": "month of content", "unitCost": 0, "costPerAccount": 300, "shape": 1, "carryover": 0.85, "congestion": 0, "targeted": true, "leadQuality": 0.05, "udaap": 0, "brand": 0.5, "otherBanks": 0.03,
-      "fit": { "checking": 0.5, "savings": 0.6, "certificates": 0.4, "mortgage": 0.5, "consumerLoans": 0.5, "wealth": 0.4, "smallBusiness": 0.5, "businessLoans": 0.3, "commercial": 0.1 }
+      "fit": { "checking": 0.5, "savings": 0.6, "certificates": 0.4, "mortgage": 0.5, "consumerLoans": 0.5, "wealth": 0.4, "smallBusiness": 0.5, "businessLoans": 0.3, "commercial": 0.1, "cards": 0.3 }
     },
     "community": {
       "role": "presence", "unit": "month of signage, events and sponsorships", "unitCost": 0, "costPerAccount": 350, "shape": 1, "carryover": 0.5, "congestion": 0, "targeted": true, "leadQuality": 0, "udaap": 0, "brand": 1, "otherBanks": 0.08,
-      "fit": { "checking": 1, "savings": 0.5, "certificates": 0.5, "mortgage": 0.5, "consumerLoans": 0.4, "wealth": 0.3, "smallBusiness": 0.8, "businessLoans": 0.4, "commercial": 0.2 }
+      "fit": { "checking": 1, "savings": 0.5, "certificates": 0.5, "mortgage": 0.5, "consumerLoans": 0.4, "wealth": 0.3, "smallBusiness": 0.8, "businessLoans": 0.4, "commercial": 0.2, "cards": 0.25 }
     },
     "events": {
       "role": "relationship", "unit": "event", "unitCost": 4000, "costPerAccount": 400, "shape": 1, "carryover": 0.4, "congestion": 0, "targeted": true, "leadQuality": 0, "udaap": 0, "brand": 0.3, "otherBanks": 0.04,
-      "fit": { "checking": 0.2, "savings": 0.1, "certificates": 0.1, "mortgage": 0.1, "consumerLoans": 0.1, "wealth": 0.8, "smallBusiness": 0.5, "businessLoans": 0.6, "commercial": 1 }
+      "fit": { "checking": 0.2, "savings": 0.1, "certificates": 0.1, "mortgage": 0.1, "consumerLoans": 0.1, "wealth": 0.8, "smallBusiness": 0.5, "businessLoans": 0.6, "commercial": 1, "cards": 0.15 }
     },
     "referral": {
       "role": "relationship", "unit": "funded relationship", "unitCost": 250, "costPerAccount": 250, "shape": 1, "carryover": 0.3, "congestion": 0, "targeted": true, "leadQuality": -0.2, "udaap": 0, "brand": 0, "otherBanks": 0.03,
-      "fit": { "checking": 0.3, "savings": 0.1, "certificates": 0.1, "mortgage": 1, "consumerLoans": 0.5, "wealth": 0.7, "smallBusiness": 0.6, "businessLoans": 0.9, "commercial": 1 }
+      "fit": { "checking": 0.3, "savings": 0.1, "certificates": 0.1, "mortgage": 1, "consumerLoans": 0.5, "wealth": 0.7, "smallBusiness": 0.6, "businessLoans": 0.9, "commercial": 1, "cards": 0.5 }
     },
     "email": {
       "role": "retention", "unit": "customer reached", "unitCost": 0, "costPerAccount": 1, "shape": 1, "carryover": 0.1, "congestion": 0, "targeted": true, "leadQuality": -0.1, "udaap": 0, "brand": 0, "otherBanks": 0.03,
-      "fit": { "checking": 0, "savings": 0, "certificates": 0, "mortgage": 0, "consumerLoans": 0, "wealth": 0, "smallBusiness": 0, "businessLoans": 0, "commercial": 0 }
+      "fit": { "checking": 0, "savings": 0, "certificates": 0, "mortgage": 0, "consumerLoans": 0, "wealth": 0, "smallBusiness": 0, "businessLoans": 0, "commercial": 0, "cards": 0 }
+    },
+    "partnership": {
+      "role": "relationship", "unit": "qualified introduction", "unitCost": 125, "costPerAccount": 125, "shape": 1, "carryover": 0, "congestion": 0, "targeted": true, "leadQuality": -0.1, "udaap": 0.1, "brand": 0, "otherBanks": 0, "fit": {"checking": 0, "savings": 0, "certificates": 0, "mortgage": 0, "consumerLoans": 0, "wealth": 0, "smallBusiness": 0, "businessLoans": 0, "commercial": 0, "cards": 1}
+    },
+    "coBrand": {
+      "role": "relationship", "unit": "qualified introduction", "unitCost": 100, "costPerAccount": 100, "shape": 1, "carryover": 0, "congestion": 0, "targeted": true, "leadQuality": -0.1, "udaap": 0.1, "brand": 0, "otherBanks": 0, "fit": {"checking": 0, "savings": 0, "certificates": 0, "mortgage": 0, "consumerLoans": 0, "wealth": 0, "smallBusiness": 0, "businessLoans": 0, "commercial": 0, "cards": 1}
     }
   },
   "targets": {
@@ -63,7 +69,8 @@
     "wealth": { "kind": "wealth", "holding": "savings", "reach": "households", "costScale": 3, "saturation": 0.1 },
     "smallBusiness": { "kind": "smallBusinesses", "holding": "checking", "reach": "businesses", "costScale": 1.35, "saturation": 2 },
     "businessLoans": { "kind": "smallBusinesses", "holding": "commercial", "reach": "businesses", "costScale": 4, "saturation": 1 },
-    "commercial": { "kind": "commercial", "holding": "commercial", "reach": "businesses", "costScale": 6, "saturation": 0.3 }
+    "commercial": { "kind": "commercial", "holding": "commercial", "reach": "businesses", "costScale": 6, "saturation": 0.3 },
+    "cards": { "kind": "households", "holding": "agentCard", "reach": "households", "costScale": 1, "saturation": 1 }
   },
   "emphases": {
     "balanced": {
@@ -80,7 +87,7 @@
     },
     "feeBusinesses": {
       "channels": { "search": 0.2, "events": 0.2, "referral": 0.2, "community": 0.15, "content": 0.1, "email": 0.15 },
-      "targets": { "checking": 0.3, "wealth": 0.3, "smallBusiness": 0.3, "commercial": 0.1 }
+      "targets": { "checking": 0.3, "wealth": 0.3, "smallBusiness": 0.3, "commercial": 0.1, "cards": 0.2 }
     },
     "brandBuilding": {
       "channels": { "tv": 0.35, "display": 0.15, "social": 0.15, "community": 0.2, "content": 0.1, "events": 0.05 },

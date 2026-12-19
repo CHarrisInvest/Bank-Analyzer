@@ -39,6 +39,7 @@ import { franchisePostures, type FranchiseModel } from './franchise';
 import { technologyEffects } from './technology';
 import type { Alert, GameState } from './state';
 
+import { target as cardTarget } from '../businesses/cards';
 const C = MARKETING_CHANNELS.length;
 const T = MARKETING_TARGETS.length;
 /** Columns of a channel's spend: each target, then the bank's own customers. */
@@ -188,6 +189,8 @@ export interface MarketingParts {
 
 /** The month's marketing: set as the markets are sized, read as they clear, paid with the month's costs and closed at its end. Never part of the state. */
 export interface MarketingMonth {
+  cardLeads?: Map<number,{channel:number; applications:number; more:number}[]>;
+  cardCosts?: {id:number; media:number; disclosure:number; level:number};
   /** Channel × (target, own customers): what is spent, dollars of the month. */
   readonly spend: Float64Array;
   /** Channel × target: the customers it wins this month; by target, the customers a tenth more spent on each channel aimed at it would win besides. */
@@ -385,7 +388,20 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   // What the bank offers each target: marketing for a product it does not offer wins no one.
   const holdings = offeredHoldings(catalog, decided);
   const offered = MARKETING_TARGETS.map((_, t) => holdings[(map.kind[t] as number) * HOLDINGS.length + (map.holding[t] as number)] === true);
+  delete work.cardLeads;
+  delete work.cardCosts;
+  const desk = state.entityBooks?.services?.desks.find(d=>d.pool==='cards');
+  const mandate = desk && state.businesses.cases.find(b=>b.id===desk.id);
+  if (desk) {
+    work.cardLeads=new Map();
+    work.cardCosts={id:desk.id,media:0,disclosure:0,level};
+    offered[cardTarget]=mandate?.status==='effective' && !mandate.pending && month<(mandate.terms.cards?.expires??0);
+  }
   plannedSpend(config, decided, totalAssets(catalog, state.bank.ledger.balances) / CENTS, month, work.spend, pinned, offered);
+  if(!offered[cardTarget]) {
+    for(let c=0;c<C;c++)work.spend[c*W+cardTarget]=0;
+    for(const line of pinned)if(line.cell%W===cardTarget)line.amount=0;
+  }
   // Where it is spent: the focus, by who is within reach; a line pinned to a county all there.
   const focus = focusOf(guest, decided, pinned);
   work.focus = focus;
@@ -409,13 +425,25 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   // Working spend, in dollars of the opening; and disclosure reviews, every channel spending on what has disclosures.
   const { carry } = compiled(config);
   work.disclosure = 0;
+  let cardSpend=0, cardDisclosure=0;
   for (let c = 0; c < C; c++) {
     let acquiring = 0;
     for (let w = 0; w < W; w++) {
       mkt.adstock[c * W + w] = (work.spend[c * W + w] as number) / level + (carry[c] as number) * (mkt.adstock[c * W + w] as number);
       if (w < T) acquiring += work.spend[c * W + w] as number;
     }
+    const cards=Number(work.spend[c*W+cardTarget]);
+    if(cards>0) {
+      cardSpend+=cards;
+      const channel=MARKETING_CHANNELS[c];
+      if(channel && decided.creativeRefresh.includes(channel))cardSpend+=config.fatigue.refreshCost*level*cards/acquiring;
+      cardDisclosure+=cards*(config.compliance.disclosurePerChannel*level/acquiring+config.compliance.disclosureShare);
+    }
     if (acquiring > 0) work.disclosure += config.compliance.disclosurePerChannel * level + config.compliance.disclosureShare * acquiring;
+  }
+  if(work.cardCosts){
+    work.cardCosts.media=roundHalfAway(cardSpend*CENTS);
+    work.cardCosts.disclosure=roundHalfAway(cardDisclosure*CENTS);
   }
   // What each channel costs in each county of the focus: in a game, from every bank's spend in its media market.
   if (state.industry && media) {
@@ -502,9 +530,20 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
           const reaching = (share * (spec.targeted ? 1 : audience) * (fatigue[c] as number) * rank) / price;
           const entry = config.targets[tid];
           const most = (entry.saturation * within.households * (map.business[t] ? config.reach.businessesPerHousehold : 1)) / 1000;
-          const half = most * spec.costPerAccount * entry.costScale;
+          const q=catalog.config.cards;
+          const unit=tid==='cards'&&id==='search'?q.search/CENTS/q.clickResponse:
+            tid==='cards'&&id==='mail'?spec.unitCost/q.mailResponse:spec.costPerAccount;
+          const half = most * unit * entry.costScale;
           const won = fit * most * hill(stock * reaching, half, spec.shape) * synergy;
           if (!(won > 0)) return;
+          if(tid==='cards'){
+            const leads=work.cardLeads;
+            if(!leads)throw Error('Missing card campaign');
+            const row=leads.get(countyId)??[];
+            row.push({channel:c,applications:won,more:fit*most*hill((stock+0.1*spent/level)*reaching,half,spec.shape)*synergy-won});
+            leads.set(countyId,row);
+            return;
+          }
           // What a tenth more spent this month would win besides: the cost of the next customer.
           if (measure) work.more[t] = (work.more[t] as number) + fit * most * hill((stock + (0.1 * spent) / level) * reaching, half, spec.shape) * synergy - won;
           work.won[c * T + t] = (work.won[c * T + t] as number) + won;
@@ -582,10 +621,17 @@ export function payMarketing(catalog: Catalog, state: GameState, work: Marketing
   state.marketing.refreshPaid = work.refresh;
   state.marketing.disclosurePaid = work.disclosure;
   const lines: PostingLine[] = [];
-  if (marketing > 0) lines.push(debit(account('marketing'), cents(marketing)));
-  if (disclosure > 0) lines.push(debit(account(config.compliance.line), cents(disclosure)));
+  const cost=work.cardCosts;
+  const split=(id:string,total:number,part:number)=>{
+    if(total>part) lines.push(debit(account(id),cents(total-part)));
+    if(part&&cost) lines.push(debit(account(id),cents(part),{line:'business.'+cost.id}));
+  };
+  split('marketing',marketing,cost?.media??0);
+  split(config.compliance.line,disclosure,cost?.disclosure??0);
   if (lines.length === 0) return 0;
-  lines.push(credit(catalog.roles.cash, cents(marketing + disclosure)));
+  const attributable=cost?cost.media+cost.disclosure:0;
+  if(cost&&attributable)lines.push(credit(catalog.roles.cash,cents(attributable),{line:'business.'+cost.id}));
+  if(marketing+disclosure>attributable)lines.push(credit(catalog.roles.cash,cents(marketing+disclosure-attributable)));
   post(catalog.chart, state.bank.ledger, { period, phase: 'opex', source: 'marketing.paid', lines });
   return marketing + disclosure;
 }
@@ -647,6 +693,10 @@ export function closeMarketingMonth(parts: MarketingParts, state: GameState, wor
   for (let t = 0; t < T; t++) {
     let won = 0;
     for (let c = 0; c < C; c++) won += work.won[c * T + t] as number;
+    if(t===cardTarget){
+      mkt.organic[t]=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1)?.cards?.organic??0;
+      continue;
+    }
     mkt.organic[t] = Math.max(0, (close.fresh[(map.kind[t] as number) * H + (map.holding[t] as number)] as number) - won);
   }
   // Last touch: each customer credited to the channels that won them, the bottom of the funnel over-credited; the performance channels claim some who came of themselves.
@@ -790,7 +840,7 @@ function measureOverlay(parts: MarketingParts, state: GameState, work: Marketing
   let reaching = 0;
   work.focus.forEach((county, f) => {
     let spent = 0;
-    for (let c = 0; c < C; c++) for (let t = 0; t < T; t++) if ((map.family[t] as number) >= 0) spent += work.split[f * width + c * W + t] as number;
+    for (let c = 0; c < C; c++) for (let t = 0; t < T; t++) if (t===cardTarget || (map.family[t] as number) >= 0) spent += work.split[f * width + c * W + t] as number;
     lending += spent;
     reaching += spent * countyLowModerate(areas, incomeAreas, county);
   });

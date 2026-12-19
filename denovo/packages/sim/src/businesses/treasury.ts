@@ -100,7 +100,7 @@ function change(s: GameState, id: number, message: string, mode: BoxTerms['mode'
     area: 'staffing',
     mode,
     kind: 'action',
-    control: id ? 'business.treasury.modules' : 'business.boxes',
+    control: s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
     to: message,
     unit: 'text',
   });
@@ -114,8 +114,10 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
       boxes: s.entityBooks.boxes.map((x) => ({ ...x, terms: { ...x.terms, mode } })),
     };
   }
-  if (p.treasury === undefined) return null;
-  const parsed = treasuryOrder.safeParse(p.treasury);
+  const cards=p.cardTransfer!==undefined;
+  if (p.treasury === undefined && !cards) return null;
+  if(cards && (p.treasury!==undefined || p.cardTransfer?.action!=='transfer'))return reject;
+  const parsed = treasuryOrder.safeParse(cards?p.cardTransfer:p.treasury);
   if (!parsed.success || parsed.data.month !== month || !s.decisions) return reject;
   const o = parsed.data;
   if (o.action === 'boxes') {
@@ -146,12 +148,12 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   }
   const book = s.entityBooks,
     services = book?.services,
-    d = services?.desks.find((x) => x.id === o.id && x.pool === 'treasury');
+    d = services?.desks.find((x) => x.id === o.id && x.pool===(cards?'cards':'treasury'));
   const b = s.businesses.cases.find((x) => x.id === o.id);
   if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
-    if (b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+    if ((b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
     b.status !== 'effective' ||
@@ -182,7 +184,7 @@ export function liveModules(s: GameState, d: Desk) {
 }
 // Cash here already excludes prior desk reservations, the shared platform
 // and accrued obligations. A clean handoff leaves zero billable work.
-function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, contracts: number) {
+export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, contracts: number) {
   if (d.transfer) {
     const last = d.history.at(-1);
     const fixed = a.fixed + a.payroll + a.severance + a.termination + contracts;
@@ -192,6 +194,8 @@ function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, contract
       a.opening > 0 &&
       !a.backlog &&
       !last?.unpaid &&
+      (!last?.cards || (!s.incidents.tail &&
+        s.businesses.cases.some(b=>b.id===d.id&&b.terms.cards?.issuer===d.transfer?.counterparty))) &&
       !last?.treasury?.repo &&
       !last?.treasury?.fund &&
       d.transfer.cost <= available - fixed &&

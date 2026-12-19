@@ -6,13 +6,15 @@ import { PLATFORM_TIERS } from './operations';
 import { CONTROL_MODES } from './player';
 
 export const servicePools = ['wealth', 'insurance', 'treasury', 'merchant'] as const;
-export type ServicePool = (typeof servicePools)[number];
+export const deskPools = [...servicePools,'cards'] as const;
+export type ServicePool = (typeof deskPools)[number];
 export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
   advisory: 'wealth',
   agency: 'insurance',
   localAgency: 'insurance',
   treasury: 'treasury',
   merchant: 'merchant',
+  agentCards: 'cards',
 };
 const count = z.int().nonnegative(),
   positive = z.int().positive(),
@@ -70,9 +72,9 @@ export const serviceSchema = versioned(1, {
   outsideWeight: z.number().positive(),
   pricing: z.strictObject({ discount: fraction.positive(), standard: z.literal(1), premium: z.number().gt(1) }),
   defaults: servicePolicy,
-  pools: z.record(z.enum(servicePools), template),
+  pools: z.record(z.enum(deskPools), template),
 }).refine(
-  (x) => x.pools.treasury.unit === 1 && servicePools.every((p) => (p === 'wealth') === (x.pools[p].bankShare === null)),
+  (x) => x.pools.treasury.unit === 1 && x.pools.cards.unit===1 && deskPools.every((p) => (p === 'wealth') === (x.pools[p].bankShare === null)),
 );
 export const serviceConfig = parseConfig('businesses/service', serviceSchema, raw);
 export type ServiceConfig = typeof serviceConfig;

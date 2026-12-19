@@ -8,13 +8,13 @@ import { parseConfig, versioned } from './parse';
  * co-brands open with Phase 9's businesses; rate promotions are the deposit book's specials and
  * rates for new money (08 §3.1), priced there.
  */
-export const MARKETING_CHANNELS = ['tv', 'display', 'social', 'search', 'mail', 'rateTables', 'leads', 'creators', 'content', 'community', 'events', 'referral', 'email'] as const;
+export const MARKETING_CHANNELS = ['tv', 'display', 'social', 'search', 'mail', 'rateTables', 'leads', 'creators', 'content', 'community', 'events', 'referral', 'email', 'partnership', 'coBrand'] as const;
 export type MarketingChannel = (typeof MARKETING_CHANNELS)[number];
 /** What each channel does in the funnel: builds a brand, brings applications, keeps a presence, works through relationships, or sells to the customers the bank has. */
 export const MARKETING_ROLES = ['brand', 'performance', 'presence', 'relationship', 'retention'] as const;
 export type MarketingRole = (typeof MARKETING_ROLES)[number];
 /** What marketing is aimed at: a kind of customer and the product it is to open (11 §4.1's product × channel fit). */
-export const MARKETING_TARGETS = ['checking', 'savings', 'certificates', 'mortgage', 'consumerLoans', 'wealth', 'smallBusiness', 'businessLoans', 'commercial'] as const;
+export const MARKETING_TARGETS = ['checking', 'savings', 'certificates', 'mortgage', 'consumerLoans', 'wealth', 'smallBusiness', 'businessLoans', 'commercial', 'cards'] as const;
 export type MarketingTarget = (typeof MARKETING_TARGETS)[number];
 /** The simple settings' emphasis presets (11 §4.4). */
 export const MARKETING_EMPHASES = ['balanced', 'depositGrowth', 'loanGrowth', 'feeBusinesses', 'brandBuilding', 'defendRetain'] as const;
@@ -172,6 +172,8 @@ export const marketingConfigSchema = versioned(1, {
   }
   for (const [id, range] of Object.entries(config.check.anchors)) if (range && range[0] > range[1]) ctx.addIssue({ code: 'custom', path: ['check', 'anchors', id], message: 'an anchor runs from its lowest to its highest' });
   for (const [id, entry] of Object.entries(config.targets)) {
+    if ((id==='cards')!==(entry.holding==='agentCard') || (id==='cards'&&entry.kind!=='households'))
+      ctx.addIssue({code:'custom',path:['targets',id],message:'Agent cards belong to households only'});
     const business = entry.kind === 'smallBusinesses' || entry.kind === 'commercial' || entry.kind === 'municipal';
     if ((entry.reach === 'businesses') !== business) ctx.addIssue({ code: 'custom', path: ['targets', id, 'reach'], message: 'a target reaches the kind of customer it is aimed at' });
   }

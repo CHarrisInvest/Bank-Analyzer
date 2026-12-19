@@ -8,7 +8,7 @@ export const CUSTOMER_KINDS = ['households', 'wealth', 'smallBusinesses', 'comme
 export type CustomerKind = (typeof CUSTOMER_KINDS)[number];
 /** What a customer holds: three kinds of deposit account and a loan of each kind (11 §1). */
 export const DEPOSIT_HOLDINGS = ['checking', 'savings', 'certificates'] as const;
-export const HOLDINGS = [...DEPOSIT_HOLDINGS, ...LOAN_FAMILIES] as const;
+export const HOLDINGS = [...DEPOSIT_HOLDINGS, ...LOAN_FAMILIES, 'agentCard'] as const;
 export type DepositHolding = (typeof DEPOSIT_HOLDINGS)[number];
 export type Holding = (typeof HOLDINGS)[number];
 

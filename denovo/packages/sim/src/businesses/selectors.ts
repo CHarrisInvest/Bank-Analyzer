@@ -95,6 +95,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
     }));
 }
 
+import {cardYears} from './cards';
 export function businessView(
   catalog: Catalog,
   regional: RegionalModel | null,
@@ -115,6 +116,7 @@ export function businessView(
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
+      cards:'Sign a bank distribution contract and fund it separately. Issuer approval and first activation earn one bounty. Net purchases earn 10–20 bp. Compensation settles next month. Expiry stops intake only. Use growth, utilization and staffing to limit volume. Discount positioning buys more application assistance. Premium spends less and draws fewer leads. A paid lead can replace an organic win. Compare opening-dollar cost per incremental account from year two. Transfer only during runoff. Own conversion requires separate authority.',
       treasury:'Sign and fund the desk, then each interface. Enable basic remote deposit for advanced capture and domestic wires for international processing. Mandates alone earn no fees. Delivered items for checking customers drive relationship benefits. Missing prerequisites stop affected items and fees while signed access costs continue. Middle-market activity raises volume and uses processing room. Discounts reduce charges before the earnings credit, which offsets analysis only. Sweeps reduce collected checking. A repo needs collateral and pays SOFR plus the spread. Fund units earn outside the bank. Set zero to unwind. Automated limits pause rolls on stress. Stop intake before transferring clean contracts. Reserve platform, staffing, notice and interface obligations before pricing a transfer.',
       boxes:'Reserve space in an open full branch. Monthly rent competes for occupancy. Automatic rent stays below your ceiling. Reducing capacity or closing pays for releases.',
       sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. Projected files can maintain earned PLP only. Runoff transfers require performing loans and no outstanding claim at both request and settlement. A refusal keeps servicing with the bank. Retained credit continues.',
@@ -233,6 +235,12 @@ export function businessView(
         servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
+        cards: c.terms.cards ? {
+          conversion:'Separate own-issuer authority and customer consent required. No credit transfers.',
+          transferable: c.status==='runoff'&&!!desk?.history.at(-1)?.stock&&!desk.history.at(-1)?.queue&&!state.incidents.tail&&!state.runs.player.months,
+          evidence:'Combined RI 5.l cannot establish agent volumes or pricing. Unmatched filing income retained.',
+          years:cardYears(catalog.config.cards,desk?.history??[])
+        }:null,
         desk: desk ?? null,
         economics: desk ? deskEconomics(catalog, state, desk) : null,
         acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route) : null,

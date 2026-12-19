@@ -175,7 +175,7 @@ const OFFICE_KIND_NAMES = new Map(Object.entries(officesConfig.kinds).map(([id, 
 export const STAFF_FUNCTION_NAMES: Readonly<Record<string, string>> = { executive: 'Executives', finance: 'Finance', riskCompliance: 'Risk and compliance', creditAdministration: 'Credit administration', lending: 'Lenders', operations: 'Operations and servicing', branches: 'Branches and offices', technology: 'Technology', support: 'Support' };
 export const POSTURE_NAMES: Readonly<Record<string, string>> = { lean: 'Lean', standard: 'Standard', generous: 'Generous' };
 export const BACK_OFFICE_NAMES: Readonly<Record<string, string>> = { internalAudit: 'Internal audit', loanReview: 'Independent loan review', itSecurity: 'IT security and monitoring', almModeling: 'Interest-rate risk and ALM modelling', payroll: 'Payroll, HR and benefits' };
-export const MARKETING_TARGET_NAMES: Readonly<Record<string, string>> = { checking: 'Checking accounts', savings: 'Savings accounts', certificates: 'Certificates', mortgage: 'Mortgages', consumerLoans: 'Consumer loans', wealth: 'Wealthy households', smallBusiness: 'Small businesses', businessLoans: 'Business loans', commercial: 'Larger businesses' };
+export const MARKETING_TARGET_NAMES: Readonly<Record<string, string>> = { checking: 'Checking accounts', savings: 'Savings accounts', certificates: 'Certificates', mortgage: 'Mortgages', cards: 'Agent cards', consumerLoans: 'Consumer loans', wealth: 'Wealthy households', smallBusiness: 'Small businesses', businessLoans: 'Business loans', commercial: 'Larger businesses' };
 const UPGRADE_NAMES = new Map(technologyConfig.upgrades.map((upgrade) => [upgrade.id, upgrade.name]));
 /** Each kind of operational incident, opening a sentence. */
 const INCIDENT_PHRASES: Readonly<Record<string, string>> = {
@@ -617,7 +617,7 @@ const FEE_LEVEL_NAMES = new Map([...feesConfig.presets.map((preset) => [preset.i
 const FEATURE_NAMES = new Map(feesConfig.features.map((feature) => [feature.id, feature.name]));
 
 /** Marketing's channels, emphases and settings, as the change list names them. */
-export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: 'Local television, radio and outdoor', display: 'Display', social: 'Paid social and video', search: 'Paid search', mail: 'Direct mail', rateTables: 'Rate tables', leads: 'Bought leads', creators: 'Creators and influencers', content: 'Content and search optimization', community: 'Signage, events and sponsorships', events: 'Events and seminars', referral: 'Referral programs', email: 'Email, CRM and in-app' };
+export const MARKETING_CHANNEL_NAMES: Readonly<Record<string, string>> = { tv: 'Local television, radio and outdoor', display: 'Display', social: 'Paid social and video', search: 'Paid search', mail: 'Direct mail', rateTables: 'Rate tables', leads: 'Bought leads', creators: 'Creators and influencers', content: 'Content and search optimization', community: 'Signage, events and sponsorships', events: 'Events and seminars', referral: 'Referral programs', email: 'Email, CRM and in-app', partnership: 'Distribution partnerships', coBrand: 'Co-brand distribution' };
 export const MARKETING_EMPHASIS_NAMES: Readonly<Record<string, string>> = { balanced: 'Balanced', depositGrowth: 'Deposit growth', loanGrowth: 'Loan growth', feeBusinesses: 'Fee businesses', brandBuilding: 'Brand building', defendRetain: 'Defend and retain' };
 const MARKETING_SETTING_NAMES: Readonly<Record<string, string>> = { mode: 'Marketing settings', budget: 'Marketing budget, a year over assets', emphasis: 'Marketing emphasis', focus: 'Counties marketing reaches beside the bank’s own', lines: 'Marketing budget lines', linesMonthly: 'Marketing budget lines, a month' };
 /** Whose satisfaction an alert is of. */
@@ -1143,7 +1143,7 @@ export const SATISFACTION_DRIVER_NAMES: Readonly<Record<string, { readonly name:
 /** Where a score stands against the thresholds the player is told of. */
 export const SATISFACTION_BAND_TEXT: Readonly<Record<string, string>> = { atEase: 'Above the thresholds.', low: 'Under the low threshold: customers are leaving faster.', flight: 'Under the flight threshold: customers are leaving in numbers.' };
 /** What a customer holds. */
-export const HOLDING_NAMES: Readonly<Record<string, string>> = { checking: 'Checking', savings: 'Savings', certificates: 'Certificates', residential: 'Home loans', consumer: 'Consumer loans', commercial: 'Business loans', cre: 'Commercial real estate', ag: 'Farm loans', specialty: 'Specialty loans' };
+export const HOLDING_NAMES: Readonly<Record<string, string>> = { checking: 'Checking', savings: 'Savings', certificates: 'Certificates', residential: 'Home loans', consumer: 'Consumer loans', commercial: 'Business loans', cre: 'Commercial real estate', ag: 'Farm loans', specialty: 'Specialty loans', agentCard: 'Agent cards' };
 /** Each kind of operational incident (13 §9, appendix B §13). */
 export const INCIDENT_NAMES: Readonly<Record<string, string>> = { cyber: 'Cyber incident', outage: 'Outage of a platform', fraud: 'Fraud on accounts and cards', wireFraud: 'Wire fraud', lawsuit: 'Lawsuit', reputation: 'Reputation event', keyPerson: 'A team of lenders leaving' };
 /** What may be done with an office open (05 §9, 13 §7). */

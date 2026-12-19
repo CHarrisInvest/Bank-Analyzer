@@ -2,7 +2,7 @@
  * The product catalog as the engine uses it: config resolved once into arrays indexed the way
  * the bank's books are. Derived from config, never stored in a save.
  */
-import { serviceRoutes, servicePools, DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, MODELED_STATES, SECURED_LENDERS, SECURITY_SECTORS } from '@denovo/config';
+import { serviceRoutes, deskPools, DEPOSIT_TYPES, LOAN_FAMILIES, LOAN_LENDERS, MODELED_STATES, SECURED_LENDERS, SECURITY_SECTORS } from '@denovo/config';
 import type { BankConfig, BenchmarkId, BusinessModel, CoaConfig, SalesConfig, PrepaymentResponse, LoanFamily, DepositProduct, LoanProduct, SecuritiesConfig } from '@denovo/config';
 import { buildChart, leafOf, type ChartOfAccounts } from '../accounting/coa';
 import { log, normalCdf } from '../core/dmath';
@@ -237,7 +237,7 @@ export function buildCatalog(config: BankConfig): Catalog {
   for (const line of Object.keys(serviceRoutes).sort()) {
     if (!config.authority.profiles.some(p=>p.id===line)) throw Error('Missing service authority '+line);
   }
-  for (const id of servicePools) {
+  for (const id of deskPools) {
     const t=config.service.pools[id];
     for(const role of [t.support,t.producer,t.manager])
       if(!Object.hasOwn(config.staffing.roles,role))throw Error('Missing service role '+role);

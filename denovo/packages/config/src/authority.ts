@@ -44,7 +44,11 @@ const route = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('buy'), seller: id, priceCents: positive, incomingBookCents: positive,
     integrationCents: natural, integrationRisk: fraction }),
 ]);
-const terms = z.strictObject({ line: id, route, servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>(t.line!=='sba'||!('producers' in t.route)||t.route.producers<=1000)&&servicingLines.includes(t.line)===!!t.servicing&&(!t.servicing||!("producers" in t.route)||t.route.producers<=1000)&&mortgageLines.includes(t.line)===!!t.mortgage&&(!t.mortgage||!('producers' in t.route)||t.route.producers<=1000));
+import {cardContract} from './cards';
+const terms = z.strictObject({ line: id, route, cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.line==='agentCards')===!!t.cards &&
+  (!t.cards || t.route.mode!=='partner' || (t.route.counterparty===t.cards.issuer && t.route.bankShare===t.cards.bps/10000)) &&
+  (t.line!=='sba'||!('producers' in t.route)||t.route.producers<=1000)&&servicingLines.includes(t.line)===!!t.servicing&&(!t.servicing||!("producers" in t.route)||t.route.producers<=1000)&&mortgageLines.includes(t.line)===!!t.mortgage&&(!t.mortgage||!('producers' in t.route)||t.route.producers<=1000));
 export type BusinessTerms = z.infer<typeof terms>;
 const signature = { month: natural, id: positive };
 const offer = { askingCents: positive, share: fraction.gt(0) };

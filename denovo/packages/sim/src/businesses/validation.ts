@@ -71,7 +71,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
           (r.granted === null) !== (r.odds === null) || (r.granted && !r.odds) || (r.granted !== null && r.due >= next)) return invalid;
         ids.add(r.id);
       }
-      const failed = c.reviews.some(r => r.granted === false);
+      const failed = c.reviews.some(r => r.granted === false) ||
+        (!!c.terms.cards && !c.terms.cards.accepted && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||

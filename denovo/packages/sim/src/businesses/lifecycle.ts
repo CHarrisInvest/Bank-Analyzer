@@ -145,6 +145,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
     if (action === 'restart') {
+      if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
         c.status = 'effective';
         m.effective = month;
@@ -190,6 +191,11 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
+    if (c.terms.cards && !c.terms.cards.accepted) {
+      c.status='refused';
+      log(state,c,'issuer declined the contract',true);
+      continue;
+    }
     if (bars.length || !consent) {
       c.status = 'expired';
       log(state, c, bars.join(', ') || 'fresh consent required', true);
@@ -215,6 +221,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
     bars.push(...issuerBars(catalog,state,c));
+    if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');
     if (bars.length) {
       c.status = 'suspended';

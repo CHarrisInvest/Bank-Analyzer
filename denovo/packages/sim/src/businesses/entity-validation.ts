@@ -1,3 +1,4 @@
+import {cardReceivable} from './cards';
 import {invalidTreasury} from './treasury-validation';
 import {servicingAssets} from './servicing';
 import {servicingProblem} from './servicing-validation';
@@ -291,7 +292,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
+      bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
       bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)-rentIncome(books.boxes,m)
     )
       return invalid;

@@ -20,6 +20,7 @@ import { roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { EngineParts } from '../game/month/parts';
 import type { Provider, CountyPool } from './demand';
+import type {CardClose} from './cards';
 import { profile } from './powers';
 
 export interface Team {
@@ -198,7 +199,7 @@ export function plan(
   const limit = !running
     ? 0
     : partner
-      ? cfg.partnerCapacity
+      ? d.pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity
       : capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell);
   const operational = technology && compliance && running;
   // Reserve the next step and all existing service first, before receipts.
@@ -313,6 +314,7 @@ export function serviceCosts(
   };
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  cards?:CardClose;
   treasury?:TreasuryClose;
   stock: number;
   lost: number;

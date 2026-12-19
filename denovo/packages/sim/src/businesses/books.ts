@@ -1,3 +1,4 @@
+import {cardReceivable} from './cards';
 import type {SbaDesk} from '@denovo/config';
 import type { Servicer } from '@denovo/config';
 import { servicingAssets } from './servicing';
@@ -212,7 +213,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
+    closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
     activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');

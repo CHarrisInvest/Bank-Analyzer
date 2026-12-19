@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **19 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–9 and the Stage 8 and Stage 9 corrective passes. Stop after Stage 9.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–10 and the Stage 8 and Stage 9 corrective passes. Stop after Stage 10.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -389,7 +389,9 @@ All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions
 [Stage 9 treasury management](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-9--treasury-management) implemented after 5 and 7. [Commands, cash checks and scale study](../../denovo/README.md#phase-9-stage-9-treasury-management).
 All six [Stage 9 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50432104999) passed on [6d94112f](https://github.com/CHarrisInvest/Bank-Analyzer/commit/6d94112f7ad5fed6cd26a0cb4da4fb207a58264b). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50432104999/job/155609486780) matched 2,324 Vitest and 88 Playwright passes once each. Outlook fan 11.13 s.
 [Stage 9 treasury corrective pass](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-9--treasury-corrective-pass) authorized separately for all four findings. [CLI checks and cash limits](../../denovo/README.md#treasury-corrective-cases).
-Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 9 corrective push and consolidated check. Stage 10 (agent cards, depends on 9) requires separate owner authorization and a fresh session. Preserve commercial cards before integrated payables in 11. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+All six [Stage 9 corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50435856368) succeeded on [5dff74ab](https://github.com/CHarrisInvest/Bank-Analyzer/commit/5dff74ab53f7a543d3cf8ad48980d4111640364c). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50435856368/job/155621724301) matched 2,334 Vitest in 166 files and 88 Playwright in 11 exactly once. Outlook fan 15.563 s.
+[Stage 10 agent cards](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-10--agent-cards) completed under separate authority after 9. See [commands and hand examples](../../denovo/README.md#phase-9-stage-10--agent-cards).
+Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 10 push and consolidated check. Stage 11 own issuing requires separate authorization and a fresh session after 10. Preserve commercial cards before integrated payables. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -443,12 +445,20 @@ Initial W13 six passes. Forecast 113.50 → 119.63 ms (+5.40%), preview 136.34 �
 Revised invented path at 19 keeps $124.56 receipts, $534,888.25 repo and $1,962.97 interest. At 20 the new relationship effect gives $586,279.75 in external funds. Return at 21, runoff at 22, transfer at 23, discharge at 24. Trailing line −$11,414.92 or −$8,697.64. Consolidated −$1,043,127.81 either way. The separate exit example accepts $976,626.13 and rejects one cent more.
 One local verification 14/14 in 12.9 minutes. Discovery matched 2,334 Vitest in 166 files and 88 Playwright in 11 once each. Outlook fan 9.35 s. Eight layers and shipped replay passed. No change to data, pins, inactive economics or inherited findings. Ordered 24/120 hashes bee5eca34a2ea3ad / 6d9843a18f2b7f88. Mean month 241.35 ms, maximum quarter 540 ms, forecast 132 ms, preview 152 ms and 25,372,493 compressed bytes.
 W13 six strict passes. Forecast 116.07 → 122.12 ms (+5.21%), preview 136.68 → 151.72 ms (+11.00%). All samples in 24 §7. Preserve prior timing misses and outstanding Stage 9 modeling, calibration and source limitations.
+
+**Stage 10.** Save v81, rule 24. [9.10.1–12](OWNER_DECISIONS.md#phase-9-stage-10--agent-cards). Issuer owns all credit. New distribution channels, household holding, activation bounty and eligible spend share. The only bank asset is unsettled compensation.
+Year two 521.35 wins, 417.08 activations. $431.32 CAC above B on 79.35 incremental wins. Organic break-even 990 vs initial 700–850 after dormancy and reviews. No live crossing in six cases. Retain all misses. Pretax −$64,375.27 revenue / −$60,087.88 RWA. Runoff at 24, refused transfer 25, clean transfer 26, discharge 27.
+Data 2026-06-30-ba8e91da0b unchanged. Ordered 24/120 hashes 2695f9b2009f2386 / c58c467d841d4490. Removing appended slots alone restored bee5eca34a2ea3ad / 6d9843a18f2b7f88. No migration or economic change to the inactive control.
+Preserve expected-count limitations, unidentified peer fee mix, modeled customer fit, wallet use, immediate activation or dormancy, incident proxy and frozen issuer judgments. Separate Stage 11 authority needed for own credit, conversion, rewards, commercial and payables dependencies. No dedicated screens. Linux Chromium themes reviewed for Marketing and Customers. Include affected Windows references in the existing screenshot work.
+All six W13 strict passes. Forecast 126.55 → 130.44 ms (+3.07%), preview 154.80 → 143.21 ms (−7.49%). See 24 §7 for samples and prior variability.
+One local verification 14/14 in 13.3 minutes. Fresh discovery matched 2,346 Vitest in 167 files and 88 Playwright in 11 once each. Outlook fan 11.001 s. Both backtests, all eight layers and shipped replay passed. Mean month 238.33 ms, maximum quarter 411 ms, forecast 127 ms, preview 175 ms and 25,372,585 compressed bytes. The four Phase 8 corrections passed. The nine earlier CLI examples matched 5dff74ab byte for byte. Keep the prior financial checkpoints, calibration differences, build warnings, source verification and acceptance work.
+
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
 Keep W1–W14, P75.P1, Maintenance A, decisions through P75.10.22 as amended, 8.P1 and 8.1.1–8.15.11. Monthly turns, July 1, 2026 powers, H4, separate bank and parent books, eliminations, financing restrictions and explicit strategic authority stand.
 Retest all four corrections (certificate dates through parent splits, duplicate live specials, shared growth room and split-adjusted consensus precision). Preserve 5.9.14, [Stage 8 limits](phase_8_acceptance.md#independent-cross-checks-and-failures-found) and outstanding source checks including 6.7.1.
 
-Use [strict replay](phase_8_acceptance.md#strict-replay-and-financial-checks) for the unchanged control. The previous run passed 14/14, both backtests, eight layers, nine portable requirements. Save v70, rule 13, data `2026-06-30-ba8e91da0b`, DE-NOVO hashes at 24 then 120 months `f50678049cc7117f` and `ee91dc36d1171c53`.
+Use [strict replay](phase_8_acceptance.md#strict-replay-and-financial-checks) for the unchanged control. The Phase 8 Stage 15 run passed 14/14, both backtests, eight layers, nine portable requirements. Save v70, rule 13, data `2026-06-30-ba8e91da0b`, DE-NOVO hashes at 24 then 120 months `f50678049cc7117f` and `ee91dc36d1171c53`.
 Consumer quarter through month 36 $83,967.34, month 45 release $418,219.50, cumulative NI $9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66. Keep the [severe plan gap](phase_8_acceptance.md#persistence-worker-boundary-and-capital-stress) of $23,097,682.30 distinct from failure.
 [All six strategies survived](phase_8_acceptance.md#six-supplied-strategies-and-matched-experiments). Manual lost $8.488M and ended at 3.295% leverage. Retain [7,200 closes](phase_8_acceptance.md#full-forward-stability-and-concentration), 1,387 closures, high returns, large liquidity failures, checking betas, calibration differences and build warnings.
 Compare Stage 34 with FAILURES-4 year 20, opening $1–3B cohort. Five banks earned 82.94% of fees in 7.5 and 83.032% in 8. Include both and explain volume, cost and residual changes. General fitting stays in Phase 12.
@@ -781,7 +791,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12 and 9.9.1–12 remain open to reconsideration. No new decision pending. Stage 10 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12 and 9.10.1–12 remain open to reconsideration. No new decision pending. Stage 11 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through
@@ -1208,6 +1218,7 @@ screen changes. Keep normal reviews of new screens and all W13 checks.
   Check compressed transfer, the 75k-row grid and worker memory against §8.
   Keep actual hardware evidence separate from Linux SwiftShader and sampled
   memory. Resolve misses and record the results before clearing this item.
+- **Phase 9 references (W12).** Include the Stage 10 Marketing and Customers labels for both themes in the Windows Edge refresh after the screens stage.
 - **Phase 8 references (W12).** Include the Stage 5 removal status, read-only
   settings, saved-game label, stopped forecasts and board alerts in the
   existing shell. Review both themes with the procedure below. Preserve

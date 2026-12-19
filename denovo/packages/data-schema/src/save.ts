@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 80 records locked scanner access, processing holds and the opening sweep basis. */
-export const SAVE_VERSION = 80;
+/** Layout 81 appends agent card holdings, campaign slots and issuer settlement history. */
+export const SAVE_VERSION = 81;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

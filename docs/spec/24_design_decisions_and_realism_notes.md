@@ -11436,3 +11436,61 @@ Keep prior Stage 8 and 9 limits, calibration and source checks, performance miss
 panel and 8.15.11. Keep Batch A before B, Stages 34–36 and Phases 10–12 as approved.
 Stop under CLAUDE §§8.2 and 8.10. Stage 10 agent cards depends on 9 and requires separate
 authorization and a fresh session. Keep commercial cards before integrated payables in 11.
+
+### 2026-12-19 — Phase 9 Stage 10 — Agent cards
+
+Batch A, catalog 5 only, after 9. Switched the clean older work checkout to the live
+[corrective commit](https://github.com/CHarrisInvest/Bank-Analyzer/commit/5dff74ab53f7a543d3cf8ad48980d4111640364c).
+All six [Stage 9 corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50435856368) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50435856368/job/155621724301)
+confirmed 2,334 Vitest in 166 files and 88 Playwright in 11 once each. Outlook fan 15.563 s.
+
+[Default decisions 9.10.1–12](OWNER_DECISIONS.md#phase-9-stage-10--agent-cards).
+[Commands, assumptions and hand reconciliation](../../denovo/README.md#phase-9-stage-10--agent-cards).
+W8 judgments in businesses/cards.json, businesses/service.json and customers/marketing.json.
+Ordinary bank authority at any size. The partner originates, approves, funds, services and owns
+all credit. Partner, Build and Lift-out describe distribution. Buy and sale are sensitivities.
+Commercial cards, own conversion and integrated payables wait for separate Stage 11 authority.
+One finite household contest, with campaign, no-campaign and marginal bids. Append card channels,
+target and holding. Count even inactive holders against eligibility. The issuer owes only first
+activation and qualifying spend compensation. Close income once through 7190, settle 1690 later.
+Existing monthly settlement order, controls, entity accounts, taxes and eliminations continue.
+
+| Evidence | Measurement |
+|---|---|
+| Inherited commands | All nine earlier examples matched the verified revision byte for byte. Keep every earlier offset and exit case. Includes SBA 39 files, $59,794.63 accreted and $1,611.14 applied. Treasury 216 sensitivities, $124.56 receipts and $586,279.75 outside return. |
+| Authority | File 1, plan approval 3, Partner effective 6. Build, Lift-out and Buy expire at 9, renew explicitly at 10. The forecast refuses the month 11 order on liquidity and funds a later order at 13. Live settlement at 11 permits intake from 12. |
+| First close | 68.62788 applications, 44.72912 approvals, 40.25620 wins, 32.20496 active. $2,464.18 receivable and RI/HI 5.l. Zero card loans, limits, CECL, credit RWA, issuer interest, rewards or interchange. $9.18 FTP charge on compensation only. |
+| Second year | 889.05102 applications, 579.27756 approvals, 521.34981 wins, 417.07984 activations. End 373.2171 active and 93.3043 inactive. $31,280.99 bounty + $3,888.57 residual on $2,592,380.87 net purchases. |
+| Acquisition | 441.99635 organic baseline, 95.86818 paid introductions converted, 79.35345 incremental. $34,226.66 opening spend / 79.35345 = $431.32 vs $200–400. Retain the miss including $4,681.10 nominal review, displacement and co-brand commissions. |
+| Profit | $35,169.56 fees, −$140.94 FTP, $49,914.49 direct, $45,164.27 allocated. Pretax −$64,375.27 by revenue, −$60,087.88 by RWA. Average operational capital $5,275.43, allocated $5,583.17. Revenue RAROC −1,153.02% vs 13.15% cost. Both group totals −$1,054,264.17. |
+| Break-even | 162 budgets. 28 crossings, 142 without a crossing, 146 unattainable after demand limits. 33 durable paybacks in 486 paths. W8 organic bracket 700–850 missed at 990 after dormancy and application reviews. Base recovery months 2/1/1. Stress 1,345/1,500/1,766 crosses twice upward. None of six live curves breaks even at 2,500 slots. |
+| Exit | Index 24 runoff with one notice. Refuse $1B at 25. Transfer to issuer for $120 at 26 with final $476.03 settlement, discharged at 27. Separate expiry path runs off without transfer. |
+| Layout | Save 81, rule 24. No migration. Inactive ordered 24/120 changed bee5eca34a2ea3ad / 6d9843a18f2b7f88 → 2695f9b2009f2386 / c58c467d841d4490. Removing only appended campaign, tilt and holding cells on copies exactly reproduced both former pins. |
+| Invented 24/120 | Fixed c2f6e439113aeb78 / 0b22f28b99c8ee7a → 96bc19998ee0f6bb / 56858e13e6a262dc. Economy 697710a90a4f77f2 / 7ab1e770a601a958 → ac55b6b3e9439ff5 / 4ae6e0022eca71d5. Both former layouts still asserted. |
+| Control | DE-NOVO on 2026-06-30-ba8e91da0b. Quarter 36 $83,967.34, release 45 $418,219.50, cumulative $9,100,942.66 NI, assets $383,329,667.81, CET1 $37,600,942.66. Mortgage sales $6.8M, gain $75K. |
+| W13 | Linux x64 AMD EPYC 9V74, four CPU quota, 16 GiB. Node 24.22.3, pnpm 12.26.0. Isolated alternating `pnpm sim:run --months 120 --budgets --strict`. All six exit 0. Forecast 126.55 → 130.44 ms (+3.07%), preview 154.80 → 143.21 ms (−7.49%). |
+| Local | One `VITEST_MAX_WORKERS=2 pnpm verify`, 14/14 in 796 s. Fresh runtime discovery and local reconciliation, 2,346 Vitest in 167 files and 88 Playwright in 11, once each. Outlook fan 11.001 s under unchanged 20 s. |
+| Replay | 238.33 ms mean month, 411 ms maximum quarter, forecast 127 ms and preview 175 ms (five), 25,372,585 bytes. No allowance changes. Preserve Stage 7 and 9 timing misses, including 156.53 ms on unchanged 9. |
+| Layers | Eight plus pinned replay passed. 3,973-bank comparison, leverage 37.7% vs 38.6% unchanged forecast. Credit and deposit histories still pass. Opening community margin 3.66% vs 3.81%, adjusted ROA 1.27% vs 1.37%, checking betas, failure, return and operations differences remain. First simulated margin 3.26%. |
+| Scope | All four Phase 8 corrections, prior SBA and treasury corrections, debit and run rules retested. Both Linux Chromium themes reviewed on Marketing and Customers. Vite large chunks remain. |
+
+<details><summary>W13 against 5dff74ab. All times and both sample series in ms</summary>
+
+| Pair | Mean / max quarter | Exit | State hash | Save MB | Forecast median and 15 samples | Preview median and 15 samples |
+|---|---|---|---|---|---|---|
+| 1 before | 245 / 498 | 0 | 6d9843a18f2b7f88 | 25.4 | **134.24** · 155.29, 151.63, 209.90, 156.27, 176.48, 134.24, 144.79, 140.28, 131.36, 132.08, 128.09, 131.72, 123.52, 129.42, 122.84 | **154.80** · 162.65, 148.78, 162.17, 159.43, 154.80, 164.30, 148.12, 141.49, 159.63, 155.74, 149.86, 148.55, 153.71, 150.87, 158.09 |
+| 1 after | 239 / 418 | 0 | c58c467d841d4490 | 25.4 | **123.60** · 133.95, 123.11, 119.61, 122.95, 131.26, 123.92, 117.21, 124.78, 117.14, 123.60, 120.62, 126.71, 145.77, 125.93, 123.26 | **143.21** · 150.46, 156.25, 143.21, 138.80, 145.89, 137.97, 128.62, 133.26, 148.04, 139.10, 130.24, 127.30, 156.82, 144.73, 143.77 |
+| 2 before | 238 / 441 | 0 | 6d9843a18f2b7f88 | 25.4 | **113.82** · 132.82, 143.89, 116.23, 116.90, 127.30, 114.32, 113.82, 111.85, 106.03, 112.55, 113.33, 107.75, 118.68, 108.01, 107.85 | **145.31** · 149.13, 182.86, 152.59, 157.76, 145.90, 134.47, 135.50, 171.39, 144.39, 159.95, 145.31, 142.26, 129.81, 128.53, 139.91 |
+| 2 after | 233 / 503 | 0 | c58c467d841d4490 | 25.4 | **130.44** · 168.60, 132.68, 131.18, 114.32, 123.90, 131.60, 120.46, 113.27, 106.37, 160.63, 125.31, 130.44, 123.01, 139.99, 143.47 | **142.96** · 180.76, 158.02, 154.66, 136.54, 145.58, 129.00, 152.86, 174.07, 136.20, 141.61, 139.10, 142.96, 144.91, 129.75, 129.57 |
+| 3 before | 236 / 425 | 0 | 6d9843a18f2b7f88 | 25.4 | **126.55** · 138.88, 142.27, 128.55, 130.05, 133.91, 141.33, 126.27, 119.25, 118.26, 118.77, 115.70, 117.01, 128.68, 123.47, 126.55 | **159.35** · 179.93, 152.84, 159.35, 174.58, 195.53, 180.30, 145.70, 146.70, 147.37, 150.37, 167.64, 162.86, 159.43, 153.35, 147.26 |
+| 3 after | 229 / 440 | 0 | c58c467d841d4490 | 25.4 | **138.14** · 151.33, 142.53, 127.45, 132.94, 146.23, 138.14, 136.53, 138.36, 129.24, 138.21, 131.30, 125.90, 147.98, 131.88, 151.25 | **165.82** · 179.42, 167.61, 155.61, 164.73, 162.32, 164.90, 165.82, 155.22, 171.05, 173.27, 171.65, 172.08, 173.42, 163.20, 149.17 |
+
+</details>
+
+Expected household counts, no delayed activation. Common incident tail proxies for issuer disruption.
+No granular payment fraud feed. Unidentified filing fees stay unmatched for Stage 34. Retain
+existing tax and stress distinctions, loss limits, pricing and valuation assumptions, FDIC and SBA
+source checks, the 7,200-close panel and the 8.15.11 owner-machine work. No calibration changes.
+Keep Batch A before B, 34–36 and Phases 10–12 as approved. Stop under CLAUDE §§8.2 and 8.10.
+Stage 11 needs a fresh session and separate owner authorization. Keep commercial before payables.

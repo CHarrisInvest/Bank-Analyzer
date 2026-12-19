@@ -315,6 +315,13 @@ export function capture(
     if (d.bank) {
       const f=row(named(s,d.id),'business.'+d.id);
       products.set(f.product,f);
+      const card=d.history.at(-1)?.cards;
+      if(card){
+        f.balance=card.receivable;
+        f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
+        alm.rwa-=f.rwa;
+        f.ftp=-round(f.balance*match.curve(1)/12);
+      }
       const t=d.history.at(-1)?.treasury;
       if(t){
         const dda=deposits.get('dda_business')?.find(r=>r.segment==='commercial');
@@ -718,6 +725,15 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.cards){
+          const r=h.cards;
+          const direct=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+
+            (h.handoff?.cost??0)+r.media+r.disclosure+r.review+r.commission;
+          if(service.balance!==r.receivable || service.interestIncome || service.interestExpense ||
+             service.provision || service.originations || service.noninterestExpense!==direct ||
+             service.cash!==r.settled-direct-h.shared)
+            return 'Invalid agent compensation, expense or settlement';
+        }
       }
       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];
       if (

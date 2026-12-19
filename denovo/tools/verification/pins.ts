@@ -1,3 +1,5 @@
+// 2026-12-19 9.10 v81. Removing only appended marketing and holding slots
+// reproduced bee5eca34a2ea3ad / 6d9843a18f2b7f88 exactly. See 24 §7.
 // 2026-12-18 9.5 v74. Removing only management restores 4de8276a083df04e / ba5c60f9675f12b6.
 // 2026-12-18, 9.2 v71. Without the empty business register: f50678049cc7117f / ee91dc36d1171c53.
 // 2026-12-17 8.12 v69. Verified before re-pin at 24 and 120. Without trading: v68 76716bd964791f24 / a6b74fb989b842ff.
@@ -22,7 +24,7 @@
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: 'bee5eca34a2ea3ad', final: '6d9843a18f2b7f88',
+  early: '2695f9b2009f2386', final: 'c58c467d841d4490',
 };
 
 export function inspectRun(output: string) {

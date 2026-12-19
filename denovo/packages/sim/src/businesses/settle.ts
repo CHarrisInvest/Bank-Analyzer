@@ -42,6 +42,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.status !== 'effective' ||
     b.pending ||
     b.terms.route.mode === 'buy' ||
+    (b.terms.cards && (!b.terms.cards.accepted || b.terms.cards.expires<=o.month+1)) ||
     b.effective === null ||
     b.effective >= o.month ||
     b.reviews.some((r) => !r.granted) ||

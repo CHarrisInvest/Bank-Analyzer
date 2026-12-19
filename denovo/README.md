@@ -28,6 +28,7 @@ pnpm sim:run --mortgage-example  # Invented channel costs, forward prices, pipel
 pnpm sim:run --servicing-example  # Invented origination, retained right, custody, exit and company statements.
 pnpm sim:run --sba-example        # Invented 7(a) desk, sales, servicing, claims, runoff and company tie.
 pnpm sim:run --treasury-example   # Invented mandates, itemized analysis, sweep flows, boxes, runoff and 216 price cases.
+pnpm sim:run --cards-example      # Invented applications, spend, collections, all-in CAC, transfer and 162 budgets.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1539,3 +1540,140 @@ The independent flat-curve scenarios use a $100,000 balance, zero, 4% or 8% rate
 full or no sweep, six-month ramp and $10,000 initial outlay. Stress halves capacity
 and reachable demand, reduces adoption to 75% and raises costs 25%. Live desk
 sensitivities instead hold the latest attachment mix, collections, FTP and allocations.
+
+## Phase 9 Stage 10 — Agent cards
+
+Run `pnpm sim:run --cards-example` from denovo. The invented bank uses no supplied
+game. Money in the JSON is cents except CAC, which is opening dollars. Counts are
+expected relationships and dates are zero-based months. See `packages/sim/bin/cards.ts`.
+
+* File `business` with `line: 'agentCards'`, an issuer contract in `terms.cards` and
+  the usual route. Quote a bounty in cents, 10–20 bps, acceptance and the first
+  excluded intake month. Partner must name the same issuer and set bankShare to
+  bps / 10,000. Build and Lift-out cover distribution only. Buy has no settlement.
+  Authority alone earns nothing. Commit exactly the route exposure through
+  `entityOrders` on a later turn, even at zero cost. An adverse projected funding
+  mix can refuse the same commitment that succeeds in the live economy.
+* Use the dated `service` policy for growth, price positioning, utilization and staff.
+  `engine.previewService` compares the draft and applied plans. Manual advanced
+  marketing lines take target `cards` and channels including `partnership`,
+  `coBrand`, `search` and `mail`. Fee-business emphasis can target an offered card.
+  Distribution means buying introductions, without operating an issuer rewards scheme.
+  Search uses $15 a click and a judgment one response per ten clicks.
+  Mail uses $0.65 per piece and 0.3% response. The respective starting costs
+  per response are $150 and $216.67 before fit, fatigue, saturation and auction pressure.
+* Inspect `engine.businesses(s).cases` for history, annual CAC and economics.
+  `engine.profitability(s,{span:'trailing',method:'revenue'})` or method `rwa`
+  includes the period's card evidence and the closed line. The ordinary marketing
+  table measures media spend. Use the business evidence for all-in acquisition.
+  Forecasts freeze rivals, use existing run rules and cannot manufacture votes.
+* Stop intake with `business` runoff. After notice, request a dated `cardTransfer`
+  with action `transfer`, desk id, the signed issuer as counterparty and cost
+  in cents. Use `engine.previewCardTransfer` first. No sale is assumed. Cleared
+  prior duties and available funds are checked at lock. A refused request
+  requires a new instruction. Otherwise the existing customers run off.
+
+### Audit the invented book
+
+The assumptions are frozen judgments in `businesses/cards.json`, the cards
+template in `businesses/service.json` and the fit matrix in `customers/marketing.json`.
+A household slot models a primary wallet, with no inferred issuer file. At one
+slot per participating household the contest cannot increase the county pool by
+buying another channel. Ninety percent completion after approval and four in five
+activations allow separate application fallout and dormancy. The base $75 transfer
+is about four years of $1.47 monthly recurring income per active card. The $25
+and $150 cases span roughly one and eight years. The base purchase estimate is
+half a $2,000 monthly addressable wallet, with 2% returned. These are commercial
+illustrations, not observed issuer agreements. Servicing costs cover bank inquiries
+and compliance only. The partner keeps credit approval, funding, rewards, billing,
+collections, losses and ownership.
+
+The following checks put the judgments in operating units. They do not calibrate
+the results to the acquisition range.
+
+* Of 1,000 households, reserve 400 for non-use or ineligibility. Of 600 already
+  served, 12 shop per month at 2% turnover. Constant turnover implies a 50-month
+  mean life before service or satisfaction effects. A separate cross-sell bid
+  of three per thousand eligible relationships each month competes for the same
+  slots. At standard terms 100 organic applications yield 65 approvals,
+  58.5 wins and 46.8 paying activations. At 15 bp an active wallet generates
+  $17.64 per year. Over 50 months that is $73.50 before costs and discounting.
+* Per $75 activation, $7.50 of staff incentive leaves $67.50 before other
+  expenses. A partner takes another $18.75 and a co-brand takes $30 for
+  access to its audience. The co-brand trades a lower $100 introduction cost
+  against $125 for partnership and the higher success fee. No distributor
+  earns a commission on an organic activation.
+* A $5 review allows ten minutes of outside processing at an illustrative
+  $30 per hour. Discount and premium positioning imply $5.56 and $4.55
+  of assistance per application, with the same inverse effect on appeal.
+  At that rate $0.35 allows a seven-minute inquiry per ten accounts a month.
+  Partner access reserves half a producer's 5,000-account capacity and
+  costs one fifth of the $5,000 monthly in-house fixed bill. At 1,500 accounts
+  $525 of monthly variable expense is joined by a $500 support step.
+  Bank hires use the existing local pay and staffing curves separately.
+
+### Hand reconciliation
+
+* Given 100 switches, AI, outside and bank weights 1, 1 and 2 give the bank 50
+  organic applications. Twenty paid introductions leave 80 open and yield
+  20 + 40 = 60 applications. Approval is 40 × .65 + 20 × .65 × 1.025 = 39.325.
+  After 90% completion, ten slots bind both with and without the campaign.
+  Attributed wins are positive, incremental wins zero and CAC undefined.
+* With 100 active cards and ten newly activated, 100 × $2,000 × .5 = $100,000.
+  Reverse $2,000. At 15 bp, $98,000 pays $147. Add ten × $75 once for $897.
+  The $89.70 incentive is expense. In isolation $1 million qualifying at
+  10/15/20 bp pays $1,000/$1,500/$2,000 before bounty and costs.
+* At index 12, 68.62788 applications → 44.72912 approvals → 40.25620 wins.
+  Of these 0.96918 attach to existing households. Activation gives 32.20496
+  active, 8.05124 inactive. $33,202.05 less $664.04 gives $32,538.01.
+  $48.81 residual plus $2,415.37 bounty debits 1690 and credits 7190 by
+  $2,464.18. The next settlement debits cash and credits 1690. No second income.
+  $2,000 media + $194.50 disclosure + $353.76 review + $136.75 distribution
+  + $241.54 acquisition incentive = $2,926.55. Total direct expense also
+  includes $4.88 remaining incentive, $1,030.96 access and $14.53 workload,
+  giving $3,976.92. Shared platform $600 enters the allocation pool once.
+* Year two earns $31,280.99 bounty plus $3,888.57 residual on $2,592,380.87
+  qualifying after $52,905.74 returns. Round each close independently.
+  $24,000 + $2,359.34 + $4,681.10 + $1,565.79 + $3,128.11 = $35,734.34
+  acquisition spend. Divide each close by its marketing price index.
+  $34,226.66 / 79.35345 = $431.32, above B §8. The independent $30,000 /
+  100 example gives $300. Do not divide by 95.86818 attributed accounts or
+  all 521.34981 eligible wins. Build and lift-out also assign payroll in
+  proportion to applications among applications and completed service tasks.
+* $35,169.56 − $140.94 FTP − $49,914.49 direct − $45,164.27 shared −
+  $4,325.13 overhead = −$64,375.27. Switching to $37.74 RWA overhead gives
+  −$60,087.88. ALM keeps the opposite FTP. Small allocated capital makes
+  return ratios extreme. Consolidated NI under either method is −$1,054,264.17.
+* Index 24 stops intake, pays one $1,070.77 notice, settles $3,229.55 and
+  earns $528.71. The $1B transfer fails at 25. Another $476.03 is earned on
+  surviving use. Index 26 settles it and returns service for $120. Zero duties
+  at 27. The service transfer never pays for a card loan.
+
+### Read the study
+
+The 162 rows vary one input at a time, with organic and distribution comparisons,
+three scales and normal/adverse operations. Each row reports crossings on both
+sides of every step, distance, attainable status after demand loss, and sustained
+payback through 120 months at half, three-quarter and full use. Null means no
+crossing ahead or no durable recovery. Acquisitions in ramp include net growth
+and replacements. The independent partner case has $1,000 monthly access and
+$600 platform, before any further overhead. The $500 step starts at 1,500.
+The live curves freeze current allocated costs, channel mix and settlement funding.
+
+The original 700–850 account estimate credited every account with an active
+wallet and omitted application review. Per open account, monthly income is
+.8 × ($1.47 + .02 × $75) = $2.376. Less 10% payout, $0.35 support and
+.02 × $5 / (.65 × .9) review leaves about $1.6175. The independent quotient
+$1,600 / $1.6175 gives 989.2. At 989 the rounded loss is $0.34 and at 990
+the gain is $1.29. Keep the original miss. The adverse organic case crosses
+at 1,345, falls below zero at 1,500 and recovers at 1,766, outside a 2,500
+desk's halved demand. At 25% paid introductions and 2,500 slots, a $150
+bounty moves the first crossing to 1,131 and durable recovery to months
+3/2/1 across the three utilization paths. Separately, $70 per application
+gives 2,061 accounts and only full use recovers, in month 3. At 75% wallet
+share the crossing is 2,429, with no durable recovery in the horizon.
+
+All six live curves have null distance and payback. At the full normal
+capacity of 2,500 the 10/15/20 bp cases lose $7,167.55/$6,227.15/$5,286.77
+monthly. With 25% higher costs and 1,250 attainable clients, losses are
+$9,174.78/$8,704.58/$8,234.39. These sensitivities do not change the contract.

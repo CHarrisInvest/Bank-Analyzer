@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "source": "12 §4.2, 11 §§1,4, B §§6,8. W8 judgments. Per household one addressable relationship at 60% penetration. One in fifty shops per month. Approval near two thirds, nine in ten complete, four in five activate. Monthly $2,000 purchase opportunity at 50% wallet utilization, 2% refunds. One month residual lag. Partner pays about four years of base residual up front. Distributor takes 25% of attributed bounty on partnership and 40% on co-brand. Incident halves service and blocks approvals. Reference crossing at $1600 fixed, $1.47 net spend + $1.20 replacement bounty less 10% payout and $0.35 support, before paid media and step. Bracket 700–850 accounts.",
+  "penetration": 0.6, "attrition": 0.02, "approval": 0.65, "completion": 0.9, "activation": 0.8,
+  "opportunity": 200000, "utilization": 0.5, "returns": 0.02, "quality": 0.25,
+  "incidentCapacity": 0.5, "partnerCapacity": 2500, "crossSell": 0.003,
+  "partnership": 0.25, "coBrand": 0.4, "review": 500, "search": 1500, "clickResponse": 0.1, "mailResponse": 0.003,
+  "cac": [200,400], "band": [700,850],
+  "study": {
+    "bounty": [2500,7500,15000], "bps": [10,15,20], "utilization": [0.25,0.5,0.75],
+    "activation": [0.6,0.8,0.95], "approval": [0.45,0.65,0.85], "attrition": [0.01,0.02,0.04],
+    "applicationCost": [7000,15000,24000], "paid": [0,0.25,1], "scale": [500,2500,5000],
+    "fixed": 160000, "upfront": 500000, "ramp": 12
+  }
+}

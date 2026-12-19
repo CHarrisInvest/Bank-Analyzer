@@ -8,7 +8,7 @@
       "coverage": "branches",
       "atOpening": 1.4,
       "primary": { "base": 0.35, "perProduct": 0.15 },
-      "crossSell": { "checking": 0.002, "savings": 0.003, "certificates": 0.0006, "residential": 0.0002, "consumer": 0.001, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0 }
+      "crossSell": { "checking": 0.002, "savings": 0.003, "certificates": 0.0006, "residential": 0.0002, "consumer": 0.001, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0, "agentCard": 0 }
     },
     "wealth": {
       "name": "Wealthy households",
@@ -17,7 +17,7 @@
       "coverage": "branches",
       "atOpening": 1.6,
       "primary": { "base": 0.3, "perProduct": 0.15 },
-      "crossSell": { "checking": 0.002, "savings": 0.003, "certificates": 0.0008, "residential": 0.0004, "consumer": 0.0005, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0.0003 }
+      "crossSell": { "checking": 0.002, "savings": 0.003, "certificates": 0.0008, "residential": 0.0004, "consumer": 0.0005, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0.0003, "agentCard": 0 }
     },
     "smallBusinesses": {
       "name": "Small businesses",
@@ -26,7 +26,7 @@
       "coverage": "branches",
       "atOpening": 1.3,
       "primary": { "base": 0.45, "perProduct": 0.15 },
-      "crossSell": { "checking": 0.0015, "savings": 0.0008, "certificates": 0.0002, "residential": 0, "consumer": 0, "commercial": 0.0015, "cre": 0.0008, "ag": 0.0005, "specialty": 0 }
+      "crossSell": { "checking": 0.0015, "savings": 0.0008, "certificates": 0.0002, "residential": 0, "consumer": 0, "commercial": 0.0015, "cre": 0.0008, "ag": 0.0005, "specialty": 0, "agentCard": 0 }
     },
     "commercial": {
       "name": "Larger businesses",
@@ -35,7 +35,7 @@
       "coverage": "lenders",
       "atOpening": 1.5,
       "primary": { "base": 0.5, "perProduct": 0.1 },
-      "crossSell": { "checking": 0.001, "savings": 0.0005, "certificates": 0.0002, "residential": 0, "consumer": 0, "commercial": 0.0015, "cre": 0.001, "ag": 0, "specialty": 0.0005 }
+      "crossSell": { "checking": 0.001, "savings": 0.0005, "certificates": 0.0002, "residential": 0, "consumer": 0, "commercial": 0.0015, "cre": 0.001, "ag": 0, "specialty": 0.0005, "agentCard": 0 }
     },
     "municipal": {
       "name": "Local governments",
@@ -44,11 +44,11 @@
       "coverage": "lenders",
       "atOpening": 1.1,
       "primary": { "base": 0.6, "perProduct": 0.1 },
-      "crossSell": { "checking": 0.001, "savings": 0.001, "certificates": 0.0005, "residential": 0, "consumer": 0, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0.0005 }
+      "crossSell": { "checking": 0.001, "savings": 0.001, "certificates": 0.0005, "residential": 0, "consumer": 0, "commercial": 0, "cre": 0, "ag": 0, "specialty": 0.0005, "agentCard": 0 }
     }
   },
   "depositHoldings": { "nib": "checking", "ib_transaction": "checking", "savings": "savings", "mmda": "savings", "time": "certificates" },
-  "accountsPerHolder": { "checking": 1.1, "savings": 1.2, "certificates": 1.6, "residential": 1, "consumer": 1.2, "commercial": 1.4, "cre": 1.3, "ag": 1.3, "specialty": 1.2 },
+  "accountsPerHolder": { "checking": 1.1, "savings": 1.2, "certificates": 1.6, "residential": 1, "consumer": 1.2, "commercial": 1.4, "cre": 1.3, "ag": 1.3, "specialty": 1.2, "agentCard": 1 },
   "averageLoan": { "residential": 220000, "consumer": 18000, "commercial": 250000, "cre": 1200000, "ag": 300000, "specialty": 500000 },
   "mostProducts": 4,
   "capacity": { "perBanker": 1000, "perLender": 60, "elasticity": 0.5, "lowest": 0.5, "highest": 1.5 },

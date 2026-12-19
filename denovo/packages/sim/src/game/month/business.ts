@@ -63,7 +63,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (s, ctx) => {
         settleEntities(catalog, regional, s, ctx);
         const book = s.entityBooks?.services;
-        if (book && !book.markets.length) refresh(parts, s, book);
+        if (book && (!book.markets.length || (book.desks.some(d=>d.pool==='cards')&&!book.markets.some(p=>p.pool==='cards')))) refresh(parts, s, book);
       },
     ],
     tax: [(s, ctx) => closeEntities(catalog, s, calendar, ctx.month)],

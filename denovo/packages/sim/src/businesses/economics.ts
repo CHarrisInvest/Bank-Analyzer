@@ -1,3 +1,4 @@
+import {cardCurves} from './card-economics';
 import {liveTreasuryCurves} from './treasury-economics';
 import { serviceRoutes, type AuthorityProfile } from '@denovo/config';
 import { rolePay, wageIndexes } from '../game/staffing';
@@ -29,6 +30,7 @@ export function sweep(
   horizon: number,
   demand = 1,
   contribution?: (volume:number)=>number,
+  duringRamp?: (volume:number,prior:number)=>number,
 ) {
   const { share, current, fixed, prices, upfront, ramp } = model;
   const capacity = Math.floor(model.capacity);
@@ -55,7 +57,8 @@ export function sweep(
     let balance = -upfront,
       recovery: number | null = null;
     for (let m = 1; m <= horizon; m++) {
-      balance += result(Math.floor(volume * Math.min(1, m / Math.max(1, ramp))));
+      const installed=(month:number)=>Math.floor(volume*Math.min(1,month/Math.max(1,ramp)));
+      balance += duringRamp?duringRamp(installed(m),installed(m-1)):result(installed(m));
       if (balance < 0) recovery = null;
       else recovery ??= m;
     }
@@ -163,7 +166,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves: h.treasury
+    curves: h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
       : curves(c.config, d.pool, d.pool === 'treasury' ? { ...model, share: 0 } : model),
     overhead,
@@ -199,7 +202,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     payout: h.payout,
     fixed: h.fixed+(h.treasury?.interfaces??0),
     payroll: h.payroll,
-    unitCost: h.unitCost+(h.treasury?.processing??0),
+    unitCost: h.unitCost+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
     step: h.step,
     shared: h.shared,
     severance: h.severance,
@@ -231,7 +234,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
   return choices.map((mode) => {
     const partner = mode === 'partner';
     const model = {
-      capacity: partner ? cfg.partnerCapacity : t.minimum * t.capacity,
+      capacity: partner ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
       current: 0,
       fixed: (partner ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
       share: partner ? (t.bankShare ?? 0) : 1,
@@ -244,7 +247,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       model,
       feeCents: t.fee,
       ticket: t.unit,
-      curves: curves(c.config, pool, model).map((x) => ({
+      curves: (pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),

@@ -1,3 +1,4 @@
+import {beforeCards} from './pre-card-layout';
 import {previousBooks} from './previous-books';
 import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
@@ -295,7 +296,9 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
-    const v65at24 = { ...state };
+    // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+    const v65at24 = beforeCards(state);
+    expect(engine.hash(v65at24)).toBe('697710a90a4f77f2');
     // 2026-12-18 9.5, v74. Remove only read-only attribution to reproduce v73.
     Reflect.deleteProperty(v65at24, 'management');
     expect(engine.hash(v65at24)).toBe('d08eb1307ad9d467');
@@ -326,13 +329,15 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"697710a90a4f77f2"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"ac55b6b3e9439ff5"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
-    const v65at120 = { ...state };
+    // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+    const v65at120 = beforeCards(state);
+    expect(engine.hash(v65at120)).toBe('7ab1e770a601a958');
     // 2026-12-18 9.5, v74. Remove only read-only attribution to reproduce v73.
     Reflect.deleteProperty(v65at120, 'management');
     expect(engine.hash(v65at120)).toBe('ee17707fea1af334');
@@ -363,7 +368,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"7ab1e770a601a958"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"4ae6e0022eca71d5"`);
   });
 });
 

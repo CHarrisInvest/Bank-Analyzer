@@ -303,6 +303,13 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
   loanBalances(state.bank.loans, loans);
   const now = holdersOf(catalog, state.bank.deposits, loans, month.prices);
   const opened = newHolders(catalog, month.inflow, month.closed, month.prices, new Float64Array(K * H));
+  const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
+  const cardAt=CUSTOMER_KINDS.indexOf('households')*H+HOLDINGS.indexOf('agentCard');
+  if(card?.cards){
+    now[cardAt]=card.stock;
+    opened[cardAt]=card.won;
+    customers.sold[cardAt]=card.cross;
+  }
   const slot = customers.at;
   CUSTOMER_KINDS.forEach((kind, c) => {
     const entry = config.kinds[kind];
@@ -323,11 +330,12 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
     const before = customers.count[c] as number;
     const products = (customers.products[c] as number) > 0 ? (customers.products[c] as number) : entry.atOpening;
     const crossed = Math.min(fresh, sold);
-    const won = Math.max(0, fresh - crossed) / entry.atOpening;
+    const newCards=kind==='households'&&card?card.won-card.cross:0;
+    const won = Math.max(0, fresh - crossed-newCards) / entry.atOpening+newCards;
     const lost = Math.min(before, closed / products);
     const kept = before - lost;
     const after = kept + won;
-    const each = after > 0 ? Math.min(config.mostProducts, Math.max(1, (products * kept + entry.atOpening * won + crossed) / after)) : entry.atOpening;
+    const each = after > 0 ? Math.min(config.mostProducts, Math.max(1, (products * kept + entry.atOpening * (won-newCards)+newCards + crossed) / after)) : entry.atOpening;
     const count = held > 0 ? Math.max(most, held / each) : 0;
     customers.count[c] = count;
     customers.products[c] = each;
@@ -347,6 +355,7 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
   const offered = offeredHoldings(catalog, decided);
   const scores = scoreMap(catalog).ofKind;
   customers.sold.fill(0);
+  if(card)customers.sold[cardAt]=card.cross;
   customers.bringDeposits.fill(0);
   customers.bringLoans.fill(0);
   CUSTOMER_KINDS.forEach((kind, c) => {
@@ -569,6 +578,12 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
     }
     margin[c] = (margin[c] as number) + (earned - balance * fedFunds) / CENTS;
   });
+  // Recurring compensation only. Acquisition bounty is not a perpetual margin.
+  const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
+  if(card?.cards){
+    const k=CUSTOMER_KINDS.indexOf('households');
+    margin[k]=Number(margin[k])+(card.cards.share*(1-catalog.config.service.pools.cards.payout)-card.unitCost)*MONTHS_PER_YEAR/CENTS;
+  }
   // What an account costs to keep a year: the core's fee for it, its share of digital banking, its statements and postage.
   const ops = catalog.config.operations;
   const growth = pow(1 + catalog.config.opex.annualGrowth, state.meta.monthIndex / MONTHS_PER_YEAR);
@@ -617,7 +632,7 @@ export function customersView(catalog: Catalog, markets: MarketModel | null, sta
       customers: count,
       productsEach: customers.products[c] as number,
       primaryShare: customers.primary[c] as number,
-      holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: offered[c * H + h] === true })),
+      holdings: HOLDINGS.map((holding, h) => ({ id: holding, holders: customers.holders[c * H + h] as number, sold: customers.sold[c * H + h] as number, offered: holding==='agentCard'?id==='households'&&!!state.entityBooks?.services?.desks.some(d=>d.pool==='cards'&&d.history.at(-1)?.authority):offered[c * H + h] === true })),
       wonMonth: customers.won[c] as number,
       lostMonth: customers.lost[c] as number,
       wonYear: yearOf(customers.wonYear, c),

@@ -345,6 +345,7 @@ export interface Engine {
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
   previewSba(state:GameState,sba:NonNullable<DecisionPatch["sba"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
+  previewCardTransfer(state:GameState,order:NonNullable<DecisionPatch['cardTransfer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewTreasury(state:GameState,treasury:NonNullable<DecisionPatch["treasury"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewServicing(state:GameState,servicing:NonNullable<DecisionPatch["servicing"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewMortgage(state:GameState,mortgage:NonNullable<DecisionPatch["mortgage"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
@@ -538,6 +539,16 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     })&&state.industry&&industry&&markets){
       const current=state.industry;
       copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
+    }
+    const services=copy.entityBooks?.services;
+    if(services && state.industry && industry && markets &&
+       copy.entityBooks?.pending.some(o=>o.action==='commit'&&copy.businesses.cases.some(b=>b.id===o.id&&b.terms.cards))){
+      for(const county of copy.franchise?.counties??[]){
+        if(!services.markets.some(p=>p.pool==='cards'&&p.county===county)){
+          services.markets.push(...countyPools(config.service,markets,industry,state.industry,county,
+            {...config.cards,households:media?.households[county]??0}).filter(p=>p.pool==='cards'));
+        }
+      }
     }
     // A county the bank is about to enter has not been cleared with it in: what it would face there is taken from the markets as they stand.
     if (copy.franchise && markets && industry && state.markets && state.industry) {
@@ -788,6 +799,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    previewCardTransfer(state,cardTransfer,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};
+      const result=this.submitDecisions(copy,{cardTransfer});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
     previewTreasury(state,treasury,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{treasury});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};

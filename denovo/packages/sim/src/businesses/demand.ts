@@ -145,7 +145,7 @@ export type CountyPool = ReturnType<typeof clearPool> & {
   providers: Provider[];
 };
 
-export function countyPools(cfg: ServiceConfig, m: MarketModel, i: IndustryModel, s: IndustryState, county: number) {
+export function countyPools(cfg: ServiceConfig, m: MarketModel, i: IndustryModel, s: IndustryState, county: number, cards?:{households:number; penetration:number; attrition:number}): CountyPool[] {
   const { meta, table } = m.assets.loanTam;
   const local: Provider[] = [];
   let reach = 0;
@@ -157,7 +157,7 @@ export function countyPools(cfg: ServiceConfig, m: MarketModel, i: IndustryModel
     local.push({ bank: b, stock: 0, weight });
     reach += weight;
   }
-  return meta.fees.map((f) => {
+  const pools:CountyPool[]=meta.fees.map((f) => {
     const pool = f.id,
       t = cfg.pools[pool];
     const base = Number(table.columns[f.poolColumn]?.[county]);
@@ -184,6 +184,14 @@ export function countyPools(cfg: ServiceConfig, m: MarketModel, i: IndustryModel
       providers: pool === 'wealth' ? [] : distribute([], local, ai, 0),
     };
   });
+  if(cards){
+    const tam=cards.households*cards.penetration;
+    const ai=local.length?tam*Number(cfg.pools.cards.bankShare):0;
+    pools.push({county,pool:'cards',base:tam,national:0,tam,ai,initialAI:ai,outside:tam-ai,
+      rate:cards.attrition,unserved:0,motion:0,awards:[],aiWon:0,aiWeight:reach,reach,
+      providers:distribute([],local,ai,0)});
+  }
+  return pools;
 }
 
 function appeal(s: IndustryState, b: number) {

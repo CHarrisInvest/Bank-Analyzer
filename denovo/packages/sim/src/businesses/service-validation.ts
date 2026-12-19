@@ -1,9 +1,10 @@
+import {invalidCards} from './card-validation';
 import {invalidInvoice} from './treasury-validation';
 import { serviceCosts } from './service';
 import { leafOf } from '../accounting/coa';
 import { periodRecord } from '../accounting/ledger';
 import type { Provider } from './demand';
-import { servicePolicy, serviceRoutes, servicePools } from '@denovo/config';
+import {CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -62,7 +63,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       keys.has(key) ||
       !Number.isSafeInteger(p.county) ||
       p.county < 0 ||
-      !servicePools.includes(p.pool) ||
+      !deskPools.includes(p.pool) ||
       ![
         p.rate,
         p.national,
@@ -198,9 +199,9 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         route.mode === 'partner' ? route.bankShare : 1,
         h.price,
         h.prices,
-        d.pool !== 'treasury',
+        d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !(h.treasury&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.treasury||h.cards)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -214,6 +215,11 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       }
     }
     const last = d.history.at(-1);
+    if(d.pool==='cards' && (
+      d.modules || d.terms || (d.transfer && (d.transfer.action!=='transfer'||d.transfer.counterparty!==b.terms.cards?.issuer)) ||
+      (!packet && d.history[0]?.cards?.due) ||
+      (last && !equal(Number(s.customers.holders[CUSTOMER_KINDS.indexOf('households')*HOLDINGS.length+HOLDINGS.indexOf('agentCard')]),last.stock))
+    ))return true;
     if (last && JSON.stringify(last.team) !== JSON.stringify(d.team)) return true;
     if (
       !equal(
