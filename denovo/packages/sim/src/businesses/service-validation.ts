@@ -1,3 +1,4 @@
+import {invalidInvoice} from './treasury-validation';
 import { serviceCosts } from './service';
 import { leafOf } from '../accounting/coa';
 import { periodRecord } from '../accounting/ledger';
@@ -198,7 +199,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         h.price,
         h.prices,
       );
-      if (Object.entries(costs).some(([k, v]) => h[k as keyof typeof costs] !== v)) return true;
+      if (invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !(h.treasury&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);

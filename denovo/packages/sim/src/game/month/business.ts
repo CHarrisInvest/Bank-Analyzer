@@ -1,3 +1,4 @@
+import {postBoxes} from '../../businesses/treasury';
 import {lockSba,costSba,postSba} from '../../businesses/sba';
 import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
@@ -43,6 +44,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     feesAndCustomers: [
       (s, ctx) => {
+        if(s.entityBooks?.boxes)postBoxes(catalog,s,ctx.month,'feesAndCustomers');
         if(s.entityBooks?.sba)postSba(catalog,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'feesAndCustomers');
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'feesAndCustomers');
@@ -51,6 +53,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     opex: [
       (s, ctx) => {
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');
+        if(s.entityBooks?.boxes)postBoxes(catalog,s,ctx.month,'opex');
         if(s.entityBooks?.sba)costSba(catalog,s);
         if(s.mortgages)mortgageCosts(catalog,s);
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'opex');

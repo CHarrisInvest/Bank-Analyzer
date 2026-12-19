@@ -18,7 +18,7 @@ const investments = new Set(['securities.purchased', 'securities.sold', 'securit
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
   'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
 const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);
-const deposits = new Set(['deposits.flows', 'deposits.certificatesSold', 'deposits.certificatesPaidOut', 'deposits.certificatesBroken']);
+const deposits = new Set(['treasury.sweep', 'deposits.flows', 'deposits.certificatesSold', 'deposits.certificatesPaidOut', 'deposits.certificatesBroken']);
 const funding = new Set(['homeLoanBank.advanceTaken', 'homeLoanBank.advancesRepaid', 'parent.borrow']);
 const equity = new Set(['common.excise','common.issue','common.retire','common.cost','preferred.issue','preferred.cost','preferred.retire','preferred.premium','preferred.payment','bank.contribution', 'bank.dividendPaid', 'parent.distribution', 'parent.issue', 'parent.issueCosts']);
 

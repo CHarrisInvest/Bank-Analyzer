@@ -237,7 +237,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   catalog.deposits.forEach((p, i) => {
     const balance = deposits.balance[i] as number;
     if (balance < 0 || !Number.isSafeInteger(balance)) failures.push(`${bank.name}: ${p.id} holds ${balance} cents`);
-    depositAccounts.set(p.ledger.balance, (depositAccounts.get(p.ledger.balance) ?? 0) + balance);
+    depositAccounts.set(p.ledger.balance, (p.id==="commercial_sweep"?(bank.borrowings.customerRepo??0):0) + (depositAccounts.get(p.ledger.balance) ?? 0) + balance);
     const ladder = catalog.ladderOf[i] as number;
     if (ladder >= 0 && balance !== (deposits.ladderBalance[ladder] as number)) {
       failures.push(`${bank.name}: ${p.id} balance ${balance} differs from its certificates ${deposits.ladderBalance[ladder]} (cents)`);

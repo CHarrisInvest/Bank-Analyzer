@@ -316,6 +316,8 @@ export function stepInterchangeCoverage(catalog: Catalog, fees: FeeState, monthO
 
 /** What a month's fees are collected on, beyond the books. */
 export interface FeeMonth {
+  accounts?:Float64Array;
+  attached?:{seg:number;clients:number;basicNet:number};
   /** By family, the schedule in force; by feature of the config, true where it is bought. */
   readonly schedules: readonly FeeSchedule[];
   readonly features: readonly boolean[];
@@ -341,7 +343,7 @@ export function collectFees(catalog: Catalog, fees: FeeState, book: DepositBook,
   const { roles, chart } = catalog;
   const config = catalog.config.fees;
   const S = catalog.depositSegments.length;
-  const accounts = checkingAccounts(catalog, book, month.lines, new Float64Array(S));
+  const accounts = month.accounts ?? checkingAccounts(catalog, book, month.lines, new Float64Array(S));
   const prices = month.economy.prices;
   fees.accounts.fill(0);
   fees.opened.fill(0);
@@ -358,6 +360,7 @@ export function collectFees(catalog: Catalog, fees: FeeState, book: DepositBook,
     fees.accounts[family] = (fees.accounts[family] as number) + count;
     const charges = accountCharges(catalog, s, family, schedule, { policyRate: month.policyRate, primary: month.primary[s] as number, prices });
     fees.serviceCharges[family] = (fees.serviceCharges[family] as number) + (count * charges.total * CENTS) / MONTHS_PER_YEAR;
+    if(month.attached?.seg===s)fees.serviceCharges[family]=Number(fees.serviceCharges[family])+month.attached.basicNet-month.attached.clients*charges.analysis*CENTS/MONTHS_PER_YEAR;
     reimbursed += count * atmReimbursedPerAccount(catalog, schedule, prices) * CENTS;
     // New accounts: the relationship money that came into checking, at the kind's average account.
     const fresh = Math.max(0, month.newChecking[s] as number) / CENTS / ((catalog.depositSegments[s]?.averageBalance ?? 1) * prices);
@@ -401,4 +404,18 @@ export function collectFees(catalog: Catalog, fees: FeeState, book: DepositBook,
   if (fees.features > 0) costs.push(debit(account('dataProcessing'), cents(fees.features), { kind: 'features' }));
   const paid = fees.cardCosts + fees.networkFees + fees.reimbursed + fees.bonuses + fees.features;
   if (costs.length > 0) post(chart, ledger, { period, phase: 'feesAndCustomers', source: 'deposits.feesPaid', lines: [...costs, credit(roles.cash, cents(paid))] });
+}
+
+// One lognormal credit distribution per attached commercial account.
+// Apply ECR to basic analysis first, then only the unused part to add-ons.
+export function analysisInvoice(c:Catalog,s:number,family:number,schedule:FeeSchedule,policy:number,eligible:number,clients:number,extra:number){
+ const segment=c.depositSegments[s];
+ if(!segment)throw Error('Unknown checking segment');
+ const rate=schedule.earningsCredit*Math.max(0,policy);
+ const credit=roundHalfAway(eligible*rate/MONTHS_PER_YEAR);
+ const basic=roundHalfAway(clients*schedule.analysisFee*(c.config.fees.families[family]?.activity[segment.id]??1)*CENTS);
+ const net=(charge:number)=>clients?Math.min(charge,Math.max(charge-credit,roundHalfAway(clients*chargeLeft(charge/clients,credit/clients,segment.balanceSigma)))):0;
+ const basicNet=net(basic);
+ const increment=Math.max(0,Math.min(extra,net(basic+extra)-basicNet));
+ return {rate,credit,basic,basicNet,increment,offset:basic+extra-basicNet-increment};
 }

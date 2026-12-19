@@ -1,3 +1,4 @@
+import {lockTreasury} from './treasury';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { CUSTOMER_KINDS, type ServicePool } from '@denovo/config';
 import { credit, debit, openPeriod, post } from '../accounting/ledger';
@@ -64,6 +65,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const shared = d.bank && reserved > 0 ? 0 : cfg.sharedCents;
     const t = cfg.pools[d.pool];
     const a = plan(c, parts.markets, s, d, b, month, deskCash(c, s, d) - (d.bank ? reserved : 0) - shared);
+    if(d.pool==='treasury')reserved+=lockTreasury(c,s,d,a,deskCash(c,s,d)-reserved-shared);
     if (d.bank)
       reserved +=
         a.payroll +
@@ -153,16 +155,17 @@ export function compete(
         a.authority = false;
         a.room = 0;
       }
+      const value=last?.treasury?.value??0;
       const weight =
         a.authority && a.operational && local
-          ? (local * pull * service * digital * (1 + Math.max(0, s.marketing.national))) / cfg.pricing[a.price]
+          ? (local * pull * (1+config.treasury.appeal*value) * service * digital * (1 + Math.max(0, s.marketing.national))) / cfg.pricing[a.price]
           : 0;
-      const churn =
+      const churn = a.handoff?1:
         b.status === 'runoff'
           ? stock < 1
             ? 1
             : Math.max(cfg.runoff, p.rate)
-          : (p.rate * (1 + cfg.servicePenalty * (1 - service))) / pull;
+          : (p.rate * (1 + cfg.servicePenalty * (1 - service))) / (pull*(1+config.treasury.appeal*value));
       const cross =
         active && a.room && weight
           ? (Math.min(
@@ -277,11 +280,18 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       });
     };
     if (phase === 'feesAndCustomers') {
-      entry(c.roles.cash, c.config.authority.books.pickup, h.revenue);
+      entry(c.roles.cash, c.config.authority.books.pickup, h.treasury?.hard??h.revenue);
+      if(h.treasury?.increment){
+        entry(c.roles.cash,c.roles.serviceCharges,h.treasury.increment);
+        // Same bank receipt in the family selector, never another posting.
+        const f=c.config.fees.families.findIndex(x=>x.id==='business');
+        s.bank.fees.serviceCharges[f]=Number(s.bank.fees.serviceCharges[f])+h.treasury.increment;
+      }
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = h.termination + h.fixed + h.unitCost + h.step + h.shared;
+      cost = h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
+       +(h.treasury?h.treasury.notice+h.treasury.partner+h.treasury.processing+h.treasury.interfaces:0);
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
     // Accrue the full obligation. Subsidiaries cannot draw on bank cash

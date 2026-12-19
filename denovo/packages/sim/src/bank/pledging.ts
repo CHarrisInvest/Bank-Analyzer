@@ -122,7 +122,7 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
   const lendable = { homeLoanBank: share(HOME_LOAN_BANK), discountWindow: cost ? (worth > 0 ? (cost.afs + cost.htm) / worth : 0) : share(DISCOUNT_WINDOW), repurchase: share(REPURCHASE) };
   const loans = loanCollateral(catalog, bank.loans);
   const pledged = {
-    repurchase: securitiesFor(owed.repurchase, 0, lendable.repurchase),
+    repurchase: securitiesFor(owed.repurchase+(bank.borrowings.customerRepo??0), 0, lendable.repurchase),
     advances: securitiesFor(owed.advances, loans.homeLoanBank, lendable.homeLoanBank),
     discountWindow: securitiesFor(owed.discountWindow, loans.discountWindow, lendable.discountWindow),
   };

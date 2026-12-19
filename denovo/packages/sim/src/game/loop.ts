@@ -1,3 +1,4 @@
+import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
 import {registerMortgages,registerServicing} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
@@ -344,6 +345,7 @@ export interface Engine {
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
   previewSba(state:GameState,sba:NonNullable<DecisionPatch["sba"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
+  previewTreasury(state:GameState,treasury:NonNullable<DecisionPatch["treasury"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewServicing(state:GameState,servicing:NonNullable<DecisionPatch["servicing"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewMortgage(state:GameState,mortgage:NonNullable<DecisionPatch["mortgage"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAllocation(state:GameState,allocation:NonNullable<DecisionPatch["allocation"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
@@ -690,6 +692,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.sba!==undefined?submitSba(draft,patch.sba):null)
         ?? (patch.servicing!==undefined?submitServicing(catalog,draft,patch.servicing):null)
         ?? editServices(draft,patch,settings.modes.staffing)
+        ?? editTreasury(draft,patch,settings.modes.staffing)
         ?? submitAllocation(draft,patch)
         ?? (patch.disclosure!==undefined?disclose(catalog,draft,calendar,patch.disclosure):null)
         ?? (patch.common!==undefined?requestCommon(catalog,draft,patch.common):null)
@@ -785,6 +788,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     businesses: state => businessView(catalog, regional, state,markets),
+    previewTreasury(state,treasury,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{treasury});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
     previewSba(state,sba,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{sba});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};

@@ -1,3 +1,5 @@
+import {settleTreasury} from '../../businesses/treasury';
+import type {FeeMonth} from '../../bank/fees';
 import { bankPickup } from '../../businesses/books';
 /**
  * The bank's own books through the month: opened, their interest accrued, costs and tax paid,
@@ -193,7 +195,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           for (let s = 0; s < S; s++) newChecking[s] = (newChecking[s] as number) + Math.max(0, (depositPlan.inflow[i * S + s] as number) - (depositPlan.inflowRate[i * S + s] as number));
         }
         const users = depositAccountCount(catalog, state, state.staff.prices) * catalog.config.operations.platforms.usersPerAccount;
-        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month, {
+        const billing:FeeMonth={
           schedules: decided.feeSchedules,
           features: decided.features,
           lines: shiftedLines(catalog, bank.deposits, work.depositLines),
@@ -203,7 +205,9 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           newChecking,
           users,
           growth: priceLevel(catalog, ctx.month),
-        });
+        };
+        if(state.entityBooks?.services)settleTreasury(catalog,state,billing);
+        collectFees(catalog, bank.fees, bank.deposits, bank.ledger, ctx.month,billing);
       },
     ],
     accrual: [

@@ -1,3 +1,4 @@
+import {treasuryEffect} from '../businesses/treasury';
 /**
  * Customer satisfaction (11_customers_satisfaction_marketing.md §2; OWNER_DECISIONS.md 7.P4): two
  * scores of the player's bank, retail and commercial, from 0 to 100. Each month end every driver
@@ -415,7 +416,7 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
     const scaled = position >= 0 ? Math.min(1, position / drivers.rate.fullAbove) : Math.max(-1, position / drivers.rate.fullBelow);
     put(r, 'rate', scaled >= 0 ? scaled * drivers.rate.most : -scaled * drivers.rate.least);
     const weight = feeWeight[r] as number;
-    put(r, 'fees', weight > 0 ? (feePoints[r] as number) / weight : 0);
+    put(r, "fees",(weight > 0 ? (feePoints[r] as number) / weight : 0)+(r===RETAIL?0:treasuryEffect(state)*catalog.config.treasury.points));
     put(r, 'features', clamp(featurePoints[r] as number, drivers.features.least, drivers.features.most));
     put(r, 'service', clamp(drivers.service.perShare * ((service[r] as number) - 1), drivers.service.least, drivers.service.most));
     put(r, 'convenience', clamp(convenience[r] as number, drivers.convenience.least, drivers.convenience.most));
@@ -471,6 +472,8 @@ export function stepSatisfaction(catalog: Catalog, markets: MarketModel | null, 
 /** The fee effects of the month's decisions, with the bank's customers' primary shares by segment. */
 export function decidedFeeEffects(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'feeSchedules' | 'features'>, primary: ArrayLike<number>, out?: FeeEffects): FeeEffects {
   const made = feeEffects(catalog, decided.feeSchedules, decided.features, { policyRate: state.rates.fedFunds, prices: state.staff.prices, primary }, out);
+  const effect=treasuryEffect(state)*catalog.config.treasury.appeal;
+  if(effect){const i=catalog.depositSegments.findIndex(x=>x.id==="commercial");made.appeal[i]=Number(made.appeal[i])*(1+effect);made.attrition[i]=Number(made.attrition[i])/(1+effect);}
   // Opening an account from a phone draws more of the households who look (`game/technology.ts`).
   const { retailAppeal } = technologyEffects(catalog, state.technology);
   if (retailAppeal !== 1) {

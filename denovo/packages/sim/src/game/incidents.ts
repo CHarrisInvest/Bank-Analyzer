@@ -177,6 +177,10 @@ export function incidentOdds(catalog: Catalog, state: GameState, decided: Pick<P
   annual[KIND.outage] = kinds.outage.annual * size * effects.outage * against(config, quality.itSecurity, kinds.outage.security);
   annual[KIND.fraud] = kinds.fraud.annual * size * errors * growthFactor(catalog, state) * against(config, quality.internalAudit, kinds.fraud.audit) * against(config, quality.loanReview, kinds.fraud.loanReview) * effects.fraud;
   annual[KIND.wireFraud] = kinds.wireFraud.annual * size * errors * against(config, quality.internalAudit, kinds.wireFraud.audit) * pow(strength('bsaAml'), -kinds.wireFraud.programElasticity);
+  for(const d of state.entityBooks?.services?.desks??[]){
+    const uses=d.history.at(-1)?.treasury?.uses;
+    if(uses?.some(u=>u.units&&(u.name==="domesticWire"||u.name==="internationalWire")))annual[KIND.wireFraud]=Number(annual[KIND.wireFraud])*(1+catalog.config.treasury.wireRisk);
+  }
   annual[KIND.lawsuit] = kinds.lawsuit.annual * size * pow(strength('consumer'), -kinds.lawsuit.programElasticity) * pow(complaints, kinds.lawsuit.complaints) * (1 + kinds.lawsuit.perTeaser * teaser);
   const feePoints = Math.max(0, -(state.satisfaction.drivers[FEES] as number));
   annual[KIND.reputation] = kinds.reputation.annual * size * pow(complaints, kinds.reputation.complaints) * (1 + kinds.reputation.perTeaser * teaser) * (1 + kinds.reputation.perFeePoint * feePoints);

@@ -259,6 +259,9 @@ export function buildCatalog(config: BankConfig): Catalog {
   if (balanceAccounts.size !== config.loanProducts.length) throw new RangeError('two loan products post their balances to one account; each needs its own');
   need('loan fees not yet earned', config.coa.roles.deferredLoanFees);
   for (const p of config.depositProducts) {
+    if(p.id==='commercial_sweep'&&(p.source!=='sweep'||p.offered.through!=='business'||
+      p.offered.business!=='treasury_management'||p.ledger.balance!=='2215'||p.ledger.interestExpense!=='5215'))
+      throw new RangeError('Commercial sweep must use the customer repo accounts and treasury mandate');
     need(`deposit product ${p.id}`, p.ledger.balance);
     if (p.ledger.interestExpense) need(`deposit product ${p.id}`, p.ledger.interestExpense);
     if (p.offered.through === 'deposits' && config.standin.deposits.mix[p.id] === undefined) throw new RangeError(`markets/standin.json has no deposit mix for ${p.id}`);
@@ -665,7 +668,7 @@ export function buildCatalog(config: BankConfig): Catalog {
     tiers: config.tiers.labels.length,
     loans: config.loanProducts,
     loanLeaves: [...new Set(config.loanProducts.map(p => leafOf(chart,p.ledger.balance)))],
-    depositLeaves: [...new Set(config.depositProducts.map(p => leafOf(chart,p.ledger.balance)))],
+    depositLeaves: [...new Set(config.depositProducts.filter(p=>p.id!=="commercial_sweep").map(p => leafOf(chart,p.ledger.balance)))],
     loanTermMonths: Float64Array.from(config.loanProducts, (p) => p.term.amortMonths),
     loanSmm: Float64Array.from(config.loanProducts, (p) => (p.prepayment.model === 'constantSmm' ? p.prepayment.smm : smmFromCpr(p.prepayment.cpr))),
     materialSizes: config.loanProducts.map((p) => config.material.sizes[p.id] ?? null),

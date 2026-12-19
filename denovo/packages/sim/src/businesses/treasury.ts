@@ -1,0 +1,565 @@
+import {
+  treasuryModules,
+  treasuryOrder,
+  type TreasuryModule,
+  type TreasuryTerms,
+  type TreasuryOrder,
+  type BoxTerms,
+} from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import type { ValidationResult, DecisionPatch } from '../game/decisions';
+import { cents, roundHalfAway as round } from '../core/money';
+import { debit, credit, post } from '../accounting/ledger';
+import { collateralPosition } from '../bank/pledging';
+import { checkingAccounts, type FeeMonth, analysisInvoice } from '../bank/fees';
+import { type Desk, type Plan } from './service';
+
+export type Interface = { id: number; name: TreasuryModule; paid: number };
+export type Transfer = Extract<TreasuryOrder, { action: 'transfer' }>;
+export type BoxBook = { terms: BoxTerms; changed: number; occupied: number; history: BoxClose[] };
+export type BoxClose = {
+  month: number;
+  office: number;
+  capacity: number;
+  opening: number;
+  occupied: number;
+  released: number;
+  rent: number;
+  income: number;
+  cost: number;
+};
+export type ModuleUse = { name: TreasuryModule; units: number; charge: number; cost: number; share: number };
+export type TreasuryClose = {
+  legacyClients: number;
+  legacy: number;
+  terms: TreasuryTerms;
+  uses: ModuleUse[];
+  clients: number;
+  middle: number;
+  eligible: number;
+  retained: number;
+  increment: number;
+  rate: number;
+  credit: number;
+  offset: number;
+  basic: number;
+  basicNet: number;
+  analysis: number;
+  hard: number;
+  concession: number;
+  collected: number;
+  partner: number;
+  interfaces: number;
+  processing: number;
+  notice: number;
+  openingRepo: number;
+  openingFund: number;
+  returned: number;
+  withdrawn: number;
+  requested: number;
+  repo: number;
+  fund: number;
+  yieldRate: number;
+  interest: number;
+  externalYield: number;
+  pledge: number;
+  quality: number;
+  value: number;
+};
+export function moduleName(line: string) {
+  return treasuryModules.find((k) => k === line);
+}
+export function operating(s: GameState) {
+  return s.entityBooks?.services?.desks.find((d) => d.pool === 'treasury' && d.exit === undefined);
+}
+export function canAttach(c: Catalog, s: GameState, id: number, line: string) {
+  const d = operating(s);
+  return (
+    !!d &&
+    !!moduleName(line) &&
+    !d.modules?.some((m) => m.id === id) &&
+    s.businesses.cases.some((b) => b.id === d.id && b.status === 'effective' && !b.pending) &&
+    s.settings.depositOffered[c.deposits.findIndex((p) => p.id === 'dda_business')] === true
+  );
+}
+function change(s: GameState, id: number, message: string, mode: BoxTerms['mode']) {
+  const month = s.meta.monthIndex;
+  if (id) s.businesses.events.push({ id, month, message });
+  s.changes.push({
+    month,
+    area: 'staffing',
+    mode,
+    kind: 'action',
+    control: id ? 'business.treasury.modules' : 'business.boxes',
+    to: message,
+    unit: 'text',
+  });
+}
+export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mode']): ValidationResult | null {
+  const month = s.meta.monthIndex;
+  const reject: ValidationResult = { ok: false, issues: [{ control: 'treasury', code: 'notAllowed' }] };
+  if ((p.style || p.modes?.staffing) && s.entityBooks?.boxes) {
+    s.entityBooks = {
+      ...s.entityBooks,
+      boxes: s.entityBooks.boxes.map((x) => ({ ...x, terms: { ...x.terms, mode } })),
+    };
+  }
+  if (p.treasury === undefined) return null;
+  const parsed = treasuryOrder.safeParse(p.treasury);
+  if (!parsed.success || parsed.data.month !== month || !s.decisions) return reject;
+  const o = parsed.data;
+  if (o.action === 'boxes') {
+    const { office, capacity } = o.terms;
+    const rows = s.entityBooks?.boxes ?? [],
+      prev = rows.find((x) => x.terms.office === office);
+    if (
+      !s.premises.offices.some(
+        (x) => x.id === office && x.kind === 'branch' && x.closes < 0 && x.modularUntil < 0,
+      ) ||
+      prev?.changed === month ||
+      (!capacity && !prev)
+    )
+      return reject;
+    const next = { terms: o.terms, changed: month, occupied: prev?.occupied ?? 0, history: prev?.history ?? [] };
+    s.entityBooks = {
+      children: [],
+      pending: [],
+      ...s.entityBooks,
+      boxes: [...rows.filter((x) => x !== prev), next],
+    };
+    return null;
+  }
+  const book = s.entityBooks,
+    services = book?.services,
+    d = services?.desks.find((x) => x.id === o.id && x.pool === 'treasury');
+  const b = s.businesses.cases.find((x) => x.id === o.id);
+  if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
+  if (o.action === 'transfer') {
+    const h = d.history.at(-1);
+    if (b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+      return reject;
+  } else if (
+    b.status !== 'effective' ||
+    !d.modules?.length ||
+    (o.terms.sweep !== 'none' &&
+      !d.modules.some(
+        (m) =>
+          m.name === 'sweep' &&
+          s.businesses.cases.some((a) => a.id === m.id && a.status === 'effective' && !a.pending),
+      ))
+  )
+    return reject;
+  const edited = { ...d, changed: month, ...(o.action === 'transfer' ? { transfer: o } : { terms: o.terms }) };
+  s.entityBooks = { ...book, services: { ...services, desks: services.desks.map((x) => (x === d ? edited : x)) } };
+  return null;
+}
+export function liveModules(s: GameState, d: Desk) {
+  return (d.modules ?? []).filter((m) =>
+    s.businesses.cases.some((b) => b.id === m.id && b.status === 'effective' && !b.pending),
+  );
+}
+export function lockTreasury(c: Catalog, s: GameState, d: Desk, a: Plan, available: number) {
+  const cfg = c.config.treasury;
+  const last = d.history.at(-1);
+  if (d.transfer) {
+    if (
+      d.transfer.month === a.month &&
+      !a.backlog &&
+      !last?.unpaid &&
+      available >= a.fixed + a.payroll + d.transfer.cost &&
+      !s.runs.player.months
+    ) {
+      a.handoff = d.transfer;
+    }
+    change(
+      s,
+      d.id,
+      a.handoff
+        ? 'Transfer to ' + d.transfer.counterparty + ' at ' + d.transfer.cost + ' cents'
+        : 'Transfer refused, service continues',
+      'manual',
+    );
+    delete d.transfer;
+  }
+  if (!s.decisions?.depositOffered[c.deposits.findIndex((p) => p.id === 'dda_business')]) a.room = 0;
+  if (!d.modules?.length) return a.handoff?.cost ?? 0;
+  const active = liveModules(s, d);
+  // An interface leaving standalone service and the entire desk in
+  // runoff each owe one notice, never two on the same contract.
+  const cancelled = d.modules.filter(
+    (m) => last?.modules?.includes(m.id) && s.businesses.cases.some((b) => b.id === m.id && b.status === 'runoff'),
+  );
+  a.notice = round(
+    (d.exit === a.month ? (last?.modules?.length ?? 0) : d.exit === undefined ? cancelled.length : 0) *
+      cfg.interface *
+      c.config.profit.terminationMonths,
+  );
+  const rdc = active.some((m) => m.name === 'remoteCapture');
+  const scanner = s.decisions?.features[c.config.fees.features.findIndex((x) => x.id === 'remoteDeposit')];
+  const dependencies =
+    (!rdc || scanner) &&
+    (!active.some((m) => m.name === 'internationalWire') || active.some((m) => m.name === 'domesticWire'));
+  const terms = d.terms ?? {
+    middle: 0,
+    adoption: cfg.adoption,
+    concession: 0,
+    sweep: 'none',
+    spread: 0,
+    fraction: 0,
+  };
+  const incident = s.incidents.tail > 0;
+  const safe = s.compliance.strength.every((v) => v >= cfg.controls);
+  const working = a.fixed > 0;
+  // The desk can restart before its interfaces. Until every contracted
+  // interface resumes, service the prior basket without adding customers
+  // or rolling another overnight position. Honor explicit cancellations.
+  const contracted = d.modules.filter(
+    (m) => last?.modules?.includes(m.id) && (d.exit !== undefined || !cancelled.includes(m)),
+  );
+  const pendingRestart = contracted.some((m) =>
+    s.businesses.cases.some((b) => b.id === m.id && b.status === 'suspended'),
+  );
+  const servicing = (!a.authority || pendingRestart) && (a.opening > 0 || a.backlog > 0);
+  a.modules = working ? (servicing ? contracted : active).map((m) => m.id) : [];
+  if (pendingRestart) a.operational = false;
+  // One processing lane per contracted producer. All interfaces use
+  // the same service team, so the slowest lane sets basket throughput.
+  for (const m of active) {
+    const route = s.businesses.cases.find((b) => b.id === m.id)?.terms.route;
+    if (route?.mode === 'build') {
+      const ramp = Math.min(1, (a.month - m.paid) / route.rampMonths);
+      a.limit = Math.min(a.limit, route.producers * c.config.service.pools.treasury.capacity * ramp);
+    }
+  }
+  const risk = incident || !safe || !a.technology || !dependencies;
+  const scale = 1 + terms.middle * (cfg.middleUnits - 1) * terms.adoption;
+  a.limit = (a.limit * (risk ? cfg.shockCapacity : 1)) / scale;
+  const reserve =
+    a.notice +
+    cfg.interface * a.modules.length +
+    round(
+      (a.opening + a.backlog + a.room) *
+        scale *
+        Object.values(cfg.modules).reduce((n, m) => n + m.cost * m.units, 0) *
+        a.prices,
+    );
+  if (available < reserve + a.fixed + a.payroll + a.severance) a.funding = false;
+  if (!safe || !dependencies || (!active.length && working)) a.operational = false;
+  a.room =
+    a.funding && a.operational
+      ? Math.min(a.room, Math.max(0, a.limit * a.policy.utilization - a.opening - a.backlog))
+      : 0;
+  const held = risk || !!a.backlog || !a.funding;
+  a.terms = { ...terms };
+  if (a.policy.mode !== 'manual' && held) a.terms.fraction = 0;
+  if (a.policy.mode === 'delegated' && held) a.terms.concession = 0;
+  if (
+    !a.authority ||
+    pendingRestart ||
+    !a.modules.some((id) => d.modules?.some((m) => m.id === id && m.name === 'sweep'))
+  )
+    a.terms.fraction = 0;
+  if (
+    d.changed === a.month ||
+    JSON.stringify(last?.terms) !== JSON.stringify(a.terms) ||
+    JSON.stringify(last?.modules) !== JSON.stringify(a.modules)
+  )
+    change(
+      s,
+      d.id,
+      (held ? 'Risk or queue' : 'Service terms') +
+        ' → ' +
+        a.modules.length +
+        ' modules, ' +
+        a.terms.sweep +
+        ' ' +
+        a.terms.fraction +
+        ', concession ' +
+        a.terms.concession,
+      a.policy.mode,
+    );
+  return reserve + (a.handoff?.cost ?? 0);
+}
+
+// Overnight positions mature first. During a run the client takes the
+// proceeds away instead of rolling them back through operating checking.
+export function sweepAmounts(
+  available: number,
+  fraction: number,
+  kind: TreasuryTerms['sweep'],
+  room: number,
+  rate: number,
+) {
+  const requested = kind === 'none' ? 0 : round(available * fraction);
+  const repo = kind === 'repo' ? Math.min(requested, room) : 0,
+    fund = kind === 'mmf' ? requested : 0;
+  const yieldRate = Math.max(0, rate);
+  return {
+    requested,
+    repo,
+    fund,
+    yieldRate,
+    interest: round((repo * yieldRate) / 12),
+    externalYield: round((fund * yieldRate) / 12),
+  };
+}
+export function settleTreasury(c: Catalog, s: GameState, month: FeeMonth) {
+  const desks = s.entityBooks?.services?.desks.filter((d) => d.pool === 'treasury' && d.history.at(-1)?.terms);
+  if (!desks?.length) return;
+  const { bank } = s,
+    book = bank.deposits,
+    cfg = c.config.treasury;
+  const i = c.deposits.findIndex((p) => p.id === 'dda_business'),
+    seg = c.depositSegments.findIndex((p) => p.id === 'commercial');
+  const product = c.deposits.find((p) => p.id === 'commercial_sweep'),
+    dda = c.deposits[i]?.ledger.balance;
+  if (
+    !dda ||
+    !product?.ledger.interestExpense ||
+    product.offered.through !== 'business' ||
+    product.offered.business !== 'treasury_management'
+  )
+    throw Error('Missing commercial sweep dependency');
+  const repoCode = product.ledger.balance,
+    interestCode = product.ledger.interestExpense;
+  const cell = i * c.depositSegments.length + seg;
+  function move(amount: number) {
+    book.balance[i] = Number(book.balance[i]) + amount;
+    book.segmentBalance[cell] = Number(book.segmentBalance[cell]) + amount;
+    if (Number(book.promoBalance[i]) > Number(book.balance[i])) book.promoBalance[i] = Number(book.balance[i]);
+  }
+  let reserved = 0,
+    assigned = 0;
+  for (const d of desks) {
+    const h = d.history.at(-1),
+      prev = d.history.at(-2)?.treasury;
+    if (!h?.terms) continue;
+    const terms = h.terms;
+    const entry = (dr: string, cr: string, n: number) => {
+      if (!n) return;
+      const dims = { line: 'business.' + d.id };
+      post(c.chart, bank.ledger, {
+        period: h.month,
+        phase: 'feesAndCustomers',
+        source:
+          dr === interestCode
+            ? 'treasury.interest'
+            : dr === repoCode && cr === c.roles.cash
+              ? 'treasury.repaid'
+              : 'treasury.sweep',
+        lines: [debit(dr, cents(n), dims), credit(cr, cents(n), dims)],
+      });
+    };
+    const openingRepo = prev?.repo ?? 0,
+      openingFund = prev?.fund ?? 0;
+    const run = s.runs.player.months > 0;
+    const withdrawn = run ? openingRepo + openingFund : 0,
+      returned = openingRepo + openingFund - withdrawn;
+    entry(repoCode, run ? c.roles.cash : dda, openingRepo);
+    if (!run) entry(c.roles.cash, dda, openingFund);
+    move(returned);
+    bank.borrowings.customerRepo = (bank.borrowings.customerRepo ?? 0) - openingRepo;
+    const accounts = (month.accounts ??= checkingAccounts(
+      c,
+      book,
+      month.lines,
+      new Float64Array(c.depositSegments.length),
+    ));
+    const count = Math.max(0, Number(accounts[seg]) - assigned);
+    const continuing = h.opening ? Math.max(0, 1 - h.lost / h.opening) : 0;
+    const eligibleClients =
+      h.authority && h.operational
+        ? h.served * terms.adoption
+        : Math.min(h.served, (prev?.clients ?? 0) * continuing);
+    const clients = h.modules?.length ? Math.min(count, eligibleClients) : 0;
+    const middle = clients * terms.middle;
+    assigned += clients;
+    const relationship = Number(book.segmentBalance[cell]) - Number(book.rateBalance[cell]) - reserved;
+    const attached = count ? Math.max(0, round((relationship * clients) / count)) : 0;
+    const before = collateralPosition(c, bank, s.rates);
+    const sweep = sweepAmounts(
+      attached,
+      run ? 0 : terms.fraction,
+      terms.sweep,
+      before.room.repurchase,
+      s.rates.sofr + terms.spread,
+    );
+    const { repo, fund } = sweep;
+    entry(dda, repoCode, repo);
+    entry(dda, c.roles.cash, fund);
+    entry(interestCode, c.roles.cash, sweep.interest);
+    move(-repo - fund);
+    bank.borrowings.customerRepo += repo;
+    bank.borrowings.customerRate = sweep.yieldRate;
+    const pledge = repo ? collateralPosition(c, bank, s.rates).pledged.repurchase - before.pledged.repurchase : 0;
+    const retained = attached - repo - fund;
+    reserved += retained;
+    const eligible = round(retained * cfg.collected);
+    const multiplier = c.config.service.pricing[h.price];
+    const uses: ModuleUse[] = [];
+    let hard = 0,
+      analysis = 0,
+      processing = 0,
+      concession = 0;
+    for (const m of d.modules ?? []) {
+      if (!h.modules?.includes(m.id)) continue;
+      const def = cfg.modules[m.name],
+        route = s.businesses.cases.find((b) => b.id === m.id)?.terms.route;
+      const units =
+        (m.name === 'sweep' && !repo && !fund ? 0 : clients + middle * (cfg.middleUnits - 1)) * def.units;
+      const list = round(units * def.price * multiplier),
+        charge = round(list * (1 - terms.concession)),
+        cost = round(units * def.cost * h.prices);
+      uses.push({ name: m.name, units, charge, cost, share: route?.mode === 'partner' ? route.bankShare : 1 });
+      if (def.hard) hard += charge;
+      else analysis += charge;
+      processing += cost;
+      concession += list - charge;
+    }
+    // Unconverted signed contracts retain the original hard service.
+    const legacyClients = Math.min(h.served - clients, (prev?.legacyClients ?? h.opening) * continuing);
+    const legacy = round(legacyClients * c.config.service.pools.treasury.fee * multiplier);
+    hard += legacy;
+    const family = Number(c.feeFamilyOf[seg]),
+      schedule = month.schedules[family];
+    if (!schedule) throw Error('Missing business schedule');
+    const invoice = analysisInvoice(c, seg, family, schedule, month.policyRate, eligible, clients, analysis);
+    if (clients) {
+      month.attached ??= { seg, clients: 0, basicNet: 0 };
+      month.attached.clients += clients;
+      month.attached.basicNet += invoice.basicNet;
+    }
+    const collected = hard + invoice.increment;
+    const route = s.businesses.cases.find((b) => b.id === d.id)?.terms.route;
+    const share = route?.mode === 'partner' ? route.bankShare : 1;
+    const vendor = uses.reduce(
+      (v, r) =>
+        v +
+        (1 - r.share) * r.charge * (cfg.modules[r.name].hard ? 1 : analysis ? invoice.increment / analysis : 0),
+      0,
+    );
+    const partner = collected - round((collected - vendor) * share);
+    const quality = h.workload ? h.done / h.workload : 1;
+    const reference = legacy + uses.reduce((v, u) => v + u.units * cfg.modules[u.name].price, 0);
+    const pricing = reference ? 2 - collected / reference : 1;
+    const value =
+      (uses.length / treasuryModules.length) *
+      quality *
+      (pricing + (repo || fund ? sweep.yieldRate - s.rates.sofr : 0));
+    h.treasury = {
+      legacyClients,
+      legacy,
+      terms,
+      uses,
+      clients,
+      middle,
+      eligible,
+      retained,
+      ...invoice,
+      analysis,
+      hard,
+      concession,
+      collected,
+      partner,
+      interfaces: uses.length * cfg.interface,
+      notice: h.notice ?? 0,
+      processing,
+      openingRepo,
+      openingFund,
+      returned,
+      withdrawn,
+      ...sweep,
+      pledge,
+      quality,
+      value,
+    };
+    h.gross = collected;
+    h.revenue = collected - partner;
+    h.payout = round(h.revenue * c.config.service.pools.treasury.payout);
+    if (sweep.requested > repo + fund)
+      s.alerts.push({
+        kind: 'organization',
+        severity: 'amber',
+        month: h.month,
+        policy: 'Customer repo limited by collateral. Excess stays in checking.',
+      });
+  }
+}
+
+export function boxMonth(c: Catalog, terms: BoxTerms, opening: number, month: number, open: boolean): BoxClose {
+  const q = c.config.treasury.boxes;
+  const { office, mode } = terms,
+    capacity = open ? terms.capacity : 0;
+  const rent =
+    mode === 'manual'
+      ? terms.rent
+      : Math.min(terms.rent, mode === 'delegated' || opening < capacity * q.utilization ? q.rent : terms.rent);
+  const target = round(capacity * Math.min(1, (q.utilization * q.rent) / rent));
+  const retained = Math.min(capacity, opening);
+  const occupied = retained + Math.sign(target - retained) * Math.ceil(Math.abs(target - retained) * q.turn);
+  const released = Math.max(0, opening - occupied);
+  return {
+    office,
+    month,
+    opening,
+    occupied,
+    capacity,
+    released,
+    rent,
+    income: occupied * rent,
+    cost: capacity * q.space + occupied * q.perBox + (opening - retained) * q.release,
+  };
+}
+export function postBoxes(c: Catalog, s: GameState, month: number, phase: 'feesAndCustomers' | 'opex') {
+  for (const b of s.entityBooks?.boxes ?? []) {
+    const office = s.premises.offices.find((x) => x.id === b.terms.office);
+    const live = !!office && office.kind === 'branch' && office.closes < 0;
+    if (phase === 'feesAndCustomers') {
+      const h = boxMonth(c, b.terms, b.occupied, month, live);
+      if (b.changed === month || h.rent !== b.history.at(-1)?.rent || h.capacity !== b.history.at(-1)?.capacity)
+        change(
+          s,
+          0,
+          'Office ' +
+            b.terms.office +
+            ' → ' +
+            h.capacity +
+            ' boxes at ' +
+            h.rent +
+            ' cents, ' +
+            h.released +
+            ' released',
+          b.terms.mode,
+        );
+      b.history.push(h);
+      b.occupied = h.occupied;
+      if (!live) b.terms.capacity = 0;
+    }
+    const h = b.history.at(-1);
+    if (!h || h.month !== month) throw Error('Missing rental close');
+    const income = phase === 'feesAndCustomers',
+      n = income ? h.income : h.cost;
+    const dims = { line: 'boxes', office: h.office };
+    const { cash } = c.roles,
+      { expense, pickup } = c.config.authority.books;
+    if (n)
+      post(c.chart, s.bank.ledger, {
+        period: month,
+        phase,
+        source: 'treasury.boxes',
+        lines: [debit(income ? cash : expense, cents(n), dims), credit(income ? pickup : cash, cents(n), dims)],
+      });
+  }
+}
+export function rentIncome(boxes: BoxBook[] | undefined, m: number) {
+  return boxes?.reduce((v, b) => v + (b.history.findLast((h) => h.month === m)?.income ?? 0), 0) ?? 0;
+}
+export function treasuryEffect(s: GameState) {
+  let score = 0;
+  for (const d of s.entityBooks?.services?.desks ?? []) {
+    const h = d.history.at(-1);
+    if (h?.treasury && h.authority && h.operational) score += h.treasury.value;
+  }
+  return Math.min(1, score);
+}

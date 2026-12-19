@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "source": "12 §4.1, B §§6,9,13. W8 judgments in monthly cents. Small client uses 200 ACH, 50 remote items, 100 protected checks, 2 domestic and one foreign wire, 50 mailed checks, 100 matches and one sweep subscription. Middle market ten times those units across accounts. Per-item vendor costs include exception handling. One $100 interface per module beyond shared service. Full bundle replaces the hard package. Partner $3,000 fixed including $600 overhead / $127.50 net, build $17,000 / $195. No assumed deposit benefit in those two bands.",
+  "modules": {
+    "achOrigin":{"units":200,"price":20,"cost":1,"hard":false},
+    "remoteCapture":{"units":50,"price":70,"cost":4,"hard":false},
+    "positivePay":{"units":100,"price":25,"cost":1,"hard":false},
+    "domesticWire":{"units":2,"price":1500,"cost":100,"hard":true},
+    "internationalWire":{"units":1,"price":3500,"cost":300,"hard":true},
+    "lockbox":{"units":50,"price":90,"cost":6,"hard":false},
+    "reconciliation":{"units":100,"price":25,"cost":1,"hard":false},
+    "sweep":{"units":1,"price":1500,"cost":100,"hard":true}
+  },
+  "middleUnits":10, "interface":10000, "collected":0.9, "adoption":0.75,
+  "controls":0.75,"shockCapacity":0.5,"wireRisk":0.25,"appeal":0.18,"primary":0.08,"points":4,
+  "thresholdAssets":300000000,"thresholdClients":150,
+  "boxes":{"capacity":200,"rent":1000,"space":100,"perBox":200,"release":2500,"turn":0.1,"utilization":0.8},
+  "study":{"balance":10000000,"spread":0.005,"ramp":6,"rates":[0,0.04,0.08],"overhead":60000,"team":1000000,"setup":1000000,"months":120,"partnerBand":[22,26],"buildBand":[85,90]}
+}

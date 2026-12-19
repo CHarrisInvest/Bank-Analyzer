@@ -52,7 +52,9 @@ export interface Subsidiary {
   tax: TaxState;
   history: EntityClose[];
 }
+import {rentIncome,type BoxBook} from './treasury';
 export interface EntityBooks {
+  boxes?:BoxBook[];
   insuredReceivables?: {month:number;amount:number}[];
   servicing?: Servicer[];
   sba?: SbaDesk[];
@@ -81,6 +83,7 @@ export function form(c: Catalog, scope: number, kind: Subsidiary['kind'], since:
 export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
+    ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
     ...(b.sba?{sba:b.sba.map(d=>({...d,history:d.history.slice(-12)}))}:{}),
     ...(b.servicing?{servicing:b.servicing.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.insuredReceivables?{insuredReceivables:b.insuredReceivables.slice(-keep)}:{}),
@@ -210,7 +213,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const at = (code: string) => leafOf(c.chart, code);
   if (
     closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
-    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)
+    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
   for (const x of books.children) {

@@ -79,7 +79,7 @@ export function fundingSignals(catalog: Catalog, state: GameState): FundingSigna
     survivalShort: survivalShortfall(measures, limits.survivalDays),
     concentration: limitMeasure(measures, 'concentration'),
     concentrationLimit: limits.concentration,
-    borrowedOvernight: bank.borrowed + book.overnightAdvances + book.repurchase + book.discountWindow,
+    borrowedOvernight: bank.borrowed + book.overnightAdvances + book.repurchase + (book.customerRepo??0) + book.discountWindow,
     member: book.member,
     lenderOpen,
     networkOpen: catalog.reciprocal >= 0 && (wellCapitalized || brokeredAllowed(catalog, bank.capital, standing.waiver)),

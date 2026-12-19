@@ -87,7 +87,7 @@ function notesDue(bank:PlayerBank,offset:number) {
 }
 export function shortWholesale(catalog: Catalog, bank: PlayerBank) {
   const b = bank.borrowings;
-  return notesDue(bank,1)+bank.borrowed + b.overnightAdvances + b.repurchase + b.discountWindow +
+  return notesDue(bank,1)+bank.borrowed + b.overnightAdvances + b.repurchase + (b.customerRepo??0) + b.discountWindow +
     (b.advances.balance[0] ?? 0) + (certificatesDue(catalog, bank, 1)[0] ?? 0);
 }
 
@@ -218,7 +218,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   for (let m = 0; m < horizonMonths; m++) {
     const run = runRate(runs, severity, m + 1);
     const leaving = { insured: Math.max(runoffPerMonth.insured, run * runs.run.insuredShare), uninsured: Math.max(runoffPerMonth.uninsured, run) };
-    leaves.push(notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + dealerCall(catalog, bank, rates, rateMove) : 0));
+    leaves.push(notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + (bank.borrowings.customerRepo??0) + dealerCall(catalog, bank, rates, rateMove) : 0));
     leftInsured *= 1 - leaving.insured;
     leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;
@@ -243,7 +243,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     ? null
     : (() => {
         const { outflow30Days: out30, stableFunding: stable, requiredFunding: required } = liquidity.coverage;
-        const overnightSecured = bank.borrowings.overnightAdvances + bank.borrowings.repurchase + bank.borrowings.discountWindow;
+        const overnightSecured = bank.borrowings.overnightAdvances + bank.borrowings.repurchase + (bank.borrowings.customerRepo??0) + bank.borrowings.discountWindow;
         const outflows = insured * out30.insured + uninsured * out30.uninsured + (due[0] as number) * out30.certificatesDue + (notesDue(bank,1)+bank.borrowed) * out30.unsecured + overnightSecured * out30.secured + undrawn * out30.commitments;
         // What comes back within the month counts for no more than a share of what leaves, as in the rule.
         const netOutflows = outflows - Math.min(fedFundsSold, outflows * out30.inflowCap);

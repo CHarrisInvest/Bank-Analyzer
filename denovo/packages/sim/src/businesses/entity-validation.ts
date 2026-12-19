@@ -1,3 +1,4 @@
+import {invalidTreasury} from './treasury-validation';
 import {servicingAssets} from './servicing';
 import {servicingProblem} from './servicing-validation';
 import { external } from './service';
@@ -16,6 +17,7 @@ import { roll } from '../bank/limitations';
 import { createCalendar } from '../core/time';
 import { monthIndex } from '../core/ids';
 import type { GameState } from '../game/state';
+import {rentIncome,moduleName} from './treasury';
 import { coverage, details, interests } from './books';
 import { exposure, isParent, profile } from './powers';
 import { fundingProposal } from './settle';
@@ -46,6 +48,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       : null;
   if (servicingProblem(c,s,packet,tick)) return invalid;
   if (serviceProblem(c, s, packet, tick)) return invalid;
+  if(invalidTreasury(c,s,next,packet,tick))return invalid;
   if (!Array.isArray(books.children) || !Array.isArray(books.pending)) return invalid;
   if (books.pending.length && !entityBatch.safeParse(books.pending).success) return invalid;
   const calendar = createCalendar(c.config.game.startDate);
@@ -94,6 +97,12 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     )
       return invalid;
   let count = books.pending.length;
+  for(const d of books.services?.desks??[])for(const m of d.modules??[]){
+    const b=s.businesses.cases.find(x=>x.id===m.id);
+    if(!b||d.pool!=='treasury'||moduleName(b.terms.line)!==m.name||m.paid<=d.paid||m.paid>=next||
+       (!packet&&!authorized({month:m.paid,id:b.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    count++;
+  }
   for (const d of books.services?.desks ?? [])
     if (d.bank) {
       const b = s.businesses.cases.find((b) => b.id === d.id);
@@ -283,7 +292,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
       bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
-      bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)
+      bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)-rentIncome(books.boxes,m)
     )
       return invalid;
     const register: Covered[] = [];

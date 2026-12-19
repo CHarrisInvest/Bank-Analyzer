@@ -27,6 +27,7 @@ pnpm sim:run --business-profit  # Invented FTP, allocations, six price/stress cu
 pnpm sim:run --mortgage-example  # Invented channel costs, forward prices, pipeline hedge and buyout in cents.
 pnpm sim:run --servicing-example  # Invented origination, retained right, custody, exit and company statements.
 pnpm sim:run --sba-example        # Invented 7(a) desk, sales, servicing, claims, runoff and company tie.
+pnpm sim:run --treasury-example   # Invented mandates, itemized analysis, sweep flows, boxes, runoff and 216 price cases.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -1423,3 +1424,93 @@ The transaction quote reprices for the retained fee, term and spread.
 | 12% | 75% | 150 | 15 | – / 8 / 4 | 17 | – / – / 9 |
 | 12% | 100% | 100 | 12 | 19 / 6 / 4 | 13 | – / 28 / 7 |
 | 12% | 100% | 150 | 11 | 18 / 6 / 4 | 12 | – / 25 / 7 |
+
+## Phase 9 Stage 9 Treasury management
+
+Run `pnpm sim:run --treasury-example` from here for JSON. Money is integer cents, rates
+and shares decimal, months zero-based. Use `engine.businesses(s)` for authority, templates,
+terms, scale advice, capacity, last bill, sale indications and the interface list. Use
+`engine.profitability(s,{span:'month'})` for booked results and the treasury and rental
+schedules. For a draft use `engine.previewTreasury(s, order, {months:12})`. The signed
+command is `engine.submitDecisions(s,{treasury:order})`.
+
+1. Offer business checking. Sign a bank `treasury` case and commit after it becomes
+   effective. Set the ordinary `service` policy for producer limits, staffing, price,
+   growth and utilization. Keep growth at zero during setup to avoid preliminary
+   hard-service mandates. Each interface needs its own dated `business` launch and
+   `entityOrders` commitment. See `packages/sim/bin/treasury.ts` for all eight.
+   Advanced remote capture uses the existing scanner feature. International wires
+   require domestic processing. A Build interface specifies processing lanes and ramp
+   on the funded team. Partner interfaces share their receipts before the desk split.
+2. Submit terms against the **desk** id. For example, at index 19 in the fixture
+
+   ```json
+   {"action":"terms","id":1,"month":19,"terms":{"middle":0.025,"adoption":1,"concession":0.05,"sweep":"repo","fraction":0.4,"spread":-0.005}}
+   ```
+
+   Use `mmf` for external funds or `none` with zero fraction to unwind. The spread
+   is over SOFR. Existing positions settle first. Payments use one representative
+   month of overnight rolls. A run sends maturing funds out. An unfilled request
+   leaves the difference in checking. Controls and cash restrict intake even below
+   full capacity. No automation can sign a case, fund an interface or sell a book.
+3. Use `{"action":"boxes","month":19,"terms":{"office":0,"capacity":100,"rent":1000,"mode":"manual"}}`
+   independently at an open branch. Capacity zero pays forced releases. Policy and
+   Delegated rents respect the ceiling. Staff mode and style changes also reach these
+   operations. Apply `business` runoff before a `transfer` with desk id, month,
+   counterparty and cost. Check the change log for acceptance or refusal.
+
+### Independent checks in opening dollars
+
+* Processing assumptions in `businesses/treasury.json` use low unit charges on bulk
+  items and higher charges for individual messages, foreign review and paper handling.
+  At list, $40 ACH + $35 remote + $25 positive pay + $45 lockbox + $25 reconciliation
+  = $170 eligible. Two $15 wires, one $35 international wire and a $15 sweep = $80 hard.
+  Ten equivalent sets give $2,500. The $15 item cost is $2 + $2 + $1 + $2 + $3 + $3 +
+  $1 + $1 for those eight interfaces in config order, beyond $15 for desk servicing.
+  The $100 monthly connection per interface covers fixed vendor access, distinct from
+  installation and the shared platform. These are W8 judgments, not observed tariffs.
+* At 6% funds and 50% credit, a single $100,000 eligible balance has $250 credit.
+  A homogeneous client with $32 basic plus $170 eligible uses $202, pays $80 and
+  loses $48 unused. At zero rate it pays $282. The live segment spreads balances
+  around the mean, so a positive analysis collection can coexist with unused credit.
+* Index 19 clears 21.309 mandates and bills 1.149 advanced equivalents. From
+  $1,337,220.63 relationship cash, 40% rounds to $534,888.25 repo. The $802,332.38
+  left gives $722,099.14 collected. At 1.952% the credit budget is $1,174.61.
+  $73.52 basic + $227.28 analysis − $283.07 used = $17.73, split $0.13 basic
+  and $17.60 incremental. $106.96 hard makes $124.56 incremental receipts.
+  The $17.59 concession is already reflected. Of receipts $37.37 goes to the
+  partner, leaving $87.19 before the $8.72 payout. No $250 flat fee on these clients.
+* Debit checking and credit 2215. $545,804.34 pledged at 98% lendability supports
+  $534,888.25. Debit 5215 and credit cash $1,962.97 at 4.40384686% divided by 12.
+  Separately, $50,000 of free collateral at 98% fills $49,000 of $60,000, leaving
+  $11,000 in checking. At 3% the expense is $122.50. Month 20 returns the prior
+  repo, debits checking and pays $595,837.15 to an outside fund. $2,149.67 goes
+  directly to customers. Month 21 receives $595,837.15 back into checking.
+* At 19 the $1,063.60 desk, $800 interfaces, $339.96 workload, $22.45 processing,
+  $37.37 partner share and $8.72 payout sum to $2,272.10 direct cost. $124.56 fees
+  + $5,798.46 FTP − $1,962.97 interest − $2,272.10 direct − $899.33 allocated
+  − $519.78 overhead = $268.84 line pretax. Treasury takes the opposite FTP.
+* At $10 rent the target is 80 of 100 slots. One tenth of the gap fills eight.
+  $80 less $100 space and $16 servicing loses $36 before allocations. Release
+  all eight immediately for $200. Normal turnover carries no forced-release fee.
+* Index 22 pays $1,070.51 desk notice plus $800 interface notice, retaining
+  58.501 mandates. Transfer at 23 costs $120 with no proceeds. At 24 the team
+  is discharged. Trailing $483.09 fees + $23,470.68 FTP − $1,962.97 interest
+  − $21,676.41 direct − $9,040.06 allocated − $2,775.70 overhead = −$11,501.37.
+  Company net equals statement net of −$1,043,609.55. RWA allocation moves the
+  line to −$8,725.67 without changing company income.
+
+### Reading the price study
+
+Each result contains all signed crossings, distance, capacity and half, three-quarter
+and full utilization cases. A null crossing or payback means none within that capacity
+or the 120 months. Recovery must persist through the horizon. In the zero-rate full
+repo bracket, partner fixed $1,000 + $600 shared + $600 overhead + $800 = $3,000.
+$250 × 70% × 90% − $30 = $127.50 per client. At 23, lose $67.50. At 24, earn $60.
+Build adds $10,000 team and replaces $1,000 with $5,000 for $17,000 fixed.
+$195 each leaves −$35 at 87 and +$160 at 88. The $1,000 step at 100 can reverse
+the result. At 90% price Build earns $77.50 at 99 and loses $750 at 100.
+The independent flat-curve scenarios use a $100,000 balance, zero, 4% or 8% rates,
+full or no sweep, six-month ramp and $10,000 initial outlay. Stress halves capacity
+and reachable demand, reduces adoption to 75% and raises costs 25%. Live desk
+sensitivities instead hold the latest attachment mix, collections, FTP and allocations.

@@ -11294,3 +11294,88 @@ Pooled prepayment mix and coverage on unidentified cash remain estimates. Projec
 approximate file sizes. Keep the original W8 pricing bounds, SBA source checks and inherited
 calibration and reference-machine work. Stop at Stage 8 under CLAUDE §§8.2 and 8.10.
 Stage 9 treasury management requires separate authorization and a fresh session.
+
+### 2026-12-19 — Phase 9 Stage 9 — Treasury management
+
+Only Stage 9 authorized, after 5 and 7. Clean older work checkout switched to de-novo and matched
+[1ce6d63a](https://github.com/CHarrisInvest/Bank-Analyzer/commit/1ce6d63a86dfdd11456d19d82ea5bd1116064b0f).
+All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50425461602) passed.
+[Check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50425461602/job/155587206889) counted 2,306 Vitest and 88 Playwright exactly once.
+[Default decisions 9.9.1–8](OWNER_DECISIONS.md#phase-9-stage-9--treasury-management).
+[Commands, hand calculations and economics](../../denovo/README.md#phase-9-stage-9-treasury-management).
+W8 assumptions in `businesses/treasury.json`. Save v79 and rule 22, no migration.
+
+* Keep 1–2 on the existing products, schedules and debit engine. Line 3 uses the signed bank desk,
+  separate three-month add-ons, concurrent reviews and explicit funded commitments. Basic remote
+  deposit plus the interface for advanced capture, domestic processing before international wires.
+  Lanes, dedicated team, ramp, digital controls and incidents constrain actual processing.
+* Existing county switches compete for the same pool. Mandates can exceed paying relationships.
+  Preserve earlier unconverted contracts, replace the hard price on conversion, charge analysis
+  after one ECR and calculate payout on actual receipts after partner share. Leave ambiguous filings
+  unassigned. Relationship effects reach the deposit contest, primary share, cross-sales and service.
+* Settle representative overnight sweeps from relationship DDA only. Keep hot money intact.
+  Maturity before replacement, external cash settlement on a run, one lender haircut pool,
+  no MMF balance or return on bank books. Assign behavioral credit on retained funds and one-month
+  repo credit with the opposite in Treasury. Keep the commercial sweep product out of deposit totals.
+* Box rent and space attach independently to full branches. Transfers discharge service only.
+  Ordinary runoff keeps obligations. Buy and sale proposals remain nonbinding. Staffing modes govern
+  terms and limits. Commitment, transfer, launch and restart require player action.
+* Limitations include fractional segment equivalents, modeled collected fraction, per-item costs,
+  portfolio collateral, representative monthly sweeps, direct distribution of yields and office
+  capacity proxies. The live sensitivity holds the last mix fixed. Whole-bank peers only. No
+  claim to observed line margins, individual account matching or intraday settlement.
+
+| Evidence | Result |
+|---|---|
+| Inherited CLI | All eight examples byte-identical to 1ce6d63a. SBA 39 files, $201,985.43 gain, $59,794.63 earned and $1,611.14 applied. Over 210 closes line −$560,462.87, company $13,803,481.46. No seed changes. |
+| County clearing | Keep 1,201,694 treasury clients in 3,241 counties and 463 positive fiduciary income filings without balances. In the invented market 21.309 mandates at index 19 give 1.149 attached advanced clients. |
+| Pricing | Full baskets $250 / $2,500 before offsets. At 19, $283.07 credit used, $0.13 basic plus $17.60 incremental RI 5.b. Hard RI 5.l $106.96, partner $37.37 and payout $8.72. |
+| Funding | $534,888.25 customer repo RC 14.b uses $545,804.34 collateral and costs $1,962.97 RI 2.b. At 20 principal returns and $595,837.15 moves to MMF. Customer yield $2,149.67. At 21 fund principal returns. |
+| Boxes | 8 of 100 occupied, $80 income and $116 costs, $200 forced release for eight. |
+| Exit | Notice $1,870.51 at 22. Clean service transfer $120 at 23. Discharge at 24. Trailing pretax −$11,501.37 by revenue or −$8,725.67 by RWA. Company NI −$1,043,609.55 under both. Operational capital only, ROE undefined and RAROC −15,871.99% on $72.46 vs 12.80% hurdle. Keep the small denominator visible. |
+| Scale | 216 cases, 168 crossings, 52 unattainable. Zero rates and repo, low/base/high first crossings Partner 27/24/21 and Build 99/88/79. Fixed W8 base brackets 22–26 and 85–90. At capacity payback 3/3/3 months and none/37/16. Four discount builds reverse at 100. Every signed crossing, distance and ramp in CLI. |
+| Focused | 472 tests in 20 files including 18 new, 17 browser cases, three package typechecks and focused lint passed. Excluded 2215 from aggregate deposits after a failed tie. Exercised the digest at application, a run above watch and a worker path beyond 36 months. |
+
+| W13 | Linux x64 AMD EPYC 9V74, four vCPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0. Isolated `pnpm sim:run --months 120 --budgets --strict` alternating before (1ce6d63a) and after. Six passes. Median of medians 113.50 → 119.63 ms forecast (+5.40%), 136.34 → 135.86 ms preview (−0.35%). No new throttle periods. |
+| Historical | July 2024–June 2026 agents, all six comparisons and five totals held for 3,973 banks. Leverage 37.7% in band vs 38.6% no change. Credit from 1985, deposit betas 2022–25, 48-month stress (3.12% peak losses), 19 forced runs and 51 failures on $7.1B in the separate failure panel passed. |
+| Replay | Eight calibration layers plus DE-NOVO on 2026-06-30-ba8e91da0b passed. Ordered 24/120 `bee5eca34a2ea3ad` / `6d9843a18f2b7f88`. Inactive economics unchanged, no re-pin. Quarter to 36 $83,967.34, 45 release $418,219.50, NI $9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66. Mortgage sales $6.8M, gain $75K. |
+| Carry | Keep trailing pretax $3,746,087.53, tax $325,662.03, net $3,420,425.50, provision $1,256,953.28, expected production loss $647,503.74, RAROC 20.94% vs 10.90%. Severe plan gap $23,097,682.30 at 141 separate from failure, both 24-month paths survived. Prior diagnostics, no new scenarios on supplied data. |
+| Diagnostics | As filed community margin 3.66% vs 3.81%, adjusted ROA 1.27% vs 1.37%. First simulated margin 3.26%. Five high returns, 78.5% small bank efficiency, four marked operations rows, checking beta differences, 1,200 kB chunk and browser color warnings retained. |
+| One chain | `VITEST_MAX_WORKERS=2 pnpm verify` 13/14, 13.6 minutes. Reviewed summary and step logs. All 88 browser cases passed. Outlook fan 9.30 s of 20. Of 2,324 unit cases one still required v78. Updated the save assertion to v79. |
+| Stage timing | Mean 232.72 ms, maximum quarter-end 699 ms, forecast 168 ms and preview 187 ms, 25,372,493 compressed bytes. Five-sample forecast exceeded strict 150 ms, inside stage 225 ms. Retain this miss alongside Stage 7’s 170 ms. No budget change. |
+| Follow-up | Separate stop probe found desk restart before add-ons lost existing bills. Keep eight commitments and $90.89 at 22 with zero intake and rolls pending restart, then $748,670.29 repo at 23. Hold the $432 annual vault loss fixed at any deposit scale. Branch break-even $14,422,700.37 → $14,416,800.96. Retested 48 cases, sim typecheck and lint. |
+| Rerun | Preserved original reports. Standalone full Vitest passed 2,324 cases in 166 files, fan 10.24 s under 20. Fresh runtime discovery and `node tools/partitions.ts --local` matched these and 88 Playwright in 11 files once each. All four Phase 8 Stage 15 corrections passed. Treasury CLI identical after fixes. |
+| Final W13 | Repeated identical controls after fixes to investigate timing. Forecast 111.68 → 118.59 ms (+6.19%), preview 137.20 → 132.40 ms (−3.50%). All three corrected runs passed. Third 1ce6d63a run exited 1 at 156.53 ms forecast with preview also slower. Two throttle periods added 26,582 μs over six runs. The spread also appears on unchanged code. No sustained strict miss on the candidate or isolated cause established. Both relative gates passed. |
+
+<details><summary>W13 alternating strict runs. Each uses DE-NOVO on 2026-06-30-ba8e91da0b and ends at 6d9843a18f2b7f88.</summary>
+
+| Pair | Mean / max quarter ms | Exit | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|
+| 1 before | 223 / 436 | 0 | **115.40** · 127.89, 119.70, 122.96, 118.12, 125.65, 109.97, 113.08, 115.59, 103.11, 112.92, 112.57, 106.51, 116.62, 110.82, 115.40 | **133.71** · 142.78, 152.56, 167.31, 136.77, 131.40, 127.06, 130.13, 133.76, 139.23, 133.71, 143.84, 133.60, 128.77, 132.48, 128.96 |
+| 1 after | 233 / 418 | 0 | **119.63** · 117.62, 119.93, 134.22, 125.22, 133.99, 124.98, 125.61, 111.68, 115.33, 119.85, 108.86, 114.33, 114.84, 119.63, 111.80 | **144.42** · 159.40, 152.15, 141.28, 168.27, 153.22, 134.51, 129.54, 134.52, 130.19, 136.01, 146.77, 145.57, 134.18, 151.39, 144.42 |
+| 2 before | 235 / 616 | 0 | **111.79** · 133.47, 121.80, 122.56, 114.14, 119.48, 111.79, 111.70, 112.69, 106.77, 116.82, 104.76, 108.14, 104.49, 109.31, 106.21 | **139.21** · 162.28, 135.18, 141.41, 133.49, 133.51, 133.80, 129.51, 142.86, 139.21, 131.55, 140.16, 142.80, 148.07, 144.65, 127.89 |
+| 2 after | 224 / 413 | 0 | **128.23** · 153.97, 139.16, 120.26, 124.84, 168.28, 142.63, 129.56, 128.23, 115.04, 122.16, 124.75, 120.83, 134.55, 188.03, 126.45 | **135.86** · 164.95, 141.31, 145.10, 143.77, 146.22, 131.47, 129.20, 128.92, 134.77, 135.86, 133.45, 130.91, 163.87, 141.44, 135.19 |
+| 3 before | 234 / 437 | 0 | **113.50** · 131.85, 186.27, 114.40, 168.32, 119.86, 113.50, 113.54, 112.64, 106.52, 111.21, 108.11, 109.16, 106.25, 109.20, 113.66 | **136.34** · 143.01, 152.62, 166.65, 136.49, 154.80, 128.73, 129.51, 127.46, 135.10, 132.27, 134.02, 134.54, 136.34, 138.81, 142.00 |
+| 3 after | 223 / 445 | 0 | **112.74** · 166.36, 147.11, 117.61, 111.07, 115.67, 107.35, 112.74, 116.01, 106.80, 105.94, 101.67, 102.57, 113.54, 112.86, 108.32 | **135.44** · 160.89, 136.29, 139.23, 133.88, 137.61, 132.27, 139.61, 127.46, 129.24, 136.75, 129.64, 128.28, 130.89, 135.44, 135.98 |
+
+</details>
+
+<details><summary>W13 after corrections, same opening replay. Each uses DE-NOVO on 2026-06-30-ba8e91da0b and ends at 6d9843a18f2b7f88.</summary>
+
+| Pair | Mean / max quarter ms | Exit | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|
+| 1 before | 238 / 435 | 0 | **109.89** · 126.05, 126.77, 120.94, 113.53, 115.67, 109.89, 109.41, 107.76, 105.59, 107.59, 127.79, 107.60, 104.22, 105.33, 112.40 | **134.97** · 155.26, 184.27, 145.38, 134.40, 164.64, 134.97, 132.96, 130.22, 134.82, 142.69, 138.23, 143.14, 132.13, 129.53, 134.41 |
+| 1 after | 247 / 637 | 0 | **122.94** · 152.73, 148.22, 135.59, 139.84, 121.53, 125.76, 111.93, 113.36, 110.53, 114.51, 114.40, 114.43, 122.94, 123.49, 132.38 | **161.65** · 226.67, 203.41, 211.39, 183.11, 183.85, 159.03, 170.90, 160.81, 145.57, 161.65, 169.58, 132.73, 134.29, 132.53, 134.89 |
+| 2 before | 231 / 431 | 0 | **111.68** · 131.65, 121.77, 113.38, 110.64, 126.49, 115.27, 105.61, 109.41, 109.09, 111.94, 111.50, 111.61, 110.13, 117.04, 111.68 | **137.20** · 180.72, 142.23, 137.20, 148.95, 142.98, 132.58, 133.43, 131.06, 140.57, 139.96, 127.50, 129.34, 129.24, 133.78, 138.53 |
+| 2 after | 229 / 397 | 0 | **118.59** · 127.88, 128.44, 115.48, 114.81, 118.57, 112.64, 118.59, 137.51, 115.93, 132.67, 123.18, 120.93, 131.58, 116.07, 115.41 | **130.58** · 158.90, 131.48, 131.53, 139.20, 149.51, 128.42, 125.73, 126.44, 128.46, 132.80, 129.93, 125.22, 130.58, 134.04, 128.20 |
+| 3 before | 234 / 422 | 1 | **156.53** · 175.70, 178.40, 156.53, 144.69, 152.11, 162.83, 169.73, 144.85, 141.78, 161.37, 132.71, 137.87, 132.83, 159.34, 160.15 | **164.32** · 207.98, 183.09, 208.98, 197.29, 170.60, 150.88, 161.84, 157.77, 159.73, 148.54, 159.09, 161.14, 164.32, 167.27, 166.18 |
+| 3 after | 225 / 424 | 0 | **110.94** · 127.33, 117.49, 111.65, 112.76, 114.68, 110.19, 110.94, 107.11, 101.78, 125.94, 105.66, 109.52, 119.06, 107.25, 106.45 | **132.40** · 142.44, 136.20, 140.62, 140.65, 150.21, 135.10, 126.51, 123.95, 129.42, 127.94, 127.12, 132.40, 129.91, 130.24, 135.24 |
+
+</details>
+
+Retain W8 assumptions, Stage 8 pooled estimates and source checks, fee concentrations, leverage,
+closures, calibration gaps, performance variability and 8.15.11. Batch A precedes B. Industry,
+screens and acceptance stay in 34–36. Transactions in Phase 10, broader reporting and automation
+in 11, calibration in 12. Stop under CLAUDE §§8.2 and 8.10. Stage 10 requires separate authorization
+and a fresh session. Agent cards (5) depend on 9. Test bounties, 10–20 bp spend share and $200–400
+CAC without bank credit exposure. Commercial cards precede integrated payables in 11.

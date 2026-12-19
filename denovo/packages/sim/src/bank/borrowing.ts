@@ -45,6 +45,8 @@ export interface BorrowingMonth {
 }
 
 export interface BorrowingBook {
+  customerRepo?:number;
+  customerRate?:number;
   grade?: number;
   /** True once the bank is a member of its Federal Home Loan Bank. */
   member: boolean;
@@ -105,7 +107,7 @@ export function advancesOwed(book: BorrowingBook): number {
 
 /** Everything the bank has borrowed that is not a deposit. */
 export function borrowedMoney(bank: PlayerBank): number {
-  return bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'?i.par:0),0)+bank.borrowed + advancesOwed(bank.borrowings) + bank.borrowings.repurchase + bank.borrowings.discountWindow;
+  return bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'?i.par:0),0)+bank.borrowed + advancesOwed(bank.borrowings) + bank.borrowings.repurchase + (bank.borrowings.customerRepo??0) + bank.borrowings.discountWindow;
 }
 
 /** Where the bank stands with those who lend to it. */
@@ -332,6 +334,7 @@ export function borrowingProblems(catalog: Catalog, book: BorrowingBook): string
   whole('stock held for advances', book.activityStock);
   whole('what is owed the Home Loan Bank overnight', book.overnightAdvances);
   whole('what is owed under repurchase agreements', book.repurchase);
+  whole("customer repo sweeps",book.customerRepo??0);
   whole('what is owed at the discount window', book.discountWindow);
   whole('federal funds sold', book.fedFundsSold);
   if (!Number.isInteger(book.windowUse) || book.windowUse < 0 || book.windowUse >= 1 << catalog.config.borrowing.discountWindow.secondary.inMonths) problems.push(`the months owed at the discount window read ${book.windowUse}`);

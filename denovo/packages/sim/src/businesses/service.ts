@@ -27,7 +27,13 @@ export interface Team {
   support: number;
   managers: number;
 }
+import type {Interface,Transfer,TreasuryClose} from './treasury';
+import type {TreasuryTerms} from '@denovo/config';
 export interface Desk {
+  modules?:Interface[];
+  terms?:TreasuryTerms;
+  transfer?:Transfer;
+  changed?:number;
   id: number;
   pool: ServicePool;
   bank: boolean;
@@ -243,6 +249,10 @@ export function plan(
   };
 }
 export interface Plan {
+  handoff?:Transfer;
+  notice?:number;
+  modules?:number[];
+  terms?:TreasuryTerms;
   month: number;
   prices: number;
   policy: ServicePolicy;
@@ -300,6 +310,7 @@ export function serviceCosts(
   };
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  treasury?:TreasuryClose;
   stock: number;
   lost: number;
   asked: number;
@@ -327,6 +338,9 @@ export function deskCash(c: Catalog, s: GameState, d: Pick<Desk,"id">) {
 export function external(services: Services | undefined, period: number) {
   let result = 0;
   for (const d of services?.desks ?? [])
-    if (d.bank) result += d.history.findLast((r) => r.month === period)?.revenue ?? 0;
+    if (d.bank) {
+      const h=d.history.findLast((r)=>r.month===period);
+      result+=h?.treasury?.hard??h?.revenue??0;
+    }
   return result;
 }

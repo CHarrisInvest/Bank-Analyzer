@@ -444,7 +444,7 @@ export function fundBank(catalog: Catalog, bank: PlayerBank, period: number, rat
     invested,
     linesCut,
     // Only what is owed a lender that holds collateral can be short of it: deposits that cannot be secured leave when the month's are planned.
-    collateralShort: termOwed + after.advances + after.repurchase + after.discountWindow > 0 ? Math.max(0, -collateralPosition(catalog, bank, rates, undefined, standing.facility === true).spare) : 0,
+    collateralShort: termOwed + after.advances + after.repurchase + (book.customerRepo??0) + after.discountWindow > 0 ? Math.max(0, -collateralPosition(catalog, bank, rates, undefined, standing.facility === true).spare) : 0,
     shortfall: Math.max(0, minimumCash - cash),
     cash,
   };

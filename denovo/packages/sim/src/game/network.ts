@@ -771,10 +771,15 @@ export function networkView(catalog: Catalog, markets: MarketModel | null, state
     const staff = staffed > 0 ? (branchStaffPay * catalog.config.offices.kinds[office.kind].staffShare) / staffed : 0;
     const accounts = perBalance > 0 ? deposits / perBalance : 0;
     const earned = margin ? deposits * margin.spread : 0;
-    const fees = margin ? deposits * margin.fees : 0;
-    const accountCosts = accounts * perAccount;
-    const fixed = staff + occupancy;
-    const variable = deposits > 0 ? accountCosts / deposits : perAccount / Math.max(1, perBalance);
+    // Hold occupancy fixed when solving for break-even deposits.
+    const boxes = state.entityBooks?.boxes?.find(b => b.terms.office === office.id)?.history.at(-1);
+    const rental = (boxes?.income ?? 0) * MONTHS_PER_YEAR / CENTS;
+    const vault = (boxes?.cost ?? 0) * MONTHS_PER_YEAR / CENTS;
+    const fees = (margin ? deposits * margin.fees : 0) + rental;
+    const depositCosts = accounts * perAccount;
+    const accountCosts = depositCosts + vault;
+    const fixed = Math.max(0, staff + occupancy + vault - rental);
+    const variable = deposits > 0 ? depositCosts / deposits : perAccount / Math.max(1, perBalance);
     const rate = margin ? margin.spread + margin.fees - variable : 0;
     const allowed = limits?.offices?.find((entry) => entry.id === office.id);
     const actions: OfficeAction[] = [];

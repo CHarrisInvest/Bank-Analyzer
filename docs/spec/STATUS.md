@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **19 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–8 and the four Stage 8 corrections. Stop after Stage 8.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–9 and the four Stage 8 corrections. Stop after Stage 9.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -385,7 +385,9 @@ All six [Stage 7 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/ru
 [Stage 8 SBA desk](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-8--sba-desk) implemented under separate authority. [Example and commands](../../denovo/README.md#phase-9-stage-8-sba-desk).
 All six [Stage 8 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50420846374) passed on [6a67ee80](https://github.com/CHarrisInvest/Bank-Analyzer/commit/6a67ee80c4649ffdf949cf0c21b6f3719867121e). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50420846374/job/155571942701) matched 2,293 Vitest and 88 Playwright passes once each. Outlook fan 9.83 s.
 [Stage 8 SBA corrective pass](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-8--sba-corrective-pass) authorized in the same session. [Evidence and assumptions](../../denovo/README.md#independent-7a-cash-checks).
-Stop under CLAUDE §§8.2 and 8.10. Confirm the corrective push and consolidated check. Stage 9 (treasury management, depends on 5 and 7) requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50425461602) passed on [1ce6d63a](https://github.com/CHarrisInvest/Bank-Analyzer/commit/1ce6d63a86dfdd11456d19d82ea5bd1116064b0f). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50425461602/job/155587206889) matched 2,306 Vitest and 88 Playwright passes once each. Outlook fan 10.55 s.
+[Stage 9 treasury management](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-9--treasury-management) implemented after 5 and 7. [Commands, cash checks and scale study](../../denovo/README.md#phase-9-stage-9-treasury-management).
+Stop under CLAUDE §§8.2 and 8.10. Confirm the Stage 9 push and consolidated check. Stage 10 (agent cards, depends on 9) requires separate owner authorization and a fresh session. Preserve commercial cards before integrated payables in 11. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -427,6 +429,13 @@ All four cases failed independently on 6a67ee80. The same 39-file fixture now ea
 Local 14/14 in 12.7 minutes. Fresh discovery confirmed 2,306 Vitest and 88 Playwright passes once each. Outlook fan 9.83 s. All eight calibrations and the shipped replay passed. Unchanged data, ordered hashes and financial checkpoints.
 Ten-year run 240.10 ms mean month, 457 ms slowest quarter-end, 131 ms forecast, 145 ms preview, 25,372,493 compressed bytes.
 W13 six strict passes. Forecast 118.38 → 118.33 ms (−0.04%), preview 139.58 → 138.70 ms (−0.63%). Retain earlier timing misses, diagnostics and reference-machine obligations.
+
+**Stage 9.** Save v79, rule 22. No migration. The eight treasury modules use paid commercial checking relationships, one analysis credit, existing service capacity and the bank ledger. Customer repos share the collateral pool. Fund sweeps leave the bank. Full branches can rent boxes separately.
+The invented desk clears 21.309 mandates, attaches 1.149 equivalents and collects $124.56 at 19. $534,888.25 repo, $595,837.15 outside fund and both returns reconcile. Discharge at 24. Trailing line −$11,501.37 or −$8,725.67, company net −$1,043,609.55 either way. At zero rates with repo the base crossings are 24 Partner and 88 Build. Across 216 cases, 52 cannot break even.
+Retain segment averages, modeled collected funds, monthly rolls, portfolio haircuts, fixed-mix sensitivities, small capital denominators and office-space estimates as limitations. Earlier W8 judgments, Stage 8 limitations, timing misses, source checks, calibration differences and 8.15.11 remain open.
+One local chain 13/14 in 13.6 minutes. Of 2,324 Vitest cases one still required v78. Corrected it to v79, preserved the original failure. Separate probes caught a bill skipped during partial restart and box costs incorrectly scaling with deposits at branch break-even. Both fixed. Sim typecheck, focused lint and 48 cases passed again. Full unit rerun and fresh discovery matched 2,324 Vitest in 166 files and 88 Playwright in 11 exactly once. Fan 9.30 s, rerun 10.24 s.
+All eight layers plus shipped replay passed. Same data, ordered hashes, financial checkpoints, mortgage sales and inherited stress findings. No re-pin. Mean month 232.72 ms, worst quarter 699 ms, forecast 168 ms (above strict 150, inside stage 225), preview 187 ms and 25,372,493 compressed bytes.
+Initial W13 six passes. Forecast 113.50 → 119.63 ms (+5.40%), preview 136.34 → 135.86 ms (−0.35%). Repeated on the corrected revision to investigate timing. Forecast 111.68 → 118.59 ms (+6.19%), preview 137.20 → 132.40 ms (−3.50%). All three corrected runs passed. Third unchanged baseline forecast missed strict at 156.53 ms. See 24 §7 for every sample.
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
 Keep W1–W14, P75.P1, Maintenance A, decisions through P75.10.22 as amended, 8.P1 and 8.1.1–8.15.11. Monthly turns, July 1, 2026 powers, H4, separate bank and parent books, eliminations, financing restrictions and explicit strategic authority stand.
@@ -765,7 +774,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8 and 9.8.1–12 remain open to reconsideration. No new decision pending. Stage 9 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12 and 9.9.1–8 remain open to reconsideration. No new decision pending. Stage 10 awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 78 tracks retained 7(a) discounts, estimated files and surrender outcomes. */
-export const SAVE_VERSION = 78;
+/** Layout 79 tracks treasury contracts, customer sweeps and office rentals. */
+export const SAVE_VERSION = 79;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

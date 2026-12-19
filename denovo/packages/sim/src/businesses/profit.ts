@@ -105,7 +105,7 @@ function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
     const feeBusiness =
-      f.product === 'debit' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
+      f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome) * 12 * c.config.profit.operationalShare)
       : 0;
@@ -312,7 +312,29 @@ export function capture(
   household.transactions = b.fees.purchases;
   const products = new Map<string, Fact>();
   for (const d of s.entityBooks?.services?.desks ?? [])
-    if (d.bank) products.set('business.' + d.id, row(named(s, d.id), 'business.' + d.id));
+    if (d.bank) {
+      const f=row(named(s,d.id),'business.'+d.id);
+      products.set(f.product,f);
+      const t=d.history.at(-1)?.treasury;
+      if(t){
+        const dda=deposits.get('dda_business')?.find(r=>r.segment==='commercial');
+        const amount=Math.min(dda?.balance??0,t.retained);
+        // Only ordinary relationship money can be assigned. Use its
+        // behavioral life even when hot money shares this product.
+        const j=c.depositSegments.findIndex(x=>x.id==='commercial');
+        const life=Math.min(c.config.rateRisk.nonMaturity.longestMonths,Math.max(1,12*Number(decisions.depositAssumptions.lifeYears[j])));
+        const ftp=round(amount*(match.curve(life)+c.config.profit.stability*(1-1/life)-c.config.profit.optionDeposit)/12);
+        if(dda){dda.balance-=amount;dda.ftp-=ftp;}
+        f.balance=amount+t.repo;
+        f.months=f.balance?(amount*life+t.repo)/f.balance:0;
+        f.ftp=ftp+round(t.repo*match.overnight/12);
+      }
+    }
+  if(s.entityBooks?.boxes){
+    const f=row('boxes','boxes');
+    f.accounts=s.entityBooks.boxes.reduce((v,b)=>v+b.occupied,0);
+    products.set('boxes',f);
+  }
   for(const d of s.entityBooks?.sba??[]){
     const f=row('sba','business.'+d.id);
     products.set('business.'+d.id,f);
@@ -694,7 +716,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const h = d.history[i - d.paid - 1];
         if (!h) continue;
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
-        if (!service || service.noninterestIncome !== h.revenue || service.payout !== h.payout)
+        if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
       }
       const ids = [0, 1, 2, ...(s.entityBooks?.children ?? []).filter((x) => x.since <= i).map((x) => x.id)];

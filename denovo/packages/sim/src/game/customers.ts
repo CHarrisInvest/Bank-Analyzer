@@ -1,3 +1,4 @@
+import {treasuryEffect} from '../businesses/treasury';
 /**
  * Customers (11_customers_satisfaction_marketing.md §1, §1.1; OWNER_DECISIONS.md 7.P3): the
  * player's bank's households and businesses, counted and not kept one by one. What each kind holds
@@ -291,6 +292,8 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
   const map = customerMap(catalog);
   // Features that make the bank the primary bank of more of a kind (direct deposit, 11 §1).
   const primaryAdd = new Float64Array(K);
+  const capability=treasuryEffect(state);
+  primaryAdd[CUSTOMER_KINDS.indexOf("commercial")]=capability*catalog.config.treasury.primary;
   catalog.config.fees.features.forEach((feature, i) => {
     const effect = feature.effects.primary;
     if (!decided.features[i] || !effect) return;
@@ -361,7 +364,7 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
     HOLDINGS.forEach((holding, h) => {
       if (!offered[c * H + h]) return;
       const lacking = Math.max(0, (customers.count[c] as number) - (now[c * H + h] as number));
-      const sold = lacking * entry.crossSell[holding] * (capacity[c] as number) * satisfied * (month.crossSell ?? 1);
+      const sold = lacking * entry.crossSell[holding]*(kind==="commercial"?1+catalog.config.treasury.appeal*capability:1) * (capacity[c] as number) * satisfied * (month.crossSell ?? 1);
       customers.sold[c * H + h] = sold;
       const accounts = sold * config.accountsPerHolder[holding];
       if (h < D) {

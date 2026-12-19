@@ -1,3 +1,4 @@
+import {liveTreasuryCurves} from './treasury-economics';
 import { serviceRoutes, type AuthorityProfile } from '@denovo/config';
 import { rolePay, wageIndexes } from '../game/staffing';
 import { totalAssets } from '../bank/measures';
@@ -27,10 +28,12 @@ export function sweep(
   cost: number,
   horizon: number,
   demand = 1,
+  contribution?: (volume:number)=>number,
 ) {
   const { share, current, fixed, prices, upfront, ramp } = model;
   const capacity = Math.floor(model.capacity);
   const result = (n: number) => {
+    if(contribution)return contribution(n);
     const x = serviceCosts(cfg, t, n, 0, capacity, share, price, prices * cost);
     return x.revenue - x.payout - x.unitCost - x.step - round(fixed * cost);
   };
@@ -160,7 +163,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves: curves(c.config, d.pool, model),
+    curves: h.treasury?liveTreasuryCurves(c,model,h.treasury,h.done,last.ftp,c.config.service.pricing[h.price]):curves(c.config, d.pool, model),
     overhead,
     sale: {
       months: records.length,
@@ -183,7 +186,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
           }
         : null,
       released: 0,
-      transferred: 0,
+      transferred: d.history.findLast(x=>x.handoff)?.opening??0,
       retained: h.stock,
       queue: h.queue,
       unpaid: h.unpaid,
@@ -192,13 +195,13 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     },
     referral: b.converts ? { from: b.converts, received: h.revenue } : null,
     payout: h.payout,
-    fixed: h.fixed,
+    fixed: h.fixed+(h.treasury?.interfaces??0),
     payroll: h.payroll,
-    unitCost: h.unitCost,
+    unitCost: h.unitCost+(h.treasury?.processing??0),
     step: h.step,
     shared: h.shared,
     severance: h.severance,
-    termination: h.termination,
+    termination: h.termination+(h.treasury?.notice??0),
     basis:
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };
