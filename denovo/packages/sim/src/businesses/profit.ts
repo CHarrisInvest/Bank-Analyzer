@@ -224,7 +224,7 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
     row.transactions = h.wealth?.broker?.trades??h.done;
-    row.accounts = h.trust?.accounts??h.wealth?.accounts??h.stock;
+    row.accounts = h.agency?.accounts??h.trust?.accounts??h.wealth?.accounts??h.stock;
     row.payout = h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
     row.platform = h.fixed ? 1 : 0;
@@ -353,7 +353,7 @@ export function capture(
         }
       }
       const card=d.history.at(-1)?.cards;
-      const trust=d.history.at(-1)?.trust??d.history.at(-1)?.wealth;
+      const trust=d.history.at(-1)?.agency??d.history.at(-1)?.trust??d.history.at(-1)?.wealth;
       if(card||trust){
         f.balance=trust?.claim??card?.receivable??0;
         f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
@@ -375,7 +375,7 @@ export function capture(
         f.ftp=ftp+round(t.repo*match.overnight/12);
       }
     }
-  for(const d of s.entityBooks?.services?.desks??[])if(!d.bank&&d.history.at(-1)?.wealth?.inputs.media)
+  for(const d of s.entityBooks?.services?.desks??[])if(!d.bank&&(d.history.at(-1)?.agency??d.history.at(-1)?.wealth)?.inputs.media)
     products.set('business.'+d.id,row(named(s,d.id),'referrals.'+d.id));
   if(s.entityBooks?.boxes){
     const f=row('boxes','boxes');
@@ -531,7 +531,8 @@ export function capture(
     const f = fact(named(s, x.scope), 'business.' + x.scope, '', x.id);
     addRecord(c, periodRecord(x.ledger, month), f);
     f.cash = cashChange(c, x.ledger, month);
-    const wealth=s.entityBooks?.services?.desks.find(d=>d.id===x.scope)?.history.at(-1)?.wealth;
+    const desk=s.entityBooks?.services?.desks.find(d=>d.id===x.scope)?.history.at(-1);
+    const wealth=desk?.agency??desk?.wealth;
     if(wealth){
       // Equity-funded subsidiary. Retain actual financing expense and
       // parent capital treatment, with no fictitious bank funding leg.
@@ -781,6 +782,16 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
             (deposit?.balance??0)!==x.sweep||(deposit?.interestExpense??0)!==x.expense)
             return 'Invalid brokerage loan or sweep attribution';
         }
+        if(h.agency){
+          const x=h.agency;
+          const direct=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+x.administration+
+            (h.handoff?.cost??0)+(d.bank?x.inputs.media:h.shared);
+          const child=s.entityBooks?.children.find(v=>v.scope===d.id);
+          if(service.balance!==x.claim||service.accounts!==round(x.accounts*1000)/1000||
+            service.noninterestExpense!==direct+(child?.history.find(v=>v.period===i)?.fee??0)||
+            (d.bank?service.cash!==x.cash-direct-h.shared:(rows.find(f=>f.product==='referrals.'+d.id)?.noninterestExpense??0)!==x.inputs.media))
+            return 'Invalid agency fees, costs or claims';
+        }
         if(h.wealth){
           const w=h.wealth;
           const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+
@@ -839,8 +850,9 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
       for (const r of rows) {
         if (r.entity === 1) continue;
         const child=s.entityBooks?.children.find(x=>x.id===r.entity);
+        const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
-          s.entityBooks?.services?.desks.find(d=>d.id===child.scope)?.history[i-(child.committed??i)-1]?.wealth?.claim:0;
+          desk?.agency?.claim??desk?.wealth?.claim:0;
         if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {

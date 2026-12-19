@@ -11,7 +11,7 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 81 appends agent card holdings, campaign slots and issuer settlement history. */
-export const SAVE_VERSION = 89;
+export const SAVE_VERSION = 90;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

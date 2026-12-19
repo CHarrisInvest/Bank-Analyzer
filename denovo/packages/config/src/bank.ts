@@ -1,4 +1,5 @@
 import {brokerageConfig} from "./brokerage";
+import {agencyConfig} from './agency';
 import {wealthConfig} from "./wealth";
 import {trustConfig} from "./trust";
 import {issuingConfig} from './issuing';
@@ -117,6 +118,7 @@ export interface BankConfig {
   readonly governance: typeof governanceConfig;
   readonly authority: typeof authority;
   readonly brokerage:typeof brokerageConfig;
+  readonly agency:typeof agencyConfig;
   readonly wealth:typeof wealthConfig;
   readonly trust:typeof trustConfig;
   readonly issuing: typeof issuingConfig;
@@ -217,6 +219,7 @@ export const bankConfig: BankConfig = {
   governance: governanceConfig,
   authority,
   brokerage:brokerageConfig,
+  agency:agencyConfig,
   wealth:wealthConfig,
   trust:trustConfig,
   issuing:issuingConfig,

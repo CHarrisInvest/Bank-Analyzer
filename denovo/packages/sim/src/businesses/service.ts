@@ -1,3 +1,4 @@
+import type {AgencyClose} from './agency';
 import type {CustodyClose} from './brokerage-books';
 import type {BrokeragePolicy} from '@denovo/config';
 import type { WealthEvidence } from './wealth-validation';
@@ -39,6 +40,7 @@ import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 import type {WealthClose} from './wealth';
 export interface Desk {
+  agencyOpening?:AgencyClose;
   wealthBasis?:WealthEvidence[];
   wealthOpening?:Pick<WealthClose,'insuranceClaim'|'dataClaim'|'rows'|'claim'|'linked'|'score'|'total'>;
   fiduciary?: {id:number;name:TrustModule;paid:number}[];
@@ -170,7 +172,7 @@ export function plan(
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
   const running = !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
-  const stressed = !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const stressed = !!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
   const price = p.pricing;
   const growth = authority && (!delegated || !stressed) ? p.growth : 0;
@@ -199,7 +201,7 @@ export function plan(
   const index = s.staff.payIndex * wageIndexes(c.config.staffing, markets, s).head;
   const pay = (team: Team) =>
     roundHalfAway(
-      ((team.producers * rolePay(c.config.staffing, t.producer, assets) +
+      ((team.producers * rolePay(c.config.staffing, t.producer, assets) * (b.terms.agency?c.config.agency.salary/Number(c.config.staffing.roles[t.producer]?.salary):1) +
         team.support * rolePay(c.config.staffing, t.support, assets) +
         team.managers * rolePay(c.config.staffing, t.manager, assets)) *
         index *
@@ -342,6 +344,7 @@ export function serviceCosts(
   };
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  agency?:AgencyClose;
   wealth?:WealthClose;
   custody?:CustodyClose;
   trust?:TrustClose;

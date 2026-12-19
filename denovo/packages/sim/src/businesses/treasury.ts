@@ -103,7 +103,7 @@ function change(s: GameState, id: number, message: string, mode: BoxTerms['mode'
     area: 'staffing',
     mode,
     kind: 'action',
-    control: s.businesses.cases.some(b=>b.id===id&&b.terms.trust)?'business.trust.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.issuing)?'business.ownCards.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
+    control: s.businesses.cases.some(b=>b.id===id&&b.terms.agency)?'business.agency.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.trust)?'business.trust.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.issuing)?'business.ownCards.transfer':s.businesses.cases.some(b=>b.id===id&&b.terms.cards)?'business.agentCards.transfer':id ? 'business.treasury.modules' : 'business.boxes',
     to: message,
     unit: 'text',
   });
@@ -118,8 +118,8 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
     };
   }
   const cards=p.cardTransfer!==undefined;
-  if(p.trustTransfer&&p.wealthTransfer)return reject;
-  const trust=p.trustTransfer??p.wealthTransfer;
+  if((p.agencyTransfer&&(p.trustTransfer||p.wealthTransfer))||(p.trustTransfer&&p.wealthTransfer))return reject;
+  const trust=p.agencyTransfer??p.trustTransfer??p.wealthTransfer;
   if(trust!==undefined&&(!trustRelease.safeParse(trust).success||cards||p.treasury!==undefined))return reject;
   if (p.treasury === undefined && !cards&&!trust) return null;
   if(cards && (p.treasury!==undefined || p.cardTransfer?.action!=='transfer'))return reject;
@@ -154,11 +154,12 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   }
   const book = s.entityBooks,
     services = book?.services,
-    d = services?.desks.find((x) => x.id === o.id && (trust?(p.wealthTransfer?x.pool==='wealth'&&!x.fiduciary:!!x.fiduciary):x.pool===(cards?'cards':'treasury')));
+    d = services?.desks.find((x) => x.id === o.id && (trust?(p.agencyTransfer?x.pool==='insurance':p.wealthTransfer?x.pool==='wealth'&&!x.fiduciary:!!x.fiduciary):x.pool===(cards?'cards':'treasury')));
   const b = s.businesses.cases.find((x) => x.id === o.id);
   if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
+    if(p.agencyTransfer&&(!b.terms.agency||b.terms.agency.loans||h?.agency?.claim))return reject;
     if ((trust&&(s.incidents.tail>0|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
@@ -204,6 +205,7 @@ export function lockHandoff(s: GameState, d: Desk, a: Plan, available: number, c
       (!last?.cards || (!s.incidents.tail &&
         s.businesses.cases.some(b=>b.id===d.id&&b.terms.cards?.issuer===d.transfer?.counterparty))) &&
       (!last?.issuing||(!last.issuing.outstanding&&!s.incidents.tail&&s.businesses.cases.some(b=>b.id===d.id&&b.terms.issuing?.processor===d.transfer?.counterparty)))&&
+      (d.pool!=='insurance'||(!s.incidents.tail&&d.release?.month===a.month&&a.staffing&&a.operational&&!last?.agency?.claim))&&
       (d.pool!=='wealth'||(!s.incidents.tail&&d.release?.month===a.month&&a.staffing&&a.operational))&&
       !last?.treasury?.repo &&
       !last?.treasury?.fund &&

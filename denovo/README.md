@@ -2170,3 +2170,76 @@ both overhead allocations and the complete exit.
   sustained recoveries. Its trades are realized activity sensitivities.
   The live quotes use separate admission and continuing invoices, with
   signed rates on installed positions and offer rates on additions.
+
+### Agency example
+
+Run `pnpm sim:run --agency-example` from `denovo/`. Read the final JSON line in cents.
+This invented national bank forms a parent, issues parent equity, elects FHC status,
+applies for the home classes, renews consent and separately capitalizes and commits
+a one-producer subsidiary. Compare the month-40 statement, both allocation methods,
+the six live sensitivity curves, the independent study and the last three runoff closes.
+The two-seat test retains arrears on the same $500,000 capitalization.
+
+* Sign `terms.agency` with `protection`, `localAgency`, `limitedAgency` or `agency`.
+  See `bin/agency.ts` and `test/agency.test.ts` in the sim package. Give the home state,
+  product premium weights totaling one, producer classes, expiry, appointed carrier,
+  acceptance, consent and disclosures. Dates use the first excluded month. Credit
+  contracts require the consenting retained material loan IDs. Standalone debt protection
+  uses the contract class, credit insurance requires licensing. A county below 5,000 is
+  only a national bank proxy. Never infer state powers from it. A bare legacy authority
+  without a distribution agreement writes nothing.
+* Put `agencyId` on an ID 28 annuity election only for direct distribution via a
+  funded, appointed life agency with `annuities` signed. Without it, the partner
+  networking split remains. The broker subtracts the premium once. For a 25% election,
+  5% placement on $250,000 sends $3,125 to the insurer. At 3% upfront, $93.75 goes
+  into the selected channel, $32.81 for a 35% network share. A 25 bp annual trail
+  instead earns $0.65 on one fully delivered month. No new counted agency client.
+* A dated service edit changes growth, utilization, price and hiring. Growth and
+  capacity are $2,000 premium units. The price of a policy stays with the vintage.
+  `agencyTransfer` needs a dated counterparty, successor qualification, consent
+  and cost in runoff. No credit file transfer. Conversion signs a separate review.
+  A Buy proposal's incoming amount is annual agency revenue, never available cash.
+
+#### Agency hand checks
+
+1. $300,000 personal coverage at $1,500 per policy is 200 expected policies,
+   or 150 premium units. At 13.5% the carrier owes $40,500 plus $1,500 on meeting
+   its $200,000 monthly placement threshold. The desk retains $14,700 at 35%.
+   Collect $11,760 and pay $4,116 to producers. Of $2,940 due next month,
+   $29.40 reverses and $2,910.60 collects. A $600 cancellation with 11 months
+   left returns $550 through the carrier and claws back $25.99 from the desk.
+2. Two loan files split $1,000 equally between credit and externally backed
+   debt protection. $500 at 15% and $500 at 12% give $135. At simultaneous early
+   termination, each of four $250 allocations returns $229.17 through the carrier.
+   Rounded commission reversals of $34.38 twice and $27.50 twice total $123.76.
+   The lender has no benefit proceeds or new recovery assumption.
+3. On $200,000 of anniversary premiums, 89% retention places $178,000. If the
+   75% carrier withdraws, $133,500 moves at renewal to the remaining appointment.
+   Separate midterm cancellation and county contraction reduce actual retention.
+4. Independent base at 1,242 units has $207,000 monthly placements and $30,015
+   gross including override. Deduct $10,505.25 payout, $16,666.67 fixed, $1,863
+   service, $800 step and $170.78 replacement cost. The result is $9.30.
+   See the integer-cent study in `agency-economics.ts`.
+   The $3M scale is advice. Study capacity is an independent productivity
+   sensitivity. Live curves retain actual team, signed mix and the earlier
+   contractual stop. Unknown peer exposures have no imputed yield.
+5. On $100,000 placed in the example mix, personal P&C earns 13.5% of $40,000,
+   commercial P&C 16% of $30,000 and life, health and benefits earn 18%, 10%
+   and 6% respectively on $10,000 each. That totals $13,600 before splits.
+   Neither carrier reaches its override threshold. A 75% primary appointment
+   accounts for $10,200 of the total and $2,040 of the $2,720 closing claim.
+   If it fails next month, reverse that $2,040 and dispute $6.80 of the $680
+   remainder. The alternate pays $673.20. At 35%, producers earn $235.62 on it.
+6. At month 40, $723,774.92 in force plus $93,530.71 placed less $48,910.92
+   expired and $1,349.70 cancelled leaves $767,045.01. Renewals are included
+   once in placements. Of 19.469 eligible relationships, 17.328 renew.
+   Carriers return $763.73 to clients. Collect $10,176.14 now and $2,518.60
+   on the opening $2,544.04 claim. Reverse the other $25.44. The closing
+   claim is $12,720.18 less $10,176.14, also $2,544.04. Deduct $103.89 in
+   clawbacks from collections. Both income and net receipts are $12,590.85.
+   On $12,694.74 collected, producers earn $4,443.16. Add $10,372.97 payroll,
+   $4,483.07 fixed and administration, $846.20 variable including media and
+   $600 shared. Expenses of $20,745.40 leave a loss of $8,154.55. No assumed
+   sale proceeds. For the independent base, 25% cost stress moves the first
+   profitable volume to 1,595 units, 95 above the recommended scale. The
+   $3M book loses $1,289.58 a month with no sustained recovery in 60 months.

@@ -352,6 +352,10 @@ export function measureSatisfaction(catalog: Catalog, markets: MarketModel | nul
   for(const desk of state.entityBooks?.services?.desks??[]){
     const row=desk.history.at(-1);
     const k=desk.pool==='insurance'?RETAIL:COMMERCIAL;
+    if(row?.agency?.complaints&&row.stock){
+      const pressure=Math.min(1,row.agency.complaints/Math.max(1,row.agency.accounts));
+      for(const segment of [RETAIL,COMMERCIAL])service[segment]=Number(service[segment])*(1-pressure);
+    }
     if(row?.wealth?.broker&&row.wealth.linked){
       const fraction=row.wealth.linked/Math.max(1,row.wealth.accounts);
       service[k]=Number(service[k])+fraction*catalog.config.service.synergy*(row.wealth.delivered+row.wealth.broker.effect/100);

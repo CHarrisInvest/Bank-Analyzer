@@ -74,6 +74,7 @@ export interface PlayerDecisions extends ModeDecisions, DepositDecisions, FeeDec
 export interface DecisionPatch extends BoardPatch, ModePatch, DepositPatch, FeePatch, LendingPatch, SecuritiesPatch, FundingPatch, RateRiskPatch, HedgePatch, WholesalePatch, CorporatePatch, OfficePatch, MaterialLoanPatch, WorkoutPatch, SalePatch, ProgramPatch, AllowancePatch, CompliancePatch, ApplicationPatch, StaffingPatch, BackOfficePatch, TechnologyPatch, MarketingPatch, PremisesPatch {
   /** A dated, one-shot player instruction, never a standing policy. */
   readonly treasury?:TreasuryOrder;
+  readonly agencyTransfer?: TrustRelease;
   readonly wealthTransfer?: TrustRelease;
   readonly trustTransfer?: TrustRelease;
   readonly cardTransfer?: Extract<TreasuryOrder,{action:'transfer'}>;

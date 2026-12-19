@@ -1,0 +1,124 @@
+import type { BusinessCase } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import type { GameState } from '../game/state';
+import { activeInsurance, appointments, insuranceClose } from './agency';
+import type { Desk, ServiceClose } from './service';
+import { invalidRelease } from './trust-validation';
+
+export function invalidAgency(
+  c: Catalog,
+  s: GameState,
+  d: Desk,
+  b: BusinessCase,
+  h: ServiceClose,
+  previous: ServiceClose | undefined,
+  packet: boolean,
+) {
+  const t = b.terms.agency,
+    v = h.agency;
+  if (!t || !v)
+    return (
+      !!v !== !!t || !!d.agencyOpening || (!t && d.pool === 'insurance' && !!(h.stock || h.won || h.revenue))
+    );
+  const x = v.inputs,
+    prior = previous?.agency ?? d.agencyOpening;
+  const route = b.terms.route,
+    partner = route.mode === 'partner';
+  const q = c.config.service.pools.insurance;
+  const running = d.exit === undefined || h.month < d.exit || h.opening > 0 || h.backlog > 0;
+  const min = partner ? 0 : Math.max(q.minimum, 'producers' in route ? route.producers : 0);
+  const equal = (a: number, z: number) => Math.abs(a - z) < 1e-7;
+  const expired =
+    h.month >= t.expires ||
+    !appointments(t, h.month).length ||
+    !!(t.interruption && t.interruption.start <= h.month && t.interruption.end > h.month);
+  if (
+    !x ||
+    !t.accepted ||
+    t.state !== b.jurisdiction ||
+    !!d.agencyOpening !== (packet && (d.history[0]?.month ?? 0) > d.paid + 1) ||
+    !Array.isArray(x.counties) ||
+    new Set(x.counties.map((k) => k.county)).size !== x.counties.length ||
+    !Array.isArray(x.files) ||
+    new Set(x.files.map((l) => l.id)).size !== x.files.length ||
+    x.files.some((l) => !t.loans?.includes(l.id) || !Number.isSafeInteger(l.balance) || l.balance <= 0) ||
+    !equal(
+      (prior?.rows ?? []).reduce((a, r) => a + r.units, 0),
+      h.opening,
+    ) ||
+    (h.authority && (!t.accepted || h.month >= t.expires)) ||
+    (h.won > 0 && (!h.staffing || !h.operational || !h.funding || !h.authority)) ||
+    !equal(
+      x.counties.reduce((n, k) => n + k.stock, 0),
+      h.stock,
+    ) ||
+    !equal(
+      x.counties.reduce((n, k) => n + k.won, 0),
+      h.won,
+    ) ||
+    x.counties.some(
+      (k) =>
+        k.stock < 0 ||
+        k.won < 0 ||
+        k.won > k.stock ||
+        !s.entityBooks?.services?.markets.some((p) => p.pool === 'insurance' && p.county === k.county),
+    ) ||
+    !Number.isSafeInteger(x.media) ||
+    x.media < 0 ||
+    !(x.leads >= 0 && x.leads <= h.referrals + 1e-8) ||
+    h.staffing !==
+      (h.team.producers >= min &&
+        h.team.support >= min * q.supportRatio &&
+        h.team.managers >= min * q.managerRatio) ||
+    h.fixed !==
+      (running ? Math.round(q.fixed * (partner ? c.config.service.partnerCost : 1) * h.prices) : 0) ||
+    h.operational !== (running && h.compliance && h.technology && !x.interrupted && !expired) ||
+    (expired && h.authority) ||
+    (x.interrupted && h.limit !== 0) ||
+    invalidRelease(h.handoff, x.release) ||
+    (h.handoff &&
+      (d.exit === undefined || h.month <= d.exit || h.stock || h.backlog || prior?.claim || t.loans)) ||
+    (d.completed !== undefined && h.month >= d.completed && v.claim) ||
+    !Array.isArray(v.rows) ||
+    !equal(
+      v.rows.reduce((n, r) => n + r.units, 0),
+      h.stock,
+    ) ||
+    !equal((prior?.accounts ?? 0) + v.admitted, v.accounts + v.transferred + v.cancelled + v.lapsed) ||
+    (prior?.premium ?? 0) + v.placed !==
+      v.premium + v.expiredPremium + v.transferredPremium + v.cancelledPremium ||
+    v.linked !== h.attached ||
+    v.linked > v.accounts + 1e-7 ||
+    v.gross !== v.billed + v.provider ||
+    v.cash + v.claim - v.due !== v.income ||
+    v.due !== v.collected + v.reversal ||
+    v.immediate + v.claim !== v.billed ||
+    h.gross !== v.gross ||
+    h.revenue !== v.income ||
+    h.payout !== v.payout
+  )
+    return true;
+  const source = s.businesses.cases.find(
+    (o) => o.terms.wealth?.network?.brokerage?.annuity?.agencyId === d.id && o.effective !== null,
+  );
+  const network = s.entityBooks?.services?.desks
+    .find((a) => a.id === source?.id)
+    ?.history.findLast((a) => a.month === h.month)?.wealth;
+  const broker = network?.broker;
+  if (network && network.inputs.broker?.agencyActive !== activeInsurance(h)) return true;
+  if (
+    !!broker !== !!x.annuity ||
+    (broker &&
+      (x.annuity?.source !== source?.id ||
+        x.annuity?.gross !== broker.direct ||
+        x.annuity?.principal !== broker.annuity ||
+        x.annuity?.premium !== broker.premium ||
+        broker.insurance ||
+        (broker.direct && (!h.authority || !h.operational || !h.staffing || !h.funding))))
+  )
+    return true;
+  return (
+    JSON.stringify(v) !==
+    JSON.stringify(insuranceClose(c.config, t, h, prior, x, partner ? route.bankShare : 1))
+  );
+}

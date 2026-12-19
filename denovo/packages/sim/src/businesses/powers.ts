@@ -67,6 +67,9 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   if (p.power === 'fiduciary'){
     const q=catalog.config.trust;
     filings.push({kind:'powers',due:filed+(extended?q.extended:q.review),cost:q.filing});
+  } else if(terms.agency){
+    const classes=terms.agency.licenses.filter(l=>l!=='contract');
+    if(classes.length)filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.agency.filing*classes.length});
   } else if (terms.wealth && isRegistered(p))
     filings.push({kind:'license',due:filed+catalog.config.wealth.registration+extra,cost:0});
   else if (p.power !== 'ordinary')

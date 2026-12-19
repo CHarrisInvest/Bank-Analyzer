@@ -200,3 +200,24 @@ export function registerWealth(bank:BankConfig,chart:ChartOfAccounts){
  accounts:{cash:'asset',claim:'asset',income:'noninterestIncome'},effects:facilities,kpis,
  validate(line){if((line.id==='networking')!==!!line.launchModes.partner)throw Error('Invalid provider route');}}]])});
 }
+
+import {agencyLines} from '@denovo/config';
+export function registerAgency(bank:BankConfig,chart:ChartOfAccounts){
+ const {authority,agency:q}=bank, team=bank.service.pools.insurance;
+ const kpis=['accounts','premium','placed','score','income','claim','renewals'];
+ const lines=agencyLines.map(id=>{
+  const p=authority.profiles.find(x=>x.id===id);
+  if(!p)throw Error('Missing agency authority');
+  return {schemaVersion:1,id,name:p.note,family:'insurance',entity:p.entity,
+   legalGates:[],approvals:['license'],licenses:[{name:'Home producer class',cost:q.filing,delayMonths:authority.licenseMonths}],
+   recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
+   products:[],accounts:{claim:authority.books.investment,income:authority.books.pickup},volumeMetric:'policies',revenueModel:{engine:'insurance',params:{blended:q.blended}},staffing:{templateId:'insurance'},
+   costs:{fixed:{desk:team.fixed/100,controls:q.oversight/100},perUnit:{service:team.each/100},steps:[{trigger:'units',oneTime:0,ongoing:team.step/100}]},
+   capital:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},macroFactors:[],
+   synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ return businessCatalog(lines,bank,chart,{templates:new Map([['insurance',[team.producer,team.support,team.manager]]]),approvals:['license'],macro:[],
+ engines:new Map([['insurance',{family:'insurance',entities:['bank','bhc_sub','fhc_sub'],modes:['partner','build','liftout','buy'],metric:'policies',products:[],
+ accounts:{claim:'asset',income:'noninterestIncome'},effects:[],kpis,
+ validate(line){if((line.id==='protection'&&line.entity!=='bank')||(line.id==='limitedAgency'&&line.entity!=='bhc_sub'))throw Error('Invalid insurance owner');}}]])});
+}

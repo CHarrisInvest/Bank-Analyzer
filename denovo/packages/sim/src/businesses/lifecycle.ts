@@ -1,3 +1,4 @@
+import {agencyBars,creditFiles,terminated} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {issuerBars} from './mortgage';
@@ -63,7 +64,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const conversion=parsed.data.action==='convert'?parsed.data:null;
   const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
   if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
-    !(state.entityBooks?.services?.desks.some(d=>d.bank&&d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
+    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
   if(conversion && (!!conversion.wealth!==!!priorDesk?.terms.wealth ||
     (conversion.wealth&&(!conversion.wealth.network||conversion.wealth.fund||conversion.wealth.model||
       conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject();
@@ -71,7 +72,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.agency?{agency:priorDesk.terms.agency}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -80,6 +81,18 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const transfer=terms.issuing?.conversion;
     if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
       !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
+    const insurance=terms.agency;
+    if(conversion&&insurance?.loans)return reject();
+    if(insurance){
+      const loans=insurance.loans??[];
+      if(insurance.state!==state.setup.homeState||insurance.expires<=month||
+       creditFiles(state,insurance).filter(l=>l.eligible).length!==loans.length||
+       book.cases.some(other=>other!==priorDesk&&!['cancelled','refused','marketplace'].includes(other.status)&&
+        other.terms.agency?.loans?.some(id=>loans.includes(id))))return reject();
+    }
+    const direct=terms.wealth?.network?.brokerage?.annuity?.agencyId;
+    if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency?.annuities&&x.status==='effective'&&!x.pending&&
+      state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject();
     if(terms.wealth&&terms.wealth.expires<=month)return reject();
     if(terms.trust&&terms.trust.expires<=month)return reject();
     if(terms.cards&&book.cases.some(x=>x.terms.issuing&&!['cancelled','refused'].includes(x.status)))return reject();
@@ -102,7 +115,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // Copy on write: rejecting another instruction in this patch cannot leave a mandate.
   if (request.action !== 'cancel' && request.action !== 'runoff') {
     const p = profile(catalog, c.terms.line);
-    if (issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
+    if (agencyBars(state,c).length || issuerBars(catalog,state,c).length || powers(catalog, regional, state, p, c.terms.route.mode).length || state.setup.homeState !== c.jurisdiction) return reject('business.powers');
     c.vote = needsVote(state, c);
     c.consent = month;
     const m = deliberate(catalog, state, proposal(catalog, c), true);
@@ -134,7 +147,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     officerReview(catalog,state,c);
     // An outside withdrawal uses the signed test and last close only. A
     // concurrent bank runoff settles through this same exit exactly once.
-    const withdrawal = providerDue(state,c);
+    const withdrawal = providerDue(state,c)||terminated(state,c);
     const action = withdrawal ? 'runoff' : c.pending;
     c.pending = null;
     if (action === 'cancel' || action === 'runoff') {
@@ -152,13 +165,13 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       const desk=state.entityBooks?.services?.desks.find(d=>d.id===c.id);
       if(desk){desk.exit=month;desk.hires=[];}
       if (withdrawal && c.terms.route.mode === 'partner')
-        log(state,c,'Provider '+c.terms.route.counterparty+' terminated networking at the asset review. Runoff, no new fees.',true);
+        log(state,c,c.terms.agency?'Carrier appointments ended. Runoff with servicing obligations.':'Provider '+c.terms.route.counterparty+' terminated networking at the asset review. Runoff, no new fees.',true);
       else log(state, c, c.status);
       continue;
     }
     if (!action && !['queued','review','building'].includes(c.status)) continue;
     const p = profile(catalog, c.terms.line);
-    const bars = [...powers(catalog, regional, state, p, c.terms.route.mode),...issuerBars(catalog,state,c)];
+    const bars = [...powers(catalog, regional, state, p, c.terms.route.mode),...agencyBars(state,c),...issuerBars(catalog,state,c)];
     const m = mandate(catalog, state, c);
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
@@ -212,7 +225,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
       log(state,c,'issuer declined the contract',true);
       continue;
@@ -241,7 +254,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
-    bars.push(...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c));
+    bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c));
     if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');

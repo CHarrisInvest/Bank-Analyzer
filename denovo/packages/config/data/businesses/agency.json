@@ -1,0 +1,19 @@
+{
+ "schemaVersion":1,
+ "source":"12 §4.5, B §§7–9 and 16 §2. Annual cents and fractions except filing dollars. W8 frozen before examples: independent loaded team plus technology and controls $180–220k/year divided by $2k x 14% less 35% and $18 service gives 1098–1342 units. At 1500 units, $30k installation, $200k annual fixed and a six month linear ramp imply about 22 months to recover. Bands allow discrete hires, step and collections.",
+ "scale":300000000,"blended":0.14,"band":[1050,1400],"recovery":[15,32],
+ "filing":1500,"salary":60000,"oversight":100000,"claimCost":4000,"complaintCost":10000,
+ "complaintPoints":30,"servicePoints":20,"collection":0.8,"dispute":0.01,"mediaShare":0.1,
+ "contingency":0.005,"threshold":20000000,"cancel":0.002,"retention":0.89,"payout":0.35,
+ "claims":0.003,"multiple":2.5,"ebitda":8,"stress":1.25,"horizon":60,"studyLimit":2400,
+ "study":{"fixed":[18000000,20000000,22000000],"rates":[0.06,0.12,0.14,0.18],"retention":[0.85,0.89,0.92],"payout":[0.25,0.35,0.4],"shares":[0.35,1],"setup":3000000,"ramp":6,"replacement":1500},
+ "products":{
+ "personal":{"premium":150000,"rate":0.135,"license":"casualty"},
+ "commercial":{"premium":600000,"rate":0.16,"license":"casualty"},
+ "life":{"premium":180000,"rate":0.18,"license":"life"},
+ "health":{"premium":480000,"rate":0.1,"license":"health"},
+ "benefits":{"premium":2000000,"rate":0.06,"license":"health"},
+ "credit":{"premium":100000,"rate":0.15,"license":"credit"},
+ "debt":{"premium":50000,"rate":0.12,"license":"contract"}
+ }
+}

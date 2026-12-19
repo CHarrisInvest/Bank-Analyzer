@@ -41,6 +41,9 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if (!p?.modes.includes(c.terms.route.mode) || c.id <= last || c.id >= b.next || (!projection && !tick && c.id !== last+1)
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
+    if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
+    const direct=c.terms.wealth?.network?.brokerage?.annuity?.agencyId;
+    if(direct&&!b.cases.some(x=>x.id===direct&&x.id<c.id&&x.terms.agency?.annuities&&x.effective!==null))return invalid;
     if(c.officer!==undefined&&(c.terms.trust?.engagement!=='qualified'||c.filed===null||c.officer<c.filed+catalog.config.staffing.hiring.producerMonths||c.officer>=next))return invalid;
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.granted&&(c.officer===undefined||c.officer>r.due)))return invalid;
     last = c.id;
@@ -56,7 +59,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.converts!==undefined){
       const source=b.cases.find(x=>x.id===c.converts);
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
-        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank)??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.agency)??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
     }else if (lines.has(p.id)) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
@@ -74,7 +77,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||

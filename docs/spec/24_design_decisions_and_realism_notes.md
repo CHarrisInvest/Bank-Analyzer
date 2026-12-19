@@ -12049,3 +12049,79 @@ valuation proxies, review horizons and fixed-allocation limitations.
 No tuning. Preserve 463 unresolved filings / $328,276,000, owner-machine
 source checks and 8.15.11. Stop under §§8.2 and 8.10. Agency requires
 separate owner authority and a fresh session. No release or merge.
+
+### 2026-12-19 — Phase 9 Stage 15 — Agency
+
+Authorized for Batch A after 13–14 on the shared engine from 1–5. Fetched
+clean de-novo at [04718726](https://github.com/CHarrisInvest/Bank-Analyzer/commit/047187264f405d5a1e6c52316298a2db7c90095d).
+All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50544018310)
+succeeded. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50544018310/job/155959566168)
+matched 2,435 Vitest in 173 files and 88 Playwright in 11 once each.
+[9.15.1–10](OWNER_DECISIONS.md#phase-9-stage-15--agency) taken by default.
+Save 89 → 90, rule 32 → 33, data `2026-06-30-ba8e91da0b`. No migration or repin.
+Frozen judgments in `businesses/agency.json`. [Hand checks](../../denovo/README.md#agency-example).
+
+ID 29 ties voluntary protection to actual retained material files at lock.
+ID 30 adds class review and appointments on top of small-place national bank
+authority (positive opening county below 5,000 as proxy), credit-only BHC
+or full FHC subsidiary authority. Home jurisdiction only. No inferred state powers.
+Fund Partner, Build and Lift-out after review. Buy and sale stay proposals.
+Keep producer hiring and guarantees, consented transfer, separate conversion
+review, queuing, service interruption, explicit restart and unpaid runoff.
+A dedicated score affects next demand and renewal. Allocate small business
+outreach once. Correct card expense tagging when service campaigns coexist.
+
+**Implementation deviations and evidence limits.** Grouped expected accounts,
+one per policy. Signed loan lists exclude unidentified pools. Claims mean
+administration on externally backed contracts. No assumed loan recovery,
+underwriting, reserves or float. Appointment shocks are contract scenarios.
+ID 28 holds the only annuity principal register outside the dealer positions.
+Elect one compensation channel. Only agency claims enter other assets.
+The bank bears matched claim FTP, subsidiaries their actual funding. Retain
+the Treasury mismatch, separate tax returns and common platform allocation.
+Line peers and ambiguous insurance filings remain unidentified. Keep the 463
+unpaired fiduciary filings / $328,276,000 pending owner-machine verification.
+
+| Evidence | Result |
+|---|---|
+| Month 40, one producer | 305.327 policies, 263.139 personal and 42.187 business. 215.705 linked. $767,045.01 in force, $93,530.71 placed. 17.328 renewals of 19.469 eligible. 75% primary, score 65. Media CAC $1,720.51 versus recurring LTV proxy $1,379.28. |
+| Settlement | $12,720.18 base, no override, $25.44 reversal, $103.89 clawback, $12,590.85 net and $2,544.04 closing claim. $763.73 returned by carriers. $4,443.16 payouts. HI 5.d.(5), direct annuity 5.d.(3). |
+| Expense and exit | $10,372.97 payroll, $4,483.07 fixed and administration, $846.20 variable including media, $600 shared. Both methods −$8,154.55 pretax on $22,930.65 capital. Keep thin-capital annualization. Discharge 53. Two producers exhaust the same $500k, retaining arrears. Larger funding requests refused. |
+| W8 | Independent $200k fixed at 14%, 35% payout and 89% retention crosses at 1,242 units (−$4.77 → $9.30) vs 1,050–1,400. $3M target recovers at 23 vs 15–32. 432 paths, 162 crossings, 270 unattainable, 93 sustained recoveries. All six actual fixed-team curves miss. No repeat annuity sales assumed. |
+| Controls | 18 inherited examples exited 0. Fifteen byte-identical, three added only selector and distribution fields. Trust $13,065,376.01 collective in $44,431,691.78 at 51 with zero billing, discharged 103. Wealth 854/740/1,044. Brokerage 778/1,010/622, −$117,954.67 and −$116,611.43, discharged 74. |
+| Focus | 198 tests across ten files including the four Phase 8 corrections. Final 20 Agency cases, sim typecheck and focused lint passed. 21/23 browsers under concurrent load. Two corporate locator timeouts passed isolated in 14.3 and 8.5 s with unchanged limits. |
+
+W13 isolated alternating Linux x64 AMD EPYC 9V74, four CPUs, 16 GiB,
+Node 24.22.3, pnpm 12.26.0. Forecast median 179.02 → 182.20 ms
+(+1.78%), preview 205.26 → 211.67 (+3.12%). Relative check passes.
+All six missed strict forecast alone, unlike the prior machine session.
+Even the unchanged control ranged from 165.50 to 187.12. Identical idle
+books and overlapping distributions. Preserve timing investigation and
+all earlier failures and recoveries. No threshold or scenario changes.
+
+| Pair | Exit | Hash at 120 | Mean / max quarter ms | Forecast median and samples ms | Preview median and samples ms |
+|---|---|---|---|---|---|
+| 1 04718726 | 1 | c58c467d841d4490 | 297.01 / 685 | **179.02** · 210.36, 193.43, 183.69, 152.57, 151.15, 162.09, 206.40, 141.70, 165.05, 154.58, 179.02, 189.95, 189.55, 180.08, 165.08 | **205.26** · 271.92, 241.50, 178.38, 205.26, 193.00, 195.82, 200.40, 219.31, 176.77, 277.14, 243.97, 183.97, 179.29, 214.53, 213.88 |
+| 1 Stage 15 | 1 | c58c467d841d4490 | 279.67 / 472 | **182.20** · 189.03, 205.75, 199.53, 179.02, 175.41, 262.03, 248.06, 284.21, 157.92, 167.75, 155.17, 168.19, 169.01, 182.20, 201.97 | **193.78** · 195.39, 230.22, 208.61, 201.21, 193.78, 185.16, 174.18, 181.97, 173.10, 168.91, 178.42, 197.81, 270.23, 220.24, 190.19 |
+| 2 04718726 | 1 | c58c467d841d4490 | 282.18 / 691 | **165.50** · 206.32, 197.72, 208.10, 205.30, 223.20, 205.98, 149.37, 151.23, 138.90, 155.30, 143.95, 134.58, 149.49, 165.50, 181.93 | **194.33** · 240.80, 239.40, 256.75, 195.61, 180.22, 188.60, 187.10, 170.13, 273.12, 185.62, 194.33, 184.12, 193.04, 219.11, 232.75 |
+| 2 Stage 15 | 1 | c58c467d841d4490 | 287.26 / 562 | **153.31** · 160.98, 158.21, 148.63, 157.62, 153.31, 150.49, 157.96, 162.05, 143.86, 137.24, 134.02, 165.45, 146.93, 198.40, 139.44 | **211.67** · 214.97, 243.15, 245.54, 193.75, 301.73, 229.74, 216.81, 164.85, 152.25, 161.90, 159.89, 174.40, 211.67, 200.72, 258.20 |
+| 3 04718726 | 1 | c58c467d841d4490 | 295.72 / 574 | **187.12** · 229.91, 193.89, 195.11, 198.14, 264.27, 207.20, 187.12, 208.54, 157.73, 152.68, 145.67, 184.07, 174.95, 176.43, 166.09 | **213.28** · 192.08, 235.73, 283.32, 278.81, 213.18, 227.16, 208.87, 250.13, 191.20, 197.16, 264.70, 214.30, 183.75, 213.28, 201.80 |
+| 3 Stage 15 | 1 | c58c467d841d4490 | 318.04 / 622 | **201.79** · 282.91, 232.79, 201.79, 202.27, 272.85, 196.46, 208.86, 209.96, 156.73, 186.80, 182.21, 156.50, 191.98, 278.26, 159.82 | **221.64** · 243.53, 226.61, 205.88, 213.41, 187.51, 229.62, 205.09, 176.32, 185.59, 221.64, 231.80, 231.89, 311.74, 212.89, 232.10 |
+
+One two-worker verify passed 14/14 in 1,201.495 s. Runtime discovery
+matched 2,455 Vitest in 174 files and 88 Playwright in 11 exactly once.
+Outlook fan 15.018 s under 20 s. Both corporate cases passed in the full run.
+Both historical checks (3,973 banks and credit from 1985), eight layers
+and all nine portable requirements passed. Keep two opening misses, six
+failure and four operations marks, checking betas 0.53/0.42 vs 0.11/0.02,
+3.12% peak stress NCO, 19 forced runs / $565B, 51 failures and build warning.
+
+Inactive hashes unchanged at 24 / 120, `2695f9b2009f2386` / `c58c467d841d4490`.
+Mean month 307.83 ms, maximum quarter 501 ms, forecast 203 ms, preview 258 ms,
+25,372,585 compressed bytes. Quarter 36 $83,967.34, release 45 $418,219.50.
+Cumulative NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66,
+$6.8M mortgage sales and $75k gain. Carry forward trailing 20.94% RAROC,
+severe plan gap $23,097,682.30 at 141, both surviving statutory paths and
+all earlier panel findings. Keep 8.15.11, data checks and Phase 12 timing work.
+Stop under §§8.2 and 8.10. Stage 16 Equipment Leasing needs 7 and 15, a
+fresh session and separate authorization. No release, merge or new screens.

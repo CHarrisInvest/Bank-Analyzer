@@ -1,3 +1,4 @@
+import {agencyBars,appointments} from './agency';
 import {commissioning} from './brokerage';
 import {providerDue,wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
@@ -174,7 +175,7 @@ export function businessView(
       const p = profile(catalog, c.terms.line);
       const cash = liquidity(catalog, state, p);
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
-      bars.push(...wealthBars(catalog,state,c));
+      bars.push(...agencyBars(state,c),...wealthBars(catalog,state,c));
       if (providerDue(state,c)) bars.push('Outside provider will terminate at the next lock');
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
@@ -234,7 +235,7 @@ export function businessView(
         constraints.operational = h?.operational ?? false;
         constraints.capacity = h?.limit ?? 0;
         constraints.intake = constraints.authority && !bars.length && (h?.room ?? 0) > 0;
-        if (c.terms.wealth && (state.incidents.tail||bars.length||!constraints.authority)){
+        if ((c.terms.agency||c.terms.wealth) && (state.incidents.tail||bars.length||!constraints.authority)){
           constraints.intake=false;
           constraints.operational=false;
           constraints.capacity=0;
@@ -248,6 +249,14 @@ export function businessView(
         servicingQuote:c.terms.servicing?servicingEconomics(catalog,state,c,servicing):null,
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
+        agency:c.terms.agency?{
+          statement:desk?.history.at(-1)?.agency,appointments:appointments(c.terms.agency,state.meta.monthIndex),
+          recommended:(desk?.history.at(-1)?.agency?.premium??0)>=catalog.config.agency.scale,
+          config:catalog.config.agency,
+          guidance:'Quote a home-state product mix and carrier appointments. Consent and licensing precede placement. County population is a proxy only. Growth and utilization are in $2,000 premium units. Prices affect admissions only. Hire before renewing. Partner supplies capacity. A credit contract needs individual retained borrowers and cannot be transferred. Restart after cure. Annual lapses leave old receivables payable.',
+          reporting:'Carrier premiums, benefits, refunds and annuity principal stay outside the bank. Net distribution commissions in 5.d.(5), licensed annuity distribution only in 5.d.(3).',
+          proposal:c.terms.route.mode==='buy'?{basis:'Annual agency revenue',multiple:c.terms.route.priceCents/c.terms.route.incomingBookCents,benchmark:catalog.config.agency.multiple,settled:0}:null
+        }:null,
         wealth:c.terms.wealth?{
           statement:desk?.history.at(-1)?.wealth,
           ...(c.terms.wealth.network?.brokerage?{brokerage:{
@@ -285,7 +294,7 @@ export function businessView(
         }:null,
         desk: desk ?? null,
         economics: desk ? deskEconomics(catalog, state, desk) : null,
-        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route,!!c.terms.trust||!!c.terms.wealth) : null,
+        acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route,!!c.terms.trust||!!c.terms.wealth||!!c.terms.agency) : null,
         entity,
         expires: c.consent + catalog.config.governance.expires,
         cash,

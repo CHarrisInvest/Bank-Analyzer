@@ -85,7 +85,7 @@ export const brokerageContract = z
     research: z.strictObject(election).optional(),
     crypto: z.strictObject({ ...election, outsideCustody: yes, aml: yes }).optional(),
     annuity: z
-      .strictObject({ ...election, licensed: yes, suitable: yes, arrangement: z.enum(['upfront', 'trail']) })
+      .strictObject({ ...election, licensed: yes, agencyId:p.optional(), suitable: yes, arrangement: z.enum(['upfront', 'trail']) })
       .optional(),
   })
   .refine(

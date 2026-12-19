@@ -631,6 +631,14 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
   }
   for(const d of state.entityBooks?.services?.desks??[]){
     const h=d.history.at(-1);
+    if(h?.agency?.accounts&&d.bank){
+      const x=h.agency;
+      const net=(x.income-x.annuityIncome-h.payout-h.unitCost-x.administration-x.claim*fedFunds/MONTHS_PER_YEAR)*MONTHS_PER_YEAR/CENTS;
+      for(const kind of ['households','commercial'] as const){
+        const k=CUSTOMER_KINDS.indexOf(kind);
+        margin[k]=Number(margin[k])+net*(kind==='households'?x.households:x.business)/x.accounts;
+      }
+    }
     if(!h?.trust&&!h?.wealth)continue;
     if(h.wealth?.providerAssets)continue;
     const k=CUSTOMER_KINDS.indexOf('wealth');

@@ -15,6 +15,7 @@ export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
   networking:"wealth", privateBanking:"wealth", ria:"wealth",
   advisory: 'wealth',
   agency: 'insurance',
+  protection:'insurance', limitedAgency:'insurance',
   localAgency: 'insurance',
   treasury: 'treasury',
   merchant: 'merchant',

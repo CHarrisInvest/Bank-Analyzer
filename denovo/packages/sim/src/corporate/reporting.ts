@@ -203,6 +203,22 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
     lines.push({line:prefix+' 5.d.(1)',amount:cents(wealth.networking-annuity-research),mdrm:[]});
     if(annuity)lines.push({line:prefix+' 5.d.(3)',amount:cents(annuity),mdrm:[]});
   }
+  const insurance=(state.entityBooks?.services?.desks??[]).filter(d=>d.bank||combined)
+   .flatMap(d=>d.history.filter(h=>h.agency&&h.month>=first.period&&h.month<=last.period));
+  if(insurance.length){
+    const prefix=consolidated?'HI':'RI';
+    const total=insurance.reduce((n,h)=>n+h.revenue,0);
+    const direct=insurance.reduce((n,h)=>n+(h.agency?.annuityIncome??0),0);
+    const move=(line:string,amount:number)=>{
+      const i=lines.findIndex(r=>r.line===prefix+' '+line);
+      const r=lines[i];
+      if(r)lines[i]={...r,amount:cents(r.amount+amount)};
+      else lines.push({line:prefix+' '+line,amount:cents(amount),mdrm:[]});
+    };
+    move('5.l',-total);
+    move('5.d.(5)',total-direct);
+    if(direct)move('5.d.(3)',direct);
+  }
   if(hasTrust){
     const prefix=consolidated?'HI':'RI';
     const at=lines.findIndex(l=>l.line===prefix+' 5.l');

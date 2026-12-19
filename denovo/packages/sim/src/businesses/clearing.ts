@@ -1,3 +1,4 @@
+import {activeInsurance,creditFiles,insuranceClose,lockAgency,survival,ticketDensity} from './agency';
 import {brokerInputs,placeSweep} from './brokerage-books';
 import {wealthEvidence} from './wealth-validation';
 import {lockWealth,closeWealth,householdsPerUnit} from './wealth';
@@ -23,7 +24,7 @@ function customers(count: ArrayLike<number>, pool: ServicePool) {
   let base = 0;
   for (const [k, kind] of CUSTOMER_KINDS.entries()) {
     if (
-      pool === 'cards' ? kind!=='households' : pool === 'treasury'
+      pool==='insurance'?!['households','wealth','smallBusinesses','commercial'].includes(kind):pool === 'cards' ? kind!=='households' : pool === 'treasury'
         ? kind !== 'commercial'
         : pool === 'merchant'
           ? kind !== 'commercial' && kind !== 'smallBusinesses'
@@ -78,6 +79,13 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const t = d.fiduciary?c.config.trust.team:cfg.pools[d.pool];
     const available = deskCash(c, s, d) - (d.bank ? reserved : 0) - shared;
     const a = plan(c, parts.markets, s, d, b, month, available);
+    const release=d.release,incident=!!s.incidents.tail;
+    const files=b.terms.agency?creditFiles(s,b.terms.agency):[];
+    if(d.pool==='insurance'){
+      const cost=lockAgency(c.config,s,d,a,b,available);
+      const transfer=lockHandoff(s,d,a,available,cost);
+      if(d.bank)reserved+=cost+transfer;
+    }
     const trust=d.fiduciary?lockTrust(c,s,d,a,available):null;
     const wealth=b.terms.wealth?lockWealth(c,s,d,a,b.terms.wealth,available):null;
     if(wealth&&d.bank)reserved+=wealth.reserve;
@@ -150,7 +158,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       });
       s.businesses.events.push({ month, id: b.id, message });
     }
-    return { d, b, a, last, index, disrupted,trust,wealth,policy };
+    return { d, b, a, last, files,release,incident, index, disrupted,trust,wealth,policy };
   });
   return locked.sort((l, r) => l.index - r.index);
 }
@@ -204,9 +212,16 @@ export function compete(
     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
 
     const synergy = locked.some((l) => l.d.pool !== p.pool && l.a.opening > 0) ? 1 + cfg.synergy : 1;
-    const bids = relevant.map(({ d, b, a, last }) => {
+    const bids = relevant.map(({ d, b, a, last,files }) => {
       const stock = p.awards.find((r) => r.id === d.id)?.stock ?? 0;
-      const score=b.terms.wealth?last?.wealth?.score??config.satisfaction.start:bankScore;
+      const t=b.terms.agency;
+      const previous=last?.agency;
+      const insured=t?survival(config,t,a,previous,files,p.county):null;
+      const geography=parts.markets?.assets;
+      const home=geography?.states?.states[geography.geo.counties[p.county]?.state??-1]?.abbr;
+      const allowed=!t||((p.county===s.setup.homeCounty?(!home||home===t.state):home===t.state)&&
+        (!t.loans||!!insured?.available.length));
+      const score=t?previous?.score??config.satisfaction.start:b.terms.wealth?last?.wealth?.score??config.satisfaction.start:bankScore;
       const pull=attractionEffect(config.satisfaction,score);
       const service = b.terms.wealth?1:last?.trust&&!last.operational?0:last?.workload ? last.done / last.workload : 1;
       if (b.status !== 'effective' || b.pending) {
@@ -217,15 +232,25 @@ export function compete(
         config.issuing.lift*(Number(!!b.terms.issuing.coBrand)+Number(own.policy.reward.kind!=='none')-own.policy.annual/config.issuing.income[0]-(own.policy.spread/config.issuing.premiumPrice-1)*config.issuing.step):0;
       const value=last?.treasury?.value??0;
       const weight =
-        a.authority && a.operational && local && !(own&&b.terms.cards)
+        allowed && a.authority && a.operational && local && !(own&&b.terms.cards)
           ? (local * (1+appeal) * (p.pool==='cards'?work.cycle.demandMultiple:1) * pull * (1+config.treasury.appeal*value) * service * digital * (1 + Math.max(0, s.marketing.national))) / cfg.pricing[a.price]
           : 0;
-      const churn = a.handoff?1:
+      const churn = insured?insured.churn:a.handoff?1:
         b.status === 'runoff'
           ? stock < 1
             ? 1
             : Math.max(cfg.runoff, p.rate)
           : (last?.trust?.attrition??last?.wealth?.attrition??0)+(p.rate * (1 + cfg.servicePenalty * (1 - service))) / (pull*(1+config.treasury.appeal*value));
+      const localCustomers=localCounts?.find(k=>k.county===p.county)?.customers??[];
+      const potential=t?t.mix.reduce((n,x)=>{
+        const business=['commercial','benefits','credit','debt'].includes(x.product);
+        const count=customers(localCustomers,business?'merchant':'wealth');
+        const linked=relevant.reduce((v,l)=>{
+          const last=l.last?.agency;
+          return v+(last?.accounts?last.linked*(business?last.business:last.households)/last.accounts:0);
+        },0);
+        return n+x.share*Math.max(0,count-linked*share);
+      },0):eligible;
       const cross =
         active && a.room && weight
           ? (Math.min(
@@ -237,11 +262,11 @@ export function compete(
                 synergy *
                 work.cycle.demandMultiple,
             ) *
-              eligible) /
+              potential) /
             active
           : 0;
-      const density = b.terms.wealth ? householdsPerUnit(b.terms.wealth.large, config.wealth.largeTicket) : 1;
-      const campaign = b.terms.wealth ? work.marketing.wealth?.find(x => x.id === d.id)
+      const density = t?ticketDensity(config,t,cfg.pricing[a.price]):b.terms.wealth ? householdsPerUnit(b.terms.wealth.large, config.wealth.largeTicket) : 1;
+      const campaign = t?work.marketing.agency?.find(x=>x.id===d.id):b.terms.wealth ? work.marketing.wealth?.find(x => x.id === d.id)
         : work.marketing.trust?.id === d.id ? work.marketing.trust : undefined;
       const mediaUnits = weight ? (campaign?.leads.get(p.county) ?? 0) / density : 0;
       return {
@@ -249,10 +274,10 @@ export function compete(
         stock,
         churn,
         weight,
-        room: a.room * share,
+        room: !allowed?0:Math.min(a.room*share,t?.loans?(insured?.available.length??0)/density:Infinity),
         cross: cross / density,
         referrals: weight * cfg.referral / density + mediaUnits,
-        portable: a.portable * share / density,
+        portable: allowed?a.portable * share / density:0,
         mediaUnits,
       };
     });
@@ -287,6 +312,10 @@ export function compete(
       next.stock+=move;next.won+=move;next.asked+=move;next.cross+=move;
       converted+=move;
     }
+    if(p.pool==='insurance')for(const bid of bids){
+      const won=p.awards.find(w=>w.id===bid.id)?.referrals??0;
+      if(bid.referrals)media.set(bid.id,(media.get(bid.id)??0)+won*bid.mediaUnits/bid.referrals);
+    }
     if (p.pool !== 'wealth') p.providers = distribute(p.providers, p.providers, p.ai - p.aiWon, p.aiWon);
   }
   if (advisers) {
@@ -308,7 +337,7 @@ export function compete(
     );
     const share = b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1;
     const costs = serviceCosts(
-      cfg, d.fiduciary?config.trust.team:cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool!=='wealth' && d.pool !== 'treasury' && d.pool!=='cards',
+      cfg, d.fiduciary?config.trust.team:cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool!=='insurance'&&d.pool!=='wealth' && d.pool !== 'treasury' && d.pool!=='cards',
     );
     const shared = a.fixed && (!d.bank || !bankPlatform) ? cfg.sharedCents : 0;
     if (d.bank && shared) bankPlatform = true;
@@ -333,7 +362,11 @@ export function compete(
     }
     if(wealth&&b.terms.wealth){
       const campaign=work.marketing.wealth?.find(x=>x.id===d.id);
-      closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,brokerInputs(c,s,d,h,work));
+      const inputs=brokerInputs(c,s,d,h,work);
+      const id=b.terms.wealth.network?.brokerage?.annuity?.agencyId;
+      if(id&&inputs)inputs.agencyActive=locked.some(l=>l.d.id===id&&l.b.terms.agency?.annuities&&
+        l.b.status==='effective'&&!l.b.pending&&activeInsurance(l.a));
+      closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,inputs);
       if(h.wealth?.broker)placeSweep(c,s,d,h,work);
     }
     if(policy&&b.terms.issuing){
@@ -372,6 +405,31 @@ export function compete(
       });
     }
   }
+  // Settle after all contests so the brokerage principal is only observed once.
+  for(const {d,b,last,files,release,incident} of locked){
+    const t=b.terms.agency,h=d.history.at(-1);
+    if(!t||!h)continue;
+    const source=locked.find(l=>l.b.terms.wealth?.network?.brokerage?.annuity?.agencyId===d.id);
+    const broker=source?.d.history.at(-1)?.wealth?.broker;
+    const campaign=work.marketing.agency?.find(x=>x.id===d.id);
+    const route=b.terms.route;
+    const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
+    const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),interrupted:incident,
+      leads:media.get(d.id)??0,media:campaign?campaign.media+campaign.disclosure:0,
+      annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct}:null
+    },route.mode==='partner'?route.bankShare:1);
+    h.agency=x;
+    h.attached=x.linked;
+    h.revenue=x.income;
+    h.payout=x.payout;
+    h.gross=x.gross;
+    if(!!x.placed!==!!last?.agency?.placed||!!x.complaints!==!!last?.agency?.complaints||x.terminatedLoans||x.replaced){
+      const message='Agency placed '+x.placed+' cents, renewals '+x.renewals.toFixed(2)+', refunds '+x.refund+' cents, complaints '+x.complaints.toFixed(2);
+      s.businesses.events.push({month:h.month,id:b.id,message});
+      s.changes.push({month:h.month,area:'staffing',mode:h.policy.mode,kind:'action',control:'business.agency.placement',to:message,unit:'text'});
+      if(x.complaints)s.alerts.push({month:h.month,kind:'organization',severity:'red',policy:message});
+    }
+  }
 }
 
 export function postService(c: Catalog, s: GameState, month: number, phase: 'feesAndCustomers' | 'opex') {
@@ -392,7 +450,8 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       });
     };
     if (phase === 'feesAndCustomers') {
-      const t=h.trust??h.wealth;
+      if(h.agency)entry(c.config.authority.books.pickup,c.roles.accruedExpenses,h.agency.clawback);
+      const t=h.agency??h.trust??h.wealth;
       if(t){
         const {investment,pickup}=c.config.authority.books;
         entry(c.roles.cash,investment,t.collected);
@@ -425,13 +484,13 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = (h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
+      cost = (h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
        +(h.treasury?h.treasury.notice+h.treasury.partner+h.treasury.processing+h.treasury.interfaces:0);
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
     // Accrue the full obligation. Subsidiaries cannot draw on bank cash
     // or use the secured advance to discharge it. Clear arrears first.
-    const due = (d.history.at(-2)?.unpaid ?? 0) + pay + cost;
+    const due = (d.history.at(-2)?.unpaid ?? 0) + pay + cost+(h.agency?.clawback??0);
     const free = sub ? deskCash(c, s, d) + (d.history.at(-2)?.unpaid ?? 0) : due;
     const paid = Math.min(due, Math.max(0, free));
     const payable = c.roles.accruedExpenses;
@@ -443,7 +502,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed
