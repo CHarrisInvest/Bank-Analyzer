@@ -1,0 +1,12 @@
+{
+ "schemaVersion":1,
+ "source":"12 §4.4, B §2, 07–08. Monthly cents, decimal annual rates. W8 invented before observation. $250k single, 10% cash at 2% vs 4% FTP gives $500/year. Two $5 orders per month at 35% add $42. Less $96 handling vs $28,800 platform and $3,600 sweep review suggests 65–90 units. $5k setup with six-month ramp to 120 units suggests 6–15 months. Per-program oversight, participation, turnover and controls are judgments.",
+ "band":[65,90],"recovery":[6,15],"cap":25000000,"lead":3,"license":3,"oversight":30000,
+ "cash":0.1,"orders":2,"commission":500,"turnover":0.04,"optionShare":0.25,"contract":100,
+ "initial":0.5,"maintenance":0.25,"marginSpread":0.04,"marginUse":0.8,
+ "haircut":0.15,"underwriting":0.8,"utilization":0.5,"stressUse":0.75,"spread":0.02,
+ "cryptoShare":0.05,"cryptoFee":0.01,"cryptoBeta":3,"halt":0.25,"incident":250000,"penalty":8,
+ "subscription":2000,"data":600,"freeLift":4,"sensitivity":200,"competition":0.5,
+ "settling":0.05,"commissionAnnuity":0.03,"trail":0.0025,"premium":0.05,
+ "study":{"units":120,"ramp":6,"setup":500000,"ftp":0.04,"shares":[0.3,0.35,0.4],"rates":[0.02,0.04],"tickets":[1,24],"trades":[0,2,8],"adoption":[0,0.5,1],"cash":[0,0.1],"use":[0,0.5],"stress":[1,1.5]}
+}

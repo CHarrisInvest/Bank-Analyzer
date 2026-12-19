@@ -24,6 +24,7 @@ import { accrueOnAverage } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 
 export interface DepositBook {
+  sweepUninsured?:number;
   /** Balance by product, cents. For a time deposit this is the total of its ladder. */
   balance: Float64Array;
   /** Balance by product × segment of `catalog.depositSegments`, cents. A product's segments add up to its balance. */
@@ -230,7 +231,7 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
     const interest = book.accrued[i] as number;
     if (interest === 0) return;
     owed += interest;
-    if ((catalog.ladderOf[i] as number) >= 0) {
+    if ((catalog.ladderOf[i] as number) >= 0 || p.id==="sweep_brokerage") {
       paidInCash += interest;
     } else {
       book.balance[i] = (book.balance[i] as number) + interest;
@@ -646,7 +647,9 @@ export function segmentUninsured(catalog: Catalog, book: DepositBook, segment: n
   const S = catalog.depositSegments.length;
   const share = catalog.uninsuredShare[segment] as number;
   let over = 0;
-  for (let i = 0; i < catalog.deposits.length; i++) over += Math.round((book.segmentBalance[i * S + segment] as number) * share);
+  for (let i = 0; i < catalog.deposits.length; i++) over += book.sweepUninsured!==undefined&&catalog.deposits[i]?.id==='sweep_brokerage'
+    ? (catalog.depositSegments[segment]?.id==='wholesale'?book.sweepUninsured:0)
+    : Math.round((book.segmentBalance[i * S + segment] as number) * share);
   const placed = catalog.reciprocal >= 0 ? (book.segmentBalance[catalog.reciprocal * S + segment] as number) : 0;
   return Math.max(0, over - placed);
 }

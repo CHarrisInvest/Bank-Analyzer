@@ -175,10 +175,12 @@ export function registerTrust(bank:BankConfig,chart:ChartOfAccounts){
  validate(line){if(line.addons.length!==Object.keys(q.mix).length)throw Error('Incomplete trust services');}}]])});
 }
 
+import {facilities} from './brokerage';
 import {wealthLines} from '@denovo/config';
 export function registerWealth(bank:BankConfig,chart:ChartOfAccounts){
  const {authority,wealth:q}=bank, team=bank.service.pools.wealth;
  const accounts={cash:bank.coa.roles.cash,claim:authority.books.investment,income:authority.books.pickup};
+ const brokerageProducts=['sweep_brokerage','securities_based'];
  const kpis=['accounts','managed','providerAssets','score','income','claim'];
  const macro=['equityReturn','treasury10y'];
  const lines=wealthLines.map(id=>{
@@ -188,13 +190,13 @@ export function registerWealth(bank:BankConfig,chart:ChartOfAccounts){
   return {schemaVersion:1,id,name:p.note,family:'wealth',entity:p.entity,
    legalGates:approvals.map(value=>({kind:'approval',value,message:'Registered subsidiary required'})),approvals,licenses:[],
    recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
-   products:[],accounts,volumeMetric:'clients',revenueModel:{engine:'wealth',params:{blended:q.blended}},staffing:{templateId:'wealth'},
+   products:id==='networking'?brokerageProducts:[],accounts,volumeMetric:'clients',revenueModel:{engine:'wealth',params:{blended:q.blended}},staffing:{templateId:'wealth'},
    costs:{fixed:{desk:team.fixed/100},perUnit:{administration:team.each/100},steps:[{trigger:'units',oneTime:0,ongoing:team.step/100}]},
    capital:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},macroFactors:macro.map(variable=>({variable,type:'linear'})),
-   synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+   synergies:[],addons:id==='networking'?facilities.map(feature=>({id:feature,name:feature==='annuity'?'28 Licensed annuity desk':feature,prereqs:feature==='margin'?['options']:[],cost:0,delayMonths:bank.brokerage.lead,effects:[{id:feature,value:1}]})):[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
  });
  return businessCatalog(lines,bank,chart,{templates:new Map([['wealth',[team.producer,team.support,team.manager]]]),approvals:['license'],macro,
- engines:new Map([['wealth',{family:'wealth',entities:['bank','financial_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'clients',products:[],
- accounts:{cash:'asset',claim:'asset',income:'noninterestIncome'},effects:[],kpis,
+ engines:new Map([['wealth',{family:'wealth',entities:['bank','financial_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'clients',products:brokerageProducts,
+ accounts:{cash:'asset',claim:'asset',income:'noninterestIncome'},effects:facilities,kpis,
  validate(line){if((line.id==='networking')!==!!line.launchModes.partner)throw Error('Invalid provider route');}}]])});
 }

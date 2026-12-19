@@ -31,6 +31,7 @@ interface Live {
   >;
   w: Pick<
     WealthClose,
+    | 'broker'
     | 'accounts'
     | 'total'
     | 'providerAssets'
@@ -42,6 +43,7 @@ interface Live {
     | 'referrals'
     | 'reversal'
   >;
+  bank?: NonNullable<ServiceClose['custody']> & { net: number };
   terms: WealthContract;
   ftp: number;
   expense: number;
@@ -57,6 +59,9 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
   const { ticket = 1, market = 1, retention = 1, referral = c.service.referral, adoption = 0 } = study ?? {};
   const { h, w, terms } = live ?? {};
   const current = h?.stock ?? 0;
+  const bank = live?.bank,
+    broker = w?.broker;
+  const net = bank?.net ?? 0;
   const observed = live
     ? {
         accounts: live.w.accounts,
@@ -68,7 +73,8 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         income: live.w.income,
         expense: live.expense,
         ftp: live.ftp,
-        pretax: live.w.income + live.ftp - live.expense,
+        ...(bank && broker ? { bank, broker } : {}),
+        pretax: live.w.income + live.ftp + net - live.expense,
       }
     : null;
   // The comparison starts immediately after this close. A still-unknown
@@ -118,6 +124,33 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         const base = extra - newUnits * (1 - c.trust.partial);
         const commissioned = nextMonth + elapsed - 1 >= ready;
         const offer = (advice + (commissioned ? management : 0)) / 12;
+        if (broker && bank && live) {
+          // Preserve signed rates and actual holdings. A one-off admission
+          // commission cannot become a recurring yield on all mandates.
+          const upfront =
+            terms?.network?.brokerage?.annuity?.arrangement === 'upfront' ? broker.insurance : 0;
+          const steady = current ? (broker.gross - upfront) / current : 0;
+          const orders = current ? (broker.trades * c.brokerage.commission) / current : 0;
+          const old = Math.min(current, n);
+          const offer = current
+            ? steady + orders * (c.service.pricing[price] - 1)
+            : accounts * c.brokerage.orders * c.brokerage.commission * c.service.pricing[price];
+          const admissions = live.h.stock - live.h.opening + live.h.lost;
+          const single = admissions > 0 ? upfront / admissions : 0;
+          const receipts = bankShare(
+            round(Math.max(0, (old * steady + offer * base + newUnits * single) * demand)),
+            m.share,
+          );
+          const multiple = current ? n / current : 0;
+          const funding = round((live.ftp + net - live.w.reversal) * multiple);
+          const costs =
+            fixed +
+            Math.min(m.capacity, n + live.h.backlog) * t.each * m.prices +
+            (n >= t.stepAt ? t.step * m.prices : 0) +
+            live.w.referrals * fraction +
+            newUnits * accounts * referral * c.trust.referralCost * m.prices;
+          return receipts + funding - round(cost * costs);
+        }
         const billed =
           round((w?.billed ?? 0) * (fraction - installedRamp * (1 - c.trust.partial))) +
           bankShare(round(offer * base - (commissioned ? (earlySurvivors * management) / 12 : 0)), m.share);
@@ -148,7 +181,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
       const first = available ? curve.first : null;
       const next = curve.crossings.find((x) => x.volume > current && x.after >= 0);
       const contribution = observed
-        ? observed.income + observed.ftp - round(cost * observed.expense)
+        ? observed.income + observed.ftp + net - round(cost * observed.expense)
         : curve.contribution;
       const installed = first === null || !current ? 0 : Math.min(1, first / current);
       const added = first === null ? 0 : Math.max(0, first - current);

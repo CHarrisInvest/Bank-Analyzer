@@ -1,3 +1,4 @@
+import { brokerMonth, commissioning, type BrokerInputs, type BrokerLot } from './brokerage';
 import type { BankConfig, BusinessCase, WealthContract, TrustRelease, ServicePolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { roundHalfAway as round } from '../core/money';
@@ -69,7 +70,16 @@ function supervision(c: BankConfig, t: WealthContract, prices: number) {
 export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: WealthContract, available: number) {
   const incident = !!s.incidents.tail,
     departure = d.departed === a.month;
-  const overhead = a.fixed ? supervision(c.config, t, a.prices) : 0;
+  const overhead = a.fixed
+    ? supervision(c.config, t, a.prices) +
+      (t.network?.brokerage
+        ? round(
+            commissioning(c.config, t.network.brokerage, d.paid).filter((m) => m.start <= a.month).length *
+              c.config.brokerage.oversight *
+              a.prices,
+          )
+        : 0)
+    : 0;
   const q = c.config.service.pools.wealth;
   const free =
     available -
@@ -78,13 +88,24 @@ export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: Wealth
     a.severance -
     a.termination -
     overhead -
-    round((q.step + (a.opening + a.backlog) * q.each) * a.prices);
+    round(
+      (q.step +
+        (a.opening + a.backlog) * (q.each + (t.network?.brokerage?.research ? c.config.brokerage.data : 0))) *
+        a.prices,
+    );
   a.funding &&= free >= 0;
   a.operational &&= !incident;
   if (!a.operational) a.limit = 0;
   a.room =
     a.operational && a.funding
-      ? Math.min(a.room, free / ((q.each + c.config.trust.referralCost) * a.prices))
+      ? Math.min(
+          a.room,
+          free /
+            ((q.each +
+              (t.network?.brokerage?.research ? c.config.brokerage.data : 0) +
+              c.config.trust.referralCost) *
+              a.prices),
+        )
       : 0;
   if (!a.room) {
     a.portable = 0;
@@ -93,12 +114,19 @@ export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: Wealth
   const release = d.release;
   const transfer = lockHandoff(s, d, a, available, overhead);
   return {
-    reserve: overhead + transfer + round(a.room * a.prices * c.config.trust.referralCost),
+    reserve:
+      overhead +
+      transfer +
+      round(a.room * a.prices * c.config.trust.referralCost) +
+      (t.network?.brokerage?.research
+        ? round((a.opening + a.room + a.backlog) * a.prices * c.config.brokerage.data)
+        : 0),
     inputs: { incident, departure, yieldStart: tenYear(c, s), ...(a.handoff && release ? { release } : {}) },
   };
 }
 
 interface Inputs {
+  broker?: BrokerInputs;
   incident: boolean;
   departure: boolean;
   yieldStart: number;
@@ -109,6 +137,7 @@ interface Inputs {
   release?: TrustRelease;
 }
 interface Position {
+  lot?: BrokerLot;
   ticket: number;
   price: ServicePolicy['pricing'];
   product: 'fund' | 'model' | 'managed';
@@ -120,6 +149,8 @@ interface Opening {
   rows: Position[];
   claim: number;
   linked: number;
+  insuranceClaim?: number;
+  dataClaim?: number;
   score: number;
   total: number;
 }
@@ -137,8 +168,26 @@ export function wealthStatement(
     team = c.service.pools.wealth;
   const bondReturn = x.yieldStart / 12 - f.duration * (x.yieldEnd - x.yieldStart);
   const loss = h.opening ? Math.min(1, h.lost / h.opening) : 0;
-  const delivered = h.authority && h.staffing && h.operational && h.stock ? h.served / h.stock : 0;
+  const delivered =
+    (!x.broker || h.funding) && h.authority && h.staffing && h.operational && h.stock
+      ? h.served / h.stock
+      : 0;
   const ready = h.month >= paid + c.authority.shortMonths;
+  const desk = x.broker
+    ? brokerMonth(
+        c,
+        t,
+        h,
+        paid,
+        x.broker,
+        x.equityReturn,
+        bondReturn,
+        delivered,
+        prior?.rows.reduce((n, r) => n + (r.lot?.bankPledge ?? 0), 0) ?? 0,
+        (prior?.linked ?? 0) * (1 - loss) + h.cross * householdsPerUnit(t.large, q.largeTicket),
+        h.stock * householdsPerUnit(t.large, q.largeTicket),
+      )
+    : null;
   const rows = [];
   // Each dollar has exactly one ticket, signed price and vehicle. Admissions
   // occur after the market mark. An interrupted mandate keeps its vehicle.
@@ -163,15 +212,31 @@ export function wealthStatement(
         const distribution = Math.min(held, round((held * (f.distribution + (f.aging * age) / 12)) / 12));
         const withdrawal = Math.min(held - distribution, round((held * f.withdrawal) / 12));
         const invested = held + contribution - distribution - withdrawal;
-        const { stock, bond } = performance(invested, t.equity, x.equityReturn, bondReturn);
+
         const additions = round(won * team.unit * 100);
-        const ending = invested + stock + bond + additions;
+
         const accounts = units / ticket,
           admitted = won / ticket,
           lost = ((before?.units ?? 0) * loss) / ticket;
         const billable = ((carried + won * f.partial) / ticket) * delivered;
         const base = round((invested + additions * f.partial) * delivered);
-        const advisory = round(annualAdvice(c, base, billable, t.schedule, c.service.pricing[price]) / 12);
+        const lot = desk?.mark({
+          before: before?.lot,
+          opening,
+          invested,
+          additions,
+          accounts,
+          billable,
+          price: c.service.pricing[price],
+          loss,
+        });
+        const { stock, bond } = lot
+          ? { stock: lot.stock + lot.cryptoReturn, bond: lot.bond }
+          : performance(invested, t.equity, x.equityReturn, bondReturn);
+        const ending = lot?.ending ?? invested + stock + bond + additions;
+        const advisory = lot
+          ? lot.advice
+          : round(annualAdvice(c, base, billable, t.schedule, c.service.pricing[price]) / 12);
         // Model construction is paid out of the advisory invoice. A proprietary
         // fund has a separately elected management charge on its own principal.
         const internal = product === 'model' ? Math.min(advisory, round((base * q.model) / 12)) : 0;
@@ -200,9 +265,11 @@ export function wealthStatement(
           advisory,
           internal,
           management,
-          gross: advisory + management,
+          ...(lot ? { lot } : {}),
+          gross: lot?.gross ?? advisory + management,
         });
       }
+  const broker = desk?.finish();
   const positions = rows;
   const sum = (key: keyof (typeof positions)[number]) => positions.reduce((n, r) => n + Number(r[key]), 0);
   const total = sum('ending'),
@@ -219,6 +286,14 @@ export function wealthStatement(
   const collected = due - reversal,
     immediate = round(billed * f.collection),
     claim = billed - immediate;
+  const insurance = bankShare(broker?.insurance ?? 0, share),
+    data = Math.min(billed - insurance, bankShare(broker?.research ?? 0, share));
+  const insuranceClaim = Math.min(claim, round(insurance * (1 - f.collection)));
+  const dataClaim = Math.min(claim - insuranceClaim, round(data * (1 - f.collection)));
+  const insuranceCredit = due ? round((reversal * (prior?.insuranceClaim ?? 0)) / due) : 0;
+  const dataCredit = due
+    ? Math.min(reversal - insuranceCredit, round((reversal * (prior?.dataClaim ?? 0)) / due))
+    : 0;
   const income = billed - reversal,
     cash = immediate + collected;
   const payout = t.network ? 0 : round(billed * team.payout);
@@ -231,7 +306,7 @@ export function wealthStatement(
   const attorney = introductions * f.attorney,
     cpa = introductions - attorney;
   const referrals = round(introductions * f.referralCost * h.prices);
-  const oversight = h.fixed ? supervision(c, t, h.prices) : 0;
+  const oversight = (h.fixed ? supervision(c, t, h.prices) : 0) + (broker?.cost ?? 0);
   const sat = c.satisfaction,
     previous = prior?.score ?? sat.start;
   const movement = prior?.total ? returns / prior.total : 0;
@@ -241,6 +316,7 @@ export function wealthStatement(
   const service = h.stock ? delivered : 1;
   const raw =
     sat.neutral +
+    (broker?.effect ?? 0) +
     q.servicePoints * (service - 1) +
     q.performancePoints * movement -
     q.pricingPoints * premium -
@@ -259,13 +335,22 @@ export function wealthStatement(
   );
   const attrition = Math.min(1, (x.departure ? f.departureLoss : 0) + Math.max(0, -movement) * f.drawdown);
   const retention = h.opening ? 1 - loss : null;
-  const relationshipMargin = income - payout - h.unitCost;
+  const relationshipMargin = income - payout - h.unitCost - (broker?.cost ?? 0);
   const annualLoss = retention === null ? 0 : Math.min(1, (1 - retention) * 12);
   const value = c.customers.value;
   const ltv = accounts
     ? (relationshipMargin * 12) / accounts / (Math.max(value.leastAttrition, annualLoss) + value.discount)
     : null;
   return {
+    ...(broker
+      ? {
+          broker,
+          insuranceClaim,
+          dataClaim,
+          insuranceIncome: insurance - insuranceCredit,
+          dataIncome: data - dataCredit,
+        }
+      : {}),
     inputs: x,
     rows,
     total,
@@ -273,8 +358,16 @@ export function wealthStatement(
     ltv,
     households: accounts,
     clients: accounts,
-    providerAssets: t.network ? total : 0,
-    providerTerminated: !!prior && h.termination > 0 && providerWithdraws(t, paid, h.month, prior.total),
+    providerAssets: t.network ? total - (broker?.sweep ?? 0) : 0,
+    providerTerminated:
+      !!prior &&
+      h.termination > 0 &&
+      providerWithdraws(
+        t,
+        paid,
+        h.month,
+        prior.total - prior.rows.reduce((n, r) => n + (r.lot?.sweep ?? 0), 0),
+      ),
     managed: t.network ? 0 : total,
     fund,
     model,
@@ -320,10 +413,12 @@ export function closeWealth(
   inputs: ReturnType<typeof lockWealth>['inputs'],
   media: number,
   mediaWins: number,
+  broker?: BrokerInputs,
 ) {
   const prior = d.history.at(-1)?.wealth;
   const w = wealthStatement(c.config, h, t, share, d.paid, prior, {
     ...inputs,
+    ...(broker ? { broker } : {}),
     media,
     mediaWins,
     equityReturn: Number(s.macro?.values[c.macro.layout.at.equityReturn] ?? 0),

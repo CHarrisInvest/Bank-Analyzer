@@ -11915,3 +11915,81 @@ economic misses. Provider withdrawal is one contractual review. No random
 provider failure. Preserve 463 unresolved filings / $328,276,000, source
 checks and 8.15.11. Stop under §§8.2 and 8.10. Brokerage needs separate
 owner authorization and a fresh session. Keep Batch A ahead of B.
+
+### 2026-12-19 — Phase 9 Stage 14 — Brokerage
+
+Owner authorized Stage 14 only after 13 and shared Stages 1–5. Batch A,
+9.P1b, IDs 26 and 28. [Stage 13 corrective GitHub verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50520360965)
+at `63d00e67` passed all six jobs. [Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50520360965/job/155885733554)
+matched 2,409 Vitest in 171 files and 88 Playwright in 11, once each.
+Clean local and live de-novo matched after leaving the older work checkout.
+[9.14.1–13](OWNER_DECISIONS.md#phase-9-stage-14--brokerage) and
+[CLI worksheet](../../denovo/README.md#brokerage-example). Frozen judgments
+in `businesses/brokerage.json`. Save 88 and rule 31. Same seeds and pins.
+
+| Boundary | Measured or implemented |
+|---|---|
+| Entry | Partner only. Signed elections, player consent and separate funding. Staff local Wealth coverage, cap at provider capacity. Equities before add-ons. Count three operating closes per lead, options before margin. License review for annuities. Advisory Build and Lift-out, separate conversion and Buy proposal stay under 13. |
+| Clients | Shared county contest with Trust and advice, inherited leads, prices, queues, CAC, LTV and separate score. Service draft, styles, policy rate cap and delegated credit and data choices. On interruption continue custody and settlement. Transfer only with consent, qualification and resolved exposures. |
+| Month 25 | 98.231462 grouped accounts, 196.462923 equity orders and 12.278933 option contracts. Score 64.11. $28,211,683.82 includes $2,796,951.94 swept, $1,787,024.44 insured and $1,009,927.50 uninsured. Brokered concentration 5.53%. Short FTP. $6,347,658.86 robo is inside provider assets. Annuity principal outside. |
+| Risk | $1,875,258.67 dealer margin. Bank drawn $956,233.77 and unused $956,462.06. Funded ACL $155.41, unfunded reserve $286.94, charge $14.82, liquidation $133.33. Disjoint pledges. Crypto halt, expense and reputation shock. Retain pooled defaults and proxy valuations. |
+| Income | $19,500.32 gross, $6,825.11 billed, $1.40 reversed. Split 5.d.(1), licensed 5.d.(3) and residual 5.l. Bank interest and provision separately. Both closes reconcile. $42,438.99 capital. Revenue allocation pretax −$117,954.65, RWA −$116,611.43. Keep annualized negative returns on thin allocated equity. Runoff discharges at 74. |
+| Scale | Lean independent case 73 original units and 13 months vs 65–90 and 6–15. 1,728 paths, 774 crossings, 1,010 unattainable and 630 sustained recoveries. Staffed live example misses at all six curves. Fixed allocations, activity and mix sensitivities, no assumed renewals. |
+| Review | Corrected zero-cent liquidation tails, margin release at exit and final sweep expense after full withdrawal. Charged-off collateral sales reduce outside positions and borrowing base. Interrupted shared desks, expiry, simultaneous run, paid and free research, overload, conditional transfer, tamper rejection and packet parity tested. |
+| Controls | Sixteen invented CLI commands through Wealth succeeded. Same 6/11.52/144 units, 2.172767 scarce mandates, $7,866.67/$9,033.33, review 16 and discharge 61. Unchanged month-25 pretax $1,790.01/−$107,580.45/−$46,842.40 and 854/740/1,044 across 4,752 paths. Trust 51 retained $13,065,376.01 of $44,431,691.78, no fees, discharge 103. |
+
+W13 isolated alternating strict replays. Linux x64 AMD EPYC 9V74, four
+CPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0. Data 2026-06-30-ba8e91da0b.
+Same machine and game for each pair. Each timing column gives the median
+and all 15 observations. All saves 25.4 MB.
+Forecast 125.78 → 132.87 ms (+5.64%). Preview 148.00 → 154.25 ms (+4.22%).
+Both below the 20% regression threshold. Only pair 1 Brokerage exceeded
+150 ms on forecast. Keep the Intel results and reference investigation.
+
+| Pair | Exit | Hash | Mean / quarter ms | Forecast ms | Preview ms |
+|---|---|---|---|---|---|
+| 1 63d00e67 | 0 | c58c467d841d4490 | 257 / 547 | **142.12** · 163.46, 164.45, 142.15, 153.61, 141.19, 149.26, 137.27, 129.98, 148.70, 142.12, 138.03, 131.84, 145.38, 139.25, 141.81 | **159.74** · 180.05, 155.13, 197.91, 176.49, 171.02, 190.63, 154.61, 158.64, 148.74, 161.19, 145.34, 175.00, 147.68, 159.74, 157.88 |
+| 1 Brokerage | 1 | c58c467d841d4490 | 253 / 441 | **155.65** · 196.98, 216.49, 197.78, 200.27, 180.66, 202.69, 155.65, 129.86, 131.60, 159.62, 130.66, 133.93, 152.87, 151.48, 150.18 | **186.45** · 172.03, 175.24, 165.84, 164.37, 207.68, 198.86, 193.18, 201.52, 188.78, 190.68, 170.11, 186.94, 186.45, 180.91, 173.37 |
+| 2 63d00e67 | 0 | c58c467d841d4490 | 233 / 487 | **125.78** · 142.42, 138.24, 144.83, 139.49, 125.81, 125.78, 130.98, 122.04, 134.41, 119.40, 123.63, 119.00, 120.42, 122.70, 125.78 | **148.00** · 168.20, 147.13, 154.36, 157.14, 149.55, 147.77, 142.96, 144.76, 153.00, 135.68, 148.00, 163.39, 150.40, 136.61, 129.92 |
+| 2 Brokerage | 0 | c58c467d841d4490 | 241 / 464 | **132.87** · 155.62, 151.10, 155.35, 146.96, 145.61, 127.69, 136.37, 126.95, 118.25, 128.55, 132.87, 146.44, 132.08, 120.72, 125.59 | **149.65** · 224.42, 149.65, 157.73, 153.00, 159.42, 145.24, 142.07, 142.47, 147.86, 150.77, 138.77, 132.10, 154.67, 149.62, 155.01 |
+| 3 63d00e67 | 0 | c58c467d841d4490 | 240 / 471 | **122.70** · 146.45, 136.36, 122.70, 131.10, 132.29, 122.81, 120.10, 115.42, 111.30, 122.83, 115.48, 113.28, 123.97, 115.53, 115.29 | **142.96** · 155.44, 165.63, 145.45, 151.64, 157.91, 136.09, 128.88, 132.30, 134.57, 134.23, 142.96, 138.10, 136.25, 143.48, 146.32 |
+| 3 Brokerage | 0 | c58c467d841d4490 | 239 / 455 | **131.54** · 177.22, 145.38, 129.65, 131.54, 126.67, 122.22, 134.15, 124.01, 119.09, 133.20, 146.21, 123.57, 131.07, 243.12, 133.38 | **154.25** · 185.30, 183.17, 157.72, 156.08, 154.25, 139.04, 154.64, 140.38, 146.94, 145.60, 145.46, 159.81, 161.60, 146.45, 135.08 |
+
+Focused lint and simulation typecheck passed. Inherited 316 cases across
+15 files included the four Phase 8 corrections. Final 42 across Brokerage,
+Wealth and Wealth corrections passed. 21 affected browser cases passed on
+system Chromium. Playwright CDN was unavailable.
+One two-worker verify finished 13/14 in 919.637 s. The Treasury policy
+round-trip still asserted save 87. Updated the assertion to 88 for the
+new custody book. Preserved the original failure and reran the unit step
+separately. The first run passed 2,424/2,425 and 88/88 browser cases.
+
+All eight layers and nine portable checks passed, including 3,973 historical
+bank comparisons and the historical credit run. Kept 2 opening, 6 failure
+and 4 operations diagnostics, 19 forced runs / $565B, 51 closures, 3.12%
+stress NCO, 0.39/0.24 betas and the build chunk warning. Same ordered hashes
+`2695f9b2009f2386` and `c58c467d841d4490`. Mean 274.37 ms, slowest
+quarter 440 ms, forecast 151 ms and preview 157 ms. 25,372,585 bytes.
+Still $83,967.34 quarter at 36, $418,219.50 release at 45, $9,100,942.66
+NI, $383,329,667.81 assets, $37,600,942.66 CET1, $6.8M sold for $75K.
+The identical end state preserves the earlier trailing $3,746,087.53 pretax,
+$325,662.03 tax, $3,420,425.50 net, $1,256,953.28 provision vs $647,503.74
+expected and 20.94% RAROC vs 10.90% COE. Carry the prior severe plan gap
+$23,097,682.30 at 141 separately from failure. Both 24-month paths survived.
+Retain the 7,200-close panel and 1,387 closures, Manual −$8.488M / 3.295%
+leverage and five-bank 82.94% / 83.032% concentrations without recalibration.
+
+The unit rerun passed 2,425/2,425 in 464.74 s. Outlook fan 10.258 s and
+9.337 s on recovery under the unchanged 20 s limit. Fresh runtime discovery
+matched all 2,425 Vitest in 172 files and 88 Playwright in 11 exactly once.
+
+
+Keep 463 unresolved fiduciary filings totaling $328,276,000 unassigned.
+Paired raw-input verification, FDIC and SBA evidence remain owner-machine
+work. Preserve grouped cohorts, duration, aging, pooled prepayment,
+unidentified liquidation estimates, fixed mix and signed review limitations.
+Keep frozen economic misses, run failures, growth and fee concentrations,
+earlier timing misses and recoveries and 8.15.11. Stage 34 industry, 35
+screens, 36 acceptance. Stop under §§8.2 and 8.10. Stage 15 Agency needs
+new authority and a fresh session. No own dealer until 17, no marketplace
+closing before Phase 10, no release or merge.

@@ -111,7 +111,7 @@ function derive(c: Catalog, rows: Fact[], target: number) {
       : 0;
     f.capital = round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
-    if(f.line==='ownCards'&&f.product.startsWith('credit_card_'))
+    if((f.line==='ownCards'&&f.product.startsWith('credit_card_'))||(f.line==='networking'&&f.product==='securities_based'))
       f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
     else if (f.originations && !(f.line==='sba'&&f.product==='sba_7a'))
       f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
@@ -223,7 +223,7 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     if (!h || h.month !== month) continue;
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
-    row.transactions = h.done;
+    row.transactions = h.wealth?.broker?.trades??h.done;
     row.accounts = h.trust?.accounts??h.wealth?.accounts??h.stock;
     row.payout = h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
@@ -281,7 +281,7 @@ export function capture(
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
-    const f = fact(book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
+    const f = fact(book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
     f.balance = Number(balances[i]);
@@ -303,9 +303,13 @@ export function capture(
     const list: Fact[] = [];
     deposits.set(p.id, list);
     c.depositSegments.forEach((seg, j) => {
-      const cell = match.deposits[i]?.[j];
+      // Final withdrawal still has half a month's expense and the next
+      // close pays the accrued interest to the former depositor.
+      const cell = match.deposits[i]?.[j] ?? (p.id==='sweep_brokerage' && seg.id==='wholesale' &&
+        (b.deposits.interest[i]||s.entityBooks?.services?.desks.find(d=>d.brokerage)?.history.at(-2)?.custody?.expense)
+        ? {amount:0,months:1,ftp:0} : undefined);
       if (!cell) return;
-      const f = fact(p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
+      const f = fact(b.deposits.sweepUninsured!==undefined&&p.id==='sweep_brokerage'?'networking':p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
       rows.push(f);
       f.balance = cell.amount;
       f.ftp = cell.ftp;
@@ -323,6 +327,20 @@ export function capture(
     if (d.bank) {
       const f=row(named(s,d.id),'business.'+d.id);
       products.set(f.product,f);
+      const close=d.history.at(-1);
+      if(close?.custody){
+        const x=close.custody,prior=d.history.at(-2)?.custody;
+        const dep=deposits.get('sweep_brokerage')?.find(r=>r.segment==='wholesale');
+        const loan=loans.get('securities_based');
+        if(dep)dep.accounts=0;
+        // Attribute the principal and last month's interest even on final withdrawal.
+        const cash=x.sweep-(prior?.sweep??0)-(prior?.expense??0);
+        if(dep){dep.cash+=cash;alm.cash-=cash;}
+        if(loan){
+          const net=x.paid+x.cured+x.recovered+x.liquidated+(prior?.interest??0)-x.originated;
+          loan.cash+=net;alm.cash-=net;
+        }
+      }
       const issued=d.history.at(-1)?.issuing;
       if(issued){
         for(const credit of issued.books){
@@ -476,7 +494,7 @@ export function capture(
       if (list?.length) {
         const parts = split(
           value,
-          list.map((f) => f.balance),
+          list.map((f) => list.length===1?1:f.balance),
         );
         list.forEach((f, j) => {
           f[k as (typeof flows)[number]] += Number(parts[j]);
@@ -754,6 +772,15 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.custody){
+          const x=h.custody;
+          const loan=bank.find(f=>f.line==='networking'&&f.product==='securities_based');
+          const deposit=bank.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
+          if((loan?.balance??0)!==x.debt||(loan?.interestIncome??0)!==x.interest+x.cured||
+            (loan?.originations??0)!==x.originated||(loan?.provision??0)!==x.provision||
+            (deposit?.balance??0)!==x.sweep||(deposit?.interestExpense??0)!==x.expense)
+            return 'Invalid brokerage loan or sweep attribution';
+        }
         if(h.wealth){
           const w=h.wealth;
           const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+

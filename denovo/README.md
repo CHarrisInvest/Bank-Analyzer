@@ -34,6 +34,7 @@ pnpm sim:run --issuing-corrections # Invented renewal stops, payables eligibilit
 pnpm sim:run --trust-example       # Invented bank trust powers, fiduciary flows, fees, studies and discharge.
 pnpm sim:run --wealth-corrections  # Household bids, fee timing, contract expiry and provider withdrawal.
 pnpm sim:run --wealth-example      # Invented networking, private bank, RIA, internal funds, pricing, exit and payback.
+pnpm sim:run --brokerage-example   # Partner custody, bank sweeps and credit, live curves, independent study and exit.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -2040,3 +2041,89 @@ assets and fees unchanged. Private direct expense falls $0.38, allocations
 rise $5.71 and revenue-based overhead rises $0.33. Total expense rises $5.66
 from $131,777.51. RWA-based pretax falls $5.33 to −$105,095.05. Networking
 and RIA pretax and all independent planning results are unchanged.
+
+### Brokerage example
+
+Run `pnpm sim:run --brokerage-example` from `denovo/`. The last JSON line
+includes the signed partner example at month 25, allocated results, RI detail,
+six live curves, the independent worksheet and the final discharge. Cents,
+annual decimal rates and expected account counts. All scenarios are invented.
+
+Sign `wealth.network.brokerage` with a networking launch or a separately
+reviewed conversion. Omit it to keep the Stage 13 referral agreement.
+`bin/brokerage.ts` gives the complete elections. A signed program needs a
+positive participation fraction and evidence of approval. The initial
+agreement reserves the features and their sequence. Schedule dates assume
+continuous readiness. Each `after` counts operating months from equities.
+The three-month lead accrues only with authority, staff, funding and working
+controls. Margin follows options and cannot cover more accounts. Annuities
+add a license review to the original filings. The bank still needs the
+board vote, unexpired consent, a funded commitment, staff and technology.
+Active program lists in a statement describe that close. Current restrictions
+and the next review can prevent intake even after a good month.
+
+Use the ordinary `service` edit with a month and a line containing `id`,
+`policy` and optional `brokerage: {rate, free, ltv}`. Manual takes the entered
+values. Policy caps the rate at the share of prior SOFR in configuration.
+Delegated also chooses free data and adjusts LTV for a backlog, collateral
+calls or weak capital. Styles and set-all affect staffing mode. Preview with
+`engine.previewService`. Signing, converting, renewing, committing, restarting,
+exiting and a qualified, consented transfer remain player actions.
+The provider cannot transfer unsettled positions, live bank exposure or
+margin through a service instruction. Outside securities stay off RC-T.
+
+#### Independent cash checks
+
+* One established $250,000 account with no opening cash or returns allocates
+  $25,000 to cash. A 25% managed election invests $56,250 of the remaining
+  $225,000. At 80 bp the monthly fee is $37.50. It receives one mark inside
+  the client balance. The model bills fees separately from custody principal.
+  Two $5 orders and 2 × 25% × 25% option contracts at $1 give $10.13 after
+  rounding. A quarter subscription at $20 adds $5 when paid. Free research
+  still costs $1.50 at base prices. A 25% annuity election on a new $250,000
+  admission moves 5% × 25% × $250,000 = $3,125 to the insurer. The upfront
+  commission is $93.75 or the annual 25 bp trail starts at $0.65 per month.
+* Two equal $300,000 cash positions with one linked depositor already at
+  $240,000 in the same ownership category leave $10,000 + $250,000 insured
+  and $340,000 exposed. Evidence is required. For an unchanged $25,000
+  sweep at 2%, monthly interest is $41.67 paid outside next month.
+  A 4% one-month transfer rate less 5 bp option cost gives $82.29 of FTP
+  with a Treasury offset. A last-day exit still costs half a month's interest.
+  Run withdrawals come from the remaining balance after normal departures.
+* On $100,000 of qualifying collateral, a 15% haircut and 60% LTV permit
+  $51,000. Half drawn at SOFR 4% plus 2% earns $127.50 on a full month.
+  $25,500 unused over three years at 1 bp gives $7.65 before overlay.
+  The funded loan uses ordinary grid credit and lifetime allowance. A
+  separate $100,000 dealer block supports $40,000 at 50% initial and 80%
+  utilization. In the test an 80% decline leaves $20,000 in each block.
+  Each sells $20,000. The provider bears its own $20,000 shortfall. The
+  bank retains the unsatisfied claim. From $250,000, $50,000 after the
+  decline less both sales leaves $10,000. Crypto has a separate outside
+  position, levered return proxy and volume halt. A $1,000 token position
+  with a 10% equity decline loses $300 and crosses the 25% halt threshold.
+* The live close has $25,414,731.88 outside plus $2,796,951.94 on deposit
+  = $28,211,683.82. The outside amount includes $24,229.77 cash, $37,580.34
+  unsettled, $18,752,453.32 equities, $252,809.59 crypto and $6,347,658.86
+  managed. Another $204,879.88 of insurer contracts is excluded. The bank
+  earns 35% × $19,500.32 = $6,825.11. The provider keeps $12,675.21.
+  Less $1.40 reversal gives $6,823.71, also $6,827.11 cash plus $136.50
+  closing claim less $139.90 opening. Interest $5,540.52 less $4,747.45
+  expense plus $7,531.43 FTP and $6,823.71 fees less $2.16 provision,
+  $42,201.93 direct costs, $89,285.81 allocated and $1,612.96 overhead
+  gives −$117,954.65. The second allocation gives −$116,611.43.
+
+#### Scale and limits
+
+The independent worksheet runs 1,728 paths over tickets, trades, shares,
+sweep rates and cash fractions, advisory adoption, line usage, expense stress
+and supervision. For the lean comparator, $2,700 monthly fixed divided by
+($25,000 × 2% / 12 + $10 × 35% − $8) gives 72.65 units before rounding.
+72 lose $24 and 73 earn $13.17. Rebuild to 120 units in six months with
+$5,000 upfront and no sweep spread in the first quarter. Sustained recovery
+is month 13. This comparator omits local seats. Its 65–90 and 6–15 priors
+do not promise recovery for a staffed bank. Read every crossing in
+`study.paths`, including reversals at cost steps. Live curves hold the current
+recurring mix per unit, bank spreads, loss experience and team fixed, adjust
+new orders for price and stop at the known authority horizon. Uncommissioned
+add-ons earn no assumed benefit. Actual accepted volume still requires county
+demand. Preserve negative and unattainable results.

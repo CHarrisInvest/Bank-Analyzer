@@ -1,3 +1,5 @@
+import {invalidCustody} from './brokerage-books';
+import {brokeragePolicy} from '@denovo/config';
 import {invalidWealth} from './wealth-validation';
 import {invalidTrust,invalidRelease} from './trust-validation';
 import {invalidIssuing,invalidStatements} from './issuing-validation';
@@ -25,6 +27,8 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
   const e = s.entityBooks,
     book = e?.services;
   if(invalidStatements(c,s))return true;
+  if((s.bank.loans.grid.securedLine||s.bank.deposits.sweepUninsured!==undefined)&&
+   !book?.desks.some(d=>d.brokerage&&d.history.length))return true;
   if (!e) return false;
   if (!Array.isArray(e.children) || !Array.isArray(e.pending)) return true;
   const ids = new Set<number>();
@@ -111,10 +115,11 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       !Number.isSafeInteger(d.paid) ||
       d.paid <= b.effective ||
       d.paid >= next ||
+      (!!d.brokerage!==!!b.terms.wealth?.network?.brokerage)||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       (!!d.fiduciary!==!!b.terms.trust)||
-      (b.terms.wealth&&((d.transfer&&(b.terms.wealth.network||d.exit===undefined||d.transfer.id!==d.id||d.transfer.month!==next))||d.fiduciary||d.trustOpening||
+      (b.terms.wealth&&((d.transfer&&((b.terms.wealth.network&&!b.terms.wealth.network.brokerage)||d.exit===undefined||d.transfer.id!==d.id||d.transfer.month!==next))||d.fiduciary||d.trustOpening||
         (!d.history.length&&(d.wealthOpening||d.wealthBasis||d.trustBasis||d.team.producers||d.team.managers||d.team.support||d.hires.length))))||
       (d.pool==='wealth'?invalidRelease(d.transfer,d.release):!!d.release)||
       (d.fiduciary&&(!Array.isArray(d.fiduciary)||new Set(d.fiduciary.map(x=>x.name)).size!==d.fiduciary.length))||
@@ -212,7 +217,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         h.prices,
         d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);

@@ -137,6 +137,13 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
           const n = remTerm[i] as number;
           const smm = speeds ? (speeds[i] as number) : productSmm;
           const seasoned = (k === 0 ? held - (fresh[row] as number) : held) - (late ? lateIn(late, i) : 0);
+          if(grid.securedLine?.product===p && seasoned>0){
+            const paid=Math.min(grid.securedLine.repayment,Math.max(0,seasoned-Number(grid.modified?.[i]??0)));
+            grid.securedLine.repayment-=paid;
+            balance[i]=held-paid;
+            scheduled+=paid;
+            continue;
+          }
           if(statement){
             const j=i-p*tiers*buckets;
             const grace=Number(statement.grace[j]);

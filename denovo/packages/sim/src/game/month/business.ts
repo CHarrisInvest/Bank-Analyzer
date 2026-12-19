@@ -1,3 +1,4 @@
+import {recordCustody} from '../../businesses/brokerage-books';
 import { archiveTrustBasis } from '../../businesses/trust-validation';
 import {officerExpense,turnover} from '../../businesses/trust-office';
 import {postBoxes} from '../../businesses/treasury';
@@ -56,6 +57,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(s.bank.loans.grid.securedLine)recordCustody(catalog,s);
         if(s.businesses.cases.length)officerExpense(parts,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');
         if(s.entityBooks?.boxes)postBoxes(catalog,s,ctx.month,'opex');

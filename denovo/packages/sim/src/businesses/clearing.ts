@@ -1,3 +1,4 @@
+import {brokerInputs,placeSweep} from './brokerage-books';
 import {wealthEvidence} from './wealth-validation';
 import {lockWealth,closeWealth,householdsPerUnit} from './wealth';
 import {lockTrust,closeTrust} from './trust';
@@ -332,7 +333,8 @@ export function compete(
     }
     if(wealth&&b.terms.wealth){
       const campaign=work.marketing.wealth?.find(x=>x.id===d.id);
-      closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0);
+      closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,brokerInputs(c,s,d,h,work));
+      if(h.wealth?.broker)placeSweep(c,s,d,h,work);
     }
     if(policy&&b.terms.issuing){
       h.issuing=openIssue(c,h,last,b.terms.issuing,policy,funnel,work.marketing,converted,disrupted,share,!!invite);
@@ -441,7 +443,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed

@@ -1,3 +1,4 @@
+import {brokerAvailable} from '../businesses/brokerage-books';
 /**
  * Read model of the origination funnel for Lending > Pricing and standards, Tier allocation and
  * Pipeline (19_ui_ux_spec.md §4.3; 07_lending_and_credit.md §3-§4): each product's term sheet
@@ -207,7 +208,7 @@ export function lendingView(catalog: Catalog, calendar: Calendar, regional: Regi
   const products = catalog.loans.map((p, i): LendingProductView => {
     const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
     const statement=issued?.issuing?.books.find(b=>b.id===p.id);
-    const offered = settings.loanOffered[i] === true||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
+    const offered = settings.loanOffered[i] === true||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
     const rows = (values: ArrayLike<number>) => Array.from({ length: T }, (_, t) => (values[i * T + t] as number) / CENTS);
     // At a month end nothing is left in the slot of loans due at once: the next slot closes in the coming month.
     const pipeline = new Array<number>(due - 1).fill(0);

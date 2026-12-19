@@ -177,6 +177,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
         fiduciary[key]+=h.trust[key];
     }
   }
+  let annuity=0,research=0;
   const wealth={advisory:0,networking:0,providerAssets:0,managed:0,claim:0};
   let hasWealth=false;
   for(const d of state.entityBooks?.services?.desks??[]){
@@ -185,6 +186,10 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
       const w=h.wealth;
       if(!w||h.month<first.period||h.month>last.period)continue;
       hasWealth=true;
+      if(w.broker){
+        annuity+=w.insuranceIncome??0;
+        research+=w.dataIncome??0;
+      }
       if(state.businesses.cases.find(x=>x.id===d.id)?.terms.wealth?.network)wealth.networking+=w.income;
       else wealth.advisory+=w.income;
       if(h.month===last.period)for(const key of ['managed','providerAssets','claim'] as const)wealth[key]+=w[key];
@@ -194,8 +199,9 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
     const prefix=consolidated?'HI':'RI';
     const residual=lines.find(l=>l.line===prefix+' 5.l');
     if(!residual)throw Error('Missing residual income');
-    lines[lines.indexOf(residual)]={...residual,amount:cents(residual.amount-wealth.networking)};
-    lines.push({line:prefix+' 5.d.(1)',amount:cents(wealth.networking),mdrm:[]});
+    lines[lines.indexOf(residual)]={...residual,amount:cents(residual.amount-wealth.networking+research)};
+    lines.push({line:prefix+' 5.d.(1)',amount:cents(wealth.networking-annuity-research),mdrm:[]});
+    if(annuity)lines.push({line:prefix+' 5.d.(3)',amount:cents(annuity),mdrm:[]});
   }
   if(hasTrust){
     const prefix=consolidated?'HI':'RI';

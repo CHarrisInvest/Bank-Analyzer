@@ -159,7 +159,7 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   if (!book || !services || !d || !b || d.changed === month || b.pending) return reject;
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
-    if ((trust&&(s.incidents.tail>0||!!b.terms.wealth?.network))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+    if ((trust&&(s.incidents.tail>0|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
     b.status !== 'effective' ||

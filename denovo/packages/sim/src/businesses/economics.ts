@@ -154,6 +154,15 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
         service.overhead+=referral.overhead;
       }
     }
+    if(service&&r.custody)for(const f of rows.filter(x=>x.line==='networking'&&['securities_based','sweep_brokerage'].includes(x.product))){
+      service.pretax+=f.pretax;
+      service.allocated+=f.allocated;
+      service.overhead+=f.overhead;
+      service.ftp+=f.ftp;
+      service.interestIncome+=f.interestIncome;
+      service.interestExpense+=f.interestExpense;
+      service.provision+=f.provision;
+    }
     if(service&&r.issuing)for(const loan of rows.filter(x=>x.line==='ownCards'&&x.product.startsWith('credit_card_'))){
       service.pretax+=loan.pretax;
       service.allocated+=loan.allocated;
@@ -164,7 +173,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   const last = earning.at(-1);
   if (!last) return null;
   const annual = (n: number) => round((n * 12) / records.length);
-  const revenue = annual(records.reduce((n, r) => n + r.revenue+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
+  const revenue = annual(records.reduce((n, r) => n + r.revenue+(r.custody?r.custody.interest-r.custody.expense:0)+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
     profit = annual(earning.reduce((v, r) => v + (r?.pretax ?? 0), 0));
   const first = records[0]?.opening ?? 0;
   const growth = first ? h.stock / first - 1 : 0;
@@ -186,7 +195,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves:h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
+    curves:h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.custody?{bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
         last.noninterestExpense+overhead, b.status==='effective' && !b.pending,
         (d.fiduciary??[]).filter(m=>s.businesses.cases.some(x=>x.id===m.id && x.status==='effective' && !x.pending)).map(m=>m.name)):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
@@ -229,7 +238,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis: h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
+    basis:h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold recurring activity and matched spreads per unit. Upfront commissions only on additions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
       'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };

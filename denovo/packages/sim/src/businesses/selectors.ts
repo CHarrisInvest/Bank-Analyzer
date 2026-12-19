@@ -1,3 +1,4 @@
+import {commissioning} from './brokerage';
 import {providerDue,wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
 import {CUSTOMER_KINDS} from '@denovo/config';
@@ -249,11 +250,20 @@ export function businessView(
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
         wealth:c.terms.wealth?{
           statement:desk?.history.at(-1)?.wealth,
+          ...(c.terms.wealth.network?.brokerage?{brokerage:{
+            policy:desk?.brokerage??c.terms.wealth.network.brokerage.policy,
+            schedule:desk?commissioning(catalog.config,c.terms.wealth.network.brokerage,desk.paid).map(a=>({...a,
+              remaining:Math.max(0,a.ready-desk.paid-1-(desk.history.at(-1)?.wealth?.inputs.broker?.operating??0)-Number(!!desk.history.at(-1)?.wealth?.broker?.enabled))
+            })):[],
+            bank:desk?.history.at(-1)?.custody,
+            provider:c.terms.route.mode==='partner'?c.terms.route.counterparty:null,
+            guidance:'Elect programs at signature. Equities first. Options precede margin. Only the licensed partner holds securities, crypto and margin debt. Higher sweep rates improve retention at a funding cost. Existing deposits use insurance room. Free data forgoes subscriptions. Higher bank LTV increases draw and call risk. Policy caps rates at the previous SOFR target. Delegation also adjusts research and credit. Separate bank advice can build or lift out a team. Buy remains a proposal. No internal dealer.'
+          }}:{}),
           providerWithdrawal:providerDue(state,c),
           recommended:(desk?.history.at(-1)?.wealth?.managed??0)>=catalog.config.wealth.advice,
           registered:c.reviews.some(r=>r.kind==='license'&&r.granted),
           guidance:'The $100M target is advice. Sign first, renew expired consent, then capitalize subsidiaries and commit separately. Growth and utilization bound intake. Hire qualified staff before delivery. Pricing affects new mandates only. Fund and model weights apply to new RIA accounts after three months. Runoff stops fees. Transfer needs consent and a qualified successor. Provider assets stay outside the bank. A missed signed asset minimum ends introductions at the following lock. Claims and runoff duties continue.',
-          reporting:'Networking share only in 5.d.(1). Nonfiduciary advice in 5.l. Only unpaid claims enter other assets. RC-T excludes these accounts.'
+          reporting:c.terms.wealth.network?.brokerage?'Partner share in 5.d.(1), annuities in 5.d.(3), research in 5.l. Sweep deposits in E and revolving loans in C 9.b. No RC-T.':'Networking share only in 5.d.(1). Nonfiduciary advice in 5.l. Only unpaid claims enter other assets. RC-T excludes these accounts.'
         }:null,
         trust:c.terms.trust?{
           examiner:state.setup.charter==='national'?'OCC':'Home state and federal supervisor',

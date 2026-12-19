@@ -318,7 +318,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
         : null,
     partners: s.businesses.cases.flatMap((b) => {
       if (b.terms.route.mode !== 'partner' || b.signed > to) return [];
-      const records = rows.filter((r) => r.entity > 0 && r.product === 'business.' + b.id);
+      const records = rows.filter((r) => r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product))));
       return records.length
         ? [{ id: b.id, counterparty: b.terms.route.counterparty, ...contribution(records, months, coe) }]
         : [];

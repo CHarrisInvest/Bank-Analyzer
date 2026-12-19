@@ -1,3 +1,4 @@
+import {brokerageContract} from "./brokerage";
 import { z } from 'zod';
 import raw from '../data/businesses/wealth.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
@@ -55,6 +56,7 @@ export const wealthContract = z
     network: z
       .strictObject({
         licensedProvider: z.literal(true),
+        brokerage: brokerageContract.optional(),
         separatePremises: z.literal(true),
         disclosures: z.literal(true),
         referralsOnly: z.literal(true),

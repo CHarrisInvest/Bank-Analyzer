@@ -71,6 +71,8 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
     filings.push({kind:'license',due:filed+catalog.config.wealth.registration+extra,cost:0});
   else if (p.power !== 'ordinary')
     filings.push({ kind: 'license', due: filed + cfg.licenseMonths + extra, cost: 0 });
+  if(terms.wealth?.network?.brokerage?.annuity)
+    filings.push({kind:'license',due:filed+catalog.config.brokerage.license+extra,cost:0});
   if(terms.servicing){
     const q=catalog.config.servicing;
     if(p.id==='servicingOffice')filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.mortgage.cost.license});

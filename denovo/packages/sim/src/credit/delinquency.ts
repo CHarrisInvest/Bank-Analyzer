@@ -139,7 +139,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
               // As for material collateral, settle the last indivisible
               // installment rather than keeping a zero-cent payment forever.
               const due = whole(waiting * sellRate);
-              const sold = sellRate >= 1 || (p===guaranteed && !due) ? waiting : due;
+              const sold = sellRate >= 1 || ((p===guaranteed||grid.securedLine?.product===p) && !due) ? waiting : due;
               late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) - sold;
               left -= sold;
               liquidated += sold;
@@ -183,7 +183,7 @@ export function stepDelinquency(model: CreditModel, grid: LoanGrid, bank: number
               // What the property will bring stays on the books until the foreclosure is done.
               late[slot + LATE.liquidation] = (late[slot + LATE.liquidation] as number) + (off - loss);
               awaiting += off - loss;
-            } else if (sellRate >= 1) {
+            } else if (sellRate >= 1 || grid.securedLine?.product===p) {
               // Where the collateral is sold at once, it is sold now.
               left -= off - loss;
               liquidated += off - loss;

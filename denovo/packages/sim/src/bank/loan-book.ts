@@ -736,6 +736,12 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
   const waiting = inForeclosure(catalog, book.grid, new Float64Array(outLoans.length));
   for (let p = 0; p < outLoans.length; p++) {
     outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay)) + Math.max(0, (waiting[p] as number) - (book.workouts.foreclosing[p] as number));
+    const secured=book.grid.securedLine;
+    if(secured?.product===p){
+      const l=catalog.loans[p];
+      if(!l)throw Error('Missing credit terms');
+      outUnfunded[p]=secured.unused*l.credit.ttcNco*l.term.months/MONTHS_PER_YEAR;
+    }
     outUnfunded[p] = book.grid.issuing?.[p]?0:roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
   }
 }

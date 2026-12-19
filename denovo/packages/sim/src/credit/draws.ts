@@ -68,7 +68,7 @@ export function undrawnByProduct(grid: LoanGrid, bank: number, out: Float64Array
       const share = used[cell] as number;
       if (share > 0) undrawn += ((balance[cell] as number) * (1 - share)) / share;
     }
-    out[p] = grid.issuing?.[p]?.unused??undrawn;
+    out[p] = grid.securedLine?.product===p?grid.securedLine.unused:grid.issuing?.[p]?.unused??undrawn;
   }
   return out;
 }

@@ -1,3 +1,4 @@
+import { realize } from './brokerage-books';
 import type { BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -40,6 +41,7 @@ export function wealthEvidence(h: ServiceClose, w: WealthClose) {
     payroll,
     severance,
     room,
+    ...(w.inputs.broker ? { broker: { ...w.inputs.broker, policy: { ...w.inputs.broker.policy } } } : {}),
     incident,
     departure,
     media,
@@ -65,7 +67,8 @@ export function invalidWealth(
   const route = b.terms.route,
     partner = route.mode === 'partner';
   const q = c.config.service.pools.wealth;
-  const minimum = partner ? 0 : Math.max(q.minimum, 'producers' in route ? route.producers : 0);
+  const minimum =
+    partner && !d.brokerage ? 0 : Math.max(q.minimum, 'producers' in route ? route.producers : 0);
   const staffed =
     h.team.producers >= minimum &&
     h.team.support >= minimum * q.supportRatio &&
@@ -75,6 +78,7 @@ export function invalidWealth(
   const x = w.inputs;
   if (
     !x ||
+    !!x.broker !== !!t.network?.brokerage ||
     !Array.isArray(w.rows) ||
     !Array.isArray(d.wealthBasis) ||
     d.wealthBasis.length !== d.history.length ||
@@ -82,7 +86,12 @@ export function invalidWealth(
     !!d.wealthOpening !== (packet && (d.history[0]?.month ?? 0) > d.paid + 1) ||
     invalidBasis(c, s, d, h, k, partner) ||
     (prior &&
-      providerWithdraws(t, d.paid, h.month, prior.total) &&
+      providerWithdraws(
+        t,
+        d.paid,
+        h.month,
+        prior.total - prior.rows.reduce((n, r) => n + (r.lot?.sweep ?? 0), 0),
+      ) &&
       (d.exit === undefined || d.exit > h.month)) ||
     invalidRelease(h.handoff, x.release) ||
     h.staffing !== staffed ||
@@ -91,7 +100,11 @@ export function invalidWealth(
     h.ramp !== ('rampMonths' in route ? Math.min(1, h.months / route.rampMonths) : 1) ||
     (prev && h.months !== (h.team.producers ? prev.months + 1 : 0)) ||
     (prev?.wealth && prev.wealth.inputs.yieldEnd !== x.yieldStart) ||
-    (partner && (h.team.producers || h.payroll || h.payout || h.handoff || !t.network?.accepted)) ||
+    (partner &&
+      ((!d.brokerage && (h.team.producers || h.payroll)) ||
+        h.payout ||
+        (h.handoff && !t.network?.brokerage) ||
+        !t.network?.accepted)) ||
     (h.authority && h.month >= t.expires) ||
     (h.won && (!h.authority || !h.operational || !h.staffing || !h.funding)) ||
     h.won > h.room + 1e-8 ||
@@ -121,7 +134,12 @@ export function invalidWealth(
         !Number.isSafeInteger(r.ending) ||
         r.ending < 0 ||
         r.opening + r.additions + r.contribution + r.stock + r.bond !==
-          r.ending + r.departed + r.transfer + r.distribution + r.withdrawal,
+          r.ending +
+            r.departed +
+            r.transfer +
+            r.distribution +
+            r.withdrawal +
+            (r.lot ? r.lot.premium + r.lot.dealerSale + r.lot.bankSale : 0),
     ) ||
     Math.abs(w.rows.reduce((a, r) => a + r.units, 0) - h.stock) > 1e-7 ||
     w.rows.reduce((a, r) => a + r.opening, 0) !== (prior?.total ?? 0) ||
@@ -132,8 +150,7 @@ export function invalidWealth(
     h.payout !== w.payout
   )
     return true;
-  return (
-    JSON.stringify(w) !==
-    JSON.stringify(wealthStatement(c.config, h, t, partner ? route.bankShare : 1, d.paid, prior, x))
-  );
+  const rebuilt = wealthStatement(c.config, h, t, partner ? route.bankShare : 1, d.paid, prior, x);
+  if (h.custody) realize(rebuilt, h.custody.liquidated);
+  return JSON.stringify(w) !== JSON.stringify(rebuilt);
 }

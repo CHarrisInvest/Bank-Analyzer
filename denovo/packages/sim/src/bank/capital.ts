@@ -241,7 +241,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     const insured=parts?.reduce((v,x)=>v+x.guarantee,0)??0;
     const bad=parts?.reduce((v,x)=>v+x.liquidGuarantee+Math.round((x.guarantee-x.liquidGuarantee)*(x.nonaccrual-x.liquidating)/Math.max(1,x.held-x.liquidating)),0)??0;
     const weight=(ordinary:number,residual:number,share:number)=>!parts?.length||!p.guarantee?ordinary:share*p.guarantee.riskWeight+(1-share)*residual;
-    items.push({ id: `loan:${p.id}`, exposure: carried - late, weight: weight(Number(catalog.loanRiskWeight[i]),p.riskWeight,Math.min(1,(insured-bad)/Math.max(1,Number(loans[i])-late))) });
+    items.push({ id: `loan:${p.id}`, exposure: carried - late, weight: weight(bank.loans.grid.securedLine?.product===i&&!bank.loans.grid.securedLine.qualified?rules.riskWeights.otherAssets:Number(catalog.loanRiskWeight[i]),p.riskWeight,Math.min(1,(insured-bad)/Math.max(1,Number(loans[i])-late))) });
     if (late > 0) items.push({ id: `pastDue:${p.id}`, exposure: late, weight: weight(Number(catalog.loanPastDueWeight[i]),Math.max(p.riskWeight,rules.riskWeights.pastDue),Math.min(1,bad/late)) });
     listed += carried;
   });

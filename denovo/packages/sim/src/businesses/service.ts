@@ -1,3 +1,5 @@
+import type {CustodyClose} from './brokerage-books';
+import type {BrokeragePolicy} from '@denovo/config';
 import type { WealthEvidence } from './wealth-validation';
 import type { TrustBasis } from './trust-validation';
 import type {TrustRelease,TrustModule} from '@denovo/config';
@@ -38,13 +40,14 @@ import type {TreasuryTerms} from '@denovo/config';
 import type {WealthClose} from './wealth';
 export interface Desk {
   wealthBasis?:WealthEvidence[];
-  wealthOpening?:Pick<WealthClose,'rows'|'claim'|'linked'|'score'|'total'>;
+  wealthOpening?:Pick<WealthClose,'insuranceClaim'|'dataClaim'|'rows'|'claim'|'linked'|'score'|'total'>;
   fiduciary?: {id:number;name:TrustModule;paid:number}[];
   trustBasis?: TrustBasis[];
   trustOpening?: Pick<TrustClose, 'claim' | 'linked' | 'rows' | 'total'>;
   departed?:number;
   release?:TrustRelease;
   issuing?:IssuePolicy;
+  brokerage?:BrokeragePolicy;
   modules?:Interface[];
   terms?:TreasuryTerms;
   transfer?:Transfer;
@@ -75,6 +78,7 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
     bank: profile(c, b.terms.line).entity === 'bank',
     paid: month,
     ...(b.terms.trust?{fiduciary:[]}:{}),
+    ...(b.terms.wealth?.network?.brokerage?{brokerage:b.terms.wealth.network.brokerage.policy}:{}),
     ...(b.terms.issuing?{issuing:b.terms.issuing.policy}:{}),
     policy: { ...c.config.service.defaults, mode },
     team: b.terms.trust?{...emptyTeam(), producers:1}:emptyTeam(),
@@ -90,7 +94,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
-      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
+      edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
   )
     return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
   if (!s.entityBooks?.services || !desks || (!edit && !p.style && !p.modes?.staffing)) return null;
@@ -101,7 +105,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
       desks: desks.map((d) => {
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
-          ? { ...d, policy: change.policy,...(change.issuing?{issuing:change.issuing}:{}) }
+          ? { ...d, policy: change.policy,...(change.brokerage?{brokerage:change.brokerage}:{}),...(change.issuing?{issuing:change.issuing}:{}) }
           : p.style || p.modes?.staffing
             ? { ...d, policy: { ...d.policy, mode, producers: null } }
             : d;
@@ -156,7 +160,7 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const outsourced = partner && !b.terms.trust;
+  const outsourced = partner && !b.terms.trust && !d.brokerage;
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
   const running = !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
@@ -205,7 +209,7 @@ export function plan(
       : 0;
   const funding = available >= fixed + payroll + severance + termination && available > 0;
   const digital = tierOf(s.technology, 'digital');
-  const technology = partner || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
+  const technology = (partner&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
   const compliance = s.compliance.strength.every((v) => v >= cfg.compliance);
   const staffed =
     d.team.producers >= minimum &&
@@ -217,7 +221,7 @@ export function plan(
     ? 0
     : outsourced
       ? d.pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity
-      : capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell);
+      : Math.min(d.brokerage?cfg.partnerCapacity:Infinity,capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell));
   const operational = technology && compliance && running;
   // Reserve the next step and all existing service first, before receipts.
   const room =
@@ -333,6 +337,7 @@ export function serviceCosts(
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   wealth?:WealthClose;
+  custody?:CustodyClose;
   trust?:TrustClose;
   cards?:CardClose;
   issuing?:IssuingClose;
