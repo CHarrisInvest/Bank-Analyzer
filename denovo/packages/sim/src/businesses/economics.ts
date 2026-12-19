@@ -1,3 +1,4 @@
+import {licenseExpiry} from './agency';
 import {insuranceCurves} from './agency-economics';
 import {wealthCurves} from './wealth-economics';
 import {liveTrust, trustQuote} from './trust-economics';
@@ -196,7 +197,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves:h.agency&&b.terms.agency?insuranceCurves(c.config,model,{t:b.terms.agency,h,active:b.status==='effective'&&!b.pending&&!s.incidents.tail,expense:last.noninterestExpense+overhead,ftp:last.ftp}):h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.custody?{close:h,bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
+    curves:h.agency&&b.terms.agency?insuranceCurves(c.config,model,{t:{...b.terms.agency,expires:licenseExpiry(b,h.month)},h,active:b.status==='effective'&&!b.pending&&!s.incidents.tail,expense:last.noninterestExpense+overhead,ftp:last.ftp}):h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.custody?{close:h,bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
         last.noninterestExpense+overhead, b.status==='effective' && !b.pending,
         (d.fiduciary??[]).filter(m=>s.businesses.cases.some(x=>x.id===m.id && x.status==='effective' && !x.pending)).map(m=>m.name)):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
@@ -239,7 +240,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis:h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
+    basis:h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
       'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };

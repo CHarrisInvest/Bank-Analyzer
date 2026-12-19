@@ -12125,3 +12125,82 @@ severe plan gap $23,097,682.30 at 141, both surviving statutory paths and
 all earlier panel findings. Keep 8.15.11, data checks and Phase 12 timing work.
 Stop under §§8.2 and 8.10. Stage 16 Equipment Leasing needs 7 and 15, a
 fresh session and separate authorization. No release, merge or new screens.
+
+### 2026-12-19 — Phase 9 Stage 15 — Agency corrective pass
+
+Separate authorization for four corrections and related checks only.
+Clean de-novo matched [6edec9aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/6edec9aa468d8c5697291eda17d50f2d6f669fe6).
+All six [Agency jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50549987997)
+passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50549987997/job/155978232736)
+matched 2,455 Vitest in 174 files and 88 Playwright in 11 exactly once.
+[9.15.11–15](OWNER_DECISIONS.md#phase-9-stage-15--agency-corrective-pass)
+taken by default. Save 90 → 91, rule 33 → 34. Data `2026-06-30-ba8e91da0b`.
+No migration, repin or change to frozen `businesses/agency.json` judgments.
+
+Price incremental acquisitions by signed product mix, ticket and paid share.
+Check eligible retained loans again at renewal. Preserve unexpired obligations.
+Bind direct annuity introductions to named carriers. A replacement takes only
+new premiums. Keep existing principal with its originating insurer and reverse
+unpaid commission claims. Require same-state, same-class evidence for license replacement,
+a separate approval and explicit restart. Re-entry after discharge starts fresh.
+[Worked examples and independent check](../../denovo/README.md#agency-corrections).
+
+* At month 40 the 25 new units represent 19.90278 policies, 0.120482 paid wins
+  at $1,720.51. Media cost $207.29. Commissions of $12,590.85 less $20,745.40
+  leave −$8,154.55 under both allocations. Discharge at 53.
+* The independent check agrees across six live curves and 18 ramp cases.
+  No crossing or sustained recovery. Standard at 383 units −$16,502.87 →
+  −$10,491.55. At 583 capacity −$8,808.86. Static payroll and paid share,
+  signed mix and existing horizon. Separate 432-path study unchanged with
+  162 crossings, 270 misses and 93 recoveries.
+* All-paid personal case at $40 per $2,000 unit. First hand estimate omitted
+  $0.16 claims handling. Including it gives −$7.05 → $5.53 at 80. Positive
+  at month 2, negative again at 10 and 24. Sustained from 25.
+* Delinquent and exiting borrowers keep the current term. Early payoff earns
+  a refund. At anniversary three ineligible files lapse. One places $890.
+* $100 direct fee, $80 cash, $28 producer. Failed $20 reverses fully. Check
+  immediate and delayed replacement, upfront and trail, one HI 5.d.(3) amount.
+* $4,500 license filing at 32, decision 35, restart 36. Refuse on intervening
+  runoff. Reject stale or altered authority. Fresh review and separate funding
+  after discharge.
+* Trust, Wealth, Brokerage and Agency share a replay through interruption,
+  queues, save recovery and bounded forecast comparison. A late capital request
+  was refused. Earlier funded exit transfers the consenting book while the
+  other three desks continue. Retain unpaid obligations.
+* 333 focused tests in 16 files, 23 browser cases, sim and config typechecks,
+  focused lint. Eighteen inherited commands byte-identical. Agency adds
+  settlement detail and revised projections. Prior statements and exit agree.
+
+W13 isolated alternating Linux x64 AMD EPYC 9V74, four CPUs, 16 GiB,
+Node 24.22.3 and pnpm 12.26.0. Forecast 164.64 → 167.02 ms (+1.45%),
+preview 206.04 → 174.14 ms (−15.48%). Relative gate passed. Two strict
+misses per revision on forecast alone. The control spread of 134.10–197.33
+ms crosses the strict limit on the same host. Retain reference timing work
+and prior runs, timeouts and recoveries. No changes to checks or allowances.
+
+| Pair | Exit | Hash at 120 | Mean / max quarter ms | Forecast median and samples ms | Preview median and samples ms |
+|---|---|---|---|---|---|
+| 1 6edec9aa | 1 | c58c467d841d4490 | 280.86 / 709 | **197.33** · 270.04, 287.09, 352.75, 240.05, 197.33, 185.83, 199.60, 201.18, 180.45, 199.15, 175.52, 175.44, 167.06, 182.28, 175.56 | **206.04** · 221.90, 206.04, 220.53, 272.99, 282.10, 199.14, 202.85, 202.49, 194.01, 193.13, 204.79, 196.65, 208.70, 279.20, 226.43 |
+| 1 corrected | 1 | c58c467d841d4490 | 300.41 / 679 | **188.50** · 252.01, 200.98, 157.19, 162.16, 195.54, 183.36, 218.00, 266.31, 163.50, 159.06, 188.50, 189.34, 172.80, 173.60, 189.27 | **215.44** · 193.85, 247.92, 192.96, 226.00, 180.80, 158.81, 199.03, 203.32, 230.11, 226.76, 214.03, 215.44, 304.63, 253.96, 232.22 |
+| 2 6edec9aa | 0 | c58c467d841d4490 | 293.49 / 831 | **134.10** · 238.77, 260.83, 249.58, 147.29, 144.48, 134.10, 131.49, 128.69, 117.33, 127.47, 130.35, 133.62, 128.46, 145.19, 165.53 | **169.90** · 175.82, 169.90, 168.48, 245.11, 167.60, 140.69, 142.81, 203.31, 174.37, 167.53, 236.26, 158.16, 172.52, 166.33, 178.72 |
+| 2 corrected | 1 | c58c467d841d4490 | 297.41 / 715 | **167.02** · 187.40, 173.40, 185.24, 176.48, 175.14, 167.02, 166.76, 170.20, 148.36, 147.99, 178.90, 142.94, 130.13, 144.27, 138.54 | **160.51** · 160.51, 194.81, 179.81, 148.26, 180.71, 160.04, 149.97, 149.27, 159.23, 155.19, 148.08, 186.23, 202.66, 177.86, 167.50 |
+| 3 6edec9aa | 1 | c58c467d841d4490 | 289.78 / 627 | **164.64** · 202.04, 183.89, 174.96, 151.05, 200.25, 143.94, 163.66, 158.54, 150.98, 177.21, 164.64, 163.20, 236.01, 174.61, 164.55 | **213.96** · 198.84, 200.02, 216.47, 223.18, 253.40, 232.76, 179.71, 229.80, 237.80, 228.00, 213.96, 191.45, 209.49, 178.02, 166.66 |
+| 3 corrected | 0 | c58c467d841d4490 | 304.02 / 630 | **146.53** · 183.65, 200.86, 170.15, 173.60, 187.28, 153.60, 146.53, 135.84, 144.53, 166.82, 133.75, 139.86, 134.91, 136.32, 121.48 | **174.14** · 164.79, 205.86, 174.81, 174.14, 181.21, 176.06, 166.40, 176.42, 163.31, 143.11, 148.12, 152.65, 196.78, 200.71, 154.24 |
+
+One two-worker verify passed 14/14 in 1,020.290 s. Fresh runtime discovery
+matched 2,464 Vitest in 174 files and 88 Playwright in 11 exactly once.
+Outlook fan 13.955 s. Both historical checks, eight layers and nine portable
+requirements passed. Retain two opening misses, six failure and four operations
+marks, checking betas 0.53/0.42 vs 0.11/0.02, 3.12% peak stress NCO, 19 forced
+runs / $565B, 51 failures and the large chunk warning.
+Inactive hashes at 24 / 120 unchanged, `2695f9b2009f2386` / `c58c467d841d4490`.
+Mean month 257.97 ms, slowest quarter 492 ms, forecast 135 ms, preview 153 ms,
+25,372,585 bytes. Quarter 36 $83,967.34, release 45 $418,219.50, cumulative
+NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66, $6.8M mortgage
+sales with $75k gain. Carry forward trailing pretax $3,746,087.53, tax $325,662.03,
+NI $3,420,425.50, provision $1,256,953.28, production loss $647,503.74 and
+20.94% RAROC vs 10.90%. Keep the $23,097,682.30 plan gap at 141 separate from
+statutory survival on both paths. Retain prior panel findings, 463 unresolved
+filings ($328,276,000), owner source checks and 8.15.11 Phase 12 obligations.
+Stop under §§8.2 and 8.10. Stage 16 Equipment Leasing depends on 7 and 15
+and needs separate authorization in a fresh session. No release, launch or merge.

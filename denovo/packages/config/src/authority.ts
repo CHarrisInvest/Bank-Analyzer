@@ -1,4 +1,4 @@
-import {agencyContract,permitsInsurance} from './agency';
+import {agencyContract,licenseEvidence,permitsInsurance} from './agency';
 import {wealthContract,wealthLines} from "./wealth";
 import {trustContract} from "./trust";
 import {processor} from './issuing';
@@ -65,6 +65,7 @@ const signature = { month: natural, id: positive };
 const offer = { askingCents: positive, share: fraction.gt(0) };
 export const businessCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...signature, action: z.literal('launch'), terms }),
+  z.strictObject({ ...signature, action: z.literal('relicense'), evidence: licenseEvidence }),
   z.strictObject({ ...signature, action: z.literal('offer'), ...offer }),
   z.strictObject({ ...signature, action:z.literal('convert'), wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
   z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
@@ -78,6 +79,10 @@ const review = z.strictObject({
 const status = z.enum(['queued','review','building','expired','refused','cancelled','effective','suspended','runoff','marketplace']);
 const record = z.strictObject({
   id: positive, officer:natural.optional(), terms, jurisdiction: z.string().min(1), vote: z.boolean(), signed: natural, filed: month, consent: natural,
+  relicensing: z.array(z.strictObject({
+    evidence: licenseEvidence, filed: positive, id: positive.nullable(), extended: z.boolean(),
+    due: positive, cost: positive, restarted: month, odds: fraction.nullable(), granted: z.boolean().nullable(),
+  })).nonempty().optional(),
   reviews: z.array(review), earliest: month, effective: month, status,
   pending: z.enum(['restart','cancel','runoff','renew']).nullable(),
   extended: z.boolean(), converts: positive.optional(),

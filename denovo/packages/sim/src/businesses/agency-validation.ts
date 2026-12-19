@@ -1,7 +1,7 @@
 import type { BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
-import { activeInsurance, appointments, insuranceClose } from './agency';
+import { activeInsurance, annuityRoute, licenseExpiry, appointments, insuranceClose } from './agency';
 import type { Desk, ServiceClose } from './service';
 import { invalidRelease } from './trust-validation';
 
@@ -28,8 +28,10 @@ export function invalidAgency(
   const running = d.exit === undefined || h.month < d.exit || h.opening > 0 || h.backlog > 0;
   const min = partner ? 0 : Math.max(q.minimum, 'producers' in route ? route.producers : 0);
   const equal = (a: number, z: number) => Math.abs(a - z) < 1e-7;
+  const renewal = b.relicensing?.findLast((r) => r.granted && r.due <= h.month);
+  if (h.authority && renewal && (renewal.restarted === null || renewal.restarted > h.month)) return true;
   const expired =
-    h.month >= t.expires ||
+    h.month >= licenseExpiry(b, h.month) ||
     !appointments(t, h.month).length ||
     !!(t.interruption && t.interruption.start <= h.month && t.interruption.end > h.month);
   if (
@@ -41,12 +43,19 @@ export function invalidAgency(
     new Set(x.counties.map((k) => k.county)).size !== x.counties.length ||
     !Array.isArray(x.files) ||
     new Set(x.files.map((l) => l.id)).size !== x.files.length ||
-    x.files.some((l) => !t.loans?.includes(l.id) || !Number.isSafeInteger(l.balance) || l.balance <= 0) ||
+    x.files.some(
+      (l) =>
+        typeof l.eligible !== 'boolean' ||
+        !Number.isSafeInteger(l.county) ||
+        !t.loans?.includes(l.id) ||
+        !Number.isSafeInteger(l.balance) ||
+        l.balance <= 0,
+    ) ||
     !equal(
       (prior?.rows ?? []).reduce((a, r) => a + r.units, 0),
       h.opening,
     ) ||
-    (h.authority && (!t.accepted || h.month >= t.expires)) ||
+    (h.authority && (!t.accepted || h.month >= licenseExpiry(b, h.month))) ||
     (h.won > 0 && (!h.staffing || !h.operational || !h.funding || !h.authority)) ||
     !equal(
       x.counties.reduce((n, k) => n + k.stock, 0),
@@ -105,12 +114,23 @@ export function invalidAgency(
     .find((a) => a.id === source?.id)
     ?.history.findLast((a) => a.month === h.month)?.wealth;
   const broker = network?.broker;
-  if (network && network.inputs.broker?.agencyActive !== activeInsurance(h)) return true;
+  const election = source?.terms.wealth?.network?.brokerage?.annuity;
+  const placing = election && activeInsurance(h) ? annuityRoute(t, election, h.month) : null;
+  if (network && network.inputs.broker?.placing !== placing) return true;
   if (
     !!broker !== !!x.annuity ||
     (broker &&
       (x.annuity?.source !== source?.id ||
         x.annuity?.gross !== broker.direct ||
+        x.annuity.carrier !== t.carrier ||
+        x.annuity.replacement !== (election?.replacement ?? null) ||
+        x.annuity.placing !==
+          (placing === 'primary' ? t.carrier : placing === 'alternate' ? election?.replacement : null) ||
+        x.annuity.primaryPrincipal !== broker.primaryPrincipal ||
+        x.annuity.primaryPrincipal < 0 ||
+        x.annuity.primaryPrincipal > broker.annuity ||
+        x.annuity.primaryGross !== (placing === 'primary' ? broker.direct : 0) ||
+        (!placing && (broker.premium || broker.direct)) ||
         x.annuity?.principal !== broker.annuity ||
         x.annuity?.premium !== broker.premium ||
         broker.insurance ||

@@ -2,7 +2,7 @@ import type { BankConfig, AgencyContract } from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
 import { sweep, type Model } from './economics';
 import type { ServiceClose } from './service';
-import { activeInsurance } from './agency';
+import { activeInsurance, ticketDensity } from './agency';
 
 export function insuranceCurves(
   c: BankConfig,
@@ -56,6 +56,11 @@ export function insuranceCurves(
   return (['discount', 'standard', 'premium'] as const).flatMap((price) =>
     [1, q.stress].map((cost) => {
       const demand = cost > 1 ? c.profit.stressVolume : 1;
+      // The signed mix is premium-weighted. Only attributed media wins
+      // paid CAC. Convert incremental units to policies at the offered ticket.
+      const policiesPerUnit = t ? ticketDensity(c, t, c.service.pricing[price]) : null;
+      const paidShare = x?.admitted ? Math.min(1, x.mediaWins / x.admitted) : 0;
+      const acquisitionPerUnit = (x?.acquisition ?? 0) * paidShare * (policiesPerUnit ?? 0);
       const contribution = (n: number, placed: number, old: number, acquired: number) => {
         const gross = ticket * (old * (signed ?? rate) + (placed - old) * rate);
         const bonus = [mix, 1 - mix].reduce((a, fraction) => {
@@ -68,7 +73,7 @@ export function insuranceCurves(
             (fixed +
               n * costPerUnit +
               (n >= team.stepAt ? team.step * m.prices : 0) +
-              ((x?.acquisition ?? 0) * acquired) / c.service.pricing[price]),
+              acquisitionPerUnit * acquired),
         );
         return net - expense;
       };
@@ -95,6 +100,9 @@ export function insuranceCurves(
       const result = sweep(c.service, team, model, price, cost, horizon, demand, steady, ramp);
       return {
         ...result,
+        policiesPerUnit,
+        paidShare,
+        acquisitionPerUnit,
         horizon,
         retention,
         rate,

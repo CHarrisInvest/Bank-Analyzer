@@ -15,7 +15,7 @@ export const facilities = [
 ] as const;
 type Facility = (typeof facilities)[number];
 export interface BrokerInputs {
-  agencyActive?: boolean;
+  placing?: 'primary'|'alternate'|null;
   policy: BrokeragePolicy;
   operating: number;
   sofr: number;
@@ -69,6 +69,7 @@ interface Lot {
   bankPledge: number;
   dealerPledge: number;
   annuity: number;
+  primaryPrincipal?: number;
 }
 interface Flow {
   before?: Lot | undefined;
@@ -149,8 +150,11 @@ export function brokerMonth(
     const bankSale = bankCall ? Math.min(remaining, value, openingDebt, marked - dealerSale) : 0;
     const shortfall = bankCall ? Math.min(remaining, openingDebt) - bankSale : 0;
     remaining -= bankSale + shortfall;
-    const premium = x.agencyActive===false?0:round(f.additions * adoption('annuity') * q.premium);
+    const direct = !!p.annuity?.agencyId;
+    const premium = direct && !x.placing ? 0 : round(f.additions * adoption('annuity') * q.premium);
     const annuity = carried(b?.annuity) + premium;
+    const primaryPrincipal = Math.min(annuity-premium,carried(b?.primaryPrincipal))+
+      (x.placing==='primary'? premium:0);
     const annuityOut = (b?.annuity ?? 0) + premium - annuity;
     const net = marked + f.additions - dealerSale - bankSale - premium;
     const cashPool = enabled ? round(net * q.cash) : Math.min(net, idle);
@@ -226,9 +230,12 @@ export function brokerMonth(
     const advice = round(
       annualAdvice(c, adviceBase, f.billable * adoption('robo'), t.schedule, f.price) / 12,
     );
+    // Pay trails only on surviving principal at the appointed origin.
+    const billablePrincipal = !direct ? annuity : x.placing==='primary' ? primaryPrincipal :
+        x.placing==='alternate'? annuity-primaryPrincipal : 0;
     const grossAnnuity =
       p.annuity?.arrangement === 'trail'
-        ? round((annuity * q.trail * delivered) / 12)
+        ? round((billablePrincipal * q.trail * delivered) / 12)
         : round(premium * q.commissionAnnuity);
     const insurance=p.annuity?.agencyId?0:grossAnnuity;
     const gross = commissions + cryptoFees + research + advice + insurance + (enabled ? marginInterest : 0);
@@ -236,7 +243,8 @@ export function brokerMonth(
     return {
       flight: Math.min(flight, wanted),
       annuityOut,
-      direct:p.annuity?.agencyId&&x.agencyActive?grossAnnuity:0,
+      direct:direct&&x.placing?grossAnnuity:0,
+      ...(direct?{primaryPrincipal}:{}),
       ending: net,
       cash,
       sweep,
@@ -323,6 +331,7 @@ export function brokerMonth(
         robo: sum('robo'),
         annuity: sum('annuity'),
         premium:sum('premium'),direct:sum('direct'),
+        ...(p.annuity?.agencyId?{primaryPrincipal:sum('primaryPrincipal')}:{}),
         gross: sum('gross'),
         research: sum('research'),
         insurance: sum('insurance'),

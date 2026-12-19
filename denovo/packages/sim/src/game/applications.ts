@@ -424,7 +424,10 @@ export function reviewApplications(catalog: Catalog, state: GameState, month: nu
 export function applicationCosts(catalog: Catalog, state: GameState, month: number): AddedCosts | undefined {
   // A business plan filing is paid once, even on refusal or later withdrawal.
   let cost = 0;
-  for (const c of state.businesses.cases) if (c.filed === month&&!c.terms.trust) for (const r of c.reviews) cost += r.cost;
+  for (const c of state.businesses.cases) {
+    if (c.filed === month&&!c.terms.trust) for (const r of c.reviews) cost += r.cost;
+    for(const r of c.relicensing??[]) if(r.filed===month)cost+=r.cost;
+  }
   for (const entry of state.applications.pending) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
   for (const entry of state.applications.decided) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
   return cost > 0 ? { annual: {}, oneTime: { [catalog.config.applications.line]: cost } } : undefined;
@@ -532,9 +535,9 @@ export function applicationsView(catalog: Catalog, markets: MarketModel | null, 
   const book = state.applications;
   const sup = state.supervision;
   return {
-    business: state.businesses.cases.flatMap(c => c.reviews.map(r => ({
-      id: r.id, caseId: c.id, line: c.terms.line, filed: c.signed, due: r.due, kind: r.kind,
-      cost: r.cost * priceLevel(catalog, c.signed), odds: r.odds,
+    business: state.businesses.cases.flatMap(c => [...c.reviews.map(r=>({...r,filed:c.signed})),...(c.relicensing??[]).flatMap(r=>r.id===null?[]:[{...r,id:r.id,kind:'license' as const}])].map(r => ({
+      id: r.id, caseId: c.id, line: c.terms.line, filed: r.filed, due: r.due, kind: r.kind,
+      cost: r.cost * priceLevel(catalog, r.filed), odds: r.odds,
       outcome: r.granted === null ? (c.status === 'refused' || c.status === 'cancelled' ? 'withdrawn' : 'pending')
         : r.granted ? 'granted' : 'refused',
     }))),

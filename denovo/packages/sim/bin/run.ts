@@ -183,6 +183,7 @@ const USAGE = [
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
   "  --wealth-corrections checks client units, live pricing windows and provider withdrawal.",
   "  --agency-example checks licensed placements, renewals, exit and scale.",
+  "  --agency-corrections reconciles the actual agency close and all six independent sensitivities.",
   "  --brokerage-corrections checks a crash, coverage refresh, invoices and scale.",
   "  --brokerage-example follows partner accounts, bank sweeps, credit and discharge.",
   "  --wealth-example follows networking, bank advice, registered portfolios and runoff.",
@@ -371,6 +372,7 @@ const { values: args } = parseArgs({
     fhc: { type: 'string' },
     "wealth-corrections":{type:"boolean",default:false},
     "agency-example":{type:"boolean",default:false},
+    "agency-corrections":{type:"boolean",default:false},
     "brokerage-corrections":{type:"boolean",default:false},
     "brokerage-example":{type:"boolean",default:false},
     "wealth-example":{type:"boolean",default:false},
@@ -435,6 +437,7 @@ if (args.help) {
 
 if(args["wealth-corrections"]){const {wealthCorrections}=await import("./wealth-corrections");console.log(JSON.stringify(wealthCorrections()));process.exit(0);}
 if(args["agency-example"]){const {agencyExample}=await import("./agency");console.log(JSON.stringify(agencyExample()));process.exit(0);}
+if(args["agency-corrections"]){const {agencyCorrections}=await import("./agency-corrections");console.log(JSON.stringify(agencyCorrections()));process.exit(0);}
 if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./brokerage");console.log(JSON.stringify(brokerageCorrections()));process.exit(0);}
 if(args["brokerage-example"]){const {brokerageExample}=await import("./brokerage");console.log(JSON.stringify(brokerageExample()));process.exit(0);}
 if(args["wealth-example"]){const {wealthExample}=await import("./wealth");console.log(JSON.stringify(wealthExample()));process.exit(0);}

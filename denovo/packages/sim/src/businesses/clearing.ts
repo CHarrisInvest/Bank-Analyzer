@@ -1,4 +1,4 @@
-import {activeInsurance,creditFiles,insuranceClose,lockAgency,survival,ticketDensity} from './agency';
+import {activeInsurance,annuityRoute,creditFiles,insuranceClose,lockAgency,survival,ticketDensity} from './agency';
 import {brokerInputs,placeSweep} from './brokerage-books';
 import {wealthEvidence} from './wealth-validation';
 import {lockWealth,closeWealth,householdsPerUnit} from './wealth';
@@ -363,9 +363,12 @@ export function compete(
     if(wealth&&b.terms.wealth){
       const campaign=work.marketing.wealth?.find(x=>x.id===d.id);
       const inputs=brokerInputs(c,s,d,h,work);
-      const id=b.terms.wealth.network?.brokerage?.annuity?.agencyId;
-      if(id&&inputs)inputs.agencyActive=locked.some(l=>l.d.id===id&&l.b.terms.agency?.annuities&&
-        l.b.status==='effective'&&!l.b.pending&&activeInsurance(l.a));
+      const election=b.terms.wealth.network?.brokerage?.annuity;
+      if(election?.agencyId && inputs){
+        const host=locked.find(l=>l.d.id===election.agencyId);
+        inputs.placing=host?.b.terms.agency && host.b.status==='effective' && !host.b.pending && activeInsurance(host.a)
+          ?annuityRoute(host.b.terms.agency,election,h.month):null;
+      }
       closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,inputs);
       if(h.wealth?.broker)placeSweep(c,s,d,h,work);
     }
@@ -410,13 +413,18 @@ export function compete(
     const t=b.terms.agency,h=d.history.at(-1);
     if(!t||!h)continue;
     const source=locked.find(l=>l.b.terms.wealth?.network?.brokerage?.annuity?.agencyId===d.id);
-    const broker=source?.d.history.at(-1)?.wealth?.broker;
+    const network=source?.d.history.at(-1)?.wealth;
+    const broker=network?.broker, placing=network?.inputs.broker?.placing;
+    const election=source?.b.terms.wealth?.network?.brokerage?.annuity;
     const campaign=work.marketing.agency?.find(x=>x.id===d.id);
     const route=b.terms.route;
     const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
     const x=insuranceClose(config,t,h,last?.agency,{files,counties,...(h.handoff?{release}:{}),interrupted:incident,
       leads:media.get(d.id)??0,media:campaign?campaign.media+campaign.disclosure:0,
-      annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct}:null
+      annuity:source&&broker?{source:source.d.id,premium:broker.premium,principal:broker.annuity,gross:broker.direct,
+        carrier:t.carrier,replacement:election?.replacement??null,
+        placing:placing==='primary'?t.carrier:placing==='alternate'?election?.replacement??null:null,
+        primaryPrincipal:broker.primaryPrincipal??0,primaryGross:placing==='primary'?broker.direct:0}:null
     },route.mode==='partner'?route.bankShare:1);
     h.agency=x;
     h.attached=x.linked;

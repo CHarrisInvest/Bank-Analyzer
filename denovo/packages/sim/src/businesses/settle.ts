@@ -1,4 +1,4 @@
-import {agencyBars} from './agency';
+import {agencyBars,licenseExpiry} from './agency';
 import {wealthBars} from './wealth';
 import { openMortgage } from './mortgage';
 import {trustHost} from './trust-office';
@@ -45,7 +45,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.status !== 'effective' ||
     b.pending ||
     b.terms.route.mode === 'buy' ||
-    (b.terms.agency&&(agencyBars(s,b).length||b.terms.agency.expires<=o.month+1))||
+    (b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
     (b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
     (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
     (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||

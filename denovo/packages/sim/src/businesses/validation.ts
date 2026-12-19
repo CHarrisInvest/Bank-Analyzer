@@ -1,3 +1,5 @@
+import {invalidLicenses,discharged} from './agency-license';
+import {matchesCarriers} from './agency';
 import {invalidSba} from './sba-validation';
 import {mortgageProblem} from './mortgage';
 import {managementProblem} from './profit';
@@ -16,7 +18,12 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
   if (!book.cases.length) return book;
   return { ...book, events: [], cases: book.cases.filter(c => c.status !== 'cancelled' &&
     (c.status !== 'refused' || c.reviews.some(r => r.granted === false &&
-      r.due + catalog.config.applications.reapplyMonths > state.meta.monthIndex))) };
+      r.due + catalog.config.applications.reapplyMonths > state.meta.monthIndex))).map(c=>{
+        if(!c.relicensing)return c;
+        const from=state.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history[0]?.month??state.meta.monthIndex;
+        const anchor=c.relicensing.findLastIndex(r=>r.granted&&r.due<from);
+        return {...c,relicensing:c.relicensing.filter((r,i,history)=>i===anchor||r.due>=from||i===history.length-1)};
+      }) };
 }
 
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
@@ -42,8 +49,10 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || c.jurisdiction !== state.setup.homeState || c.signed < 1 || c.consent < c.signed || c.consent > next
       || (c.pending && !available(c, c.pending, next))) return invalid;
     if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
-    const direct=c.terms.wealth?.network?.brokerage?.annuity?.agencyId;
-    if(direct&&!b.cases.some(x=>x.id===direct&&x.id<c.id&&x.terms.agency?.annuities&&x.effective!==null))return invalid;
+    if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
+    const election=c.terms.wealth?.network?.brokerage?.annuity;
+    const direct=election?.agencyId;
+    if(direct&&!b.cases.some(x=>x.id===direct&&x.id<c.id&&x.terms.agency&&matchesCarriers(x.terms.agency,election)&&x.effective!==null))return invalid;
     if(c.officer!==undefined&&(c.terms.trust?.engagement!=='qualified'||c.filed===null||c.officer<c.filed+catalog.config.staffing.hiring.producerMonths||c.officer>=next))return invalid;
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.granted&&(c.officer===undefined||c.officer>r.due)))return invalid;
     last = c.id;
@@ -61,7 +70,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
         ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.agency)??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
-    }else if (lines.has(p.id)) return invalid;
+    }else if (lines.has(p.id)&&(!c.terms.agency||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
+      !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
       if (c.status !== 'queued' && c.status !== 'cancelled') return invalid;

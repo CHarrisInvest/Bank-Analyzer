@@ -2188,8 +2188,9 @@ The two-seat test retains arrears on the same $500,000 capitalization.
   uses the contract class, credit insurance requires licensing. A county below 5,000 is
   only a national bank proxy. Never infer state powers from it. A bare legacy authority
   without a distribution agreement writes nothing.
-* Put `agencyId` on an ID 28 annuity election only for direct distribution via a
-  funded, appointed life agency with `annuities` signed. Without it, the partner
+* Put `agencyId` and the named `carrier` on an ID 28 annuity election only for direct
+  distribution via a funded, appointed life agency with `annuities` signed.
+  Optionally sign its alternate by name in `replacement`. Without a direct election, the
   networking split remains. The broker subtracts the premium once. For a 25% election,
   5% placement on $250,000 sends $3,125 to the insurer. At 3% upfront, $93.75 goes
   into the selected channel, $32.81 for a 35% network share. A 25 bp annual trail
@@ -2243,3 +2244,45 @@ The two-seat test retains arrears on the same $500,000 capitalization.
    sale proceeds. For the independent base, 25% cost stress moves the first
    profitable volume to 1,595 units, 95 above the recommended scale. The
    $3M book loses $1,289.58 a month with no sustained recovery in 60 months.
+
+### Agency corrections
+
+Run `pnpm sim:run --agency-corrections` for the independent check of the
+invented month-40 close above. The final JSON line gives cents, the observed
+paid share, all crossings, distance and three recovery cases per curve.
+A null distance means the book cannot break even within its funded capacity.
+A null payback means the ramp has no sustained recovery within the review window.
+
+* $50,000 of new placements represents 25 premium units. Divide $20,000 by
+  $1,500 for personal, $15,000 by $6,000 for commercial and $5,000 each by
+  $1,800, $4,800 and $20,000 for life, health and benefits. That gives 19.90278
+  expected policies. At $1,720.51 per paid win, acquiring them all through media
+  would cost $34,242.93. The paid fraction was 0.0060535255, or 0.120482 wins,
+  so the actual bill was $207.29. New prices change this conversion. With no
+  paid wins the quote retains the campaign expense as fixed. At 383 whole units
+  the standard steady monthly estimate changes from a loss of $16,502.87
+  to a loss of $10,491.55. Compare the actual month, with admissions and
+  renewals, separately.
+* An invented all-paid personal desk uses $30 per acquisition, or $40 per unit.
+  The installed book pays 13.5% less a 1% dispute on the deferred fifth, then
+  35% producer cost. Each month deduct $1,000 fixed, $1.50 service and $0.16
+  claims administration per unit, plus 11% annual replacement. At 79 and 80
+  units the desk earns −$7.05 and $5.53. With $3,000 setup and 25 units a month
+  to 100, the first positive balance at month 2 reverses. The cumulative balance
+  reaches −$3,228.08 at month 12 and −$145.16 at 24. Recovery holds from 25.
+* Four $1,000 credit contracts come due. One loan is delinquent, one is exiting,
+  one was repaid and one is current. Only the current loan can renew. At 89%,
+  place $890 and earn $133.50. A surviving ineligible loan keeps its remaining
+  signed term. Earlier payoff still triggers prorated cancellation and reversal.
+* For direct annuities the original carrier retains principal. Its failure on
+  a $100 fee after $80 cash and $28 payout reverses all $20 outstanding, with
+  zero subsequent cash or producer payout on that claim. A signed alternate
+  can accept new money only. A $3,125 replacement placement earns $93.75
+  upfront or $0.65 for a full month of trail. Neither earns on the failed book.
+* After expiry submit `business: {action:'relicense', id, month, evidence:
+  {state:'CA', licenses:['casualty','life','health'], expires:100}}` on the
+  suspended example. The state and classes must match the original. Filing
+  at 32 costs $4,500 in opening dollars once. Ordinary review is due at 35.
+  Grant permits a separate player `restart` at 36. Original consent renewal
+  stays a separate action. After runoff and discharge use a new ID, launch
+  mandate, approvals and funding. The old desk and claim history stay intact.

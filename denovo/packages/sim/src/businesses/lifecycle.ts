@@ -1,4 +1,5 @@
-import {agencyBars,creditFiles,terminated} from './agency';
+import {discharged,submitLicense,reviewLicense} from './agency-license';
+import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {issuerBars} from './mortgage';
@@ -34,7 +35,7 @@ export function mandate(catalog: Catalog, state: GameState, c: BusinessCase) {
 const needsVote = (state: GameState, c: BusinessCase) =>
   c.terms.route.mode === 'buy' && !privateOwners(state.organization.listing);
 
-export function available(c: BusinessCase, action: Exclude<BusinessCommand['action'], 'launch'>, month: number) {
+export function available(c: BusinessCase, action: Exclude<BusinessCommand['action'], 'launch'|'relicense'>, month: number) {
   switch (action) {
     case 'cancel': return c.effective === null && !['refused','cancelled'].includes(c.status);
     case 'offer': return ['effective','suspended','runoff'].includes(c.status) && c.offer?.month !== month;
@@ -50,6 +51,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   const reject = (control = 'business'): ValidationResult => ({ ok: false, issues: [{ control, code: 'notAllowed' }] });
   const month = state.meta.monthIndex;
   if (!parsed.success || parsed.data.month !== month || !state.decisions) return reject();
+  if(parsed.data.action==='relicense')return submitLicense(catalog,regional,state,parsed.data)?null:reject('business.license');
   // Only a dated, non-binding proposal. Record the prior close, never a
   // fictional buyer or prospective cash. Keep ordinary intake and duties.
   if (parsed.data.action === 'offer') {
@@ -72,7 +74,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.agency?{agency:priorDesk.terms.agency}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -87,11 +89,12 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
       const loans=insurance.loans??[];
       if(insurance.state!==state.setup.homeState||insurance.expires<=month||
        creditFiles(state,insurance).filter(l=>l.eligible).length!==loans.length||
-       book.cases.some(other=>other!==priorDesk&&!['cancelled','refused','marketplace'].includes(other.status)&&
+       book.cases.some(other=>other!==priorDesk&&!discharged(state,other,month)&&!['cancelled','refused','marketplace'].includes(other.status)&&
         other.terms.agency?.loans?.some(id=>loans.includes(id))))return reject();
     }
-    const direct=terms.wealth?.network?.brokerage?.annuity?.agencyId;
-    if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency?.annuities&&x.status==='effective'&&!x.pending&&
+    const election=terms.wealth?.network?.brokerage?.annuity;
+    const direct=election?.agencyId;
+    if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency&&annuityRoute(x.terms.agency,election,month)&&!agencyBars(state,x).length&&x.status==='effective'&&!x.pending&&
       state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject();
     if(terms.wealth&&terms.wealth.expires<=month)return reject();
     if(terms.trust&&terms.trust.expires<=month)return reject();
@@ -100,7 +103,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
       book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
-    if (book.cases.some(other => other.id!==priorDesk?.id && other.terms.line === terms.line && other.status !== 'cancelled' &&
+    if (book.cases.some(other => other.id!==priorDesk?.id && other.terms.line === terms.line && !(insurance&&discharged(state,other,month)) && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
@@ -145,6 +148,10 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
   for (const c of state.businesses.cases) {
     if (c.offer?.month === month) log(state, c, 'sale proposed at ' + c.offer.askingCents + ' cents, no buyer. Book and obligations retained.');
     officerReview(catalog,state,c);
+    if(c.relicensing){
+      const event=reviewLicense(catalog,regional,state,c,rng);
+      if(event)log(state,c,event,c.relicensing.at(-1)?.granted===false);
+    }
     // An outside withdrawal uses the signed test and last close only. A
     // concurrent bank runoff settles through this same exit exactly once.
     const withdrawal = providerDue(state,c)||terminated(state,c);
@@ -183,6 +190,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
       if (consent && !bars.length) {
         c.status = 'effective';
         m.effective = month;
+        const license=c.relicensing?.at(-1);
+        if(license?.granted&&license.restarted===null)license.restarted=month;
         log(state, c, 'restarted');
       } else {
         // An intervening charter decision can invalidate a queued restart.

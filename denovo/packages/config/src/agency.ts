@@ -60,6 +60,14 @@ export const agencySchema = versioned(1, {
 export const agencyConfig = parseConfig('businesses/agency', agencySchema, raw);
 export const agencyLines = ['agency', 'localAgency', 'limitedAgency', 'protection'];
 const name = z.string().trim().min(1).max(80);
+export const licenseEvidence = z.strictObject({
+  state: z.string().regex(/^[A-Z]{2}$/),
+  licenses: z
+    .array(license)
+    .nonempty()
+    .refine((xs) => new Set(xs).size === xs.length),
+  expires: p,
+});
 export const agencyContract = z
   .strictObject({
     state: z.string().regex(/^[A-Z]{2}$/),
@@ -76,7 +84,7 @@ export const agencyContract = z
     withdrawal: p.optional(),
     interruption: z.strictObject({ start: p, end: p }).optional(),
     mix: z.array(z.strictObject({ product: z.enum(products), share: f.positive() })).nonempty(),
-    loans: z.array(p).optional(),
+    loans: z.array(p).nonempty().optional(),
     annuities: yes.optional(),
   })
   .refine(

@@ -1,7 +1,10 @@
+import { applicationCosts } from '../src/game/applications';
+import { auditAgency } from '../bin/agency-corrections';
 import { it, expect, beforeAll } from 'vitest';
 import fc from 'fast-check';
 import {
   agencyContract,
+  brokerageContract,
   agencySchema,
   bankConfig,
   businessCommandSchema,
@@ -15,8 +18,14 @@ import { openWealth, partner, team } from '../bin/wealth';
 import { example, openBroker } from '../bin/brokerage';
 import { contract, build } from '../bin/trust';
 import type { GameState } from '../src/index';
-import { insuranceClose, splitCents, type InsuranceInput } from '../src/businesses/agency';
-import { agencyStudy } from '../src/businesses/agency-economics';
+import {
+  annuityRoute,
+  creditFiles,
+  insuranceClose,
+  splitCents,
+  type InsuranceInput,
+} from '../src/businesses/agency';
+import { insuranceCurves, agencyStudy } from '../src/businesses/agency-economics';
 
 function need<T>(value: T | null | undefined) {
   if (value === null || value === undefined) throw Error('Missing observation');
@@ -323,8 +332,22 @@ it('serves simultaneous trust, wealth, brokerage and insurance, carving annuitie
   });
   play(s);
   openWealth('privateBanking', s);
-  openBroker({ ...example, annuity: { ...need(example.annuity), agencyId: 1, arrangement: 'trail' } }, s);
-  play(s, 12);
+  openBroker(
+    {
+      ...example,
+      annuity: {
+        ...need(example.annuity),
+        agencyId: 1,
+        carrier: mandate.carrier,
+        replacement: mandate.alternate?.carrier ?? 'second',
+        arrangement: 'trail',
+      },
+    },
+    s,
+  );
+  play(s, 10);
+  const earlier = engine.save(s);
+  play(s, 2);
   const desks = need(s.entityBooks?.services?.desks);
   expect(desks.filter((d) => need(d.history.at(-1)).stock > 0)).toHaveLength(4);
   const w = need(desks.find((d) => d.brokerage)?.history.at(-1)?.wealth);
@@ -334,11 +357,54 @@ it('serves simultaneous trust, wealth, brokerage and insurance, carving annuitie
   expect(x.inputs.annuity?.gross).toBeGreaterThan(0);
   expect(desks.filter((d) => d.bank && d.history.at(-1)?.shared)).toHaveLength(1);
   const copy = engine.load(engine.save(s));
+
   s.incidents.tail = 1;
   play(s);
   play(copy);
   expect(statement(s).billed).toBe(0);
   expect(statement(copy).billed).toBeGreaterThan(0);
+  expect(last(s).queue).toBeGreaterThan(0);
+  // Reserve enough cash for a clean transfer by exiting the earlier book.
+  // Keep the separately tested unfunded tail on a later voluntary exit.
+  const active = engine.load(earlier);
+  const recovered = engine.load(engine.save(s));
+  const packet = engine.loadForecast(engine.forecastPacket(s));
+  expect(desk(packet).history.length).toBeLessThan(desk(s).history.length);
+  const before = engine.hash(s);
+  expect(engine.forecast(packet, { months: 4 })).toEqual(engine.forecast(s, { months: 4 }));
+  expect(engine.hash(s)).toBe(before);
+  play(s, 3);
+  play(recovered, 3);
+  expect(engine.hash(s)).toBe(engine.hash(recovered));
+  expect(last(s).queue).toBe(0);
+  expect(statement(s).billed).toBeGreaterThan(0);
+  expect(statement(active).inputs.annuity?.principal).toBeGreaterThan(0);
+  sign(active, { business: { action: 'runoff', month: active.meta.monthIndex, id: 1 } });
+  play(active);
+  sign(active, {
+    agencyTransfer: {
+      month: active.meta.monthIndex,
+      id: 1,
+      action: 'transfer',
+      cost: 12345,
+      counterparty: 'successor',
+      clientConsent: true,
+      successorQualified: true,
+    },
+  });
+  play(active);
+  expect(statement(active).transferred).toBeGreaterThan(0);
+  expect(statement(active).inputs.annuity?.principal).toBeGreaterThan(0);
+  expect(statement(active).inputs.annuity?.gross).toBe(0);
+  play(active, 2);
+  expect(last(active).unpaid).toBe(0);
+  expect(desk(active).completed).toBeDefined();
+  expect(
+    need(active.entityBooks?.services?.desks).filter(
+      (d) => d.pool !== 'insurance' && need(d.history.at(-1)).stock > 0,
+    ),
+  ).toHaveLength(3);
+  expect(engine.hash(engine.load(engine.save(active)))).toBe(engine.hash(active));
 }, 30000);
 it('keeps insufficiently funded standalone expenses in arrears through runoff', () => {
   const s = start();
@@ -473,4 +539,348 @@ it('retains signed tickets through a price edit, financial interruption and deli
   expect(statement(s).accounts).toBeGreaterThan(0);
   expect(statement(s).score).toBeLessThan(before.score);
   expect(statement(s).billed).toBe(0);
+});
+
+it('services signed protection on a deteriorated or exiting loan, then withholds renewal', () => {
+  const s = start();
+  const loan = need(
+    s.bank.loans.material.loans.find((l) => !l.lead && l.balance > 0 && l.stage === -1 && !l.exit),
+  );
+  const policy = { ...tied, loans: [1, 2, 3, 4], mix: [{ product: 'credit' as const, share: 1 }] };
+  s.bank.loans.material.loans = policy.loans.map((id) => ({ ...loan, id, county: 0 }));
+  const files = creditFiles(s, policy);
+
+  const a = insuranceClose(bankConfig, policy, period(1, 2), undefined, { ...facts(2), files }, 1);
+  expect(a.accounts).toBe(4);
+  // Files 1 and 2 deteriorate or enter an exit plan, 3 pays off, 4 stays current.
+  need(s.bank.loans.material.loans[0]).stage = 0;
+  need(s.bank.loans.material.loans[1]).exit = true;
+  need(s.bank.loans.material.loans[2]).balance = 0;
+  const retained = creditFiles(s, policy);
+  expect(retained.map((f) => [f.id, f.eligible])).toEqual([
+    [1, false],
+    [2, false],
+    [4, true],
+  ]);
+  const b = insuranceClose(
+    bankConfig,
+    policy,
+    period(2, 0, 1.497),
+    a,
+    { ...facts(0, 1.497), files: retained },
+    1,
+  );
+  expect(b.rows.map((r) => r.loan)).toEqual([1, 2, 4]);
+  expect(b.terminatedLoans).toBe(1);
+  expect(b.cancelled).toBeCloseTo(1.006);
+  expect(b.refund).toBe(91667 + 3 * 183);
+  expect(b.clawback).toBe(13750 + 3 * 28);
+  // One contract on file 4 renews. No clawback on a natural lapse.
+  const due = insuranceClose(
+    bankConfig,
+    policy,
+    period(13, 0, 0.44411),
+    b,
+    { ...facts(0, 0.44411), files: retained },
+    1,
+  );
+  expect(due.deniedRenewals).toBeCloseTo(1.996);
+  expect(due.eligible).toBeCloseTo(0.998);
+  expect(due.rows.map((r) => r.loan)).toEqual([4]);
+  expect(due).toMatchObject({ placed: 88822, base: 13323, refund: 0, clawback: 0 });
+  expect(due.lapsed + due.renewals).toBeCloseTo(b.accounts);
+  const simultaneous = insuranceClose(
+    bankConfig,
+    policy,
+    period(13, 0, 0.445),
+    a,
+    { ...facts(0, 0.445), files: retained },
+    1,
+  );
+  expect(simultaneous).toMatchObject({ deniedRenewals: 3, eligible: 1, renewals: 0.89, placed: 89000 });
+});
+it('applies a separately signed replacement license with a single fee, wait and restart', () => {
+  const s = openAgency({ ...mandate, expires: 31 }, { ...team, producers: 1 });
+  play(s, 32 - s.meta.monthIndex);
+  const evidence = { state: 'CA', licenses: mandate.licenses, expires: 100 };
+  const request = { action: 'relicense' as const, id: 1, month: s.meta.monthIndex, evidence };
+  for (const change of [{ state: 'NV' }, { licenses: ['life' as const] }, { expires: 36 }]) {
+    expect(
+      engine.submitDecisions(s, { business: { ...request, evidence: { ...evidence, ...change } } }).ok,
+    ).toBe(false);
+  }
+  const restart = () => ({ business: { action: 'restart' as const, month: s.meta.monthIndex, id: 1 } });
+  expect(engine.submitDecisions(s, restart()).ok).toBe(false);
+  sign(s, { business: request });
+  expect(engine.submitDecisions(s, { business: request }).ok).toBe(false);
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+  play(s);
+  const r = need(s.businesses.cases[0]?.relicensing?.[0]);
+  expect(r).toMatchObject({ filed: 32, due: 35, cost: 4500, granted: null });
+  const entries = engine.applications(s).business.filter((x) => x.id === r.id);
+  expect(entries).toHaveLength(1);
+  expect(entries[0]?.cost).toBeGreaterThanOrEqual(4500);
+  expect(engine.submitDecisions(s, restart()).ok).toBe(false);
+  const packet = engine.loadForecast(engine.forecastPacket(s));
+  expect(engine.forecast(packet, { months: 4 })).toEqual(engine.forecast(s, { months: 4 }));
+  play(s, 3);
+  expect(r.granted).toBe(true);
+  expect(statement(s).billed).toBe(0);
+  expect(s.businesses.cases[0]?.status).toBe('suspended');
+  expect(engine.businesses(s).cases[0]?.agency?.licenseExpiry).toBe(100);
+  sign(s, restart());
+  play(s, 3);
+  expect(r.restarted).toBe(36);
+  expect(statement(s).billed).toBeGreaterThan(0);
+  expect(s.businesses.cases[0]?.terms.agency?.expires).toBe(31);
+  const copy = engine.load(engine.save(s));
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+  need(copy.businesses.cases[0]?.relicensing?.[0]).evidence.expires++;
+  expect(() => engine.load(engine.save(copy))).toThrow();
+}, 30000);
+it('allows a new reviewed and separately funded launch only after discharge', () => {
+  const s = openAgency(single, partner);
+  play(s, 6);
+  const launch = () => ({
+    business: {
+      action: 'launch' as const,
+      id: s.businesses.next,
+      month: s.meta.monthIndex,
+      terms: { line: 'agency', route: partner, agency: { ...single, carrier: 'newCarrier' } },
+    },
+  });
+  sign(s, { business: { action: 'runoff', id: 1, month: s.meta.monthIndex } });
+  play(s);
+  expect(engine.submitDecisions(s, launch()).ok).toBe(false);
+  play(s, 14);
+  expect(desk(s).completed).toBeDefined();
+  sign(s, launch());
+  play(s);
+  const second = need(s.businesses.cases.at(-1));
+  expect(second.status).toBe('review');
+  expect(second.reviews.some((r) => r.kind === 'license')).toBe(true);
+  play(s, need(second.earliest) - s.meta.monthIndex + 1);
+  expect(second.status).toBe('effective');
+  expect(s.entityBooks?.services?.desks).toHaveLength(1);
+  sign(s, { entityOrders: [{ action: 'capitalize', id: 2, month: s.meta.monthIndex, amount: 5000000 }] });
+  play(s);
+  sign(s, {
+    entityOrders: [{ action: 'commit', id: 2, month: s.meta.monthIndex, amount: partner.setupCents }],
+  });
+  play(s, 4);
+  expect(s.entityBooks?.services?.desks.at(-1)?.history.at(-1)?.agency?.premium).toBeGreaterThan(0);
+  expect(statement(s).income).toBe(0);
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+}, 30000);
+it.each(['upfront', 'trail'] as const)(
+  'removes failed carrier %s claims and assigns only new principal to the signed replacement',
+  (arrangement) => {
+    const failure = arrangement === 'trail' ? 43 : 41;
+    const s = openAgency({ ...mandate, failure }, { ...team, producers: 1 });
+    const annuity = {
+      ...need(example.annuity),
+      agencyId: 1,
+      carrier: 'first',
+      replacement: 'second',
+      arrangement,
+    };
+    openBroker({ ...example, annuity }, s);
+    play(s, failure - s.meta.monthIndex);
+    const prior = statement(s);
+    expect(prior.primaryAnnuityClaim).toBeGreaterThan(0);
+    expect(prior.annuityClaim).toBe(prior.primaryAnnuityClaim);
+    const old = need(prior.inputs.annuity);
+    expect(old.principal).toBe(old.primaryPrincipal);
+    const copy = engine.load(engine.save(s));
+    play(s);
+    play(copy);
+    expect(engine.hash(s)).toBe(engine.hash(copy));
+    const after = statement(s),
+      flow = need(after.inputs.annuity);
+    expect(after.annuityCredit).toBe(prior.annuityClaim);
+    expect(after.annuityCollected).toBe(0);
+    expect(after.primaryAnnuityClaim).toBe(0);
+    expect(after.reversal).toBe(
+      prior.annuityClaim +
+        prior.primaryClaim +
+        Math.round(0.01 * (prior.claim - prior.annuityClaim - prior.primaryClaim)),
+    );
+    expect(after.payout).toBe(Math.floor(((after.collected + after.immediate) * 35 + 50) / 100));
+    expect(flow.placing).toBe('second');
+    expect(flow.primaryPrincipal).toBeGreaterThan(0);
+    expect(flow.primaryPrincipal + flow.premium).toBe(flow.principal);
+    if (arrangement === 'trail') {
+      expect(flow.premium).toBe(0);
+      expect(flow.gross).toBe(0);
+    } else expect(flow.premium).toBeGreaterThan(0);
+    const w = need(s.entityBooks?.services?.desks.find((d) => d.brokerage)?.history.at(-1)?.wealth);
+    expect(flow.gross).toBe(
+      w.rows.reduce(
+        (n, r) =>
+          n +
+          Math.round((r.lot?.premium ?? 0) * (arrangement === 'trail' ? (0.0025 * w.delivered) / 12 : 0.03)),
+        0,
+      ),
+    );
+    expect(w.insuranceIncome).toBe(0);
+    expect(after.annuityIncome).toBe(flow.gross - prior.annuityClaim);
+    expect(
+      engine
+        .statements(s, { scope: 'consolidated', span: 'month' })
+        .schedules?.lines.find((r) => r.line === 'HI 5.d.(3)')?.amount,
+    ).toBe(after.annuityIncome);
+    play(s);
+    expect(statement(s).annuityCollected).toBe(after.annuityClaim - Math.round(after.annuityClaim * 0.01));
+    const next = need(statement(s).inputs.annuity);
+    expect(next.premium).toBeGreaterThan(0);
+    expect(next.gross).toBeGreaterThan(0);
+    if (arrangement === 'trail') {
+      expect(next.principal - next.primaryPrincipal).toBe(next.premium);
+      const second = need(s.entityBooks?.services?.desks.find((d) => d.brokerage)?.history.at(-1)?.wealth);
+      expect(next.gross).toBe(
+        second.rows.reduce(
+          (n, r) => n + Math.round(((r.lot?.premium ?? 0) * 0.0025 * second.delivered) / 12),
+          0,
+        ),
+      );
+    }
+    need(statement(copy).inputs.annuity).primaryPrincipal++;
+    expect(() => engine.load(engine.save(copy))).toThrow();
+  },
+  30000,
+);
+
+it('independently reconciles every quote and the actual cohort acquisition and closed costs', () => {
+  const s = openAgency(mandate, { ...team, producers: 1 });
+  play(s, 19);
+  const v = auditAgency(s);
+  expect(v.admitted).toBeCloseTo(19.90277778);
+  expect(v).toMatchObject({
+    perPolicy: 172051,
+    paid25: 20729,
+    closingCost: 2074540,
+    closingCash: -815455,
+    closingProfit: -815455,
+  });
+  expect(v.audit.map((q) => q.contribution)).toEqual([
+    -1049479, -1452638, -1049155, -1452233, -1048890, -1451903,
+  ]);
+  for (const q of v.audit) {
+    expect(q.crossings).toEqual([]);
+    expect(q.distance).toBeNull();
+    expect(q.cases.every((k) => k.payback === null)).toBe(true);
+  }
+}, 30000);
+it('brackets a paid personal book to the cent and rejects a transient recovery', () => {
+  // All acquisitions paid, $30 per $1,500 policy, i.e. $40 per $2k unit.
+  const h = last(start());
+  const earned = insuranceClose(
+    bankConfig,
+    single,
+    period(1, 3),
+    undefined,
+    { ...facts(3), media: 12000, leads: 3 },
+    1,
+  );
+  const close = {
+    ...h,
+    month: 1,
+    stock: 3,
+    limit: 100,
+    opening: 0,
+    backlog: 0,
+    prices: 1,
+    growth: 25,
+    policy: { ...h.policy, utilization: 1 },
+    agency: earned,
+  };
+  const quote = insuranceCurves(
+    bankConfig,
+    { capacity: 100, current: 3, fixed: 0, share: 1, prices: 1, upfront: 300000, ramp: 1 },
+    {
+      t: single,
+      h: close,
+      active: true,
+      expense: h.payout + h.unitCost + h.step + earned.administration + 12000,
+      ftp: 0,
+    },
+  );
+  const standard = need(quote.find((k) => k.price === 'standard' && k.cost === 1));
+  expect(standard.acquisitionPerUnit).toBe(4000);
+  expect(standard.crossings).toEqual([{ volume: 80, before: -705, after: 553 }]);
+  expect(standard.distance).toBe(77);
+  // Positive at 2, negative at 10, -$3,228.08 at 12 and -$145.16 at 24.
+  // $1.50 service + 4/3 policies x 0.003 claims x $40 = $1.66 per unit.
+  expect(standard.cases.at(-1)).toEqual({ volume: 100, pretax: 25691, payback: 25 });
+});
+it('charges each class once and never cures a departure through a pending application', () => {
+  const s = openAgency({ ...mandate, expires: 30 }, { ...team, producers: 1 });
+  play(s, 31 - s.meta.monthIndex);
+  sign(s, {
+    business: {
+      action: 'relicense',
+      month: s.meta.monthIndex,
+      id: 1,
+      evidence: { state: 'CA', licenses: mandate.licenses, expires: 120 },
+    },
+  });
+  play(s);
+  const r = need(s.businesses.cases[0]?.relicensing?.[0]);
+  const fee = (m: number) =>
+    applicationCosts(engine.catalog, s, m)?.oneTime?.[bankConfig.applications.line] ?? 0;
+  expect(fee(31)).toBe(4500);
+  expect(fee(32)).toBe(0);
+  sign(s, { business: { action: 'runoff', id: 1, month: s.meta.monthIndex } });
+  play(s, 4);
+  expect(r.granted).toBe(false);
+  expect(s.businesses.cases[0]?.status).toBe('runoff');
+  expect(statement(s).income).toBeLessThanOrEqual(0);
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+}, 30000);
+it('refuses unnamed direct counterparties and reverses a failed $100 annuity fee in full', () => {
+  const election = { ...need(example.annuity), agencyId: 1 };
+  const direct = { ...election, carrier: mandate.carrier };
+  expect(annuityRoute({ ...mandate, failure: 2 }, direct, 2)).toBeNull();
+  expect(annuityRoute(mandate, { ...direct, replacement: 'wrong' }, 1)).toBeNull();
+  expect(annuityRoute(mandate, { ...direct, carrier: 'wrong' }, 1)).toBeNull();
+  const a = insuranceClose(
+    bankConfig,
+    mandate,
+    period(1, 0),
+    undefined,
+    {
+      ...facts(0),
+      annuity: {
+        source: 2,
+        carrier: 'first',
+        replacement: 'second',
+        placing: 'first',
+        premium: 333333,
+        principal: 333333,
+        primaryPrincipal: 333333,
+        gross: 10000,
+        primaryGross: 10000,
+      },
+    },
+    1,
+  );
+  expect(a).toMatchObject({ immediate: 8000, primaryAnnuityClaim: 2000, claim: 2000, payout: 2800 });
+  const b = insuranceClose(bankConfig, { ...mandate, failure: 2 }, period(2, 0), a, facts(0), 1);
+  expect(b).toMatchObject({
+    annuityCredit: 2000,
+    annuityCollected: 0,
+    reversal: 2000,
+    claim: 0,
+    annuityIncome: -2000,
+    income: -2000,
+    payout: 0,
+    cash: 0,
+  });
+  expect(brokerageContract.safeParse({ ...example, annuity: election }).success).toBe(false);
+  expect(
+    brokerageContract.safeParse({
+      ...example,
+      annuity: { ...election, carrier: 'first', replacement: 'first' },
+    }).success,
+  ).toBe(false);
 });

@@ -1,4 +1,10 @@
-import type { AgencyContract, BankConfig, BusinessCase, InsuranceProduct } from '@denovo/config';
+import type {
+  AgencyContract,
+  BrokerageContract,
+  BankConfig,
+  BusinessCase,
+  InsuranceProduct,
+} from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
 import type { GameState } from '../game/state';
 import type { Desk, Plan, ServiceClose } from './service';
@@ -11,12 +17,36 @@ export function appointments(t: AgencyContract, m: number) {
     ...(backup ? [{ carrier: backup.carrier, share: primary ? backup.share : 1 }] : []),
   ];
 }
+export function licenseExpiry(b: BusinessCase, month: number) {
+  return (
+    b.relicensing?.findLast((r) => r.granted && r.due <= month)?.evidence.expires ??
+    b.terms.agency?.expires ??
+    0
+  );
+}
+type Election = NonNullable<BrokerageContract['annuity']>;
+export function matchesCarriers(t: AgencyContract, election: Election) {
+  return (
+    t.annuities &&
+    election.carrier === t.carrier &&
+    (!election.replacement || election.replacement === t.alternate?.carrier)
+  );
+}
+// The alternate may take new introductions under a signed election. The
+// original insurer keeps every outstanding contract, even through failure.
+export function annuityRoute(t: AgencyContract, election: Election, month: number) {
+  if (!matchesCarriers(t, election)) return null;
+  const live = appointments(t, month);
+  if (live.some((a) => a.carrier === election.carrier)) return 'primary';
+  return live.some((a) => a.carrier === election.replacement) ? 'alternate' : null;
+}
+
 export function agencyBars(s: GameState, b: BusinessCase) {
   const t = b.terms.agency,
     m = s.meta.monthIndex;
   if (!t) return [];
   const bars: string[] = [];
-  if (t.state !== s.setup.homeState || t.expires <= m) bars.push('Home license missing or expired');
+  if (t.state !== s.setup.homeState || licenseExpiry(b, m) <= m) bars.push('Home license missing or expired');
   if (t.interruption && m >= t.interruption.start && m < t.interruption.end)
     bars.push('Appointment interrupted');
   if (!appointments(t, m).length) bars.push('No appointed carrier');
@@ -86,7 +116,17 @@ export interface InsuranceInput {
   interrupted: boolean;
   media: number;
   leads: number;
-  annuity: { source: number; premium: number; principal: number; gross: number } | null;
+  annuity: {
+    source: number;
+    premium: number;
+    principal: number;
+    gross: number;
+    carrier: string;
+    replacement: string | null;
+    placing: string | null;
+    primaryPrincipal: number;
+    primaryGross: number;
+  } | null;
 }
 type Close = Pick<
   ServiceClose,
@@ -142,15 +182,19 @@ export function survival(
   const q = c.agency;
   const decisions = rows.map((r) => {
     const due = r.effective + 12 === a.month;
-    const ended = r.loan !== null && !files.some((l) => l.id === r.loan);
+    // Ineligibility does not rescind a signed term. At anniversary a
+    // fresh placement requires the same prior-file evidence as admission.
+    const file = r.loan === null ? undefined : files.find((l) => l.id === r.loan);
+    const ended = r.loan !== null && !file;
+    const barred = r.loan !== null && !file?.eligible;
     const failed = t.failure !== undefined && a.month >= t.failure && r.carrier === t.carrier;
     const rate = due
-      ? renewal
+      ? renewal && !barred
         ? q.retention * Math.min(1, (prior?.score ?? 0) / c.satisfaction.start)
         : 0
       : 1 - q.cancel;
     const keep = ended || a.handoff || (failed && !due) ? 0 : r.units * rate;
-    return { r, due, ended, failed, keep };
+    return { r, due, ended, failed, keep, barred };
   });
   const held = decisions.reduce((n, x) => n + x.keep, 0);
   const opening = rows.reduce((n, x) => n + x.units, 0);
@@ -174,6 +218,7 @@ type Prior = {
   score: number;
   claim: number;
   annuityClaim: number;
+  primaryAnnuityClaim: number;
   primaryClaim: number;
 };
 export function insuranceClose(
@@ -198,6 +243,7 @@ export function insuranceClose(
     clawback = 0,
     terminatedLoans = 0,
     admitted = 0;
+  let deniedRenewals = 0;
   let base = 0,
     bonus = 0,
     primary = 0,
@@ -229,7 +275,7 @@ export function insuranceClose(
       k.county,
     );
     const scale = held ? Math.max(0, Math.min(1, (k.stock - k.won) / held)) : 0;
-    for (const { r, due, keep, ended } of decisions) {
+    for (const { r, due, keep, ended, barred } of decisions) {
       const remaining = keep * scale;
       const premium = Math.min(r.premium, round(unit * remaining));
       if (h.handoff) {
@@ -239,7 +285,8 @@ export function insuranceClose(
       }
       if (due) {
         expiredPremium += r.premium;
-        eligible += r.premium / r.ticket;
+        if (barred) deniedRenewals += r.premium / r.ticket;
+        else eligible += r.premium / r.ticket;
         lapsed += (r.premium - premium) / r.ticket;
         const carrier = carriers.find((v) => v.carrier === r.carrier) ?? carriers[0];
         if (carrier && remaining) {
@@ -324,17 +371,27 @@ export function insuranceClose(
   const immediate = splitCents(billed, q.collection);
   const claim = billed - immediate;
   const annuityClaim = Math.min(claim, splitCents(annuityBill, 1 - q.collection));
-  const primaryClaim = Math.min(
-    claim - annuityClaim,
-    splitCents(splitCents(primary, share), 1 - q.collection),
+  // Settlement rounds once on the combined invoice. With no secondary
+  // policy commission, every residual policy cent belongs to the primary.
+  const policyClaim = claim - annuityClaim;
+  const primaryClaim =
+    primary === base + bonus
+      ? policyClaim
+      : Math.min(policyClaim, splitCents(splitCents(primary, share), 1 - q.collection));
+  const primaryAnnuityClaim = Math.min(
+    annuityClaim,
+    splitCents(splitCents(x.annuity?.primaryGross ?? 0, share), 1 - q.collection),
   );
   const due = prior?.claim ?? 0;
-  const bad = t.failure !== undefined && t.failure <= h.month ? (prior?.primaryClaim ?? 0) : 0;
+  const failed = t.failure !== undefined && t.failure <= h.month;
+  const annuityDue = prior?.annuityClaim ?? 0;
+  const annuityBad = failed ? (prior?.primaryAnnuityClaim ?? 0) : 0;
+  const bad = failed ? (prior?.primaryClaim ?? 0) + annuityBad : 0;
   const reversal = x.interrupted ? due : bad + splitCents(due - bad, q.dispute);
-  const annuityCredit = Math.min(
-    reversal,
-    x.interrupted ? (prior?.annuityClaim ?? 0) : splitCents(prior?.annuityClaim ?? 0, q.dispute),
-  );
+  const annuityCredit = x.interrupted
+    ? annuityDue
+    : annuityBad + splitCents(annuityDue - annuityBad, q.dispute);
+  const annuityCollected = annuityDue - annuityCredit;
   const collected = due - reversal;
   const income = billed - reversal - clawback;
   const payout = splitCents(collected + immediate, q.payout);
@@ -374,6 +431,7 @@ export function insuranceClose(
     cancelledPremium,
     admitted,
     eligible,
+    deniedRenewals,
     renewals,
     replaced,
     lapsed,
@@ -401,6 +459,9 @@ export function insuranceClose(
     primaryClaim,
     claim,
     annuityClaim,
+    primaryAnnuityClaim,
+    annuityCredit,
+    annuityCollected,
     annuityIncome: annuityBill - annuityCredit,
     income,
     payout,

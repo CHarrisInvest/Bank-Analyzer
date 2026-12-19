@@ -1,4 +1,4 @@
-import {agencyBars,appointments} from './agency';
+import {agencyBars,appointments,licenseExpiry} from './agency';
 import {commissioning} from './brokerage';
 import {providerDue,wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
@@ -94,6 +94,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       status: c.status,
       earliest: c.earliest,
       effective: c.effective,
+      ...(c.relicensing?{relicensing:c.relicensing}:{}),
       reviews: c.reviews.map((r) => ({ kind: r.kind, due: r.due, granted: r.granted })),
     }));
 }
@@ -250,10 +251,10 @@ export function businessView(
         mortgage: mortgage ?? null,
         mortgageQuote: mortgageQuote(catalog, state, c, mortgage),
         agency:c.terms.agency?{
-          statement:desk?.history.at(-1)?.agency,appointments:appointments(c.terms.agency,state.meta.monthIndex),
+          statement:desk?.history.at(-1)?.agency,licenseExpiry:licenseExpiry(c,state.meta.monthIndex),appointments:appointments(c.terms.agency,state.meta.monthIndex),
           recommended:(desk?.history.at(-1)?.agency?.premium??0)>=catalog.config.agency.scale,
           config:catalog.config.agency,
-          guidance:'Quote a home-state product mix and carrier appointments. Consent and licensing precede placement. County population is a proxy only. Growth and utilization are in $2,000 premium units. Prices affect admissions only. Hire before renewing. Partner supplies capacity. A credit contract needs individual retained borrowers and cannot be transferred. Restart after cure. Annual lapses leave old receivables payable.',
+          guidance:'Quote a home-state product mix and carrier appointments. Consent and licensing precede placement. County population is a proxy only. Growth and utilization are in $2,000 premium units. Prices affect admissions only. Hire before renewing. Partner supplies capacity. A credit contract needs individual retained borrowers and cannot be transferred. After expiry, submit same-state replacement evidence for every signed class. Restart after approval. A discharged desk requires a new launch. Annual lapses leave old receivables payable.',
           reporting:'Carrier premiums, benefits, refunds and annuity principal stay outside the bank. Net distribution commissions in 5.d.(5), licensed annuity distribution only in 5.d.(3).',
           proposal:c.terms.route.mode==='buy'?{basis:'Annual agency revenue',multiple:c.terms.route.priceCents/c.terms.route.incomingBookCents,benchmark:catalog.config.agency.multiple,settled:0}:null
         }:null,

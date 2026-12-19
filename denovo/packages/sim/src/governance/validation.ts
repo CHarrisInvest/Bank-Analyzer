@@ -11,6 +11,7 @@ import type { MarketModel } from '../markets/model';
 
 function keepConsent(c: GameState['businesses']['cases'][number] | undefined, m: GameState['governance']['minutes'][number]) {
   return c && c.status !== 'cancelled' && (c.signed === m.month || c.consent === m.month ||
+    c.relicensing?.some(r=>r.filed===m.month||r.restarted===m.month) ||
     (m.effective !== null && (m.effective === c.effective || c.pending === 'restart')));
 }
 
