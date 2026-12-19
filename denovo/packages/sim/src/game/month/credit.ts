@@ -1,4 +1,5 @@
-import {beforeCredit,serviceSba} from '../../businesses/sba';
+import { beforeCredit, serviceSba } from '../../businesses/sba';
+import { seven } from '../../businesses/sba-economics';
 /**
  * The month's credit: what the bank's loans meet, draws on commitments, sales out of the
  * portfolio, property held and sold, charge-offs, and the allowance.
@@ -73,8 +74,11 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           state.governance.late = owed > 0 ? bad / owed : 0;
           if (owed > 0 && bad / owed > config.player.allowance.nonperformingAlertShare) state.alerts.push({ kind: 'nonperformingLoans', severity: 'amber', month: ctx.month, ratio: bad / owed, amount: bad });
         }
+        // Apply defaulted residual basis before measuring the provision.
+        if (prior || state.entityBooks?.sba) serviceSba(catalog, state, prior);
         provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, allowanceBasis(catalog, state, conditions, work.driven, ctx.month, (calendar.monthOfYear(ctx.month) % MONTHS_PER_YEAR) + 1, conditionsWork));
-        if(prior||state.entityBooks?.sba)serviceSba(catalog,state,prior);
+        const desk = state.entityBooks?.sba?.at(-1)?.history.at(-1);
+        if (desk) desk.allowance = Number(state.bank.loans.allowance[seven(catalog)]);
       },
     ],
   };

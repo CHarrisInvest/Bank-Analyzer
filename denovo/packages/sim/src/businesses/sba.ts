@@ -44,7 +44,7 @@ export function submitSba(s: GameState, order: SbaOrder): ValidationResult | nul
   s.entityBooks = { ...books, sba: books.sba.map((x) => (x === d ? { ...d, pending: o } : x)) };
   return null;
 }
-export function lockSba(c: Catalog, s: GameState) {
+export function lockSba(c: Catalog, s: GameState, forecast = false) {
   const q = c.config.sba,
     month = s.meta.monthIndex,
     chosen = decisionsOf(s),
@@ -74,11 +74,15 @@ export function lockSba(c: Catalog, s: GameState) {
     }
     h.seats = d.seats;
     const ramp = 'rampMonths' in r ? Math.min(1, (month - d.paid) / r.rampMonths) : 1;
-    const workload = (s.bank.loans.sba ?? []).filter((x) => x.desk === d.id).length / q.serviceLoad;
+    const workload =
+      (s.bank.loans.sba ?? []).reduce((n, x) => n + (x.desk === d.id ? x.units : 0), 0) / q.serviceLoad;
     h.capacity = Math.max(0, Math.floor((d.seats * q.files * ramp - workload) * d.policy.utilization));
     const group = s.organization.parent?.review;
     const trail = d.history.slice(-q.window);
-    h.track = trail.reduce((sum, x) => sum + x.files, 0);
+    // A forecast can sustain an earned designation. Only demonstrated
+    // closings can establish it or restore it after loss of eligibility.
+    const maintaining = forecast && prior?.plp;
+    h.track = trail.reduce((sum, x) => sum + x.files + (maintaining ? x.estimatedFiles : 0), 0);
     const adverse = trail.some(
       (x) =>
         x.chargeOff > q.delinquency * x.held ||
@@ -133,7 +137,7 @@ export function lockSba(c: Catalog, s: GameState) {
       h.capacity + ' slots',
       h.share + ' sale share',
       h.fee + ' fee',
-      h.transfer ? 'transfer' : '',
+      h.transfer ? 'transfer requested' : '',
     ].join(' ');
     if (
       order ||
@@ -260,11 +264,18 @@ export function place(c: Catalog, s: GameState, closing: Closings, files: File[]
       else h.usda = amount;
     }
   }
-  if (!drawn && d)
+  // Model pooled volume as ticket equivalents. A single estimate for
+  // the whole delivery avoids charging once per nonempty credit tier.
+  let projected = 0;
+  if (!drawn && h) {
     for (let t = 0; t < c.tiers; t++) {
       const lent = Number(closing.volume[base + t]);
       if (lent) files.push({ tier: t, asked: lent, lent, id: 0 });
+      projected += lent;
     }
+    if (projected)
+      h.estimatedFiles = Math.min(h.capacity, Math.max(1, round(projected / c.config.sba.ticket)));
+  }
   for (let t = 0; t < c.tiers; t++) {
     const row = base + t;
     const portfolio = files.filter((x) => x.tier === t);
@@ -307,6 +318,8 @@ export function place(c: Catalog, s: GameState, closing: Closings, files: File[]
         tier: t,
         loan: f.id,
         original: f.lent,
+        units: projected && h ? (h.estimatedFiles * f.lent) / projected : 1,
+        discount: x.discount,
         held: x.held,
         guarantee: covered - x.sold,
         sold: x.sold,
@@ -481,13 +494,73 @@ export function beforeCredit(c: Catalog, s: GameState) {
   }
   return positions;
 }
+// Straight-line approximation on the paying residual. Accelerate early
+// principal and apply the defaulted share to charge-offs, never to fees.
+// A collection shortfall cannot consume another position's discount.
+export function releaseDiscount(
+  x: Pick<SbaPosition, 'discount' | 'held' | 'remaining'>,
+  afterPayments: number,
+  closing: number,
+  late: number,
+  entering: number,
+  chargedOff: number,
+  earlyShare: number,
+) {
+  const opening = x.discount;
+  const prepaid = Math.max(0, x.held - afterPayments) * earlyShare;
+  const early = Math.min(opening, round((opening * prepaid) / x.held));
+  const loss = afterPayments
+    ? Math.min(chargedOff, round((opening - early) * Math.min(1, entering / afterPayments)))
+    : 0;
+  const waiting = opening - early - loss;
+  const paying = closing - late;
+  const time = closing ? round((waiting * paying) / closing / x.remaining) : 0;
+  // Release the final cents at payoff. Retain no more than the
+  // residual principal even after an unusually large partial payment.
+  return { loss, accreted: early + Math.max(time, waiting - closing) };
+}
+
+// The order is signed on prior information. The whole portfolio must
+// still qualify after this month's collections and credit, before fees.
+function settleTransfer(s: GameState, d: SbaDesk) {
+  const h = current(d);
+  h.refusal = h.claim ? 'claim' : h.late ? 'arrears' : !h.stock ? 'repaid' : '';
+  if (h.refusal) {
+    h.transfer = false;
+    const message = 'SBA servicing transfer refused for ' + h.refusal;
+    s.businesses.events.push({ id: d.id, month: h.month, message });
+    s.alerts.push({ month: h.month, kind: 'organization', severity: 'amber', policy: message });
+    s.changes.push({
+      month: h.month,
+      area: 'loanPricing',
+      mode: 'manual',
+      kind: 'action',
+      control: 'business.sba.' + d.id,
+      to: message,
+      unit: 'text',
+    });
+    return;
+  }
+  for (const x of s.bank.loans.sba ?? []) {
+    if (x.desk !== d.id || !x.sold || x.transferred) continue;
+    x.transferred = true;
+    x.right = 0;
+  }
+  h.amortization += h.right;
+  h.right = 0;
+  h.transferred = h.stock;
+  h.stock = 0;
+}
+
 export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof beforeCredit> | undefined) {
   const book = s.bank.loans,
     p = seven(c);
   const desks = s.entityBooks?.sba ?? [];
   const rate = c.config.programs.guarantees.sba_7a?.annualFee ?? 0;
-  const due = book.sba?.reduce((v, x) => v + x.liquidGuarantee, 0) ?? 0;
-  const liquidating = book.sba?.reduce((v, x) => v + x.liquidating, 0) ?? 0;
+  let pooledCash = Number(book.liquidated[p]),
+    pooledCover = 0,
+    pooledPrincipal = 0;
+  let lossRoom = Number(book.chargedOff[p]);
   for (const [x, a] of balances(c, s, prior)) {
     const run = prior?.get(x) ?? a;
     const d = desks.find((y) => y.id === x.desk);
@@ -508,10 +581,36 @@ export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof be
     const priorCover = run.liquidating ? round((x.liquidGuarantee * retainedLiquid) / run.liquidating) : 0;
     const liquidGuarantee = Math.min(a.liquidating, priorCover + round(entering * ratio));
     const guarantee = liquidGuarantee + Math.min(performing, round(performing * ratio));
+    // An identified loan exits at its own pace, including its last
+    // installment. Only the remaining credit-grid cash lacks a borrower.
+    const resolved = Math.max(0, run.liquidating - retainedLiquid);
+    if (run.individual && resolved) {
+      const paid = x.liquidGuarantee - priorCover;
+      pooledCash -= resolved;
+      const owner = d ?? desks.at(-1);
+      if (owner) {
+        current(owner).purchase += paid;
+        current(owner).collateral += resolved - paid;
+      }
+    } else if (!run.individual) {
+      pooledCover += x.liquidGuarantee;
+      pooledPrincipal += x.liquidating;
+    }
     x.liquidGuarantee = liquidGuarantee;
     x.nonaccrual = a.nonaccrual;
     if (d) {
       const h = current(d);
+      if (x.discount && x.month < h.month) {
+        const payments = Number(book.flows.prepaid[p]) + Number(book.flows.scheduled[p]);
+        const early = payments ? Number(book.flows.prepaid[p]) / payments : 0;
+        const applied = Math.min(lossRoom, Math.max(0, run.held - a.held - resolved));
+        const change = releaseDiscount(x, run.held, a.held, a.late, entering, applied, early);
+        x.discount -= change.accreted + change.loss;
+        h.accreted += change.accreted;
+        h.discountApplied += change.loss;
+        lossRoom -= change.loss;
+      }
+      h.discount += x.discount;
       h.arrears += a.late;
       h.held += a.held;
       h.insured += guarantee;
@@ -529,20 +628,15 @@ export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof be
         h.collections += interest;
         h.defaulted += after - sold;
         h.claim += after - sold;
-        const transfer = h.transfer ? sold : 0;
-        h.transferred += transfer;
-        h.stock += sold - transfer;
-        h.late += h.transfer ? 0 : late;
+        h.stock += sold;
+        h.late += late;
         const right =
-          x.sold && x.month < h.month && !h.transfer
+          x.sold && x.month < h.month
             ? round(((x.right * sold) / x.sold) * Math.max(0, 1 - 1 / x.remaining))
-            : h.transfer
-              ? 0
-              : x.right;
+            : x.right;
         h.amortization += x.right - right;
         h.right += right;
         x.right = right;
-        if (h.transfer && x.sold) x.transferred = true;
       }
     }
     if (x.month < s.meta.monthIndex) x.remaining = Math.max(1, x.remaining - 1);
@@ -555,20 +649,39 @@ export function serviceSba(c: Catalog, s: GameState, prior: ReturnType<typeof be
   if (book.sba) book.sba = book.sba.filter((x) => x.held);
   for (const d of desks) {
     const h = current(d);
+    if (h.transfer) settleTransfer(s, d);
     h.annualFee = round((h.annualFee * rate) / 12);
     h.collections += h.scheduled + h.prepaid;
     h.remitted = h.collections + h.reimbursed - h.servicing;
     // Claims on sold principal are investor money held outside the bank.
     // The retained guarantee is already inside liquidation proceeds.
     if (d === desks.at(-1)) {
-      h.chargeOff = Number(book.chargedOff[p]);
-      const proceeds = Number(book.liquidated[p]);
-      const insured = due;
-      const held = liquidating;
-      h.purchase = Math.min(proceeds, held ? round((proceeds * insured) / held) : 0);
-      h.collateral = proceeds - h.purchase;
-      h.allowance = Number(book.allowance[p]);
+      if (pooledCash < 0) throw Error('SBA liquidation exceeds credit cash');
+      const purchase = pooledPrincipal
+        ? Math.min(pooledCover, round((pooledCash * pooledCover) / pooledPrincipal))
+        : 0;
+      h.purchase += purchase;
+      h.collateral += pooledCash - purchase;
+      h.chargeOff = lossRoom;
     }
+  }
+  // The defaulted loan was written down at face. Its unearned
+  // discount absorbs loss before the ACL is replenished. No cash.
+  const applied = Number(book.chargedOff[p]) - lossRoom;
+  if (applied) {
+    book.chargedOff[p] = lossRoom;
+    book.deferredFees[p] = Number(book.deferredFees[p]) - applied;
+    book.allowance[p] = Number(book.allowance[p]) + applied;
+    const dims = { product: 'sba_7a' };
+    post(c.chart, s.bank.ledger, {
+      period: s.meta.monthIndex,
+      phase: 'credit',
+      source: 'sba.discountApplied',
+      lines: [
+        debit(c.roles.deferredLoanFees, cents(applied), dims),
+        credit(c.roles.allowance, cents(applied), dims),
+      ],
+    });
   }
 }
 export function postSba(c: Catalog, s: GameState) {
@@ -611,9 +724,10 @@ export function costSba(c: Catalog, s: GameState) {
     }
     if (r.mode === 'partner') h.partner = round((h.gain + h.servicing) * (1 - r.bankShare));
     const platform = r.mode === 'partner' || (done && !h.seats) ? 0 : q.platform;
-    const year = d.history.slice(-1 - (h.month % 12), -1).reduce((v, a) => v + a.files, 0);
+    const count = h.files + h.estimatedFiles;
+    const year = d.history.slice(-1 - (h.month % 12), -1).reduce((v, a) => v + a.files + a.estimatedFiles, 0);
     const step =
-      Math.floor((year + h.files) / Math.max(1, h.seats * q.stepAt)) -
+      Math.floor((year + count) / Math.max(1, h.seats * q.stepAt)) -
       Math.floor(year / Math.max(1, h.seats * q.stepAt));
     h.cost =
       h.partner +
@@ -621,8 +735,8 @@ export function costSba(c: Catalog, s: GameState) {
       payroll +
       platform +
       step * q.step +
-      h.files * q.processing +
-      files.reduce((v, x) => v + (x.late ? q.lateCost : q.perFile), 0);
+      count * q.processing +
+      round(files.reduce((v, x) => v + x.units * (x.late ? q.lateCost : q.perFile), 0));
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll');
     entry(c, s, d.id, 'opex', salary, c.roles.cash, payroll);

@@ -109,7 +109,7 @@ export function businessView(
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
-      sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. A transfer on runoff releases only current servicing at zero. Retained credit continues.',
+      sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. Projected files can maintain earned PLP only. Runoff transfers require performing loans and no outstanding claim at both request and settlement. A refusal keeps servicing with the bank. Retained credit continues.',
       servicing:'Set retention and a monthly principal limit in cents. Utilization reserves room for arrears. Automatic modes pause on prior losses. External contracts require separate signatures. Surrender on runoff transfers custody without proceeds and writes off remaining rights. Advances still settle.',
       mortgage:
         'Choose a channel and approved delivery route. The limit caps monthly processing in cents. Processors join after hiring and need existing lenders to close. Hedge covers expected eligible locks until closing. Closing forwards cover only funded sales. Purchases need a fresh order each month. Uncommitted swaps retain pass-throughs. Release is the default. An approved, funded servicer can retain instead.',

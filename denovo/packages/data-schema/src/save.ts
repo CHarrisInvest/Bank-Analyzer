@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 73 adds funded service teams and county contests on first use (9.4). */
-export const SAVE_VERSION = 77;
+/** Layout 78 tracks retained 7(a) discounts, estimated files and surrender outcomes. */
+export const SAVE_VERSION = 78;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

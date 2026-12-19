@@ -1,6 +1,15 @@
 import { createLoanPlan } from '../src/bank/demand';
-import { intake, place } from '../src/businesses/sba';
-import { createClosings } from '../src/bank/loan-book';
+import {
+  intake,
+  place,
+  beforeCredit,
+  serviceSba,
+  costSba,
+  lockSba,
+  releaseDiscount,
+} from '../src/businesses/sba';
+import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
+import { createClosings, createLoanBook, originateLoans, accrueLoanInterest } from '../src/bank/loan-book';
 import { APPROVAL } from '../src/game/programs';
 import { bankConfig, ENFORCEMENT_ACTIONS, sbaSchema, sbaOrder } from '@denovo/config';
 import fc from 'fast-check';
@@ -9,7 +18,6 @@ import { engine, launch, play, sign, sbaExample } from '../bin/sba';
 import { setup } from '../bin/servicing';
 import type { GameState } from '../src/index';
 import { terms, quote, sweep, seven } from '../src/businesses/sba-economics';
-import { lockSba } from '../src/businesses/sba';
 import { recheck } from '../src/businesses/lifecycle';
 import { periodRecord } from '../src/accounting/ledger';
 import { participatedOut } from '../src/bank/material';
@@ -261,6 +269,9 @@ it('discharges investor cash, rights and retained credit to zero and reconciles 
       | 'collections'
       | 'servicing'
       | 'remitted'
+      | 'basis'
+      | 'accreted'
+      | 'discountApplied'
       | 'chargeOff',
   ) => history.reduce((v, h) => v + h[k], 0);
   expect(total('sold')).toBe(total('prepaid') + total('scheduled') + total('defaulted'));
@@ -269,6 +280,9 @@ it('discharges investor cash, rights and retained credit to zero and reconciles 
   expect(total('defaulted')).toBe(total('reimbursed'));
   expect(total('collections') + total('reimbursed')).toBe(total('servicing') + total('remitted'));
   expect(total('created')).toBe(total('amortization'));
+  expect(total('basis') - total('sold')).toBe(total('accreted') + total('discountApplied'));
+  expect(total('discountApplied')).toBeGreaterThan(0);
+  expect(end.discount).toBe(0);
   expect(trace.lifetime.every((x) => x.net === x.statement)).toBe(true);
   expect(trace.company).toMatchObject({ net: trace.statement.netIncome, ftp: 0, allocated: 0, overhead: 0 });
 }, 60000);
@@ -353,21 +367,354 @@ it('limits the three awarded programs together, with no sale authority on first 
   place(c, s, closing, [], true);
   expect(last(s)).toMatchObject({ first: 50000000, usda: 50000000, sold: 0, gain: 0 });
 });
-it('surrenders performing servicing for zero while the bank retains credit and payments to the guarantor', () => {
+it('keeps the first sale in service when the signed surrender encounters new arrears', () => {
   const s = start();
   play(s);
-  // Invent a prior runoff election at a clean close, before the first arrears.
-  const b = need(s.businesses.cases[0]);
-  b.status = 'runoff';
+  // The former success case invented a clean runoff immediately after
+  // delivery. In the next credit pass the small pooled loan misses cash.
+  need(s.businesses.cases[0]).status = 'runoff';
   desk(s).exit = 18;
   sign(s, { sba: { id: 1, month: 19, transfer: true } });
   play(s);
-  expect(last(s)).toMatchObject({ stock: 0, right: 0, gross: 0, proceeds: 0 });
-  expect(last(s).transferred).toBeGreaterThan(0);
-  expect(last(s).amortization).toBe(1125510);
+  expect(last(s)).toMatchObject({
+    transfer: false,
+    refusal: 'arrears',
+    late: 23806,
+    transferred: 0,
+    exitCost: 0,
+    right: 1100496,
+  });
+  expect(last(s).stock).toBe(171880141);
+  expect(s.changes.some((x) => String(x.to).includes('transfer refused for arrears'))).toBe(true);
+  expect(engine.submitDecisions(s, { sba: { id: 1, month: 20, transfer: true } }).ok).toBe(false);
   play(s);
-  expect(last(s)).toMatchObject({ remitted: 0, servicing: 0 });
+  expect(last(s).remitted).toBeGreaterThan(0);
+  expect(last(s).servicing).toBeGreaterThan(0);
+});
+it('surrenders performing servicing for zero while the bank retains credit and payments to the guarantor', () => {
+  const s = start();
+  sign(s, { sba: { id: 1, month: 18, policy: { fee: 0.0125, share: 0, utilization: 1 } } });
+  play(s);
+  sign(s, { sba: { id: 1, month: 19, policy: { fee: 0.0125, share: 1, utilization: 1 } } });
+  play(s);
+  sign(s, { business: { id: 1, month: 20, action: 'runoff' } });
+  play(s);
+  expect(last(s)).toMatchObject({ stock: 32047016, late: 0, claim: 0, right: 205187 });
+  sign(s, { sba: { id: 1, month: 21, transfer: true } });
+  const copy = engine.load(engine.save(s));
+  play(s);
+  play(copy);
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+  expect(last(s)).toMatchObject({
+    stock: 0,
+    right: 0,
+    gross: 0,
+    proceeds: 0,
+    transfer: true,
+    refusal: '',
+    exitCost: 50000,
+    transferred: 31597490,
+    amortization: 205187,
+  });
+  expect(last(s).discount).toBeGreaterThan(0);
+  expect(last(s).remitted).toBeGreaterThan(0);
+  play(s);
+  // Only the three-month severance charge remains after notice.
+  expect(last(s)).toMatchObject({ remitted: 0, servicing: 0, exitCost: 3600000 });
   expect(last(s).held).toBeGreaterThan(0);
   expect(last(s).annualFee).toBeGreaterThan(0);
-  expect(engine.submitDecisions(s, { sba: { id: 1, month: 21, transfer: true } }).ok).toBe(false);
+  expect(last(s).accreted).toBeGreaterThan(0);
+  expect(engine.submitDecisions(s, { sba: { id: 1, month: 23, transfer: true } }).ok).toBe(false);
+  engine.load(engine.save(s));
+});
+
+// Isolate a single program from all opening loans without changing the
+// seeded launch, desk approvals, terms, chart or ledger period.
+function singleProgram() {
+  const s = start();
+  const sample = need(s.bank.loans.material.loans[0]);
+  Object.assign(s.bank.loans, createLoanBook(c));
+  delete s.bank.loans.sba;
+  lockSba(c, s);
+  const h = last(s);
+  h.fee = 0.01;
+  const loan = s.bank.loans;
+  const closing = createClosings(c);
+  const row = p * c.tiers;
+  closing.spread[row] = 0.0275;
+  closing.amort[row] = 120;
+  closing.severity[row] = 1;
+  const cell = row * loan.grid.buckets;
+  return { s, loan, h, sample, closing, cell, row };
+}
+
+it('keeps the entire new discount deferred at a standalone delivery', () => {
+  const { s, loan, h, closing } = singleProgram();
+  place(c, s, closing, [{ tier: 0, asked: 20000000, lent: 20000000, id: 0 }], true);
+  originateLoans(c, loan, s.bank.ledger, h.month, closing.volume, closing.coupon, closing.spread, closing);
+  serviceSba(c, s, beforeCredit(c, s));
+  accrueLoanInterest(c, loan, s.bank.ledger, h.month);
+  expect(h.gain).toBe(975353);
+  expect(loan.deferredFees[p]).toBe(299647);
+});
+
+it('charges two forecast files and the annual step at 36 without counting them as actual', () => {
+  const { s, h, closing, row } = singleProgram();
+  h.share = 0;
+  closing.volume[row] = 50000000;
+  // Invent 34 prior completions in this game year for the pricing step.
+  for (const [i, x] of desk(s).history.slice(0, -1).entries()) x.files = i < 4 ? 6 : 5;
+  place(c, s, closing, [], false);
+  costSba(c, s);
+  expect(h.files).toBe(0);
+  expect(h.estimatedFiles).toBe(2);
+  expect(h.cost).toBe(1200000 + 400000 + 280000 + 1200000 + 10000);
+});
+
+it.each([true, false])(
+  'attributes a final collateral payment separately from a guarantee (large loan identified %s)',
+  (identified) => {
+    const { s, loan, h, closing, cell, sample } = singleProgram();
+    h.share = 0;
+    place(
+      c,
+      s,
+      closing,
+      [identified ? 1 : 0, 2].map((id) => ({ tier: 0, asked: 20000000, lent: 20000000, id })),
+      true,
+    );
+    // A retained $170k liquidation with $150k cover pays $17k.
+    // A sold residual liquidates its last $1k in full, all collateral.
+    const large = need(loan.sba?.[0]),
+      small = need(loan.sba?.[1]);
+    for (const [x, n, cover] of [
+      [large, 17000000, 15000000],
+      [small, 100000, 0],
+    ] as const) {
+      Object.assign(x, {
+        month: 17,
+        held: n,
+        late: n,
+        liquidating: n,
+        nonaccrual: n,
+        guarantee: cover,
+        liquidGuarantee: cover,
+      });
+      if (x.loan)
+        loan.material.loans.push({ ...sample, product: p, id: x.loan, balance: n, stage: LATE.liquidation });
+    }
+    const grid = loan.grid;
+    grid.balance[cell] = 17100000;
+    need(grid.late)[cell * LATE_SLOTS + LATE.liquidation] = 17100000;
+    const prior = beforeCredit(c, s);
+    if (identified) need(loan.material.loans[0]).balance = 15300000;
+    loan.material.loans.pop();
+    grid.balance[cell] = 15300000;
+    need(grid.late)[cell * LATE_SLOTS + LATE.liquidation] = 15300000;
+    loan.liquidated[p] = 1800000;
+    serviceSba(c, s, prior);
+    expect(h.purchase).toBe(1500000);
+    expect(h.collateral).toBe(300000);
+    expect(h.purchase + h.collateral).toBe(loan.liquidated[p]);
+  },
+);
+
+it('refuses a clean instruction if sold credit slips into arrears before surrender', () => {
+  const { s, loan, h, closing, cell } = singleProgram();
+  h.fee = 0.0125;
+  place(c, s, closing, [{ tier: 0, asked: 20000000, lent: 20000000, id: 0 }], true);
+  const x = need(loan.sba?.[0]);
+  x.month = 17;
+  h.transfer = true;
+  loan.grid.balance[cell] = x.held;
+  const prior = beforeCredit(c, s);
+  need(loan.grid.late)[cell * LATE_SLOTS + LATE.missed] = x.held;
+  serviceSba(c, s, prior);
+  costSba(c, s);
+  expect(h.transferred).toBe(0);
+  expect(h.exitCost).toBe(0);
+  expect(h.refusal).toBe('arrears');
+  expect(h.late).toBe(15000000);
+  expect(h.right).toBeGreaterThan(0);
+  expect(h.servicing).toBeGreaterThan(0);
+});
+
+it('keeps new basis out of an older payoff and releases only the retired position', () => {
+  const { s, loan, h, closing, cell } = singleProgram();
+  place(c, s, closing, [{ tier: 0, asked: 20000000, lent: 20000000, id: 0 }], true);
+  const fresh = need(loan.sba?.[0]);
+  const old = { ...fresh, month: 17, quarter: fresh.quarter - 1, discount: 120000, remaining: 12 };
+  need(loan.sba).push(old);
+  loan.deferredFees[p] = 299647 + 120000;
+  loan.flows.prepaid[p] = 5000000;
+  loan.grid.balance[cell] = fresh.held;
+  loan.flows.originated[p] = fresh.held;
+  serviceSba(c, s, beforeCredit(c, s));
+  expect(h.accreted).toBe(120000);
+  expect(h.discount).toBe(299647);
+  accrueLoanInterest(c, loan, s.bank.ledger, h.month, h.accreted);
+  expect(loan.deferredFees[p]).toBe(299647);
+});
+
+it('accretes one month on paying basis, speeds up on prepayment, and stops on arrears', () => {
+  const x = { discount: 120000, held: 5000000, remaining: 12 };
+  expect(releaseDiscount(x, 4950000, 4950000, 0, 0, 0, 0)).toEqual({ accreted: 10000, loss: 0 });
+  // $300 on early principal plus one twelfth of $900.
+  expect(releaseDiscount(x, 3750000, 3750000, 0, 0, 0, 1)).toEqual({ accreted: 37500, loss: 0 });
+  expect(releaseDiscount(x, 5000000, 5000000, 5000000, 0, 0, 0)).toEqual({ accreted: 0, loss: 0 });
+  expect(releaseDiscount(x, 0, 0, 0, 0, 0, 1)).toEqual({ accreted: 120000, loss: 0 });
+});
+
+it('writes the discounted residual down to collateral without accruing default income or surrendering the claim', () => {
+  const { s, loan, h, closing, cell } = singleProgram();
+  place(c, s, closing, [{ tier: 0, asked: 20000000, lent: 20000000, id: 0 }], true);
+  const x = need(loan.sba?.[0]);
+  Object.assign(x, { month: 17, late: x.held, nonaccrual: x.held });
+  const late = need(loan.grid.late);
+  h.transfer = true;
+  loan.grid.balance[cell] = x.held;
+  late[cell * LATE_SLOTS + LATE.days90] = x.held;
+  const prior = beforeCredit(c, s);
+  late[cell * LATE_SLOTS + LATE.days90] = 0;
+  late[cell * LATE_SLOTS + LATE.liquidation] = 2000000;
+  loan.grid.balance[cell] = 2000000;
+  loan.chargedOff[p] = 3000000;
+  loan.allowance[p] = -2700000;
+  serviceSba(c, s, prior);
+  expect(h).toMatchObject({
+    discountApplied: 299647,
+    accreted: 0,
+    discount: 0,
+    chargeOff: 2700353,
+    claim: 15000000,
+    refusal: 'claim',
+    transfer: false,
+    transferred: 0,
+    held: 2000000,
+    servicing: 0,
+    purchase: 0,
+    collateral: 0,
+  });
+  expect(loan.deferredFees[p]).toBe(0);
+  expect(loan.allowance[p]).toBe(-2400353);
+  expect(loan.chargedOff[p]).toBe(2700353);
+  s.meta.monthIndex++;
+  lockSba(c, s);
+  loan.chargedOff[p] = 0;
+  serviceSba(c, s, beforeCredit(c, s));
+  expect(last(s)).toMatchObject({
+    reimbursed: 15000000,
+    remitted: 15000000,
+    claim: 0,
+    servicing: 0,
+    discountApplied: 0,
+  });
+  s.meta.monthIndex++;
+  lockSba(c, s);
+  serviceSba(c, s, beforeCredit(c, s));
+  expect(last(s)).toMatchObject({ reimbursed: 0, remitted: 0, claim: 0 });
+});
+
+it('conserves each retained discount across performing, overdue and paid principal', () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 10000000 }),
+      fc.integer({ min: 0, max: 100 }),
+      fc.integer({ min: 0, max: 100 }),
+      fc.integer({ min: 1, max: 240 }),
+      (held, paid, missed, remaining) => {
+        const discount = Math.round(held * 0.08);
+        const closing = held - Math.round((held * paid) / 100);
+        const late = Math.round((closing * missed) / 100);
+        const { accreted, loss } = releaseDiscount(
+          { held, discount, remaining },
+          closing,
+          closing,
+          late,
+          0,
+          0,
+          0.5,
+        );
+        expect(loss).toBe(0);
+        expect(accreted).toBeGreaterThanOrEqual(0);
+        expect(discount - accreted).toBeGreaterThanOrEqual(0);
+        expect(discount - accreted).toBeLessThanOrEqual(closing);
+      },
+    ),
+  );
+});
+
+it('sustains only prior PLP with estimated completions over the rolling window', () => {
+  const s = start();
+  for (let i = 0; i < 15; i++) {
+    lockSba(c, s, true);
+    const h = last(s);
+    expect(h.plp).toBe(true);
+    const row = p * c.tiers;
+    const closing = createClosings(c);
+    closing.volume[row] = 25000000;
+    closing.volume[row + 1] = 25000000;
+    h.share = 0;
+    place(c, s, closing, [], false);
+    expect(h).toMatchObject({ estimatedFiles: 2, files: 0, gross: 50000000 });
+    s.meta.monthIndex++;
+  }
+  expect(last(s).track).toBe(24);
+  const branch = structuredClone(s);
+  // No projected history can create live authority or restore lost authority.
+  lockSba(c, s);
+  expect(last(s)).toMatchObject({ track: 0, plp: false, secondary: false });
+  last(branch).plp = false;
+  lockSba(c, branch, true);
+  expect(last(branch).plp).toBe(false);
+});
+
+it('preserves a signed sale and the complete projection through a long worker forecast without mutating live history', () => {
+  const s = start();
+  play(s);
+  const before = engine.hash(s);
+  const copy = engine.loadForecast(engine.forecastPacket(s));
+  const f = engine.forecast(s, { months: 24 });
+  expect(f.simulatedMonths).toBe(24);
+  const rows = f.businesses.map((cases) => need(cases[0]?.sba));
+  expect(rows[0]).toMatchObject({ estimatedFiles: 4, files: 0, cost: 2430000 });
+  expect(rows[13]).toMatchObject({
+    month: 32,
+    estimatedFiles: 4,
+    files: 0,
+    track: 48,
+    plp: true,
+    cost: 4930000,
+  });
+  expect(rows.at(-1)).toMatchObject({ track: 48, plp: true });
+  expect(engine.forecast(copy, { months: 24 })).toEqual(f);
+  expect(engine.hash(s)).toBe(before);
+  expect(desk(s).history.every((h) => !h.estimatedFiles)).toBe(true);
+  const x = need(s.bank.loans.sba?.find((x) => x.discount > 0));
+  x.discount++;
+  expect(() => engine.load(engine.save(s))).toThrow();
+}, 30000);
+
+it('lets repayment finish without charging for an empty transfer', () => {
+  const { s, loan, h, closing } = singleProgram();
+  h.fee = 0.0125;
+  place(c, s, closing, [{ tier: 0, asked: 20000000, lent: 20000000, id: 0 }], true);
+  const position = need(loan.sba?.[0]);
+  position.month = 17;
+  h.transfer = true;
+  loan.flows.prepaid[p] = 5000000;
+  serviceSba(c, s, beforeCredit(c, s));
+  costSba(c, s);
+  expect(h).toMatchObject({
+    transfer: false,
+    refusal: 'repaid',
+    stock: 0,
+    transferred: 0,
+    exitCost: 0,
+    prepaid: 15000000,
+    accreted: h.basis - h.sold,
+    amortization: h.created,
+    discount: 0,
+    right: 0,
+  });
 });

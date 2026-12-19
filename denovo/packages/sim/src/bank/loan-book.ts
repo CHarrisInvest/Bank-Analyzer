@@ -38,7 +38,7 @@ export interface LoanBook {
   allowance: Float64Array;
   /** Interest earned but not yet collected, by product, cents. */
   accrued: Float64Array;
-  /** Origination fees taken and not yet earned, by product, cents. */
+  /** Unearned origination fees and retained loan discounts, by product, cents. */
   deferredFees: Float64Array;
   /** Paying balance × coupon by product at the start of the month. */
   weightedBegin: Float64Array;
@@ -795,7 +795,7 @@ export function closeLoanQuarter(book: LoanBook): void {
  * month's share of the fees not yet earned. A loan that is behind accrues nothing: it pays what
  * it missed when it catches up (`chargeOffLoans`).
  */
-export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
+export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, sbaYield = 0): void {
   performingWeighted(book.grid, book.weightedEnd);
   accrueOnAverage(book.weightedBegin, book.weightedEnd, 1, MONTHS_PER_YEAR, true, book.interest);
   const lines: PostingLine[] = [];
@@ -808,7 +808,7 @@ export function accrueLoanInterest(catalog: Catalog, book: LoanBook, ledger: Led
   });
   lines.push(debit(catalog.roles.accruedInterestReceivable, cents(total)));
   post(catalog.chart, ledger, { period, phase: 'accrual', source: 'loans.interestAccrued', lines });
-  earnLoanFees(catalog, book, ledger, period);
+  earnLoanFees(catalog, book, ledger, period, sbaYield);
 }
 
 /** What left a product's loans this month other than by a scheduled payment: paid off early, matured, charged off, collateral sold, property taken, and sold. */
@@ -825,7 +825,7 @@ function goneFrom(book: LoanBook, product: number): number {
  * fees. What the bank paid partners for the product's loans is expensed against interest income
  * in the same proportion (07 §14).
  */
-function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number): void {
+function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, sbaYield: number): void {
   const { grid, flows, sales } = book;
   const perProduct = grid.tiers * grid.buckets;
   const lines: PostingLine[] = [];
@@ -837,9 +837,16 @@ function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: 
     const paid = sales.deferredCosts[i] as number;
     if (!(held > 0) && !(paid > 0)) return;
     const lent = flows.originated[i] as number;
-    const waiting = held - roundHalfAway(lent * p.fees.upfront);
+    // Retained 7(a) discounts have their own per-position schedules.
+    // Exclude both this close's yield and all remaining basis from the
+    // generic pool, even when every older loan has just paid off.
+    const strips = p.id === 'sba_7a' ? book.sba : undefined;
+    const release = strips ? sbaYield : 0;
+    const protectedBasis = strips?.reduce((v, x) => v + x.discount, 0) ?? 0;
+    const waiting = held - roundHalfAway(lent * p.fees.upfront) - protectedBasis - release;
+    if (strips && waiting < 0) throw Error('Unfunded SBA discount');
     const waitingCosts = paid - (sales.month.partnerFees[i] as number);
-    if (!(waiting > 0) && !(waitingCosts > 0)) return;
+    if (!release && !(waiting > 0) && !(waitingCosts > 0)) return;
     let balance = 0;
     let months = 0;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) {
@@ -850,7 +857,7 @@ function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: 
     // What was owed before the month's repayments, without this month's loans.
     const before = balance - lent + (flows.scheduled[i] as number) + gone;
     const share = balance - lent > 0 && before > 0 && months > 0 ? Math.min(1, balance / months + gone / before) : 1;
-    const earned = waiting > 0 ? Math.min(waiting, roundHalfAway(waiting * share)) : 0;
+    const earned = release + (waiting > 0 ? Math.min(waiting, roundHalfAway(waiting * share)) : 0);
     if (earned > 0) {
       book.deferredFees[i] = held - earned;
       lines.push(credit(p.ledger.interestIncome, cents(earned), { product: p.id, kind: 'feeEarned' }));

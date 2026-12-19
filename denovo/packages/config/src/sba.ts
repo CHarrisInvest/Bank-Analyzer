@@ -74,6 +74,7 @@ const amounts = {
   applications: 0,
   approved: 0,
   files: 0,
+  estimatedFiles: 0,
   gross: 0,
   exposed: 0,
   covered: 0,
@@ -84,6 +85,9 @@ const amounts = {
   basis: 0,
   premium: 0,
   gain: 0,
+  discount: 0,
+  accreted: 0,
+  discountApplied: 0,
   created: 0,
   amortization: 0,
   right: 0,
@@ -131,6 +135,7 @@ export function sbaRow(month: number) {
     share: 0,
     fee: sbaConfig.minimum as number,
     transfer: false,
+    refusal: '' as '' | 'arrears' | 'claim' | 'repaid',
   };
 }
 export type SbaMonth = ReturnType<typeof sbaRow>;
@@ -149,6 +154,7 @@ const row = z.strictObject({
   share: fraction,
   fee: policy.shape.fee,
   transfer: z.boolean(),
+  refusal: z.enum(['', 'arrears', 'claim', 'repaid']),
 });
 export const sbaBook = z
   .array(
@@ -176,6 +182,8 @@ export const sbaPositions = z.array(
     tier: n,
     loan: n,
     original: pos,
+    units: z.number().positive(),
+    discount: n,
     held: n,
     guarantee: n,
     sold: n,

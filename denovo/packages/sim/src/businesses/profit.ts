@@ -328,7 +328,9 @@ export function capture(
           product.expected=round(h.exposed*loan.credit.ttcNco/(1-loan.guarantee.share));
         }
       }
-      f.fte=s.businesses.cases.find(x=>x.id===d.id)?.terms.route.mode==='partner'?0:h.seats;f.transactions=h.files;f.payout=h.partner;
+      f.fte=s.businesses.cases.find(x=>x.id===d.id)?.terms.route.mode==='partner'?0:h.seats;
+      f.transactions = h.files + h.estimatedFiles;
+      f.payout = h.partner;
       f.platform=h.cost;f.balance=h.right;f.rwa=h.right*c.config.capital.riskWeights.otherAssets;alm.rwa-=f.rwa;
       f.ftp=-round(h.right*match.curve(c.config.sba.duration*12)/12);
     }

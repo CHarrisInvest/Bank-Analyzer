@@ -11236,3 +11236,61 @@ Retain Phase 8 Stage 8 limits and 8.15.11. Phase 12 still owes 306 Windows Edge 
 accelerated Chrome laptop checks and reference forecast investigation before release-candidate sign-off and launch.
 Stop under CLAUDE §§8.2 and 8.10. Batch A precedes B. Stage 9 treasury management needs 5 and 7 and separate
 owner authorization in a fresh session. Preserve 34/35/36 and Phases 10–12. No release, launch or merge.
+
+### 2026-12-19 — Phase 9 Stage 8 — SBA corrective pass
+
+The owner authorized these four corrections in the same session. No Stage 9 work or W8 retuning.
+Verified [6a67ee80](https://github.com/CHarrisInvest/Bank-Analyzer/commit/6a67ee80c4649ffdf949cf0c21b6f3719867121e) locally and remotely on de-novo. All six [Stage 8 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50420846374) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50420846374/job/155571942701) counted 2,293 Vitest and 88 Playwright cases once each. Outlook fan 9.83 s.
+[Defaults 9.8.9–12](OWNER_DECISIONS.md#phase-9-stage-8--sba-corrective-pass) and [hand examples](../../denovo/README.md#independent-7a-cash-checks).
+Reproduced all four defects independently against that revision. Save v77 → v78, rule 20 → 21, no migration.
+
+1. At delivery, preserve the entire relative-cost discount against its own residual. Start yield next turn.
+   Release for paying time, prepayment and final payoff. Freeze time accrual in arrears. Apply defaulted
+   discount up to lost principal against the ACL draw before provision. Keep principal loss and net loss distinct.
+2. Estimate whole files from funded pooled principal, bounded by slots, then weight workloads across tiers.
+   Pay processing, servicing and step costs. At lock only a continuing forecast PLP can use prior estimated
+   completions. No new or restored grant from estimated files. Persist actual evidence separately.
+3. Read each material liquidation and reduction in insurance. Deduct these receipts before splitting pooled
+   cash. Preserve product totals and investor reimbursements without creating another recovery.
+4. Lock a conditional instruction. After collections and credit, check the whole pool for new claims,
+   arrears and final payoff. Refusal leaves remaining rights and duties in place, reports the cause and
+   consumes the request. Charge transfer cost and surrender residual rights only on successful settlement.
+
+| Evidence | Result |
+|---|---|
+| Discount | Standalone $200,000 delivery on the original code earned all $2,996.47 at closing. Now $9,753.53 gain and $2,996.47 deferred. Separate $1,200 old payoff releases only the old basis. On a twelve-month $1,200 schedule a 25% early retirement earns $300 + $75. Full arrears earn zero. |
+| Default | $50,000 face falls to $20,000 collateral. $47,003.53 carrying less collateral gives $27,003.53 net charge-off. With $3,000 starting ACL and zero ending ACL provision is $24,003.53. The $150,000 claim is remitted next turn once, with zero bank proceeds. |
+| Projection | Two $250k files after 34 cost $30,900 vs $16,050 before. The isolated original fixture removes previous loans. At index 32 the 24-month forecast reports 48 prior estimated files, four current, $49,300 cost including the $12,000 step. Full and bounded results match. No live PLP or history mutation. |
+| Purchases | $17,000 proportional payment on $170,000 with $150,000 cover, plus the final $1,000 unguaranteed. Before $15,789.47 purchase, now $15,000 purchase and $3,000 collateral. The same split holds with the larger loan pooled. |
+| Transfer | The old success test actually had $238.06 new arrears. Refuse and retain $1,718,801.41 stock and $11,004.96 rights. In a separate clean case runoff at 20 and surrender at 21 transfer $315,974.90, expense $2,051.87 rights including ordinary amortization and charge $500. No sale cash. $36,000 severance at 22. |
+| Lifetime basis | Unchanged $15,371,507.40 originations, $3,654,532.95 sold, $3,894,328.64 cash, $23,595.51 rights and $201,985.43 gain. First delivery defers $27,530.53. Total $61,405.77 discount = $59,794.63 yield + $1,611.14 loss offset. Charge-offs $197,337.24 net. Purchases $922,183.91 and collateral $143,148.69. |
+| Investor roll | $4,899,798.67 collections + $111,487.21 reimbursement = $4,825,008.22 remittance + $186,277.66 fees. All claims, rights, investor balances, residuals and discounts discharged. The changed earnings path moves downstream cash flows by cents. |
+| Profitability | At runoff trailing SBA −$564,992.21 under revenue allocation, −$566,103.65 under RWA. Provision $138,310.27, production loss memo $40,778.22, capital $376,283.12. RAROC −150.15% vs 12.58% hurdle. Across 210 closes SBA pretax −$560,588.80 → −$560,462.87. Company NI $13,803,353.33 → $13,803,481.46, every close reconciled. |
+| Focused | 258 cases across 12 files including 44 SBA cases, 27 affected browser cases, three package typechecks and focused lint passed. The forecast fixture originally retained prior loans. Repeated baseline with empty positions. The clean transfer test now includes separately owed severance. |
+| W13 | Linux x64 AMD EPYC 9V74, four vCPUs, 16 GiB, Node 24.22.3, pnpm 12.26.0. Median of medians 118.38 → 118.33 ms forecast (−0.04%) and 139.58 → 138.70 ms preview (−0.63%). Six strict passes and both relative gates passed. Two throttle periods added 11,543 μs. Preserve earlier misses and variability. |
+| Verification | One `VITEST_MAX_WORKERS=2 pnpm verify` passed 14/14 in 12.7 minutes. Fresh discovery matched 2,306 Vitest in 165 files and 88 Playwright in 11, each passing once. Outlook fan 9.83 s under 20 s. All four Phase 8 Stage 15 regressions passed. Reviewed the summary and all step logs. |
+| Ordered replay | DE-NOVO on 2026-06-30-ba8e91da0b. Month 24 `bee5eca34a2ea3ad`, month 120 `6d9843a18f2b7f88`. Unchanged without re-pinning. No changes to seeds or to judgment figures in `packages/config/data/businesses/sba.json`. |
+| Checkpoints | Quarter to 36 $83,967.34, month 45 release $418,219.50, cumulative NI $9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66. Existing mortgage sales $6.8M with $75K gain. |
+| Portable | Eight calibration layers and shipped replay passed. Historical 3,973-bank comparison, 1985–2026 credit and deposit beta replay passed. 7(a) 0.45%/1.20%, 504 0.15%/1.20% and B&I 0.30%/0.80%. Stress peak 3.12%, forced runs 19 banks, failure panel 51 closures on $7.1B of assets. |
+| Diagnostics | Retain two as-filed misses (margin 3.66% vs 3.81%, ROA 1.27% vs 1.37%), first simulated margin 3.26%, five high returns, 78.5% small-bank efficiency, four marked operations rows and checking betas 0.53/0.42 vs 0.11/0.02. Chunk above 1,200 kB and browser color environment warnings. |
+| Stage timing | 240.10 ms mean month, 457 ms maximum quarter-end, five-sample medians 131 ms forecast and 145 ms preview. Save 25,372,493 compressed bytes. No budget change or acceptance run. |
+
+<details>
+<summary>W13 isolated alternating pnpm sim:run --months 120 --budgets --strict, milliseconds. Before 6a67ee80, after Stage 8 correction. Every hash 6d9843a18f2b7f88.</summary>
+
+| Pair and revision | Mean / max quarter | Exit | Forecast median and 15 samples | Preview median and 15 samples |
+|---|---|---|---|---|
+| 1 before | 230 / 474 | 0 | **128.61** · 149.96, 148.39, 128.61, 121.05, 156.07, 137.18, 139.44, 112.60, 133.89, 123.03, 121.17, 211.99, 113.66, 126.65, 111.53 | **139.58** · 137.52, 149.31, 139.84, 155.75, 151.50, 129.64, 127.11, 132.50, 135.05, 138.02, 133.74, 149.17, 144.57, 164.91, 139.58 |
+| 1 after | 232 / 435 | 0 | **123.43** · 157.50, 131.18, 142.99, 141.50, 134.84, 126.56, 113.38, 128.98, 112.01, 118.73, 117.55, 112.94, 110.82, 123.43, 118.15 | **145.06** · 158.49, 140.58, 167.82, 152.41, 145.06, 134.14, 147.37, 134.60, 157.78, 138.68, 140.24, 155.85, 136.16, 136.91, 161.56 |
+| 2 before | 235 / 458 | 0 | **118.38** · 157.49, 128.34, 121.33, 116.21, 120.82, 130.55, 114.74, 118.38, 112.21, 121.73, 113.76, 106.09, 127.64, 111.31, 113.25 | **144.76** · 161.95, 145.44, 144.76, 140.69, 162.36, 137.94, 146.87, 133.97, 140.34, 158.82, 136.80, 143.12, 153.91, 136.36, 161.73 |
+| 2 after | 242 / 641 | 0 | **116.41** · 157.10, 130.99, 121.68, 130.53, 140.54, 119.45, 116.41, 115.38, 109.64, 111.04, 112.02, 104.33, 109.01, 118.32, 112.96 | **138.70** · 135.86, 138.70, 144.62, 172.53, 158.35, 141.83, 133.68, 130.16, 141.39, 131.05, 135.05, 140.90, 139.67, 134.07, 135.32 |
+| 3 before | 229 / 422 | 0 | **112.44** · 125.72, 121.62, 126.19, 111.04, 112.44, 108.50, 108.41, 113.94, 118.97, 106.75, 103.11, 108.57, 107.32, 116.51, 115.10 | **128.08** · 140.55, 139.51, 134.77, 162.37, 134.53, 126.65, 128.08, 137.33, 124.11, 127.10, 125.77, 127.94, 127.22, 137.62, 126.42 |
+| 3 after | 239 / 452 | 0 | **118.33** · 145.84, 130.33, 123.12, 124.79, 129.47, 112.52, 115.53, 118.33, 107.24, 133.63, 108.92, 110.92, 113.80, 117.33, 135.08 | **136.43** · 152.19, 137.29, 138.01, 145.16, 134.29, 136.43, 132.97, 125.11, 137.66, 137.32, 131.88, 137.19, 131.57, 134.68, 132.21 |
+
+</details>
+
+Pooled prepayment mix and coverage on unidentified cash remain estimates. Projected tickets
+approximate file sizes. Keep the original W8 pricing bounds, SBA source checks and inherited
+calibration and reference-machine work. Stop at Stage 8 under CLAUDE §§8.2 and 8.10.
+Stage 9 treasury management requires separate authorization and a fresh session.

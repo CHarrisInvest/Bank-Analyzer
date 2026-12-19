@@ -45,6 +45,9 @@ export function invalidSba(c: Catalog, s: GameState, packet: boolean, tick: bool
         x.quarter > material.quarter ||
         !x.held ||
         x.held > x.original ||
+        x.discount > x.held ||
+        (x.loan && x.units !== 1) ||
+        (x.transferred && x.right > 0) ||
         x.nonaccrual > x.late ||
         x.liquidating > x.nonaccrual ||
         x.late > x.held ||
@@ -54,7 +57,7 @@ export function invalidSba(c: Catalog, s: GameState, packet: boolean, tick: bool
         x.sold + x.held > x.original ||
         x.right > x.sold ||
         (x.loan && ids.has(x.loan)) ||
-        (!x.desk && (x.sold || x.right)) ||
+        (!x.desk && (x.sold || x.right || x.discount)) ||
         (x.desk && !ds?.some((d) => d.id === x.desk && x.month > d.paid))
       )
         return true;
@@ -63,6 +66,7 @@ export function invalidSba(c: Catalog, s: GameState, packet: boolean, tick: bool
         (p * c.tiers + x.tier) * grid.buckets + Math.min(grid.buckets - 1, material.quarter - x.quarter);
       totals.set(i, (totals.get(i) ?? 0) + x.held);
     }
+    if (positions.reduce((v, x) => v + x.discount, 0) !== book.deferredFees[p]) return true;
     for (const [i, v] of totals) if (v > Number(grid.balance[i])) return true;
   }
   for (const d of ds ?? []) {
@@ -87,7 +91,7 @@ export function invalidSba(c: Catalog, s: GameState, packet: boolean, tick: bool
     )
       return true;
     const stock = positions?.filter((x) => x.desk === d.id) ?? [];
-    for (const k of ['held', 'right', 'sold'] as const)
+    for (const k of ['held', 'right', 'sold', 'discount'] as const)
       if (
         stock.reduce((v, x) => v + (k === 'sold' && x.transferred ? 0 : x[k]), 0) !==
         (last?.[k === 'sold' ? 'stock' : k] ?? 0)
@@ -100,6 +104,18 @@ export function invalidSba(c: Catalog, s: GameState, packet: boolean, tick: bool
         !h ||
         h.month !== next - d.history.length + i ||
         h.sold > h.covered ||
+        h.basis < h.sold ||
+        h.basis > h.gross ||
+        h.discount > h.held ||
+        h.files + h.estimatedFiles > h.capacity ||
+        (h.files && h.estimatedFiles) ||
+        !!h.gross !== !!(h.files + h.estimatedFiles) ||
+        h.transfer !== Boolean(h.transferred) ||
+        (h.transfer && (h.refusal || h.late || h.claim || h.stock || h.right)) ||
+        ((h.transfer || h.refusal) && (d.exit === undefined || h.month <= d.exit)) ||
+        (h.refusal === 'claim' && !h.claim) ||
+        (h.refusal === 'arrears' && !h.late) ||
+        (h.refusal === 'repaid' && (h.stock || h.claim)) ||
         h.covered > h.gross ||
         h.sold + h.retained !== h.gross ||
         h.exposed + h.covered !== h.gross ||
@@ -115,6 +131,7 @@ export function invalidSba(c: Catalog, s: GameState, packet: boolean, tick: bool
         ((prior || !packet) &&
           (h.reimbursed !== (prior?.claim ?? 0) ||
             h.opening !== (prior?.stock ?? 0) ||
+            h.discount + h.accreted + h.discountApplied !== (prior?.discount ?? 0) + h.basis - h.sold ||
             h.right + h.amortization !== h.created + (prior?.right ?? 0))) ||
         (d.exit !== undefined && h.month >= d.exit && (h.gross || h.first || h.usda))
       )

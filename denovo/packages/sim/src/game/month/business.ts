@@ -28,7 +28,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
-        if(state.entityBooks?.sba)lockSba(catalog,state);
+        if (state.entityBooks?.sba) lockSba(catalog, state, ctx.mode === 'expectation');
         if(state.entityBooks?.servicing)lockServicing(catalog,state);
         if(state.mortgages)lockMortgage(catalog,state);
         const book = state.entityBooks?.services;

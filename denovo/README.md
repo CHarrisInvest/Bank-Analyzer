@@ -1332,9 +1332,12 @@ cover the trailing window at runoff. `curves` is a separate forward cash exercis
    deliver $1,743,220 of guarantees. $1,848,639.42 cash + $11,255.10 rights − $1,770,750.53
    allocated cost = $89,143.99 gain. $575,718.52 stays on book before the deferred discount.
 4. Sign runoff at 30. A separate `{sba: {month, id, transfer: true}}` can surrender a
-   performing investor book for zero if there are no pending claims. The bank keeps its
-   credit exposure and annual lender charge. Delinquency prevents surrender here.
-   Collections and filings continue through final discharge. An offer records terms only.
+   performing investor book for zero. Both the last close and the settlement after current
+   collections and credit must be clean. New arrears or a claim refuse the whole order.
+   A full payoff leaves nothing to surrender. Check `refusal` in the monthly row. There is
+   no transfer charge on refusal. Servicing and claims continue until discharge or a new
+   successful instruction. The bank retains credit and its annual lender charge even after
+   a transfer. An offer records terms only.
 
 ### Independent 7(a) cash checks
 
@@ -1343,22 +1346,44 @@ monthly lender charge at opening principal. At prime + 275 bp, ten years and 100
 108.5 gives $162,750 cash. Relative cost is $200,000 × $162,750 / $212,750 = $152,996.47.
 The $12,750 premium divides into $9,753.53 gain and $2,996.47 deferred yield on the $50,000
 residual. Net cash funding is $37,250. Residual cost $47,003.53 less funding equals the gain.
-There is no accrued interest at delivery. At a flat 9% for a full paying month the bank earns
+The entire $2,996.47 stays deferred through delivery, even if all older loans pay off.
+From the next turn `accreted` records yield on paying balances and accelerates prepaid basis.
+For $1,200 deferred with 12 months left, one full paying month earns $100. Prepayment
+of a quarter instead releases $300 plus $75 on the rest. Arrears suspend scheduled yield.
+The last payment releases the remaining cents. There is no accrued interest at delivery.
+At a flat 9% for a full paying month the bank earns
 $375 on its residual and collects $1,125 for the investor side, retaining $125 and forwarding
 $1,000. $10,000 principal paid early at that mix means $2,500 bank principal and $7,500
 remitted. At 125 bp on the original sold amount the monthly fee would be $156.25, with
 $31.25 above adequate compensation. Discount this excess monthly over at most 36 months.
 Amortize the booked right with time and principal runoff. A surrender expenses the balance.
 
-At immediate default before payments and 60% severity on the uninsured $50,000, loss is
-$30,000 in either case. Before sale $170,000 remains to liquidate, including a $150,000
-purchase. After sale the bank has $20,000 collateral proceeds. The $150,000 agency payment
-goes to the investor next turn outside bank cash. With no other changes a $3,000 opening
-ACL, $30,000 charge-off and zero closing ACL require $27,000 provision. A later $500
-recovery reduces that provision by $500 at the same closing ACL. Current principal RWA
+At immediate default before payments, 60% severity on the uninsured $50,000 costs
+$30,000 of principal either way. Before sale $170,000 remains to liquidate including a
+$150,000 purchase. With a $3,000 opening ACL and zero closing ACL that requires $27,000
+provision. After sale the $47,003.53 carrying basis falls to $20,000 collateral value.
+The $2,996.47 unearned discount offsets gross loss in `discountApplied`. The net charge-off
+is $27,003.53, requiring $24,003.53 provision on the same opening and closing ACL. A later
+$500 recovery reduces provision by $500 at the same closing ACL. The $150,000 agency payment
+passes to the investor next turn outside bank cash. Current principal RWA
 before fees is $80,000 held or $50,000 after delivery, with carrying adjustments in the
 actual capital calculation. With $500,000 project cost a 504 first is $250,000 alongside
 a $200,000 outside CDC debenture and $50,000 equity. No insured sale proceeds.
+
+The liquidation split follows each identified loan. A $17,000 payment from $170,000 with
+$150,000 insured includes a $15,000 guarantee purchase. A simultaneous final $1,000
+from a sold residual is all collateral. Total $18,000 = $15,000 purchase + $3,000 collateral.
+Only remaining pooled cash uses blended coverage.
+
+### Forecast checks
+
+Projected `estimatedFiles` use funded 7(a) volume divided by the configured $250,000 ticket,
+rounded once across tiers, at least one for positive production and capped by available slots.
+A tier carries its share of this workload. At 34 prior files, $500,000 in two new performing
+files costs $12,000 payroll + $4,000 platform + $2,800 processing + $12,000 step + $100 ongoing
+service = $30,900. Prior forecast completions may sustain earned PLP while performance and
+approvals permit. Only actual `files` can qualify or restore eligibility. Save v78 and rule 21
+require a new game under W9.
 
 ### Scale and payback
 
