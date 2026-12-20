@@ -190,6 +190,7 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --baas-example checks sponsor deposits, prepaid and payroll payments and HSA custody.",
   "  --ndfi-example checks LP calls, specialty draws, funded costs and recoveries.",
   "  --abl-example checks finite commercial demand, collateral, funding and field audits.",
   "  --abl-corrections reconciles held lien repairs, recoveries and precise collateral limits.",
@@ -390,6 +391,7 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "baas-example":{type:"boolean",default:false},
     "ndfi-example":{type:"boolean",default:false},
     "abl-example":{type:"boolean",default:false},
     "abl-corrections":{type:"boolean",default:false},
@@ -466,6 +468,7 @@ if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./b
 if(args["dealer-corrections"]){const {dealerCorrections}=await import("./dealer-corrections");console.log(JSON.stringify(dealerCorrections()));process.exit(0);}
 if(args["correspondent-corrections"]){const {corrections,attainable}=await import("./correspondent-corrections");console.log(JSON.stringify({evidence:corrections(),study:attainable()}));process.exit(0);}
 if(args["warehouse-corrections"]){const {corrections}=await import("./warehouse-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
+if(args["baas-example"]){const {example}=await import("./baas");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["ndfi-example"]){const {example}=await import("./ndfi");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["abl-example"]){const {example}=await import("./abl");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["abl-corrections"]){const {corrections}=await import("./abl-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}

@@ -60,6 +60,9 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
+    (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
+      d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
+      (other.terms.line==='hsa_custodian')===(b.terms.line==='hsa_custodian')))))||
     (b.terms.ndfi&&(!b.terms.ndfi.accepted||b.terms.ndfi.expires<=o.month+1||
       s.entityBooks?.services?.desks.some(d=>d.pool==='ndfi'&&d.completed===undefined)))||
     (b.terms.abl&&(!b.terms.abl.accepted||b.terms.abl.expires<=o.month+1||
@@ -123,6 +126,21 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   return b;
 }
 
+// Two different scope IDs may still claim the same deposit product.
+// An atomic request must reserve it at most once across all its legs.
+export function duplicateProgram(s:GameState,orders:EntityOrder[]){
+  const products=new Set<string>();
+  for(const order of orders){
+    if(order.action!=='commit')continue;
+    const terms=s.businesses.cases.find(b=>b.id===order.id)?.terms;
+    if(!terms?.platform)continue;
+    const product=terms.line==='hsa_custodian'?'hsa':'baas_program';
+    if(products.has(product))return true;
+    products.add(product);
+  }
+  return false;
+}
+
 export function submitEntities(
   c: Catalog,
   regional: RegionalModel | null,
@@ -135,7 +153,7 @@ export function submitEntities(
     !parsed.success ||
     !s.decisions ||
     s.entityBooks?.pending.length ||
-    parsed.data[0]?.month !== s.meta.monthIndex
+    parsed.data[0]?.month !== s.meta.monthIndex || duplicateProgram(s,parsed.data)
   )
     return reject;
   const minutes = s.governance.minutes.slice();
@@ -341,7 +359,7 @@ export function settleEntities(
   const books = s.entityBooks;
   if (!books) return;
   const { month } = ctx;
-  if (books.pending.length && !entityBatch.safeParse(books.pending).success)
+  if (books.pending.length && (!entityBatch.safeParse(books.pending).success||duplicateProgram(s,books.pending)))
     throw Error('Invalid or repeated order');
   const parent = s.organization.parent;
   if (

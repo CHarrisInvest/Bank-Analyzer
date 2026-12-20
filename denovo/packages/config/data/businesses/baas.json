@@ -1,0 +1,16 @@
+{
+  "schemaVersion":1,
+  "source":"12 #35–36 advisory scale, B program fees. W8 invented quarterly contacts, one-cycle onboarding and loads, operating costs, incident odds and pricing. $500 x 3% / 12 plus $1.25 and four $0.40 swipes before participation and attrition. $30–50k team at $1–2 net per registration implies 15–50k, 18–60 months with ramp. HSA $2k at 2% net plus $1.25 less servicing implies 10–25k and 12–48 months.",
+  "assets":50000000000,"accounts":10000,"insurance":25000000,
+  "partners":12,"term":12,"contacts":8000,"growth":2000,"share":0.25,
+  "funded":0.85,"active":0.7,"churn":0.018,"withdraw":0.65,"fraud":0.003,"failure":0.001,
+  "monitor":25,"review":150000,"cac":4500,"alert":0.3,"workload":1.5,
+  "fees":{"discount":50,"standard":125,"premium":200},
+  "ticket":{
+    "wallet":{"balance":50000,"load":45000,"purchases":4},
+    "prepaid":{"balance":20000,"load":30000,"purchases":3},
+    "payroll":{"balance":75000,"load":250000,"purchases":8},
+    "hsa":{"balance":200000,"load":15000,"purchases":0}
+  },
+  "bands":{"card":[15000,50000,18,60],"hsa":[10000,25000,12,48]}
+}

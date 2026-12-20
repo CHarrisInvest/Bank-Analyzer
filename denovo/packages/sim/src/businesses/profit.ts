@@ -239,9 +239,9 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     if (!h || h.month !== month) continue;
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
-    row.transactions = h.interbank?.transactions??h.wealth?.broker?.trades??h.done;
-    row.accounts = h.agency?.accounts??h.trust?.accounts??h.wealth?.accounts??h.stock;
-    row.payout = h.payout;
+    row.transactions = h.program?.transactions??h.interbank?.transactions??h.wealth?.broker?.trades??h.done;
+    row.accounts = h.program?0:h.agency?.accounts??h.trust?.accounts??h.wealth?.accounts??h.stock;
+    row.payout = h.program?h.program.distribution+h.program.processor:h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
     row.platform = h.fixed ? 1 : 0;
 
@@ -358,17 +358,20 @@ export function capture(
     c.depositSegments.forEach((seg, j) => {
       // Final withdrawal still has half a month's expense and the next
       // close pays the accrued interest to the former depositor.
-      const cell = match.deposits[i]?.[j] ?? (p.source==='correspondent'&&seg.id==='wholesale'&&
+      const platform=b.deposits.programs?.[p.id]?s.entityBooks?.services?.desks.findLast(d=>
+        d.history.at(-1)?.program&&s.businesses.cases.some(t=>t.id===d.id&&(t.terms.line==='hsa_custodian')===(p.id==='hsa'))):undefined;
+      const cell = match.deposits[i]?.[j] ?? (platform&&p.segments.includes(seg.id)&&
+        (b.deposits.interest[i]||b.deposits.outflow[i]||platform.history.at(-1)?.program?.paidInterest)?{amount:0,months:1,ftp:0}:undefined)?? (p.source==='correspondent'&&seg.id==='wholesale'&&
         (b.deposits.interest[i]||b.deposits.outflow[i])?{amount:0,months:1,ftp:0}:undefined) ?? (p.id==='sweep_brokerage' && seg.id==='wholesale' &&
         (b.deposits.interest[i]||s.entityBooks?.services?.desks.some(d=>d.brokerage&&(d.history.at(-2)?.custody?.expense||d.history.at(-2)?.dealerExpense)))
         ? {amount:0,months:1,ftp:0} : undefined);
       if (!cell) return;
-      const f = fact(p.source==='correspondent'?'correspondent_banking':b.deposits.sweepUninsured!==undefined&&p.id==='sweep_brokerage'?'networking':p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
+      const f = fact(platform?named(s,platform.id):p.source==='correspondent'?'correspondent_banking':b.deposits.sweepUninsured!==undefined&&p.id==='sweep_brokerage'?'networking':p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
       rows.push(f);
       f.balance = cell.amount;
       f.ftp = cell.ftp;
       f.months = cell.months;
-      f.accounts = f.balance / (100 * seg.averageBalance * s.staff.prices);
+      f.accounts = platform?platform.history.at(-1)?.program?.stock??0:f.balance / (100 * seg.averageBalance * s.staff.prices);
       list.push(f);
     });
   });
@@ -560,7 +563,7 @@ export function capture(
         product = String(dims?.product ?? '');
       const service = products.get(tag);
       if (code === c.roles.cash) {
-        (service ?? (product==='ndfi_fund_finance'||product==='abl'||product==='ndfi_warehouse'?loans.get(product):undefined) ?? alm).cash += amount;
+        (service ?? (b.deposits.programs?.[product]?deposits.get(product)?.[0]:undefined) ?? (product==='ndfi_fund_finance'||product==='abl'||product==='ndfi_warehouse'?loans.get(product):undefined) ?? alm).cash += amount;
         continue;
       }
       if (isBalanceSheetClass(k) || (k === 'provision' && entry.source === 'loans.provision')) continue;
@@ -925,8 +928,17 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const h = d.history[i - d.paid - 1];
         if (!h) continue;
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
-        if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
+        if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== (h.program?h.program.distribution+h.program.processor:h.payout))
           return 'Invalid desk fees';
+        if(h.program){
+          const x=h.program;
+          const dep=bank.find(r=>r.line===service.line&&['baas_program','hsa'].includes(r.product));
+          const cost=h.payroll+h.severance+h.fixed+h.termination+h.unitCost+h.step+x.cost;
+          if(service.noninterestExpense!==cost||service.cash!==x.gross-cost-h.shared||
+            (dep?.cash??0)!==x.loads-x.withdrawn-x.payments-x.redemptions-x.paidInterest||
+            (dep?.balance??0)!==x.balance||(dep?.interestExpense??0)!==x.interest)
+            return 'Invalid program attribution';
+        }
         if(h.ndfi&&h.reserves){
           const x=h.ndfi,loan=bank.find(f=>f.product==='ndfi_fund_finance');
           if ((loan?.expected??0)!==x.expected) return 'Invalid NDFI loss';

@@ -12961,3 +12961,82 @@ Phase 10 owns marketplace transactions and 11 wider automation and
 reporting. Conditional Phase 8 acceptance and owner-machine obligations
 stand. Stop under CLAUDE §§8.2 and 8.10. Stage 22 BaaS and custody
 requires separate authorization in a fresh session.
+
+### 2026-12-20 — Phase 9 Stage 22 — BaaS and custody
+
+Confirmed 9.P1, Batch B after 10–11, corrected 18 and Stage 21.
+[Defaults 9.22.1–17](OWNER_DECISIONS.md#phase-9-stage-22--baas-and-custody)
+and [worked examples and timings](../../denovo/README.md#baas-and-custody).
+Starting d9eee42b over 6e89cb68 passed [six jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50682300056)
+on attempt two. [Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50682300056/job/156394391779)
+for 1,358 + 1,289 Vitest and 44 + 44 Playwright. Batch A took 11.476 s
+locally, 22.005 s against 20 s on GitHub, 11.413 s independently and
+16.988 s on retry of failed jobs. No code, timeout or coverage change.
+
+Use `pnpm sim:run --baas-example`. 35 requires heightened oversight.
+Standalone 36 prepaid/payroll and sponsor issuance operate one bank
+transaction product. Employer HSA custody is a separate savings add-on.
+No nonbank trustee license. Keep scale, permission, provider acceptance,
+funding and readiness separate. Common consent, reviews, launch routes
+and proposals stand. Use real cash at 11a. Reserve strategic acts.
+
+Quarterly invitations come from a finite roster. Charge reviewed bids,
+test both terms and renegotiate explicitly each year. Keep owner ranges
+and funded, active and paid counts by mandate, contract and county.
+Treat multi-bank placement authority as brokered and test PCA and waiver.
+Require owner records, category room and applicable agency for insurance.
+No implied exemption. Employer introductions confer no placement control.
+National search pays into the same congested media markets. Take principal
+from rival county stocks and return it there. No duplicate households,
+AUM, interchange, credit or program deposits. Ticket sizes, terms,
+activity and roster are W8 assumptions in businesses/baas.json.
+Retain mixed filings for 34.
+
+Keep gross loads and withdrawals on 2110 or 2130, HSA interest on 5120,
+program fees on 7190 and interchange on 7120. Pay shares once. Include
+accounts in ordinary operations and separate monitoring from central
+BSA and third-party work. Apply the existing finding, remediation and
+enforcement path. Preserve outstanding instructions inside deposits,
+hold disputed settlement, require verified records and retain unpaid
+interest through transfer, exit and provider failure. Bank failure
+ends play. Continue existing runs in projections under 5.9.14.
+
+Index 18 payroll carries 3,964 registered, 1,669 funded and 1,168 active.
+$4,171,750 loaded less $464,418.23 spent and $2,455,581.77 redeemed
+leaves $1,251,750. Earn $1,460 and distribute $365. Simultaneous run
+and exit take $4,713,300 from sponsor and $210,000 from HSA in the
+two-desk fixture. $392,550 combined run component. No double payment.
+
+Frozen W8 card bands 15–50k and 18–60 months, HSA 10–25k and 12–48
+months. Sponsor, standalone and HSA peak at 26,521 / 26,521 / 13,272.
+Automatic sponsor peaks at 13,262 with a $105,127.01 cash-floor gap.
+At 43 and 47 separately, 72 curves and 216 ramps plus 36 and 108
+automatic. The incident at 44 suspends intake. No fully allocated
+crossings, reversals or sustained recoveries. The sponsor at 47 bears
+$351,150.52 shared costs under revenue. Recomputed signed shares explain
+the miss. Preserve results and uncapped returns for Phase 12.
+
+Save 102 → 103, rule 45 → 46 for dated contracts and settlement.
+Program and NDFI schemas 1, warehouse and ABL 2. No migration. Data
+2026-06-30-ba8e91da0b. Preserve 8632f71f0c34a778 / bd36ea912616414e
+and 25,372,385 bytes. All 31 inherited examples matched. Inactive
+quarter $83,967.34 and release $418,219.50. NI $9,100,942.66, assets
+$383,329,667.81 and CET1 $37,600,942.66. Trailing pretax $3,746,087.53,
+tax $325,662.03 and NI $3,420,425.50. Provision $1,256,953.28 and
+expected loss $647,503.74. RAROC 20.94% versus 10.90%. Both 24-month
+plans survive despite the severe $23,097,682.30 target gap at 141.
+
+| W13 final, ms | d9eee42b | Stage 22 | Change |
+|---|---:|---:|---:|
+| Mean month | 221.42 | 227.05 | +2.54% |
+| Worst quarter end | 430 | 468 | +8.84% |
+| Forecast | 117.84 | 113.61 | −3.59% |
+| Preview | 138.11 | 147.77 | +6.99% |
+
+Six strict passes in each series. Local 14/14 in 955.926 s.
+Fresh discovery matched 2,667 Vitest and 88 Playwright exactly once.
+Batch A 12.966 s, fan 10.955 s, national plan 10.0 s. Keep diagnostics,
+463 unresolved fiduciary filings, build warnings and Phase 8 conditions.
+Stop after 22. Merchant requires new authorization in a fresh session.
+Keep 34–36 for industry, screens and acceptance. Preserve Phase 10
+marketplace, 11 wider automation and reporting and 12 calibration.

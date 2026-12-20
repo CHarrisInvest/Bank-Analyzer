@@ -132,6 +132,15 @@ export function programNeeds(catalog: Catalog, state: GameState, drivers = compl
     const program = config.programs[id];
     let onBalances = 0;
     for (const [driver, rate] of Object.entries(program.perDollar) as [ComplianceDriver, number][]) onBalances += (rate * drivers[driver]) / CENTS;
+    // Central second-line oversight is distinct from the desk's direct
+    // monitoring and file review. Include its people in operating demand.
+    if(state.entityBooks?.services&&(id==='bsaAml'||id==='thirdParty')){
+      for(const d of state.entityBooks.services.desks){
+        const x=d.history.at(-1)?.program;
+        if(!x)continue;
+        onBalances+=program.perPartner*x.book.programs.length;
+      }
+    }
     return { fixed: program.fixed, onBalances, partners: program.perPartner * partners };
   });
 }

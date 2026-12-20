@@ -23,7 +23,7 @@ import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
 import { coverage, details, interests } from './books';
 import { exposure, isParent, profile } from './powers';
-import { fundingProposal, runoffFunding } from './settle';
+import { duplicateProgram, fundingProposal, runoffFunding } from './settle';
 
 const invalid = 'Invalid subsidiary books, authority or settlement';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -53,7 +53,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
   if (serviceProblem(c, s, packet, tick)) return invalid;
   if(invalidTreasury(c,s,next,packet,tick))return invalid;
   if (!Array.isArray(books.children) || !Array.isArray(books.pending)) return invalid;
-  if (books.pending.length && !entityBatch.safeParse(books.pending).success) return invalid;
+  if (books.pending.length && (!entityBatch.safeParse(books.pending).success||duplicateProgram(s,books.pending))) return invalid;
   const calendar = createCalendar(c.config.game.startDate);
   if (
     books.insuredReceivables !== undefined &&

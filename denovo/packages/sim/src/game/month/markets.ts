@@ -114,7 +114,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const banks = state.industry;
         const running = industryMonth?.runs;
         const runs = running && industryMonth ? { uninsuredShare: catalog.uninsuredShare, insuredShare: config.runs.run.insuredShare, runnableShare: (bank: number) => running.runnableShare(banks, bank), brokeredLeaving: industryMonth.brokeredLeaving } : undefined;
-        work.depositFactors = depositClearing.clear(state.markets, state.industry, counties, visitor, runs);
+        work.depositFactors = depositClearing.clear(state.markets, state.industry, counties, visitor, runs,work.clearPrograms);
       },
       // Loans: what each county's lenders were repaid this month, with the county's growth, is lent again and split among them.
       (state, ctx) => {
@@ -131,7 +131,11 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       },
       // The player's bank: its month's deposits and loan applications are what the markets cleared for it.
       (state) => {
-        if (!state.franchise || !franchise) return;
+        if (!state.franchise || !franchise) {
+          // No geographic supply in stand-alone book fixtures.
+          if(!state.markets)work.clearPrograms?.(0);
+          return;
+        }
         const decisions = decisionsOf(state);
         const lending = lendingOf(decisions, state);
         // With no other banks to clear against (a projection), each county is taken as it last cleared.
@@ -142,6 +146,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const postures = franchisePostures(catalog, franchise, lending);
           projectGuest(config.marketDynamics, franchise.segments, franchise.loanMarkets, state.franchise, offer.rates, postures, offer.terms, work.hold.room !== null ? Math.max(0, work.hold.room) / CENTS : Number.POSITIVE_INFINITY, loanBring(state.customers, franchise, state.franchise, postures), loanAppeal(catalog, state.satisfaction, franchise.familyOf), work.marketing.county ?? undefined, leavingByPosition(state.franchise, work.premises, franchise.segments.length));
         }
+        if(!state.markets&&work.clearPrograms)work.clearPrograms(Math.max(0,work.hold.borrowRoom-Math.round(state.franchise.depositGained.reduce((v,r)=>v+r,0)*100)));
         franchiseDepositPlan(catalog, franchise, state.franchise, state.bank.deposits, state.rates, depositPlan, decisions.depositOffered, decisions.depositTerms, work.depositLines, work.segmentTerms);
         // What is left of the room once the new money is taken is what the bank may borrow and raise.
         const { hold } = work;

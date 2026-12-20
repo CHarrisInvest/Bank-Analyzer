@@ -133,7 +133,7 @@ export function stepRun(config: RunsConfig, score: number, months: number, sever
 
 /** True for a product whose balances a run can reach: those no collateral secures. Money raised through brokers and rate boards, which comes in insured pieces, is no county's and is left out with it. */
 function exposed(catalog: Catalog, product: number): boolean {
-  return !((catalog.depositCollateral[product] as number) > 0);
+  return !['baas_program','hsa'].includes(catalog.deposits[product]?.id??'')&&!((catalog.depositCollateral[product] as number) > 0);
 }
 
 /**
@@ -163,6 +163,10 @@ export function runnableDeposits(catalog: Catalog, book: DepositBook): { readonl
   let uninsured = 0;
   for (let s = 0; s < catalog.marketSegments; s++) uninsured += bySegment[s] as number;
   const institutions=Number(book.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0);
+  if(book.programs)for(const [i,p] of catalog.deposits.entries()){
+    const x=book.programs[p.id];
+    if(x){held+=Number(book.balance[i]);uninsured+=x.uninsured;}
+  }
   held+=institutions;uninsured+=institutions;
   if(book.sweepUninsured!==undefined){
     held+=Number(book.balance[catalog.deposits.findIndex(p=>p.id==='sweep_brokerage')]);
@@ -183,6 +187,8 @@ export function playerRunTraits(catalog: Catalog, bank: PlayerBank, yearIncome: 
   let accounts = 0;
   for (let i = 0; i < catalog.deposits.length; i++) {
     deposits += book.balance[i] as number;
+    const program=book.programs?.[catalog.deposits[i]?.id??''];
+    if(program){accounts+=program.accounts;forRate+=Number(book.balance[i]);continue;}
     for (let s = 0; s < S; s++) {
       const held = book.segmentBalance[i * S + s] as number;
       if (held === 0) continue;

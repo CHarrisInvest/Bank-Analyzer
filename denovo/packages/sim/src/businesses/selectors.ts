@@ -1,3 +1,4 @@
+import {shortLaunch} from './powers';
 import {equipmentLines} from '@denovo/config';
 import {leaseQuote,leaseCurves,installation} from './lease-economics';
 import {agencyBars,appointments,licenseExpiry} from './agency';
@@ -135,6 +136,7 @@ export function businessView(
       treasury:'Sign and fund the desk, then each interface. Enable basic remote deposit for advanced capture and domestic wires for international processing. Mandates alone earn no fees. Delivered items for checking customers drive relationship benefits. Missing prerequisites stop affected items and fees while signed access costs continue. Middle-market activity raises volume and uses processing room. Discounts reduce charges before the earnings credit, which offsets analysis only. Sweeps reduce collected checking. A repo needs collateral and pays SOFR plus the spread. Fund units earn outside the bank. Set zero to unwind. Automated limits pause rolls on stress. Stop intake before transferring clean contracts. Reserve platform, staffing, notice and interface obligations before pricing a transfer.',
       boxes:'Reserve space in an open full branch. Monthly rent competes for occupancy. Automatic rent stays below your ceiling. Reducing capacity or closing pays for releases.',
       sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. Projected files can maintain earned PLP only. Runoff transfers require performing loans and no outstanding claim at both request and settlement. A refusal keeps servicing with the bank. Retained credit continues.',
+      programs:'Review and bid on a quarterly offer before expiry. Sign the agency arrangement and verify ownership and linked balances before relying on insurance. Renew explicitly on the end date. National search competes for the same county balances. Staffing, compliance, runs and signed fees limit activity. Verify the retained statement and owner count independently before release.',
       ndfi:'$5B is advice. Keep a funded team. Price applies to new or renewed spreads. Review each unique LP pledge, call uncalled capital and watch failed collections. Cash-flow lines have no LP support. Verify cures, releases and final estate proceeds separately.',
       abl:'$2B is scale advice. Limit caps each commercial file. Lower advance rates reduce availability. Monthly certificates and field audits protect first liens. Premium pricing loses bids. Utilization reserves staff, growth caps intake. Automatic intake pauses on blocked or impaired files. Verify cures, lien repairs, withdrawal, liquidation proceeds and discharge separately. A held correction waits for field review. Use a review dated to failure to repair title on an open claim. Verify a zero sale explicitly if no proceeds are supported. Renew at maturity only. Transfer servicing after exit, retaining credit. RC-C and HC-C 4, unused RC-L and HC-L, fees earned with interest. No separate filing yield.',
       warehouse:'$1B assets is advice. Sign the limit, advance and lien evidence before funding the team. Standard SOFR +225 bp. Discounts reduce new spreads and attract more files. Growth limits new lenders, utilization reserves staff. Automatic modes pause on deficiencies, losses and pending draws. Renew explicitly at expiry before any exit order. Waiting tenders stay inside unused and must pass the current mark before 90 days. Verify withdrawals by parcel and failed-line discharges by failure month. Releases wait through interruption. Stop new commitments before service transfer. Existing draws and liens stay with the bank. RC-C / HC-C 9.a, RC-L / HC-L unused, RI / HI loan interest including earned fees. No identified filing yield.',
@@ -175,7 +177,7 @@ export function businessView(
         mode,
         bars: powers(catalog, regional, state, p, mode),
         leadMonths:
-          p.addonOf || mode === 'partner'
+          shortLaunch(p) || mode === 'partner'
             ? catalog.config.authority.shortMonths
             : catalog.config.authority.newMonths,
       })),
@@ -193,7 +195,7 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
 
       const constraints = readiness(c, cash);
-      if((c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
+      if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
       if(c.terms.lease){
@@ -259,6 +261,8 @@ export function businessView(
         constraints.operational = h?.operational ?? false;
         constraints.capacity = h?.limit ?? 0;
         constraints.intake = constraints.authority && !bars.length && (h?.room ?? 0) > 0;
+        if(h?.program)constraints.intake=constraints.intake&&!h.program.input.stopped&&!state.incidents.tail&&
+          h.program.book.programs.some(p=>!p.held&&!p.leaving&&(!p.brokered||h.program?.input.permitted));
         if(h?.ndfi){
           constraints.funding=h.funding&&h.ndfi.input.cash>=(c.terms.ndfi?.limit??0);
           constraints.intake=constraints.intake&&h.ndfi.input.eligible&&h.ndfi.input.flow>0;
@@ -334,6 +338,13 @@ export function businessView(
           years:cardYears(catalog.config.cards,desk?.history??[])
         }:null,
         desk: desk ?? null,
+        ...(c.terms.platform?{program:{
+          statement:desk?.history.at(-1)?.program??null,
+          methods:desk?(['revenue','rwa'] as const).map(method=>({method,...deskEconomics(catalog,state,desk,method)})):[],
+          recommended:c.terms.line==='baas_sponsor'?totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.baas.assets:(desk?.history.at(-1)?.stock??0)>=catalog.config.baas.accounts,
+          reporting:'Bank deposits only. RC-E 7 for program balances, M.2.a.(2) for HSA savings. Program fees and interchange in RI/HI 5.l. No trust AUM.',
+          routes:'The bank retains owner records, settlement and compliance under every processor route. One card platform. Buy and sale are proposals only.'
+        }}:{}),
         ...(c.terms.ndfi?{ndfi:{
           statement:desk?.history.at(-1)?.ndfi??null,
           policyCapacity:desk?Math.floor((desk.history.at(-1)?.limit??0)*desk.policy.utilization):0,
@@ -390,6 +401,8 @@ export function businessView(
 // path, including all six family deposit routes. No shadow balances.
 export function productAttribution(c: Catalog, s: GameState) {
   const active=s.entityBooks?.services?.desks.some(d=>d.pool==='correspondent'&&d.history.at(-1)?.interbank?.input.renew);
+  const card=s.entityBooks?.services?.desks.find(d=>d.pool==='programs'&&d.completed===undefined&&
+    s.businesses.cases.some(b=>b.id===d.id&&b.terms.line!=='hsa_custodian'));
   const loan = new Float64Array(c.loans.length);
   loanTotals(s.bank.loans.grid, loan, new Float64Array(loan.length));
   const decisions = s.decisions ?? s.settings;
@@ -399,11 +412,11 @@ export function productAttribution(c: Catalog, s: GameState) {
       through: p.offered.through,
       owner:
         p.offered.through === 'business'
-          ? p.offered.business
+          ? p.source==='program'&&card?s.businesses.cases.find(b=>b.id===card.id)?.terms.line??p.offered.business:p.offered.business
           : p.source === 'customers'
             ? 'deposits'
             : 'funding',
-      offered: p.source==='correspondent'?!!active:decisions.depositOffered[i],
+      offered: p.source==='program'||p.id==='hsa'?!!s.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.program&&!d.history.at(-1)?.program?.input.stopped&&s.businesses.cases.some(b=>b.id===d.id&&(b.terms.line==='hsa_custodian')===(p.id==='hsa'))):p.source==='correspondent'?!!active:decisions.depositOffered[i],
       balance: Number(s.bank.deposits.balance[i]),
     })),
     loans: c.loans.map((p, i) => ({

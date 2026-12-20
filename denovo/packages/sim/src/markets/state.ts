@@ -12,6 +12,7 @@ import { BANK, CHANNEL, CREDIT_UNION, type MarketModel } from './model';
 export const MARKET_TOLERANCE = 1;
 
 export interface MarketState {
+  programs?:Float64Array; // County by market segment, cents.
   /** Holder × segment: deposits held, dollars. */
   deposits: Float64Array;
   /** County × segment: the deposits of the county's holders together. Unbanked potential is on top of it. */
@@ -273,6 +274,7 @@ export function marketFailures(model: MarketModel, industry: IndustryModel, stat
     const k = guestAt.get(c);
     for (let s = 0; s < S; s++) {
       let held = guest && k !== undefined ? (guest.deposits[k * S + s] as number) : 0;
+      if(state.programs)held+=Number(state.programs[c*S+s])/100;
       if (held < 0) fail(`county ${c}: the player's bank has $${held} of ${segments[s]} deposits`);
       for (let h = model.countyStart[c] as number; h < (model.countyStart[c + 1] as number); h++) {
         const amount = state.deposits[h * S + s] as number;

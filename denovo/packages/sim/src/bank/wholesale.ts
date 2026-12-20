@@ -108,7 +108,7 @@ export function brokeredPosition(catalog: Catalog, bank: PlayerBank, composite =
   const room = wellCapitalized && !(composite > rule.mostComposite) ? Math.max(0, Math.min(rule.amount * CENTS, Math.floor(liabilities * rule.shareOfLiabilities))) : 0;
   const leftOut = Math.min(reciprocal, room);
   const sweep=bank.deposits.sweepUninsured===undefined?0:Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.id==='sweep_brokerage')]);
-  return { certificates, reciprocal, reciprocalLeftOut: leftOut, brokered: certificates + reciprocal - leftOut+sweep };
+  return { certificates, reciprocal, reciprocalLeftOut: leftOut, brokered: certificates + reciprocal - leftOut+sweep+Object.values(bank.deposits.programs??{}).reduce((v,p)=>v+p.brokered,0) };
 }
 
 /** The most the market takes of one of the bank's certificates in a month, cents. */

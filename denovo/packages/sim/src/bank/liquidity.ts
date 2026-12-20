@@ -197,14 +197,22 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   let leftInsured = Math.max(0, deposits - certificates - runnable);
   const institution=Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0);
   const draws=(bank.loans.grid.interbank?.unused??0)+(bank.loans.grid.ndfi?.unused??0)+(bank.loans.grid.abl?.unused??0)+(bank.loans.grid.warehouse?.unused??0);
-  let leftUninsured = runnable-institution;
+  // Immediate loss of the largest program on each rail, then run the
+  // remainder. Remove each dollar from exactly one insurance bucket.
+  let programCall=0, leftUninsured=runnable-institution;
+  if(bank.deposits.programs)for(const p of Object.values(bank.deposits.programs)){
+    programCall+=p.largest;
+    leftUninsured-=p.largestUninsured;
+    leftInsured-=p.largest-p.largestUninsured;
+    concentrated+=p.largest;
+  }
   let leftUndrawn = undrawn-draws;
   // What leaves in each month of the scenario, whatever the bank has to meet it with.
   const leaves: number[] = [];
   for (let m = 0; m < horizonMonths; m++) {
     const run = runRate(runs, severity, m + 1);
     const leaving = { insured: Math.max(runoffPerMonth.insured, run * runs.run.insuredShare), uninsured: Math.max(runoffPerMonth.uninsured, run) };
-    leaves.push((m===0?institution+draws+(bank.loans.grid.interbank?.accrued??0):0)+notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + (bank.borrowings.customerRepo??0) + dealerCall(catalog, bank, rates, rateMove) : 0));
+    leaves.push((m===0?programCall+institution+draws+(bank.loans.grid.interbank?.accrued??0):0)+notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + (bank.borrowings.customerRepo??0) + dealerCall(catalog, bank, rates, rateMove) : 0));
     leftInsured *= 1 - leaving.insured;
     leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;

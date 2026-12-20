@@ -15,6 +15,12 @@ export function profile(catalog: Catalog, line: string) {
   return p;
 }
 
+// 08 §1 makes HSA custody an add-on to the bank's savings business.
+// It needs neither a trust department nor another service mandate.
+export function shortLaunch(p:AuthorityProfile){
+  return !!p.addonOf||p.id==='hsa_custodian';
+}
+
 export function isParent(p: AuthorityProfile) {
   return p.entity === 'bhc_sub' || p.entity === 'fhc_sub';
 }
@@ -30,7 +36,7 @@ export function powers(catalog: Catalog, regional: RegionalModel | null, state: 
   const bars: string[] = [];
   const { charter, homeCounty } = state.setup;
   if (!CHARTERS.includes(charter)) bars.push('Missing charter');
-  if (!state.plan && needsBusinessReview(catalog, month, !!p.addonOf)) bars.push('Missing approved plan');
+  if (!state.plan && needsBusinessReview(catalog, month, shortLaunch(p))) bars.push('Missing approved plan');
   if (!state.bank.capital) bars.push('Await capital close');
   const bar = restrictionsOf(catalog, state, month).activitiesBarredBy;
   if (bar) bars.push(bar);
@@ -61,7 +67,7 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   const cfg = catalog.config.authority;
   const extra = extended ? catalog.config.applications.odds.informal.months : 0;
   const filings: Pick<BusinessCase['reviews'][number], 'kind'|'due'|'cost'>[] = [];
-  if (needsBusinessReview(catalog, filed, !!p.addonOf))
+  if (needsBusinessReview(catalog, filed, shortLaunch(p)))
     filings.push({ kind: 'plan', due: filed + Math.min(3, cfg.planMonths + extra), cost: catalog.config.applications.kinds.planAmendment.cost });
   if (isParent(p) && !p.addonOf)
     filings.push({ kind: 'notice', due: filed + Math.min(3, cfg.noticeMonths + extra), cost: 0 });
@@ -94,7 +100,7 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
     if(m.rural)filings.push({kind:'usda',due:filed+review.usda,cost:cost.usda});
   }
   // Reviews can overlap. No launch month is credited during review.
-  const lead = p.addonOf || terms.route.mode === 'partner' ? cfg.shortMonths : cfg.newMonths;
+  const lead = shortLaunch(p) || terms.route.mode === 'partner' ? cfg.shortMonths : cfg.newMonths;
   return { filings, earliest: Math.max(filed, ...filings.map(r => r.due)) + lead };
 }
 

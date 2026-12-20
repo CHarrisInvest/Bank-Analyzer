@@ -173,7 +173,8 @@ export function incidentOdds(catalog: Catalog, state: GameState, decided: Pick<P
   const along = clamp(log(Math.max(assets, 1) / c.from) / log(c.to / c.from), 0, 1);
   let vendors = 3 + (catalog.config.fees.features.filter((_, i) => decided.features[i]).length) + decided.upgrades.filter(Boolean).length;
   BACK_OFFICE_FUNCTIONS.forEach((_, i) => (vendors += (decided.backOffice[i] ?? 0) === 0 ? 1 : 0));
-  annual[KIND.cyber] = (c.annual + (c.largest - c.annual) * along) * against(config, quality.itSecurity, c.security) * pow(strength('itCyber'), -c.programElasticity) * (1 + c.perVendor * Math.max(0, vendors - c.vendorsFree)) * (1 + c.perPartner * supervisedPrograms(state)) * effects.cyber;
+  const providers=state.entityBooks?.services?.desks.reduce((n,d)=>n+(d.history.at(-1)?.program?.book.programs.length??0),0)??0;
+  annual[KIND.cyber] = (c.annual + (c.largest - c.annual) * along) * against(config, quality.itSecurity, c.security) * pow(strength('itCyber'), -c.programElasticity) * (1 + c.perVendor * Math.max(0, vendors - c.vendorsFree)) * (1 + c.perPartner * (supervisedPrograms(state)+providers)) * effects.cyber;
   annual[KIND.outage] = kinds.outage.annual * size * effects.outage * against(config, quality.itSecurity, kinds.outage.security);
   annual[KIND.fraud] = kinds.fraud.annual * size * errors * growthFactor(catalog, state) * against(config, quality.internalAudit, kinds.fraud.audit) * against(config, quality.loanReview, kinds.fraud.loanReview) * effects.fraud;
   annual[KIND.wireFraud] = kinds.wireFraud.annual * size * errors * against(config, quality.internalAudit, kinds.wireFraud.audit) * pow(strength('bsaAml'), -kinds.wireFraud.programElasticity);
@@ -198,7 +199,18 @@ export const monthlyOdds = (annual: number): number => 1 - pow(1 - Math.min(0.99
 /** By program (`COMPLIANCE_PROGRAMS`): what the incidents met since the last exam multiply its odds of a finding there by. */
 export function incidentFindingOdds(catalog: Catalog, state: GameState): Float64Array {
   const { perIncident, most } = catalog.config.incidents.findingOdds;
-  return Float64Array.from(state.incidents.hits, (hits) => Math.min(most, 1 + perIncident * hits));
+  const odds=Float64Array.from(state.incidents.hits, (hits) => Math.min(most, 1 + perIncident * hits));
+  for(const d of state.entityBooks?.services?.desks??[]){
+    const h=d.history.at(-1),x=h?.program;
+    if(!x||!x.balance)continue;
+    const q=catalog.config.baas;
+    for(const key of ['bsaAml','thirdParty'] as const){
+      const index=COMPLIANCE_PROGRAMS.indexOf(key);
+      if(x.largest>q.alert*x.balance||!h?.staffing||x.uninsured>0)
+        odds[index]=Math.min(most,Number(odds[index])*q.workload);
+    }
+  }
+  return odds;
 }
 
 /** An exam has been held: incidents before it have been read. */

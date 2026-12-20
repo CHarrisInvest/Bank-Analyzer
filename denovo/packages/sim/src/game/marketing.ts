@@ -194,6 +194,8 @@ export interface MarketingMonth {
   agency?:MarketingMonth['wealth'];
   wealth?:{id:number;media:number;disclosure:number;leads:Map<number,number>}[];
   trust?:{id:number;media:number;disclosure:number;leads:Map<number,number>};
+  campaigns?:{id:number;budget:number;disclosure?:number;counties:number[]}[];
+  programPrices?:Map<number,number>;
   cardCosts?: {id:number; media:number; disclosure:number; level:number};
   /** Channel × (target, own customers): what is spent, dollars of the month. */
   readonly spend: Float64Array;
@@ -468,6 +470,17 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
       if(channel && decided.creativeRefresh.includes(channel))cardSpend+=config.fatigue.refreshCost*level*cards/acquiring;
       cardDisclosure+=cards*(config.compliance.disclosurePerChannel*level/acquiring+config.compliance.disclosureShare);
     }
+    if(MARKETING_CHANNELS[c]==='search'&&work.campaigns?.length){
+      // The ordinary campaign already pays the fixed search disclosure
+      // if present. Split any incremental review inside the signed cap.
+      let fixed=acquiring?0:roundHalfAway(config.compliance.disclosurePerChannel*level*CENTS);
+      for(const campaign of work.campaigns){
+        const spend=Math.max(0,Math.floor((campaign.budget-fixed)/(1+config.compliance.disclosureShare)));
+        campaign.disclosure=campaign.budget-spend;
+        fixed=Math.max(0,fixed-campaign.disclosure);
+        campaign.budget=spend;
+      }
+    }
     if (acquiring > 0) work.disclosure += config.compliance.disclosurePerChannel * level + config.compliance.disclosureShare * acquiring;
   }
   for(const target of [...work.wealth,...work.agency]){
@@ -485,6 +498,19 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   // What each channel costs in each county of the focus: in a game, from every bank's spend in its media market.
   if (state.industry && media) {
     const banks = state.industry;
+    // National search follows signed distributor footprints across state
+    // lines, including metros shared with a local campaign.
+    const national=new Map<number,number>(), channel=MARKETING_CHANNELS.indexOf('search');
+    const campaigns=work.campaigns?.map(campaign=>{
+      const total=campaign.counties.reduce((v,k)=>v+Number(media.households[k]),0);
+      const weights=campaign.counties.map(county=>{
+        const j=Number(media.marketOf[county]);
+        const weight=total?Number(media.households[county])/total:1/campaign.counties.length;
+        national.set(j,(national.get(j)??0)+weight*campaign.budget/CENTS);
+        return {county,weight};
+      });
+      return {...campaign,weights};
+    });
     const priced = new Float64Array(focus.length * C);
     const own = new Float64Array(C);
     focus.forEach((county, f) => {
@@ -494,8 +520,27 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
         if (media.marketOf[other] !== j) return;
         for (let c = 0; c < C; c++) for (let w = 0; w < W; w++) own[c] = (own[c] as number) + (work.split[g * width + c * W + w] as number);
       });
+      if(national.has(j))own[channel]=Number(own[channel])+Number(national.get(j));
       mediaPrices(config, media, county, (b) => marketingBudget(banks, b), own, level, priced, f * C);
     });
+    if(campaigns){
+      work.programPrices=new Map();
+      for(const campaign of campaigns){
+        let leads=0;
+        for(const {county,weight} of campaign.weights){
+          const j=Number(media.marketOf[county]);
+          const f=focus.findIndex(k=>media.marketOf[k]===j);
+          if(f>=0)leads+=weight/Number(priced[f*C+channel]);
+          else{
+            const quote=new Float64Array(C);
+            own.fill(0);own[channel]=national.get(j)??0;
+            mediaPrices(config,media,county,b=>marketingBudget(banks,b),own,level,quote);
+            leads+=weight/Number(quote[channel]);
+          }
+        }
+        if(leads>0)work.programPrices.set(campaign.id,1/leads);
+      }
+    }
     mkt.priceCounties = Int32Array.from(focus);
     mkt.prices = priced;
   }

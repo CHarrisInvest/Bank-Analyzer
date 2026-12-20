@@ -71,7 +71,12 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const signals = policySignals(catalog, calendar, regional, franchise, state, ctx.month, ctx.mode === 'stochastic');
         state.automation = stepAutomation(catalog, state.settings, before, ratio, signals);
         // What the bank may pay on deposits turns on its capital as last measured: a bank not yet measured has just been capitalized.
-        const next = assembleDecisions(catalog, state.settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, {
+        // Price funded HSA accounts on the normal capped savings rule.
+        // The program desk alone acquires and settles their principal.
+        const hsa=state.entityBooks?.services?.desks.some(d=>d.pool==='programs'&&d.completed===undefined&&
+          state.businesses.cases.some(b=>b.id===d.id&&b.terms.line==='hsa_custodian'));
+        const settings=hsa?{...state.settings,depositOffered:state.settings.depositOffered.map((v,i)=>v||catalog.deposits[i]?.id==='hsa')}:state.settings;
+        const next = assembleDecisions(catalog, settings, state.rates, ctx.month, state.franchise?.survey ?? null, state.automation, signals.material, state.bank.capital ? state.bank.capital.wellCapitalized : true, {
           prevailingRates: restrictionsOf(catalog, state, ctx.month).prevailingRates,
           surveyRange: state.franchise?.surveyRange ?? null,
           funding: signals.funding ?? null,

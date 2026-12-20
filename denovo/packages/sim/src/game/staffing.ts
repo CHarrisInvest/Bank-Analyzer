@@ -114,10 +114,10 @@ export function depositAccountCount(catalog: Catalog, state: Pick<GameState, 'ba
   catalog.depositSegments.forEach((segment, s) => {
     if (!segment.market) return;
     let balance = 0;
-    for (let i = 0; i < catalog.deposits.length; i++) balance += book.segmentBalance[i * S + s] as number;
+    for (let i = 0; i < catalog.deposits.length; i++) if(!book.programs?.[catalog.deposits[i]?.id??''])balance += book.segmentBalance[i * S + s] as number;
     accounts += balance / CENTS / prices / segment.averageBalance;
   });
-  return accounts;
+  return accounts+Object.values(book.programs??{}).reduce((v,p)=>v+p.accounts,0);
 }
 
 /** The bank's branches, an in-store or limited office at its share of a branch's people, and its loan production offices (`premises.ts`). */

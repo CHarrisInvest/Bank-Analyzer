@@ -335,3 +335,29 @@ export function registerNdfi(bank: BankConfig, chart: ChartOfAccounts) {
         accounts:{balance:'asset',interestIncome:'interestIncome'},effects:[],kpis,
         validate(line){if(line.products.length!==1)throw Error('Incomplete ndfi product');}}]])});
 }
+
+export function registerPrograms(bank:BankConfig,chart:ChartOfAccounts){
+  const team=bank.service.pools.programs;
+  return ['baas_sponsor','prepaid_payroll','hsa_custodian'].map(id=>{
+    const hsa=id==='hsa_custodian', a=bank.authority.profiles.find(x=>x.id===id);
+    const p=bank.depositProducts.find(x=>x.id===(hsa?'hsa':'baas_program'));
+    if(!a||!p||p.offered.through!=='business'||p.offered.business!==(hsa?id:'baas_sponsor')||
+       p.source!==(hsa?'customers':'program')||p.type!==(hsa?'savings':'nib')||
+       p.callReport.rcELine!==(hsa?'RC-E M.2.a.(2)':'RC-E 7')||
+       p.ledger.balance!==(hsa?'2130':'2110')||p.ledger.interestExpense!==(hsa?'5120':undefined))
+      throw Error('Invalid custody product');
+    const products=[p.id],kpis=['registered','funded','active','insured','brokered','settlement'];
+    const accounts:Record<string,AccountClass>={balance:'liability',fees:'noninterestIncome'};
+    if(hsa)accounts.interestExpense='interestExpense';
+    return businessCatalog([{schemaVersion:1,id,name:a.note,family:'programs',entity:'bank',legalGates:[],approvals:[],licenses:[],
+      recommendation:{...(id==='baas_sponsor'?{minAssets:bank.baas.assets/100}:{minCustomers:bank.baas.accounts}),note:a.note},
+      launchModes:Object.fromEntries(a.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:hsa||mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+      products,accounts:{...p.ledger,fees:bank.authority.books.pickup},volumeMetric:'accounts',revenueModel:{engine:'programs',params:{}},staffing:{templateId:id},
+      costs:{fixed:{desk:team.fixed/100},perUnit:{service:team.each/100},steps:[{trigger:'accounts',oneTime:0,ongoing:team.step/100}]},
+      capital:{method:'none'},macroFactors:[],synergies:[],addons:[],kpis,
+      exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}}],
+      bank,chart,{templates:new Map([[id,[team.producer,team.support,team.manager]]]),approvals:[],macro:[],
+        engines:new Map([['programs',{family:'programs',entities:['bank'],modes:a.modes,metric:'accounts',products,
+          accounts,effects:[],kpis,validate(line){if(line.products.length!==1)throw Error('Missing program deposit');}}]])});
+  });
+}

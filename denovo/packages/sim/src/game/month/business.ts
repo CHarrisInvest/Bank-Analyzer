@@ -1,3 +1,4 @@
+import {clearPrograms,closePrograms} from '../../businesses/baas';
 import {lockEquipment,postEquipment} from '../../businesses/equipment';
 import {recordCustody} from '../../businesses/brokerage-books';
 import { archiveTrustBasis } from '../../businesses/trust-validation';
@@ -24,6 +25,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     lockDecisions: [
       (state, ctx) => {
         delete work.fiduciary;
+        delete work.marketing.campaigns;delete work.marketing.programPrices;delete work.programs;delete work.clearPrograms;
         lockAllocation(state);
         if (!state.businesses.cases.length) return;
         if(ctx.mode==='stochastic'&&state.entityBooks?.services?.desks.some(d=>d.pool==='wealth'))
@@ -41,6 +43,12 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(state.mortgages)lockMortgage(catalog,state);
         const book = state.entityBooks?.services;
         if (book) plans = lock(parts, state, book, ctx.month);
+        if(book?.desks.some(d=>d.pool==='programs'&&d.completed===undefined))
+        {
+          work.marketing.campaigns=plans.flatMap(({d,platform,last})=>platform&&platform.digital?
+            [{id:d.id,budget:platform.digital,counties:(last?.program?.book.programs??[]).filter(p=>!p.leaving).map(p=>p.county)}]:[]);
+          work.clearPrograms=remaining=>clearPrograms(parts,state,work,plans,remaining,ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+1):null);
+        }
       },
     ],
     clearing: [
@@ -64,6 +72,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(work.programs)closePrograms(catalog,s);
         if(s.bank.loans.grid.securedLine||s.bank.deposits.sweepUninsured!==undefined)recordCustody(catalog,s);
         if(s.businesses.cases.length)officerExpense(parts,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');

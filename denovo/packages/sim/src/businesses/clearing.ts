@@ -1,3 +1,4 @@
+import {lockProgram,placeProgram} from './baas';
 import type {Rng} from '../core/rng';
 import {lockNdfi,competeNdfi} from './ndfi';
 import {lockAbl,competeAbl} from './abl';
@@ -76,7 +77,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
   // Prior signed obligations at later desks must rank ahead of new bids
   // even when the warehouse desk comes first in the signing order.
   const hasSecuredDesk=book.desks.some(d=>(d.pool==='ndfi'||d.pool==='abl')&&d.completed===undefined);
-  const competing=book.desks.some(d=>(d.pool==='ndfi'||d.pool==='abl'||d.pool==='warehouse')&&d.completed===undefined);
+  const competing=book.desks.some(d=>(d.pool==='programs'||d.pool==='ndfi'||d.pool==='abl'||d.pool==='warehouse')&&d.completed===undefined);
   const priorClaims=(d:typeof book.desks[number])=>{
     const h=d.history.at(-1),x=h?.interbank;
     return (h?.ndfi?.unused??0)+(h?.abl?.unused??0)+(h?.warehouse?.unused??0)+(x?.unused??0)+(x?.payable??0)+(x?.accrued??0);
@@ -97,6 +98,8 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const available = netCash - (d.bank ? reserved : 0) - shared;
     const a = plan(c, parts.markets, s, d, b, month, available);
     if(competing)later-=priorClaims(d);
+    const platform=b.terms.platform&&d.completed===undefined?lockProgram(c,s,d,a,available-later):null;
+    if(platform)reserved+=platform.reserve;
     const ndfi=b.terms.ndfi?lockNdfi(parts,s,d,b,a,netCash,reserved+shared+later,reservedRisk+later):null;
     if(ndfi&&b.terms.ndfi){
       const room=(last?.ndfi?.unused??0)+a.room*b.terms.ndfi.limit;
@@ -201,7 +204,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       });
       s.businesses.events.push({ month, id: b.id, message });
     }
-    return { d, b, a, ndfi,abl,warehouse,banks,last, files,release,incident, index, disrupted,trust,wealth,policy };
+    return { d, b, a, platform, ndfi,abl,warehouse,banks,last, files,release,incident, index, disrupted,trust,wealth,policy };
   });
   return locked.sort((l, r) => l.index - r.index);
 }
@@ -258,7 +261,7 @@ export function compete(
     const active = relevant.filter((l) => l.a.room > 0).length;
     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
 
-    const synergy = locked.some((l) => l.d.pool!=='ndfi'&&l.d.pool!=='abl'&&l.d.pool!=='warehouse' && l.d.pool !== p.pool && l.a.opening > 0) ? 1 + cfg.synergy : 1;
+    const synergy = locked.some((l) => l.d.pool!=='programs'&&l.d.pool!=='ndfi'&&l.d.pool!=='abl'&&l.d.pool!=='warehouse' && l.d.pool !== p.pool && l.a.opening > 0) ? 1 + cfg.synergy : 1;
     const bids = relevant.map(({ d, b, a, last,files }) => {
       const stock = p.awards.find((r) => r.id === d.id)?.stock ?? 0;
       const t=b.terms.agency;
@@ -379,8 +382,9 @@ export function compete(
     const funds=ndfi?competeNdfi(c,s,b,a,last?.ndfi?.book,ndfi,ndfiRisk):undefined;
     const creditLine=abl?competeAbl(c,s,b,a,last?.abl?.book,abl,work.loanPlan,ablRisk):undefined;
     const pool=warehouse?competeWarehouse(c,s,b,a,last?.warehouse?.book,warehouse,warehouseRisk):undefined;
-    const stock = funds?.stock??creditLine?.stock??pool?.stock??interbank?.stock??sum('stock'),
-      lost = funds?.lost??creditLine?.lost??pool?.lost??interbank?.lost??sum('lost'),
+    const program=work.programs?.get(d.id);
+    const stock = program?.stock??funds?.stock??creditLine?.stock??pool?.stock??interbank?.stock??sum('stock'),
+      lost = program?.lost??funds?.lost??creditLine?.lost??pool?.lost??interbank?.lost??sum('lost'),
       cross = sum('cross');
     const attached = Math.min(
       stock,
@@ -389,7 +393,7 @@ export function compete(
     );
     const share = b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1;
     const costs = serviceCosts(
-      cfg, d.fiduciary?config.trust.team:cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool!=='ndfi'&&d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth' && d.pool !== 'treasury' && d.pool!=='cards',
+      cfg, d.fiduciary?config.trust.team:cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool!=='programs'&&d.pool!=='ndfi'&&d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth' && d.pool !== 'treasury' && d.pool!=='cards',
     );
     const shared = a.fixed && (!d.bank || !bankPlatform) ? cfg.sharedCents : 0;
     if (d.bank && shared) bankPlatform = true;
@@ -408,6 +412,13 @@ export function compete(
       shared,
       unpaid: 0,
     };
+    if(program){
+      placeProgram(c,s,work,b,program);
+      h.program=program;
+      h.gross=h.revenue=program.gross;h.won=program.won;h.lost=program.lost;
+      h.asked=program.asked;h.refused=h.asked-h.won;h.moved=program.moved;
+      h.transferred=!!last?.transferred||h.moved>0;
+    }
     if(funds){
       h.ndfi=funds;
       h.transferred=!!last?.transferred||funds.moved>0;
@@ -544,6 +555,11 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       });
     };
     if (phase === 'feesAndCustomers') {
+      if(h.program){
+        entry(c.roles.cash,c.config.authority.books.pickup,h.program.fees);
+        entry(c.roles.cash,c.roles.interchangeIncome,h.program.interchange);
+        continue;
+      }
       if(h.interbank){
         const x=h.interbank,q=c.config.correspondent,loan=c.loans.find(p=>p.id===product);
         if(!loan)throw Error('Missing bank line');
@@ -600,7 +616,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = (h.ndfi?.cost??0)+(h.abl?.cost??0)+(h.interbank?.cost??0)+(h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
+      cost = (h.program?.cost??0)+(h.ndfi?.cost??0)+(h.abl?.cost??0)+(h.interbank?.cost??0)+(h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
        +(h.treasury?h.treasury.notice+h.treasury.partner+h.treasury.processing+h.treasury.interfaces:0);
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
@@ -618,7 +634,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.interbank?.outstanding&&!h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.program?.due&&!h.program?.book.programs.length&&!h.interbank?.outstanding&&!h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed

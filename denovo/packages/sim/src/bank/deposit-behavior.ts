@@ -59,7 +59,7 @@ export function planMixShift(catalog: Catalog, book: DepositBook, policyRate: nu
   const { mixShift } = catalog.config.depositBehavior;
   plan.shiftOut.fill(0);
   plan.shiftInto.fill(0);
-  const left = (i: number, s: number) => Math.max(0, (book.segmentBalance[i * S + s] as number) - (plan.outflow[i * S + s] as number) - (plan.shiftOut[i * S + s] as number));
+  const left = (i: number, s: number) => book.programs?.[catalog.deposits[i]?.id??'']?0:Math.max(0, (book.segmentBalance[i * S + s] as number) - (plan.outflow[i * S + s] as number) - (plan.shiftOut[i * S + s] as number));
   const share = new Array<number>(P);
   mixShift.shifts.forEach((shift, j) => {
     const target = (shift.perPoint * (policyRate - book.shiftReference)) / POINT;
@@ -135,7 +135,7 @@ export function planMoneyFunds(catalog: Catalog, book: DepositBook, rates: Marke
   const fundYield = benchmarkRate(rates, funds.benchmark) - funds.fee;
   book.toMoneyFunds.fill(0);
   catalog.deposits.forEach((p, i) => {
-    if (!funds.kinds.includes(p.type) || p.source !== 'customers') return;
+    if (p.id==='hsa'||!funds.kinds.includes(p.type) || p.source !== 'customers') return;
     for (let s = 0; s < catalog.marketSegments; s++) {
       const held = book.segmentBalance[i * S + s] as number;
       if (held === 0) continue;

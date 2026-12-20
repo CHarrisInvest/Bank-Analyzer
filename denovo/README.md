@@ -4704,3 +4704,380 @@ Both historical backtests, all eight layers and the ninth portable
 requirement (pinned replay) passed. Keep the 12 marked observations,
 fee concentrations, uncapped returns, source checks and previous timing
 history. Stage 36 owns acceptance. Stop before Stage 22.
+
+## BaaS and custody
+
+Phase 9 Stage 22, 20 December 2026. Run `pnpm sim:run --baas-example`
+from denovo. It emits separate JSON histories, actual journals checked
+before trimming, two allocation reconstructions, conditional studies,
+events, competing withdrawals and profitability for month, quarter, YTD
+and trailing year. All amounts in the example are cents. The fixtures
+are invented. See [9.22.1–17](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-22--baas-and-custody)
+and [Stage 22](../docs/spec/24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-22--baas-and-custody).
+
+### Choosing and operating a mandate
+
+Use `business` to launch `baas_sponsor`, `prepaid_payroll` or
+`hsa_custodian` with platform acceptance, a reconciler, heightened controls
+(required for 35) and a contract limit. These are bank activities. Sponsor
+and standalone cards share one book. A separate employer savings desk can
+operate alongside either. Apply the eight-month consent window, affirmative
+renewal, overlapping reviews, PCA, enforcement, staffing and funding at their
+usual dates. Sponsorship and standalone issuance are new activities.
+HSA is a savings add-on under 08 §1 and 6.4.6. No nonbank trustee license,
+separate deposit departure, trust powers or investment sweep. Partner and
+add-on lead times are three months, new build or lift-out six, after
+reviews. Build in the example has earliest index 9, partner 6, HSA 4.
+At 11a commit real bank cash for setup or signing and guarantees. A vendor
+cannot replace the bank's specialists. Allow hiring lag and the team ramp.
+
+Use `service.lines` for the desk policy, `digital` in cents per month
+and one dated `program` order. Each third month a roster of twelve rotates
+one distributor into a county, subject to eligibility and duplicate checks.
+Decline, let the offer lapse or bid with review, negotiated fee, distribution
+share, ownership evidence and category balances. A review costs $1,500
+at opening prices even on refusal. Acceptance starts onboarding. Register
+next month, then fund surviving accounts. Renew explicitly at the anniversary.
+Manual holds instructions. Policy applies growth, utilization, pay and pricing
+settings. Delegated also slows intake on stress. Switch individually or
+through staffing, styles and set-all. Check the proposed and applied paths,
+changes and digest. No automatic strategic acts, including authority, waiver,
+bid, renewal, verification, successor, restart, investment, sale or funding.
+
+A record is a set of equal claims per contract. Identify each owner by
+desk, contract and serial in [first, next). The oldest funded owners leave
+first. The funded prefix has the stated balance and the active subset earns
+fees. Thus a failed provider cannot erase the outstanding principal.
+Blocked exits remain instructions inside deposits. A discrepancy or provider
+failure holds settlement. Verification requires an independent matching
+count and balance with current linked exposure. It cannot clear during
+interruption. Restart a suspended authority explicitly. During runoff a
+consented transfer redeems the balance, with final interest, personnel and
+queues still due. Conversion needs new authority and discharge before reuse.
+Buy, pricing and sale are proposals pending Phase 10. A player bank failure
+ends play and identifies remaining amounts in the post-mortem. It implies
+neither a processor failure nor a simulated receiver payout.
+
+**Rule assumptions at July 1, 2026.** Follow 08 §§4–8 and 10 §§5,6,12,15.
+Under 12 CFR 330.5 and 330.7 require an actual agency relationship, disclosed
+capacity and ascertainable interests for indirect ownership. For one modeled
+ownership category take the lesser of the unit balance and remaining room
+under $250,000 after other same-category deposits. The file supplies a common
+linked amount per owner as evidence only. Never post it again. Unknown
+exposure or missing records receive zero modeled insurance credit. Direct
+HSA savings use named owner records. Assume no other overlap between these
+cohorts or with core households. This cannot adjudicate a real multi-tier file.
+Broker status is independent. Under the modeled 12 CFR 337.6 facts a fintech
+authorized to move funds between banks places brokered money. The alternating
+roster also has an exclusive one-bank relationship. Direct employer introductions
+carry no placement discretion. No blanket fintech exemption or assumed primary
+purpose approval. Restrict new brokered placements and renewals by PCA and
+actual waiver. Keep earlier liabilities, insurance and withdrawal risk.
+
+**What is measured.** 12 §§3–4 and B supply the scale recommendations and
+50–200 cents per active account per month for BaaS. The shipped products
+supply 2110, transaction deposits, RC-E 7 and 2130, savings, RC-E M.2.a.(2),
+with interest in 5120. There is no independent prepaid or payroll deposit
+definition, load series or identified partner yield. Reuse the transaction
+product for these funded obligations. Exclude checking account commissions,
+retail relationship acquisition, agent card rewards, revolving credit, payroll
+treasury fees, trust assets, brokerage sweeps and correspondent placements.
+Use the existing debit interchange rule including the July coverage switch.
+Assume no demonstrated special prepaid exemption. Net network and fraud
+costs enter direct expense. Program receipts and interchange post separately
+on 7190 and 7120 within RI/HI 5.l. No assumed overdraft, uncollected settlement
+credit, lending reserve, custody AUM or collateral proceeds. Underlying
+assets and cash follow normal capital, interest and liquidity rules.
+
+All remaining tickets, activity rates, HSA pricing examples, partner
+competition and behavior in `businesses/baas.json` are W8 judgments.
+No inferred historical prepaid, HSA or sponsorship segment. Each rollout
+uses one actual county. National search is limited to those footprints.
+Household weights and local plus industry media spend determine the blended
+search price. Share channel disclosure once and deduct the incremental review from the
+signed budget. Net spend buys leads at a $45 base cost
+before price and conversion. Lead conversion uses the common outside weight
+and growth limit. Net principal comes from rival stocks after ordinary
+county competition and before industry allocation. Return exits there.
+No national stock added. Forecasts retain last prices and remaining supply
+for observed territories, omit new shocks and preserve a continuing run.
+This is a monthly simulation of payment and servicing cohorts. No daily
+network timing, individual medical tax eligibility, real KYC file or
+independently calibrated partner bidding history is implied.
+
+### Independent reconciliation
+
+At index 18 the first payroll contract closes 36 of 2,000 registrations
+and adds 2,000. Floor 1,964 × 85% to 1,669 funded, then 70% to 1,168
+active. $750 each leaves $1,251,750. Add $2,500 per active payroll load.
+Debit cash and credit 2110 for $4,171,750. Debit 2110 and credit cash for
+9,344 purchases worth $464,418.23 and other redemptions of $2,455,581.77.
+At $1.25 the partner pays $1,460, with $365 distributed back. Credit
+interchange $5,138.24. Network $1,679.81, fraud $325.09, monitoring
+$1,571.97 and search $441.17 plus $8.83 disclosure precede staff and other service costs. A Partner
+processor takes its agreed fraction after distribution. The HSA alternative
+receives $3,513,200 and releases $175,200, leaving $3,338,000. Debit 5120
+and credit accrued interest $2,924.04 on average balances. The next
+unblocked payment reduces the liability and cash without a second expense.
+
+Sponsor through index 47 gives $509,128,300 − $94,755,762.16 purchases
+− $395,923,987.84 redemptions − $6,808,550 withdrawals = $11,640,000.
+Program fees $364,540, distribution $91,135.13 after contract rounding,
+interchange $1,048,361.61, monitoring $272,236.91, media $9,705.74
+and disclosure $194.26.
+HSA accrued $772,890.66 and paid $741,446.15, leaving $31,444.51 payable.
+In the two-desk scenario a continuing run and partner exit remove $4,713,300
+of sponsor deposits and $210,000 of HSA savings. Ending deposits are
+$1,354,300 and $6,774,000. The run component is $392,550 of $5,648,804.67
+bank-wide. The overlapping full withdrawal counts once. Stress separately
+removes the largest program per product before residual run assumptions.
+
+At 43 the sponsor earns $74,302.99 plus $47,517.96 FTP against $116,631.65
+direct and $408,655.69 allocated for a $403,466.39 loss. At 47 it earns no
+fees. $35,726.08 FTP less $84,724.90 direct and $351,150.52 allocated leave
+a $400,149.34 loss. Independently
+round cumulative shares per cost pool. FTE $226,587.53, accounts $94,554.59,
+transactions $0, space $24,003.58, platform $600 and overhead
+$5,404.82 explain the allocations. RWA overhead here is zero. Keep the
+signed offsets and Treasury mismatch. Trailing revenue-method pretax and net
+are both −$4,823,323.67 with zero tax allocated to this line. No standalone
+credit RWA or provision. With $99,804.6858 average operational capital,
+ROE has no denominator and RAROC is −4,832.76% against 11.77%. Keep the
+extreme result. The invented peer through 44, published 45, is one whole
+bank with 1.298% ROA. No business-specific peer return is inferred.
+Retain separate federal and modeled state calculations at 21% and 6%,
+independent 80% limits, §382, Reg W, legal-entity cash and eliminations.
+
+### Attainability and cash
+
+Before observing results, bracket a card desk at 15–50 thousand
+registrations and 18–60 months. A $500 balance at a 3% matched rate
+credits $1.25 per month. Add $1.25 per active and four illustrative
+40-cent purchases before sharing and activity discounts. With $1–2
+left per registration, a $30–50k monthly operation implies 15–50k.
+For HSA a $2,000 balance at 2% net credits $3.33 before fees, inactivity
+and service. Bracket 10–25k and 12–48 months. These W8 estimates differ
+from measured fully allocated costs. No change to the prior bands.
+
+Four Build installations spend $10,000 each, then run 36 actual months.
+Retain cash by holding securities manual in the first three. The fourth
+uses automatic investment. Peak direct need includes setup, direct net
+expenses, the shared platform and interest paid, excluding all depositor
+principal and FTP. Cumulative pretax includes setup and the allocations
+under revenue / RWA. No support issue or affiliate transfer.
+
+| Mandate | Peak registered / funded / active | Peak deposits | Peak direct need | Cumulative pretax under both methods |
+|---|---:|---:|---:|---:|
+| Sponsor | 26,521 / 22,134 / 15,493 | $13,088,900 | $1,448,083.62 | −$10,609,870.68 / −$10,237,122.02 |
+| Standalone | 26,521 / 22,134 / 15,493 | $11,680,650 | $1,457,737.95 | −$10,700,956.22 / −$10,344,000.60 |
+| HSA | 13,272 / 11,074 / 7,749 | $22,148,000 | $2,137,745.01 | −$7,035,215.82 / −$6,846,463.93 |
+| Automatic sponsor | 13,262 / 11,066 / 7,745 | $4,861,300 | $1,238,576.24 | −$6,153,981.12 / −$6,063,655.91 |
+
+Hiring and readiness block the first three closes. No intake through
+26 on automatic investment. Its greatest cash-floor gap is $105,127.01
+at 26. HSA runs out of deposit growth room at 23. No observed capital
+gap. The common seeded incident at 44 suspends the mandates. Settlement
+is interrupted at 45. No restart is requested. All four miss sustained payback. A negative managerial contribution
+does not itself close a bank.
+
+For each team at 43 (operating) and 47 (suspended) hold pay, fixed overhead, search, transfer price
+and HSA quote constant. Rebuild each registration up to physical capacity
+at 50, 125 and 200 cents under ordinary and half-demand, 125%-cost
+conditions. Check the $3,000 step at 10,000. The conditional replacement case uses the overnight funding curve less
+the deposit option charge even for HSA, a conservative short life against
+the actual savings FTP based on behavioral life. It assumes
+one program type with explicit annual reviews and fixed acquisition pace.
+Attainability also tests signed counterparties, price, authority, utilization,
+churn, eleven recruiting months, county funds, leverage and growth room.
+Ramps target 50%, 75% and 100% of scenario capacity. Reserve costs before
+receipts, keep principal owed, subtract upfront cash, record every adjacent
+sign change, accumulated trough and first constraint. Beyond a constraint
+the series is conditional. Funded recovery requires both cumulative cash
+and contribution to remain nonnegative through 120 without a suspension.
+These frozen replacement quotes are separate from a mixed, evolving live book.
+
+The following table uses index 43 (`operating`).
+
+| Mandate | Curves / ramps | Physical / policy | Attainable range | Best monthly at capacity | Peak funding range | Largest cash shortfall |
+|---|---:|---:|---:|---:|---:|---:|
+| Sponsor | 36 / 108 | 30,000 / 27,000 | 0–20,118 | −$336,908.07 | $49,520,067.81–72,381,991.37 | $26,645,438.63 |
+| Standalone | 24 / 72 | 30,000 / 27,000 | 0–20,118 | −$335,469.02 | $49,347,381.81–72,118,279.37 | $27,049,214.58 |
+| HSA | 12 / 36 | 15,000 / 13,500 | 8,377–13,500 | −$242,440.56 | $37,253,312.28–48,028,875.33 | $0 |
+| Automatic sponsor | 36 / 108 | 15,000 / 13,500 | 0–13,500 | −$240,245.73 | $33,240,351.94–46,212,064.35 | $41,224,701.98 |
+
+No crossing, reversal, finite distance, leverage gap or sustained recovery.
+The first constraints on the card paths fall in months 1–106, 1–103 and
+1–18 respectively for sponsor, standalone and automatic. Thirty HSA paths
+remain admissible but lose money. The others first bind in month 8 or 9.
+For example the discount sponsor wallet at full target binds at month 12.
+The conditional 120-month cumulative loss reaches $51,079,637.35 and cash
+need peaks at $56,322,557.69, leaving a $10,586,004.95 shortfall.
+
+At 47 (`installations` and `automatic`) repeat all 108 curves and 324 paths.
+All four still have the same physical and policy seats, but growth and
+authority are zero. Every positive target is blocked at month one. The
+conditional idle-team funding peaks reach $62,077,067.10, $61,490,108.70,
+$42,013,197.90 and $41,467,826.70 respectively. Maximum cash gaps are
+$11,291,606.38, $12,162,377.57, zero and $34,819,514.29. No capital gap,
+crossing, reversal or recovery. A low-cost test
+deliberately crosses and fails the zero-cash funding test. Preserve the
+economic misses for Phase 12. The independent worksheet and dated histories
+in the CLI contain every limit and adjacent observation.
+
+### Continuity and verification
+
+Stage 21 at d9eee42b over 6e89cb68 passed [six jobs on attempt two](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50682300056).
+[Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50682300056/job/156394391779)
+for 1,358 + 1,289 unit cases and 44 + 44 browser cases. Local 14/14 in
+909.258 s. Batch A 11.476 s local, 22.005 s against 20 s on GitHub,
+11.413 s independently and 16.988 s after retry of failed jobs. Fan
+8.601 / 16.992 s and national plan 9.6 / 8.0 s locally / on GitHub.
+Forecast 117.10 ms, preview 148.96 ms. No corrective commit, timeout or
+coverage change. Keep the entire earlier history above.
+
+Save 102 → 103 and rule 45 → 46 for new state and behavior on 20 December
+2026. BaaS and NDFI schemas 1, ABL and warehouse 2. No migration, seed
+change or replay re-pin. All 31 inherited examples including `--ndfi-example`
+matched byte for byte. Preserve Stage 21's 72 curves, 216 ramps, 11
+conditional crossings, nine conditional sustained recoveries, no attainable
+or funded result, actual peaks 8/3/8/8 and $712,516.04 automatic gap.
+Keep failed investor calls $2,666,666.68, specialty claim $1.3M and single
+$715,000 recovery. Preserve the Stage 18–20 evidence above, ABL recovery
+$569,711.04 and frozen $730,288.96 draw, and the 0.5000006 mark's $267,720.32
+availability and $469,200.56 recovery. The 463 unresolved fiduciary-income
+filings ($328,276,000) stay unassigned. No new filing yield.
+
+#### W13 comparison
+
+Debian 13.7 Linux 6.18.64 x86_64, host bf59988ee406, AMD EPYC 9V74,
+five allowed logical CPUs (0–4), cgroup 400000/100000 µs (four CPUs),
+16 GiB memory limit. Node 24.22.3 and pnpm 12.26.0. Detached d9eee42b
+in /workspace/scratch/base, offline frozen install, then removed. Alternate
+baseline b and candidate c, from denovo on one otherwise idle machine,
+`pnpm sim:run --months 120 --budgets --strict`. No concurrent tests,
+build or calibration. Load averages include earlier work. Report changes
+in cgroup throttling periods. All 12 runs exit zero with bd36ea912616414e
+and 25.4 MB as printed. Independent checkpoints give 25,372,385 bytes
+on data 2026-06-30-ba8e91da0b. F and P below are the fifteen measured
+forecast and preview samples after warmup, in ms. Compare medians of the
+three runs. Limits 1,500 / 3,000 / 150 / 300 ms, 40,000,000 bytes and
+less than 20% regression separately on forecast and preview.
+
+First series before atomic product reservation, campaign review and
+provider cyber exposure were finalized. Preserve these measurements.
+Before the cyber change the uninterrupted sponsor at 47 allocated
+$413,674.93 under revenue and lost $417,256.50. The revised risk
+assumption changes the incident path. Keep both observations.
+
+| Run | Mean month | Max quarter | F | P | Exit | One-minute load | Throttled |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| b1 | 224.19 | 396 | 125.61 | 147.48 | 0 | 2.40 → 1.92 | 0 |
+| c1 | 219.68 | 415 | 116.90 | 139.80 | 0 | 1.92 → 1.85 | 1 |
+| b2 | 223.62 | 619 | 118.79 | 141.34 | 0 | 1.85 → 1.53 | 0 |
+| c2 | 231.21 | 455 | 116.95 | 143.02 | 0 | 1.53 → 1.39 | 0 |
+| b3 | 223.35 | 406 | 120.36 | 149.74 | 0 | 1.39 → 1.55 | 1 |
+| c3 | 225.54 | 604 | 108.22 | 141.06 | 0 | 1.55 → 1.63 | 0 |
+
+Mean month 223.62 → 225.54 ms (+0.86%).
+Maximum quarter 406.00 → 455.00 ms (+12.07%).
+Forecast 120.36 → 116.90 ms (-2.87%).
+Preview 147.48 → 141.06 ms (-4.35%).
+
+```text
+b1 F 149.22, 158.79, 123.81, 122.22, 152.01, 125.61, 131.89, 116.28, 113.98, 124.67, 121.83, 117.83, 144.51, 132.46, 125.95
+b1 P 151.49, 147.48, 161.67, 151.43, 158.12, 133.66, 134.21, 134.56, 141.22, 147.03, 159.13, 158.31, 147.07, 153.84, 147.25
+c1 F 126.40, 129.59, 128.00, 116.77, 116.90, 169.49, 121.97, 114.48, 106.67, 111.06, 103.16, 109.01, 118.12, 110.76, 118.52
+c1 P 149.23, 156.97, 136.34, 149.52, 137.49, 127.07, 146.66, 125.50, 125.29, 131.56, 177.66, 141.18, 139.80, 151.23, 130.04
+b2 F 144.33, 142.14, 121.14, 119.39, 127.93, 110.65, 113.62, 109.15, 103.93, 117.25, 110.01, 118.79, 176.85, 117.68, 125.61
+b2 P 149.99, 138.92, 138.14, 137.54, 143.28, 135.12, 141.34, 146.82, 137.91, 133.48, 175.21, 155.58, 135.26, 141.70, 151.57
+c2 F 164.68, 191.58, 132.97, 132.05, 149.17, 132.77, 116.95, 114.74, 110.17, 109.89, 108.61, 101.52, 109.59, 116.34, 133.74
+c2 P 147.81, 150.60, 151.22, 143.02, 163.76, 128.57, 125.76, 131.83, 136.79, 129.67, 140.06, 133.77, 180.47, 153.46, 147.26
+b3 F 136.79, 127.08, 120.36, 115.74, 129.09, 120.04, 118.82, 120.36, 121.15, 117.53, 108.09, 111.65, 113.34, 138.48, 126.15
+b3 P 152.52, 149.74, 136.83, 148.72, 160.53, 135.50, 134.76, 173.14, 139.37, 128.49, 139.27, 180.68, 157.13, 150.59, 152.64
+c3 F 126.89, 130.46, 112.10, 108.22, 127.51, 104.52, 104.43, 110.60, 113.77, 109.41, 105.28, 106.10, 104.94, 107.63, 105.61
+c3 P 153.82, 142.73, 146.09, 150.32, 154.64, 134.68, 129.06, 141.06, 134.94, 134.58, 134.96, 134.80, 135.18, 182.65, 144.53
+```
+
+Final series on the implementation used for verification. The extra
+operating study and zero-admission suspension check were added during
+the first detached baseline, before any candidate sample.
+
+| Run | Mean month | Max quarter | F | P | Exit | One-minute load | Throttled |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| b1 | 221.42 | 468 | 135.81 | 159.79 | 0 | 1.53 → 1.48 | 1 |
+| c1 | 235.23 | 468 | 113.61 | 149.80 | 0 | 1.48 → 1.32 | 0 |
+| b2 | 224.01 | 393 | 109.60 | 133.09 | 0 | 1.32 → 1.34 | 0 |
+| c2 | 218.89 | 441 | 110.12 | 138.31 | 0 | 1.34 → 1.37 | 0 |
+| b3 | 219.75 | 430 | 117.84 | 138.11 | 0 | 1.37 → 1.25 | 0 |
+| c3 | 227.05 | 506 | 114.61 | 147.77 | 0 | 1.25 → 1.41 | 0 |
+
+Mean month 221.42 → 227.05 ms (+2.54%).
+Maximum quarter 430.00 → 468.00 ms (+8.84%).
+Forecast 117.84 → 113.61 ms (-3.59%).
+Preview 138.11 → 147.77 ms (+6.99%).
+
+```text
+b1 F 175.76, 145.91, 162.12, 155.26, 142.43, 135.81, 123.15, 122.63, 120.60, 147.63, 113.13, 134.92, 192.81, 124.05, 122.50
+b1 P 166.49, 159.79, 152.93, 169.76, 159.21, 164.15, 152.87, 152.40, 163.24, 145.24, 177.28, 172.86, 151.70, 167.96, 142.43
+c1 F 134.69, 131.54, 120.84, 115.44, 116.59, 113.61, 110.75, 112.91, 105.23, 112.47, 113.18, 111.21, 128.20, 131.77, 106.34
+c1 P 150.38, 152.21, 144.88, 149.80, 178.81, 147.76, 135.73, 131.43, 147.59, 141.69, 158.20, 179.61, 178.14, 149.17, 150.86
+b2 F 127.88, 124.77, 117.60, 115.41, 123.15, 108.64, 109.60, 108.18, 102.17, 108.74, 102.93, 105.37, 106.70, 109.62, 122.44
+b2 P 152.39, 155.82, 131.58, 149.19, 146.84, 150.81, 126.53, 127.28, 129.55, 133.09, 129.02, 124.64, 124.93, 165.60, 143.47
+c2 F 135.41, 120.25, 131.45, 120.54, 129.61, 112.27, 111.13, 110.12, 104.50, 107.41, 104.87, 105.62, 106.04, 105.51, 104.61
+c2 P 135.48, 159.64, 144.37, 163.04, 149.29, 134.92, 138.87, 136.71, 134.74, 166.40, 160.67, 133.72, 138.31, 132.08, 128.91
+b3 F 154.86, 161.27, 132.47, 135.29, 157.47, 113.34, 119.97, 116.80, 117.84, 112.20, 106.79, 112.64, 107.83, 120.12, 114.43
+b3 P 143.37, 157.69, 138.11, 130.92, 133.87, 141.43, 126.41, 125.42, 136.74, 150.40, 174.43, 153.25, 139.77, 136.56, 128.78
+c3 F 135.47, 137.46, 114.61, 127.05, 142.26, 120.32, 121.80, 110.14, 114.19, 117.11, 113.14, 109.69, 113.58, 107.14, 107.44
+c3 P 147.77, 142.24, 154.31, 134.91, 149.38, 127.80, 137.06, 128.91, 131.40, 135.76, 185.89, 163.75, 180.10, 151.99, 168.27
+```
+
+#### Final local checks
+
+During development the long installation exposed a second count of
+interchange in validation. Check the separate 7120 credit once. Exercise
+the HSA rate under manual control and start simultaneous withdrawals
+with both products funded. After review, `VITEST_MAX_WORKERS=2 pnpm verify`
+passed 14/14 on the first run in 955.926 s. Concurrent steps overlap.
+
+| Step | Seconds | Result |
+|---|---:|---|
+| Lint | 32.720 | Passed |
+| Typecheck | 52.816 | Passed |
+| Unit and property | 565.407 | 2,667 in 186 files, including 20 new cases |
+| Agents | 15.917 | 3,973 matched June 2024 to June 2026 |
+| Industry | 4.528 | First quarter NIM 3.26%, community NIM 3.74% |
+| Stress | 14.821 | Peak annual net charge-offs 3.12% |
+| Credit | 27.548 | All bands met, keep separate fund and other nonbank proxies |
+| Deposits | 15.871 | 4,249 banks through 2022–25, median rising/falling 0.39/0.24 versus 0.36/0.20 |
+| Runs | 47.203 | 19 forced, $565B, pattern bank closes for liquidity in April 2032 |
+| Failures | 94.346 | 51 total, average 2.0 in 13 quiet years |
+| Operations | 96.237 | Default efficiency within quartiles 7/7, median-price branch $44.8–48.8M |
+| Portable replay | 39.409 | 257.52 ms mean month, 464 ms slowest quarter, five-sample forecast/preview 125/155 ms |
+| Web build | 3.151 | Retain 2,102.94 kB index warning against 1,200 kB |
+| Browser | 295.124 | 88 in 11 files, retain FORCE_COLOR warning |
+
+Read the summary and all logs. Fresh runtime lists with `--no-static-parse`
+and Playwright JSON matched `node tools/partitions.ts --local` exactly
+once per case. Batch A 12.966 s, outlook fan 10.955 s and national plan
+10.0 s. No timeout or coverage changes. Keep all 12 diagnostic lines.
+As filed, community margin 3.66% versus 3.81% and adjusted ROA 1.27%
+versus 1.37%. Five high ROAs of 1.56–1.65% and one efficiency of 78.5%
+in failures. Four operations rows with five marks. Retain the player
+checking betas 0.53/0.42 versus 0.11/0.02, concentrated fees, extreme
+returns and liquidity failures. No acceptance run.
+
+Independently run `pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints`.
+On 2026-06-30-ba8e91da0b, ordered 24/120 hashes 8632f71f0c34a778 and
+bd36ea912616414e, compressed 25,372,385 bytes. The two runs differed only
+in elapsed time. Consumer quarter $83,967.34, release $418,219.50,
+cumulative net income $9,100,942.66, assets $383,329,667.81 and CET1
+$37,600,942.66. Trailing pretax $3,746,087.53 less $325,662.03 tax gives
+$3,420,425.50. Provision $1,256,953.28 and expected production loss
+$647,503.74. RAROC 20.94% against 10.90%. Both 24-month paths survive.
+The severe plan misses its target by $23,097,682.30 at index 141.
+
+Stop after Stage 22. Stage 23 Merchant requires separate authorization
+and a fresh session. Preserve Stage 34 industry reconciliation, 35 screens,
+36 acceptance, Phase 10 transactions, 11 wider automation and reporting,
+12 general calibration and the conditional Phase 8 Windows Edge, production
+tours, accelerated Chrome and reference forecast work.

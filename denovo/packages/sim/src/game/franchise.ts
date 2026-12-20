@@ -70,7 +70,7 @@ export function productWeights(catalog: Catalog, book: DepositBook, rates: Marke
   const c = catalog.config.depositBehavior.certificates;
   catalog.deposits.forEach((product, i) => {
     out[i] = 0;
-    if (offered && !offered[i]) return;
+    if (product.id==='hsa'||product.source==='program'||offered && !offered[i]) return;
     let weight = d.mix[product.id] ?? 0;
     if (product.type === 'time') weight *= exp(c.priceSensitivity * certificateGap(catalog, book, rates, survey, i));
     out[i] = weight;
@@ -109,7 +109,7 @@ export function franchiseSegmentRates(catalog: Catalog, franchise: FranchiseMode
     drawn.fill(0);
     plain.fill(0);
     catalog.deposits.forEach((product, i) => {
-      if ((offered && !offered[i]) || product.type === 'nib' || !catalog.depositServes[i * all + s]) return;
+      if (product.id==='hsa'||(offered && !offered[i]) || product.type === 'nib' || !catalog.depositServes[i * all + s]) return;
       const k = franchise.typeOf[i] as number;
       const balance = book.segmentBalance[i * all + s] as number;
       const rate = (book.rate[i] as number) + (terms ? tierAdd(catalog, book, terms, i, s) : 0);
@@ -181,6 +181,7 @@ export function prepareDepositContest(catalog: Catalog, guest: Guest, book: Depo
     let hot = 0;
     catalog.deposits.forEach((product, i) => {
       const cell = i * S + s;
+      if(book.programs?.[product.id])return;
       const balance = book.segmentBalance[cell] as number;
       held += balance;
       if (product.type !== 'time') {
@@ -280,7 +281,7 @@ export function franchiseDepositPlan(catalog: Catalog, franchise: FranchiseModel
         // A special is bought for its rate; other money by how far the bank's rate drew it.
         plan.inflowRate[cell] = i === catalog.depositSpecial ? arriving : (gained[s] as number) > 0 ? Math.min(arriving, roundHalfAway(arriving * ((forRate[s] as number) / (gained[s] as number)))) : 0;
       }
-      if (!time) {
+      if (!time&&!book.programs?.[product.id]) {
         const rate = book.rateBalance[cell] as number;
         const ofRate = roundHalfAway(rate * (leavingRate[s] as number));
         plan.outflowRate[cell] = ofRate;
@@ -352,7 +353,7 @@ export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, 
 
   for (let s = 0; s < S; s++) {
     let target = 0;
-    catalog.deposits.forEach((_, i) => (target += (deposits.segmentBalance[i * catalog.depositSegments.length + s] as number) / CENTS));
+    catalog.deposits.forEach((p, i) => !deposits.programs?.[p.id]&&(target += (deposits.segmentBalance[i * catalog.depositSegments.length + s] as number) / CENTS));
     let provisional = 0;
     for (let k = 0; k < counties; k++) provisional += Math.max(0, (guest.deposits[k * S + s] as number) - (guest.depositLost[k * S + s] as number) + (guest.depositGained[k * S + s] as number));
     for (let k = 0; k < counties; k++) {

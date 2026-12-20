@@ -125,7 +125,7 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
     // The policy starts from what a department head would do.
     depositPolicy: { posture: catalog.depositKinds.map(() => catalog.policy.posture), maxRate: catalog.deposits.map(() => catalog.config.player.maxDepositRate), newMoneyOnly: catalog.config.policies.depositPricing.newMoney.house },
   }),
-  patch({ catalog, patch, next, issues, inRange, whole }) {
+  patch({ catalog, patch, next, issues, inRange, whole, standing }) {
     for (const [id, offer] of Object.entries(patch.depositOffered ?? {})) {
       const i = catalog.deposits.findIndex((p) => p.id === id);
       const control = `depositOffered.${id}`;
@@ -143,7 +143,7 @@ export const depositControls: ControlSet<DepositSettings, DepositDecisions> = {
       const control = `depositRates.${id}`;
       if (i < 0) issues.push({ control, code: 'unknown' });
       // What a product raised in Treasury pays is the market's, or the bank's bid.
-      else if (catalog.deposits[i]?.type === 'nib' || !next.depositOffered[i] || catalog.depositFunding[i]) issues.push({ control, code: 'notAllowed' });
+      else if (catalog.deposits[i]?.type === 'nib' || (!next.depositOffered[i]&&!(standing?.hsa&&id==='hsa')) || catalog.depositFunding[i]) issues.push({ control, code: 'notAllowed' });
       else if (inRange(control, rate, 0, catalog.config.player.maxDepositRate)) next.depositRates[i] = rate;
     }
     const asked = patch.depositTerms;

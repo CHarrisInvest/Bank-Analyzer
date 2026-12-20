@@ -136,7 +136,7 @@ function customerMap(catalog: Catalog): CustomerMap {
       if (distinct) holdingOfSegment[s] = h;
     });
   });
-  const depositHolding = Int32Array.from(catalog.deposits, (product) => (product.source === 'customers' ? DEPOSIT_HOLDINGS.indexOf(config.depositHoldings[product.type]) : -1));
+  const depositHolding = Int32Array.from(catalog.deposits, (product) => (product.source === 'customers' && product.id!=='hsa' ? DEPOSIT_HOLDINGS.indexOf(config.depositHoldings[product.type]) : -1));
   const loanKind = new Int32Array(catalog.loans.length).fill(-1);
   const loanHolding = new Int32Array(catalog.loans.length).fill(-1);
   catalog.loans.forEach((product, i) => {

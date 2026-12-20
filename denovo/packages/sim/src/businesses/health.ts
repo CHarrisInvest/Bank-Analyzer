@@ -278,6 +278,10 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
           basis: 'Whole banks only',
         }
       : null,
+    ...(scope==='parent'||(entity!==undefined&&entity!==1)||!s.entityBooks?.services?.desks.some(d=>d.pool==='programs')?{}:{
+      programs:s.entityBooks.services.desks.flatMap(d=>d.history.flatMap(h=>h.program&&h.month>=from&&h.month<=to?
+        [{id:d.id,month:h.month,...h.program}]:[]))
+    }),
     ...(scope==='parent'||(entity!==undefined&&entity!==1)||!s.entityBooks?.services?.desks.some(d=>d.pool==='ndfi')?{}:{
       ndfi:s.entityBooks.services.desks.flatMap(d=>d.history.flatMap(h=>h.ndfi&&h.month>=from&&h.month<=to?
         [{id:d.id,month:h.month,...h.ndfi,reserves:h.reserves}]:[]))
@@ -339,7 +343,7 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
         : null,
     partners: s.businesses.cases.flatMap((b) => {
       if (b.terms.route.mode !== 'partner' || b.signed > to) return [];
-      const records = rows.filter((r) => r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product))));
+      const records = rows.filter((r) => r.entity > 0 && (r.product === 'business.' + b.id || (b.terms.platform&&r.line===b.terms.line&&['hsa','baas_program'].includes(r.product)) || (b.terms.ndfi&&r.product==='ndfi_fund_finance') || (b.terms.abl&&r.product==='abl') || (b.terms.warehouse&&r.product==='ndfi_warehouse') || (b.terms.correspondent&&r.line===b.terms.line&&['correspondent_due_to','loans_to_depositories'].includes(r.product)) || (b.terms.wealth?.network?.brokerage&&r.line==='networking'&&['sweep_brokerage','securities_based'].includes(r.product))));
       return records.length
         ? [{ id: b.id, counterparty: b.terms.route.counterparty, ...contribution(records, months, coe) }]
         : [];

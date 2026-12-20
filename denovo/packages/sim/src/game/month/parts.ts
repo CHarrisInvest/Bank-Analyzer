@@ -1,3 +1,4 @@
+import type {ProgramClose} from '../../businesses/baas';
 import type {Replacement} from '../../businesses/demand';
 import type { ReturnSchedule } from '../../bank/tax';
 /**
@@ -83,6 +84,8 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  clearPrograms?:(remaining:number)=>void;
+  programs?:Map<number,ProgramClose>;
   profitReport?: ((close: ProfitClose) => void) | undefined;
   fiduciary?:Map<number,Replacement>;
   bankReturn: ReturnSchedule | null;

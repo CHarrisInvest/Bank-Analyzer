@@ -1,3 +1,5 @@
+import {conflict,type ProgramClose} from './baas';
+import type {ProgramAction} from '@denovo/config';
 import {invalidNdfiOrders,type Ndfi} from './ndfi';
 import {invalidAblOrders,type Abl} from './abl';
 import type {Instructions} from '@denovo/config';
@@ -50,6 +52,8 @@ import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 import type {WealthClose} from './wealth';
 export interface Desk {
+  digital?:number;
+  order?:ProgramAction;
   ndfiOrders?:NdfiOrders;
   ablOrders?:AblOrders;
   warehouseOrders?:WarehouseOrders;
@@ -100,7 +104,7 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
     ...(b.terms.trust?{fiduciary:[]}:{}),
     ...(program?{brokerage:program.policy}:{}),
     ...(b.terms.issuing?{issuing:b.terms.issuing.policy}:{}),
-    policy: { ...c.config.service.defaults, mode },
+    policy: { ...c.config.service.defaults,...(b.terms.platform?{growth:c.config.baas.growth}:{}), mode },
     team: b.terms.trust?{...emptyTeam(), producers:1}:emptyTeam(),
     hires: [],
     history: [],
@@ -109,13 +113,18 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
 
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
-  if (desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
+  if (desks?.some(d=>d.order&&conflict(s,d,d.order))||desks?.some(d=>d.ndfiOrders&&conflictingRenewal(s,d.id,d.ndfiOrders)) || desks?.some(d=>d.ablOrders&&conflictingRenewal(s,d.id,d.ablOrders)) || desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
     return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
   const edit = p.service !== undefined ? serviceEdits.safeParse(p.service) : null;
   if (
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
+      edit.data.lines.some(({id,program:o,digital})=>{
+        if(!o&&digital===undefined)return false;
+        const d=desks?.find(d=>d.id===id);
+        return d?.pool!=='programs'||d.completed!==undefined||!!o&&(!!d.order||conflict(s,d,o));
+      })||
       edit.data.lines.some(({id,ndfi:o})=>{
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
@@ -170,6 +179,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
           ? { ...d, policy: change.policy,
+              ...(change.program?{order:change.program}:{}),...(change.digital!==undefined?{digital:change.digital}:{}),
               ...(change.ndfi?{ndfiOrders:change.ndfi}:{}),...(change.abl?{ablOrders:change.abl}:{}),...(change.warehouse?{warehouseOrders:change.warehouse}:{}),
               ...(change.interbank?{instructions:change.interbank}:{}),
               ...(change.delivery?{delivery:{month:s.meta.monthIndex,order:change.delivery}}:{}),
@@ -230,9 +240,9 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const outsourced = partner && !b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent && !b.terms.trust && !d.brokerage;
+  const outsourced = partner && !b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent && !b.terms.trust && !d.brokerage;
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
-  const running = !!last?.ndfi?.stock || !!last?.abl?.stock || !!last?.warehouse?.stock || !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
+  const running = !!last?.program?.due||!!last?.program?.book.programs.length||!!last?.ndfi?.stock || !!last?.abl?.stock || !!last?.warehouse?.stock || !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
   const stressed = !!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
@@ -279,7 +289,7 @@ export function plan(
       : 0;
   const funding = available >= fixed + payroll + severance + termination && available > 0;
   const digital = tierOf(s.technology, 'digital');
-  const technology = (partner&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
+  const technology = (partner&&!b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
   const compliance = s.compliance.strength.every((v) => v >= cfg.compliance);
   const staffed =
     d.team.producers >= minimum &&
@@ -416,6 +426,7 @@ export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   cards?:CardClose;
   issuing?:IssuingClose;
   treasury?:TreasuryClose;
+  program?:ProgramClose;
   ndfi?:Ndfi;
   abl?:Abl;
   warehouse?:Warehouse;
@@ -450,7 +461,7 @@ export function external(services: Services | undefined, period: number) {
   for (const d of services?.desks ?? [])
     if (d.bank) {
       const h=d.history.findLast((r)=>r.month===period);
-      result+=h?.treasury?.hard??h?.revenue??0;
+      result+=h?.program?.fees??h?.treasury?.hard??h?.revenue??0;
     }
   return result;
 }

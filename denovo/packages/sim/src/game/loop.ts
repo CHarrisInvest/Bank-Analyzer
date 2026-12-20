@@ -1,7 +1,7 @@
 import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
-import {registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
+import {registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
@@ -387,6 +387,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerMortgages(config,catalog.chart);
   registerServicing(config,catalog.chart);
   registerWealth(config,catalog.chart);
+  registerPrograms(config,catalog.chart);
   registerNdfi(config,catalog.chart);
   registerAbl(config,catalog.chart);
   registerWarehouse(config,catalog.chart);
@@ -688,6 +689,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       if (state.status !== 'active') return { ok: false, issues: [{ control: 'career', code: 'notAllowed' }] };
       const { partners, participations, approvals } = state.programs;
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
+        hsa:state.entityBooks?.services?.desks.some(d=>d.completed===undefined&&state.businesses.cases.some(b=>b.id===d.id&&b.terms.line==='hsa_custodian'))??false,
         equipment:state.entityBooks?.leases?.some(d=>state.businesses.cases.some(b=>b.id===d.id&&b.status==='effective'))??false,
         approvals: approvals.status,
         approvalsAllowed: approvalsAllowed(catalog, state),

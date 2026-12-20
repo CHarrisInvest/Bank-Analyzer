@@ -437,7 +437,7 @@ export interface DepositClearing {
    * kinds of depositor whose money is over the insurance limit most of all: the money leaves the
    * county's banks altogether, and what it came to is written to `banks.runFled`.
    */
-  clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns): Float64Array;
+  clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns,programs?:(remaining:number)=>void): Float64Array;
 }
 
 /**
@@ -640,7 +640,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
     }
   }
 
-  function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns): Float64Array {
+  function clear(state: MarketState, banks: IndustryState, countyGrowth: ArrayLike<number> | null, visitor?: DepositVisitor, runs?: DepositRuns,programs?:(remaining:number)=>void): Float64Array {
     const guest = visitor?.guest;
     /** What the visitor may still take of the month's new money, dollars, where its growth is held. */
     let roomLeft = visitor?.room ?? Number.POSITIVE_INFINITY;
@@ -847,6 +847,7 @@ export function createDepositClearing(dynamics: MarketDynamicsConfig, model: Mar
       guest.surveyRange = surveyDepositRange(model, industry, state, banks, guest.counties, weights);
     }
 
+    programs?.(Math.floor(roomLeft*100));
     // ---- Within each channel, the banks behind it compete for one another's share the same way ----
     bankSegments(state, channelAfter, after);
     for (let channel = 0; channel < K; channel++) {

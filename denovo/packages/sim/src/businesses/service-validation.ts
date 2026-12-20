@@ -1,3 +1,5 @@
+import type {ServiceClose} from './service';
+import {invalidProgram,conflict} from './baas';
 import {invalidNdfi,invalidNdfiBook} from './ndfi-validation';
 import {invalidAbl,invalidAblBook} from './abl-validation';
 import {invalidWarehouse,invalidWarehouseBook} from "./warehouse-validation";
@@ -15,12 +17,12 @@ import {invalidCards} from './card-validation';
 import {invalidInvoice} from './treasury-validation';
 import { serviceCosts } from './service';
 import { leafOf } from '../accounting/coa';
-import { periodRecord } from '../accounting/ledger';
+import { entriesBetween,journalFrom,periodRecord } from '../accounting/ledger';
 import type { Provider } from './demand';
 import {journalMismatch} from './reciprocal';
 import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
 import {instructions} from '@denovo/config';
-import {CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
+import {programAction,CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -39,6 +41,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
   if((s.bank.loans.grid.warehouse||s.entityBooks?.services)&&invalidWarehouseBook(c,s,openPeriod(s.bank.ledger)))return true;
   const e = s.entityBooks,
     book = e?.services;
+  if(invalidPlatforms(c,s))return true;
   if(invalidStatements(c,s))return true;
   if((s.bank.loans.grid.securedLine||s.bank.deposits.sweepUninsured!==undefined)&&
    !book?.desks.some(d=>d.brokerage&&d.history.length))return true;
@@ -90,7 +93,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       keys.has(key) ||
       !Number.isSafeInteger(p.county) ||
       p.county < 0 ||
-      p.pool==='ndfi'||p.pool==='abl'||p.pool==='warehouse'||p.pool==='correspondent'||!deskPools.includes(p.pool) ||
+      p.pool==='programs'||p.pool==='ndfi'||p.pool==='abl'||p.pool==='warehouse'||p.pool==='correspondent'||!deskPools.includes(p.pool) ||
       ![
         p.rate,
         p.national,
@@ -124,6 +127,8 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     const b = s.businesses.cases.find((b) => b.id === d.id);
     if (
       !b ||
+      (d.order&&(!programAction.safeParse(d.order).success||conflict(s,d,d.order)))||
+      (d.digital!==undefined&&(d.pool!=='programs'||!Number.isSafeInteger(d.digital)||d.digital<0||d.digital>100000000))||
       (d.instructions&&(d.pool!=='correspondent'||!instructions.safeParse(d.instructions).success))||
       (d.delivery&&(!b.terms.wealth?.dealer||d.delivery.month!==next||!delivery.safeParse(d.delivery.order).success))||
       (d.recovery&&(!b.terms.wealth?.dealer||!dealerReceipt.safeParse(d.recovery).success||d.recovery.chargedMonth!==next-1||d.recovery.paid>(d.history.at(-1)?.dealer?.charged??0)))||
@@ -273,9 +278,16 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         route.mode === 'partner' ? route.bankShare : 1,
         h.price,
         h.prices,
-        d.pool!=='ndfi'&&d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
+        d.pool!=='programs'&&d.pool!=='ndfi'&&d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidNdfi(c,s,d,b,h,prev,packet)||invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if(b.terms.platform){
+        const x=h.program;
+        if(!!x!==(d.completed===undefined||h.month<=d.completed))return true;
+        if(x&&(x.input.exit!==(d.exit!==undefined&&h.month>=d.exit)||
+          (d.completed===h.month&&(x.due||x.book.programs.length))||
+          (h.month>=journalFrom(s.bank.ledger)&&programJournalMismatch(c,s,b.terms.line,d.id,h))))return true;
+      }
+      if (invalidProgram(c,b,h,prev,packet)||invalidNdfi(c,s,d,b,h,prev,packet)||invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.program||h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -325,7 +337,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     }
     if (last && JSON.stringify(last.team) !== JSON.stringify(d.team)) return true;
     if (
-      d.pool!=='ndfi'&&d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='correspondent'&&!equal(
+      d.pool!=='programs'&&d.pool!=='ndfi'&&d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='correspondent'&&!equal(
         d.history.at(-1)?.stock ?? 0,
         book.markets.reduce((v, p) => v + (p.awards.find((w) => w.id === d.id)?.stock ?? 0), 0),
       )
@@ -333,4 +345,54 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       return true;
   }
   return false;
+}
+
+function invalidPlatforms(c:Catalog,s:GameState){
+  const book=s.bank.deposits,desks=s.entityBooks?.services?.desks;
+  if(book.programs&&Object.keys(book.programs).some(k=>k!=='hsa'&&k!=='baas_program'))return true;
+  const geo=s.markets?.programs;
+  const expected=geo?new Float64Array(geo.length):null;
+  if(geo&&(!(geo instanceof Float64Array)||geo.length!==s.markets?.segments.length))return true;
+  for(const id of ['hsa','baas_program']){
+    const i=c.deposits.findIndex(p=>p.id===id);
+    if((desks?.filter(d=>d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(b=>
+      b.id===d.id&&(b.terms.line==='hsa_custodian')===(id==='hsa'))).length??0)>1)return true;
+    const d=desks?.findLast(d=>d.history.at(-1)?.program&&s.businesses.cases.some(b=>b.id===d.id&&
+      (b.terms.line==='hsa_custodian')===(id==='hsa')));
+    const x=d?.history.at(-1)?.program;
+    const r=book.programs?.[id];
+    if((x?.balance??0)!==book.balance[i]||(x?.due??0)!==book.accrued[i]||(x?.interest??0)!==book.interest[i])return true;
+    if(!x){if(r&&(r.paid||r.accounts||r.uninsured||r.brokered||r.largest||r.largestUninsured))return true;continue;}
+    if(!r||r.uninsured!==x.uninsured||r.brokered!==x.brokered||r.accounts!==x.stock||r.paid!==x.paidInterest||
+      r.largest!==x.largest||r.largestUninsured!==(x.book.programs.find(p=>p.balance===x.largest)?.uninsured??0))return true;
+    const j=c.depositSegments.findIndex(v=>v.id===(id==='hsa'?'consumerSavings':'consumerTransaction'));
+    if(book.segmentBalance[i*c.depositSegments.length+j]!==x.balance)return true;
+    if(s.markets){
+      if(!expected||x.input.counties*c.marketSegments!==expected.length)return true;
+      for(const p of x.book.programs){
+        const at=p.county*c.marketSegments+j;
+        expected[at]=Number(expected[at])+p.balance;
+      }
+    }
+  }
+  return !!geo&&geo.some((v,i)=>v!==expected?.[i]);
+}
+
+function programJournalMismatch(c:Catalog,s:GameState,line:string,id:number,h:ServiceClose){
+  const x=h.program;
+  if(!x)return true;
+  const rows=entriesBetween(s.bank.ledger,h.month,h.month).flatMap(e=>e.lines);
+  const product=line==='hsa_custodian'?'hsa':'baas_program';
+  function total(code:string,desk:boolean,positive:boolean){
+    const account=leafOf(c.chart,code);
+    return rows.reduce((n,l)=>n+(l.account===account&&(l.amount>0)===positive&&
+      (desk?l.dims?.line==='business.'+id:l.dims?.product===product)?Math.abs(l.amount):0),0);
+  }
+  const principal=product==='hsa'?'2130':'2110',out=x.withdrawn+x.redemptions+x.payments;
+  const cost=h.payroll+h.severance+h.fixed+h.termination+h.unitCost+h.shared+h.step+x.cost;
+  return total(principal,false,false)!==x.loads||total(principal,false,true)!==out||
+    total(c.roles.cash,false,true)!==x.loads||total(c.roles.cash,false,false)!==out+x.paidInterest||
+    total('5120',false,true)!==x.interest||total(c.roles.cash,true,true)!==x.gross||
+    total(c.roles.cash,true,false)!==cost||total(c.roles.interchangeIncome,true,false)!==x.interchange||
+    total(c.config.authority.books.pickup,true,false)!==x.fees;
 }

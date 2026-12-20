@@ -24,6 +24,7 @@ import { accrueOnAverage } from '../kernels/loan-kernels';
 import type { Catalog } from './catalog';
 
 export interface DepositBook {
+  programs?:Record<string,{uninsured:number;brokered:number;largest:number;largestUninsured:number;accounts:number;paid:number}>;
   sweepUninsured?:number;
   /** Balance by product, cents. For a time deposit this is the total of its ladder. */
   balance: Float64Array;
@@ -228,10 +229,10 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
   let owed = 0;
   let paidInCash = 0;
   catalog.deposits.forEach((p, i) => {
-    const interest = p.source==='correspondent'&&respondentPaid!==undefined?respondentPaid:Number(book.accrued[i]);
+    const interest = book.programs?.[p.id]?.paid??(p.source==='correspondent'&&respondentPaid!==undefined?respondentPaid:Number(book.accrued[i]));
     book.accrued[i]=Number(book.accrued[i])-interest;
     if (interest === 0) return;
-    if(p.source==='correspondent'){
+    if(p.source==='correspondent'||book.programs?.[p.id]){
       paid.push(debit(catalog.roles.accruedInterestPayable,cents(interest)),credit(catalog.roles.cash,cents(interest),{product:p.id,kind:'coupon'}));
       return;
     }
@@ -429,6 +430,16 @@ export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: L
       if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError(`deposit flows for ${p.id} must be non-negative whole numbers of cents, got ${amount}`);
       return amount;
     };
+    // Program settlement can redeem same-month loads. The reconciled
+    // tape authorizes the gross flows and no rate-shopper allocations.
+    if(book.programs?.[p.id]&&leaving&&arriving){
+      for(let s=0;s<S;s++){
+        const cell=row+s, incoming=whole(inflow[cell] as number), outgoing=whole(outflow[cell] as number);
+        const next=Number(held[cell])+incoming-outgoing;
+        if(next<0||next&&!catalog.depositServes[cell])throw Error('Unfunded program settlement');
+        held[cell]=next;added+=incoming;removed+=outgoing;
+      }
+    }else {
     // Withdrawals first, from the balances the month opened with.
     if (ladder < 0) {
       if (leaving) {
@@ -473,12 +484,13 @@ export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: L
       book.promoMonths[i] = (book.promoMonths[i] as number) + ((terms.promoMonths ? (terms.promoMonths[i] as number) : 1) - (book.promoMonths[i] as number)) * (added / now);
       book.promoBalance[i] = now;
     }
+    }
     book.balance[i] = before + added - removed;
     book.inflow[i] = added;
     book.outflow[i] = removed;
     if (added > 0) lines.push(credit(p.ledger.balance, cents(added), { product: p.id, kind: 'opened' }));
     if (removed > 0) lines.push(debit(p.ledger.balance, cents(removed), { product: p.id, kind: 'withdrawn' }));
-    if(p.source==='correspondent'){
+    if(p.source==='correspondent'||book.programs?.[p.id]){
       if(added)lines.push(debit(catalog.roles.cash,cents(added),{product:p.id,kind:'incoming'}));
       if(removed)lines.push(credit(catalog.roles.cash,cents(removed),{product:p.id,kind:'outgoing'}));
     }else net += added - removed;
@@ -654,14 +666,21 @@ export function accrueDepositInterest(catalog: Catalog, book: DepositBook, ledge
 export function segmentUninsured(catalog: Catalog, book: DepositBook, segment: number): number {
   const S = catalog.depositSegments.length;
   const share = catalog.uninsuredShare[segment] as number;
-  let over = 0;
-  for (let i = 0; i < catalog.deposits.length; i++) over += catalog.deposits[i]?.source==='correspondent'
+  let over = 0, programs=0;
+  for (let i = 0; i < catalog.deposits.length; i++){
+    const program=book.programs?.[catalog.deposits[i]?.id??''];
+    if(program){
+      if(book.segmentBalance[i*S+segment])programs+=program.uninsured;
+      continue;
+    }
+    over += catalog.deposits[i]?.source==='correspondent'
     ? Number(book.segmentBalance[i*S+segment])
     : book.sweepUninsured!==undefined&&catalog.deposits[i]?.id==='sweep_brokerage'
     ? (catalog.depositSegments[segment]?.id==='wholesale'?book.sweepUninsured:0)
     : Math.round((book.segmentBalance[i * S + segment] as number) * share);
+  }
   const placed = catalog.reciprocal >= 0 ? (book.segmentBalance[catalog.reciprocal * S + segment] as number) : 0;
-  return Math.max(0, over - placed);
+  return programs+Math.max(0, over - placed);
 }
 
 /** What of the bank's deposits is over the insurance limit, cents (08_deposits_funding_liquidity.md §4). */

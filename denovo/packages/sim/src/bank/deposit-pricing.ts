@@ -130,6 +130,7 @@ export function segmentTerms(catalog: Catalog, book: DepositBook, terms: Deposit
     const drawn = new Array<number>(K).fill(0);
     const promoted = new Array<number>(K).fill(0);
     catalog.deposits.forEach((_, i) => {
+      if(book.programs?.[catalog.deposits[i]?.id??''])return;
       const balance = book.segmentBalance[i * S + s] as number;
       const rate = book.rateBalance[i * S + s] as number;
       held += balance;

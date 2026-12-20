@@ -1,3 +1,5 @@
+import {programCurves} from './baas-economics';
+import {interchangePerPurchase} from '../bank/fees';
 import {ndfiCurves} from './ndfi-economics';
 import {ablCurves} from './abl-economics';
 import {warehouseCurves} from './warehouse-economics';
@@ -163,7 +165,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
         service.overhead+=referral.overhead;
       }
     }
-    if(service&&(r.ndfi||r.abl||r.warehouse||r.custody||r.dealer||r.interbank))for(const f of rows.filter(x=>r.ndfi?x.product==='ndfi_fund_finance':r.abl?x.product==='abl':r.warehouse?x.product==='ndfi_warehouse':r.interbank?x.line==='correspondent_banking'&&['correspondent_due_to','loans_to_depositories'].includes(x.product):x.line===(r.dealer?'brokerDealer':'networking')&&['securities_based','sweep_brokerage'].includes(x.product))){
+    if(service&&(r.program||r.ndfi||r.abl||r.warehouse||r.custody||r.dealer||r.interbank))for(const f of rows.filter(x=>r.program?x.line===b.terms.line&&['hsa','baas_program'].includes(x.product):r.ndfi?x.product==='ndfi_fund_finance':r.abl?x.product==='abl':r.warehouse?x.product==='ndfi_warehouse':r.interbank?x.line==='correspondent_banking'&&['correspondent_due_to','loans_to_depositories'].includes(x.product):x.line===(r.dealer?'brokerDealer':'networking')&&['securities_based','sweep_brokerage'].includes(x.product))){
       service.pretax+=f.pretax;
       service.allocated+=f.allocated;
       service.overhead+=f.overhead;
@@ -182,7 +184,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
   const last = earning.at(-1);
   if (!last) return null;
   const annual = (n: number) => round((n * 12) / records.length);
-  const revenue = annual(records.reduce((n, r) => n + r.revenue+(r.ndfi?r.ndfi.interest+r.ndfi.earned:0)+(r.abl?r.abl.interest+r.abl.earned:0)+(r.warehouse?r.warehouse.interest+r.warehouse.earned:0)+(r.interbank?r.interbank.interest+r.interbank.earned-r.interbank.expense:0)+(r.dealer?r.dealer.interest-(r.dealerExpense??0):0)+(r.custody?r.custody.interest-r.custody.expense:0)+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
+  const revenue = annual(records.reduce((n, r) => n + r.revenue-(r.program?.interest??0)+(r.ndfi?r.ndfi.interest+r.ndfi.earned:0)+(r.abl?r.abl.interest+r.abl.earned:0)+(r.warehouse?r.warehouse.interest+r.warehouse.earned:0)+(r.interbank?r.interbank.interest+r.interbank.earned-r.interbank.expense:0)+(r.dealer?r.dealer.interest-(r.dealerExpense??0):0)+(r.custody?r.custody.interest-r.custody.expense:0)+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
     profit = annual(earning.reduce((v, r) => v + (r?.pretax ?? 0), 0));
   const first = records[0]?.opening ?? 0;
   const growth = first ? h.stock / first - 1 : 0;
@@ -206,7 +208,13 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
   return {
     month: h.month,
     model,
-    curves:h.ndfi&&b.terms.ndfi?ndfiCurves(c.config,model,{...b.terms.ndfi,live:h.ndfi,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,
+    curves:h.program?programCurves(c.config,model,{
+      kind:h.program.book.programs[0]?.kind??(b.terms.line==='hsa_custodian'?'hsa':b.terms.line==='prepaid_payroll'?'prepaid':'wallet'),
+      share:h.program.book.programs[0]?.share??c.config.baas.share,live:h.program,
+      rate:b.terms.line==='hsa_custodian'?Number(s.bank.deposits.rate[c.deposits.findIndex(p=>p.id==='hsa')]):0,
+      ftp:closingMatch(c,s).overnight-c.config.profit.optionDeposit,interchange:interchangePerPurchase(c,s.bank.fees.covered,h.prices)*100,
+      growth:h.growth,utilization:h.policy.utilization,heightened:!!b.terms.platform?.heightened
+    }):h.ndfi&&b.terms.ndfi?ndfiCurves(c.config,model,{...b.terms.ndfi,live:h.ndfi,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,
       growth:h.growth,utilization:h.policy.utilization,months:Math.max(0,b.terms.ndfi.expires-h.month-1)
     }):h.abl&&b.terms.abl?ablCurves(c.config,model,{...b.terms.abl,live:h.abl,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,
       growth:h.growth,utilization:h.policy.utilization,months:Math.max(0,b.terms.abl.expires-h.month-1)
@@ -255,12 +263,12 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
     payout: h.payout,
     fixed: h.fixed+(h.agency?.administration??0)+(h.wealth?.oversight??0)+(h.trust?.oversight??0)+(h.treasury?.interfaces??0),
     payroll: h.payroll,
-    unitCost:h.unitCost+(h.ndfi?.cost??0)+(h.abl?.cost??0)+(h.interbank?.cost??0)+(h.agency?.inputs.media??0)+(h.wealth?h.wealth.referrals+h.wealth.inputs.media:0)+(h.trust?.referrals??0)+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
+    unitCost:h.unitCost+(h.program?.cost??0)+(h.ndfi?.cost??0)+(h.abl?.cost??0)+(h.interbank?.cost??0)+(h.agency?.inputs.media??0)+(h.wealth?h.wealth.referrals+h.wealth.inputs.media:0)+(h.trust?.referrals??0)+(h.issuing?h.issuing.cost+h.issuing.rewards+h.issuing.media+h.issuing.disclosure:0)+(h.cards?h.cards.commission+h.cards.review+h.cards.disclosure+h.cards.media:0)+(h.treasury?.processing??0),
     step: h.step,
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis:h.ndfi?'Replacement lines at constant utilization conditional on eligible LP capital or specialty cash flow. Reserve commitments before receipts. Stop funded recovery on a cash or capital gap.':h.abl?'Equal signed ceilings with one month to draw, matched reset, fixed team and allocations. Ramp reserves all commitments before receipts and stops funded credit at the first gap. Only verified estate proceeds count.':h.warehouse?'Two equal parcels per month, 30/360. Fixed current team and allocations. Replacement installation from free cash and RWA room only. No funding credit for FTP. Stop at one year or mandate expiry. Check service, line limits and retained duties before admission.':h.interbank?'Conditional replacement book at physical capacity through contract expiry. Check utilization, churn, funded cash, retained commitments and approvals separately. Matched overnight funding and fixed allocations. Replacement credit loss over twelve months. Stress assumes full draws and no placement yield. No insurance, sale or collateral assumed.':h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.dealer?'Signed positions and custody costs. Operating crossings assume capacity. Track dealer-only pretax cash and capital separately. Payback requires no shortfall. Conditional results assume additional player equity before the first shortfall. No automatic restart or proceeds.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
+    basis:h.program?'First signed program as a replacement cohort. Annual reviews assume explicit renewals. Hold search, rates, team and allocated costs fixed. Ring-fence all principal. Require cash and leverage room before receipts and sustained cash recovery.':h.ndfi?'Replacement lines at constant utilization conditional on eligible LP capital or specialty cash flow. Reserve commitments before receipts. Stop funded recovery on a cash or capital gap.':h.abl?'Equal signed ceilings with one month to draw, matched reset, fixed team and allocations. Ramp reserves all commitments before receipts and stops funded credit at the first gap. Only verified estate proceeds count.':h.warehouse?'Two equal parcels per month, 30/360. Fixed current team and allocations. Replacement installation from free cash and RWA room only. No funding credit for FTP. Stop at one year or mandate expiry. Check service, line limits and retained duties before admission.':h.interbank?'Conditional replacement book at physical capacity through contract expiry. Check utilization, churn, funded cash, retained commitments and approvals separately. Matched overnight funding and fixed allocations. Replacement credit loss over twelve months. Stress assumes full draws and no placement yield. No insurance, sale or collateral assumed.':h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.dealer?'Signed positions and custody costs. Operating crossings assume capacity. Track dealer-only pretax cash and capital separately. Payback requires no shortfall. Conditional results assume additional player equity before the first shortfall. No automatic restart or proceeds.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
       'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };
@@ -288,9 +296,9 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
   return choices.map((mode) => {
     const partner = mode === 'partner';
     const model = {
-      capacity: partner&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
+      capacity: partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
       current: 0,
-      fixed: (partner&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
+      fixed: (partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
       share: partner ? (t.bankShare ?? (p.id==='networking'?c.config.wealth.partnerShare:c.config.trust.partnerShare)) : 1,
       prices,
       ramp: 1,
@@ -301,7 +309,12 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       model,
       feeCents: p.id==='brokerDealer'?c.config.brokerage.commission*c.config.brokerage.orders:pool==='insurance'?round(t.unit*100*c.config.agency.blended/12):pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
       ticket: t.unit,
-      curves: (pool==='ndfi'?ndfiCurves(c.config,model,{...c.config.ndfi,segment:'fund',limit:(c.config.material.sizes.ndfi_fund_finance?.median??0)*100,months:c.config.profit.paybackMonths,
+      curves: (pool==='programs'?programCurves(c.config,model,{
+        kind:p.id==='hsa_custodian'?'hsa':p.id==='prepaid_payroll'?'prepaid':'wallet',ftp:closingMatch(c,s).overnight-c.config.profit.optionDeposit,
+        rate:p.id==='hsa_custodian'?Number(s.bank.deposits.rate[c.deposits.findIndex(v=>v.id==='hsa')]):0,
+        growth:c.config.baas.growth,utilization:cfg.defaults.utilization,share:c.config.baas.share,
+        interchange:interchangePerPurchase(c,s.bank.fees.covered,prices)*100,heightened:p.id==='baas_sponsor'
+      }):pool==='ndfi'?ndfiCurves(c.config,model,{...c.config.ndfi,segment:'fund',limit:(c.config.material.sizes.ndfi_fund_finance?.median??0)*100,months:c.config.profit.paybackMonths,
         growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='abl'?ablCurves(c.config,model,{...c.config.abl,limit:(c.config.material.sizes.abl?.median??0)*100,months:c.config.profit.paybackMonths,
         growth:cfg.defaults.growth,utilization:cfg.defaults.utilization,sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight}):pool==='warehouse'?warehouseCurves(c.config,model,{limit:c.config.warehouse.limit,advance:c.config.warehouse.advance,
         sofr:s.rates.sofr,ftp:closingMatch(c,s).overnight,months:c.config.warehouse.term,growth:cfg.defaults.growth,utilization:cfg.defaults.utilization}):pool==='correspondent'?interbankCurves(c.config,model,{funds:s.rates.fedFunds,ftp:closingMatch(c,s).overnight,deposit:c.config.correspondent.deposit,placement:c.config.correspondent.placement,commitment:c.config.correspondent.line,usage:c.config.correspondent.usage,fee:1,months:c.config.profit.paybackMonths,pace:c.config.correspondent.contacts/(1+cfg.outsideWeight)}):p.id==='brokerDealer'?dealerQuote(c.config,model):pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
