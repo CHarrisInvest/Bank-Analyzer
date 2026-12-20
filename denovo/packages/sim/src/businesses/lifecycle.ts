@@ -241,7 +241,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((!!c.terms.lease?.vendor&&!c.terms.lease.vendor.accepted)||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
       log(state,c,'issuer declined the contract',true);
       continue;

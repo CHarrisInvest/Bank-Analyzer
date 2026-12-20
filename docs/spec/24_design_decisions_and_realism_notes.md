@@ -12287,3 +12287,84 @@ quarter, 194 forecast, 200 preview, 25,372,585 bytes. Inactive figures above
 hold. Retain 463 unresolved filings ($328,276,000), source checks, 8.15.11
 and earlier timing misses. Stop under §§8.2 and 8.10. Stage 17 Broker-dealer
 needs new authority and a fresh session. No release, launch or merge.
+
+### 2026-12-20 — Phase 9 Stage 16 — Equipment leasing corrective pass
+
+Owner authorized the nine findings only. Verified live [24377143](https://github.com/CHarrisInvest/Bank-Analyzer/commit/2437714305951185479217b3e7be0370684d2d70)
+on clean de-novo. All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50564094786) passed.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50564094786/job/156022618362) matched 2,478 Vitest and 88 Playwright once each.
+Preserve the earlier 13/14 local result and pre-correction W13 above.
+Dependencies 1–5, 7 and 15 under confirmed 9.P1. [Decisions 9.16.13–21](OWNER_DECISIONS.md#phase-9-stage-16--equipment-leasing-corrective-pass).
+Save 93, rule 36. No migration, new calibration or re-pin. Judgment
+inputs remain in businesses/equipment.json. Data 2026-06-30-ba8e91da0b.
+
+Separate aged title, fee, rent and balloon from paying balances. Two
+machines with one missed penultimate rent and partial cure give $45 rent,
+$150 return and $90 residual in arrears. Previously $53.18, $141.82 and
+$98.18. Late cures settle outside renewal. Rebuild rights from signed
+awards and credit inputs, retaining bounded worker evidence. Reject
+altered rents, recoveries and successors. Classify the $152,274.40 company
+investment and $424.84 provision separately in cash flow. Keep one limit
+for ordinary and dealer programs. Reject expired evidence before opening.
+Allow reviewed re-entry after an uncommitted exit and controlled equity
+to pay existing subsidiary arrears without restarting production.
+
+[Arithmetic and commands](../../denovo/README.md#equipment-leasing). At 23 direct investment
+$1,454,969.92, face $1,461,663.30, ACL $5,742.91 and FTP $5,460.90.
+Revenue / RWA pretax −$69,169.96 / −$73,007.01. Match paying balances
+and their own balloon. All six live curves still miss under both methods.
+Standard 130 files −$60,093.54 / −$63,930.59. Charge-offs $26,322.55 less
+recoveries $15,793.65 give $10,528.90 provision. Returned $134,835.83 sells
+for $128,094.05. Cumulative cash −$415,995.47 and discharge 63.
+
+Implementation deviations and limits. Keep fractional pooled exits, late
+catch-up and indicative bids. Price renewal through its extra amortization.
+Use annualized observed company financing fees. Independent dollar-month
+budgets use both frozen prior allocations, with 45 / 46 crossings, 2,547 /
+2,550 misses and 23 / 20 sustained recoveries. Verify all 7,776 curves,
+including the original 317 crossings, 2,314 misses and 317 recoveries
+before overhead. Integer lease ramps remove a one-month rounding delay.
+The positive control still crosses at 82 and pays back at 45.
+
+Replayed all 22 CLI examples. Eighteen inherited outputs identical.
+Common facilities now count paid specialists. Servicing and SBA final
+comprehensive income change from −$1,963,281.89 and −$1,281,759.79 to
+−$2,001,562.25 and −$1,288,013.04. Batch A has five dedicated bank seats
+including two equipment seats at 62. Net −$179,763.42, $120k originated,
+$636,268.10 queued. Reconcile campaigns, county awards, shared platform,
+people, pledges, pay, cash, provision, taxes, capital and both allocations.
+Interruption at 63. Servicing adds $895,073.16 at 67 while leases run off.
+Agency arrears $251,762.31 at 150 (formerly $251,799.13) tie to the payable.
+Reject excess equity, fund at 151 and discharge at 152. SBA $262,248.82
+at 150 clears at 270. Preserve seven completed desks and the final reload.
+
+W13 isolated, three serial rotations on Linux x64 AMD EPYC 9V74, four
+CPUs, 16 GiB, Node 24.22.3 and pnpm 12.26.0. Power mode unavailable.
+Three quota throttles, 25.275 ms combined. Offline store incomplete, so
+copied installed dependencies to detached controls with matching locks.
+Corrected forecast / preview medians 166.24 / 180.18 ms, +2.71% / +3.93%
+from 24377143 and −3.62% / +0.96% from 8406feea. Both relative gates pass.
+Exit 1 means forecast over 150 ms. Preserve strict misses for Phase 12.
+
+| Round and code | Exit | Hash | Mean / max quarter ms | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|---|
+| 1 8406feea | 1 | c58c467d841d4490 | 277.99 / 551 | **205.93** · 199.50, 206.87, 173.89, 175.12, 280.18, 282.39, 193.45, 307.73, 259.77, 253.75, 217.17, 177.26, 193.00, 190.22, 205.93 | **217.70** · 218.19, 246.45, 286.24, 194.45, 217.70, 210.11, 184.71, 224.07, 231.89, 198.45, 200.89, 194.23, 247.08, 234.57, 217.04 |
+| 1 24377143 | 1 | c58c467d841d4490 | 273.46 / 543 | **165.03** · 212.34, 165.03, 173.63, 169.73, 181.58, 165.30, 199.20, 136.09, 149.96, 163.57, 142.07, 145.67, 134.68, 167.04, 158.56 | **173.37** · 188.09, 181.21, 181.16, 185.02, 194.47, 173.37, 158.40, 166.37, 157.93, 155.68, 156.45, 203.35, 182.66, 163.25, 169.46 |
+| 1 corrected | 1 | c58c467d841d4490 | 248.43 / 546 | **166.24** · 192.48, 199.42, 171.62, 200.95, 210.93, 241.61, 167.89, 164.34, 166.24, 165.65, 154.84, 165.66, 157.98, 147.95, 155.66 | **180.18** · 198.33, 185.51, 221.16, 219.56, 165.12, 158.82, 163.52, 160.70, 167.24, 237.25, 183.93, 171.39, 175.19, 188.12, 180.18 |
+| 2 8406feea | 1 | c58c467d841d4490 | 265.01 / 505 | **158.68** · 171.43, 181.72, 153.98, 163.49, 200.36, 176.28, 139.55, 136.81, 133.86, 135.22, 185.61, 208.19, 122.36, 129.95, 158.68 | **164.02** · 182.31, 168.32, 153.47, 147.54, 170.45, 144.59, 154.39, 293.84, 156.30, 184.78, 199.03, 161.39, 169.64, 164.02, 151.76 |
+| 2 24377143 | 0 | c58c467d841d4490 | 240.74 / 458 | **124.14** · 138.41, 129.94, 126.30, 119.97, 131.74, 115.90, 111.47, 113.14, 121.80, 124.14, 117.50, 131.37, 139.99, 118.28, 126.13 | **149.41** · 154.03, 155.70, 172.00, 162.88, 149.41, 145.22, 139.30, 139.25, 136.35, 152.22, 140.66, 192.33, 169.36, 140.58, 140.58 |
+| 2 corrected | 0 | c58c467d841d4490 | 230.76 / 487 | **126.24** · 171.63, 143.05, 156.62, 142.01, 135.56, 123.79, 120.44, 128.69, 158.57, 122.35, 112.01, 112.38, 115.94, 126.24, 122.70 | **142.93** · 146.84, 160.82, 144.14, 156.90, 147.55, 131.72, 133.53, 132.64, 132.20, 137.20, 139.37, 135.35, 182.08, 164.16, 142.93 |
+| 3 8406feea | 1 | c58c467d841d4490 | 245.41 / 401 | **172.49** · 187.53, 178.48, 161.10, 169.78, 177.67, 190.61, 176.25, 153.11, 174.01, 172.49, 168.80, 163.01, 151.24, 175.21, 165.68 | **178.46** · 217.19, 215.14, 168.83, 176.55, 198.01, 174.22, 158.81, 161.63, 158.84, 178.46, 186.45, 245.21, 224.17, 195.61, 174.58 |
+| 3 24377143 | 1 | c58c467d841d4490 | 263.94 / 493 | **161.85** · 210.77, 285.45, 148.85, 152.83, 132.70, 157.30, 182.18, 161.85, 139.84, 138.15, 157.08, 180.63, 164.37, 163.16, 161.97 | **187.58** · 213.11, 171.72, 190.10, 219.40, 187.58, 195.99, 187.07, 205.86, 165.28, 165.47, 165.31, 237.05, 195.45, 177.80, 185.17 |
+| 3 corrected | 1 | c58c467d841d4490 | 271.94 / 537 | **178.84** · 200.15, 190.53, 163.43, 165.27, 181.89, 167.57, 178.84, 212.83, 181.68, 211.25, 201.80, 169.31, 161.19, 175.48, 163.57 | **201.00** · 202.68, 233.67, 193.90, 229.38, 201.00, 194.72, 192.90, 281.59, 219.63, 210.72, 181.93, 186.21, 232.72, 182.25, 184.32 |
+
+Frozen implementation throughout W13 and one two-worker verify, 14/14 in
+1,102.510 s. Discovery matched 2,488 Vitest in 176 files and 88 Playwright
+in 11 once each. Fan 13.952 s. Targeted national capital plan timed out
+while calculating under concurrent load, then passed alone in 10.3 s and
+in the full chain in 12.4 s. Unchanged limits. Both histories, eight layers,
+nine portable checks and inactive economics unchanged. Ordered hashes
+2695f9b2009f2386 / c58c467d841d4490. Mean 283.84 ms, quarter 545 ms,
+162 / 184 ms forecast / preview, 25,372,585 bytes. Keep prior diagnostics,
+8.15.11 and 463 unresolved filings ($328,276,000). Stop at §§8.2 and 8.10.
+Stage 17 requires fresh authorization and a new session. No Batch B work.

@@ -12,7 +12,7 @@ import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
 
-const loanInvestment = new Set(['loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
+const loanInvestment = new Set(['equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
   'loans.sold', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
 const investments = new Set(['securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
@@ -74,7 +74,7 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     } else if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) financing.borrowings += money;
     else if (equity.has(source) || source === 'entity.equity') financing.capitalAndDistributions += money;
     else {
-      if (source === 'loans.provision') adj.provision += operating;
+      if (source === 'loans.provision' || source === 'equipment.provision') adj.provision += operating;
       else if (source === 'operations.paid') adj.depreciation += operating;
       else if (source === 'tax.deferred') adj.deferred += operating;
       else if (source === 'parent.equityMethod' || source === 'entity.pickup') adj.equityMethod += operating;

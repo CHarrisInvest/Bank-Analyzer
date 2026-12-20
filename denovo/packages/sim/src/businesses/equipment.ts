@@ -12,7 +12,7 @@ import { decisionsOf } from '../game/month/parts';
 import type { GameState } from '../game/state';
 import type { ValidationResult } from '../game/decisions';
 import { deskCash } from './service';
-import { collectLease, flows, sellEquipment, vintage, type Vintage } from './lease-book';
+import { collectLease, flows, performing, sellEquipment, vintage, type Vintage } from './lease-book';
 
 export const product = (c: Catalog) => c.loans.findIndex((x) => x.id === 'equipment_lease');
 export function leaseRow(month: number) {
@@ -57,7 +57,16 @@ export function leaseRow(month: number) {
   };
 }
 type Row = ReturnType<typeof leaseRow>;
+export interface LeaseEvidence {
+  month: number;
+  signed: Pick<Vintage, 'month' | 'tier' | 'cost' | 'coupon' | 'fee' | 'risk' | 'severity'>[];
+  shock: number;
+  stress: number;
+  modify: boolean;
+}
 export interface LeaseDesk {
+  evidence: LeaseEvidence[];
+  transfer?: LeaseOrder;
   id: number;
   paid: number;
   seats: number;
@@ -77,6 +86,7 @@ export function leaseDesk(id: number, paid: number): LeaseDesk {
     seats: 0,
     policy: { utilization: 1, review: false, modify: true },
     portable: false,
+    evidence: [],
     history: [],
     cohorts: [],
   };
@@ -124,7 +134,8 @@ export function lockEquipment(c: Catalog, s: GameState) {
       h = leaseRow(month);
     const order = d.pending;
     if (order?.policy) d.policy = order.policy;
-    h.successor = order?.successor?.name ?? prior?.successor ?? '';
+    if (order?.successor) d.transfer = order;
+    h.successor = d.transfer?.successor?.name ?? '';
     delete d.pending;
     h.mode = chosen.modes.loanPricing;
     h.opening = prior?.stock ?? 0;
@@ -277,6 +288,67 @@ export function leaseIntake(c: Catalog, s: GameState, plan: LoanPlan, room: numb
   }
   return used;
 }
+// Replay the booked schedule from the signed origination and dated credit inputs.
+export function settleSchedule(
+  c: Catalog,
+  cohorts: Vintage[],
+  h: Row,
+  prior: Row | undefined,
+  observation: LeaseEvidence,
+) {
+  const p = product(c),
+    m = c.credit,
+    loan = c.loans[p],
+    q = c.config.equipment;
+  if (!loan || loan.prepayment.model !== 'constantCpr') throw Error('Invalid equipment terms');
+  const { stress, shock, modify } = observation;
+  const bid = Math.max(0, 1 - stress);
+  const resale = bid + Math.min(2 * q.saleCost, Math.max(0, -shock) * q.saleCost) * bid;
+  Object.assign(h, sellEquipment(prior?.returned ?? 0, resale, q));
+  h.recovered = round((prior?.repo ?? 0) * Math.min(1, bid));
+  for (const x of cohorts) {
+    const age = Math.min(m.buckets - 1, Math.floor((h.month - x.month) / 3));
+    const hazard = monthlyHazard(
+      probabilityAt(
+        Number(m.intercept[p * m.tiers + x.tier]) + x.risk + shock + Number(m.seasoning[p * m.buckets + age]),
+      ),
+    );
+    const lgd = Math.min(1, loan.credit.lgd * x.severity);
+    if (x.month < h.month) collectLease(q, x, h, hazard, lgd, monthlyHazard(loan.prepayment.cpr), modify);
+    else h.acl += round(((x.investment + x.residual) / 2) * lgd * Math.min(1, hazard * x.remaining));
+    h.files += x.units;
+    h.life += x.investment * x.remaining;
+    h.stock += x.investment;
+    h.face += x.principal;
+    h.residual += x.residual;
+  }
+  h.life = h.stock ? h.life / h.stock : 0;
+  h.stock += h.returned;
+  h.provision = h.acl - (prior?.acl ?? 0) + h.chargeOff - h.recovered;
+}
+export function leaseExpense(
+  c: Catalog,
+  d: LeaseDesk,
+  t: NonNullable<BusinessCase['terms']['lease']>,
+  h: Row,
+) {
+  const q = c.config.equipment;
+  const servicing = round(
+    q.service * h.files * (h.successor ? 1 + c.config.service.partnerCost : 1) +
+      (q.collection * h.late) / t.ticket,
+  );
+  const exiting = d.exit === h.month;
+  return (
+    h.commission +
+    servicing +
+    round((q.review * h.reviewed) / t.ticket) +
+    (h.seats + h.support ? q.platform : 0) +
+    h.seats * q.producerCost +
+    h.support * q.supportCost +
+    (exiting ? q.exit + h.seats * q.producerCost : 0) +
+    (d.transfer?.month === h.month ? q.exit : 0)
+  );
+}
 export function serviceEquipment(c: Catalog, s: GameState, conditions: BookConditions) {
   const p = product(c),
     q = c.config.equipment,
@@ -289,51 +361,30 @@ export function serviceEquipment(c: Catalog, s: GameState, conditions: BookCondi
       prior = d.history.at(-2);
     if (!h) throw Error('Missing lease lock');
     const { t } = mandate(s, d);
-    const bid = Math.max(0, 1 - conditions.stress);
-    const resale = bid + Math.min(2 * q.saleCost, Math.max(0, -shock) * q.saleCost) * bid;
-    Object.assign(h, sellEquipment(prior?.returned ?? 0, resale, q));
-    h.recovered = round((prior?.repo ?? 0) * Math.min(1, bid));
-    for (const x of d.cohorts) {
-      const age = Math.min(m.buckets - 1, Math.floor((h.month - x.month) / 3));
-      const hazard = monthlyHazard(
-        probabilityAt(
-          Number(m.intercept[p * m.tiers + x.tier]) +
-            x.risk +
-            shock +
-            Number(m.seasoning[p * m.buckets + age]),
-        ),
-      );
-      const lgd = Math.min(1, loan.credit.lgd * x.severity);
-      if (x.month < h.month)
-        collectLease(q, x, h, hazard, lgd, monthlyHazard(loan.prepayment.cpr), d.policy.modify);
-      else h.acl += round(((x.investment + x.residual) / 2) * lgd * Math.min(1, hazard * x.remaining));
-      h.files += x.units;
-      h.life += x.investment * x.remaining;
-      h.stock += x.investment;
-      h.face += x.principal;
-      h.residual += x.residual;
-    }
+    const observation = {
+      month: h.month,
+      shock,
+      stress: conditions.stress,
+      modify: d.policy.modify,
+      signed: d.cohorts
+        .filter((x) => x.month === h.month)
+        .map(({ month, tier, cost, coupon, fee, risk, severity }) => ({
+          month,
+          tier,
+          cost,
+          coupon,
+          fee,
+          risk,
+          severity,
+        })),
+    };
+    d.evidence.push(observation);
+    settleSchedule(c, d.cohorts, h, prior, observation);
     d.cohorts = d.cohorts.filter((x) => x.investment);
-    h.life = h.stock ? h.life / h.stock : 0;
-    h.stock += h.returned;
-    h.provision = h.acl - (prior?.acl ?? 0) + h.chargeOff - h.recovered;
     h.score = Math.max(0, 1 - (h.queue + h.disputed) / Math.max(1, h.awarded));
     h.support = h.successor ? 0 : Math.ceil(h.files / q.support);
-    const servicing = round(
-      q.service * h.files * (h.successor ? 1 + c.config.service.partnerCost : 1) +
-        (q.collection * h.late) / t.ticket,
-    );
-    const exiting = d.exit === h.month;
-    h.cost =
-      h.commission +
-      servicing +
-      round((q.review * h.reviewed) / t.ticket) +
-      (h.seats + h.support ? q.platform : 0) +
-      h.seats * q.producerCost +
-      h.support * q.supportCost +
-      (exiting ? q.exit + h.seats * q.producerCost : 0) +
-      (h.successor && !prior?.successor ? q.exit : 0);
-    if (exiting) d.seats = 0;
+    h.cost = leaseExpense(c, d, t, h);
+    if (d.exit === h.month) d.seats = 0;
   }
 }
 export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers' | 'opex') {
@@ -357,37 +408,37 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
       feeBasis += h.face + h.returned - h.stock;
       for (const x of d.cohorts) {
         late += x.late[2] ?? 0;
-        const amount = x.investment - x.late.reduce((v, n) => v + n, 0);
+        const { basis: amount, residual } = performing(x);
         if (amount)
           positions.push({
             amount,
             rate: x.rate,
             months: Math.max(1, x.remaining),
-            residual: Math.min(amount, x.residual),
+            residual,
           });
       }
     }
-    const entry = (dr: string, cr: string, n: number) => {
+    const entry = (dr: string, cr: string, n: number, source = 'equipment.' + d.id) => {
       if (!n) return;
       const dims = { line: 'business.' + d.id },
         a = cents(Math.abs(n));
       post(c.chart, (sub ?? s.bank).ledger, {
         period: h.month,
         phase,
-        source: 'equipment.' + d.id,
+        source,
         lines: [debit(n > 0 ? dr : cr, a, dims), credit(n > 0 ? cr : dr, a, dims)],
       });
       if (dr === cash) h.cash += n;
       if (cr === cash) h.cash -= n;
     };
     if (phase === 'feesAndCustomers') {
-      entry(balance, cash, h.opened - h.fees);
-      entry(cash, balance, h.principal + h.early + h.purchase + (prior?.returned ?? 0));
+      entry(balance, cash, h.opened - h.fees, 'equipment.invest');
+      entry(cash, balance, h.principal + h.early + h.purchase + (prior?.returned ?? 0), 'equipment.invest');
       entry(cash, interestIncome, h.interest + h.penalty);
-      entry(cash, c.config.authority.books.pickup, h.gain);
+      entry(cash, c.config.authority.books.pickup, h.gain, 'equipment.invest');
       entry(allowance, balance, h.chargeOff);
-      entry(cash, allowance, h.recovered);
-      entry(provision, allowance, h.provision);
+      entry(cash, allowance, h.recovered, 'equipment.invest');
+      entry(provision, allowance, h.provision, 'equipment.provision');
     } else {
       const payroll =
         h.seats * c.config.equipment.producerCost * (d.exit === h.month ? 2 : 1) +

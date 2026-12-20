@@ -124,7 +124,7 @@ import { failuresView, postMortemView, type FailuresView, type PostMortemView } 
 import type { IndustryState } from '../industry/state';
 import { insuranceView, type InsuranceView } from './assessments';
 import { thresholdsView, type ThresholdsView } from './thresholds';
-import { priceLevel } from './compliance';
+import { priceLevel, supervisedPrograms } from './compliance';
 import { applicationBusy, applicationsView, filingStanding, waiverHeld, type ApplicationsView } from './applications';
 import { buildIncomeAreas } from '../markets/income-areas';
 import { newGameState, type Alert, type ChangeEntry, type EngineAssets, type GameState, type MonthSummary, type NewGameSetup } from './state';
@@ -690,7 +690,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         approvalsWaiting: config.programs.approvals.filter((approval) => applicationBusy(catalog, state, 'guaranteedLending', approval.id)).map((approval) => approval.id),
         partnerOffers: partners.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => offer.id),
         partnerPrograms: partners.programs.map((program) => program.id),
-        partnerRoom: config.programs.partners.mostPrograms - partners.programs.length,
+        partnerRoom: config.programs.partners.mostPrograms - supervisedPrograms(state),
         participations: new Map(participations.offers.filter((offer) => offer.expires >= state.meta.monthIndex).map((offer) => [offer.id, offer.amount])),
         wellCapitalized: state.bank.capital ? state.bank.capital.wellCapitalized : true,
         brokeredAllowed: brokeredAllowed(catalog, state.bank.capital, waiverHeld(state)),
@@ -701,6 +701,15 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         filings: filingStanding(catalog, state),
       });
       if (!result.ok) return result;
+      // The ordinary acceptances settle before business funding at 11a.
+      // Reserve the last slot in either order of submission.
+      if(state.entityBooks?.pending.length||patch.entityOrders?.length){
+        const pending=patch.entityOrders??state.entityBooks?.pending??[];
+        const reserved=pending.filter(o=>o.action==='commit'&&state.businesses.cases.some(b=>
+          b.id===o.id&&b.terms.lease&&b.terms.line!=='leasingCompany'&&b.terms.route.mode==='partner')).length;
+        if(reserved+supervisedPrograms(state)+settings.partnerActions.filter(a=>a.kind==='accept').length>config.programs.partners.mostPrograms)
+          return {ok:false,issues:[{control:'partnerActions',code:'notAllowed'}]};
+      }
       if(settings.poolSales.some(o=>catalog.loans[o.product]?.id==='sba_7a')&&state.bank.loans.sba?.some(x=>x.sold)||
         settings.loanActions.some(o=>['sell','participate','restructure'].includes(o.action)&&state.bank.loans.material.loans.some(l=>l.id===o.loan&&l.sbaSold)))
         return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};

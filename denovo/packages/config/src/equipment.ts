@@ -77,6 +77,19 @@ const leaseVintage = z.strictObject({
   principal: pos,
   option: leaseContract.shape.option,
   late: z.array(n).length(3),
+  arrears: z
+    .array(
+      z.strictObject({
+        basis: n,
+        fee: n,
+        residual: n,
+        rent: n,
+        units: z.number().nonnegative(),
+        expired: z.boolean(),
+        returnOnCure: z.boolean(),
+      }),
+    )
+    .length(3),
   units: z.number().nonnegative(),
 });
 const leaseClose = z.strictObject({
@@ -146,6 +159,26 @@ export const leaseBooks = z
       portable: z.boolean(),
       history: z.array(leaseClose),
       cohorts: z.array(leaseVintage),
+      transfer: leaseOrder.optional(),
+      evidence: z.array(
+        z.strictObject({
+          month: n,
+          shock: z.number(),
+          stress: z.number(),
+          modify: z.boolean(),
+          signed: z.array(
+            leaseVintage.pick({
+              month: true,
+              tier: true,
+              cost: true,
+              coupon: true,
+              fee: true,
+              risk: true,
+              severity: true,
+            }),
+          ),
+        }),
+      ),
     }),
   )
   .nonempty();

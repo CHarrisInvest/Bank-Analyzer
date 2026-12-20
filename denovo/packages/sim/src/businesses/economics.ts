@@ -18,6 +18,7 @@ import type { GameState } from '../game/state';
 import type { Catalog } from '../bank/catalog';
 
 export interface Model {
+  integerRamp?: boolean;
   capacity: number;
   current: number;
   fixed: number;
@@ -62,7 +63,7 @@ export function sweep(
     let balance = -upfront,
       recovery: number | null = null;
     for (let m = 1; m <= horizon; m++) {
-      const installed=(month:number)=>Math.floor(volume*Math.min(1,month/Math.max(1,ramp)));
+      const installed=(month:number)=>model.integerRamp?Math.floor(volume*Math.min(month,Math.max(1,ramp))/Math.max(1,ramp)):Math.floor(volume*Math.min(1,month/Math.max(1,ramp)));
       balance += duringRamp?duringRamp(installed(m),installed(m-1),m):result(installed(m));
       if (balance < 0) recovery = null;
       else recovery ??= m;

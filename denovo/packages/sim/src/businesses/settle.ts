@@ -1,3 +1,4 @@
+import {supervisedPrograms} from '../game/compliance';
 import {leaseDesk} from './equipment';
 import {agencyBars,licenseExpiry} from './agency';
 import {wealthBars} from './wealth';
@@ -39,15 +40,28 @@ export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder)
   };
 }
 
+// Equity to clear an existing subsidiary payable is a fresh, voted
+// transaction. No advance, new commitments or distribution during runoff.
+export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
+  if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
+  const desk=b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
+    b.terms.agency?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
+  const prior=desk?.history.findLast(h=>h.month<o.month);
+  return !!prior&&prior.unpaid>=o.amount&&o.amount>0;
+}
+
 function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: EntityOrder) {
   const b = s.businesses.cases.find((x) => x.id === o.id);
+  const cure=b&&runoffFunding(s,b,o);
   if (
     !b ||
-    b.status !== 'effective' ||
+    (!cure&&b.status !== 'effective') ||
+    (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
+      supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
     b.terms.route.mode === 'buy' ||
-    (b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
-    (b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
+    (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
+    (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
     (b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
     (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
     (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||

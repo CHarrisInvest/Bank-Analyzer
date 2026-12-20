@@ -158,7 +158,7 @@ export function loanAddable(catalog: Catalog, approvals: readonly number[] | und
 }
 
 /** Start of a month: what the player asked of partners. An offer accepted becomes a program, whose loans begin once it is set up. */
-export function stepPartnerActions(catalog: Catalog, programs: ProgramsState, actions: readonly PartnerAction[], month: number, changes: ChangeEntry[]): void {
+export function stepPartnerActions(catalog: Catalog, programs: ProgramsState, actions: readonly PartnerAction[], month: number, changes: ChangeEntry[], otherPrograms = 0): void {
   const config = catalog.config.programs.partners;
   const book = programs.partners;
   const note = (what: string, name: string) => changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `partner.${what}`, to: name, unit: 'text' });
@@ -166,7 +166,7 @@ export function stepPartnerActions(catalog: Catalog, programs: ProgramsState, ac
   for (const action of actions) {
     if (action.kind === 'accept') {
       const offer = book.offers.find((entry) => entry.id === action.offer);
-      if (!offer || offer.expires < month || book.programs.length >= config.mostPrograms) continue;
+      if (!offer || offer.expires < month || book.programs.length + otherPrograms >= config.mostPrograms) continue;
       const { expires: _expires, ...terms } = offer;
       void _expires;
       book.programs.push({ ...terms, started: month, opens: month + config.onboardingMonths, tiers: tiersOf(action.tiers), cap: offer.exclusive ? 0 : Math.max(0, Math.round(action.cap)), lent: 0, lastMonth: 0, seen: 0 });

@@ -95,7 +95,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
-    ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
     ...(b.sba?{sba:b.sba.map(d=>({...d,history:d.history.slice(-12)}))}:{}),
     ...(b.servicing?{servicing:b.servicing.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.insuredReceivables?{insuredReceivables:b.insuredReceivables.slice(-keep)}:{}),

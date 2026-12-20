@@ -23,7 +23,7 @@ import type { GameState } from '../game/state';
 import {rentIncome,moduleName} from './treasury';
 import { coverage, details, interests } from './books';
 import { exposure, isParent, profile } from './powers';
-import { fundingProposal } from './settle';
+import { fundingProposal, runoffFunding } from './settle';
 
 const invalid = 'Invalid subsidiary books, authority or settlement';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -75,7 +75,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       b &&
       b.effective !== null &&
       b.effective < o.month &&
-      (!pending || (b.status === 'effective' && !b.pending)) &&
+      (!pending || ((b.status === 'effective'||runoffFunding(s,b,o)) && !b.pending)) &&
       minutes.some(
         (m) =>
           m.month === o.month &&

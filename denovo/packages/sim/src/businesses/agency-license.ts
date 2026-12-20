@@ -180,7 +180,10 @@ export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next:
 }
 export function discharged(s: GameState, b: BusinessCase, month: number) {
   if (b.terms.lease && b.status === 'runoff') {
-    const close = s.entityBooks?.leases?.find(d=>d.id===b.id)?.completed;
+    const desk = s.entityBooks?.leases?.find(d=>d.id===b.id);
+    // An uncommitted mandate cannot accrue obligations or a desk close.
+    if(!desk&&!s.entityBooks?.children.some(x=>x.scope===b.id&&x.committed!==null))return b.effective!==null&&b.effective<month;
+    const close = desk?.completed;
     return close !== undefined && close < month;
   }
   if (!b.terms.agency || b.status !== 'runoff') return false;

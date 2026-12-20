@@ -1,3 +1,4 @@
+import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
 import {programs} from './sba-economics';
 import {servicingNet} from './servicing';
@@ -651,11 +652,19 @@ export function capture(
     f.payout=h.commission;
     f.balance=h.stock;
     f.originations=h.opened;
-    f.months=Math.max(1,h.life*(1+h.residual/Math.max(1,h.stock))/2);
+    // Match only the paying rents and their own balloon. Workout and
+    // returned assets still carry credit/capital risk on the line.
+    let principal=0,weighted=0;
+    for(const x of d.cohorts){
+      const p=performing(x);
+      principal+=p.basis;
+      weighted+=x.remaining*(p.basis+p.residual)/2;
+    }
+    f.months=Math.max(1,weighted/Math.max(1,principal));
     f.rwa=h.stock;
     if(f.entity===1){
       f.rwa+=d.cohorts.reduce((n,x)=>n+Number(x.late[2]),0)*(c.config.capital.riskWeights.pastDue-1);
-      const charge=round(h.stock*(match.curve(f.months)+c.config.profit.optionLoan)/12);
+      const charge=round(principal*(match.curve(f.months)+c.config.profit.optionLoan)/12);
       f.ftp-=charge;
       alm.ftp+=charge;
       alm.rwa-=f.rwa;

@@ -2322,7 +2322,10 @@ mandate, including its separate tax return and secured financing.
   internally. The modeled monthly payment buys completed introductions.
   Expense this marketing service on delivery. The originating fee paid by
   the borrower earns over the term. There is no second dealer reserve.
-  Use the signed vendor in place of a second randomly generated offer.
+  A funded bank or operating-company dealer takes one of the same twelve
+  slots as ordinary partner programs. Acceptance and commitment in either
+  order respect the ceiling. Expired vendor evidence cannot become effective.
+  After empty runoff a fresh mandate requires its own review and funding.
   Appendix B's scheduled amortization is the contractual schedule. The product
   file's 5% CPR is the pooled early termination proxy.
   Options are `return`, `purchase` or one `renew` extension.
@@ -2355,14 +2358,29 @@ mandate, including its separate tax return and secured financing.
   month's yield on $1,200 at 6% is $6. Interest stops on missed balances.
   A $6 fee taxed immediately adds $1.62 of gross timing difference at 27%
   before the valuation allowance. The same difference reverses as the fee earns.
-* At month 23, $1,277,176.30 opening plus $216,055.89 equipment less $1,080.29
-  fees, $31,404.27 principal, $5,436.91 early basis and $332.42 charge-offs
-  gives $1,454,978.30. Face $1,461,671.91 less net leaves $6,693.61 tax basis
-  difference. ACL $5,744.07 and fee difference give $3,358.17 gross deferred
-  tax before valuation and rounding by jurisdiction. The $128,583.86 vendor
-  portion costs $1,285.84. $7,532.22 income less $5,469.21 FTP, $1,014.02
-  provision, $21,946.36 costs and $48,067.71 allocated leaves −$68,965.08.
-  Replace that allocation with $51,907.27 for −$72,804.64.
+* With two identical $1,200 machines, one skips the penultimate $30.
+  Carry $180 in arrears and $150 current. If a quarter of arrears cures at
+  maturity, collect $30 + $15, return $120 + $30, and hold $135 in workout
+  including $90 residual. Default at 40% severity leaves $81 recoverable.
+  A late cure after extension settles the expired balloon separately.
+* At month 23, $1,277,171.20 opening plus $216,055.89 equipment less $1,080.29
+  fees, $31,407.57 principal, $5,436.89 early basis and $332.42 charge-offs
+  gives $1,454,969.92. Face $1,461,663.30 less net leaves $6,693.38 timing
+  difference. With $5,742.91 ACL that gives $3,357.80 gross deferred tax
+  before valuation and jurisdiction rounding. The $128,583.86 dealer share
+  costs $1,285.84. $7,532.18 income less $5,460.90 performing FTP, $1,013.76
+  provision, $21,946.36 costs and $48,281.12 allocated leaves −$69,169.96.
+  Replace that allocation with $52,118.17 for −$73,007.01.
+* On the company example the first net investment is $153,039.59 less
+  $765.19 signing fee. Cash flow shows −$152,274.40 investing, with $424.84
+  provision added back in operations. Advance fees enter prospective pricing
+  over observed investment months. Actual booked funding stays at its owner.
+* `independent` checks both live quotes using a separate cash budget.
+  `allocated[].paths[].index` identifies matching `study.paths` inputs at
+  the two frozen prior monthly allocations of $48,067.71 and $51,907.27.
+  Compare 45 and 46 crossings to 317 before overhead. Renewal spreads
+  replacement and servicing over the original life and extension, with
+  zero sale proceeds. The residual amortizes during the extra twelve months.
 * Read `methods[].curves` and `study.paths[].curves`. Distance is from the
   whole-file count, null when no higher crossing exists and zero if profitable.
   Payback requires staying nonnegative to the last modeled month. The positive
@@ -2378,11 +2396,20 @@ mandate, including its separate tax return and secured financing.
 commercial balances between C&I and leases. The agent contract authorizes
 conversion before own issuance. At 62 read `shared`, `allocations[].byLine`
 and `other` together, including central costs and eliminations. Payout is
-inside expense. $718,786.31 interest plus $364,360.46 other income less
-$69,882.70 funding, $37,452.76 provision and $1,150,062.87 expense gives
-−$174,251.56 including the consolidated securities result. The two equipment
-seats appear once, with $251.93 of commercial marketing assigned once.
-The prior incident at 63 interrupts intake. Servicing adds $894,977.51
-at 67 during equipment runoff. The final snapshot at 150 includes $262,243.05
-of SBA principal still held after equipment, servicing and the seven service
-desks run off. A transfer of servicing leaves credit exposures in place.
+inside expense. $718,345.78 interest plus $364,391.95 other income less
+$69,900.64 funding, $37,454.21 provision and $1,155,146.30 expense gives
+−$179,763.42. Reconcile the two allocations to `statement` and `change`,
+and compare `facilities`, `spending`, `pools`, `duties` and `collateral`.
+Five specialist seats include two in leasing. The equipment share of
+commercial marketing is $251.70. Month 63 interrupts new production.
+Servicing adds $895,073.16 at 67 while equipment runs off.
+
+`unfunded` at 150 retains $262,248.82 of SBA principal and $251,762.31
+of unpaid Agency expenses. A zero client count leaves the payable intact.
+For an existing leasing or Agency subsidiary in runoff, submit a fresh
+`entityOrders` capitalization capped at the prior unpaid amount. Normal
+authority, cash, capital and liquidity restrictions still apply. The
+invented owner funds the arrears at 151. The following month pays the
+creditor. `cured` shows the discharged Agency and `exit` at 270 shows
+the last SBA principal cleared. Servicing transfer conveys no credit
+exposure. Save 93, rule 36 refuse incompatible older state.

@@ -1,3 +1,4 @@
+import {supervisedPrograms} from './compliance';
 /**
  * Read models for Lending > Programs and Lending > Participations (07_lending_and_credit.md
  * §13-§15; 19_ui_ux_spec.md §3): approvals for guaranteed lending and what each guarantee
@@ -243,7 +244,7 @@ export function programsView(catalog: Catalog, state: GameState): ProgramsView {
       const product = catalog.loans[catalog.partnerProduct[at] as number];
       return product ? [{ id: type.id, label: type.label, what: type.what, productName: product.name }] : [];
     }),
-    room: Math.max(0, config.partners.mostPrograms - programs.partners.programs.length),
+    room: Math.max(0, config.partners.mostPrograms - supervisedPrograms(state)),
     offerMonths: config.partners.offerMonths,
     onboardingMonths: config.partners.onboardingMonths,
     tiers: [...catalog.config.tiers.consumer.names],

@@ -1,3 +1,4 @@
+import { COST_PARTS } from '../src/game/operations';
 import { supervisedPrograms, partnerYear, programNeeds } from '../src/game/compliance';
 import { ENFORCEMENT_ACTIONS } from '@denovo/config';
 import { recheck } from '../src/businesses/lifecycle';
@@ -205,17 +206,60 @@ it('reconciles all Batch A lines under common capacity, interruption, exit and r
   expect(x.independent.servicing?.added).toBeGreaterThan(0);
   for (const stage of Object.values(x)) {
     expect(stage.status).toBe('active');
+    const { statement, facilities, spending, collateral } = stage;
+    expect(facilities.people).toBeCloseTo(facilities.counted, 8);
+    expect(facilities.occupied).toBeCloseTo(facilities.head, 8);
+    for (const p of stage.pools) expect(p.accounted).toBeCloseTo(p.available, 5);
+    for (const d of stage.duties) {
+      expect(d.won).toBeCloseTo(d.credited, 7);
+      if (d.payable !== null) expect(d.unpaid).toBeCloseTo(d.payable, 5);
+    }
+    expect(stage.duties.filter((x) => x.bank && x.shared)).toHaveLength(stage.month < 68 ? 1 : 0);
+    expect(spending.booked).toBe(spending.marketing);
+    const cashCosts = spending.operating.reduce(
+      (v, n, i) => v + (COST_PARTS[i] === 'depreciation' || COST_PARTS[i] === 'amortization' ? 0 : n),
+      0,
+    );
+    expect(spending.platforms).toBe(cashCosts);
+    expect(stage.leaseFunding).toBe(stage.loanInvestment);
+    expect(stage.leaseWeight).toBe(
+      need(stage.equipment).stock +
+        (stage.leaseDelinquent ?? 0) * (engine.catalog.config.capital.riskWeights.pastDue - 1),
+    );
+    expect(
+      collateral.spare +
+        collateral.required +
+        collateral.pledged.repurchase +
+        collateral.pledged.discountWindow +
+        collateral.pledged.advances,
+    ).toBe(collateral.availableForSale + collateral.heldToMaturity);
     for (const r of stage.allocations)
       expect(r).toMatchObject({
-        net: stage.allocations[0]?.net,
+        pretax: statement.pretaxIncome,
+        tax: statement.incomeTax,
+        fees: statement.noninterestIncome,
+        salaryAndExpenses: statement.noninterestExpense,
+        yield: statement.interestIncome,
+        funding: statement.interestExpense,
+        losses: statement.provision,
+        commissions: stage.compensation,
+        cash: stage.change,
+        net: statement.netIncome,
         ftp: 0,
         allocated: 0,
         overhead: 0,
         taxShare: 0,
       });
   }
+  expect(x.active.facilities.specialists).toBe(5);
+  expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25176231 });
+  expect(x.unfunded.sba?.held).toBe(26224882);
+  expect(x.cured.runoffEquity).toEqual([25176231]);
+  expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
+  expect(x.exit.duties.every((d) => d.completed !== null && !d.unpaid && !d.stock && !d.queue)).toBe(true);
   expect(x.exit.equipment).toMatchObject({ stock: 0, acl: 0, unpaid: 0 });
   expect(x.exit.servicing?.stock).toBe(0);
+  expect(x.exit.sba).toMatchObject({ held: 0, unpaid: 0, insured: 0, arrears: 0 });
   expect(x.exit.services?.every(([, stock]) => !stock)).toBe(true);
 });
 
@@ -332,6 +376,7 @@ it('renews only performing residuals and leaves 90-day workout intact', () => {
   for (let i = 0; i < 35; i++) collectLease(q, x, f, 0, 0.4, 0, false);
   expect(x.investment).toBe(15000);
   x.late = [0, 3000, 0];
+  Object.assign(need(x.arrears[1]), { basis: 3000, residual: 2400, rent: 600, units: x.units / 5 });
   const h = flows();
   collectLease(q, x, h, 0, 0.4, 0, false);
   expect(h).toMatchObject({ renewed: 9600, rents: 2400, purchase: 0, late: 3000, interest: 0 });

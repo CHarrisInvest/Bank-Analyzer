@@ -1,3 +1,4 @@
+import {supervisedPrograms} from '../compliance';
 import { placements } from '../../industry/placement';
 import { lockMandates } from '../../governance/consent';
 /** The month's first phase: the other banks decide, and the player's settings become the decisions the month runs on. */
@@ -132,7 +133,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (opening) outcomes.push(...decideApplications(catalog, state, ctx.month, null, state.changes));
         decidedAlerts(state, ctx.month, outcomes);
         // What was asked of partners: offers accepted, programs changed and ended (07 §14).
-        stepPartnerActions(catalog, state.programs, next.partnerActions, ctx.month, state.changes);
+        stepPartnerActions(catalog, state.programs, next.partnerActions, ctx.month, state.changes,supervisedPrograms(state)-state.programs.partners.programs.length);
         state.programs.participations.month = { diligence: 0, declined: 0 };
         // Offices: remodels done and leases renewed; those whose notice has run close, those whose day has come open, and what is decided for this month is done.
         work.premises.leaving = [];

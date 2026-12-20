@@ -1,3 +1,9 @@
+import { periodRecord } from '../src/accounting/ledger';
+import { incomeTotals } from '../src/accounting/selectors';
+import { leafOf } from '../src/accounting/coa';
+import { collateralPosition } from '../src/bank/pledging';
+import { peopleOnStaff, headOfficePeople } from '../src/game/operations';
+import { consolidatedClose, parentCatalog, externalPayable } from '../src/corporate/books';
 import { bankConfig, serviceConfig, type BusinessTerms } from '@denovo/config';
 import { createEngine, type GameState, type DecisionPatch } from '../src/index';
 import { fixtureAssets } from '../test/macro-fixture';
@@ -47,7 +53,7 @@ function batchEngine() {
 }
 export function batchA() {
   const e = batchEngine();
-  const s = openAgency(mandate, { ...team, producers: 1 }, 50000000, e, 7500000000);
+  let s = openAgency(mandate, { ...team, producers: 1 }, 50000000, e, 7500000000);
   const now = () => s.meta.monthIndex;
   const play = (months = 1) => e.advance(s, { target: { months }, stopOn: [] });
   const sign = (p: DecisionPatch) => {
@@ -139,14 +145,140 @@ export function batchA() {
   play();
   sign({ servicing: { id: servicing, month: now(), transfer: true } });
   play(82);
-  e.load(e.save(s));
-  return { active, interruption, independent, exit: summary(e, s) };
+  s = e.load(e.save(s));
+  const unfunded = summary(e, s);
+  const agency = unfunded.duties.find((d) => d.id === 1);
+  if (!agency?.unpaid) throw Error('Missing unpaid agency obligation');
+  // Only equity to cover an existing obligation, voted and settled at 11a.
+  const order = { month: now(), id: agency.id, action: 'capitalize' as const, amount: agency.unpaid };
+  if (e.submitDecisions(s, { entityOrders: [{ ...order, amount: order.amount + 1 }] }).ok)
+    throw Error('Excess runoff capital');
+  sign({ entityOrders: [order] });
+  s = e.load(e.save(s));
+  play(2);
+  s = e.load(e.save(s));
+  const cured = summary(e, s);
+  // Let the remaining guaranteed loans mature on their actual clocks.
+  while (now() < 300 && s.entityBooks?.sba?.[0]?.history.at(-1)?.held && s.status === 'active') play();
+  s = e.load(e.save(s));
+  return { active, interruption, independent, unfunded, cured, exit: summary(e, s) };
 }
 function summary(e: ReturnType<typeof batchEngine>, s: GameState) {
   const a = s.management.history.at(-1);
   if (!a) throw Error('Missing close');
   const rows = unpack(e.catalog, a);
+  const c = e.catalog,
+    parent = s.organization.parent;
+  if (!parent) throw Error('Missing parent');
+  const chart = parentCatalog(c);
+  const group = consolidatedClose(
+    chart,
+    s.bank.ledger,
+    parent.ledger,
+    a.month,
+    c,
+    externalPayable(s, a.month),
+    s.entityBooks,
+  );
+  const statement = incomeTotals(chart.chart, group.record.activity);
+  const cash = leafOf(c.chart, c.roles.cash);
+  const ledgers = [s.bank.ledger, parent.ledger, ...(s.entityBooks?.children ?? []).map((x) => x.ledger)];
+  const change = ledgers.reduce(
+    (v, l) =>
+      v + Number(periodRecord(l, a.month).closing[cash]) - Number(periodRecord(l, a.month - 1).closing[cash]),
+    0,
+  );
+  const desks = s.entityBooks?.services?.desks ?? [];
+  const duties = desks.map((d) => {
+    const h = d.history.at(-1);
+    if (!h) throw Error('Missing service close');
+    const awards =
+      s.entityBooks?.services?.markets.flatMap((p) => p.awards.filter((w) => w.id === d.id)) ?? [];
+    const credited = awards.reduce((v, x) => v + x.cross + x.competitive + x.portable + x.referrals, 0);
+    const child = s.entityBooks?.children.find((x) => x.scope === d.id);
+    const payable = child ? -Number(child.ledger.balances[leafOf(c.chart, c.roles.accruedExpenses)]) : null;
+    return {
+      id: d.id,
+      bank: d.bank,
+      credited,
+      payable,
+      completed: d.completed ?? null,
+      unpaid: h.unpaid,
+      stock: h.stock,
+      queue: h.queue,
+      team: h.team.producers + h.team.managers + h.team.support,
+      won: h.won,
+      cross: h.cross,
+      referrals: h.referrals,
+      compensation: h.payout,
+      shared: h.shared,
+      transferred: h.moved,
+    };
+  });
+  const collateral = collateralPosition(c, s.bank, s.rates);
+  const pools = (s.entityBooks?.services?.markets ?? []).map((p) => ({
+    pool: p.pool,
+    county: p.county,
+    available: p.tam,
+    accounted: p.ai + p.outside + p.unserved + p.awards.reduce((n, w) => n + w.stock, 0),
+  }));
+  const h = s.entityBooks?.leases?.[0]?.history.at(-1);
+  const specialists =
+    (h ? h.seats + h.support : 0) +
+    (s.mortgages?.[0]?.history.at(-1)?.processors ?? 0) +
+    (s.entityBooks?.sba?.[0]?.history.at(-1)?.seats ?? 0) +
+    (s.entityBooks?.servicing?.[0]?.history.at(-1)?.seats ?? 0);
+  const counted =
+    [...s.staff.headcount, ...s.staff.lenders].reduce((v, n) => v + n, 0) +
+    specialists +
+    desks.reduce((v, d) => v + (d.bank ? d.team.managers + d.team.producers + d.team.support : 0), 0);
+  const marketing = s.marketing.spend.reduce((n, x) => n + x, 0);
+  const journal = s.bank.ledger.journal.filter((j) => j.period === a.month);
+  const paid = (source: string) =>
+    journal
+      .filter((j) => j.source === source)
+      .flatMap((j) => j.lines)
+      .reduce((v, l) => v - (l.account === cash ? l.amount : 0), 0);
+  const compensation =
+    duties.reduce((v, d) => v + d.compensation, 0) +
+    s.staff.month.commission +
+    (h?.commission ?? 0) +
+    (s.entityBooks?.servicing?.[0]?.history.at(-1)?.partner ?? 0) +
+    (s.entityBooks?.sba?.[0]?.history.at(-1)?.partner ?? 0);
   return {
+    statement,
+    change,
+    compensation,
+    duties,
+    collateral,
+    pools,
+    runoffEquity: s.entityBooks?.children.flatMap((d) =>
+      d.history.flatMap((x) => (x.order?.action === 'capitalize' && x.period >= 151 ? [x.order.amount] : [])),
+    ),
+    leaseFunding: h ? h.opened - h.fees - h.principal - h.purchase - h.early - h.proceeds - h.recovered : 0,
+    loanInvestment: journal
+      .filter((j) => j.source === 'equipment.invest')
+      .flatMap((j) => j.lines)
+      .reduce((v, l) => v - (l.account === cash ? l.amount : 0), 0),
+    leaseWeight: s.bank.capital?.items
+      .filter((x) => x.id.endsWith(':equipment_lease'))
+      .reduce((v, x) => v + x.exposure * x.weight, 0),
+    leaseDelinquent: s.bank.loans.equipment?.late ?? 0,
+    facilities: {
+      counted,
+      people: peopleOnStaff(s),
+      specialists,
+      head: headOfficePeople(c, s),
+      occupied: s.operations.atHead,
+    },
+    spending: {
+      marketing:
+        Math.round((marketing + s.marketing.refreshPaid) * 100) +
+        Math.round(s.marketing.disclosurePaid * 100),
+      booked: paid('marketing.paid'),
+      operating: [...s.operations.month],
+      platforms: paid('operations.paid'),
+    },
     month: a.month,
     status: s.status,
     shared: {

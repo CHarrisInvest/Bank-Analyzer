@@ -24,6 +24,7 @@ export interface Assumptions {
   limit: number;
   cutoff: number;
   purchase: boolean;
+  renew: boolean;
   review: boolean;
   share: number;
 }
@@ -34,21 +35,25 @@ export function leaseCurves(c: Catalog, m: Assumptions) {
     q = cfg.equipment,
     loan = c.loans.find((p) => p.id === 'equipment_lease');
   if (!loan) throw Error('Missing equipment product');
-  const capacity = Math.max(0, Math.floor((m.seats / (1 / q.support + 1 / (q.files * m.months))) * m.limit));
+  const extension = m.renew && m.residual ? q.extension : 0;
+  const life = m.months + extension;
+  const capacity = Math.max(0, Math.floor((m.seats / (1 / q.support + 1 / (q.files * life))) * m.limit));
   return (['discount', 'standard', 'premium'] as const).flatMap((price, i) =>
     [false, true].map((stress) => {
       const cost = stress ? cfg.profit.stressCost : 1;
       const rate = m.coupon + Number(q.prices[i]);
-      const balance = (m.ticket * (1 + m.residual)) / 2;
+      // One extension amortizes the remaining balloon to zero. Weight
+      // the two outstanding intervals separately and charge no disposal.
+      const balance = (m.ticket * (m.months / life + m.residual)) / 2;
       const margin =
         (balance * (rate - m.funding - (stress ? loan.credit.severeNco : loan.credit.ttcNco))) / 12;
-      const disposal = m.purchase ? 0 : m.ticket * m.residual * (stress ? 1 : q.saleCost);
+      const disposal = m.purchase || m.renew ? 0 : m.ticket * m.residual * (stress ? 1 : q.saleCost);
       const fee = m.ticket * loan.fees.upfront;
       const perFile = fee * m.share - cost * (m.ticket * m.vendor * q.vendorFee + (m.review ? q.review : 0));
       const fixed = m.seats * q.producerCost + q.platform + m.overhead;
-      const contribution = (n: number, admit = n / m.months, retire = n / m.months) =>
+      const contribution = (n: number, admit = n / life, retire = n / life) =>
         round(
-          n * (margin + fee / m.months - cost * q.service) -
+          n * (margin + fee / life - cost * q.service) -
             retire * disposal +
             admit * (perFile - fee) -
             cost * (fixed + Math.ceil(n / q.support) * q.supportCost),
@@ -57,18 +62,27 @@ export function leaseCurves(c: Catalog, m: Assumptions) {
       const result = sweep(
         cfg.service,
         cfg.service.pools.treasury,
-        { capacity, current: m.current, prices: 1, share: 1, fixed, ramp: m.ramp, upfront: m.setup },
+        {
+          integerRamp: true,
+          capacity,
+          current: m.current,
+          prices: 1,
+          share: 1,
+          fixed,
+          ramp: m.ramp,
+          upfront: m.setup,
+        },
         price,
         cost,
         horizon,
         stress ? cfg.profit.stressVolume : 1,
         (n) => contribution(n),
         (n, prior, month) => {
-          const retire = month > m.months ? n / m.months : 0;
+          const retire = month > life ? n / life : 0;
           return contribution(n, n - prior + retire, retire);
         },
       );
-      return { ...result, stress, rate, horizon, margin, perFile, disposal, fixed };
+      return { ...result, life, stress, rate, horizon, margin, perFile, disposal, fixed };
     }),
   );
 }
@@ -91,6 +105,7 @@ export function installation(c: Catalog) {
     limit: 1,
     cutoff: q.horizon,
     purchase: false,
+    renew: false,
     review: false,
     share: 1,
   };
@@ -136,9 +151,19 @@ export function leaseQuote(c: Catalog, s: GameState, b: BusinessCase, d: LeaseDe
     total ? (d?.cohorts.reduce((v, x) => v + x.investment * x[k], 0) ?? 0) / total : null;
   const model = installation(c),
     base = benchmarkRate(s.rates, 'ust3y');
-  const funding = closingMatch(c, s).curve((t.months * (1 + t.residual)) / 2) + c.config.profit.optionLoan;
+  const extension = t.option === 'renew' && t.residual ? c.config.equipment.extension : 0;
+  const funding =
+    closingMatch(c, s).curve((t.months * (1 + t.residual) + extension * t.residual) / 2) +
+    c.config.profit.optionLoan;
   const archive = s.management.history.at(-1);
-  const owner = s.entityBooks?.children.find((x) => x.scope === b.id)?.id ?? 1;
+  const company = s.entityBooks?.children.find((x) => x.scope === b.id);
+  const owner = company?.id ?? 1;
+  // Annualize paid secured-advance fees over the same twelve months of
+  // company investment. Own equity has no booked interest charge. A fee
+  // before first booking stays a fixed expense until there is exposure.
+  const fees = company?.history.slice(-12).reduce((sum, x) => sum + x.fee, 0) ?? 0;
+  const exposureMonths = d?.history.slice(-12).reduce((sum, x) => sum + x.stock, 0) ?? 0;
+  const companyRate = exposureMonths ? (fees * 12) / exposureMonths : 0;
   const methods = (['revenue', 'rwa'] as const).map((method) => {
     const f = archive
       ? allocate(unpack(c, archive), method).find(
@@ -153,9 +178,10 @@ export function leaseQuote(c: Catalog, s: GameState, b: BusinessCase, d: LeaseDe
       seats: h?.seats ?? ('producers' in r ? r.producers : 1),
       setup: exposure(r),
       coupon: weighted('coupon') ?? base + model.coupon - model.funding,
-      funding: owner === 1 ? funding : 0,
-      overhead: (h?.campaign ?? 0) + (f ? f.allocated + f.overhead : 0),
+      funding: owner === 1 ? funding : companyRate,
+      overhead: (exposureMonths ? 0 : fees) + (h?.campaign ?? 0) + (f ? f.allocated + f.overhead : 0),
       purchase: t.option === 'purchase',
+      renew: t.option === 'renew',
       limit: h?.reason || b.status !== 'effective' ? 0 : (d?.policy.utilization ?? 1),
       review: !!h?.reviewed,
       current: h?.files ?? 0,
@@ -163,7 +189,7 @@ export function leaseQuote(c: Catalog, s: GameState, b: BusinessCase, d: LeaseDe
         ? h.vendor / h.opened
         : Math.min(c.config.equipment.vendorLimit, t.vendor?.share ?? 0),
       share: r.mode === 'partner' ? r.bankShare : 1,
-      ramp: Math.max(t.months, 'rampMonths' in r ? r.rampMonths : 0),
+      ramp: Math.max(t.months + extension, 'rampMonths' in r ? r.rampMonths : 0),
       cutoff: Math.max(0, (t.vendor?.expires ?? Infinity) - s.meta.monthIndex),
     };
     return { method, inputs, actual: f, curves: leaseCurves(c, inputs) };
@@ -179,13 +205,14 @@ export function leaseQuote(c: Catalog, s: GameState, b: BusinessCase, d: LeaseDe
   const lifetime = methods.map(({ inputs, method }) => ({
     method,
     contribution: round(
-      ((inputs.coupon - inputs.funding) * t.ticket * (1 + t.residual) * t.months) / 24 -
-        c.config.equipment.service * t.months -
+      ((inputs.coupon - inputs.funding) * t.ticket * (t.months + t.residual * (t.months + extension))) / 24 -
+        c.config.equipment.service * (t.months + extension) -
         (cac ?? 0),
     ),
   }));
   return {
     owner,
+    financing: { fees, exposureMonths, companyRate },
     desk: d,
     methods,
     cac,

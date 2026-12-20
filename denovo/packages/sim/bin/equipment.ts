@@ -1,3 +1,4 @@
+import { allocatedStudy, compareBudget } from './lease-check';
 import { leaseStudy } from '../src/businesses/lease-economics';
 import { bankConfig, type BusinessTerms } from '@denovo/config';
 import { createEngine, type DecisionPatch, type GameState } from '../src/index';
@@ -55,6 +56,8 @@ export function leaseExample() {
   const d = s.entityBooks?.leases?.[0];
   const active = d?.history.at(-1);
   const economics = engine.businesses(s).cases[0]?.equipment;
+  const study = leaseStudy(engine.catalog);
+  const independent = economics?.methods.map((x) => compareBudget(engine.catalog, x.inputs, x.curves));
   const reports = (['revenue', 'rwa'] as const).map((method) =>
     engine.profitability(s, { method, span: 'month' }).health.find((x) => x.name === 'equipment'),
   );
@@ -65,7 +68,9 @@ export function leaseExample() {
     active,
     reports,
     methods: economics?.methods,
-    study: leaseStudy(engine.catalog),
+    study,
+    independent,
+    allocated: allocatedStudy(engine.catalog, study),
     history: s.entityBooks?.leases?.[0]?.history,
     exit: s.entityBooks?.leases?.[0]?.history.at(-1),
   };

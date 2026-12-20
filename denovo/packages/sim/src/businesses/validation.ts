@@ -1,3 +1,4 @@
+import {supervisedPrograms} from '../game/compliance';
 import {invalidEquipment} from './lease-validation';
 import {invalidLicenses,discharged} from './agency-license';
 import {matchesCarriers} from './agency';
@@ -29,6 +30,7 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
 
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
   if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';
+  if(state.entityBooks?.leases&&supervisedPrograms(state)>catalog.config.programs.partners.mostPrograms)return "Partner limit exceeded";
   if((state.entityBooks?.sba||state.bank.loans.sba)&&invalidSba(catalog,state,projection,tick))return 'Invalid SBA loan, servicing or settlement';
   if(state.bank.loans.sales.execution!==undefined&&!state.mortgages)return 'Missing mortgage mandate';
   if(state.mortgages!==undefined&&mortgageProblem(catalog,state,projection,tick))return 'Invalid mortgage commitments';
@@ -89,7 +91,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.lease?.vendor&&!c.terms.lease.vendor.accepted)||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||
@@ -99,6 +101,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       }
     }
     const live = ['effective','suspended','runoff'].includes(c.status);
+    if(c.terms.lease?.vendor&&c.effective!==null&&c.terms.lease.vendor.expires<=c.effective)return invalid;
     if (live !== (c.effective !== null) || (live && c.terms.route.mode === 'buy') ||
       (c.status === 'marketplace' && c.terms.route.mode !== 'buy') ||
       (c.effective !== null && (c.earliest === null || c.effective < c.earliest || c.effective >= next))) return invalid;

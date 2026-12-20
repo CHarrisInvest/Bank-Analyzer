@@ -115,6 +115,21 @@ export function peopleOnStaff(state: GameState): number {
   for (const value of state.staff.lenders) people += value;
   if(state.entityBooks?.services)for(const d of state.entityBooks.services.desks)
     if(d.bank)people+=d.team.producers+d.team.support+d.team.managers;
+  // Dedicated production and support seats already have payroll on their
+  // own lines. Count them here solely for physical space and common services.
+  if(!state.entityBooks&&!state.mortgages)return people;
+  const bank=(id:number)=>!state.entityBooks?.children.some(x=>x.scope===id);
+  for(const d of state.entityBooks?.leases??[]){
+    const h=d.history.at(-1);
+    if(!bank(d.id)||!h)continue;
+    // Before clearing, new support demand is unknown. Use prior files.
+    const locked=h.month===state.meta.monthIndex&&d.evidence.at(-1)?.month!==h.month;
+    people+=h.seats+(locked&&!h.successor?(d.history.at(-2)?.support??0):h.support);
+  }
+  for(const d of state.entityBooks?.sba??[])
+    if(state.businesses.cases.find(b=>b.id===d.id)?.terms.route.mode!=='partner')people+=d.history.at(-1)?.seats??0;
+  for(const d of state.mortgages??[])if(bank(d.id))people+=d.history.at(-1)?.processors??0;
+  for(const d of state.entityBooks?.servicing??[])if(bank(d.id))people+=d.history.at(-1)?.seats??0;
   return people;
 }
 
