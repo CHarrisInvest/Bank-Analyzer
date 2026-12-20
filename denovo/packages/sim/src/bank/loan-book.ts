@@ -685,7 +685,10 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
     totals.off += chargedOff;
     totals.sold += liquidated;
     totals.caught += interest;
-    totals.back += back;
+    if(respondent?.product===i && back){
+      post(catalog.chart,ledger,{period,phase:'credit',source:'loans.recovered',lines:[
+        debit(catalog.roles.cash,cents(back),{product:p.id,kind:'receipt'}),credit(catalog.roles.allowance,cents(back))]});
+    }else totals.back += back;
   });
   const { chart, roles } = catalog;
   if (totals.off > 0) post(chart, ledger, { period, phase: 'credit', source: 'loans.chargedOff', lines: [...off, debit(roles.allowance, cents(totals.off))] });
@@ -743,7 +746,9 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
     const respondent=book.grid.interbank;
     if(respondent?.product===p){
       outLoans[p]=roundHalfAway(respondent.acl*(1+basis.overlay));
-      outUnfunded[p]=respondent.reserve;
+      // The documented loss on a frozen tender is already 100%. A
+      // management estimate can only adjust the surviving exposures.
+      outUnfunded[p]=respondent.reserve-respondent.frozen;
     }
     const secured=book.grid.securedLine;
     if(secured?.product===p){
@@ -753,6 +758,7 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
       outUnfunded[p]=secured.unused*l.credit.ttcNco*l.term.months/MONTHS_PER_YEAR;
     }
     outUnfunded[p] = book.grid.issuing?.[p]?0:roundHalfAway((outUnfunded[p] as number) * (1 + basis.overlay));
+    if (respondent?.product === p && respondent.frozen) outUnfunded[p] = Number(outUnfunded[p]) + respondent.frozen;
   }
 }
 

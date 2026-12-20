@@ -239,6 +239,10 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   if(bank.loans.equipment)loans[catalog.loans.findIndex(x=>x.id==='equipment_lease')]=bank.loans.equipment.investment;
   const pastDue = pastDueByProduct(catalog, bank, loans);
   const respondent=bank.loans.grid.interbank;
+  if(respondent?.receivable){
+    items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
+    listed+=respondent.receivable;
+  }
   if(respondent){
     pastDue[respondent.product]=respondent.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   }

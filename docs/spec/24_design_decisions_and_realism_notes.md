@@ -12571,3 +12571,78 @@ reporting and automation, Stage 35 screens and Stage 36 acceptance separate.
 
 Stop under CLAUDE §§8.2 and 8.10. Verify this commit's six jobs.
 Stage 19 Warehouse lending requires fresh owner authorization and session.
+
+### 2026-12-20 — Phase 9 Stage 18 — Correspondent banking corrective pass
+
+Owner authorized ID 23 corrections and the recurring Batch A timing risk only.
+[Starting commit](https://github.com/CHarrisInvest/Bank-Analyzer/commit/504ad2e2fac340a2a1eacaaceaa485fd47484522)
+matched the clean de-novo checkout and live head, parent afb174bb.
+[Six jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50618721338)
+and [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50618721338/job/156196582384)
+confirmed 1,289 + 1,235 cases across 90 + 89 files, plus 44 + 44 browser
+cases in 11 files, all exactly once. Keep the entire retry history below.
+[9.18.15–23](OWNER_DECISIONS.md#phase-9-stage-18--correspondent-banking-corrective-pass)
+amend the original decisions. See [worked closes and timing samples](../../denovo/README.md#correspondent-banking-corrective-evidence).
+
+1. Replayed blocked, draw, current. Principal stayed $40k throughout.
+   Retain the remaining $60k inside unused credit, protect it in Treasury
+   and fund only on actual release. Maturity ends free capacity. Even
+   default retains an accepted obligation until documented discharge.
+2. Reproduced an immediate $250k payment during common disruption.
+   Keep 2175 and interest gross, no cash, then settle $250,728.13 on
+   release and the last $242.71 coupon next close. Separate restricted
+   intake from runoff and transmission from inadequate resources.
+3. Reproduced $40k at 150% solely from a block. Performing RWA $8k,
+   unused $2,400 equivalent RWA. Charge 150% only on genuine 90+ or
+   nonaccrual. Age missed coupons and reverse unpaid income. Retain
+   the review overlay separately. No change to the $5B advisory.
+4. Watch alone returned $50k, withdrew $250k and drew $60k. Keep
+   ordinary churn and run stresses, separate evidence for each flow.
+   A watch recall stays exposed until receipt. Write off only what
+   remains. No collateral, insurance or offset inferred.
+5. A paired ten-cent error left the old mirror balanced. Reconstruct
+   gross outside obligations by name, check postings, income, prior
+   balances, claims, reserves and cash. Negative tests include omitted
+   and duplicated entries, wrong limit and corrupted opening.
+
+Use businesses/correspondent.json schema 2, save 97 and rule 40.
+Keep authority, prior approval, consent and service commitments. No
+migration or re-pin. Industry books await 34, screens 35, acceptance 36.
+Keep 463 unresolved filings ($328,276,000) outside inferred yields.
+
+At 15 and 23 all original economic controls reproduce. At 24 delay
+the blocked coupons and opening interest payment. At 25 lose $40k
+credit and $50k due-from. Defer $250k of withdrawals until express
+release at 26. The original 27 retained $600k drawn and $900k unused,
+cleared at 36, still tie. Both W8 sensitivities still miss. Of 1,152
+conditional curves, 56 crossed and 1,096 missed. Of 3,456 ramps, 19
+recovered in 56–113 months, all at 80. A 90% mandate caps 80 at 72,
+excluding 36 crossings. All 56 also need extra fees or a different
+Treasury rate. In 36 registered live banks plus override and interruption,
+zero demonstrated attainable crossings or funded sustained recoveries.
+Standard two-producer peak 71 before suspension at 71, override 77.
+No hypothetical support or change in calibration. See README for costs,
+reserve needs and the reversing positive arithmetic control.
+
+Keep the Batch A 20 s limit and failures. Stage 16 corrective
+22.341 → 19.005 s, 17 corrective 24.059 → 21.373 → 24.770 → 24.218 →
+17.838, original 18 23.286 → 22.483 → 17.680. Fan 12.131 and national
+plan 8.3 on GitHub. Profiled the full 270-close test. Reuse unchanged
+JSON branches, validate typed destinations during revival and aggregate
+occupied claims after full grid checks. Median 11.909 → 10.750 s.
+Initial corrective W13 passed all six. During early verification found
+the overlay could reduce or exceed a failed bank's frozen tender. Stop
+the chain, isolate that loss at 100%, test both extremes and rerun.
+
+| Final comparison with 504ad2e2 and verification | Measured |
+|---|---|
+| W13 median ms, all six strict exits 0 | Forecast 123.52 → 118.92 (−3.72%), preview 153.84 → 139.92 (−9.05%), mean 229.64 → 249.42, maximum quarter 497 → 462 |
+| Local chain, same source | 14/14 in 916.771 s, both backtests, eight layers and nine portable requirements. Preserve 2/6/4 marked lines, high returns, checking differences and build warnings. |
+| Discovery and actual passes | 2,548 Vitest across 180 files (+24/+1), 88 Playwright across 11, exactly once. Batch A 12.838 s, fan 10.361 s, national plan 9.590 s. |
+| Replay | Mean month 239.50 ms, quarter max 471, forecast 139, preview 148, save 25,372,384 bytes. Unchanged 24/120 hashes 8632f71f0c34a778 / bd36ea912616414e. |
+| Inherited controls | All twelve other CLI outputs unchanged. Same $83,967.34 quarter, $418,219.50 release, $9,100,942.66 income, $383,329,667.81 assets and $37,600,942.66 CET1. |
+
+Retain the 7,200-close panel and its misses, FDIC/SBA source and
+owner-machine checks and 8.15.11 conditional acceptance. Stage 19
+Warehouse lending needs new owner authority in a fresh session.
+Stop under CLAUDE §§8.2 and 8.10 after corrective GitHub verification.

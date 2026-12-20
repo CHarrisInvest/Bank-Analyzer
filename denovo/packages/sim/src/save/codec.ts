@@ -61,7 +61,7 @@ export function arraySections(json: string, parsed: unknown = parseTree(json)): 
       if (!Array.isArray(marker) || marker.length !== 3) throw new CodecError('malformed array marker');
       const [type, offset, length] = marker as [ArrayType, number, number];
       const ctor = ARRAY_TYPES[type];
-      if (!ctor || !Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length < 0) throw new CodecError('malformed array marker');
+      if (!Object.hasOwn(ARRAY_TYPES, type) || !Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0) throw new CodecError('malformed array marker');
       sections.push({ offset, length, bytesEach: ctor.BYTES_PER_ELEMENT });
       return;
     }
@@ -70,7 +70,7 @@ export function arraySections(json: string, parsed: unknown = parseTree(json)): 
   visit(parsed);
   return sections;
 }
-export function parseTree(json:string):unknown {
+export function parseTree(json: string): unknown {
   try {
     return JSON.parse(json);
   } catch {
@@ -98,14 +98,18 @@ export function regroupBytes(binary: Uint8Array, sections: readonly ArraySection
   return out;
 }
 
-export function encodeTree(root: unknown, layout?:ArraySection[]): EncodedTree {
+export function encodeTree(root: unknown, layout?: ArraySection[]): EncodedTree {
   if (!littleEndian) throw new CodecError('saves are written on little-endian machines only');
-  const sections: { bytes: Uint8Array; offset: number }[] = [];
+  const sections: { bytes: Uint8Array; offset: number; }[] = [];
   let size = 0;
-  const visit = (value: unknown, path: string): unknown => {
+  // Only materialize a diagnostic path on failure. Reuse plain JSON subtrees
+  // during this synchronous traversal, copying only ancestors of markers.
+  const keys: (string | number)[] = [];
+  const path = (depth: number) => 'state' + keys.slice(0, depth).map(k => typeof k === 'number' ? '[' + k + ']' : '.' + k).join('');
+  const visit = (value: unknown, depth: number): unknown => {
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
     if (typeof value === 'number') {
-      if (!Number.isFinite(value)) throw new CodecError(`${path} is ${value}, which a save cannot hold`);
+      if (!Number.isFinite(value)) throw new CodecError(`${path(depth)} is ${value}, which a save cannot hold`);
       // JSON has no negative zero; the state never depends on one outside typed arrays.
       return value === 0 ? 0 : value;
     }
@@ -114,47 +118,79 @@ export function encodeTree(root: unknown, layout?:ArraySection[]): EncodedTree {
     if (type) {
       const array = value as AnyArray;
       const offset = size;
-      layout?.push({offset,length:array.length,bytesEach:array.BYTES_PER_ELEMENT});
+      layout?.push({ offset, length: array.length, bytesEach: array.BYTES_PER_ELEMENT });
       sections.push({ bytes: new Uint8Array(array.buffer, array.byteOffset, array.byteLength), offset });
       size += Math.ceil(array.byteLength / ALIGN) * ALIGN;
       return { [MARKER]: [type, offset, array.length] };
     }
-    if (Array.isArray(value)) return value.map((item, i) => visit(item, `${path}[${i}]`) ?? null);
-    if (typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
-      const out: Record<string, unknown> = {};
-      for (const key of Object.keys(value)) {
-        if (key === MARKER) throw new CodecError(`${path} uses the reserved key ${MARKER}`);
-        const item = visit((value as Record<string, unknown>)[key], `${path}.${key}`);
-        if (item !== undefined) out[key] = item;
+    if (Array.isArray(value)) {
+      let out = value;
+      for (let i = 0; i < value.length; i++) {
+        keys[depth] = i;
+        const item = visit(value[i], depth + 1);
+        if (item !== value[i]) {
+          if (out === value) out = value.slice();
+          out[i] = item;
+        }
       }
       return out;
     }
-    throw new CodecError(`${path} holds a ${Object.prototype.toString.call(value)}, which a save cannot hold`);
+    if (typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+      const source = value as Record<string, unknown>;
+      let out = source;
+      for (const key of Object.keys(source)) {
+        if (key === MARKER) throw new CodecError(`${path(depth)} uses the reserved key ${MARKER}`);
+        keys[depth] = key;
+        const item = visit(source[key], depth + 1);
+        if (item !== source[key]) {
+          if (out === source) out = { ...source };
+          out[key] = item;
+        }
+      }
+      return out;
+    }
+    throw new CodecError(`${path(depth)} holds a ${Object.prototype.toString.call(value)}, which a save cannot hold`);
   };
-  const json = JSON.stringify(visit(root, 'state'));
+  const json = JSON.stringify(visit(root, 0));
   const binary = new Uint8Array(size);
   for (const section of sections) binary.set(section.bytes, section.offset);
   return { json, binary };
 }
 
-export function decodeTree(json: string, binary: Uint8Array, parsed:unknown=parseTree(json)): unknown {
+export interface Destination extends ArraySection { bytes: Uint8Array; }
+export function decodeTree(json: string, binary: Uint8Array, layout?: Destination[]): unknown {
+  const parsed = parseTree(json);
+  let next = 0;
   const revive = (value: unknown): unknown => {
     if (value === null || typeof value !== 'object') return value;
-    if (Array.isArray(value)) return value.map(revive);
+    // The parsed document belongs exclusively to this decode.
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) value[i] = revive(value[i]);
+      return value;
+    }
     const marker = (value as Record<string, unknown>)[MARKER];
     if (marker !== undefined) {
       if (!Array.isArray(marker) || marker.length !== 3) throw new CodecError('malformed array marker');
       const [type, offset, length] = marker as [ArrayType, number, number];
       const ctor = ARRAY_TYPES[type];
-      if (!ctor || !Number.isInteger(offset) || !Number.isInteger(length) || offset < 0 || length < 0) throw new CodecError('malformed array marker');
+      if (!Object.hasOwn(ARRAY_TYPES, type) || !Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0) throw new CodecError('malformed array marker');
       const end = offset + length * ctor.BYTES_PER_ELEMENT;
       if (end > binary.length) throw new CodecError('array data runs past the end of the save');
+      if (layout) {
+        if (offset !== next || Object.keys(value).length !== 1) throw new CodecError('malformed array layout');
+        const array = new ctor(length);
+        layout.push({ offset, length, bytesEach: ctor.BYTES_PER_ELEMENT, bytes: new Uint8Array(array.buffer) });
+        next = Math.ceil(end / ALIGN) * ALIGN;
+        return array;
+      }
       // A copy, so the array owns aligned memory of its own.
       return new ctor(binary.slice(offset, end).buffer);
     }
-    const out: Record<string, unknown> = {};
+    const out = value as Record<string, unknown>;
     for (const key of Object.keys(value)) out[key] = revive((value as Record<string, unknown>)[key]);
     return out;
   };
-  return revive(parsed);
+  const result = revive(parsed);
+  if (layout && next !== binary.length) throw new CodecError('invalid array section length');
+  return result;
 }

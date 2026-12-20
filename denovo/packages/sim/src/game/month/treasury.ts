@@ -201,7 +201,8 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (monthOfYear % catalog.config.borrowing.homeLoanBank.dividend.everyMonths === 0) payDividend(catalog, bank, ctx.month, state.rates);
           if (calendar.isYearEnd(ctx.month)) settleStock(catalog, bank, ctx.month, true);
         }
-        const minimumCash = roundHalfAway(totalDeposits(catalog, balances) * decisions.minimumCashShareOfDeposits);
+        const minimumCash = roundHalfAway(totalDeposits(catalog, balances) * decisions.minimumCashShareOfDeposits)
+          + (bank.loans.grid.interbank?.earmarked??0);
         const policy = decisions.autoInvest;
         const plan: FundingPlan = {
           minimumCash,

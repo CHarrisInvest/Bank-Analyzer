@@ -218,7 +218,7 @@ export interface CertificateTerms {
  * before they are due. Money that came for the rate and has stayed settles, a little each month,
  * into a relationship. Set `book.rate` and `book.paidAdd` for the month before calling.
  */
-export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: Ledger, period: number, renewalShare: ArrayLike<number>, terms: CertificateTerms = {}): void {
+export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: Ledger, period: number, renewalShare: ArrayLike<number>, terms: CertificateTerms = {}, respondentPaid?:number): void {
   const S = catalog.depositSegments.length;
   catalog.deposits.forEach((p, i) => {
     const offered = book.rate[i] as number;
@@ -228,10 +228,15 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
   let owed = 0;
   let paidInCash = 0;
   catalog.deposits.forEach((p, i) => {
-    const interest = book.accrued[i] as number;
+    const interest = p.source==='correspondent'&&respondentPaid!==undefined?respondentPaid:Number(book.accrued[i]);
+    book.accrued[i]=Number(book.accrued[i])-interest;
     if (interest === 0) return;
+    if(p.source==='correspondent'){
+      paid.push(debit(catalog.roles.accruedInterestPayable,cents(interest)),credit(catalog.roles.cash,cents(interest),{product:p.id,kind:'coupon'}));
+      return;
+    }
     owed += interest;
-    if ((catalog.ladderOf[i] as number) >= 0 || p.source==="correspondent" || p.id==="sweep_brokerage") {
+    if ((catalog.ladderOf[i] as number) >= 0 || p.id==="sweep_brokerage") {
       paidInCash += interest;
     } else {
       book.balance[i] = (book.balance[i] as number) + interest;
@@ -242,7 +247,7 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
   });
   paid.push(debit(catalog.roles.accruedInterestPayable, cents(owed)), credit(catalog.roles.cash, cents(paidInCash)));
   post(catalog.chart, ledger, { period, phase: 'runoff', source: 'deposits.interestPaid', lines: paid });
-  book.accrued.fill(0);
+
   book.matured.fill(0);
   book.renewed.fill(0);
   book.inflow.fill(0);
@@ -473,7 +478,10 @@ export function applyDepositFlows(catalog: Catalog, book: DepositBook, ledger: L
     book.outflow[i] = removed;
     if (added > 0) lines.push(credit(p.ledger.balance, cents(added), { product: p.id, kind: 'opened' }));
     if (removed > 0) lines.push(debit(p.ledger.balance, cents(removed), { product: p.id, kind: 'withdrawn' }));
-    net += added - removed;
+    if(p.source==='correspondent'){
+      if(added)lines.push(debit(catalog.roles.cash,cents(added),{product:p.id,kind:'incoming'}));
+      if(removed)lines.push(credit(catalog.roles.cash,cents(removed),{product:p.id,kind:'outgoing'}));
+    }else net += added - removed;
   });
   lines.push(net >= 0 ? debit(catalog.roles.cash, cents(net)) : credit(catalog.roles.cash, cents(-net)));
   post(catalog.chart, ledger, { period, phase: 'clearing', source: 'deposits.flows', lines });

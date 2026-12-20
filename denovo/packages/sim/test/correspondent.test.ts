@@ -127,7 +127,7 @@ it('blocks settlement, honors concurrent draws and withdrawals, charges off both
       { id: 2, status: 'draw' },
     ],
   });
-  expect(statement(s)).toMatchObject({ available: 0, dueFrom: 5000000, returned: 5000000, impaired: 9000000 });
+  expect(statement(s)).toMatchObject({ available: 0, dueFrom: 5000000, returned: 5000000, blocked: 9000000, impaired:0 });
   const grid = s.bank.loans.grid;
   const byFamily = new Map<string, number>();
   c.loans.forEach((p, ix) => {
@@ -144,7 +144,7 @@ it('blocks settlement, honors concurrent draws and withdrawals, charges off both
   const prior = structuredClone(s);
   delete prior.bank.loans.grid.interbank;
   const late = Number(lateShares(c, prior).byFamily[family]) * peers;
-  expect(lateShares(c, s).byFamily[family]).toBeCloseTo((late + 4000000) / (peers + statement(s).drawn), 10);
+  expect(lateShares(c, s).byFamily[family]).toBeCloseTo(late / (peers + statement(s).drawn), 10);
   notices(s, {
     recall: false,
     notices: [
@@ -155,7 +155,8 @@ it('blocks settlement, honors concurrent draws and withdrawals, charges off both
   expect(statement(s)).toMatchObject({
     charged: 4000000,
     written: 5000000,
-    withdrawn: 50000000,
+    withdrawn: 25000000,
+    payable:25000000,
     returned: 0,
     recovered: 0,
   });
@@ -214,8 +215,8 @@ it('conserves principal, limits and gross settlements through a stressed run and
 it('interrupts intake on prior watch, lets verified cures settle and stops on missing review', () => {
   const s = start();
   notices(s, { recall: false, notices: [{ id: 1, status: 'watch' }] });
-  expect(statement(s).impaired).toBe(10000000);
-  expect(Number(s.bank.loans.allowance[i])).toBeGreaterThan(800000);
+  expect(statement(s).impaired).toBe(9000000);
+  expect(Number(s.bank.loans.allowance[i])).toBeGreaterThan(360000);
   notices(s, { recall: false, notices: [{ id: 1, status: 'current' }] });
   expect(statement(s)).toMatchObject({ won: 0, impaired: 0 });
   expect(statement(start(5, { ...terms, correspondent: { ...mandate, reviewed: false } })).stock).toBe(0);

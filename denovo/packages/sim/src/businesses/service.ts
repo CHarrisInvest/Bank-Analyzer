@@ -1,5 +1,5 @@
 import type {Instructions} from '@denovo/config';
-import type {Interbank} from './correspondent';
+import {invalidNotice,type Interbank} from './correspondent';
 import type {dealerFlows,Movement} from './dealer';
 import {type Delivery,type DealerReceipt,brokerProgram} from '@denovo/config';
 import type {AgencyClose} from './agency';
@@ -112,7 +112,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         return d?.pool!=='correspondent'||!!d.instructions||d.completed!==undefined||
           (!!x.successor&&d.exit===undefined)||x.notices.some(n=>{
             const r=last?.banks.find(v=>v.id===n.id);
-            return !r||(n.status==='receipt'? !r.failed||!n.receipt||n.chargedMonth!==r.failedAt||n.receipt>r.claim||r.receipted:r.failed);
+            return invalidNotice(r,n,s.meta.monthIndex,x.recall);
           });
       }) ||
       edit.data.lines.some(row=>{
@@ -387,6 +387,7 @@ export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   issuing?:IssuingClose;
   treasury?:TreasuryClose;
   interbank?:Interbank;
+  reserves?:{overlay:number;acl:number;unused:number;provision:number};
   stock: number;
   lost: number;
   asked: number;

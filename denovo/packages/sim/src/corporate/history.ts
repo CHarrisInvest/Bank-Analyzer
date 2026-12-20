@@ -115,6 +115,10 @@ function bankDetail(catalog: Catalog, state: GameState) {
       if (!grid.balance[cell]) continue;
       for (let k = 0; k < LATE_SLOTS; k++) stages[k] = (stages[k] as number) + (grid.late[cell * LATE_SLOTS + k] as number);
     }
+    if(grid.interbank?.product===i)for(const r of grid.interbank.positions){
+        const k=r.nonaccrual?LATE.liquidation:r.late>=3?LATE.days90:r.late===2?LATE.days60:r.late?LATE.missed:-1;
+        if(k>=0)stages[k]=Number(stages[k])+r.amount;
+      }
     const stops = catalog.credit.nonaccrualAt90[i] === 1;
     const late = stages[LATE.days90] as number;
     return { id: p.id, days30: (stages[LATE.missed] as number) + (stages[LATE.troubled] as number),

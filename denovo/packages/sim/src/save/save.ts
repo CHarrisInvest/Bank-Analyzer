@@ -56,7 +56,7 @@ import { craStateProblem } from '../game/cra';
 import { planProblem } from '../game/plan';
 import { organizationProblem } from '../corporate/validation';
 import { applicationsStateProblem } from '../game/applications';
-import { type ArraySection, parseTree, arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
+import { type ArraySection,type Destination, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
 export { SAVE_VERSION };
@@ -376,11 +376,17 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
     const binaryStart = Math.ceil((4 + jsonLength) / ALIGN) * ALIGN;
     if (binaryStart > wire.length) throw new CodecError('the save is cut short');
     const json = fromText.decode(wire.subarray(4, 4 + jsonLength));
-    const parsed=parseTree(json);
-    const binary = regroupBytes(wire.subarray(binaryStart), arraySections(json,parsed), true);
-    // The hash is of the body as the arrays lie, not as the file packs them.
-    if (fingerprint(layOut(json, binary)) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
-    tree = decodeTree(json, binary,parsed) as Record<string, unknown>;
+    const packed=wire.subarray(binaryStart);
+    const binary=new Uint8Array(packed.length);
+    // Decode into a private tree. Record destinations while checking the
+    // markers so restoring their bytes needs no second tree traversal.
+    const sections:Destination[]=[];
+    tree=decodeTree(json,binary,sections) as Record<string,unknown>;
+    regroupBytes(packed,sections,true,binary);
+    for(let i=4+jsonLength;i<binaryStart;i++) if(wire[i]) throw new CodecError('invalid padding');
+    wire.set(binary,binaryStart);
+    for(const {bytes,offset} of sections)bytes.set(binary.subarray(offset,offset+bytes.length));
+    if (fingerprint(wire) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
   } catch (error) {
     if (error instanceof CodecError || error instanceof TypeError || error instanceof RangeError) throw new SaveError('corrupt', 'the save file is damaged');
     throw error;

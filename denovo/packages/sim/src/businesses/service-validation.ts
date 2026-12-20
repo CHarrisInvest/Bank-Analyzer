@@ -14,7 +14,8 @@ import { serviceCosts } from './service';
 import { leafOf } from '../accounting/coa';
 import { periodRecord } from '../accounting/ledger';
 import type { Provider } from './demand';
-import {invalidBanks,position,deposit} from './correspondent';
+import {journalMismatch} from './reciprocal';
+import {invalidNotice,invalidBanks,position,deposit} from './correspondent';
 import {instructions} from '@denovo/config';
 import {CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
@@ -37,7 +38,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
    !book?.desks.some(d=>d.brokerage&&d.history.length))return true;
   const banks=book?.desks.findLast(d=>d.pool==='correspondent'&&d.history.length);
   const x=banks?.history.at(-1)?.interbank;
-  if((x?.dueTo??0)!==(s.bank.deposits.balance[c.deposits.findIndex(p=>p.id===deposit)]??0)||
+  if((x?.accrued??0)!==s.bank.deposits.accrued[c.deposits.findIndex(p=>p.id===deposit)]||(x?.dueTo??0)!==(s.bank.deposits.balance[c.deposits.findIndex(p=>p.id===deposit)]??0)||
     (x?.dueFrom??0)!==s.bank.ledger.balances[leafOf(c.chart,c.config.correspondent.asset)]||
     JSON.stringify(s.bank.loans.grid.interbank)!==JSON.stringify(x?position(c,x):undefined))return true;
   if (!e) return false;
@@ -247,7 +248,12 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       }
       if(h.interbank&&h.month>=(s.bank.ledger.firstPeriod??0)&&(d.completed===undefined||h.month<=d.completed)){
         const r=periodRecord(s.bank.ledger,h.month),x=h.interbank;
-        if(r.activity[leafOf(c.chart,'5165')]!==x.expense||
+        const a=h.reserves,old=prev?.reserves;
+        const frozen=x.tape.reduce((n,t)=>n+(t.opening.failed||t.defaulted?t.opening.pending+t.requested-t.discharge:0),0);
+        if(x.input.exiting!==(d.exit!==undefined&&d.exit<=h.month)||!a||a.acl!==Math.round(x.acl*(1+a.overlay))||
+           a.unused!==frozen+Math.round((x.reserve-frozen)*(1+a.overlay))||
+           ((prev||!packet)&&a.provision!==a.acl+a.unused+x.charged-x.recovered-(old?.acl??0)-(old?.unused??0))||
+           journalMismatch(c,s.bank.ledger,d.id,h)||r.activity[leafOf(c.chart,'5165')]!==x.expense||
            r.activity[leafOf(c.chart,c.config.correspondent.income)]!==-x.earned||
            r.closing[leafOf(c.chart,'2175')]!==-x.dueTo||r.closing[leafOf(c.chart,'1475')]!==x.drawn||
            r.closing[leafOf(c.chart,c.config.correspondent.asset)]!==x.dueFrom)return true;
@@ -295,7 +301,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     if(d.instructions&&(d.completed!==undefined||d.instructions.successor&&d.exit===undefined||
       d.instructions.notices.some(n=>{
         const r=last?.interbank?.banks.find(x=>x.id===n.id);
-        return !r||(n.status==='receipt'?!r.failed||r.receipted||n.chargedMonth!==r.failedAt||Number(n.receipt)>r.claim:r.failed);
+        return invalidNotice(r,n,next,!!d.instructions?.recall);
       })))return true;
     if(d.pool==='cards' && (
       d.modules || d.terms || (d.transfer && (d.transfer.action!=='transfer'||d.transfer.counterparty!==(b.terms.cards?.issuer??b.terms.issuing?.processor))) ||

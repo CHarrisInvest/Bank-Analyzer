@@ -1,3 +1,7 @@
+import { cashBalance } from '../bank/bank';
+import { fundingRoom } from '../bank/funding';
+import { fundingStandingOf } from '../game/sales';
+import { mismatched, reciprocal, type Ticket } from './reciprocal';
 import type { Rng } from '../core/rng';
 import { interbankInputs, type InterbankInputs as Inputs, type BusinessCase } from '@denovo/config';
 import { totalDeposits } from '../bank/measures';
@@ -18,10 +22,12 @@ const depositIndex = (c: Catalog) => c.deposits.findIndex((p) => p.id === deposi
 
 // Outside domestic banks. One gross reciprocal file per independent legal name.
 // Keep drawn and undrawn amounts until expiry even after service is transferred.
-interface Respondent {
+export interface Respondent {
   id: number;
   failedAt: number;
   receipted: boolean;
+  placementClaim: number;
+  placementCollected: boolean;
   active: boolean;
   watch: boolean;
   blocked: boolean;
@@ -31,7 +37,29 @@ interface Respondent {
   drawn: number;
   limit: number;
   expires: number;
+  hold: boolean;
+  recall: boolean;
+  nonaccrual: boolean;
+  late: number;
+  pending: number;
+  accrued: number;
+  loanDue: number;
+  placementDue: number;
   claim: number;
+}
+export function invalidNotice(r: Respondent | undefined, n: Inputs['orders']['notices'][number], month: number, recall: boolean) {
+  if (!r) return true;
+  switch (n.status) {
+    case 'released': return !r.hold;
+    case 'discharge': return !r.failed || !r.pending || !n.verified || n.chargedMonth !== r.failedAt;
+    case 'placementReceipt': return !r.failed || r.placementCollected || n.chargedMonth !== r.failedAt || Number(n.receipt) > r.placementClaim;
+    case 'receipt': return !r.failed || r.receipted || n.chargedMonth !== r.failedAt || Number(n.receipt) > r.claim;
+    case 'returned': return r.failed || r.hold || !(r.recall || recall) || Number(n.returned) > r.dueFrom;
+    case 'draw': return r.failed || month >= r.expires || !!r.pending || r.drawn >= r.limit || !!r.late || r.nonaccrual;
+    case 'missed':
+    case 'nonaccrual': return r.failed || !r.drawn;
+    default: return r.failed;
+  }
 }
 export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a: Plan, available: number) {
   const q = c.config.correspondent,
@@ -43,7 +71,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
   const capital = cap?.totalCapital ?? 0;
   const single = Math.floor(
     capital *
-      Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare),
+    Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * chosen.material.houseLimitShare),
   );
   const prior = d.history.at(-1)?.interbank;
   const disrupted = !!s.incidents.tail;
@@ -66,7 +94,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
       (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))
     ) &&
     t.limit + t.placement <= single &&
-    !(a.policy.mode !== 'manual' && prior?.impaired)
+    !(a.policy.mode !== 'manual' && (prior?.impaired || prior?.blocked))
   );
   if (!renew) a.room = 0;
   if (disrupted) {
@@ -82,16 +110,16 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
   const limits = cap && capitalRoom(cap, chosen.capitalTargets).byTarget;
   const rwa =
     limits && chosen.growthGate
-      ? Math.max(0, Math.min(limits.cet1, limits.total) / q.weight)
+      ? Math.max(0, Math.min(limits.cet1, limits.total) / q.weight - (prior?.unused ?? 0) * (1 - Number(c.loanCommitmentConversion[loanIndex(c)])))
       : Number.MAX_SAFE_INTEGER;
   const floor = totalDeposits(c, s.bank.ledger.balances) * chosen.minimumCashShareOfDeposits;
   const room = Math.floor(
     Math.min(
       rwa,
-      Math.max(0, available - floor - a.fixed - a.payroll - a.severance - a.termination - (prior?.unused ?? 0)),
+      Math.max(0, available - floor - a.fixed - a.payroll - a.severance - a.termination - (prior?.unused ?? 0) - (prior?.payable ?? 0) - (prior?.accrued ?? 0)),
     ),
   );
-  return { orders, disrupted, renew, room, single, aggregate: Math.floor(capital * q.aggregate) };
+  return { orders, disrupted, exiting: d.exit !== undefined, renew, room, single, aggregate: Math.floor(capital * q.aggregate) };
 }
 
 function empty(id: number): Respondent {
@@ -99,6 +127,7 @@ function empty(id: number): Respondent {
     id,
     failedAt: -1,
     receipted: false,
+    placementClaim: 0, placementCollected: false,
     active: true,
     watch: false,
     blocked: false,
@@ -108,6 +137,14 @@ function empty(id: number): Respondent {
     drawn: 0,
     limit: 0,
     expires: 0,
+    hold: false,
+    recall: false,
+    nonaccrual: false,
+    late: 0,
+    pending: 0,
+    accrued: 0,
+    loanDue: 0,
+    placementDue: 0,
     claim: 0,
   };
 }
@@ -124,8 +161,8 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     Math.max(
       0,
       funds -
-        q.depositSpread +
-        (a.price === 'discount' ? q.priceStep : a.price === 'premium' ? -q.priceStep : 0),
+      q.depositSpread +
+      (a.price === 'discount' ? q.priceStep : a.price === 'premium' ? -q.priceStep : 0),
     ),
   );
   const lending = Math.max(0, funds + p.rate.spread),
@@ -135,6 +172,7 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     draw = 0,
     charged = 0,
     recovered = 0,
+    placementRecovered = 0,
     written = 0,
     placed = 0,
     returned = 0,
@@ -149,14 +187,15 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     drawn = 0,
     dueTo = 0,
     dueFrom = 0;
+  let placementRisk = 0;
   let lost = 0,
     stock = 0,
     failed = 0,
     impaired = 0,
     largest = 0;
   let room = input.room,
-    exposure = old.reduce((n, r) => n + r.limit + r.dueFrom, 0);
-  const runoff = !a.authority,
+    exposure = old.reduce((n, r) => n + r.limit + r.dueFrom + r.loanDue + r.placementDue, 0);
+  const runoff = input.exiting,
     transfer = !!orders.successor?.accepted && !disrupted;
   const refinance = p.term.refinancedShare ?? 0;
   const attrition =
@@ -167,20 +206,55 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
   let churn = runoff
     ? Math.ceil(attrition)
     : Math.floor((a.month + 1) * attrition) - Math.floor(a.month * attrition);
+  // The clearing envelope is gross. Never finance a payment from an
+  // unconfirmed recall, fresh deposits or assumed estate recoveries.
+  let fundsLeft = input.settlement, shortfall = 0, pending = 0, payable = 0, estate = 0,
+    recalled = 0, blocked = 0, paidExpense = 0, accrued = 0, loanDue = 0, placementDue = 0,
+    loanCash = 0, placementCash = 0, discharged = 0, expired = 0, accepted = 0;
+  let openingBase = 0, closingBase = 0, allocated = 0;
+  const send = (amount: number, unavailable: boolean) => {
+    if (unavailable) return 0;
+    const sent = Math.min(amount, fundsLeft);
+    shortfall += amount - sent;
+    fundsLeft -= sent;
+    return sent;
+  };
+  const tape: Ticket[] = [];
   const settle = (r: Respondent, fresh: boolean) => {
     const x = { ...r },
       n = orders.notices.find((v) => v.id === r.id);
     const status = input.defaults.includes(r.id) ? 'failed' : n?.status;
+    x.hold = n?.status === 'blocked' || (r.hold && n?.status !== 'current' && n?.status !== 'released');
+    x.blocked = disrupted || x.hold;
+    // A draw tendered in time precedes the close's default determination.
+    const requested = !fresh && !r.failed && a.month < r.expires &&
+      (n?.status === 'draw' || (run && !r.nonaccrual && !r.late)) ? r.limit - r.drawn - r.pending : 0;
+    x.pending += requested;
+    accepted += requested;
     if (status === 'failed' && !x.failed) {
       charged += x.drawn;
       written += x.dueFrom;
       x.claim = x.drawn;
+      x.placementClaim = x.dueFrom;
       x.failed = true;
       x.failedAt = a.month;
-      x.drawn = x.limit = x.dueFrom = 0;
+      expired += x.limit - x.drawn - x.pending;
+      x.drawn = x.dueFrom = 0;
+      x.limit = x.pending;
     }
     if (x.failed) {
-      const receipt = n?.receipt ?? 0;
+      if (status === 'discharge') {
+        if (!n?.verified || n.chargedMonth !== x.failedAt || !x.pending) throw Error('Unverified discharge');
+        discharged += x.pending;
+        x.pending = x.limit = 0;
+      }
+      if (n?.status === 'placementReceipt') {
+        if (invalidNotice(r, n, a.month, orders.recall) || !n.verified || !n.receipt) throw Error('Unverified placement recovery');
+        x.placementCollected = true;
+        x.placementClaim -= n.receipt;
+        placementRecovered += n.receipt;
+      }
+      const receipt = n?.status === 'receipt' ? n.receipt ?? 0 : 0;
       if (receipt && (receipt > x.claim || x.receipted || n?.chargedMonth !== x.failedAt || !n.verified))
         throw Error('Unverified recovery');
       if (receipt) x.receipted = true;
@@ -189,23 +263,46 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
       failed++;
     }
     x.watch = !x.failed && (status === 'watch' || (x.watch && status !== 'current'));
-    x.blocked = !x.failed && (disrupted || status === 'blocked' || (x.blocked && status !== 'current'));
-    if (!fresh && x.active && (x.failed || run || transfer || status === 'withdraw' || x.watch || churn > 0)) {
+    x.late = x.failed || status === 'current' ? 0 : r.late || status === 'missed' ? r.late + 1 : 0;
+    x.nonaccrual = !x.failed && (status === 'nonaccrual' || (r.nonaccrual && status !== 'current') ||
+      (x.late >= 3 && c.credit.nonaccrualAt90[loanIndex(c)] === 1));
+    if (!fresh && x.active && (x.failed || run || transfer || status === 'withdraw' || churn > 0)) {
       x.active = false;
       lost++;
       if (churn > 0) churn--;
     }
     if (fresh) x.dueTo = q.deposit;
-    // A failure creates a gross payable to the estate, never set-off.
-    if (!x.active && !x.blocked) x.dueTo = 0;
-    if (!x.failed && !x.blocked) {
-      if (!x.active || orders.recall) x.dueFrom = 0;
-      if (a.month >= x.expires) {
-        if (!x.watch) {
-          paid += x.drawn;
-          x.drawn = x.limit = 0;
-        } else x.limit = x.drawn;
+    // Prior deposit interest, withdrawal, then contractual draw in roster
+    // order. Unsent amounts stay with the original claimant, even on exit.
+    const coupon = send(r.accrued, x.blocked);
+    paidExpense += coupon;
+    if (!x.active) x.dueTo -= send(x.dueTo, x.blocked);
+    if (!x.active) payable += x.dueTo;
+    openingBase += r.dueTo; closingBase += x.dueTo;
+    const total = round((openingBase * rate + closingBase * rate) * (1 / 12 / 2));
+    x.accrued = r.accrued - coupon + total - allocated;
+    allocated = total;
+    accrued += x.accrued;
+    if (x.failed) estate += x.dueTo + x.accrued;
+    const review = x.watch || x.nonaccrual || !!x.late;
+    x.recall = !!x.dueFrom && (r.recall || orders.recall || !x.active);
+    if (x.recall && !x.blocked) {
+      if (status === 'returned') x.dueFrom -= Number(n?.returned);
+      else if (!review) x.dueFrom = 0;
+    }
+    x.recall = x.recall && !!x.dueFrom;
+    if (x.recall) recalled += x.dueFrom;
+    if (!x.failed && a.month >= x.expires) {
+      expired += x.limit - x.drawn - x.pending;
+      x.limit = x.drawn + x.pending;
+      if (!x.blocked && !review) {
+        paid += x.drawn;
+        x.limit -= x.drawn;
+        x.drawn = 0;
       }
+    }
+    const repayment = x.failed ? 0 : r.drawn - x.drawn;
+    if (!x.failed && !x.blocked && !review) {
       // A deterministic fraction of maturing borrowers tenders again.
       const rolls =
         fresh ||
@@ -217,7 +314,8 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
         input.renew &&
         !run &&
         !x.limit &&
-        room >= t.limit &&
+        Math.min(room, fundsLeft) >= t.limit &&
+        x.dueFrom + x.loanDue + x.placementDue + t.limit <= input.single &&
         exposure + t.limit <= input.aggregate
       ) {
         x.limit = t.limit;
@@ -229,31 +327,57 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
         x.active &&
         fresh &&
         !orders.recall &&
-        room >= t.placement &&
+        Math.min(room, fundsLeft - x.limit) >= t.placement &&
         exposure + t.placement <= input.aggregate
       ) {
         x.dueFrom = t.placement;
-        room -= x.dueFrom;
+        room -= x.dueFrom; fundsLeft -= x.dueFrom;
         exposure += x.dueFrom;
       }
-      if (a.month < x.expires) {
-        const usage = run || x.watch || status === 'draw' ? 1 : Math.min(1, q.usage + stress);
-        const increase = Math.max(0, round(x.limit * usage) - x.drawn);
-        draw += increase;
-        x.drawn += increase;
-      }
-      available += x.dueFrom;
-      if (!x.watch) {
-        interest += round((x.drawn * lending) / 12);
-        earned += round((x.dueFrom * placement) / 12);
-      }
     }
+    // Modeled utilization requests apply only to eligible performing
+    // facilities. Accepted draws survive maturity and policy restrictions.
+    const normal = !x.failed && !x.blocked && !review && a.month < x.expires
+      ? Math.max(0, round(x.limit * Math.min(1, q.usage + stress)) - x.drawn - x.pending) : 0;
+    x.pending += normal;
+    accepted += normal;
+    const funded = send(x.pending, x.blocked || x.failed);
+    x.drawn += funded;
+    x.pending -= funded;
+    draw += funded;
+    pending += x.pending;
+    if (!x.blocked && !review) available += x.dueFrom;
+    if (x.blocked) blocked += x.drawn + x.dueFrom;
+    // Accrue on funded balances only. Carry unremitted coupons gross.
+    // Reverse unpaid income on failure or a supported nonaccrual.
+    const loanIncome = x.failed || x.nonaccrual ? -r.loanDue : round(x.drawn * lending / 12);
+    const placementIncome = x.failed ? -r.placementDue : round(x.dueFrom * placement / 12);
+    x.loanDue += loanIncome;
+    x.placementDue += placementIncome;
+    const collected = !x.blocked && !x.late && !x.nonaccrual ? x.loanDue : 0;
+    const receivedInterest = !x.blocked && !review ? x.placementDue : 0;
+    x.loanDue -= collected;
+    x.placementDue -= receivedInterest;
+    loanDue += x.loanDue;
+    placementDue += x.placementDue;
+    loanCash += collected;
+    placementCash += receivedInterest;
+    interest += loanIncome;
+    earned += placementIncome;
+    tape.push({
+      id: r.id, opening: r, credit: funded, requested: requested + normal, repayment,
+      withdrawal: r.dueTo + (fresh ? q.deposit : 0) - x.dueTo, deposit: fresh ? q.deposit : 0,
+      returned: x.failed ? 0 : Math.max(0, r.dueFrom - x.dueFrom), placed: fresh ? x.dueFrom : 0,
+      defaulted: !r.failed && x.failed, receipt: n?.status === 'receipt' ? n.receipt ?? 0 : 0, placementReceipt: n?.status === 'placementReceipt' ? n.receipt ?? 0 : 0, coupon, collected, receivedInterest,
+      facility: x.expires > r.expires ? x.limit : 0, discharge: status === 'discharge' ? r.pending : 0
+    });
     const loss =
-      x.watch || x.blocked ? q.watchLoss : p.credit.ttcNco + stress * (p.credit.severeNco - p.credit.ttcNco);
+      review ? q.watchLoss : p.credit.ttcNco + stress * (p.credit.severeNco - p.credit.ttcNco);
     const life = Math.max(1, x.expires - a.month) / 12;
     acl += x.drawn * loss * life;
-    reserve += (x.limit - x.drawn) * loss * life;
-    if (x.watch || x.blocked) impaired += x.drawn + x.dueFrom;
+    reserve += (x.limit - x.drawn) * (x.failed ? 1 : loss * life);
+    placementRisk += x.dueFrom * loss / 12;
+    if (review) impaired += x.drawn + x.dueFrom;
     received += Math.max(0, x.dueTo - r.dueTo);
     withdrawn += Math.max(0, r.dueTo - x.dueTo);
     if (!x.failed) {
@@ -264,9 +388,9 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     dueFrom += x.dueFrom;
     drawn += x.drawn;
     unused += x.limit - x.drawn;
-    largest = Math.max(largest, x.limit + x.dueFrom);
+    largest = Math.max(largest, x.limit + x.dueFrom + x.loanDue + x.placementDue);
     if (x.active) stock++;
-    if (x.active || x.failed || x.dueTo || x.dueFrom || x.limit) banks.push(x);
+    if (x.active || x.failed || x.dueTo || x.dueFrom || x.limit || x.accrued || x.placementDue || x.loanDue) banks.push(x);
   };
   for (const x of old) settle(x, false);
   const pool = q.roster - old.length;
@@ -274,7 +398,7 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     referral = Math.floor(stock * q.referral);
   const bids = Math.floor((q.contacts * (1 - stress)) / price);
   const contest = Math.floor(bids / (1 + c.config.service.outsideWeight * price));
-  const asked = input.renew && !run ? Math.min(pool, portable + referral + contest) : 0;
+  const asked = input.renew && !run && !shortfall ? Math.min(pool, portable + referral + contest) : 0;
   const won = Math.max(0, Math.floor(Math.min(asked, a.room, input.capacity / q.deposit)));
   for (let i = 1, left = won; left > 0 && i <= q.roster; i++) {
     if (old.some((x) => x.id === i)) continue;
@@ -287,12 +411,12 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
   const billable = a.month >= t.expires ? 0 : banks.filter((x) => x.active && !x.blocked).length;
   const transactions = Math.floor(Math.max(0, Math.min(billable, a.limit - a.backlog)) * q.transactions);
   const cost = transactions * q.processing + (disrupted ? round(a.opening * q.outageCost) : 0);
-  const outstanding = !!(dueTo || dueFrom || drawn || unused || withdrawn);
+  const outstanding = !!(dueTo || dueFrom || drawn || unused || withdrawn || accrued || loanDue || placementDue);
   const opening = old.reduce((n, r) => n + r.dueTo, 0);
   const expense = round((opening * rate + dueTo * rate) * (1 / 12 / 2));
   const gross = round((transactions * c.config.service.pools.correspondent.fee * price) / q.transactions);
   const fees = round(gross * (b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1));
-  const net = received - withdrawn + returned - placed + paid - draw + interest + earned + recovered;
+  const net = received - withdrawn + returned - placed + paid - draw + loanCash + placementCash + recovered + placementRecovered;
   return {
     banks,
     input,
@@ -310,6 +434,7 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     charged,
     recovered,
     written,
+    placementRecovered,
     placed,
     returned,
     withdrawn,
@@ -324,26 +449,20 @@ export function clearBanks(c: Catalog, b: BusinessCase, a: Plan, old: Respondent
     dueTo,
     dueFrom,
     failed,
+    placementRisk: round(placementRisk),
     impaired,
     largest,
     outstanding,
     transactions,
     cost,
     net,
-    settled: net + fees - input.priorExpense,
+    settled: net + fees - paidExpense,
+    tape, pending, earmarked: pending + payable + accrued, accepted, discharged, expired, shortfall, payable, estate, recalled, blocked,
+    paidExpense, accrued, loanDue, placementDue, loanCash, placementCash,
     expense,
     fees,
     transfer,
-    mirror: {
-      asset: dueTo,
-      deposit: dueFrom,
-      borrowing: drawn,
-      cash: -net,
-      settled: input.priorExpense - net - fees,
-      commitment: unused,
-      receivable: expense,
-      service: fees,
-    },
+    mirror: reciprocal(tape, rate, lending, placement, fees, a.month, banks),
   };
 }
 export type Interbank = ReturnType<typeof clearBanks>;
@@ -369,20 +488,22 @@ export function competeBanks(
   // The full unsecured balance is lost absent an actual estate receipt.
   const defaults = risk
     ? (prev?.banks ?? [])
-        .filter(
-          (x) =>
-            !x.failed &&
-            risk.uniform() <
-              (x.watch
-                ? c.config.correspondent.watchLoss
-                : credit.ttcNco + stress * (credit.severeNco - credit.ttcNco)) /
-                12,
-        )
-        .map((x) => x.id)
+      .filter(
+        (x) =>
+          !x.failed &&
+          risk.uniform() <
+          (x.watch || x.late || x.nonaccrual
+            ? c.config.correspondent.watchLoss
+            : credit.ttcNco + stress * (credit.severeNco - credit.ttcNco)) /
+          12,
+      )
+      .map((x) => x.id)
     : [];
   const row = clearBanks(c, b, a, prev?.banks ?? [], {
     ...lock,
-    priorExpense: prev?.expense ?? 0,
+    priorExpense: prev?.accrued ?? 0,
+    settlement: Math.max(0, Math.floor(cashBalance(c, s.bank) + Math.min(work.hold.borrowRoom,
+      Object.values(fundingRoom(c, s.bank, s.rates, fundingStandingOf(c, s), decisionsOf(s).waterfall)).reduce((v, n) => v + n, 0)))),
     defaults,
     cap: s.bank.capital?.wellCapitalized ? 1 : depositRateCap(c, s.rates, i, undefined, true),
     capacity: Math.min(Number.MAX_SAFE_INTEGER, work.hold.borrowRoom),
@@ -400,15 +521,15 @@ export function competeBanks(
     )
       throw Error(
         'Overlapping respondent obligations ' +
-          JSON.stringify([
-            a.month,
-            book.balance[i],
-            prev?.dueTo,
-            plan.inflow[cell],
-            plan.outflow[cell],
-            plan.shiftOut[cell],
-            plan.shiftInto[cell],
-          ]),
+        JSON.stringify([
+          a.month,
+          book.balance[i],
+          prev?.dueTo,
+          plan.inflow[cell],
+          plan.outflow[cell],
+          plan.shiftOut[cell],
+          plan.shiftInto[cell],
+        ]),
       );
     book.rate[i] = row.rate;
     book.paidAdd[i] = 0;
@@ -426,7 +547,7 @@ export function competeBanks(
       row.input.orders.successor ||
       row.input.orders.recall ||
       row.charged ||
-      row.withdrawn ||
+      row.pending !== prev?.pending || row.estate !== prev?.estate || row.returned || row.withdrawn ||
       row.impaired !== prev?.impaired
     ) {
       const message =
@@ -436,7 +557,7 @@ export function competeBanks(
         row.withdrawn +
         ', drawn ' +
         row.drawn +
-        ', blocked or watch ' +
+        ', pending ' + row.pending + ', estate ' + row.estate + ', blocked ' + row.blocked + ', watch or late ' +
         row.impaired +
         ', loss ' +
         (row.charged + row.written) +
@@ -467,13 +588,14 @@ export function position(c: Catalog, x: Interbank) {
     recovered: x.recovered,
     acl: x.acl,
     reserve: x.reserve,
+    frozen: x.banks.reduce((total, r) => total + (r.failed ? r.pending : 0), 0),
     dueFrom: x.dueFrom,
-    available: x.available,
+    available: x.available, receivable: x.loanDue + x.placementDue, earmarked: x.earmarked, pending: x.pending, payable: x.payable, accrued: x.accrued, shortfall: x.shortfall,
     rate: x.lending,
     placement: x.placement,
     positions: x.banks
       .filter((r) => r.drawn)
-      .map((r) => ({ amount: r.drawn, until: r.expires, performing: !r.watch && !r.blocked })),
+      .map((r) => ({ amount: r.drawn, until: r.expires, performing: !r.nonaccrual && r.late < 3, late: r.late, nonaccrual: r.nonaccrual })),
   };
 }
 
@@ -502,6 +624,7 @@ export function settleBanks(c: Catalog, s: GameState) {
     entry(cash, p.ledger.balance, x.paid, 'loans.principalRepaid');
     entry(q.asset, cash, x.placed, 'correspondent.placement');
     entry(cash, q.asset, x.returned, 'correspondent.placement');
+    entry(cash, c.roles.provision, x.placementRecovered, 'correspondent.placement');
   }
 }
 
@@ -528,7 +651,8 @@ export function invalidBanks(
 ) {
   const x = h.interbank;
   if (!x) return !!b.terms.correspondent;
-  if (!b.terms.correspondent || !interbankInputs.safeParse(x.input).success) return true;
+  if (!b.terms.correspondent || !interbankInputs.safeParse(x.input).success ||
+      mismatched(x, h.month, prior?.interbank?.banks ?? (first ? [] : undefined))) return true;
   if (
     x.input.renew &&
     (b.terms.correspondent.limit + b.terms.correspondent.placement > x.input.single ||
@@ -541,7 +665,7 @@ export function invalidBanks(
       b.terms.correspondent.expires <= h.month)
   )
     return true;
-  if ((prior || first) && x.input.priorExpense !== (prior?.interbank?.expense ?? 0)) return true;
+  if ((prior || first) && x.input.priorExpense !== (prior?.interbank?.accrued ?? 0)) return true;
   if (
     (prior || first) &&
     x.input.defaults.some((id) => !prior?.interbank?.banks.some((v) => v.id === id && !v.failed))
@@ -579,19 +703,19 @@ export function invalidBanks(
     new Set(x.banks.map((v) => v.id)).size !== x.banks.length ||
     x.banks.some(
       (v) =>
-        v.drawn > v.limit ||
+        v.drawn + v.pending > v.limit ||
         v.limit > Number(b.terms.correspondent?.limit) ||
         v.dueFrom > Number(b.terms.correspondent?.placement) ||
         v.id < 1 ||
         v.id > c.config.correspondent.roster ||
-        ![v.id, v.limit, v.drawn, v.claim, v.dueTo, v.dueFrom].every((n) => Number.isSafeInteger(n) && n >= 0),
+        ![v.id, v.late, v.pending, v.loanDue, v.placementDue, v.accrued, v.limit, v.drawn, v.claim, v.placementClaim, v.dueTo, v.dueFrom].every((n) => Number.isSafeInteger(n) && n >= 0),
     )
   )
     return true;
   if (
     (first || prior) &&
     x.input.orders.notices.some(
-      (n) => !prior?.interbank?.banks.some((v) => v.id === n.id && v.failed === (n.status === 'receipt')),
+      (n) => invalidNotice(prior?.interbank?.banks.find(v => v.id === n.id), n, h.month, x.input.orders.recall),
     )
   )
     return true;

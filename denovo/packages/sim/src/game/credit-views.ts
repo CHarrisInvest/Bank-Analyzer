@@ -150,7 +150,10 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       lost=x.acl/MONTHS_PER_YEAR;
       lossGivenDefault=owed*p.credit.lgd;
       probability=lost*MONTHS_PER_YEAR/p.credit.lgd;
-      stage[LATE.liquidation]=x.positions.reduce((n,r)=>n+(r.performing?0:r.amount),0);
+      for(const r of x.positions){
+        const k=r.nonaccrual?LATE.liquidation:r.late>=3?LATE.days90:r.late===2?LATE.days60:r.late?LATE.missed:-1;
+        if(k>=0)stage[k]=Number(stage[k])+r.amount;
+      }
     }
     if (!(owed > 0) && !(x?.product===i&&x.unused) && !book.chargedOff[i] && !book.recovered[i]) return;
     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.

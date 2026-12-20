@@ -81,13 +81,21 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             owed += held;
             bad += (grid.late[cell * LATE_SLOTS + LATE.days90] as number) + (grid.late[cell * LATE_SLOTS + LATE.liquidation] as number);
           }
+          if(x){
+            owed+=x.balance;
+            for(const p of x.positions)if(!p.performing)bad+=p.amount;
+          }
           state.governance.late = owed > 0 ? bad / owed : 0;
           if (owed > 0 && bad / owed > config.player.allowance.nonperformingAlertShare) state.alerts.push({ kind: 'nonperformingLoans', severity: 'amber', month: ctx.month, ratio: bad / owed, amount: bad });
         }
         // Apply defaulted residual basis before measuring the provision.
         if (prior || state.entityBooks?.sba) serviceSba(catalog, state, prior);
         if(state.bank.loans.grid.securedLine)closeLine(catalog,state);
-        provideForLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, allowanceBasis(catalog, state, conditions, work.driven, ctx.month, (calendar.monthOfYear(ctx.month) % MONTHS_PER_YEAR) + 1, conditionsWork));
+        const basis=allowanceBasis(catalog,state,conditions,work.driven,ctx.month,(calendar.monthOfYear(ctx.month)%MONTHS_PER_YEAR)+1,conditionsWork);
+        const book=state.bank.loans;
+        provideForLoans(catalog,book,state.bank.ledger,ctx.month,lossRates,basis);
+        const close=x&&state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1);
+        if(close&&x)close.reserves={overlay:basis.overlay,acl:Number(book.allowance[x.product]),unused:Number(book.unfunded[x.product]),provision:Number(book.provision[x.product])};
         if(state.bank.loans.grid.issuing)completeIssue(catalog,state);
         const desk = state.entityBooks?.sba?.at(-1)?.history.at(-1);
         if (desk) desk.allowance = Number(state.bank.loans.allowance[seven(catalog)]);

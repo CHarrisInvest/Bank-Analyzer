@@ -98,7 +98,7 @@ export function example() {
   notices(s, { notices: [{ id: 6, status: 'failed' }], recall: true });
   const failure = row(s);
   sign(s, { business: { month: s.meta.monthIndex, id: 1, action: 'runoff' } });
-  play(s);
+  notices(s,{notices:[{id:6,status:'released'}],recall:false});
   notices(s, { notices: [], recall: true, successor: { name: 'successor', accepted: true } });
   const transfer = row(s);
   play(s, 18);

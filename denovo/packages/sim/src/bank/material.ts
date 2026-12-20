@@ -754,23 +754,30 @@ export function recordPurchase(catalog: Catalog, book: MaterialBook, bought: Pur
 }
 
 /** Why a book of loans kept one by one does not agree with the grid it is a part of, or null. */
-export function materialProblem(catalog: Catalog, grid: LoanGrid, book: MaterialBook): string | null {
+export function materialProblem(catalog: Catalog, grid: LoanGrid, book: MaterialBook, checkedGrid=false): string | null {
   if (book.loans.length === 0) return null;
-  const paying = new Float64Array(grid.cells);
-  const late = new Float64Array(grid.cells * LATE_SLOTS);
+  const cells=new Map<number,Float64Array>();
   for (const loan of book.loans) {
     if (!Number.isSafeInteger(loan.balance) || loan.balance <= 0) return `the loan to ${loan.borrower} owes ${loan.balance} cents`;
     if (loan.product < 0 || loan.product >= catalog.loans.length || loan.tier < 0 || loan.tier >= grid.tiers) return `the loan to ${loan.borrower} is of no product or tier`;
     if (!(loan.share > 0 && loan.share <= 1)) return `the bank holds ${loan.share} of the loan to ${loan.borrower}`;
     const cell = cellOf(grid, book, loan);
-    if (loan.stage === PAYING) paying[cell] = (paying[cell] as number) + loan.balance;
-    else late[cell * LATE_SLOTS + loan.stage] = (late[cell * LATE_SLOTS + loan.stage] as number) + loan.balance;
+    let totals=cells.get(cell);
+    if(!totals){totals=new Float64Array(LATE_SLOTS+1);cells.set(cell,totals);}
+    const at=loan.stage===PAYING?LATE_SLOTS:loan.stage;
+    totals[at]=Number(totals[at])+loan.balance;
   }
-  for (let cell = 0; cell < grid.cells; cell++) {
+  // checkBank independently checked every cell and delinquency slot for
+  // nonnegative available balances. Zero claims there necessarily fit.
+  const indices=checkedGrid?[...cells.keys()].sort((a,b)=>a-b):null;
+  for(let i=0;i<(indices?.length??grid.cells);i++){
+    const cell=indices?.[i]??i;
+    const totals=cells.get(cell);
+    const paying=totals?.[LATE_SLOTS]??0;
     const behind = grid.late ? lateIn(grid.late, cell) : 0;
-    if ((paying[cell] as number) > (grid.balance[cell] as number) - behind + SLACK) return `loans kept one by one are ${paying[cell]} cents of a ${catalog.loans[Math.floor(cell / (grid.tiers * grid.buckets))]?.id} cohort that has ${(grid.balance[cell] as number) - behind} paying`;
+    if (paying > (grid.balance[cell] as number) - behind + SLACK) return `loans kept one by one are ${paying} cents of a ${catalog.loans[Math.floor(cell / (grid.tiers * grid.buckets))]?.id} cohort that has ${(grid.balance[cell] as number) - behind} paying`;
     for (let s = 0; s < LATE_SLOTS; s++) {
-      if ((late[cell * LATE_SLOTS + s] as number) > (grid.late ? (grid.late[cell * LATE_SLOTS + s] as number) : 0) + SLACK) return `loans kept one by one are more of a stage of a ${catalog.loans[Math.floor(cell / (grid.tiers * grid.buckets))]?.id} cohort than the cohort has there`;
+      if ((totals?.[s]??0) > (grid.late ? (grid.late[cell * LATE_SLOTS + s] as number) : 0) + SLACK) return `loans kept one by one are more of a stage of a ${catalog.loans[Math.floor(cell / (grid.tiers * grid.buckets))]?.id} cohort than the cohort has there`;
     }
   }
   return null;

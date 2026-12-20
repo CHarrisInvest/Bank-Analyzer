@@ -620,3 +620,18 @@ it('keeps display copy compatible while gate criteria and economic inputs still 
   gate.value = other.id;
   expect(createEngine(edited, { checkInvariants: true }).identity()).not.toEqual(engine.identity());
 });
+
+it('keeps marker destinations private and rejects reordered, inherited or overlapping layout markers',()=>{
+  const bytes=new Uint8Array(16);
+  for(const json of ['{"$array":["constructor",0,1]}','{"$array":["f64",8,1]}','[{"$array":["f64",0,1]},{"$array":["f64",0,1]}]']){
+    expect(()=>decodeTree(json,bytes,[])).toThrow(CodecError);
+  }
+  const source={nested:[{a:new Float64Array([2]),b:new Float64Array([3])}],plain:{value:7}};
+  const x=encodeTree(source);
+  const copy=decodeTree(x.json,x.binary) as typeof source;
+  expect(copy).toEqual(source);
+  expect(copy.nested[0]?.a.buffer).not.toBe(copy.nested[0]?.b.buffer);
+  source.plain.value++;
+  expect(copy.plain.value).toBe(7);
+  expect(encodeTree(source).json).not.toEqual(x.json);
+});

@@ -82,8 +82,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Pass only the unspent capacity on to the ordinary closings.
         const desk=state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed);
         const r=desk?.history.at(-1)?.interbank,prior=desk?.history.at(-2)?.interbank;
-        const reserved=r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-(prior?.unused??0)-(prior?.dueFrom??0))*config.correspondent.weight:0;
-        room=Math.max(0,room-(r?.unused??0));
+        const reserved=r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0;
+        room=Math.max(0,room-(r?.unused??0)-(r?.payable??0)-(r?.accrued??0));
         let leased = 0;
         if (state.entityBooks?.leases) {
           const index = product(catalog);

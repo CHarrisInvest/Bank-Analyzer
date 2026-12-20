@@ -3,7 +3,7 @@ import type { Model } from '../src/businesses/economics';
 import { interbankCurves, type Mix } from '../src/businesses/interbank-economics';
 
 // Independent replacement-cost reconstruction. Signed amounts rounded at each posting.
-export function bracket(model: Model, m: Mix, price: 'discount' | 'standard' | 'premium', stress: boolean) {
+export function bracket(model: Model, m: Mix, price: 'discount' | 'standard' | 'premium', stress: boolean, detail=false) {
   const t = c.service.pools.correspondent,
     q = c.correspondent;
   const scale = stress ? 1.25 : 1;
@@ -43,7 +43,7 @@ export function bracket(model: Model, m: Mix, price: 'discount' | 'standard' | '
     }
     return lastLoss === months || target > pace * months ? null : lastLoss + 1;
   });
-  return { signs, distance: next < 0 ? null : next - at, payback, contribution: profit[at] };
+  return { ...(detail?{profit}:{}), signs, distance: next < 0 ? null : next - at, payback, contribution: profit[at] };
 }
 export function study(bases: Model[], mix: Mix) {
   const rows = [];

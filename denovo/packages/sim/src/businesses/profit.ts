@@ -352,21 +352,21 @@ export function capture(
         const x=close.interbank;
         const dep=deposits.get('correspondent_due_to')?.[0];
         if(dep)dep.accounts=0;
-        const cash=x.received-x.withdrawn-(d.history.at(-2)?.interbank?.expense??0)+x.recovered;
+        const cash=x.received-x.withdrawn-x.paidExpense+x.recovered;
         f.cash+=cash;alm.cash-=cash;
         const loan=loans.get('loans_to_depositories');
         if(loan){
           loan.interestIncome+=x.interest;
           f.interestIncome-=x.interest;
-          const credit=x.paid-x.draw+x.interest+x.recovered;
+          const credit=x.paid-x.draw+x.loanCash+x.recovered;
           f.cash-=credit;loan.cash+=credit;
         }
         if(dep){
-          const funding=x.received-x.withdrawn-(d.history.at(-2)?.interbank?.expense??0);
+          const funding=x.received-x.withdrawn-x.paidExpense;
           f.cash-=funding;dep.cash+=funding;
         }
         f.balance=x.dueFrom;
-        f.rwa=x.dueFrom*c.config.correspondent.weight;alm.rwa-=f.rwa;
+        f.rwa=(x.dueFrom+x.loanDue+x.placementDue)*c.config.correspondent.weight;alm.rwa-=f.rwa;
         f.ftp=-round(x.dueFrom*match.curve(1)/12);
       }
       if(close?.custody){
@@ -893,7 +893,12 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
           return 'Invalid desk fees';
         if(h.interbank){
           const x=h.interbank;
-          if(service.interestIncome!==x.earned||service.balance!==x.dueFrom||service.provision!==x.written||
+          const loan=bank.find(f=>f.product==='loans_to_depositories');
+          const dep=bank.find(f=>f.product==='correspondent_due_to');
+          if(h.reserves&&((loan?.provision??0)!==h.reserves.provision||(loan?.interestIncome??0)!==x.interest||
+            (dep?.interestExpense??0)!==x.expense||service.cash+(loan?.cash??0)+(dep?.cash??0)!==
+            -x.mirror.settled-service.noninterestExpense-h.shared))return 'Invalid respondent cash or credit';
+          if(service.interestIncome!==x.earned||service.balance!==x.dueFrom||service.provision!==x.written-x.placementRecovered||
             service.noninterestExpense!==h.payroll+h.severance+h.payout+h.fixed+h.termination+h.unitCost+h.step+x.cost)
             return 'Invalid respondent settlement';
         }

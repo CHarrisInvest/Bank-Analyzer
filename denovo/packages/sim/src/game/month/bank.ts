@@ -172,7 +172,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (bank.fees.covered && !covered) state.alerts.push({ kind: 'interchangeCapped', severity: 'amber', month: ctx.month, amount: bank.fees.yearEndAssets });
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
         beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
-        beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare });
+        beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare },state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank?.paidExpense);
         beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month, { rates: state.rates, economy: state.macro?.values ?? null, monthOfYear: calendar.monthOfYear(ctx.month) });
         const terms = decisionsOf(state).depositTerms;
         applyDepositFlows(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.inflow, depositPlan.outflow, { rateIn: depositPlan.inflowRate, rateOut: depositPlan.outflowRate, promoAdd: terms.promoAdd, promoMonths: terms.promoMonths });
@@ -303,7 +303,8 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           });
           depositChecks(state, month);
         }
-        const cash = cashBalance(catalog, bank);
+        const gap=bank.loans.grid.interbank?.shortfall??0;
+        const cash = gap ? -gap : cashBalance(catalog, bank);
         if (cash < 0) alert({ kind: 'liquidityFailure', severity: 'red', amount: cash });
         else if (result.shortfall > 0) alert({ kind: 'cashBelowMinimum', severity: 'amber', amount: result.shortfall });
         if (capital.deNovoLeverageShortfall) alert({ kind: 'deNovoLeverageShortfall', severity: 'red', ratio: capital.leverageRatio });

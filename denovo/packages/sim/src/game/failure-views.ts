@@ -90,6 +90,7 @@ export const FAILURE_CAUSES = ['creditLosses', 'operatingCosts', 'interestMargin
 export type FailureCause = (typeof FAILURE_CAUSES)[number];
 
 export interface PostMortemView {
+  readonly correspondent?: {deposits:number;interest:number;withdrawals:number;estate:number;unused:number;pending:number;shortfall:number};
   /** Separately owned cash and capital at failure, dollars. */
   readonly holding: { readonly cashAvailable: number; readonly unpaid: number; readonly consolidatedCet1: number;
     readonly order: boolean; readonly supportSettled: number } | null;
@@ -160,6 +161,9 @@ export function postMortemView(catalog: Catalog, state: GameState): PostMortemVi
   ];
   const review = state.organization.parent?.review;
   return {
+    ...(()=>{const x=state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank;
+      return x?{correspondent:{deposits:dollars(x.dueTo),interest:dollars(x.accrued),withdrawals:dollars(x.payable),estate:dollars(x.estate),unused:dollars(x.unused),pending:dollars(x.pending),shortfall:dollars(x.shortfall)}}:{};
+    })(),
     holding: review ? { cashAvailable: dollars(review.capacity), unpaid: dollars(review.input.unpaid),
       consolidatedCet1: dollars(review.capital.cet1), order: review.order, supportSettled: dollars(review.settled) } : null,
     month: failure.month,

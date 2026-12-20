@@ -227,7 +227,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     if (paid < 0 || !Number.isSafeInteger(paid)) failures.push(`${bank.name}: fees paid to partners on ${p.id} are ${paid} cents`);
   });
   // Each loan kept one by one is a part of its cohort.
-  const apart = materialProblem(catalog, grid, loans.material);
+  const apart = materialProblem(catalog, grid, loans.material, failures.length===0);
   if (apart) failures.push(`${bank.name}: ${apart}`);
   // Property taken in foreclosure is carried in its own account; what is in foreclosure and on modified terms is a part of its cohort.
   tie('other real estate owned', propertyCarried(loans.workouts), catalog.roles.otherRealEstateOwned, 1);
@@ -273,7 +273,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
   tie('what is frozen of securities moved to held to maturity', securities.frozenTotal, accounts.transferred, 1);
   for (const problem of securitiesProblems(catalog, securities)) failures.push(`${bank.name}: ${problem}`);
-  tie('interest receivable', total(loans.accrued) + total(loans.sales.accrued) + securities.accrued+bank.finance.holdings.reduce((v,h)=>v+h.accrued,0), catalog.roles.accruedInterestReceivable, 1);
+  tie('interest receivable', total(loans.accrued) + (loans.grid.interbank?.receivable??0) + total(loans.sales.accrued) + securities.accrued+bank.finance.holdings.reduce((v,h)=>v+h.accrued,0), catalog.roles.accruedInterestReceivable, 1);
 
   // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the
   // ladders, interest earned and owed, and what is borrowed and accrued.

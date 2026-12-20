@@ -119,7 +119,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     }
     if (d.pool === 'treasury') reserved += lockTreasury(c, s, d, a, available);
     if(banks&&b.terms.correspondent){
-      reserved+=(last?.interbank?.unused??0)+Math.floor(a.room)*(b.terms.correspondent.limit+b.terms.correspondent.placement);
+      reserved+=(last?.interbank?.payable??0)+(last?.interbank?.accrued??0)+(last?.interbank?.unused??0)+Math.floor(a.room)*(b.terms.correspondent.limit+b.terms.correspondent.placement);
     }
     if (d.bank) {
       reserved += a.payroll + a.severance + a.termination;
@@ -491,8 +491,14 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       if(h.interbank){
         const x=h.interbank,q=c.config.correspondent,loan=c.loans.find(p=>p.id===product);
         if(!loan)throw Error('Missing bank line');
-        entry(c.roles.cash,q.income,x.earned);
-        entry(c.roles.cash,loan.ledger.interestIncome,x.interest);
+        const collect=(account:string,income:number,received:number)=>{
+          const ar=c.roles.accruedInterestReceivable;
+          if(income<0)entry(account,ar,-income);
+          else entry(ar,account,income);
+          entry(c.roles.cash,ar,received);
+        };
+        collect(q.income,x.earned,x.placementCash);
+        collect(loan.ledger.interestIncome,x.interest,x.loanCash);
 
       }
       if(h.dealer){

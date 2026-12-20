@@ -225,7 +225,7 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   const x=bank.loans.grid.interbank;
   if(x){
     const key=benchmarkKey('fedFunds');
-    if(x.available)atCall(LINE.dueFrom,x.available,x.placement,key);
+    if(x.dueFrom)atCall(LINE.dueFrom,x.dueFrom,x.placement,key);
     for(const r of x.positions)if(r.performing)add({line:LINE['loans.specialty'],amount:r.amount,rate:x.rate,payments:NONE,
       quiet:0,smm:0,until:Math.max(1,r.until-nextMonth+1),floats:true,reset:x.rate,key,passUp:1,passDown:1,floor:0,
       discount:x.rate,discountKey:key,valued:true,cell:-1,assumed:false});

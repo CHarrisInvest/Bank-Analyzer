@@ -1755,3 +1755,26 @@ Recommended defaults under the owner's Stage 18 authorization, 20 December 2026.
 | 9.18.12 | Save 96 and rule 39, same data. Append the two accounts and retain prior-hash tests after removing their zero slots. | Reuse old array layouts or migrate earlier saves | Save identity, previous-books and verification pins. Both ordered supplied hashes reproduce with the two inactive leaves removed. |
 | 9.18.13 | Record typed array layout during encoding and share the decoded document during load. | Relax the Batch A timeout or skip history checks | Save codec and save. Profiling found compression, JSON traversal and validation in repeated round trips. Preserve integrity, marker checks, history and invariants. |
 | 9.18.14 | Following a 20.75% W13 forecast regression, use the same security class marks for pledging and liquidity, and reuse the full closing loan totals for rating concentration. Include separate institutional credit in policy arrears. | Reprice identical holdings, scan only pooled loans or omit expensive forecast work | Pledging, liquidity, ratings and policy. The shared snapshot is local to one measurement. Independent tests reconstruct the family mix and impaired share. Preserve both timing series. |
+
+### Phase 9 Stage 18 — Correspondent banking corrective pass
+
+20 December 2026. Owner-authorized findings and timing work, recommended
+defaults taken under §§8–9. Retain 9.18.1–14 above as original decisions.
+For ID 23, 9.18.15–20 amend 9.18.3–10. In particular they supersede
+9.18.5's statement that blocked balances cannot earn and clarify the
+timing of 9.18.8's estate payment and recovery. 9.18.21 extends 9.18.11,
+9.18.22 extends the codec work in 9.18.13 and 9.18.23 supersedes the
+identity in 9.18.12. Preserve the 9.18.14 optimization with arrears
+measured by credit status.
+
+| Decision | Default taken | Alternative considered | Reason and evidence |
+|---|---|---|---|
+| 9.18.15 | Persist accepted draws inside unused credit. Reserve unremitted cash and age the original contract. | Consume a blocked notice or add it to undrawn a second time | Correspondent and lending. $40k funded and $60k pending still total $100k. The expiry test carries the accepted amount through collection of the original loan. |
+| 9.18.16 | Distinguish transient common interruption, named hold, suspension and actual runoff. Clear prior interest, withdrawals and draws in roster order. | Force exit on suspension or pay a failed bank during an outage | Clearing, deposit book and Treasury. The failed bank's $250k remains in 2175 with separate interest. Settlement order is an operational convention. |
+| 9.18.17 | Retain gross estate claims through service transfer, freeze accepted draws on default and require dated discharge. | Presume cancellation, set-off or a successor purchase | Correspondent and failure views. Claims outlive service. Preserve 100% of a failed tender outside management adjustments per the ± overlay tests in interbank.test.ts. Capacity shortfalls remain unpaid and can close the player. No modeled receiver distribution. |
+| 9.18.18 | Age an evidenced missed payment independently. Keep 20% on performing principal and apply 150% on 90+ or nonaccrual. | Use watch or transmission status as a credit bucket | 06–07 and 10 §§2–3. Capital, credit, policy and corporate history. $8k versus $60k on $40k. Retain watch stress on ACL and unused reserve. |
+| 9.18.19 | Accrue supported coupons separately from receipts, reverse unpaid income at nonaccrual or failure. Keep review distinct from return. | Assume watch means full draw, deposit flight and placement return | Correspondent, clearing and reporting. Verified partial return leaves residual exposure. A dated placement receipt has its own ceiling, separate from loan recovery. |
+| 9.18.20 | Reconstruct each outside file from gross tickets, then test journal, reserve and archived operating totals. | Check opposite signs alone | Reciprocal and service validation. Ten-cent paired error plus omitted, duplicated and changed contract evidence rejected. Preserve industry reconciliation for 34. |
+| 9.18.21 | Screen replacement curves against the signed mandate, observed funding curve and independently advanced banks. | Treat 80 slots as 80 customers or use FTP to fund losses | Correspondent corrections CLI. 49 crossings need an extra fee multiplier and seven a different Treasury curve. No demonstrated attainable crossing or recovery. Keep both misses. |
+| 9.18.22 | Use copy-on-change encoding, private marker destinations, the restored inflate buffer and sparse material sums after the complete grid checks. | Rebuild every object, re-encode the hash input, or increase the timeout | Codec, save and material. Measured on the actual 270-close case with every save cycle, ledger check and invariant retained. No cross-turn cache. |
+| 9.18.23 | Save 97, rule 40, correspondent schema 2, unchanged data and ordered pins. | Interpret an older file without pending obligations | Save identity and configuration. Additional fields exist only on correspondent books. No new accounts, migration or calibration. |
