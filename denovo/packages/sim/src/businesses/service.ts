@@ -1,3 +1,5 @@
+import {badOrder,type MerchantClose} from './merchant';
+import type {MerchantAction} from '@denovo/config';
 import {conflict,type ProgramClose} from './baas';
 import type {ProgramAction} from '@denovo/config';
 import {invalidNdfiOrders,type Ndfi} from './ndfi';
@@ -52,6 +54,7 @@ import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 import type {WealthClose} from './wealth';
 export interface Desk {
+  merchant?:MerchantAction;
   digital?:number;
   order?:ProgramAction;
   ndfiOrders?:NdfiOrders;
@@ -120,6 +123,11 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
+      edit.data.lines.some(({id,merchant:o})=>{
+        if(!o)return false;
+        const d=desks?.find(x=>x.id===id),b=s.businesses.cases.find(x=>x.id===id);
+        return !b||!d||!!d.merchant||badOrder(b,d,o,s.meta.monthIndex);
+      })||
       edit.data.lines.some(({id,program:o,digital})=>{
         if(!o&&digital===undefined)return false;
         const d=desks?.find(d=>d.id===id);
@@ -179,7 +187,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
           ? { ...d, policy: change.policy,
-              ...(change.program?{order:change.program}:{}),...(change.digital!==undefined?{digital:change.digital}:{}),
+              ...(change.merchant?{merchant:change.merchant}:{}),...(change.program?{order:change.program}:{}),...(change.digital!==undefined?{digital:change.digital}:{}),
               ...(change.ndfi?{ndfiOrders:change.ndfi}:{}),...(change.abl?{ablOrders:change.abl}:{}),...(change.warehouse?{warehouseOrders:change.warehouse}:{}),
               ...(change.interbank?{instructions:change.interbank}:{}),
               ...(change.delivery?{delivery:{month:s.meta.monthIndex,order:change.delivery}}:{}),
@@ -240,11 +248,11 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const outsourced = partner && !b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent && !b.terms.trust && !d.brokerage;
+  const outsourced = partner && b.terms.merchant?.model!=="iso"&& !b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent && !b.terms.trust && !d.brokerage;
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
-  const running = !!last?.program?.due||!!last?.program?.book.programs.length||!!last?.ndfi?.stock || !!last?.abl?.stock || !!last?.warehouse?.stock || !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
+  const running = !!last?.merchant?.outstanding||!!last?.program?.due||!!last?.program?.book.programs.length||!!last?.ndfi?.stock || !!last?.abl?.stock || !!last?.warehouse?.stock || !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
-  const stressed = !!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
+  const stressed = !!last?.merchant?.finding||!!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
   const price = p.pricing;
   const growth = authority && (!delegated || !stressed) ? p.growth : 0;
@@ -289,7 +297,7 @@ export function plan(
       : 0;
   const funding = available >= fixed + payroll + severance + termination && available > 0;
   const digital = tierOf(s.technology, 'digital');
-  const technology = (partner&&!b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
+  const technology = (partner&&b.terms.merchant?.model!=='iso'&&!b.terms.platform&&!b.terms.ndfi&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
   const compliance = s.compliance.strength.every((v) => v >= cfg.compliance);
   const staffed =
     d.team.producers >= minimum &&
@@ -351,6 +359,7 @@ export function plan(
   };
 }
 export interface Plan {
+  resources?:{cash:number;floor:number;room:number;target:number};
   handoff?:Transfer;
   notice?:number;
   scanner?: boolean;
@@ -426,6 +435,8 @@ export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   cards?:CardClose;
   issuing?:IssuingClose;
   treasury?:TreasuryClose;
+  merchant?:MerchantClose;
+  merchantLinks?:{leads:number;accounts:number;balance:number;unit:number};
   program?:ProgramClose;
   ndfi?:Ndfi;
   abl?:Abl;
@@ -452,6 +463,7 @@ export function deskCash(c: Catalog, s: GameState, d: Pick<Desk,"id">) {
     at(c.roles.cash) -
     owner.tax.payable +
     at(c.roles.accruedExpenses) +
+    (sub?s.entityBooks?.services?.desks.find(x=>x.id===d.id)?.history.at(-1)?.merchant?.restricted??0:s.bank.merchantPayable??0) +
     at(c.roles.accruedInterestPayable) +
     (sub ? 0 : at(groupConfig.dividendPayable))
   );

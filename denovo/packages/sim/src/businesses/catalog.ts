@@ -361,3 +361,32 @@ export function registerPrograms(bank:BankConfig,chart:ChartOfAccounts){
           accounts,effects:[],kpis,validate(line){if(line.products.length!==1)throw Error('Missing program deposit');}}]])});
   });
 }
+
+/** Catalog 4. The common merchant pool is annual dollars. Gates attach
+ * to the signed operating model, independently of the legal owner. */
+export function registerMerchants(bank:BankConfig,chart:ChartOfAccounts){
+  const team=bank.service.pools.merchant;
+  const products=['dda_business'],kpis=['active','volume','charges','net','reserve','chargebacks'];
+  const accounts={cash:bank.coa.roles.cash,restricted:bank.authority.books.investment,
+    obligation:bank.coa.roles.accruedExpenses,income:bank.authority.books.pickup};
+  const lines=['merchant','merchantSub','merchantCompany'].map(id=>{
+    const p=bank.authority.profiles.find(p=>p.id===id);
+    if(!p)throw Error('Missing merchant route');
+    return {schemaVersion:1,id,name:p.note,family:'merchant',entity:p.entity,legalGates:[],approvals:[],licenses:[],
+      recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
+        delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+      products,accounts,volumeMetric:'dollars',revenueModel:{engine:'merchant',params:{reference:bank.merchant.reference}},
+      staffing:{templateId:'merchant'},costs:{fixed:{desk:team.fixed/100},perUnit:{file:team.each/100},
+        steps:[{trigger:'accounts',oneTime:0,ongoing:team.step/100}]},
+      capital:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},macroFactors:[],synergies:[],addons:[],kpis,
+      exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+  });
+  return businessCatalog(lines,bank,chart,{templates:new Map([['merchant',[team.producer,team.manager,team.support]]]),
+    approvals:[],macro:[],engines:new Map([['merchant',{family:'merchant',entities:['bank','bank_sub','bhc_sub'],
+      modes:['partner','build','liftout','buy'],metric:'dollars',products,
+      accounts:{cash:'asset',restricted:'asset',obligation:'liability',income:'noninterestIncome'},effects:[],kpis,
+      validate(line){
+        if(line.accounts.income!=='7190'||!bank.depositProducts.find(d=>d.id==='dda_business')?.segments.includes('commercial'))
+          throw Error('Missing merchant income or operating account');
+      }}]])});
+}

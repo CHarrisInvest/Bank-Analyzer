@@ -46,7 +46,7 @@ export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
   if(o.action==='capitalize'&&b.terms.wealth?.dealer&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
   const desk=b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
-    b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
+    b.terms.merchant||b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
   const prior=desk?.history.findLast(h=>h.month<o.month);
   return !!prior&&prior.unpaid>=o.amount&&o.amount>0;
 }
@@ -60,6 +60,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
+    (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||(s.entityBooks?.services?.desks.find(d=>d.id===o.id)?.history.at(-1)?.merchant?.carry.expires??b.terms.merchant.expires)<=o.month+1))||
     (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
       d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
       (other.terms.line==='hsa_custodian')===(b.terms.line==='hsa_custodian')))))||
@@ -262,7 +263,7 @@ function apply(
       balance(cash) +
         balance(groupConfig.dividendPayable) +
         balance(c.roles.accruedInterestPayable) +
-        balance(accruedExpenses) <
+        balance(accruedExpenses) + (fromBank?s.bank.merchantPayable??0:0) <
       amount
     )
       return 'Cash reserved or insufficient';
@@ -433,7 +434,7 @@ export function settleEntities(
               balance(c.roles.cash) +
                 balance(groupConfig.dividendPayable) +
                 balance(c.roles.accruedInterestPayable) +
-                balance(c.roles.accruedExpenses) -
+                balance(c.roles.accruedExpenses) + (copy.bank.merchantPayable??0) -
                 copy.bank.tax.payable <
                 o.amount ||
               (mix.mixJudged &&

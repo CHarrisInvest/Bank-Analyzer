@@ -1,3 +1,4 @@
+import {merchantAppeal} from '../businesses/merchant';
 import {treasuryEffect} from '../businesses/treasury';
 /**
  * Customer satisfaction (11_customers_satisfaction_marketing.md §2; OWNER_DECISIONS.md 7.P4): two
@@ -486,7 +487,7 @@ export function stepSatisfaction(catalog: Catalog, markets: MarketModel | null, 
 /** The fee effects of the month's decisions, with the bank's customers' primary shares by segment. */
 export function decidedFeeEffects(catalog: Catalog, state: GameState, decided: Pick<PlayerDecisions, 'feeSchedules' | 'features'>, primary: ArrayLike<number>, out?: FeeEffects): FeeEffects {
   const made = feeEffects(catalog, decided.feeSchedules, decided.features, { policyRate: state.rates.fedFunds, prices: state.staff.prices, primary }, out);
-  const effect=treasuryEffect(state)*catalog.config.treasury.appeal;
+  const effect=treasuryEffect(state)*catalog.config.treasury.appeal+merchantAppeal(catalog,state);
   if(effect){const i=catalog.depositSegments.findIndex(x=>x.id==="commercial");made.appeal[i]=Number(made.appeal[i])*(1+effect);made.attrition[i]=Number(made.attrition[i])/(1+effect);}
   // Opening an account from a phone draws more of the households who look (`game/technology.ts`).
   const { retailAppeal } = technologyEffects(catalog, state.technology);

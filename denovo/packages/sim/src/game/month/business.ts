@@ -1,3 +1,4 @@
+import {linkAccounts} from '../../businesses/merchant';
 import {clearPrograms,closePrograms} from '../../businesses/baas';
 import {lockEquipment,postEquipment} from '../../businesses/equipment';
 import {recordCustody} from '../../businesses/brokerage-books';
@@ -58,7 +59,8 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='correspondent')?ctx.rngFor('credit',RESPONDENTS):null,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='warehouse')?ctx.rngFor('credit',WAREHOUSE):null,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='abl')?ctx.rngFor('credit',ABL):null,
-          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='ndfi')?ctx.rngFor('credit',NDFI):null);
+          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='ndfi')?ctx.rngFor('credit',NDFI):null,
+          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='merchant')?ctx.rngFor('credit',NDFI+2):null);
       },
     ],
     feesAndCustomers: [
@@ -72,6 +74,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(s.entityBooks?.services)linkAccounts(catalog,s,work.depositPlan.inflow);
         if(work.programs)closePrograms(catalog,s);
         if(s.bank.loans.grid.securedLine||s.bank.deposits.sweepUninsured!==undefined)recordCustody(catalog,s);
         if(s.businesses.cases.length)officerExpense(parts,s);

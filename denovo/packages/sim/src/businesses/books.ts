@@ -1,3 +1,4 @@
+import {heldByBank} from './merchant';
 import type {LeaseDesk} from "./equipment";
 export function leaseTiming(books:EntityBooks,id:number,m:number){
  const h=books.leases?.find(x=>x.id===id)?.history.findLast(x=>x.month===m);
@@ -237,7 +238,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
+    closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
     activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
@@ -248,7 +249,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee

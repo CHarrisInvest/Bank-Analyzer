@@ -1,3 +1,4 @@
+import {merchantCurves,outlook} from './merchant-economics';
 import {programCurves} from './baas-economics';
 import {interchangePerPurchase} from '../bank/fees';
 import {ndfiCurves} from './ndfi-economics';
@@ -208,7 +209,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
   return {
     month: h.month,
     model,
-    curves:h.program?programCurves(c.config,model,{
+    curves:h.merchant&&b.terms.merchant?merchantCurves(c.config,model,outlook(b.terms.merchant,h)):h.program?programCurves(c.config,model,{
       kind:h.program.book.programs[0]?.kind??(b.terms.line==='hsa_custodian'?'hsa':b.terms.line==='prepaid_payroll'?'prepaid':'wallet'),
       share:h.program.book.programs[0]?.share??c.config.baas.share,live:h.program,
       rate:b.terms.line==='hsa_custodian'?Number(s.bank.deposits.rate[c.deposits.findIndex(p=>p.id==='hsa')]):0,
@@ -268,7 +269,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'r
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis:h.program?'First signed program as a replacement cohort. Annual reviews assume explicit renewals. Hold search, rates, team and allocated costs fixed. Ring-fence all principal. Require cash and leverage room before receipts and sustained cash recovery.':h.ndfi?'Replacement lines at constant utilization conditional on eligible LP capital or specialty cash flow. Reserve commitments before receipts. Stop funded recovery on a cash or capital gap.':h.abl?'Equal signed ceilings with one month to draw, matched reset, fixed team and allocations. Ramp reserves all commitments before receipts and stops funded credit at the first gap. Only verified estate proceeds count.':h.warehouse?'Two equal parcels per month, 30/360. Fixed current team and allocations. Replacement installation from free cash and RWA room only. No funding credit for FTP. Stop at one year or mandate expiry. Check service, line limits and retained duties before admission.':h.interbank?'Conditional replacement book at physical capacity through contract expiry. Check utilization, churn, funded cash, retained commitments and approvals separately. Matched overnight funding and fixed allocations. Replacement credit loss over twelve months. Stress assumes full draws and no placement yield. No insurance, sale or collateral assumed.':h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.dealer?'Signed positions and custody costs. Operating crossings assume capacity. Track dealer-only pretax cash and capital separately. Payback requires no shortfall. Conditional results assume additional player equity before the first shortfall. No automatic restart or proceeds.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
+    basis:h.merchant?'Replacement installation. Monthly processing from annual tickets after refunds. Fixed measured allocations. Reserve principal cannot fund invoices. Conditional renewal paths lose funded status on expiry, authority, funding or capital gaps.':h.program?'First signed program as a replacement cohort. Annual reviews assume explicit renewals. Hold search, rates, team and allocated costs fixed. Ring-fence all principal. Require cash and leverage room before receipts and sustained cash recovery.':h.ndfi?'Replacement lines at constant utilization conditional on eligible LP capital or specialty cash flow. Reserve commitments before receipts. Stop funded recovery on a cash or capital gap.':h.abl?'Equal signed ceilings with one month to draw, matched reset, fixed team and allocations. Ramp reserves all commitments before receipts and stops funded credit at the first gap. Only verified estate proceeds count.':h.warehouse?'Two equal parcels per month, 30/360. Fixed current team and allocations. Replacement installation from free cash and RWA room only. No funding credit for FTP. Stop at one year or mandate expiry. Check service, line limits and retained duties before admission.':h.interbank?'Conditional replacement book at physical capacity through contract expiry. Check utilization, churn, funded cash, retained commitments and approvals separately. Matched overnight funding and fixed allocations. Replacement credit loss over twelve months. Stress assumes full draws and no placement yield. No insurance, sale or collateral assumed.':h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.dealer?'Signed positions and custody costs. Operating crossings assume capacity. Track dealer-only pretax cash and capital separately. Payback requires no shortfall. Conditional results assume additional player equity before the first shortfall. No automatic restart or proceeds.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
       'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };
@@ -299,7 +300,7 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
       capacity: partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity : t.minimum * t.capacity,
       current: 0,
       fixed: (partner&&pool!=='programs'&&pool!=='ndfi'&&pool!=='abl'&&pool!=='warehouse'&&pool!=='correspondent'&&p.id!=='trust' ? 0 : salary) + round(t.fixed * (partner ? cfg.partnerCost : 1) * prices) + cfg.sharedCents,
-      share: partner ? (t.bankShare ?? (p.id==='networking'?c.config.wealth.partnerShare:c.config.trust.partnerShare)) : 1,
+      share: partner ? pool==='merchant'?c.config.merchant.residual:(t.bankShare ?? (p.id==='networking'?c.config.wealth.partnerShare:c.config.trust.partnerShare)) : 1,
       prices,
       ramp: 1,
       upfront: 0,
@@ -307,9 +308,13 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
     return {
       mode,
       model,
-      feeCents: p.id==='brokerDealer'?c.config.brokerage.commission*c.config.brokerage.orders:pool==='insurance'?round(t.unit*100*c.config.agency.blended/12):pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
+      feeCents: pool==='merchant'?round(t.unit*100/12*(1-c.config.merchant.refund)*c.config.merchant.reference):p.id==='brokerDealer'?c.config.brokerage.commission*c.config.brokerage.orders:pool==='insurance'?round(t.unit*100*c.config.agency.blended/12):pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
       ticket: t.unit,
-      curves: (pool==='programs'?programCurves(c.config,model,{
+      curves: (pool==='merchant'?merchantCurves(c.config,model,{
+        model:partner?'referral':'own',margin:c.config.merchant.reference,concentration:1,growth:cfg.defaults.growth,
+        utilization:cfg.defaults.utilization,offers:cfg.defaults.growth,cash:0,room:0,target:s.settings.capitalTargets.cet1,
+        months:0,open:false
+      }):pool==='programs'?programCurves(c.config,model,{
         kind:p.id==='hsa_custodian'?'hsa':p.id==='prepaid_payroll'?'prepaid':'wallet',ftp:closingMatch(c,s).overnight-c.config.profit.optionDeposit,
         rate:p.id==='hsa_custodian'?Number(s.bank.deposits.rate[c.deposits.findIndex(v=>v.id==='hsa')]):0,
         growth:c.config.baas.growth,utilization:cfg.defaults.utilization,share:c.config.baas.share,

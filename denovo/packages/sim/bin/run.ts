@@ -190,6 +190,7 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --merchant-example reconciles acquiring, sponsor and referral contracts through settlement.",
   "  --baas-example checks sponsor deposits, prepaid and payroll payments and HSA custody.",
   "  --ndfi-example checks LP calls, specialty draws, funded costs and recoveries.",
   "  --abl-example checks finite commercial demand, collateral, funding and field audits.",
@@ -391,6 +392,7 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "merchant-example":{type:"boolean",default:false},
     "baas-example":{type:"boolean",default:false},
     "ndfi-example":{type:"boolean",default:false},
     "abl-example":{type:"boolean",default:false},
@@ -599,6 +601,13 @@ function startingData(): EngineAssets {
 }
 
 const assets = startingData();
+if(args["merchant-example"]){
+  const {serviceExample}=await import("./service");
+  const {example}=await import("./merchant");
+  const data=serviceExample(assets);
+  console.log(JSON.stringify({counties:data.counties,control:data.totals.find(t=>t.pool==="merchant"),...example()}));
+  process.exit(0);
+}
 if(args["business-demand"]){
   const {serviceExample}=await import("./service");
   console.log(JSON.stringify(serviceExample(assets)));

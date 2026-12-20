@@ -1,3 +1,4 @@
+import {lockMerchant,closeMerchant,riskInput,heldByBank} from './merchant';
 import {lockProgram,placeProgram} from './baas';
 import type {Rng} from '../core/rng';
 import {lockNdfi,competeNdfi} from './ndfi';
@@ -152,6 +153,10 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       }
       reserved+=lockHandoff(s,d,a,available,0);
     }
+    if(d.pool==='merchant'){
+      const cost=lockMerchant(c,d,a,b,s,available-later);
+      if(d.bank)reserved+=cost;
+    }
     if (d.pool === 'treasury') reserved += lockTreasury(c, s, d, a, available);
     if(banks&&b.terms.correspondent){
       const unit=b.terms.correspondent.limit+b.terms.correspondent.placement;
@@ -219,6 +224,7 @@ export function compete(
   warehouseRisk:Rng|null=null,
   ablRisk:Rng|null=null,
   ndfiRisk:Rng|null=null,
+  merchantRisk:Rng|null=null,
 ) {
   const { config, catalog: c, industry } = parts,
     cfg = config.service;
@@ -240,6 +246,13 @@ export function compete(
     return (guest?.branches[k] ?? 0) + (guest?.limited[k] ?? 0) * config.marketDynamics.entrant.limitedOfficeWeight;
   };
   const network = guest?.counties.reduce((n, k) => n + offices(k), 0) ?? 0;
+  const adverse=work.cycle.demandMultiple<1;
+  const merchantInputs=new Map(locked.flatMap(({b,d,a,incident})=>{
+    if(d.pool!=='merchant')return [];
+    const x=riskInput(config,d,b,incident,adverse,merchantRisk);
+    if(x.provider){a.room=0;a.operational=false;a.portable=0;a.transferred=!!d.history.at(-1)?.transferred;delete a.handoff;}
+    return [[d.id,x] as const];
+  }));
   const media=new Map<number,number>();
   for (const p of book.markets) {
     const local = offices(p.county),
@@ -258,6 +271,12 @@ export function compete(
     const eligible = p.pool==='wealth'?Math.max(0,here-committed*share):p.pool==='cards'?Math.max(0,here-p.awards.reduce((n,w)=>n+w.stock,0)):base
       ? here * Math.max(0, 1 - relevant.reduce((n, l) => n + (l.last?.attached ?? 0), 0) / base)
       : 0;
+    // Exclude linked customers in proportion to each local opening book.
+    // External merchants do not own an operating account by default.
+    const localAvailable=p.pool==='merchant'?Math.max(0,here-relevant.reduce((n,l)=>{
+      const stock=p.awards.find(w=>w.id===l.d.id)?.stock??0;
+      return n+(l.last?.stock?stock*l.last.attached/l.last.stock:0);
+    },0)):eligible;
     const active = relevant.filter((l) => l.a.room > 0).length;
     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
 
@@ -300,7 +319,7 @@ export function compete(
           return v+(last?.accounts?last.linked*(business?last.business:last.households)/last.accounts:0);
         },0);
         return n+x.share*Math.max(0,count-linked*share);
-      },0):eligible;
+      },0):p.pool==='merchant'&&b.terms.merchant?Math.min(localAvailable,eligible):eligible;
       const cross =
         active && a.room && weight
           ? (Math.min(
@@ -322,7 +341,8 @@ export function compete(
       return {
         id: d.id,
         stock,
-        churn,
+        churn:p.pool==='merchant'&&last?.merchant?.defaulted?
+          Math.max(churn,last.merchant.defaulted/last.merchant.capture):churn,
         weight,
         room: !allowed||d.delivery?.order.accepted?0:Math.min(a.room*share,t?.loans?(insured?.available.length??0)/density:Infinity),
         cross: cross / density,
@@ -348,6 +368,17 @@ export function compete(
     Object.assign(p,p.pool==='cards'
       ?cardContest(c,market,bids,change,work.marketing.cardLeads?.get(p.county)??[],funnel,credit?.approval)
       :clearPool(market,bids,change));
+    if(p.pool==='merchant')for(const w of p.awards){
+      const bid=relevant.find(l=>l.d.id===w.id);
+      if(!bid?.b.terms.merchant)continue;
+      // Declined files return to the unserved pool, never to a second funnel.
+      const q=config.merchant;
+      const acceptance=q.acceptance/(adverse?q.stress:1)/(bid.a.policy.posture==='generous'?q.stress:1);
+      const declined=w.won*(1-acceptance);
+      w.won*=acceptance;w.stock=w.opening-w.lost+w.won;
+      w.refused=w.asked-w.won;p.unserved+=declined;
+      w.competitive*=acceptance;w.referrals*=acceptance;w.cross*=acceptance;w.portable*=acceptance;
+    }
     for(const campaign of [work.marketing.trust,...(work.marketing.wealth??[])])if(campaign&&p.pool==='wealth'){
       const bid=bids.find(x=>x.id===campaign.id);
       if(bid?.referrals){
@@ -412,6 +443,11 @@ export function compete(
       shared,
       unpaid: 0,
     };
+    const merchant=merchantInputs.get(d.id);
+    if(merchant){
+      closeMerchant(c,s,d,b,h,merchant);
+      if(b.terms.merchant&&a.portable)h.transferred=!!last?.transferred||h.moved>0;
+    }
     if(program){
       placeProgram(c,s,work,b,program);
       h.program=program;
@@ -555,6 +591,26 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       });
     };
     if (phase === 'feesAndCustomers') {
+      if(h.merchant){
+        const x=h.merchant,{investment,pickup}=c.config.authority.books;
+        const payable=c.roles.accruedExpenses;
+        // Collected directly into the processor's restricted account.
+        // Settling principal and applying security never touches free cash.
+        entry(investment,payable,x.received,'merchant.settlement');
+        entry(investment,payable,x.withheld,'merchant.reserve');
+        entry(payable,investment,x.paid,'merchant.settled');
+        entry(payable,investment,x.released,'merchant.release');
+        entry(payable,investment,x.applied,'merchant.claim');
+        entry(c.roles.cash,pickup,x.residual,'merchant.residual');
+        entry(c.roles.cash,pickup,x.bounty,'merchant.bounty');
+        if(x.recovered){
+          const expense=c.config.opex.lines.find(l=>l.id===c.config.operations.lines.platforms)?.account;
+          if(!expense)throw Error('Missing processing account');
+          entry(c.roles.cash,expense,x.recovered,'merchant.recovery');
+        }
+        if(d.bank)s.bank.merchantPayable=heldByBank(s.entityBooks?.services,month);
+        continue;
+      }
       if(h.program){
         entry(c.roles.cash,c.config.authority.books.pickup,h.program.fees);
         entry(c.roles.cash,c.roles.interchangeIncome,h.program.interchange);
@@ -616,7 +672,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = (h.program?.cost??0)+(h.ndfi?.cost??0)+(h.abl?.cost??0)+(h.interbank?.cost??0)+(h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
+      cost = (h.merchant?.cost??0)+(h.program?.cost??0)+(h.ndfi?.cost??0)+(h.abl?.cost??0)+(h.interbank?.cost??0)+(h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
        +(h.treasury?h.treasury.notice+h.treasury.partner+h.treasury.processing+h.treasury.interfaces:0);
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
@@ -629,12 +685,17 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(salary, payable, pay);
     const processing = c.config.opex.lines.find((l) => l.id === c.config.operations.lines.platforms)?.account;
     if (!processing) throw Error('Missing processing expense');
-    entry(processing, payable, cost);
+    if(h.merchant){
+      entry(processing,payable,h.merchant.loss,'merchant.shortfall');
+      entry(processing,payable,h.merchant.fraud,'merchant.fraud');
+      entry(processing,payable,h.merchant.monitoring,'merchant.monitor');
+    }
+    entry(processing, payable, cost-(h.merchant?.cost??0));
     if(h.issuing)entry(processing,payable,h.issuing.rewards);
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.program?.due&&!h.program?.book.programs.length&&!h.interbank?.outstanding&&!h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.merchant?.outstanding&&!h.program?.due&&!h.program?.book.programs.length&&!h.interbank?.outstanding&&!h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed

@@ -278,6 +278,13 @@ export function profitability(parts: EngineParts, s: GameState, request: ProfitR
           basis: 'Whole banks only',
         }
       : null,
+    ...(scope==='parent'||!s.entityBooks?.services?.desks.some(d=>d.pool==='merchant')?{}:{
+      merchants:s.entityBooks.services.desks.flatMap(d=>{
+        const owner=d.bank?1:s.entityBooks?.children.find(x=>x.scope===d.id)?.id;
+        return (entity!==undefined?owner!==entity:scope==='bank'&&owner!==1)?[]:d.history.flatMap(h=>h.merchant&&h.month>=from&&h.month<=to?
+          [{id:d.id,owner,month:h.month,linked:h.merchantLinks,...h.merchant}]:[]);
+      })
+    }),
     ...(scope==='parent'||(entity!==undefined&&entity!==1)||!s.entityBooks?.services?.desks.some(d=>d.pool==='programs')?{}:{
       programs:s.entityBooks.services.desks.flatMap(d=>d.history.flatMap(h=>h.program&&h.month>=from&&h.month<=to?
         [{id:d.id,month:h.month,...h.program}]:[]))

@@ -5081,3 +5081,397 @@ and a fresh session. Preserve Stage 34 industry reconciliation, 35 screens,
 36 acceptance, Phase 10 transactions, 11 wider automation and reporting,
 12 general calibration and the conditional Phase 8 Windows Edge, production
 tours, accelerated Chrome and reference forecast work.
+
+## Merchant services
+
+Phase 9 Stage 23, 20 December 2026. From `denovo/` run
+`pnpm sim:run --merchant-example` for the complete JSON evidence.
+See [decisions 9.23.1–17](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-23--merchant).
+This is the engine for catalog 4. Merchant banking and private equity
+belong to catalog 39.
+
+#### Starting evidence
+
+The cloud checkout initially pointed to the older merged 5873b5ec.
+Fetch and check out only the verified remote `de-novo` revision
+7abc48b275083bcfcda9cf672856039b79ced5c2, parent d9eee42b. The local
+tree was clean before implementation. [Stage 22](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50689347927)
+passed six jobs on the first attempt. [Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50689347927/job/156414201874)
+found 1,373 + 1,294 Vitest in 186 files and 44 + 44 Playwright in 11,
+each exactly once. Preserve the earlier Batch A history above including
+Stage 21's 22.005 s timeout and 16.988 s retry. Stage 22 had no timeout,
+retry or corrective commit. Its local chain took 955.926 s. Local and
+GitHub times were 12.966 / 14.631 s for Batch A, 10.955 / 14.261 s for
+the fan and 10.0 / 11.2 s for the national capital plan. Both alternating
+series passed all six runs with final forecast and preview medians
+113.61 / 147.77 ms.
+
+The 31 earlier examples and `--baas-example` matched that revision
+byte for byte in separate CLI runs. This includes the corrected ABL
+$569,711.04 recovery, $730,288.96 frozen draw and the 0.5000006 mark
+with $267,720.32 availability and $469,200.56 recovery. Keep the single
+$715,000 specialty recovery, failed calls and all automatic funding gaps.
+Stage 22 still has one transaction book and distinct HSA savings, 216
+curves and 648 ramps with no recovery. Peaks 26,521 / 26,521 / 13,272 /
+13,262, $105,127.01 floor gap, suspension 44, interruption 45 and a
+$392,550 run component in $5,648,804.67 bank flight. Sponsor trailing
+loss $4,823,323.67 and RAROC −4,832.76%. The earlier gross and net
+results, warning cases, historical proxies and timing series stand.
+
+#### Signing and operating
+
+Use `quote` in `packages/sim/bin/merchant.ts` to construct a dated
+`business` launch. Choose `merchant`, `merchantSub` or `merchantCompany`
+for the bank, its operating subsidiary or the BHC's nonbank subsidiary.
+Ordinary powers are tested separately from willingness, staffing and
+economics. Apply normal charter, board, supervisory, de novo plan,
+PCA, BHC formation and subsidiary reviews. The six-month new line or
+three-month partner/add-on lead follows the overlapping reviews. Preserve
+6.4.6 exemptions and eight-month consent with explicit renewal. There
+is no extra modeled state license for this service. Sponsor, processor
+acceptance and PCI are signed evidence assumptions, never inferred
+from book size. A refused processor earns nothing. Own acquiring needs
+both network sponsorship and PCI. $1 billion annual processing remains
+advice even when an installation passes all legal tests.
+
+Referral and ISO require Partner. Build and Lift-out install own acquiring.
+Portable clients contest capacity after dispute and attrition. Buy
+records only a proposal until Phase 10. A funded adjacent upgrade
+(`upgradeFrom`) or a signed conversion to referral sends the former
+desk to runoff and opens a separately reviewed application. Capitalize
+each subsidiary from the appropriate issuer. Commit setup or signing
+and guarantees on open books at 11a. Customer awards follow funding.
+Keep outside affiliates at arm's length before elimination. Intercompany
+capital and pickup eliminate. Processing and customer money stay with
+their legal owners. No automatic cash, loss pooling or FTP support.
+
+Use `service.lines` to control hiring, growth, price, posture, utilization
+and mode. Manual retains decisions, Policy follows bounds and Delegated
+uses known pressure, findings, funding and service conditions. Styles,
+set-all drafts, overrides, applied actions, digest and change log use
+the shared staffing machinery. Dedicated bankers, operations specialists,
+management, technology and oversight compete with the other services.
+A finding raises BSA and third-party examination odds under existing
+supervision. Monitor queues and overdue claims, pay remediation and
+correct the cause. There is no second incident loss. Submit a verified
+`renew` before the contractual end or renew while suspended and request
+a separate restart. Reconcile an interrupted statement to the cent.
+A funded `transfer` requires runoff and a distinct recipient. It carries
+no assumed purchase proceeds. Retained obligations continue until
+service, payroll, accrued bills, restricted funds, claims and recoveries
+are discharged. Only the player can sign these actions.
+
+#### Demand and accounting
+
+The shipped annual control is $5,543,978,700,000. The 3,241 counties
+sum to $5,543,978,692,858.848. Retain the positive $7,141.15 input
+difference outside the contest. In the independent control AI providers
+have $1,417,980,011,261.566, outside providers $4,125,998,407,865.5215,
+the player $273,731.7614 and unserved less than a cent. The floating
+residual is −$0.00125. No cents from this statistical reconciliation
+enter the journal. Preserve the industry yield pending Stage 34 and the
+463 unresolved fiduciary filings totaling $328,276,000.
+
+One fractional expected contract represents one average location.
+County stocks include the prior book less churn plus accepted awards.
+Switching, office reach, competition, referrals, capacity and existing
+relationships share that pool. Refusals return to unserved. Initial
+activation is partial. Linked prior leads influence ordinary commercial
+competition, then consume only available new business DDA inflow at the
+segment ticket. Each dollar is available once across desks. Links are
+aggregate attribution within the existing account market. They do not
+create additional acquisition expense, deposits, owners or debit cards.
+Treasury, correspondent and program obligations retain their own books.
+
+Stage 5 illustrated $300,000 × 40 bp × 25% = $300 per year before
+operating costs. Keep that illustrative annual ticket and historical
+mandate alongside the contract evidence in 12 §4.1 and Appendix B.
+The old unsigned illustration remains a residual-only bank Partner
+route with no bounty. New signed terms use the 45 bp reference within
+30–60 bp and referral share of 15% within 10–25%. All other increments
+below are W8 judgments in `config/data/businesses/merchant.json` and the
+existing service template. Price negotiation transmits half the quote
+change subject to those bounds. Do not read these as observed tariffs.
+
+For a seasoned location at standard prices, $25,000 monthly processing
+or 500 $50 payments less $500 refunds gives $24,500 captured. Merchant
+charges of $563.50 consist of $416.50 interchange, $24.50 network,
+$12.25 processor and $110.25 margin. The processor passes through the
+first three. No issuer fee, purchase or fraud is posted a second time.
+Referral keeps $16.54 and the provider $93.71. The separate $100 bounty
+applies to first-month activations only. ISO keeps $49.61, the provider
+$60.64. ISO bears 35% exposure and holds $214.38 security while its
+sponsor settles sales. Own keeps $110.25 and has $612.50 security and
+$23,324 settlement payable. A 10% internal incentive is payroll expense.
+
+Collect restricted principal by debiting 1690 and crediting 2320, other
+assets and liabilities (RC/HC 11 and 20). Reverse those entries for
+next-month settlement and later application or release. Other-asset RWA
+continues during the hold. Principal never becomes spendable liquidity.
+Debit cash and credit 7190 (RI/HI 5.l) for retained income. Accrue
+monitoring, merchant fraud and uncovered claims against processing
+expense and pay in cash subject to available funds. Recoveries reduce
+expense only on collection. Expected loss remains a risk measure. Cash
+and net income exclude the processor's pass-through. Prior obligations
+survive a growth freeze. Separate entity returns retain 21% federal
+and 6% state, independent 80% loss limits and §382. Use the existing
+capital, Treasury mismatch, signed-cent allocations, operational risk,
+valuation, ROE, RAROC and dated peer reporting.
+
+#### Hand checks and realized paths
+
+The CLI signs at 1, commits at 11 and follows each installation at
+12–47. It independently prices captured volume, reconstructs security,
+claims and estate timing, reads dimensional cash and fee postings,
+checks closing 1690, and splits actual expense pools by cumulative
+signed cents. The product, line, entity and consolidated views reuse the
+same tape. Check month, quarter, YTD and trailing against statements
+under both allocations. See `months[].h`, `contributions`, `reports`,
+`operating`, `closing` and `competition`. Values are cents unless marked.
+
+| Observed metric, dollars or expected files | Referral | ISO | Own |
+|---|---:|---:|---:|
+| Peak stock / active | 177.871 / 177.146 | 222.334 / 221.427 | 444.668 / 442.853 |
+| First awards, month index | 12 | 15 | 15 |
+| Cumulative linked accounts | 4.180 | 4.067 | 4.074 |
+| Attributed new DDA inflows | 5,461,947.65 | 5,335,308.07 | 5,343,725.82 |
+| Closing restricted / reserve | 0 / 0 | 94,936.39 / 94,936.39 | 10,871,606.06 / 542,491.22 |
+| Peak direct funding including setup | 16,091.77 | 221,954.20 | 887,038.86 |
+| Ending direct cash change | −13,053.53 | −210,968.64 | −838,214.26 |
+| Accumulated pretax including setup, revenue / RWA | −660,933.93 / −648,490.39 | −2,316,021.89 / −2,285,203.84 | −4,104,189.27 / −4,189,321.23 |
+
+| Trailing through 47, dollars except rates | Referral | ISO | Own |
+|---|---:|---:|---:|
+| Processing | 53,139,953.18 | 66,424,577.58 | 124,256,548.41 |
+| Refunds | 1,062,799.06 | 1,328,491.55 | 2,485,130.97 |
+| Charges | 1,197,774.57 | 1,497,209.99 | 2,800,742.62 |
+| Interchange | 885,311.63 | 1,106,633.46 | 2,070,114.12 |
+| Network / processor | 52,077.16 / 26,038.58 | 65,096.11 / 32,548.03 | 121,771.41 / 60,885.71 |
+| Partner retention | 199,195.12 | 161,112.82 | 0 |
+| Residual / bounty | 35,152.08 / 1,310.09 | 131,819.57 / 0 | 547,971.38 / 0 |
+| Payout | 3,646.21 | 13,181.94 | 54,797.14 |
+| Fraud / monitoring | 0 / 6,566.89 | 9,113.45 / 8,208.77 | 48,708.56 / 219,284.68 |
+| Total direct expense | 30,166.74 | 182,543.42 | 661,241.23 |
+| Allocated, revenue basis | 232,316.08 | 802,553.04 | 1,244,877.48 |
+| Pretax, revenue / RWA | −230,035.07 / −226,020.65 | −867,658.63 / −854,397.66 | −1,415,593.61 / −1,461,126.25 |
+| Allocated tax / net, revenue basis | −1,148.18 / −228,886.89 | −4,410.00 / −863,248.63 | −3,587.74 / −1,412,005.87 |
+| Expected loss | 0 | 11,938.62 | 63,808.21 |
+| Average RWA / operational capital | 0 / 5,469.32 | 94,931.28 / 19,772.94 | 10,162,372.06 / 82,195.71 |
+| ROE / RAROC, revenue basis | undefined / −4,184.92% | −8,660.39% / −2,902.58% | −132.33% / −122.86% |
+| Sale estimate normal / adverse | 25,266.73 / 17,686.71 | 91,342.15 / 63,939.50 | 474,588.54 / 332,211.98 |
+
+Revenue-basis own pretax checks as $547,971.38 less $661,241.23 less
+$1,244,877.48. No FTP funding. RAROC keeps operational capital and
+uncapped results. No realized sale or liquidation cash. The peer view
+is whole-bank only, through 44, published 45 in the referral case.
+The bank and bank subsidiary compete to 125.004 and 81.803 locations.
+With a separately funded parent they reach 131.499 and 85.038. The ISO
+subsidiaries hold $29,885.91 and $31,081.50 respectively. The examples
+raise parent common capital explicitly before funding the BHC subsidiary.
+
+With securities left automatic the own desk waits until 28 for awards.
+The largest gap to the cash floor is $68,206.73 at 26. The peak stock
+is 354.906, trailing processing $76,560,262.33, pretax −$1,499,396.84
+or −$1,530,386.16 at RWA weights, direct cash −$1,228,787.31.
+No realized capital gap in these five installations. Admission constraints
+are separate from statutory failure and from suspension of legal powers.
+
+In invented ACQUIRE-88 at 24, $4,018,490.17 less refunds yields
+$3,938,120.37. A concentrated $984,530.09 fails. Own risk at 18%
+gives $177,215.42, with $24,613.25 of that block's security. The
+remaining performing merchants cover $4,430.39 of ordinary chargebacks.
+Runoff at 25 still pays $3,749,090.59 of principal. Transfer at 26
+costs $1,000 and settles another $2,937,056.61. Resolve $181,645.81
+of claims with $29,043.64 security and a $152,602.17 shortfall.
+Release $69,409.37 and retain $77,128.59. At 27 apply $4,627.72,
+release $72,500.87 and collect $30,520.43 once. Net failure expense
+$122,081.74. Duties discharge at 28. In ACQUIRE-2162 at 24 the
+processor fails with $3,222,708.61 frozen. No processing or settlement.
+A cent short fails reconciliation. Exact evidence at 25 clears the hold
+before explicit restart at 26. A separate simultaneous interruption
+and runoff test delays the same charge without forgiving it.
+
+#### Economics and limits of the evidence
+
+Freeze the W8 bands in `merchant.json` before observation. At reference
+terms a seasoned file contributes about $7–8, $33–34 or $79–82 a month
+after incentives, file costs and risk. An outsourced roughly $1,200
+monthly burden, a $12–30k team and a $35–90k team with PCI suggested
+60–180, 350–900 and 450–1,100 files. Allow 12–48 months for installation
+recovery. These are prior judgments, without a stand-alone historical
+merchant series. Actual measured costs can exceed them.
+
+For each operating and closing study (23 and 47), both shared-cost
+allocations, three prices and ordinary and adverse volumes and costs,
+enumerate whole contracts through physical capacity. Use full monthly
+refunds, pass-through, partner terms, monitoring, fraud, expected
+shortfall and the staff step. Ramps add new-file friction and referral
+activation. The independent worksheet in `sim/bin/merchant-study.ts`
+reconstructs signs, adjacent cents, distance, attainable stock and
+every 120-month cash path. It tests the largest advance before receipts,
+constrained growth, term, capital and cash, retains reversals and requires
+sustained recovery through the horizon. Conditional arithmetic continues
+after a constraint binds so the unfunded trajectory remains visible.
+There is no implied credit line.
+
+Across five installations twice and one post-restart study, 132 curves
+and 396 paths, **zero crossings and zero conditional or funded recoveries**.
+Distance is undefined. 204 paths hit a funding, term, authority or volume
+constraint. The table gives the closing standard price under revenue
+allocation, then worst figures across the closing sensitivities in dollars.
+
+| Study | Physical / policy / attainable | Contribution at limit | Peak need | Largest accumulated loss | Cash gap | Capital gap |
+|---|---:|---:|---:|---:|---:|---:|
+| Referral | 200 / 180 / 180 | −19,210.84 | 3,043,989.59 | 3,043,204.06 | 0 | 0 |
+| ISO | 250 / 225 / 225 | −74,219.00 | 12,036,960.49 | 12,034,038.32 | 0 | 0 |
+| Own | 500 / 450 / 450 | −121,093.34 | 23,093,601.29 | 23,080,509.10 | 0 | 7,251,381.53 |
+| Own automatic | 500 / 450 / 450 | −117,740.74 | 22,528,474.12 | 22,515,381.93 | 15,241,596.47 | 6,888,451.85 |
+| Transferred | 0 / 0 / 0 | −16,962.80 | 2,644,420.00 | 2,644,420.00 | 0 | 0 |
+
+At 23 the automatic desk admits zero and all its hypothetical
+installations stop qualifying in month one. Post-transfer replacement
+still assumes an own platform. The discharged book's actual trailing
+result is zero. The band misses survive both allocations. Transaction
+cost allocation alone at 47 is $17,345.05, $18,596.76 and $22,011.91.
+The latter two also absorb $42,271.66 and $72,686.88 of shared staff
+costs. The aggregate transaction driver charges even outsourced
+referrals. Preserve this severe sensitivity for calibration. ISO and
+own also lack capacity to reach most of the hypothesized range.
+
+A deliberately cheap referral test isolates the discontinuity with
+$1,800 fixed, $1,000 upfront and 500 slots. At 243 / 244 files monthly
+contribution moves from −$5.75 to $1.63, at 249 / 250 from $38.56 to
+−$704.06 and at 345 / 346 from −$2.60 to $4.78. Distance from 250
+is 96. The full ramp recovers when financed and fails immediately
+with zero available cash. This test is outside the observed studies.
+
+These are replacement sensitivities at current wages, current measured
+allocations, a steady funnel and fixed risk shares. They do not simulate
+future tax returns, churn replacement, new competition, changing wages
+or fresh approvals. Use the realized engine histories for those effects.
+Signed sponsor, PCI, renewal, transfer and processor statements represent
+modeled contract facts. No external audit, customer-level ownership
+registry, multistore grouping or processor bankruptcy waterfall is
+available. The aggregate severity and one delayed recovery are W8
+assumptions. All fixtures are invented. No seed or data rebuild.
+
+#### Merchant W13
+
+Debian 13.7, Linux 6.18.64 x86_64, host c04d54283a66, AMD EPYC 9V74
+80-Core Processor, allowed CPUs 0–4, quota 400000/100000 µs (four
+CPUs), 16 GiB memory limit. Node 24.22.3, pnpm 12.26.0 and data
+2026-06-30-ba8e91da0b. Detached 7abc48b2 in /workspace/base with offline
+frozen dependencies, then removed. Alternate b baseline and c candidate
+three times each on this otherwise idle machine. No concurrent tests,
+build or calibration. One-minute load includes earlier work, zero new
+throttled periods. From each denovo directory run
+`pnpm sim:run --months 120 --budgets --strict`. All six exited zero,
+ordered hash bd36ea912616414e and 25.4 MB printed. F and P are the
+medians of the fifteen forecast and preview samples recorded below in
+ms. Thresholds are 1,500 / 3,000 / 150 / 300 ms, 40,000,000 bytes and
+less than 20% regression separately on forecast and preview.
+
+| Run | Mean month | Max quarter | F | P | Exit | One-minute load | Throttled periods |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| b1 | 220.41 | 443 | 113.91 | 138.49 | 0 | 2.57 → 2.04 | 0 |
+| c1 | 230.06 | 503 | 114.62 | 151.06 | 0 | 2.04 → 1.65 | 0 |
+| b2 | 222.15 | 483 | 116.25 | 142.81 | 0 | 1.65 → 1.46 | 0 |
+| c2 | 219.77 | 440 | 124.04 | 148.96 | 0 | 1.46 → 1.51 | 0 |
+| b3 | 230.50 | 482 | 136.92 | 168.21 | 0 | 1.51 → 1.34 | 0 |
+| c3 | 236.11 | 459 | 129.33 | 145.40 | 0 | 1.34 → 1.22 | 0 |
+
+```
+b1 F 128.07, 132.03, 124.94, 115.98, 122.00, 110.04, 111.85, 109.30, 111.64, 116.18, 106.84, 111.61, 111.53, 113.91, 126.78
+b1 P 138.49, 186.03, 176.54, 151.72, 170.68, 140.38, 131.04, 137.82, 131.76, 133.84, 167.34, 153.91, 137.81, 133.83, 136.11
+c1 F 135.94, 120.79, 114.62, 121.16, 119.26, 126.02, 126.02, 110.68, 107.75, 105.71, 101.58, 101.60, 100.52, 104.36, 116.00
+c1 P 140.65, 144.25, 180.35, 141.80, 151.76, 159.65, 151.06, 132.10, 157.29, 178.02, 183.85, 155.47, 135.15, 132.65, 137.71
+b2 F 133.25, 131.14, 132.11, 124.93, 144.11, 116.71, 122.54, 116.25, 110.49, 114.03, 109.80, 104.91, 104.37, 107.44, 109.11
+b2 P 139.37, 151.98, 140.52, 150.46, 156.65, 136.13, 130.25, 127.87, 142.81, 134.88, 137.64, 151.13, 177.78, 159.79, 144.18
+c2 F 140.75, 149.92, 127.77, 130.08, 142.50, 114.99, 124.04, 112.62, 110.21, 126.69, 111.57, 105.88, 107.29, 111.77, 130.58
+c2 P 142.49, 152.01, 172.91, 136.75, 145.75, 141.20, 143.00, 148.96, 152.97, 161.10, 191.50, 161.23, 144.89, 137.61, 164.63
+b3 F 155.97, 144.52, 130.31, 129.21, 134.16, 129.12, 160.49, 135.83, 141.35, 143.39, 166.10, 154.51, 128.78, 129.97, 136.92
+b3 P 177.55, 220.33, 211.73, 168.21, 165.01, 161.83, 151.48, 168.75, 156.89, 211.45, 237.60, 170.90, 154.76, 140.50, 141.61
+c3 F 145.41, 144.09, 132.17, 145.31, 174.67, 149.14, 129.33, 116.90, 113.52, 118.02, 120.77, 110.12, 110.21, 124.13, 160.58
+c3 P 142.76, 167.62, 151.16, 145.14, 164.32, 137.21, 133.03, 134.84, 146.48, 135.91, 141.97, 154.80, 187.28, 157.00, 145.40
+```
+
+| Median (ms) | 7abc48b2 | Stage 23 | Change |
+|---|---:|---:|---:|
+| Mean month | 222.15 | 230.06 | +3.56% |
+| Slowest quarter end | 482.00 | 459.00 | -4.77% |
+| Forecast | 116.25 | 124.04 | +6.70% |
+| Preview | 142.81 | 148.96 | +4.31% |
+
+#### Stage 23 verification
+
+Review exposed a missing merchant archive field, subsidiary RWA and
+cash-reservation checks, and an overly broad county cross-sell exclusion.
+Corrected these before the final comparison. The early concentration
+fixture gave $152,602.38 and $30,520.48 and the processor hold was
+$3,222,709.41. The corrected county linkage gives the journals above.
+Focused checks also caught invalid fixture assumptions about parent
+issuance, entity scope, control switches and child identity. A synthetic
+one-month failure configuration failed reload. Use the reproducible
+invented adverse seeds with the production configuration. Focused
+type and lint findings were fixed. The 95 affected unit and integration
+cases, the additional staff-step reversal case and 19 focused browser
+cases passed. The initial sandbox blocked local IPC. Verification ran
+with IPC enabled and the pinned toolchain. No timeout, test filter,
+coverage, budget or pin changes to the full chain.
+
+`VITEST_MAX_WORKERS=2 pnpm verify` passed 14/14 in 929.774 s on the first
+full run, on the same implementation as W13. Concurrent steps overlap.
+The summary identifies 7abc48b2 plus local changes. Reviewed every log,
+the 12 diagnostic lines, the two historical backtests, all eight
+calibration layers and portable replay (nine portable requirements).
+
+| Step | Seconds | Evidence |
+|---|---:|---|
+| Lint | 35.464 | Passed |
+| Typecheck | 54.604 | All packages |
+| Unit | 557.790 | 2,688 in 187 files, 21 new merchant cases |
+| Agents | 16.547 | 3,973 matched from June 2024 through June 2026 |
+| Industry | 4.010 | First quarter NIM 3.26%, community 3.74%, ROA 1.31% |
+| Stress | 15.836 | Worst annualized net charge-offs 3.12% |
+| Credit | 28.606 | All product and loan bands held |
+| Deposits | 16.531 | 4,249 banks over 2022–25, median 0.39 / 0.24 versus 0.36 / 0.20 |
+| Runs | 47.387 | 19 forced with $565B deposits, pattern bank closed for liquidity in April 2032 |
+| Failures | 93.220 | 51 failures, 2.0 per year in 13 quiet years |
+| Operations | 100.176 | Default efficiency in quartiles 7/7, median branch $44.8M–48.8M |
+| Replay | 35.917 | 236.55 ms mean month, 418 ms max quarter, 134 / 155 ms five-sample medians |
+| Web | 2.680 | Index 2,106.01 kB, above 1,200 kB warning |
+| Browser | 278.761 | 88 cases, FORCE_COLOR warning retained |
+
+Keep community margin 3.66% versus 3.81% and adjusted ROA 1.27%
+versus 1.37% as filed. Five high ROAs of 1.56–1.65%, one efficiency
+of 78.5%, four operations rows with five marks and checking betas
+0.53 / 0.42 versus 0.11 / 0.02 remain explicit. Preserve historical
+fee concentrations, liquidity failures, extreme returns and calibration
+limits. Local Batch A 12.688 s, outlook fan 9.307 s and national capital
+plan 10.4 s. No acceptance run.
+
+Fresh runtime discovery with `pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json`,
+`PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json`
+and `node tools/partitions.ts --local` proved one pass for each of
+2,688 cases in 187 files and 88 cases in 11 files.
+
+Independently ran `pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints`.
+Save 103 → 104 and rule 46 → 47 on 20 December 2026 record dated
+merchant instructions, risk lots and clearing rules. Merchant schema 1,
+BaaS and NDFI 1, ABL and warehouse 2. No migration. Inactive ordered
+hashes 8632f71f0c34a778 and bd36ea912616414e at months 24 and 120
+remained identical. Replay save stayed 25,372,385 bytes. The complete
+checkpoint line matched. Consumer quarter $83,967.34, release $418,219.50,
+cumulative NI $9,100,942.66, assets $383,329,667.81 and CET1
+$37,600,942.66. Trailing pretax $3,746,087.53 less tax $325,662.03
+gives $3,420,425.50. Provision $1,256,953.28 and expected production
+loss $647,503.74. RAROC 20.94% against 10.90% cost of equity.
+Both 24-month paths survived. The severe plan peaked at a $23,097,682.30
+shortfall at index 141. No statutory failure there.
+
+Stop under CLAUDE §§8.2 and 8.10. Stage 24 Securitization requires
+separate owner authorization in a fresh session. Preserve Stage 34
+industry reconciliation, 35 screens, 36 acceptance, Phase 10 marketplace
+transactions, 11 wider automation and reporting and 12 calibration.
+Conditional Phase 8 acceptance still requires the owner-machine Windows
+Edge, production tours, accelerated Chrome and reference-forecast checks.

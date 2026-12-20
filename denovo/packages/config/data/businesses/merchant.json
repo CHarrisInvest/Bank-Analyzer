@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "source": "12 §§3–5 and B: annual $1B advice, 30–60 bp with 45 reference, referral 10–25% with 15% reference. Stage 5 ticket and 40 bp illustration retained. W8 judgments: all other rates, severity, timing, costs and bands. Cents, decimal rates. No issuer losses.",
+ "annualAdvice":1000000000,"reference":0.0045,"residual":0.15,"legacy":0.004,
+ "isoShare":0.45,"isoRisk":0.35,"bounty":10000,"ticket":5000,
+ "interchange":0.017,"network":0.001,"processor":0.0005,
+ "refund":0.02,"dispute":0.003,"upheld":0.5,"fraud":0.0004,"withhold":0.025,
+ "failure":0.004,"provider":0.001,"severity":0.18,"recovery":0.2,"delay":2,
+ "activation":0.6,"acceptance":0.85,"concession":0.5,"stress":1.5,
+ "monitor":250,"pci":1500000,"review":2500,"correction":150000,"appeal":0.04,
+ "crossSell":0.1,"maximumGrowth":100,"horizon":120,
+ "bands":{"referral":[60,180],"iso":[350,900],"own":[450,1100],"months":[12,48]}
+}

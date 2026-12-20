@@ -1,3 +1,4 @@
+import {acquiring,merchantLines} from './merchant';
 import {platform, programLines} from './baas';
 import {ndfiContract} from './ndfi';
 import {ablContract} from './abl';
@@ -55,7 +56,11 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.merchant?merchantLines.includes(t.line)&&('producers' in t.route?t.route.producers<=500:true)&&
+    (t.route.mode==='partner'?t.route.counterparty===t.merchant.processor&&
+      (t.merchant.model==='referral'?t.route.bankShare>=.1&&t.route.bankShare<=.25:t.merchant.model==='iso'&&t.route.bankShare>.25)
+     :t.merchant.model==='own'):!merchantLines.includes(t.line)||t.line==='merchant'&&t.route.mode==='partner'&&t.route.bankShare>=.1&&t.route.bankShare<=.25)&&
   programLines.some(id=>id===t.line)===!!t.platform && (!t.platform||
     ((t.line!=='baas_sponsor'||t.platform.heightened)&&(!('producers' in t.route)||t.route.producers<=500))) &&
   (t.line==='fund_finance')===!!t.ndfi && (!t.ndfi||!('producers' in t.route)||t.route.producers<=500) &&
@@ -81,7 +86,7 @@ export const businessCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...signature, action: z.literal('launch'), terms }),
   z.strictObject({ ...signature, action: z.literal('relicense'), evidence: licenseEvidence }),
   z.strictObject({ ...signature, action: z.literal('offer'), ...offer }),
-  z.strictObject({ ...signature, action:z.literal('convert'), vendor:leaseContract.shape.vendor, wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
+  z.strictObject({ ...signature, action:z.literal('convert'), merchant:acquiring.optional(), vendor:leaseContract.shape.vendor, wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
   z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
 ]);
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;

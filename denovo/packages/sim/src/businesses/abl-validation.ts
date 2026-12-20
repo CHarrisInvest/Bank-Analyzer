@@ -1,3 +1,4 @@
+import {heldByBank} from './merchant';
 import { conflictingRenewal } from './warehouse';
 import { groupConfig, ablInput, ablOrders, type BusinessCase } from '@denovo/config';
 import { entriesBetween, journalFrom, periodRecord } from '../accounting/ledger';
@@ -46,7 +47,7 @@ function invalidUnderwriting(c: Catalog, s: GameState, desk: Desk, h: ServiceClo
     }
     const net = [c.roles.cash, c.roles.taxesPayable, c.roles.accruedExpenses, c.roles.accruedInterestPayable, groupConfig.dividendPayable]
       .reduce((n, code) => n + Number(balances[leafOf(c.chart, code)]), 0);
-    if (net !== v.netCash || v.deposits !== totalDeposits(c, balances)) return true;
+    if (net+heldByBank(s.entityBooks?.services,prior) !== v.netCash || v.deposits !== totalDeposits(c, balances)) return true;
   }
   const team = c.config.service.pools.abl, q = c.config.abl;
   const other = s.entityBooks?.services?.desks.filter(d => d.bank && d.id !== desk.id && d.paid < h.month && (d.completed === undefined || d.completed >= h.month)) ?? [];

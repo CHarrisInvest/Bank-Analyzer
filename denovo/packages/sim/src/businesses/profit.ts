@@ -1,3 +1,4 @@
+import {merchantLines} from '@denovo/config';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
@@ -93,17 +94,18 @@ const fields = [
 ] as const;
 const scale = (k: (typeof fields)[number]) =>
   ['months', 'accounts', 'fte', 'transactions', 'space'].includes(k) ? 1000 : 1;
-type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; ndfiLoss?: number; production?: {i:number;value:number}[];deductions?: {i:number;value:number}[] };
+type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; merchantLoss?:{i:number;value:number}[]; ndfiLoss?: number; production?: {i:number;value:number}[];deductions?: {i:number;value:number}[] };
 function pack({ month, target, method, rows }: Close): Archive {
   const data: number[] = [];
   const keys = rows.map((f, i) => {
     for (const [j, k] of fields.entries()) if (f[k]) data.push(i * fields.length + j, round(f[k] * scale(k)));
     return [f.entity, f.line, f.product, f.segment, f.driver].join('/');
   });
+  const merchantLoss=rows.flatMap((f,i)=>f.expected&&merchantLines.includes(f.line)?[{i,value:f.expected}]:[]);
   const ndfiLoss=rows.find(f=>f.product==='ndfi_fund_finance' && f.line==='fund_finance')?.expected;
   const production=rows.flatMap((f,i)=>f.line==='sba'&&f.product==='sba_7a'&&f.originations?[{i,value:f.expected}]:[]);
   const deductions=rows.flatMap((f,i)=>f.deduction?[{i,value:f.deduction}]:[]);
-  return { month, target, method, keys, data: Float64Array.from(data),...(ndfiLoss?{ndfiLoss}:{}),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
+  return { month, target, method, keys, data: Float64Array.from(data),...(merchantLoss.length?{merchantLoss}:{}),...(ndfiLoss?{ndfiLoss}:{}),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
 }
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
@@ -129,7 +131,7 @@ function derive(c: Catalog, rows: Fact[], target: number) {
   }
   return rows;
 }
-export function unpack(c: Catalog, { keys, data, target,deductions,production,ndfiLoss }: Archive) {
+export function unpack(c: Catalog, { keys, data, target,deductions,production,ndfiLoss,merchantLoss }: Archive) {
   const rows = keys.map((key) => {
     const [entity, line, product, segment, driver, ...extra] = key.split('/');
     if (
@@ -144,6 +146,11 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production,nd
     r.driver = (driver as Driver) || null;
     return r;
   });
+  for(const {i,value} of merchantLoss??[]){
+    const f=rows[i];
+    if(!f||!merchantLines.includes(f.line)||f.expected||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid merchant loss');
+    f.expected=value;
+  }
   if(ndfiLoss!==undefined){
     const f=rows.find(f=>f.product==='ndfi_fund_finance' && f.line==='fund_finance');
     if(!f||!Number.isSafeInteger(ndfiLoss)||ndfiLoss<=0)throw Error('Invalid NDFI loss');
@@ -239,7 +246,8 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     if (!h || h.month !== month) continue;
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
-    row.transactions = h.program?.transactions??h.interbank?.transactions??h.wealth?.broker?.trades??h.done;
+    row.transactions = h.merchant?.transactions??h.program?.transactions??h.interbank?.transactions??h.wealth?.broker?.trades??h.done;
+    if(h.merchant)row.expected=h.merchant.expected;
     row.accounts = h.program?0:h.agency?.accounts??h.trust?.accounts??h.wealth?.accounts??h.stock;
     row.payout = h.program?h.program.distribution+h.program.processor:h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
@@ -387,6 +395,11 @@ export function capture(
       const f=row(named(s,d.id),'business.'+d.id);
       products.set(f.product,f);
       const close=d.history.at(-1);
+      if(close?.merchant){
+        f.balance=close.merchant.restricted;
+        f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
+        alm.rwa-=f.rwa;
+      }
       if(close?.interbank){
         const x=close.interbank;
         const dep=deposits.get('correspondent_due_to')?.[0];
@@ -635,6 +648,10 @@ export function capture(
     addRecord(c, periodRecord(x.ledger, month), f);
     f.cash = cashChange(c, x.ledger, month);
     const desk=s.entityBooks?.services?.desks.find(d=>d.id===x.scope)?.history.at(-1);
+    if(desk?.merchant){
+      f.balance=desk.merchant.restricted;
+      f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
+    }
     const wealth=desk?.agency??desk?.wealth;
     if(wealth){
       // Equity-funded subsidiary. Retain actual financing expense and
@@ -866,7 +883,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     const h = m.history[i];
     if (
       !h ||
-      Object.keys(h).length !== (h.deductions?6:5)+(h.production?1:0)+(h.ndfiLoss?1:0) ||
+      Object.keys(h).length !== (h.deductions?6:5)+(h.production?1:0)+(h.ndfiLoss?1:0)+(h.merchantLoss?1:0) ||
+      (h.merchantLoss!==undefined&&(!Array.isArray(h.merchantLoss)||!h.merchantLoss.length)) ||
       (h.production!==undefined&&(!Array.isArray(h.production)||h.production.length!==1)) ||
       (h.deductions!==undefined&&(!Array.isArray(h.deductions)||!h.deductions.length)) ||
       h.month !== i ||
@@ -930,6 +948,12 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== (h.program?h.program.distribution+h.program.processor:h.payout))
           return 'Invalid desk fees';
+        if(h.merchant){
+          const x=h.merchant;
+          const cost=h.fixed+h.payroll+h.severance+h.termination+h.unitCost+h.step+h.payout+x.cost+(h.handoff?.cost??0)-x.recovered;
+          if(service.expected!==x.expected||service.balance!==x.restricted||service.transactions!==x.transactions||
+            (d.bank&&(service.noninterestExpense!==cost||service.cash!==x.income-cost-h.shared)))return 'Invalid merchant attribution';
+        }
         if(h.program){
           const x=h.program;
           const dep=bank.find(r=>r.line===service.line&&['baas_program','hsa'].includes(r.product));
@@ -1058,7 +1082,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const child=s.entityBooks?.children.find(x=>x.id===r.entity);
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
-          desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
+          desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
         if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {

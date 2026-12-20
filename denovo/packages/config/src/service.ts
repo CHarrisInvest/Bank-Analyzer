@@ -1,3 +1,4 @@
+import {merchantAction} from './merchant';
 import {programAction} from './baas';
 import {ndfiOrders} from './ndfi';
 import {ablOrders} from './abl';
@@ -29,7 +30,7 @@ export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
   protection:'insurance', limitedAgency:'insurance',
   localAgency: 'insurance',
   treasury: 'treasury',
-  merchant: 'merchant',
+  merchant: 'merchant', merchantSub:'merchant', merchantCompany:'merchant',
   agentCards: 'cards',
   ownCards: 'cards',
 };
@@ -71,7 +72,7 @@ export type ServicePolicy = z.infer<typeof servicePolicy>;
 export const serviceEdits = z
   .strictObject({
     month: count,
-    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, program:programAction.optional(), digital:z.int().min(0).max(100000000).optional(), ndfi:ndfiOrders.optional(), abl:ablOrders.optional(), warehouse:warehouseOrders.optional(), interbank:instructions.optional(), issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional(),
+    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, merchant:merchantAction.optional(), program:programAction.optional(), digital:z.int().min(0).max(100000000).optional(), ndfi:ndfiOrders.optional(), abl:ablOrders.optional(), warehouse:warehouseOrders.optional(), interbank:instructions.optional(), issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional(),
     // Dated same-category ownership evidence, in cents per linked owner.
     delivery:delivery.optional(), receipt:dealerReceipt.optional(), linkedDeposits: count.nullable().optional() })).nonempty(),
   })

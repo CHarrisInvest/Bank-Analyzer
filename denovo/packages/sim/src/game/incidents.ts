@@ -202,6 +202,12 @@ export function incidentFindingOdds(catalog: Catalog, state: GameState): Float64
   const odds=Float64Array.from(state.incidents.hits, (hits) => Math.min(most, 1 + perIncident * hits));
   for(const d of state.entityBooks?.services?.desks??[]){
     const h=d.history.at(-1),x=h?.program;
+    if(h?.merchant?.finding){
+      for(const key of ['bsaAml','thirdParty'] as const){
+        const index=COMPLIANCE_PROGRAMS.indexOf(key);
+        odds[index]=Math.min(most,Number(odds[index])*catalog.config.merchant.stress);
+      }
+    }
     if(!x||!x.balance)continue;
     const q=catalog.config.baas;
     for(const key of ['bsaAml','thirdParty'] as const){

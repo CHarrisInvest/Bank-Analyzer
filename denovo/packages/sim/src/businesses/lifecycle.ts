@@ -66,23 +66,31 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     return null;
   }
   const conversion=parsed.data.action==='convert'?parsed.data:null;
-  const priorDesk=conversion?state.businesses.cases.find(b=>b.id===conversion.id):undefined;
+  const upgrade=parsed.data.action==='launch'?parsed.data.terms.merchant?.upgradeFrom:undefined;
+  const priorDesk=state.businesses.cases.find(b=>b.id===(conversion?.id??upgrade));
+  if(upgrade&&(parsed.data.action!=='launch'||!priorDesk||priorDesk.pending||priorDesk.status!=='effective'||
+    state.entityBooks?.pending.some(o=>o.id===upgrade)||!state.entityBooks?.services?.desks.some(d=>d.id===upgrade)||
+    priorDesk.terms.line!==parsed.data.terms.line||parsed.data.terms.route.mode==='buy'||
+    priorDesk.terms.merchant?.model!==(parsed.data.terms.merchant?.model==='iso'?'referral':'iso')))return reject();
   if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
-    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
-  if(conversion && (!!conversion.wealth!==!!priorDesk?.terms.wealth ||
+    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
+  if(conversion && (!!conversion.merchant!==!!priorDesk?.terms.merchant ||
+    (conversion.merchant&&(conversion.merchant.model!=='referral'||conversion.merchant.processor!==conversion.counterparty||
+     conversion.bankShare<.1||conversion.bankShare>.25))||!!conversion.wealth!==!!priorDesk?.terms.wealth ||
     (conversion.wealth&&(!conversion.wealth.network||conversion.wealth.fund||conversion.wealth.model||
       conversion.bankShare<0.3||conversion.bankShare>0.4))))return reject();
   // A conversion signs a runoff and a separately reviewed referral mandate.
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
   if (request.action === 'launch') {
     const { terms, id } = request;
     if(conversion&&!!priorDesk?.terms.lease!==!!conversion.vendor)return reject();
+    if(terms.merchant&&terms.merchant.expires<=month)return reject();
     if(terms.lease&&(terms.lease.vendor&&terms.lease.vendor.expires<=month||
       conversion&&terms.lease.vendor?.name!==conversion.counterparty||
       book.cases.some(x=>x.terms.lease&&x!==priorDesk&&!['cancelled','refused','runoff','marketplace'].includes(x.status))))return reject();
@@ -114,17 +122,19 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
       book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
-    if (book.cases.some(other => other.id!==priorDesk?.id && other.terms.line === terms.line && !((terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
+    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
   } else {
     const prior = book.cases.find(x => x.id === request.id);
+    if(request.action==='runoff'&&state.entityBooks?.services?.desks.find(d=>d.id===request.id)?.merchant?.action==='renew')return reject();
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
     if(prior.terms.ndfi&&request.action==='restart'&&prior.terms.ndfi.expires<=month)return reject();
     if(prior.terms.abl&&request.action==='restart'&&prior.terms.abl.expires<=month)return reject();
     if(prior.terms.warehouse&&request.action==='restart'&&prior.terms.warehouse.expires<=month)return reject();
     if(prior.terms.correspondent&&request.action==='restart'&&prior.terms.correspondent.expires<=month)return reject();
+    if(prior.terms.merchant&&request.action==='restart'&&(merchantBar(state,prior,month)||state.incidents.tail))return reject();
     if (request.action === 'restart' && providerDue(state,prior)) return reject();
     if (request.action === 'renew' && prior.status === 'building' &&
       prior.consent + catalog.config.governance.expires > month) return reject();
@@ -199,6 +209,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     const m = mandate(catalog, state, c);
     const consent = m && currentConsent(catalog, state, m, proposal(catalog, c)) &&
       c.vote === needsVote(state, c) && c.jurisdiction === state.setup.homeState;
+    if(c.terms.merchant&&merchantBar(state,c,month))bars.push('Processor unavailable or statement unresolved');
     if(c.terms.ndfi&&month>=c.terms.ndfi.expires)bars.push('NDFI agreement expired');
     if(c.terms.abl&&month>=c.terms.abl.expires)bars.push('ABL agreement expired');
     if(c.terms.warehouse&&month>=c.terms.warehouse.expires)bars.push('Warehouse agreement expired');
@@ -255,9 +266,9 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((c.terms.platform&&!c.terms.platform.accepted)||(c.terms.ndfi&&!c.terms.ndfi.accepted)||(c.terms.abl&&!c.terms.abl.accepted)||(c.terms.warehouse&&!c.terms.warehouse.accepted)||(c.terms.correspondent&&!c.terms.correspondent.accepted)||(c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((c.terms.merchant&&!c.terms.merchant.accepted)||(c.terms.platform&&!c.terms.platform.accepted)||(c.terms.ndfi&&!c.terms.ndfi.accepted)||(c.terms.abl&&!c.terms.abl.accepted)||(c.terms.warehouse&&!c.terms.warehouse.accepted)||(c.terms.correspondent&&!c.terms.correspondent.accepted)||(c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
-      log(state,c,c.terms.platform?'Processing agreement declined':c.terms.ndfi?'NDFI mandate declined':c.terms.abl?'ABL contract declined':c.terms.warehouse?'Warehouse contract declined':c.terms.correspondent?'Respondent agreement declined':c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
+      log(state,c,c.terms.merchant?'Merchant processor declined':c.terms.platform?'Processing agreement declined':c.terms.ndfi?'NDFI mandate declined':c.terms.abl?'ABL contract declined':c.terms.warehouse?'Warehouse contract declined':c.terms.correspondent?'Respondent agreement declined':c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
       continue;
     }
     if (bars.length || !consent) {
@@ -279,11 +290,16 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
 
 /** Run again after calendar news and the close. A cure permits a request,
  * never an automatic restart. Parent scopes precede their add-ons. */
+function merchantBar(s:GameState,b:BusinessCase,month:number){
+  const last=s.entityBooks?.services?.desks.find(d=>d.id===b.id)?.history.at(-1)?.merchant;
+  return last?.carry.held||month>=(last?.carry.expires??b.terms.merchant?.expires??Infinity);
+}
 export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState) {
   if (!state.businesses.cases.length) return;
   for (const c of state.businesses.cases) {
     if (c.status !== 'effective') continue;
     const bars = powers(catalog, regional, state, profile(catalog, c.terms.line));
+    if(c.terms.merchant&&(state.incidents.tail||merchantBar(state,c,state.meta.monthIndex)))bars.push('Processor suspended. Reconcile or renew and request restart.');
     if(c.terms.ndfi&&c.terms.ndfi.expires<=state.meta.monthIndex)bars.push('NDFI agreement expired');
     if(c.terms.abl&&c.terms.abl.expires<=state.meta.monthIndex)bars.push('ABL agreement expired');
     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');

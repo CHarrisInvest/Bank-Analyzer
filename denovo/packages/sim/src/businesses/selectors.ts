@@ -195,7 +195,7 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
 
       const constraints = readiness(c, cash);
-      if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
+      if((c.terms.merchant||c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
       if(c.terms.lease){
@@ -275,7 +275,7 @@ export function businessView(
           constraints.funding=h.funding&&h.warehouse.input.cash>=(c.terms.warehouse?.limit??0);
           constraints.intake=constraints.intake&&h.warehouse.input.eligible&&h.warehouse.input.flow>0;
         }
-        if ((c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.agency||c.terms.wealth) && (state.incidents.tail||bars.length||!constraints.authority)){
+        if ((c.terms.merchant||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.agency||c.terms.wealth) && (state.incidents.tail||bars.length||!constraints.authority)){
           constraints.intake=false;
           constraints.operational=false;
           constraints.capacity=0;
@@ -338,6 +338,13 @@ export function businessView(
           years:cardYears(catalog.config.cards,desk?.history??[])
         }:null,
         desk: desk ?? null,
+        ...(c.terms.merchant?{acquiring:{
+          statement:desk?.history.at(-1)?.merchant??null,
+          methods:desk?(['revenue','rwa'] as const).map(method=>({method,...deskEconomics(catalog,state,desk,method)})):[],
+          recommended:c.terms.merchant.model!=='own'||(desk?.history.slice(-12).reduce((v,h)=>v+(h.merchant?.volume??0),0)??0)>=catalog.config.merchant.annualAdvice*100,
+          guidance:'Choose a referral or ISO partner, or build or lift out a sponsored PCI operation. Buy remains a proposal. Fund setup after approval. Growth caps files, higher prices reduce bids, generous review declines more applicants. Monitor delayed claims and verify the held balance before restart. Renew explicitly before expiry. Transfer in runoff leaves claims and restricted funds with the signer.',
+          reporting:'RI and HI 5.l net residual plus bounty. Restricted processor funds RC and HC 11 offset merchant obligations in 20. Only cleared commercial account wins count as customer deposits. No identifiable filing yield.'
+        }}:{}),
         ...(c.terms.platform?{program:{
           statement:desk?.history.at(-1)?.program??null,
           methods:desk?(['revenue','rwa'] as const).map(method=>({method,...deskEconomics(catalog,state,desk,method)})):[],

@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **20 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–22 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 corrective passes. Stop after Stage 22 in Batch B.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–23 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19 and 20 corrective passes. Stop after Stage 23 in Batch B.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -433,7 +433,9 @@ All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions
 [Stage 21 NDFI](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-21--ndfi) follows corrected 19–20. [Reconciliation, economics and timings](../../denovo/README.md#fund-finance-and-specialty-lending).
 All [six Stage 21 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50682300056) passed at d9eee42b over 6e89cb68 on attempt two. [Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50682300056/job/156394391779) for 1,358 + 1,289 Vitest, 44 + 44 Playwright. Batch A took 11.476 s locally, 22.005 s against 20 s on GitHub, 11.413 s independently and 16.988 s on failed-job retry. Fan 8.601 / 16.992 s, national plan 9.6 / 8.0 s, forecast 117.10 ms and preview 148.96 ms. No corrective commit, timeout or coverage change.
 [Stage 22 BaaS and custody](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-22--baas-and-custody) follows the common engine, 10–11 and corrected 18. [Worked cases and measurements](../../denovo/README.md#baas-and-custody).
-Stop under CLAUDE §§8.2 and 8.10. Confirm Stage 22 consolidated GitHub verification. Stage 23 Merchant requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+[Stage 22 passed on GitHub](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50689347927) on attempt one. [All six jobs and exactly-once reconciliation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50689347927/job/156414201874) at 7abc48b2. Batch A 14.631 s, fan 14.261 s, national plan 11.2 s. Retain the Stage 21 timeout at 22.005 s and retry at 16.988 s.
+[Stage 23 Merchant](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-23--merchant) follows the common engine, corrected cards and Stage 22. [Worked cases and measurements](../../denovo/README.md#merchant-services).
+Stop under CLAUDE §§8.2 and 8.10. Check Stage 23 consolidated GitHub verification at handoff. Stage 24 Securitization requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -597,6 +599,10 @@ Local 14/14 in 909.258 s. Fresh discovery matched 2,647 Vitest in 185 files and 
 Individual peaks 26,521 / 26,521 / 13,272 and 13,262 automatic. Automatic gap $105,127.01. Two-desk run $392,550 inside bank-wide flight. At each of indices 43 (operating) and 47 (suspended), preserve the W8 misses over 72 curves and 216 ramps plus 36/108 automatic. No crossing or sustained recovery. Retain Stages 18–21 including every correction, historical proxy distinctions, prior timings and 463 unresolved fiduciary-income filings totaling $328,276,000.
 
 Local 14/14 in 955.926 s. Fresh discovery found 2,667 Vitest in 186 files and 88 Playwright in 11, each passed exactly once. Batch A 12.966 s, fan 10.955 s, national plan 10.0 s. Both W13 series passed all six strict runs. Final forecast −3.59%, preview +6.99%. Keep the 12 diagnostic lines, checking-beta differences, warnings and conditional owner checks. Stop after Stage 22.
+
+**Stage 23 Merchant, 20 December 2026.** [Defaults 9.23.1–17](OWNER_DECISIONS.md#phase-9-stage-23--merchant). Run `pnpm sim:run --merchant-example`. Save 104, rule 47, merchant schema 1. No migration or pin change. Prior schemas, data, ordered hashes, compressed bytes, Consumer results and 32 historical CLI examples unchanged. Preserve separated settlements, commercial links and retained obligations. The $152,602.17 loss is followed by one $30,520.43 recovery. The separate $3,222,708.61 processor hold requires reconciliation and restart.
+
+All 132 curves and 396 ramps missed recovery. Preserve shared allocations, limited capacity, automatic $68,206.73 cash floor gap and uncapped returns. Local 14/14 in 929.774 s. Fresh discovery matched 2,688 Vitest in 187 files and 88 Playwright in 11 exactly once. W13 six strict passes, forecast +6.70%, preview +4.31%. Preserve all prior diagnostics, timings, build warnings and conditional owner-machine obligations. Stop after Stage 23.
 
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, marketplace transactions in Phase 10, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
@@ -936,7 +942,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20, 9.18.1–23, 9.19.1–24, 9.20.1–22, 9.21.1–16 and 9.22.1–17 remain open to reconsideration. No new decision pending. Stage 23 Merchant awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20, 9.18.1–23, 9.19.1–24, 9.20.1–22, 9.21.1–16, 9.22.1–17 and 9.23.1–17 remain open to reconsideration. No new decision pending. Stage 24 Securitization awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

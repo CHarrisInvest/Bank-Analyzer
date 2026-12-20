@@ -1,3 +1,4 @@
+export * from './merchant';
 export * from './baas';
 export * from './ndfi';
 export * from './abl';

@@ -13040,3 +13040,65 @@ Batch A 12.966 s, fan 10.955 s, national plan 10.0 s. Keep diagnostics,
 Stop after 22. Merchant requires new authorization in a fresh session.
 Keep 34–36 for industry, screens and acceptance. Preserve Phase 10
 marketplace, 11 wider automation and reporting and 12 calibration.
+
+### 2026-12-20 — Phase 9 Stage 23 — Merchant
+
+[Decisions 9.23.1–17](OWNER_DECISIONS.md#phase-9-stage-23--merchant).
+[Worked journals, competing routes, limits and all samples](../../denovo/README.md#merchant-services).
+Run `pnpm sim:run --merchant-example`. Confirmed 9.P1 after corrected
+cards and Stage 22. No plan change. Stage 22 at 7abc48b2 passed all six
+[GitHub jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50689347927)
+on attempt one with [exactly-once coverage](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50689347927/job/156414201874).
+Keep every prior timing, retry and finding.
+
+Catalog 4 uses the common county book for bank, bank subsidiary and
+BHC nonbank routes. Require signed Partner terms for ISO and referrals
+and sponsorship and PCI for own acquiring. Keep the Stage 5 residual
+example, new reference terms and W8 judgments distinct. Configuration
+in `packages/config/data/businesses/merchant.json`. Check legal powers,
+operating conditions and economic viability separately. The scale
+recommendation is advisory. No merchant banking or private equity.
+
+Clear before booking and link only actual new commercial account wins.
+Separate sales, refunds, interchange and processor pass-through from 5.l.
+Ring-fence settlement and merchant security with offsetting liabilities.
+Preserve outstanding claims through restriction, conversion, runoff
+and transfer. Verify the held statement before separate restart. The
+common controls, staffing, supervision, capital, attribution, elections
+and projections include the new books. Save 103 → 104, rule 46 → 47,
+merchant schema 1. No migration, seed change or re-pin.
+
+Rebuilt the cash paths and checked dated journal postings, balance
+roll-forwards, expected versus realized loss and allocation offsets.
+The aggregate one-location contract, signed evidence, severity and
+collection lag are proxies. Frozen W8 bands missed on shared expenses
+and team capacity. Keep the misses and uncapped returns. Conditional
+replacement curves hold allocations and funnel fixed. Only funded
+histories show realized results. The cheap counterexample exercises a
+staffing reversal and fails when opening cash is unavailable.
+
+| Measurement | Result |
+|---|---|
+| County volume | $5,543,978,692,858.848 in 3,241 counties, +$7,141.15 to the national control |
+| Peak files, referral / ISO / own | 177.871 / 222.334 / 444.668 |
+| Trailing processing | $53,139,953.18 / $66,424,577.58 / $124,256,548.41 |
+| Pretax, revenue basis | −$230,035.07 / −$867,658.63 / −$1,415,593.61 |
+| Economic tests | 132 curves and 396 ramps, zero crossings or sustained paybacks |
+| Automatic cash floor | $68,206.73 gap at 26, first own awards 28 |
+| Failed concentration | $152,602.17 loss, $30,520.43 recovery once, discharge 28 |
+| Processor failure | $3,222,708.61 held at 24, cleared 25, restart 26 |
+| Historical CLIs | All 32 byte-identical, including BaaS |
+| W13 | Six strict passes. Mean 222.15 → 230.06 ms, worst-quarter median 482 → 459 ms |
+| Forecast / preview | 116.25 → 124.04 ms (+6.70%) / 142.81 → 148.96 ms (+4.31%) |
+| Verification | 14/14 in 929.774 s, fresh discovery 2,688 Vitest / 187 files and 88 browser / 11 files exactly once |
+| Batch A / fan / national plan | 12.688 / 9.307 / 10.4 s locally |
+| Inactive | 8632f71f0c34a778 / bd36ea912616414e, 25,372,385 bytes unchanged |
+| Consumer | $9,100,942.66 cumulative and $3,420,425.50 trailing NI, 20.94% RAROC |
+| Severe plan | $23,097,682.30 gap at 141. Both paths survived 24 months |
+
+Keep 12 diagnostic lines, checking-beta differences, 463 unresolved
+fiduciary filings ($328,276,000), build warnings and Phase 8 conditions.
+No acceptance run. Stop under CLAUDE §§8.2 and 8.10. Stage 24
+Securitization needs separate authorization and a fresh session.
+Preserve 34–36 for industry, screens and acceptance, Phase 10 for
+transactions, 11 for wider automation and reporting, 12 for calibration.

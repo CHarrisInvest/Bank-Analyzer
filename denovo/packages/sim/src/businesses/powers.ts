@@ -100,7 +100,7 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
     if(m.rural)filings.push({kind:'usda',due:filed+review.usda,cost:cost.usda});
   }
   // Reviews can overlap. No launch month is credited during review.
-  const lead = shortLaunch(p) || terms.route.mode === 'partner' ? cfg.shortMonths : cfg.newMonths;
+  const lead = terms.merchant?.upgradeFrom || shortLaunch(p) || terms.route.mode === 'partner' ? cfg.shortMonths : cfg.newMonths;
   return { filings, earliest: Math.max(filed, ...filings.map(r => r.due)) + lead };
 }
 
