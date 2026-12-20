@@ -1,3 +1,4 @@
+import {ndfiOrders} from './ndfi';
 import {ablOrders} from './abl';
 import {warehouseOrders} from './warehouse';
 import {instructions} from './correspondent';
@@ -12,9 +13,10 @@ import { PLATFORM_TIERS } from './operations';
 import { CONTROL_MODES } from './player';
 
 export const servicePools = ['wealth', 'insurance', 'treasury', 'merchant'] as const;
-export const deskPools = [...servicePools,'cards','correspondent','warehouse','abl'] as const;
+export const deskPools = [...servicePools,'cards','correspondent','warehouse','abl','ndfi'] as const;
 export type ServicePool = (typeof deskPools)[number];
 export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
+  fund_finance:'ndfi',
   abl:'abl',
   warehouse_lending:'warehouse',
   correspondent_banking:'correspondent',
@@ -67,7 +69,7 @@ export type ServicePolicy = z.infer<typeof servicePolicy>;
 export const serviceEdits = z
   .strictObject({
     month: count,
-    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, abl:ablOrders.optional(), warehouse:warehouseOrders.optional(), interbank:instructions.optional(), issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional(),
+    lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, ndfi:ndfiOrders.optional(), abl:ablOrders.optional(), warehouse:warehouseOrders.optional(), interbank:instructions.optional(), issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional(),
     // Dated same-category ownership evidence, in cents per linked owner.
     delivery:delivery.optional(), receipt:dealerReceipt.optional(), linkedDeposits: count.nullable().optional() })).nonempty(),
   })

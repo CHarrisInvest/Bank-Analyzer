@@ -1,3 +1,4 @@
+import {postNdfi} from '../../businesses/ndfi';
 import {postAbl} from '../../businesses/abl';
 import {postWarehouse} from '../../businesses/warehouse';
 import {settleBanks} from '../../businesses/correspondent';
@@ -40,6 +41,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         if(state.entityBooks?.services){
           settleBanks(catalog,state);
+          postNdfi(catalog,state,'originations');
           postAbl(catalog,state,'originations');
           postWarehouse(catalog,state,'originations');
         }
@@ -91,11 +93,14 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const warehouse=state.entityBooks?.services?.desks.findLast(d=>d.pool==='warehouse'&&!d.completed);
         const w=warehouse?.history.at(-1)?.warehouse,old=warehouse?.history.at(-2)?.warehouse;
         const risk=w?Math.max(0,w.commitment-(old?.balance??0)-Math.round((old?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.warehouse?.product??0]))):0;
+        const ndfi=state.entityBooks?.services?.desks.findLast(d=>d.pool==='ndfi'&&!d.completed);
+        const funds=ndfi?.history.at(-1)?.ndfi,opening=ndfi?.history.at(-2)?.ndfi;
+        const fundRisk=funds?Math.max(0,funds.commitment-(opening?.balance??0)-Math.round((opening?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.ndfi?.product??0]))):0;
         const abl=state.entityBooks?.services?.desks.findLast(d=>d.pool==='abl'&&!d.completed);
         const live=abl?.history.at(-1)?.abl,previous=abl?.history.at(-2)?.abl;
         const lineRisk=live?Math.max(0,live.commitment-(previous?.balance??0)-Math.round((previous?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.abl?.product??0]))):0;
-        const reserved=risk+lineRisk+(r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0);
-        room=Math.max(0,room-(live?.unused??0)-(w?.unused??0)-(r?.unused??0)-(r?.payable??0)-(r?.accrued??0));
+        const reserved=risk+fundRisk+lineRisk+(r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0);
+        room=Math.max(0,room-(funds?.unused??0)-(live?.unused??0)-(w?.unused??0)-(r?.unused??0)-(r?.payable??0)-(r?.accrued??0));
         let leased = 0;
         if (state.entityBooks?.leases) {
           const index = product(catalog);

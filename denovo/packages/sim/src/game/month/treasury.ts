@@ -202,7 +202,7 @@ export function treasurySteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (calendar.isYearEnd(ctx.month)) settleStock(catalog, bank, ctx.month, true);
         }
         const minimumCash = roundHalfAway(totalDeposits(catalog, balances) * decisions.minimumCashShareOfDeposits)
-          + (bank.loans.grid.interbank?.earmarked??0)+(bank.loans.grid.abl?.pending??0)+(bank.loans.grid.warehouse?.pending??0);
+          + (bank.loans.grid.interbank?.earmarked??0)+(bank.loans.grid.ndfi?.pending??0)+(bank.loans.grid.abl?.pending??0)+(bank.loans.grid.warehouse?.pending??0);
         const policy = decisions.autoInvest;
         const plan: FundingPlan = {
           minimumCash,

@@ -1,3 +1,4 @@
+import {ndfi} from './ndfi';
 import {abl} from './abl';
 import {warehouse} from './warehouse';
 import {correspondent} from './correspondent';
@@ -124,6 +125,7 @@ export interface BankConfig {
   readonly authority: typeof authority;
   readonly dealer:typeof dealerConfig;
   readonly brokerage:typeof brokerageConfig;
+  readonly ndfi:typeof ndfi;
   readonly abl:typeof abl;
   readonly warehouse:typeof warehouse;
   readonly correspondent:typeof correspondent;
@@ -230,6 +232,7 @@ export const bankConfig: BankConfig = {
   authority,
   dealer:dealerConfig,
   brokerage:brokerageConfig,
+  ndfi,
   abl,
   warehouse,
   correspondent,

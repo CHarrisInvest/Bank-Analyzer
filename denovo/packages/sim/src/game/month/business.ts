@@ -8,7 +8,7 @@ import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
-import { ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -49,7 +49,8 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (book?.desks.length) compete(parts, work, s, book, plans,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='correspondent')?ctx.rngFor('credit',RESPONDENTS):null,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='warehouse')?ctx.rngFor('credit',WAREHOUSE):null,
-          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='abl')?ctx.rngFor('credit',ABL):null);
+          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='abl')?ctx.rngFor('credit',ABL):null,
+          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='ndfi')?ctx.rngFor('credit',NDFI):null);
       },
     ],
     feesAndCustomers: [

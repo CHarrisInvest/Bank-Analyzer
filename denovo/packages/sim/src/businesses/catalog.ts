@@ -312,3 +312,26 @@ export function registerAbl(bank: BankConfig, chart: ChartOfAccounts) {
         accounts:{balance:'asset',interestIncome:'interestIncome'},effects:[],kpis,
         validate(line){if(line.products.length!==1)throw Error('Incomplete abl product');}}]])});
 }
+
+export function registerNdfi(bank: BankConfig, chart: ChartOfAccounts) {
+  const id='fund_finance', q=bank.ndfi, team=bank.service.pools.ndfi;
+  const a=bank.authority.profiles.find(x=>x.id===id);
+  const loan=bank.loanProducts.find(x=>x.id==='ndfi_fund_finance');
+  if(!a||a.entity!=='bank'||!loan||loan.rate.type!=='floating'||loan.rate.benchmark!=='sofr'||
+    loan.term.months!==24||loan.term.ioMonths!==24||loan.term.amortMonths!==60||!loan.term.balloon||loan.riskWeight!==1||loan.collateral!=='capitalCommitments'||
+    loan.ledger.balance!=='1474'||loan.ledger.interestIncome!=='4140'||loan.callReport.rcLine!=='RC-C 9.a'||
+    loan.callReport.y9cLine!=='HC-C 9.a'||loan.offered.through!=='business'||loan.offered.business!==id)
+    throw Error('Invalid ndfi product');
+  const products=[loan.id], kpis=['commitments','eligible','calls','collections','drawn','unused','deficiency'];
+  return businessCatalog([{schemaVersion:1,id,name:a.note,family:'ndfi',entity:'bank',legalGates:[],approvals:[],licenses:[],
+    recommendation:{minAssets:q.scale/100,note:a.note},
+    launchModes:Object.fromEntries(a.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+    products,accounts:loan.ledger,volumeMetric:'clients',revenueModel:{engine:'ndfi',params:{advance:q.advance}},staffing:{templateId:id},
+    costs:{fixed:{desk:team.fixed/100},perUnit:{service:team.each/100},steps:[{trigger:'clients',oneTime:0,ongoing:team.step/100}]},
+    capital:{method:'rwa',riskWeight:loan.riskWeight},macroFactors:[],synergies:[],addons:[],kpis,
+    exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}}],
+    bank,chart,{templates:new Map([[id,[team.producer,team.support,team.manager]]]),approvals:[],macro:[],
+      engines:new Map([['ndfi',{family:'ndfi',entities:['bank'],modes:['partner','build','liftout','buy'],metric:'clients',products,
+        accounts:{balance:'asset',interestIncome:'interestIncome'},effects:[],kpis,
+        validate(line){if(line.products.length!==1)throw Error('Incomplete ndfi product');}}]])});
+}

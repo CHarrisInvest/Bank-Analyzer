@@ -12903,3 +12903,61 @@ misses, build warnings, 463 unresolved filings ($328,276,000), source
 checks and conditional Phase 8 obligations. No change to 9.P1 or the
 later stages. Stop under CLAUDE §§8.2 and 8.10. Stage 21 NDFI requires
 a fresh session and separate owner authorization.
+
+### 2026-12-20 — Phase 9 Stage 21 — NDFI
+
+Authorized under confirmed 9.P1 after corrected 19 and 20. Implemented
+catalog 19 on the common bank engine. [Defaults 9.21.1–16](OWNER_DECISIONS.md#phase-9-stage-21--ndfi)
+and [worked examples, every W13 sample and verification](../../denovo/README.md#fund-finance-and-specialty-lending).
+Judgments frozen in config/data/businesses/ndfi.json before observation.
+Run `pnpm sim:run --ndfi-example`. No hard scale gate. No plan change.
+
+Fund and specialty commitments use distinct national stocks. Retain the
+historical two-book proxy for comparability. Its terms and floating mix
+do not identify actual LP collateral or the economics of a new finance
+company loan. Restrict the illustration to floating revolvers. Use
+synthetic exclusive pledges, one shared investor and related sponsor
+groups. Calls consume face before collection. Hold blocked requests
+inside unused, revalue at settlement, separate late interest, gross
+failure, dated liquidation and discharge. The mixed example loses
+$2,666,666.68 of investor calls and separately recovers $715,000 on
+one $1.3M finance-company claim. No automatic capital, pooling or
+second filing income. Servicing transfer retains the bank exposure.
+
+No attainable crossing or funded sustained recovery. Two conditional
+fund crossings exceed policy capacity and rely on stressed utilization.
+Nine specialty crossings and nine conditional sustained recoveries fail
+the funding test. Physical capacity 64, policy 57. The $2M standard
+fund line misses both W8 bands. Actual installations use external cash
+and full commitment room. Retain lost contribution from low volumes,
+depleting uncalled capital, payroll and allocated overhead for Phase 12.
+
+| Measure | Result |
+|---|---|
+| Conditional curves / ramps | 72 / 216 |
+| Installed peaks, retained / automatic / competing / specialty | 8 / 3 / 8 / 8 |
+| Largest funding need / automatic cash gap | $17,027,708.19 / $712,516.04 |
+| W13 forecast / preview | 116.31 → 117.10 ms (+0.68%) / 146.53 → 148.96 ms (+1.66%). Six exits 0 |
+| Full local chain | 14/14 in 909.258 s. No retry |
+| Exactly once after discovery | 2,647 Vitest in 185 files and 88 Playwright in 11 |
+| Batch A / fan / national | 11.476 / 8.601 / 9.6 s |
+| Consumer quarter / release | $83,967.34 / $418,219.50 |
+| Cumulative NI / assets / CET1 | $9,100,942.66 / $383,329,667.81 / $37,600,942.66 |
+| Trailing pretax / tax / NI | $3,746,087.53 / $325,662.03 / $3,420,425.50 |
+| Provision / production loss / RAROC / equity cost | $1,256,953.28 / $647,503.74 / 20.94% / 10.90% |
+| Severe target gap | $23,097,682.30 at 141. Both 24-month paths survive |
+
+Save 101 → 102, rule 44 → 45 for new state and semantics. NDFI schema
+1, ABL and warehouse 2. No migration. Same 2026-06-30-ba8e91da0b data,
+24/120 ordered hashes 8632f71f0c34a778 / bd36ea912616414e and 25,372,385
+compressed bytes. All 30 older examples unchanged. Inactive financial
+output differs only in elapsed time. Both backtests and all nine portable
+requirements pass. Preserve prior timings and retries, the 12 diagnostics,
+checking differences, forced failure, high returns, concentration and
+463 unresolved fiduciary filings ($328,276,000). Keep the build warning.
+
+Industry reconciliation stays in 34, screens in 35 and acceptance in 36.
+Phase 10 owns marketplace transactions and 11 wider automation and
+reporting. Conditional Phase 8 acceptance and owner-machine obligations
+stand. Stop under CLAUDE §§8.2 and 8.10. Stage 22 BaaS and custody
+requires separate authorization in a fresh session.

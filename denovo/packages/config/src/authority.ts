@@ -1,3 +1,4 @@
+import {ndfiContract} from './ndfi';
 import {ablContract} from './abl';
 import {warehouseContract} from './warehouse';
 import {agreement} from './correspondent';
@@ -53,7 +54,8 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.line==='fund_finance')===!!t.ndfi && (!t.ndfi||!('producers' in t.route)||t.route.producers<=500) &&
   (t.line==='abl')===!!t.abl && (!t.abl||!('producers' in t.route)||t.route.producers<=500) &&
   (t.line==='warehouse_lending')===!!t.warehouse && (!t.warehouse||!('producers' in t.route)||t.route.producers<=500) &&
   (t.line==='correspondent_banking')===!!t.correspondent && (!t.correspondent||!('producers' in t.route)||t.route.producers<=500) &&

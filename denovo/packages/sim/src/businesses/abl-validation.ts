@@ -53,7 +53,7 @@ function invalidUnderwriting(c: Catalog, s: GameState, desk: Desk, h: ServiceClo
   if (!other.length && (v.seniorRisk || v.seniorCash !== c.config.service.sharedCents)) return true;
   const claims = other.reduce((sum, d) => {
     const r = d.pool === 'correspondent' ? d.history.findLast(row => row.month === prior)?.interbank : undefined;
-    return sum + (d.history.findLast(row => row.month === prior)?.warehouse?.unused ?? 0) + (r?.unused ?? 0) + (r?.payable ?? 0) + (r?.accrued ?? 0);
+    return sum + (d.history.findLast(row=>row.month===prior)?.ndfi?.unused??0) + (d.history.findLast(row => row.month === prior)?.warehouse?.unused ?? 0) + (r?.unused ?? 0) + (r?.payable ?? 0) + (r?.accrued ?? 0);
   }, 0);
   if (((desk.completed ?? Infinity) >= h.month && v.seniorCash < claims) || v.serviceRoom > h.growth) return true;
   if (!other.length && !u.disrupted) {

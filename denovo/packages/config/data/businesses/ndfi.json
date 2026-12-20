@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "source": "12 #19 scale and B §2 fund utilization. Other terms and risk from ndfi_fund_finance. W8 judgments frozen before simulation: $2M x 55% x 199bp / 12 plus $208 fee yield less $300 monitoring and $250 external reviews gives ~$1,480 monthly. A $30–50k loaded team implies about 20–34 funds, 18–48 months with ramp. Six LPs, two turns of collateral, one common investor, sponsor groups and a quarterly call proxy. Separate 36-month floating finance-company cash-flow revolver (industry term only), higher unsecured loss, no LP credit.",
+  "scale": 500000000000, "limit": 500000000, "maximum": 200, "house": 0.12, "aggregate": 0.65,
+  "usage": 0.55, "advance": 0.8, "concentration": 0.2, "investors": 6, "multiple": 2,
+  "sponsors": 8, "contacts": 12, "callEvery": 3, "lag": 1, "tighten": 0.5, "stressDraw": 0.3,
+  "auditEvery": 6, "audit": 150000, "chargeAfter": 4, "stopAfter": 3,
+  "specialty": {"months":36,"usage":0.65,"spread":0.0325,"upfront":0.005,"ttcNco":0.004,"severeNco":0.03,"lgd":0.45},
+  "bands":{"units":[20,34],"months":[18,48]}
+}

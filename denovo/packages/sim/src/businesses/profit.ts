@@ -93,24 +93,25 @@ const fields = [
 ] as const;
 const scale = (k: (typeof fields)[number]) =>
   ['months', 'accounts', 'fte', 'transactions', 'space'].includes(k) ? 1000 : 1;
-type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; production?: {i:number;value:number}[];deductions?: {i:number;value:number}[] };
+type Archive = Pick<Close, 'month' | 'target' | 'method'> & { keys: string[]; data: Float64Array; ndfiLoss?: number; production?: {i:number;value:number}[];deductions?: {i:number;value:number}[] };
 function pack({ month, target, method, rows }: Close): Archive {
   const data: number[] = [];
   const keys = rows.map((f, i) => {
     for (const [j, k] of fields.entries()) if (f[k]) data.push(i * fields.length + j, round(f[k] * scale(k)));
     return [f.entity, f.line, f.product, f.segment, f.driver].join('/');
   });
+  const ndfiLoss=rows.find(f=>f.product==='ndfi_fund_finance' && f.line==='fund_finance')?.expected;
   const production=rows.flatMap((f,i)=>f.line==='sba'&&f.product==='sba_7a'&&f.originations?[{i,value:f.expected}]:[]);
   const deductions=rows.flatMap((f,i)=>f.deduction?[{i,value:f.deduction}]:[]);
-  return { month, target, method, keys, data: Float64Array.from(data),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
+  return { month, target, method, keys, data: Float64Array.from(data),...(ndfiLoss?{ndfiLoss}:{}),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
 }
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
     const feeBusiness =
-      f.product==='abl'||f.product==='ndfi_warehouse' || f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
+      f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' || f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
     f.operational = feeBusiness
-      ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='abl'||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
+      ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
     f.capital = f.line==='brokerDealer'?Math.max(round(f.rwa*target),f.deduction)+f.operational:
       round(f.rwa * target) + f.operational + f.deduction;
@@ -123,12 +124,12 @@ function derive(c: Catalog, rows: Fact[], target: number) {
       f.expected=round(f.originations*(c.loans.find(p=>p.id==='equipment_lease')?.credit.ttcNco??0));
     else if((f.line==='ownCards'&&f.product.startsWith('credit_card_'))||(f.line==='networking'&&f.product==='securities_based'))
       f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
-    else if (f.originations && !(f.line==='sba'&&f.product==='sba_7a'))
+    else if (f.originations && f.line!=='fund_finance' && !(f.line==='sba'&&f.product==='sba_7a'))
       f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
   }
   return rows;
 }
-export function unpack(c: Catalog, { keys, data, target,deductions,production }: Archive) {
+export function unpack(c: Catalog, { keys, data, target,deductions,production,ndfiLoss }: Archive) {
   const rows = keys.map((key) => {
     const [entity, line, product, segment, driver, ...extra] = key.split('/');
     if (
@@ -143,6 +144,11 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production }:
     r.driver = (driver as Driver) || null;
     return r;
   });
+  if(ndfiLoss!==undefined){
+    const f=rows.find(f=>f.product==='ndfi_fund_finance' && f.line==='fund_finance');
+    if(!f||!Number.isSafeInteger(ndfiLoss)||ndfiLoss<=0)throw Error('Invalid NDFI loss');
+    f.expected=ndfiLoss;
+  }
   for(const {i,value} of production??[]){
     const f=rows[i];
     if(!f||!(f.line==='sba'&&f.product==='sba_7a')||f.expected||!Number.isSafeInteger(value)||value<0)throw Error('Invalid 7(a) production');
@@ -292,13 +298,23 @@ export function capture(
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
-    const f = fact(book.grid.abl?.product===i?'abl':book.grid.warehouse?.product===i?'warehouse_lending':book.grid.interbank?.product===i?'correspondent_banking':book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
+    const f = fact(book.grid.ndfi?.product===i?'fund_finance':book.grid.abl?.product===i?'abl':book.grid.warehouse?.product===i?'warehouse_lending':book.grid.interbank?.product===i?'correspondent_banking':book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
     families[Number(c.loanFamily[i])]?.push(f);
     f.balance = book.grid.interbank?.product===i?book.grid.interbank.balance:Number(balances[i]);
     f.provision = Number(book.provision[i]);
     f.originations = Number(book.flows.originated[i]);
+    if(book.grid.ndfi?.product===i){
+      const x=s.entityBooks?.services?.desks.findLast(d=>d.pool==='ndfi'&&d.history.length)?.history.at(-1)?.ndfi;
+      if(!x)throw Error('Missing collateral register');
+      f.expected=x.expected;
+      f.originations=x.draw;
+      f.balance=x.balance;
+      l.amount=x.performing;
+      l.months=l.amount;
+      l.charge=l.amount*match.curve(1);
+    }
     if(book.grid.abl?.product===i){
       const x=s.entityBooks?.services?.desks.findLast(d=>d.pool==='abl'&&d.history.length)?.history.at(-1)?.abl;
       if(!x)throw Error('Missing collateral register');
@@ -544,7 +560,7 @@ export function capture(
         product = String(dims?.product ?? '');
       const service = products.get(tag);
       if (code === c.roles.cash) {
-        (service ?? (product==='abl'||product==='ndfi_warehouse'?loans.get(product):undefined) ?? alm).cash += amount;
+        (service ?? (product==='ndfi_fund_finance'||product==='abl'||product==='ndfi_warehouse'?loans.get(product):undefined) ?? alm).cash += amount;
         continue;
       }
       if (isBalanceSheetClass(k) || (k === 'provision' && entry.source === 'loans.provision')) continue;
@@ -847,7 +863,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     const h = m.history[i];
     if (
       !h ||
-      Object.keys(h).length !== (h.deductions?6:5)+(h.production?1:0) ||
+      Object.keys(h).length !== (h.deductions?6:5)+(h.production?1:0)+(h.ndfiLoss?1:0) ||
       (h.production!==undefined&&(!Array.isArray(h.production)||h.production.length!==1)) ||
       (h.deductions!==undefined&&(!Array.isArray(h.deductions)||!h.deductions.length)) ||
       h.month !== i ||
@@ -911,6 +927,14 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.ndfi&&h.reserves){
+          const x=h.ndfi,loan=bank.find(f=>f.product==='ndfi_fund_finance');
+          if ((loan?.expected??0)!==x.expected) return 'Invalid NDFI loss';
+          if(service.noninterestExpense!==h.payroll+h.severance+h.payout+h.fixed+h.termination+h.unitCost+h.step+x.cost||
+             (loan?.interestIncome??0)!==x.interest+x.earned||(loan?.balance??0)!==x.balance||
+             (loan?.provision??0)!==h.reserves.provision||(loan?.originations??0)!==x.draw||
+             (loan?.cash??0)!==x.paid+x.received+x.fees+x.recovered-x.draw)return 'Invalid ndfi attribution';
+        }
         if(h.abl&&h.reserves){
           const x=h.abl,loan=bank.find(f=>f.product==='abl');
           if(service.noninterestExpense!==h.payroll+h.severance+h.payout+h.fixed+h.termination+h.unitCost+h.step+x.cost||

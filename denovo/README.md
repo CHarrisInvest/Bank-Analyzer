@@ -4467,3 +4467,240 @@ Retain 463 unresolved fiduciary-income filings totaling $328,276,000.
 Phase 8 conditions and owner-machine obligations remain open. Stop
 under CLAUDE §§8.2 and 8.10. Stage 21 requires a new session and
 separate authorization.
+
+## Fund finance and specialty lending
+
+20 December 2026, 9.P1 Stage 21. Run `pnpm sim:run --ndfi-example` from
+denovo with Node 24 and pnpm 12.26.0. The JSON uses invented banks, months
+from zero and cents. See [9.21.1–16](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-21--ndfi).
+The 9.a product is `ndfi_fund_finance`, business `fund_finance`, service
+pool `ndfi`. The $5B recommendation is independent of eligibility,
+readiness and profitability.
+
+### Mandate and evidence
+
+- Submit a business launch with a route and signed `ndfi` terms as in
+  `packages/sim/bin/ndfi.ts`. Select fund, specialty or mixed. Bind a limit,
+  advance and expiry, with exclusive collateral rights, review and
+  counterparty acceptance. The common engine applies ordinary bank powers,
+  new business (six months) or partnership (three), plan consent and
+  overlapping reviews. No additional licensing delay for this profile.
+  At index 9 the example needs renewed eight-month consent. Renew at 10,
+  pay the $10,000 platform at 11 on open books, then staff and ramp.
+  Signing confers no cash. Partner shares upfront fees but leaves bank
+  credit risk. Lift-out pays signing and guarantees with portable prospects
+  reduced by dispute and attrition. Buy is a proposal awaiting Phase 10.
+- Use service policy for producers, maximum, pricing, growth, utilization
+  and posture. Manual holds choices. Policy and Delegated use the common
+  staffing, risk and capacity controls. The latter stops growth under
+  stress. Blocked or impaired files stop automatic intake. Inspect
+  `engine.businesses`, `previewService`, the delegation digest and changes.
+  A fresh signed order is required for strategy. Forced paths and
+  forecasts use the same files without drawing random failures.
+- Submit `service.lines[].ndfi` with notices by facility ID and optional
+  lists of investors excluded, delayed or defaulted and sponsors in
+  default. Use actual identifiers from the latest book. Failure and
+  exclusion follow the common investor. Separate pledges have distinct
+  face amounts. A normal notice may request an amount or call. An outage
+  blocks settlement. Restart intake explicitly after suspension. Review
+  enforceability, verify cures and withdraw blocked draws separately.
+  A renewal is due exactly at maturity and cannot accompany exit.
+  Runoff stops new awards. A consenting successor can service retained
+  claims. There is no early sale cash or simultaneous replacement desk.
+- A missed payment starts delinquency. At three misses reverse unpaid
+  accrual. After four missed periods or actual default charge gross
+  principal. Pending requests stay inside unused and freeze in full on
+  failure. Verified liquidation and discharge reference the failure month
+  independently. A final receipt settles the estate once up to the claim
+  and remaining support. No investor receipt survives as another recovery.
+  A player-bank failure instead preserves positions in the failure view.
+
+### Sources and judgment
+
+The shipped loan-fee TAM in 2026-06-30-ba8e91da0b reports $380,608,181,000
+fund finance and $786,840,904,000 other nonbank credit. Mortgage warehouse
+$356,098,570,000, securities-based $573,489,450,000 and other loans
+$248,402,233,000 remain separate. These are stocks. Subtract outstanding
+commitments before competing for synthetic contacts. Prior equity returns
+and business tightening move bids, draw pressure, eligible value and loss.
+The invented national markets each have $120M. No county carve, second
+material origination, mortgage purchase, SBL advance or fee yield.
+
+Industry books retain separate 24/36-month, 90/80% floating historical
+proxies using the same product mapping. Those files cannot establish
+individual collateral rights, transitions or overlap across lenders.
+Stage 34 owns industry reconciliation. The player model represents only
+the floating segments. For funds use SOFR +200 bp, 25 bp upfront, 55%
+reference utilization, 1/10 bp annual net loss and 10% LGD (B §2).
+All 24 contractual months are IO. The 60-month amortization parameter
+creates no principal instalment. Zero CPR and 80% refinance memo leave
+a balloon. For finance companies model 36 months, SOFR +325 bp, 50 bp
+upfront, 65% use, 40/300 bp loss, 45% LGD and a cash-flow limit without
+LPs. These are judgments apart from the historical term. Both use 100%
+performing risk weight and 50% unused conversion because the original
+binding term exceeds a year. A collateral condition is no unconditional
+right to cancel. See 07, 10 §3 and config/data/businesses/ndfi.json.
+
+Six synthetic LPs commit twice each fund's line. One investor is shared.
+Cap each at 20% of remaining uncalled face, exclude failed or ineligible
+names, apply the market haircut then floor the signed advance. Exact
+decimal multiplication uses the corrected ABL arithmetic. Calls normally
+go out quarterly, due a month later. Paydowns release bank room but
+never restore uncalled capital. The deterministic notice scenarios for
+LP and sponsor failures supplement seeded borrower defaults. Reviews
+cost $1,500 every six months and at signing, monitoring $300 per task,
+indexed, in addition to team, platform and step costs.
+
+### Hand reconciliation
+
+In the retained-cash installation at 15 four $2M lines sign. Cash fees
+$20,000 credit deferred fees, $833.32 moves to 4140. Unused $8M includes
+$4.4M pending. Reserve $1,600 and converted exposure $4M. At 16 another
+four sign and the first four fund. Debit 1474 $4.4M, credit cash. Unused
+$11.6M includes $4.4M pending. Converted $5.8M. Funded ACL is four times
+$1.1M × 0.01% × 23/12 rounded per file, $843.32. Unfunded reserve
+$2,290. Provision $1,533.32. Interest cash $24,321.32 plus $1,666.64
+earned fees gives $25,987.96 product income. Net loan cash −$4,355,678.68.
+Desk payments $39,029.85 include $6,293.92 reviews, $2,517.57 monitoring
+and $600 shared. Exclude the shared payment from direct cost, charge
+$17,354.65 matched funding and $74,442.72 or $82,286.00 allocated costs.
+Pretax −$105,772.58 or −$113,615.86. Treasury carries the FTP offset.
+
+Four calls at 18 remove $4.4M immediately. On the first line investor 1
+has $666,666.67 called and zero uncalled. At 19 the four receipts debit
+cash and credit principal. New calls on other lines do not recycle those
+pledges. In the mixed example the common LP misses four calls totaling
+$2,666,666.68. A separate finance-company failure charges $1.3M. Verified
+$715,000 proceeds debit cash and credit ACL once. Servicing transfers at
+23 and the last obligation clears by 53. Inspect adverse, failure,
+recovery, transfer and final. The four spans in evidence and the holding
+company test reconcile bank, parent and consolidated periods, including
+formation cutoffs, allocation offsets, dated peer, provision and cash.
+
+### Attainability
+
+W8 before observation used $2M at 55% with about $1,480 monthly
+contribution before team and allocations. $30–50k loaded costs implied
+20–34 funds and 18–48 months including ramp. The 24-month replacement
+study cannot assume a second term. These are comparisons, never targets.
+The specialty sensitivity uses its own 36-month contract.
+
+Each of grid and specialtyGrid has 36 curves and 108 ramps under revenue
+and RWA allocations. Inspect rows for each $1M/$2M/$3M limit, price and
+stress, crossings in either direction with adjacent cents, distance,
+physical and policy ceilings, binding factors and paths. The independent
+worksheet reconstructs every integer contribution and each ramp. These
+are constant-utilization replacement scenarios. Only installed paths
+actually exhaust LPs, collect calls and reprice through the economy.
+
+- Physical 64, policy 57, current 8. Neither standard $2M fund curve
+  crosses even at 64 (−$86,212.31 / −$92,826.66 monthly). The two $3M
+  premium stress crossings at 61 and 63 rely on increased utilization.
+  Both exceed policy and active automatic intake is blocked. No sustained
+  recovery. The specialty study has nine conditional crossings and nine
+  conditional sustained recoveries. Its earliest crossing needs 35 lines,
+  while cash supports three at that ticket. Neither book has an attainable
+  crossing or funded payback. Preserve the misses for Phase 12.
+- Actual paid installations run 36 months. Peak funding protects unused
+  promises before receipts. FTP never supplies cash. No automatic equity,
+  affiliate rescue or tax pooling. No capital gap or suspension in these
+  four paths. All four end at their cumulative pretax troughs.
+
+| Installation | Peak lines | Peak external need | Worst cash gap | Cumulative revenue / RWA pretax |
+|---|---:|---:|---:|---:|
+| Funds, retained cash | 8 | $17,027,708.19 | $0 | −$4,476,275.83 / −$4,684,675.34 |
+| Funds, automatic | 3 | $6,977,174.20 | $712,516.04 | −$3,370,418.65 / −$3,424,814.73 |
+| Funds with respondent credit | 8 | $16,785,239.94 | $0 | −$4,029,973.24 / −$4,232,597.00 |
+| Specialty | 8 | $16,081,238.72 | $0 | −$3,911,328.56 / −$4,150,313.70 |
+
+The retained fund path collects $35,181,357.16 and pays $78,601.26
+monitoring plus $78,200.10 external reviews. Automatic cash misses the
+floor at index 12. The competing case reserves respondent claims before
+new credit. Higher actual losses than the illustrative margin reflect
+ramp, overhead, team sizing and diminishing collateral. Preserve all
+earlier misses, including the unmatched 463 fiduciary filings totaling
+$328,276,000.
+### Stage 21 verification
+
+20 December 2026, Linux 6.18.64 Debian 13 x86-64 cloud host 8b101fd143a5,
+AMD EPYC 9V74, CPUs 0–4, quota 400000/100000, 16 GiB cgroup, Node
+24.22.3, pnpm 12.26.0, data 2026-06-30-ba8e91da0b. W13 on this one
+machine, one benchmark at a time, no competing tests or builds. Baseline
+6e89cb68 in a detached worktree outside the repository, alternating with
+this implementation. Command `pnpm sim:run --months 120 --budgets --strict`
+in denovo. An initial sandbox socket refusal (tsx EPERM, exit 1) produced
+no measurements. All timed processes ran with socket access. Timings
+below in ms. Both independent checkpoint runs give 25,372,385 bytes
+(the strict command prints 25.4 MB) and bd36ea912616414e.
+
+| Run | Mean | Max quarter | Forecast | Preview | Exit | Ordered hash |
+|---|---:|---:|---:|---:|---:|---|
+| b1 | 225 | 423 | 116.31 | 141.29 | 0 | bd36ea912616414e |
+| c1 | 226 | 426 | 130.98 | 153.96 | 0 | bd36ea912616414e |
+| b2 | 214 | 414 | 114.26 | 146.53 | 0 | bd36ea912616414e |
+| c2 | 216 | 417 | 107.03 | 148.96 | 0 | bd36ea912616414e |
+| b3 | 223 | 422 | 125.86 | 153.75 | 0 | bd36ea912616414e |
+| c3 | 220 | 446 | 117.1 | 142.38 | 0 | bd36ea912616414e |
+
+Forecast median 116.31 → 117.10 ms (+0.68%).
+Preview median 146.53 → 148.96 ms (+1.66%).
+
+Raw samples, b baseline and c candidate.
+
+~~~
+b1 forecast 134.46, 127.76, 122.85, 120.38, 116.31, 124.33, 123.44, 114.03, 111.87, 115.96, 115.29, 112.05, 114.22, 108.05, 122.10
+b1 preview 168.50, 141.29, 142.35, 153.86, 153.33, 131.08, 126.03, 126.15, 137.53, 126.38, 133.22, 167.18, 161.89, 144.19, 140.31
+c1 forecast 149.28, 135.27, 123.37, 121.26, 133.57, 118.70, 123.99, 121.12, 124.78, 131.55, 144.97, 130.98, 112.38, 139.41, 134.91
+c1 preview 149.68, 158.11, 153.96, 170.11, 163.84, 164.52, 134.19, 158.27, 158.48, 141.20, 142.48, 128.81, 126.53, 138.90, 178.30
+b2 forecast 169.52, 119.57, 118.93, 130.06, 133.14, 134.94, 110.83, 113.43, 113.57, 112.75, 111.64, 110.13, 105.79, 114.26, 116.86
+b2 preview 150.61, 138.19, 146.53, 149.96, 167.16, 153.18, 139.99, 133.15, 145.74, 137.58, 137.00, 131.97, 148.22, 203.46, 226.71
+c2 forecast 125.70, 115.33, 110.48, 110.20, 108.24, 105.39, 105.59, 104.01, 107.68, 107.03, 105.66, 102.74, 106.28, 106.96, 112.23
+c2 preview 163.21, 182.39, 155.18, 144.92, 148.82, 126.37, 140.98, 134.71, 148.96, 127.97, 135.26, 172.22, 150.86, 149.65, 237.83
+b3 forecast 155.19, 135.77, 125.86, 134.57, 128.98, 120.04, 117.71, 119.06, 122.54, 130.78, 135.23, 119.02, 116.97, 128.25, 125.54
+b3 preview 164.18, 173.48, 152.14, 150.82, 159.19, 144.44, 145.95, 157.15, 142.96, 147.68, 170.25, 143.98, 153.75, 162.17, 162.60
+c3 forecast 131.12, 133.98, 117.10, 110.90, 121.98, 110.46, 125.46, 110.48, 106.91, 110.94, 128.32, 119.23, 116.76, 112.25, 126.37
+c3 preview 151.04, 160.30, 142.38, 171.20, 180.39, 140.36, 132.68, 130.27, 141.54, 127.59, 151.07, 196.90, 151.32, 142.38, 135.39
+~~~
+
+The cgroup throttling counter changed by 0/1/1/0/0/0 intervals across
+b1/c1/b2/c2/b3/c3. The timing script used the repository command
+unchanged. Non-timed development and CLI comparisons ran between b1 and
+c1. Focused development caught an inferred TypeScript cycle, a premature
+miss before a draw, an over-specific floor assumption, a zero after a
+sweep, signed zero in a cash assertion, an extra blocked tender and an
+aggregate cap binding renewal. The corrected fixtures check actual
+exposure, all withdrawals and a clean growth-limited renewal. No timeout
+or rule was relaxed. The focused NDFI file passed all 24 cases. With the
+two earlier correction files the targeted run passed 54.
+
+All 30 previous business outputs through `--abl-corrections` matched
+6e89cb68 byte for byte. Separate profitability and 120-month inactive
+industry, planning and trailing profitability outputs differed only in
+elapsed time. Save 101 → 102, rule 44 → 45, NDFI schema 1, unchanged
+ABL and warehouse schema 2. No migration. No re-pin. Preserve Stage 18's
+56 conditional crossings and 19 sustained recoveries, Stage 19's 72
+curves and 216 ramps with actual peaks 13/0/12/12 and $108,497.52 gap,
+and Stage 20's 36 curves and 108 ramps with peaks 9/3/9 and $2,069,362.22
+gap. All three still lack demonstrated attainable crossings or funded
+recovery. See STATUS and the [Stage 21 record](../docs/spec/24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-21--ndfi).
+
+Local `VITEST_MAX_WORKERS=2 pnpm verify` passed 14/14 in 909.258 s.
+Fresh Vitest runtime discovery and Playwright listing plus
+`node tools/partitions.ts --local` matched 2,647/185 and 88/11
+cases/files, each once. No local verification retry.
+
+| Step | Seconds | Evidence |
+|---|---:|---|
+| Lint / types | 31.485 / 52.433 | All packages |
+| Unit | 533.269 | Batch A 11.476 s, outlook fan 8.601 s, NDFI 24 cases |
+| Agents / industry | 15.570 / 4.848 | 3,973 matched banks in 2024–26. Simulated NIM 3.26%. Keep two as-filed misses |
+| Stress / credit | 14.991 / 28.692 | 3.12% worst aggregate. Historical proxy stress 0.16% funds and 0.17% other NDFI. Subscription history 0.010% TTC and 0.10% crisis |
+| Deposits / runs | 15.509 / 48.257 | 2022–25 beta 0.39/0.24 against 0.36/0.20. Player checking 0.53/0.42 against 0.11/0.02. Preserve forced liquidity failure |
+| Failures / operations | 94.657 / 98.420 | 51 failures. Keep six and four marked diagnostics respectively |
+| Replay | 36.072 | 237.60 ms mean month, 407 ms maximum quarter, 128/157 ms five-sample medians |
+| Web / Playwright | 2.745 / 284.725 | Keep >1,200 kB warning. National plan 9.6 s. No skips, flaky cases or retries |
+
+Both historical backtests, all eight layers and the ninth portable
+requirement (pinned replay) passed. Keep the 12 marked observations,
+fee concentrations, uncapped returns, source checks and previous timing
+history. Stage 36 owns acceptance. Stop before Stage 22.

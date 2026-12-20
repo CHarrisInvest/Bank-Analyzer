@@ -1,3 +1,4 @@
+import type {ndfiPosition} from '../businesses/ndfi';
 import type {ablPosition} from '../businesses/abl';
 import type {warehousePosition} from '../businesses/warehouse';
 import type {position} from '../businesses/correspondent';
@@ -38,6 +39,7 @@ export interface LoanGrid extends LoanGridShape {
   readonly cells: number;
   // A failed call remains a subset of ordinary grid arrears until
   // charge-off. Cell offsets are local to the secured product.
+  ndfi?:ReturnType<typeof ndfiPosition>;
   abl?:ReturnType<typeof ablPosition>;
   warehouse?:ReturnType<typeof warehousePosition>;
   interbank?:ReturnType<typeof position>;

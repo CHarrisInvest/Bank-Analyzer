@@ -90,6 +90,7 @@ export const FAILURE_CAUSES = ['creditLosses', 'operatingCosts', 'interestMargin
 export type FailureCause = (typeof FAILURE_CAUSES)[number];
 
 export interface PostMortemView {
+  readonly ndfi?:{funded:number;unused:number;pending:number;estate:number};
   readonly abl?:{funded:number;unused:number;pending:number;estate:number};
   readonly warehouse?:{funded:number;unused:number;pending:number;estate:number};
   readonly correspondent?: {deposits:number;interest:number;withdrawals:number;estate:number;unused:number;pending:number;shortfall:number};
@@ -163,6 +164,9 @@ export function postMortemView(catalog: Catalog, state: GameState): PostMortemVi
   ];
   const review = state.organization.parent?.review;
   return {
+    ...(()=>{const x=state.entityBooks?.services?.desks.findLast(d=>d.pool==='ndfi'&&!d.completed)?.history.at(-1)?.ndfi;
+      return x?{ndfi:{funded:dollars(x.balance),unused:dollars(x.unused),pending:dollars(x.pending),estate:dollars(x.estate)}}:{};
+    })(),
     ...(()=>{const x=state.entityBooks?.services?.desks.findLast(d=>d.pool==='abl'&&!d.completed)?.history.at(-1)?.abl;
       return x?{abl:{funded:dollars(x.balance),unused:dollars(x.unused),pending:dollars(x.pending),estate:dollars(x.estate)}}:{};
     })(),

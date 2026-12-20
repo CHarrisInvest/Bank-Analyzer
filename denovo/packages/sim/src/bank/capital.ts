@@ -243,6 +243,8 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
     listed+=respondent.receivable;
   }
+  const ndfi=bank.loans.grid.ndfi;
+  if(ndfi)pastDue[ndfi.product]=ndfi.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   const abl=bank.loans.grid.abl;
   if(abl)pastDue[abl.product]=abl.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   const w=bank.loans.grid.warehouse;
@@ -257,8 +259,8 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     // A binding ABL fee can precede the first draw or survive a sweep.
     // Show the excess contra-asset separately. It creates no negative
     // credit exposure and never discounts the undrawn commitment.
-    const contra = abl?.product === i ? Math.min(0, carried) : 0;
-    if (contra) items.push({ id: 'deferredCommitmentFee:abl', exposure: contra, weight: 0 });
+    const contra = ndfi?.product === i || abl?.product === i ? Math.min(0, carried) : 0;
+    if (contra) items.push({ id: ndfi?.product === i ? 'deferredCommitmentFee:ndfi' : 'deferredCommitmentFee:abl', exposure: contra, weight: 0 });
     const late = Math.min(carried - contra, pastDue[i] as number);
     const parts=p.id==='sba_7a'?bank.loans.sba:undefined;
     const insured=parts?.reduce((v,x)=>v+x.guarantee,0)??0;

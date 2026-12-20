@@ -144,7 +144,7 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
         if (late) for (let s = 0; s < LATE_SLOTS; s++) stage[s] = (stage[s] as number) + (late[cell * LATE_SLOTS + s] as number);
       }
     }
-    const x=grid.abl?.product===i?grid.abl:grid.warehouse?.product===i?grid.warehouse:grid.interbank;
+    const x=grid.ndfi?.product===i?grid.ndfi:grid.abl?.product===i?grid.abl:grid.warehouse?.product===i?grid.warehouse:grid.interbank;
     if(x?.product===i){
       owed=x.balance;
       lost=x.acl/MONTHS_PER_YEAR;
