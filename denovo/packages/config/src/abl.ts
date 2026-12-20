@@ -4,7 +4,7 @@ import { parseConfig, versioned } from './parse';
 
 const count = z.int().nonnegative(), positive = count.positive(), share = z.number().positive().max(1);
 const band = z.tuple([positive, positive]).refine(([a, b]) => a <= b);
-export const ablSchema = versioned(1, {
+export const ablSchema = versioned(2, {
   source: z.string().nonempty(), scale: positive, limit: positive, maximum: positive.max(500),
   house: share, aggregate: share, usage: share, receivable: share, inventory: share, inventoryCap: share,
   largest: share, concentration: share, exclusion: share, reserve: share, stockRatio: share,
@@ -24,7 +24,8 @@ const notice = z.strictObject({
   dilution: z.number().min(0).max(1).optional(), mark: z.number().min(0).max(1).optional(),
   verified: z.literal(true).optional(), failedAt: count.optional(), proceeds: count.optional()
 }).refine(n => (!['withdraw', 'discharge', 'liquidate', 'cure'].includes(n.status) && n.collateral !== 'verified' || n.verified) &&
-  (n.status === 'liquidate') === (n.proceeds !== undefined) && (['liquidate', 'discharge'].includes(n.status) === (n.failedAt !== undefined)));
+  (n.status === 'liquidate') === (n.proceeds !== undefined) &&
+  (n.status === 'review' || ['liquidate', 'discharge'].includes(n.status) === (n.failedAt !== undefined)));
 export const ablOrders = z.strictObject({
   notices: z.array(notice).max(abl.maximum).refine(a => new Set(a.map(n => n.id)).size === a.length),
   successor: z.strictObject({ name: z.string().trim().nonempty(), accepted: z.boolean(), consent: z.boolean() }).optional()

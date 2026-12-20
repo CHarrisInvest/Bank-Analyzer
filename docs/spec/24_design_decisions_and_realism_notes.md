@@ -12845,3 +12845,61 @@ Leave industry reconciliation to 34, screens to 35, acceptance to 36,
 marketplace to Phase 10, broader automation and reporting to Phase 11
 and general calibration to Phase 12. Stop under CLAUDE §§8.2 and 8.10.
 Stage 21 NDFI requires new owner authorization in a fresh session.
+
+### 2026-12-20 — Phase 9 Stage 20 — ABL corrective pass
+
+Authorized for two reproduced defects and adjacent boundaries only.
+Clean de-novo and live d5942ac9 over 57b12d4d agreed after refreshing
+the stale tracking ref. Six [starting jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50668791900)
+and [consolidated verification](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50668791900/job/156351640047)
+confirmed 2,604 Vitest and 88 Playwright once each. Keep the first
+unit2 timeout and successful retry. [Decisions 9.20.17–22](OWNER_DECISIONS.md#phase-9-stage-20--abl-corrective-pass)
+record alternatives and implementation. [Worked examples and samples](../../denovo/README.md#abl-corrective-pass)
+accompany `pnpm sim:run --abl-corrections`. Use invented data only.
+
+On the starting revision a hold saved the sale amount but lost a
+verified repair to junior priority. Next close removed the whole claim
+for zero cash. Date each correction, cure and sale separately. Hold
+through interruption or unavailable service. Fieldwork consumes the
+correction once. New adverse evidence takes priority. A review tied
+to the original failure can repair title after the tender. Check the
+claim against current net collateral and verified proceeds. Positive
+evidence without support requires a fresh filing. Explicit final zero
+sales remain possible. A draw discharge stays independent of proceeds.
+
+Rounding a mark to six places before multiplying overstated both limits.
+Compute integer ratios from the accepted decimal, including exponents,
+complements and compounded stress. Keep existing cent floors and
+reserve rounding. No judgment in businesses/abl.json was recalibrated.
+Reconcile the single recovery posting to the file tape, gross charge,
+allowance, reserve movements and ending principal. Check simultaneous
+claims, false dates, repeated releases, save and forecast continuation,
+cash failure, interrupted cure, one-cent limits and later revaluation.
+
+| Measure | Evidence |
+|---|---|
+| Failure at 28 | $569,711.04 claim and $730,288.96 frozen tender |
+| Immediate / held sale | $569,711.04 at 29 / same at 30. No repeated receipt |
+| Held path provision at 30 | −$569,711.03 with $0.01 other reserve movement |
+| Separate discharge | $730,288.96 at 31, no additional recovery |
+| $1.2M inventory at 0.5000006 | $600,000.72 marked, $552,000.66 after obsolescence |
+| Availability before → after | $267,720.53 → $267,720.32. One cent above blocks the full tender |
+| Net recovery before → after | $469,200.93 → $469,200.56. No further receipt at 32 |
+| Prior CLI comparison | All 29 outputs byte identical. Retain 36 curves, 108 ramps and both W8 misses |
+| Focused | Lint, three package typechecks, 98 unit cases across five files, 19 browser cases |
+| W13 three alternating pairs | All six strict passes. Forecast 123.11 → 126.36 ms, preview 149.97 → 148.98 ms |
+| Local verification | 14/14 in 905.571 s, compressed 25,372,385 bytes |
+| Batch A / fan / national s | 12.516 / 10.363 / 10.367 |
+| Fresh listing and passes | 2,623 Vitest in 184 files, 88 Playwright in 11, each once |
+| Consumer cumulative NI / assets / CET1 | $9,100,942.66 / $383,329,667.81 / $37,600,942.66 |
+| Trailing NI / RAROC | $3,420,425.50 / 20.94% |
+| Severe plan shortfall | $23,097,682.30 at 141, both paths survive |
+
+Save 100 → 101, rule 43 → 44, ABL schema 1 → 2. Warehouse stays at 2.
+No migration. Same data 2026-06-30-ba8e91da0b and ordered hashes
+8632f71f0c34a778 and bd36ea912616414e. The independent inactive output
+differs only in elapsed time. Preserve all earlier timings, calibration
+misses, build warnings, 463 unresolved filings ($328,276,000), source
+checks and conditional Phase 8 obligations. No change to 9.P1 or the
+later stages. Stop under CLAUDE §§8.2 and 8.10. Stage 21 NDFI requires
+a fresh session and separate owner authorization.

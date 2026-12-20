@@ -22,18 +22,25 @@ interface Facility {
   ar: number[]; inventory: number; mark: number; defect: string; certificate: number; audited: number;
   funded: number; pending: number; deferred: number; late: number; deficiency: number; arrears: number;
   opened: number; material: boolean; watch: boolean;
-  failedAt?: number; estate: number; releaseAt?: number; proceeds?: number;
+  failedAt?: number; estate: number; releaseAt?: number;
+  verificationAt?: number; cureAt?: number; proceedsAt?: number; proceeds?: number;
 }
 export interface Book { next: number; lines: Facility[]; pipeline: number; successor?: string }
 export function invalidAblOrders(o: AblOrders, old: Book | undefined, month: number, exit: boolean) {
   return (!!o.successor && (!exit || !!old?.successor || !old?.lines.length)) || o.notices.some(n => {
     const f = old?.lines.find(x => x.id === n.id);
-    if (!f) return true;
+    if (!f || (n.collateral === 'verified' && f.verificationAt !== undefined)) return true;
+    // A dated review can repair a failed file or report an adverse mark
+    // without authorizing another receipt or withdrawing a frozen draw.
+    if (n.status === 'review' && n.failedAt !== undefined)
+      return f.failedAt !== n.failedAt || !f.estate ||
+        (n.mark !== undefined && n.mark > f.mark && n.collateral !== 'verified') ||
+        !(n.collateral || n.hold || n.mark !== undefined || n.dilution !== undefined);
     if (n.status === 'discharge' || n.status === 'liquidate')
       return f.failedAt !== n.failedAt || (n.status === 'discharge' ? !f.pending || f.releaseAt !== undefined : !f.estate || f.proceeds !== undefined || Number(n.proceeds) > f.estate);
     return f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
       (n.status === 'withdraw' && (!f.pending || f.releaseAt !== undefined)) ||
-      (n.status === 'missed' && !f.funded) || (n.status === 'cure' && !f.late && !f.deficiency);
+      (n.status === 'missed' && !f.funded) || (n.status === 'cure' && (f.cureAt !== undefined || (!f.late && !f.deficiency)));
   });
 }
 
@@ -108,20 +115,39 @@ export function carve(c: Catalog, plan: LoanPlan, enabled: boolean) {
   return { flow, sources };
 }
 
+// Use the decimal value that survives a JSON round trip. Do not round
+// the input to the quoting precision of the contractual advance rates.
+function fraction(rate: number) {
+  if (!(rate >= 0 && rate <= 1)) throw new RangeError('Invalid ABL fraction');
+  const [decimal = '', power = '0'] = String(rate).split('e');
+  const [whole = '0', digits = ''] = decimal.split('.');
+  const places = digits.length - Number(power);
+  return { n: BigInt(whole + digits), d: BigInt('1' + '0'.repeat(places)) };
+}
+
 export function basis(face: number, advance: number) {
-  // Floor the legal maximum, including exact decimal boundaries.
-  return Number(BigInt(face) * BigInt(round(advance * 1e6)) / 1000000n);
+  const { n, d } = fraction(advance);
+  return Number(BigInt(face) * n / d);
+}
+
+// Compute 1 - rate × severity before flooring the retained cents. A
+// floating-point subtraction can otherwise lose the last cent of a cap.
+export function afterHaircut(face: number, rate: number, severity = 1) {
+  const a = fraction(rate), b = fraction(severity);
+  const denominator = a.d * b.d;
+  return Number(BigInt(face) * (denominator - a.n * b.n) / denominator);
 }
 
 type Terms = NonNullable<BusinessCase['terms']['abl']>;
 type Rules = Catalog['config']['abl'];
 export function borrowingBase(q: Rules, t: Terms, ar: number, inventory: number, mark: number, stress: number, valid: boolean) {
   const excess = Math.max(0, basis(ar, q.largest) - basis(ar, q.concentration));
-  const eligible = valid ? basis(ar - excess, 1 - q.exclusion) : 0;
-  const value = valid ? basis(basis(basis(inventory, mark), 1 - q.obsolete), 1 - stress * q.stressMark) : 0;
+  const eligible = valid ? afterHaircut(ar - excess, q.exclusion) : 0;
+  const value = valid ? afterHaircut(afterHaircut(basis(inventory, mark), q.obsolete), q.stressMark, stress) : 0;
   const invoices = basis(eligible, t.receivable);
   const goods = Math.min(basis(value, t.inventory), basis(t.limit, q.inventoryCap));
-  const reserve = round((invoices + goods) * q.reserve);
+  const { n, d } = fraction(q.reserve);
+  const reserve = Number((BigInt(invoices + goods) * n + d / 2n) / d);
   return { excess, eligible, value, invoices, goods, reserve, available: Math.min(t.limit, invoices + goods - reserve) };
 }
 const sum = (a: number[]) => a.reduce((v, n) => v + n, 0);
@@ -166,26 +192,39 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
     const f = { ...prior, ar: prior.ar.slice() };
     const fresh = f.id >= old.next, n = orders.notices.find(o => o.id === f.id), status = n?.status;
     const held = !!(input.disrupted || n?.hold);
-    const verified = n?.collateral === 'verified';
-    const review = !!(fresh || f.watch || status === 'review' || verified || n?.collateral === 'auditFailed' || month - f.audited >= q.auditEvery);
+    const defect = n?.collateral;
+    if (n?.mark !== undefined) f.mark = n.mark;
+    if (defect && ['disputed', 'unowned', 'junior', 'auditFailed'].includes(defect)) {
+      f.defect = defect;
+      // New adverse evidence supersedes an older unexamined correction.
+      delete f.verificationAt;
+    }
+    if (defect === 'verified') f.verificationAt = month;
+    const review = !!(fresh || f.watch || status === 'review' || f.verificationAt !== undefined ||
+      defect === 'auditFailed' || month - f.audited >= q.auditEvery);
     const serviced = !held && a.operational && index + a.backlog < a.limit;
     const audit = review && serviced;
     if (audit) { audits++; f.audited = month; }
-    if (n?.mark !== undefined) f.mark = n.mark;
-    const defect = n?.collateral;
-    if (defect && ['disputed', 'unowned', 'junior', 'auditFailed'].includes(defect)) f.defect = defect;
-    if (verified && audit) f.defect = '';
+    if (f.verificationAt !== undefined && audit) {
+      f.defect = '';
+      delete f.verificationAt;
+    }
     const active = f.failedAt === undefined;
-    // A liquidation receipt verifies current sale value, never title.
-    // Stale invoices still age out and a prior competing lien must clear.
-
-    const failure = active && (status === 'failed' || input.defaults.includes(f.id) || (f.late >= q.chargeAfter && status !== 'cure'));
-    const missed = status === 'missed' || (f.late > 0 && status !== 'cure');
+    if (status === 'cure') f.cureAt = month;
+    if (status === 'missed') delete f.cureAt;
+    const curing = f.cureAt !== undefined && serviced;
+    const failure = active && (status === 'failed' || input.defaults.includes(f.id) ||
+      (f.late >= q.chargeAfter && f.cureAt === undefined));
+    const missed = status === 'missed' || (f.late > 0 && !curing);
     if (status === 'withdraw' || status === 'discharge') f.releaseAt = month;
-    if (status === 'liquidate') f.proceeds = n?.proceeds ?? 0;
+    if (status === 'liquidate' && n?.proceeds !== undefined) {
+      f.proceeds = n.proceeds;
+      f.proceedsAt = month;
+    }
     // Age before availability. Collections leave the pool even if only
     // part of the receipt is needed to retire the bank's advance.
     let collected = 0, written = 0, aged = 0, receipt = 0, advance = 0, coupon = 0, net = 0, yieldFee = 0, liquidated = 0;
+    let refusedReceipt = false;
     const update = active && !failure && !missed && serviced && defect !== 'stale' && defect !== 'aged' && !f.defect;
     if (!fresh) {
       f.ar.unshift(0);
@@ -198,7 +237,7 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
       }
       if (update) {
         f.certificate = month;
-        f.ar[0] = basis(Math.max(0, f.limit - sum(f.ar)), 1 - (n?.dilution ?? q.dilution));
+        f.ar[0] = afterHaircut(Math.max(0, f.limit - sum(f.ar)), n?.dilution ?? q.dilution);
       }
     }
     collections += collected; diluted += written; expired += aged;
@@ -209,15 +248,27 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
       discharged += f.pending; f.pending = 0; delete f.releaseAt;
     }
     if (failure) {
+      delete f.cureAt;
       f.failedAt = month; f.estate = f.funded; charged += f.funded; f.funded = 0; f.arrears = 0;
       yieldFee = f.deferred; f.deferred = 0;
     }
     if (f.failedAt !== undefined) {
       frozen += f.pending; unused += f.pending;
-      if (!held && f.proceeds !== undefined) {
-        const sale = borrowingBase(q, { ...t, limit: f.limit }, sum(f.ar), f.inventory, f.mark, stress, !f.defect);
-        liquidated = Math.min(f.proceeds, f.estate, basis(sale.value + sale.eligible, 1 - q.liquidationCost));
-        recovered += liquidated; f.estate = 0; delete f.proceeds;
+      // Evidence of sale proceeds does not establish title. Keep both
+      // the claim and the dated tender until the desk can settle it.
+      if (serviced && !f.defect && f.proceeds !== undefined) {
+        const sale = borrowingBase(q, { ...t, limit: f.limit }, sum(f.ar), f.inventory, f.mark, stress, true);
+        const cap = afterHaircut(sale.value + sale.eligible, q.liquidationCost);
+        liquidated = Math.min(f.proceeds, f.estate, cap);
+        // A positive receipt with no remaining support is contradictory.
+        // Refuse it and require fresh evidence, including for a zero sale.
+        refusedReceipt = liquidated === 0 && f.proceeds > 0;
+        if (!refusedReceipt) {
+          recovered += liquidated;
+          f.estate = 0;
+        }
+        delete f.proceeds;
+        delete f.proceedsAt;
       }
     } else {
       const renew = status === 'renew' && input.eligible && update && !f.deficiency && pool.available >= f.funded + f.pending;
@@ -229,7 +280,8 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
       }
       // A documented miss is evidence even during a settlement outage.
       // An outage alone neither advances delinquency nor settles a cure.
-      if (!held || status === 'missed') f.late = missed ? f.late + 1 : 0;
+      if (curing) delete f.cureAt;
+      if ((!held && f.cureAt === undefined) || status === 'missed') f.late = missed ? f.late + 1 : 0;
       const rate = Math.max(0, input.sofr + f.spread);
       // Pending is inside unused. All or nothing on the current certificate.
       if (f.pending && update && !f.late && f.funded + f.pending <= pool.available) {
@@ -242,9 +294,9 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
         yieldFee = Math.min(f.deferred, round(f.deferred / Math.max(1, f.expires - month)));
       }
       if (!accrues) f.arrears = 0;
-      if (!held && !f.late) {
+      if (!held && !f.late && f.cureAt === undefined) {
         coupon = f.arrears; f.arrears = 0;
-        receipt = !live ? f.funded : Math.min(f.funded, Math.max(collected, status === 'cure' ? f.funded - pool.available : 0));
+        receipt = !live ? f.funded : Math.min(f.funded, Math.max(collected, curing ? f.funded - pool.available : 0));
         if (!live) refinanced += round(receipt * p.term.refinancedShare);
         f.funded -= receipt;
       }
@@ -269,7 +321,8 @@ export function clearAbl(c: Catalog, b: BusinessCase, a: Plan, old: Book, input:
     if (f.releaseAt !== undefined) queued += f.pending;
     const retain = (f.failedAt === undefined && month < f.expires) || !!(f.funded || f.pending || f.estate);
     if (retain) lines.push(f); else released++;
-    tape.push({ id: f.id, pledge: f.pledge, limit: f.limit, held, stale, audit, pool, aged, written, collected, receipt, advance, coupon, net, yieldFee, liquidated, retain });
+    tape.push({ id: f.id, pledge: f.pledge, limit: f.limit, held, stale, audit, pool, aged, written, collected, receipt, advance, coupon, net, yieldFee, liquidated, retain,
+      ...(refusedReceipt ? { refusedReceipt: true } : {}) });
   }
   const acl = round((balance - late) * nco * term / 12 + late * p.credit.lgd);
   const reserve = frozen + round((unused - frozen) * nco * term / 12);
@@ -288,6 +341,11 @@ export function competeAbl(c: Catalog, s: GameState, b: BusinessCase, a: Plan, o
   const pd = (credit.ttcNco + stress * (credit.severeNco - credit.ttcNco)) / credit.lgd / 12;
   const defaults = risk ? (old?.lines ?? []).filter(f => f.failedAt === undefined && risk.uniform() < pd).map(f => f.id) : [];
   const x = clearAbl(c, b, a, old ?? { next: 1, lines: [], pipeline: 0 }, { ...lock, ...carve(c, plan, a.room > 0), sofr: s.rates.sofr, stress, defaults });
+  for (const item of x.tape) if (item.refusedReceipt)
+    s.businesses.events.push({ month: a.month, id: b.id, message: 'ABL file ' + item.id + ' has no saleable collateral. Claim retained. Verify final proceeds again.' });
+  for (const f of x.book.lines) if (f.proceedsAt === a.month || f.verificationAt === a.month || f.cureAt === a.month)
+    s.businesses.events.push({ month: a.month, id: b.id, message: 'ABL file ' + f.id + ' is waiting for ' +
+      (f.defect && f.verificationAt === undefined ? 'verified lien or collateral repair.' : 'service and settlement.') });
   if (lock.orders.notices.length) {
     const actions = lock.orders.notices.map(n => n.id + ' ' + n.status + (n.collateral ? ' ' + n.collateral : '')).join(', ');
     s.changes.push({ month: a.month, area: 'materialLoans', mode: 'manual', kind: 'action', control: 'business.abl.files', unit: 'text', to: actions });

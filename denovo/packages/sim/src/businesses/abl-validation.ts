@@ -85,6 +85,22 @@ export function invalidAbl(c: Catalog, s: GameState, d: Desk, b: BusinessCase, h
   if (!x || !t) return !!x !== !!t;
   const u = x.input, old = prev?.abl, r = h.reserves;
   const exit = d.exit !== undefined && d.exit <= h.month;
+  // These checks also apply at the first retained forecast close, where
+  // the preceding book is unavailable for replay.
+  const invalidDate = (date: number | undefined, start: number) =>
+    date !== undefined && (!Number.isSafeInteger(date) || date < start || date > h.month);
+  if (x.book.lines.some(f =>
+    invalidDate(f.failedAt, f.opened) || invalidDate(f.releaseAt, f.opened) ||
+    invalidDate(f.verificationAt, f.opened) || invalidDate(f.cureAt, f.opened) ||
+    (f.releaseAt !== undefined && !f.pending) || (f.cureAt !== undefined && f.failedAt !== undefined) ||
+    !Number.isSafeInteger(f.estate) || f.estate < 0 || f.estate > f.limit ||
+    (f.estate > 0 && f.failedAt === undefined) || (f.failedAt !== undefined && f.funded !== 0) ||
+    (f.proceeds === undefined) !== (f.proceedsAt === undefined) ||
+    (f.proceeds !== undefined && (f.failedAt === undefined || !f.estate ||
+      invalidDate(f.proceedsAt, f.failedAt + 1) || !Number.isSafeInteger(f.proceeds) ||
+      f.proceeds < 0 || f.proceeds > f.estate)) || !(f.mark >= 0 && f.mark <= 1)) ||
+    x.estate !== x.book.lines.reduce((n, f) => n + f.estate, 0) ||
+    x.recovered !== x.tape.reduce((n, f) => n + f.liquidated, 0)) return true;
   if (!ablInput.safeParse(u).success || invalidUnderwriting(c, s, d, h, t.limit, prev, packet) ||
     u.capital !== Math.max(0, Math.min(u.cet1, u.total)) || u.exit !== exit || h.stock !== x.stock || h.won !== x.won || h.lost !== x.lost ||
     h.asked !== x.asked || h.moved !== x.moved || ((prev || !packet) && h.transferred !== (!!prev?.transferred || x.moved>0)) || h.cross || h.referrals || h.attached ||
@@ -116,7 +132,13 @@ export function invalidAbl(c: Catalog, s: GameState, d: Desk, b: BusinessCase, h
   const l = s.bank.ledger;
   if (h.month >= (l.firstPeriod ?? 0) && periodRecord(l, h.month).closing[leafOf(c.chart, '1423')] !== x.balance) return true;
   if (h.month < journalFrom(l)) return false;
-  const rows = entriesBetween(l, h.month, h.month).flatMap(e => e.lines).filter(v => v.dims?.product === ablProduct);
+  const entries = entriesBetween(l, h.month, h.month);
+  const receipts = entries.filter(e => e.source === 'loans.recovered' && e.lines.some(v => v.dims?.product === ablProduct));
+  if (receipts.length !== Number(x.recovered > 0) || receipts.some(e =>
+    e.lines.length !== 2 || !e.lines.some(v => v.account === leafOf(c.chart, c.roles.cash) &&
+      v.dims?.kind === 'receipt' && v.dims.product === ablProduct && v.amount === x.recovered) ||
+    !e.lines.some(v => v.account === leafOf(c.chart, c.roles.allowance) && v.amount === -x.recovered))) return true;
+  const rows = entries.flatMap(e => e.lines).filter(v => v.dims?.product === ablProduct);
   const sum = (code: string, sign = 0) => rows.reduce((n, v) => n + (v.account === leafOf(c.chart, code) && (!sign || Math.sign(v.amount) === sign) ? v.amount : 0), 0);
   return sum('1423', 1) !== x.draw || sum('1423', -1) !== -x.paid - x.charged || sum('4120') !== -x.interest - x.earned ||
     sum(c.roles.accruedInterestReceivable) !== x.interest - x.received ||

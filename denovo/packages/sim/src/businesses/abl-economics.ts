@@ -1,7 +1,7 @@
 import type { BankConfig } from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
 import { sweep, type Model } from './economics';
-import { borrowingBase, type Abl } from './abl';
+import { afterHaircut, basis, borrowingBase, type Abl } from './abl';
 
 export interface AblQuote {
   limit: number; receivable: number; inventory: number; months: number; growth: number;
@@ -21,7 +21,7 @@ export function ablCurves(c: BankConfig, m: Model, v: AblQuote) {
     const cost = stress ? c.profit.stressCost : 1, demand = stress ? c.profit.stressVolume : 1;
     const factor = c.service.pricing[price], limit = v.limit;
     const collateral = borrowingBase(q, { ...v, accepted: true, reviewed: true, expires: term, owned: true, perfected: true, firstLien: true },
-      Math.floor(limit * (1 - q.dilution)), Math.floor(limit * q.stockRatio), 1, Number(stress), true);
+      afterHaircut(limit, q.dilution), basis(limit, q.stockRatio), 1, Number(stress), true);
     const used = Math.min(round(limit * q.usage), collateral.available);
     const fee = round(round(limit * p.fees.upfront) * m.share);
     const coupon = round(used * Math.max(0, v.sofr + p.rate.spread * factor) / 12);

@@ -4283,3 +4283,187 @@ diagnostics, fee concentrations and 463 unresolved fiduciary-income
 filings totaling $328,276,000. No new source evidence. Owner-machine
 and Phase 8 obligations in STATUS stand. Stop at Stage 20 under
 CLAUDE §§8.2 and 8.10. Stage 21 needs new authorization and session.
+
+### ABL corrective pass
+
+20 December 2026. From denovo run `pnpm sim:run --abl-corrections`
+for an invented three-file book. Output amounts are integer cents.
+The original `--abl-example` remains the installation and profitability
+study. Decisions [9.20.17–22](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-20--abl-corrective-pass)
+cover the narrower correction.
+
+#### Settlement through interruption
+
+File 1 fails at 28 with a junior lien. The charge is $569,711.04 gross
+and $730,288.96 remains frozen inside unused. At 29 the bank receives
+verified first-lien evidence and a verified final sale for the claim.
+On d5942ac9 this collected $569,711.04 immediately. A one-turn hold
+saved only the amount. At 30 the uncleared lien drove proceeds to zero
+and the entire estate disappeared. Reproduced across save and reload.
+
+A held request now retains the filing month of the correction and the
+tender. An exam requires actual capacity. On a clear file the bank takes
+the least of verified proceeds, the gross remaining claim and current
+net collateral. Invoices age and inventory can fall during the hold.
+One final sale exhausts the claim. Any short recovery remains a loss.
+The separate draw needs its own dated withdrawal or discharge.
+
+| File 1 in the interrupted case | 29 | 30 | 31 |
+|---|---:|---:|---:|
+| Ending claim | $569,711.04 | $0 | $0 |
+| Cash debit / ACL credit | $0 | $569,711.04 | $0 |
+| Ending frozen draw | $730,288.96 | $730,288.96 | $0 |
+| File audited | No | Yes | No |
+| All ABL fieldwork | $1,624.13 | $3,252.68 | $1,624.22 |
+| All ABL provision | −$0.01 | −$569,711.03 | −$706,288.97 |
+| Ending 1423 across the book | $831,554.53 | $808,334.97 | $787,932.84 |
+
+The provision equals change in funded and unfunded reserves plus
+gross charges less receipts. At 30 other reserve movements add one
+cent. Recoveries do not restore 1423 or create yield in 4120.
+Simultaneous settlements post one cash debit with one offset to ACL.
+The file tape identifies each receipt.
+
+Use `service.lines[].abl.notices`. A later correction on an unresolved
+failed estate uses `status: "review"`, the original `failedAt`,
+`collateral: "verified"` and `verified: true`. This review cannot pay
+a second receipt. New adverse evidence supersedes pending lien repair.
+If a positive receipt has no remaining collateral support, the event
+log requests fresh evidence and the estate stays open. Submit an
+explicit verified liquidation of zero to record a final zero sale.
+Pending cures wait for service. A fresh missed payment supersedes a
+queued cure and a confirmed failure still charges off the principal.
+
+#### Precision and revaluation
+
+The second hold extends through 30. Inventory of $1,200,000 is marked
+at 0.5000006 and no invoice survives to 31. Retain the decimal that
+round-trips through JSON, including scientific notation. The engine
+divides integer ratios at each contractual floor. It computes exact
+haircut complements and rounds the 3% reserve to the nearest cent,
+half away from zero. Signed advance rates retain their six-place limit.
+
+| Step | Independent result |
+|---|---:|
+| $1,200,000 × 5,000,006 ÷ 10,000,000 | $600,000.72 |
+| Eligible inventory after 8% obsolescence | $552,000.66 |
+| 50% advance | $276,000.33 |
+| Reserve | $8,280.01 |
+| Availability | $267,720.32 |
+| Final recovery after 15% liquidation expense | $469,200.56 |
+
+The former $267,720.53 and $469,200.93 arose from rounding the mark
+up to 0.500001. The corrected draw test pays at the limit and blocks
+the entire tender a cent above it. The sale posts once at 31, leaves
+the frozen draw unchanged and posts no recovery at 32. Properties also
+check nine-decimal rates, stress, small exponents and exact endpoints.
+
+#### ABL corrective verification and W13
+
+20 December 2026 on 1c3747d08031, AMD EPYC 9V74 80-Core Processor,
+Debian 13 x86_64, Linux 6.18.64, CPUs 0–4 available, 400000/100000 quota
+(four CPUs), 16 GiB. Node 24.22.3, pnpm 12.26.0, Chromium 156.0.8078.79.
+Checked the clean local branch and live d5942ac9 before editing.
+Refreshed a stale remote-tracking reference. [Starting run](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50668791900)
+and [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50668791900/job/156351640047)
+confirmed six successful jobs after one failed-job retry. Preserve
+Batch A 12.286 s locally, 21.529 s against 20 s on GitHub, 10.906 s
+independently and 13.651 s on retry. The outlook fan took 11.995 s on
+GitHub and the national plan 9.0 s. No timeout or coverage changes.
+
+Focused lint and config, data-schema and sim typechecks passed. The
+five-file run passed 98 cases including 19 new regression and property
+cases. Chromium passed 19 corporate, forecast and recovery cases.
+All 29 previous CLI outputs matched byte for byte, 18,409,717 bytes,
+including both earlier credit corrections and the full ABL example.
+The new command uses only invented borrowers and markets.
+
+Compared d5942ac9 in an external detached worktree with the frozen
+candidate using `pnpm install --offline --frozen-lockfile` for the
+comparison and `pnpm sim:run --months 120 --budgets --strict` for each
+run from denovo. No competing tests, builds or simulations. One-minute
+load and cgroup throttling deltas are below. All six commands exited
+zero using data `2026-06-30-ba8e91da0b`, hash `bd36ea912616414e` and
+25.4 MB as displayed. Maximum quarter and mean month in ms. Each
+forecast and preview is the median of fifteen. The worktree was removed.
+
+First comparison
+
+| Run | UTC | Exit | Mean month | Slowest quarter | Forecast | Preview | Load start → end | Throttled µs |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1-base | 20:10:19–20:10:57 | 0 | 225.95 | 414 | 126.16 | 149.97 | 1.60 → 1.41 | 4,088 |
+| 1-candidate | 20:10:57–20:11:36 | 0 | 247.00 | 608 | 129.38 | 156.52 | 1.41 → 1.21 | 0 |
+| 2-base | 20:11:36–20:12:14 | 0 | 240.28 | 560 | 114.69 | 147.31 | 1.21 → 1.52 | 0 |
+| 2-candidate | 20:12:14–20:12:53 | 0 | 247.92 | 637 | 107.91 | 138.73 | 1.52 → 1.37 | 209 |
+| 3-base | 20:12:53–20:13:30 | 0 | 230.08 | 532 | 123.11 | 169.04 | 1.37 → 1.24 | 0 |
+| 3-candidate | 20:13:30–20:14:09 | 0 | 241.22 | 460 | 126.36 | 148.98 | 1.24 → 1.18 | 0 |
+
+Medians in ms, Stage 20 → corrective pass. Mean month 230.08 → 247.00 (+7.35%), quarter 532.00 → 608.00 (+14.29%), forecast 123.11 → 126.36 (+2.64%), preview 149.97 → 148.98 (-0.66%).
+
+<details><summary>All forecast (F) and preview (P) observations in ms</summary>
+
+```text
+1-base F 143.33, 171.49, 122.39, 121.47, 126.57, 126.16, 126.24, 131.40, 126.81, 172.35, 112.40, 118.89, 119.60, 108.25, 119.35
+1-base P 149.97, 155.93, 152.12, 138.85, 144.39, 139.80, 138.49, 135.41, 151.97, 147.83, 196.46, 218.64, 148.09, 212.86, 166.08
+1-candidate F 162.32, 163.23, 141.38, 129.38, 126.95, 125.96, 134.38, 120.97, 117.09, 125.96, 129.57, 114.98, 113.47, 132.82, 145.65
+1-candidate P 176.88, 175.07, 148.07, 155.27, 167.97, 156.46, 147.75, 160.37, 142.55, 157.82, 140.05, 156.93, 148.83, 208.31, 156.52
+2-base F 129.40, 142.13, 135.50, 124.94, 123.10, 112.33, 114.69, 113.60, 105.94, 109.00, 105.86, 104.21, 118.77, 108.23, 123.73
+2-base P 147.31, 167.12, 154.22, 155.92, 152.21, 133.73, 137.93, 128.95, 127.44, 132.06, 184.94, 149.54, 136.28, 142.63, 147.73
+2-candidate F 149.06, 126.62, 117.79, 128.52, 113.16, 108.63, 107.91, 107.70, 104.46, 107.78, 106.72, 105.12, 101.85, 106.78, 111.11
+2-candidate P 144.08, 152.75, 139.22, 138.73, 137.31, 135.91, 134.60, 128.67, 138.29, 128.35, 136.04, 169.84, 154.48, 140.51, 166.41
+3-base F 127.18, 126.15, 123.11, 124.68, 127.49, 114.97, 121.82, 128.65, 113.16, 141.86, 129.44, 112.05, 117.76, 114.78, 117.67
+3-base P 164.23, 176.19, 160.28, 161.29, 153.73, 179.92, 182.79, 156.91, 162.33, 169.04, 205.53, 202.04, 182.77, 184.59, 149.57
+3-candidate F 135.68, 141.73, 128.05, 125.80, 149.30, 148.35, 126.36, 124.37, 126.16, 133.07, 125.85, 137.41, 111.85, 122.19, 115.10
+3-candidate P 156.70, 165.15, 150.01, 142.19, 151.93, 150.93, 143.27, 140.76, 140.55, 152.25, 135.99, 176.41, 148.98, 134.56, 147.93
+```
+
+</details>
+
+All six results meet the 1,500 ms mean month, 3,000 ms maximum quarter,
+150 ms forecast, 300 ms preview and 40,000,000 byte strict budgets.
+Both relative medians are inside the 20% gate. Keep previous unsuccessful
+comparisons and timing history above.
+
+`VITEST_MAX_WORKERS=2 pnpm verify` passed all 14 steps in 905.571 s
+on the same package tree. Reviewed the summary, every log and case
+reports. Both historical backtests passed. The eight calibration
+layers and pinned replay meet the nine portable requirements. Retain
+all twelve diagnostic rows, the checking differences, liquidity failure,
+fee concentrations and uncapped returns. No local failures or retries.
+
+| Step | Seconds | Observation |
+|---|---:|---|
+| Lint / typecheck | 35.399 / 58.478 | All packages |
+| Unit | 528.866 | 2,623 in 184 files. Batch A 12.516 s, outlook fan 10.363 s |
+| Historical agents / industry | 16.920 / 5.467 | 3,973 compared. Excluded 27 incomplete and 249 acquirers. Community margin 3.66% vs 3.81%, adjusted ROA 1.27% vs 1.37% flagged |
+| Severe / historical credit | 16.632 / 29.307 | Peak annualized 3.12%. Historical ABL 0.400% / 2.00%, warehouse 0.050% / 0.50% |
+| Deposit history / forced runs | 15.256 / 49.518 | Middle bank 0.39 / 0.24 vs 0.36 / 0.20. Checking under middle pricing 0.53 / 0.42 vs 0.11 / 0.02. Runs on 19 banks. The 2023 pattern still exhausts liquidity |
+| Failures / operations | 96.762 / 98.158 | 51 failures, five high returns and 78.5% efficiency flagged, four marked expense or efficiency rows, seven of seven default years in quartiles |
+| Ten-year replay | 36.858 | 243.41 ms mean, 478 ms maximum quarter, five-sample forecast 131 ms, preview 145 ms. Compressed 25,372,385 bytes |
+| Build / browser | 2.461 / 278.885 | 88 in 11 files. National 10.367 s. NO_COLOR / FORCE_COLOR and 1,200 kB warnings. Main 2,095.80 kB, engine 2,321.35 kB and forecast 2,272.65 kB |
+
+Fresh Vitest runtime listing with `--no-static-parse`, Playwright
+`--list --reporter=json` and `node tools/partitions.ts --local` proved
+one pass per discovered case. No skip, flaky case or timeout change.
+
+20 December 2026 against d5942ac9. Save 100 → 101, rule 43 → 44,
+ABL schema 1 → 2 for the new dated evidence and exact collateral limits.
+Warehouse stays at 2. No migration or re-pin. Same data and compressed
+size. Independent `pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints`
+matched all output except timing. Ordered hashes `8632f71f0c34a778` at
+24 and `bd36ea912616414e` at 120. Consumer quarter $83,967.34, release
+$418,219.50, cumulative NI $9,100,942.66, assets $383,329,667.81 and
+CET1 $37,600,942.66. Trailing pretax $3,746,087.53, tax $325,662.03,
+NI $3,420,425.50, provision $1,256,953.28, production loss memo
+$647,503.74 and RAROC 20.94% against 10.90% equity cost. FTP, allocated
+and overhead each net to zero. Both 24-month paths survive through
+143. The severe plan gap peaks at $23,097,682.30 at 141.
+
+Keep both W8 misses for each of Stages 18–20. ABL retains 36 curves,
+108 ramps, actual peaks of 9 / 3 / 9 and the $2,069,362.22 automatic
+cash gap. No crossing or sustained payback. The synthetic, disjoint
+collateral pools cannot establish historical borrower-level ownership.
+Retain 463 unresolved fiduciary-income filings totaling $328,276,000.
+Phase 8 conditions and owner-machine obligations remain open. Stop
+under CLAUDE §§8.2 and 8.10. Stage 21 requires a new session and
+separate authorization.
