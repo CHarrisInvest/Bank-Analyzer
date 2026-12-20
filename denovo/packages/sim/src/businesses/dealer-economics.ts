@@ -1,3 +1,4 @@
+import { fundedRamp } from './dealer-funding';
 import type { BankConfig } from '@denovo/config';
 import { sweep } from './economics';
 
@@ -44,7 +45,7 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                       const setup = owned ? s.setup + d.filing : q.study.setup;
                       const ramp = owned ? s.ramp : q.study.ramp;
                       const target = q.study.units;
-                      function activity(n: number, m: number) {
+                      function activity(n: number, m: number, prior?: number) {
                         const active = m > q.lead;
                         const cash = n * per * q.cash;
                         const book = n * per - cash;
@@ -66,7 +67,9 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                               ),
                             )
                           : requested;
-                        const interest = (debit * (ftp + q.marginSpread)) / 12;
+                        // The first funded month earns half a period. Keep the
+                        // steady crossing on a fully seasoned debit.
+                        const interest = ((debit + (prior ?? debit)) * (ftp + q.marginSpread)) / 24;
                         const fees =
                           (n * trades * q.commission + (advice * c.wealth.blended) / 12) *
                           c.service.pricing[price];
@@ -85,6 +88,9 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                           : (fees + interest) * share;
                         return {
                           profit: Math.round(gross + sweep - payout - stress * (admin + cost)),
+                          standalone: Math.round(gross - payout - stress * (admin + cost - shared)),
+                          obligations: Math.round(payout + stress * (admin + cost - shared)),
+                          claim: Math.round((fees + volume * d.execution) * (1 - c.trust.collection)),
                           debit,
                           pending,
                         };
@@ -121,11 +127,11 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                         s.months,
                         demand,
                         result,
-                        (n, _p, m) => activity(n, m).profit,
+                        (n, prev, m) => activity(n, m, activity(prev, m - 1).debit).profit,
                       );
                       // Independent integer volume walk and reverse suffix check. Test every
                       // sign transition including expense cliffs, and every payback month.
-                      function budget(units: number, age: number) {
+                      function budget(units: number, age: number, opening?: number) {
                         const traded = units * per * (1 - q.cash);
                         const robo = age <= q.lead ? 0 : traded * managed;
                         const churn = ((traded - robo) * q.turnover * trades) / q.orders;
@@ -145,7 +151,7 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                               ),
                             )
                           : loan;
-                        const annualInterest = drawn * (ftp + q.marginSpread);
+                        const annualInterest = ((drawn + (opening ?? drawn)) / 2) * (ftp + q.marginSpread);
                         const advisory =
                           (robo * c.wealth.blended + units * trades * q.commission * 12) *
                           c.service.pricing[price];
@@ -167,12 +173,15 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                           : 0;
                         const annualCost =
                           annual + 12 * (desk + controls + units * t.each + (units >= t.stepAt ? t.step : 0));
-                        return Math.round((receipts + liquidity - annualCost * stress) / 12);
+                        return {
+                          value: Math.round((receipts + liquidity - annualCost * stress) / 12),
+                          drawn,
+                        };
                       }
-                      let last = budget(0, s.months),
+                      let last = budget(0, s.months).value,
                         hits = 0;
                       for (let n = 1; n <= capacity; n++) {
-                        const value = budget(n, s.months);
+                        const value = budget(n, s.months).value;
                         if (Math.abs(value - result(n)) > 1) throw Error('Dealer budget mismatch');
                         if (last < 0 !== value < 0 && curve.crossings[hits++]?.volume !== n)
                           throw Error('Dealer crossing mismatch');
@@ -181,15 +190,65 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                       if (hits !== curve.crossings.length) throw Error('Extra dealer crossing');
                       for (const a of curve.cases) {
                         let balance = -setup,
+                          opening = 0,
                           lastLoss = 0;
                         for (let month = 1; month <= s.months; month++) {
                           const n = Math.min(a.volume, Math.trunc((month * a.volume) / ramp));
-                          balance += budget(n, month);
+                          const result = budget(n, month, opening);
+                          balance += result.value;
+                          opening = result.drawn;
                           if (balance < 0) lastLoss = month;
                         }
                         if ((lastLoss === s.months ? null : lastLoss + 1) !== a.payback)
                           throw Error('Unsustained payback');
                       }
+                      const cases = curve.cases.map((a) => {
+                        if (!owned) return { ...a, funding: null };
+                        const initial = capital - s.setup; // Filing is paid by the bank.
+                        const units = (month: number) =>
+                          Math.min(a.volume, Math.floor((month * a.volume) / ramp));
+                        const at = (month: number) =>
+                          activity(units(month), month, activity(units(month - 1), month - 1).debit);
+                        const funding = fundedRamp(
+                          c,
+                          { equity: initial, liquid: initial, debit: 0, claim: 0 },
+                          setup,
+                          s.months,
+                          at,
+                        );
+                        // Independent cumulative balance sheet. Compare peak unmet
+                        // need against incremental calls and the first stop date.
+                        let earned = 0,
+                          peak = 0,
+                          debits = 0,
+                          stop: number | null = null;
+                        for (let m = 1; m <= s.months; m++) {
+                          const q = at(m);
+                          const next = Math.max(debits, q.debit);
+                          const min = Math.max(d.minimum, Math.ceil(next * d.debits));
+                          const required = min + q.pending + q.claim + Math.ceil(next * d.haircut);
+                          const open = initial + earned;
+                          const prior = m === 1 ? 0 : at(m - 1).claim;
+                          const closing = open + q.standalone;
+                          peak = Math.max(
+                            peak,
+                            required + q.obligations - open,
+                            required - closing,
+                            next + prior + q.obligations + (next > debits ? d.minimum : 0) - open,
+                            next + q.claim - closing,
+                          );
+                          if (peak > 0) stop ??= m;
+                          earned += q.standalone;
+                          debits = next;
+                        }
+                        if (
+                          peak !== funding.additionalEquity ||
+                          stop !== (funding.shortfall?.month ?? null) ||
+                          funding.conditionalPayback !== a.payback
+                        )
+                          throw Error('Dealer capital path mismatch');
+                        return { ...a, funding, payback: funding.payback };
+                      });
                       paths.push({
                         method: i ? 'rwa' : 'revenue',
                         shared,
@@ -204,6 +263,7 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
                         assets: curve.first === null ? null : per * curve.first,
                         atCapacity: activity(capacity, s.months),
                         ...curve,
+                        cases,
                       });
                     }
   const complete = paths;
@@ -220,6 +280,10 @@ export function dealerStudy(c: BankConfig, allocated?: readonly [number, number]
           count: a.length,
           crossings: a.reduce((n, p) => n + p.crossings.length, 0),
           miss: a.filter((p) => p.first === null).length,
+          noCapacity: a.filter((p) => !p.capacity).length,
+          exhausted: a.filter((p) => p.capacity && p.cases.at(-1)?.funding?.shortfall).length,
+          conditional: a.filter((p) => typeof p.cases.at(-1)?.funding?.conditionalPayback === 'number')
+            .length,
           recovered: a.filter((p) => typeof p.cases.at(-1)?.payback === 'number').length,
         };
       }),

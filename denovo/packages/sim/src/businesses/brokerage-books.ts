@@ -62,12 +62,10 @@ export function brokerInputs(
     });
     s.businesses.events.push({ month: h.month, id: d.id, message });
   }
-  const old = prev?.wealth?.broker?.sweep??0;
+  const old = (prev?.wealth?.broker?.sweep??0)+(d.bank?-1:1)*(h.movement?.basis.placed??0);
   const capital=d.bank?null:dealerStanding(c,s,d.id);
   const receipt=d.recovery;
   delete d.recovery;
-  const free=capital?Math.max(0,Math.min(deskCash(c,s,d)-h.fixed-h.payroll-h.shared-h.severance-h.unitCost-h.step-h.termination-c.config.dealer.minimum,
-    Math.floor(capital.excess/(c.config.dealer.debits+c.config.dealer.haircut)))):0;
   const sweep = brokerProgram(s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth)?.sweep;
   const initialFile = !!sweep && !d.ownership && !prev?.wealth?.broker?.fileUsed;
   const existing = initialFile ? sweep.existing : (d.ownership?.existing ?? null);
@@ -95,7 +93,7 @@ export function brokerInputs(
     runoff: d.exit !== undefined,
     eligible: brokeredAllowed(c, s.bank.capital, waiverHeld(s, h.month)),
     room: Math.min(Number.MAX_SAFE_INTEGER, old + Math.floor(Math.max(0, work.hold.borrowRoom))),
-    ...(d.bank?exposure(c,s):{debt:0,paying:0,deficiency:0,owned:{cash:free,...(receipt?{receipt}:{})}}),
+    ...(d.bank?exposure(c,s):{debt:0,paying:0,deficiency:0,owned:{cash:0,liquid:deskCash(c,s,d),equity:capital?.equity??0,...(receipt?{receipt}:{})}}),
   };
 }
 export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, work: MonthWork) {
@@ -133,7 +131,7 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
   book.sweepUninsured = r.uninsured+(booked?.uninsured??0);
   plan.inflow[cell] = Math.max(0, delta);
   plan.outflow[cell] = Math.max(0, -delta);
-  work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - Math.max(0, r.sweep-opening));
+  work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - Math.max(0, r.sweep-opening-(d.bank?-1:1)*(h.movement?.basis.placed??0)));
   const run = s.runs.player;
   if (r.flight) {
     run.fled += r.flight;

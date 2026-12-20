@@ -12437,3 +12437,67 @@ Wider industry in 34, screens in 35 and acceptance in 36. Closings in
 Phase 10, wider automation and reporting in 11, calibration in 12.
 Stop at §§8.2 and 8.10. Stage 18 Correspondent banking needs separate
 authorization and a new session. No merge, release or launch.
+
+### 2026-12-20 — Phase 9 Stage 17 — Broker-dealer corrective pass
+
+Separate owner authorization for the three findings and three further
+checks only. Verified clean `de-novo` at live [d2f26908](https://github.com/CHarrisInvest/Bank-Analyzer/commit/d2f269085a506fa9e3e8895004c5332b8100170a).
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50576146457) passed without retry.
+The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50576146457/job/156059985212) matched 2,501 Vitest in 177 files and 88 Playwright in 11 once each.
+Batch A 16.626 s, outlook fan 13.694 s. Preserve the prior Stage 16
+22.341 s timeout and 19.005 s retry, and national capital-plan recovery.
+
+Took [9.17.13–20](OWNER_DECISIONS.md#phase-9-stage-17--broker-dealer-corrective-pass).
+Keep 14 and 16 on the common engine, the ID 26 Partner route, the ID 27
+eligibility and licensing rules, advisory $500M, and frozen `dealer.json`.
+Save 95, rule 38, data `2026-06-30-ba8e91da0b`. No migration or re-pin.
+[Reproduction and hand calculations](../../denovo/README.md#broker-dealer-corrections).
+
+Reproduced all three failures first. Move opening tickets before their
+market return. Keep idle balances out of the mark and partner share off
+delivered business. Settle each departing and continuing pledge only from
+its marked proceeds. Split statutory resources from group earnings on
+live and independent ramps. Require funding through the full horizon.
+
+Checked linked sweep evidence and surviving elections across both books,
+the last compliant cent after costs and tax, and a separately funded
+positive case. Also tested forged resources, simultaneous forced sales,
+documented collections, blocked release, eventual discharge, long saved
+histories, forecast isolation and bounded worker equivalence. Keep monthly
+aggregate liens, no assumed assignment of add-ons, no affiliate finance
+and the single subsequent close for verified recoveries. Flat-price,
+fixed-team pretax comparisons grant no authority or capital.
+
+| Evidence | Outcome |
+|---|---|
+| Delivery 39 | −30% previously distorted combined assets by $337,340.95 relative to flat. Now release = receipt $1,253,381.68. Stock effect ±$337,547.36. Same −1¢ aggregate ticket rounding vs control at −30%, flat and +30%. Retained partner earns $553.59. |
+| Sweep | $90,942.64 delivered closing placement at −30%. Proven coverage $32,870.12 / $55,891.47 / $81,427.92 with missing / $240k / zero existing source file and zero existing at recipient. One $6,011,713.79 deposit. |
+| Runoff 37 | At −100% old $803,860.64 principal showed $80,386.06 unsupported cash. Corrected principal $799,032.85, all charged. At −95% $252,169.57 proceeds plus $546,863.28 loss. Verified $1 receipt before qualified exit. |
+| Build 36 | $32,872,428.70 client assets. $945,142.56 equity less $163,826.52 deductions = $781,316.04 net capital. Cash $145,920.31. No new draw. Fully allocated −$113,598.44 / −$112,107.69. |
+| Continuation | Without new funding $6,569.08 unpaid at 41. Suspended at 49 with $335,394.13 payable and $20,331.66 capital deficit. In the separate Batch A exercise the $10,305,325.94 sweep at 92 leaves $6,124,754.15 with the incumbent at 94. |
+| Live / study | Six live misses per method. 288 network and 1,728 owned paths miss. Of the owned paths 576 lack capacity, 524 more exhaust funding at their last case. Best monthly result −$47,926.39. No sustained recovery. Preserve both W8 misses. |
+| Separate positive control | Revenue crossings 1,471 / 1,459 / 1,448, RWA 1,467 / 1,455 / 1,443. Standard revenue −$304.51 → +$40.77. All six recover at 20 at capacity without support. |
+| Ten inherited CLI examples | Parsed JSON unchanged from d2f26908. Brokerage 778 crossings, 1,010 misses, 622 recoveries, lean 73 / 13, discharge 74. Equipment FTP $5,460.90, pretax −$69,169.96 / −$73,007.01, 45 / 46 crossings, 23 / 20 payback. |
+| Batch A | Net −$179,763.42 at 62. At 150 Agency owes $251,762.31 and SBA holds $262,248.82. Discharge 152 after funding and 270 respectively. |
+| [W13 both series](../../denovo/README.md#stage-17-corrective-w13) | First forecast 117.56 → 142.09 ms (+20.87%) failed, preview 143.31 → 154.35 (+7.70%). Third candidate missed strict forecast at 159.15 ms. Stopped the superseded chain early (143). |
+| Profiling | Removed repeat loan grouping, row copies and overnight pricing. Serialized full and bounded forecasts and both allocations identical before/after for inactive and active invented examples. Inactive profile 112.02 → 110.33 ms. Machine variability persists. |
+| Final alternating d2f26908 → corrected | All six strict runs passed. Forecast 117.55 → 110.90 ms (−5.66%), preview 146.75 → 140.78 (−4.07%). Mean month 227.22 → 218.06 ms. Median maximum quarter 427 → 476 ms. No timing changes. |
+| Ordinary replay | 241.47 ms mean, 537 ms maximum quarter, 141 ms forecast, 162 ms preview, 25,372,585 compressed bytes. DE-NOVO 24 / 120 `2695f9b2009f2386` / `c58c467d841d4490`. |
+| Inactive checkpoints | Quarter 36 $83,967.34, release 45 $418,219.50. Net $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. |
+| Carried at unchanged 120 | Trailing $3,746,087.53 pretax less $325,662.03 tax = $3,420,425.50 net. Provision $1,256,953.28, expected production loss $647,503.74, RAROC 20.94% vs 10.90% cost of equity. |
+| Eight layers | 3,973 matched banks and 1985–2026 credit passed. Worst severe annualized losses 3.12%, forced runs at 19 banks, 51 failures in the short panel. Keep two opening, six long-run and four operations marks and the checking beta differences. |
+| Verification | Focused lint and simulator typecheck. 122 targeted tests after optimization. 19 affected browser cases before it and all 88 afterward. All 12 CLI outputs reproduced after optimization. |
+| Final chain | Two Vitest workers. 14/14 in 869.383 s on the final W13 code. Both historical checks, eight layers and all nine portable requirements passed. Batch A 14.347 s and outlook fan 9.567 s. |
+| Runtime discovery | 2,509 Vitest in 178 files and 88 Playwright in 11 passed once each. No skips or browser flakes. Retain the large bundle and terminal color warnings. |
+
+Carry the severe plan shortfall $23,097,682.30 at 141 with both statutory
+paths surviving, the 7,200-close panel, 1,387 closures, Manual loss
+$8.488M and 3.295% leverage, concentration and liquidity risks. No
+additional supplied scenario. Keep 463 unresolved fiduciary filings
+($328,276,000), FDIC/SBA checks and paired owner evidence outstanding.
+Preserve 8.15.11 including 306 Edge references, production tours,
+accelerated Chrome and reference forecast investigation in Phase 12.
+Industry reconciliation in 34, screens in 35, acceptance in 36.
+Closings in Phase 10, wider automation and reporting in 11, calibration
+in 12. Stop under §§8.2 and 8.10. Stage 18 Correspondent banking needs
+separate authorization and a fresh session. No merge, release or launch.

@@ -286,12 +286,14 @@ export function capture(
   const balances = new Float64Array(c.loans.length);
   loanTotals(book.grid, balances, new Float64Array(balances.length));
   const loans = new Map<string, Fact>();
+  const families = c.families.map((): Fact[] => []);
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
     const f = fact(book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
+    families[Number(c.loanFamily[i])]?.push(f);
     f.balance = Number(balances[i]);
     f.provision = Number(book.provision[i]);
     f.originations = Number(book.flows.originated[i]);
@@ -508,10 +510,13 @@ export function capture(
       const value = naturalSign(k) * amount;
       const list = deposits.get(product);
       if (list?.length) {
-        const parts = split(
-          value,
-          list.map((f) => list.length===1?1:f.balance),
-        );
+        // A sole account segment receives the entire signed posting, including
+        // the expense after a final sweep withdrawal with zero closing balance.
+        if (list.length === 1 && list[0]) {
+          list[0][k as (typeof flows)[number]] += value;
+          continue;
+        }
+        const parts = split(value, list.map((f) => f.balance));
         list.forEach((f, j) => {
           f[k as (typeof flows)[number]] += Number(parts[j]);
         });
@@ -532,7 +537,7 @@ export function capture(
     }
   }
   const dealer=s.entityBooks?.services?.desks.find(d=>d.brokerage&&!d.bank);
-  const sweep=rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
+  const sweep=dealer && rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
   if(dealer&&sweep){
     const balance=dealer.history.at(-1)?.dealer?.sweep??0;
     const expense=dealerExpense(c,s);
@@ -548,8 +553,8 @@ export function capture(
   }
   alm.ftp -= rows.reduce((v, f) => v + f.ftp, 0);
 
-  for (const [i, family] of c.families.entries()) {
-    const group = c.loans.filter((p) => p.family === family).map((p) => loans.get(p.id) as Fact);
+  // Rows already arrived in catalog order. Preserve that order within each family.
+  for (const [i, group] of families.entries()) {
     assignPeople(group, Number(s.staff.lenders[i]), (f) => f.balance);
   }
   assignPeople(
@@ -734,7 +739,8 @@ function assignPeople(group: Fact[], count: number, weight: (r: Fact) => number)
 export const revenue = (r: Fact) =>
   r.interestIncome - r.interestExpense + r.noninterestIncome + r.securitiesGains + r.ftp;
 export function allocate(rows: Fact[], method: Method) {
-  const out = rows.map((f) => ({ ...f, allocated: 0, overhead: 0, taxShare: 0 }));
+  // Own a single copy per sensitivity. Tax and offset allocation finish on it.
+  const out = rows.map((f) => ({ ...f, allocated: 0, overhead: 0, taxShare: 0, pretax: 0, net: 0 }));
   const units = out.filter((f) => f.entity === 1 && !['tax', 'legacy', 'shared'].includes(f.line));
   // Keep the shared-cost debit on the bank's distribution row so the
   // offset stays within one return. Use subsidiary activity only as weights.
@@ -771,7 +777,11 @@ export function allocate(rows: Fact[], method: Method) {
       }
     });
   }
-  return out.map((f) => ({ ...f, pretax: pre(f), net: pre(f) - f.incomeTax - f.taxShare }));
+  for (const f of out) {
+    f.pretax = pre(f);
+    f.net = f.pretax - f.incomeTax - f.taxShare;
+  }
+  return out;
 }
 export function managementProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   const m = s.management,

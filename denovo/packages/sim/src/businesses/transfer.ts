@@ -25,7 +25,9 @@ export function transferRate(r: MarketRates, months: number, shortSpread: number
 export function closingMatch(c: Catalog, s: GameState) {
   const { profit, borrowing } = c.config;
   const short = fedFundsRate(c, s.rates, s.bank.borrowings.grade) - s.rates.fedFunds;
-  const curve = (m: number) => transferRate(s.rates, m, short, borrowing.homeLoanBank.termSpread);
+  // The sweep and every overnight reset use the same closing observation.
+  const overnight = transferRate(s.rates, 1, short, borrowing.homeLoanBank.termSpread);
+  const curve = (m: number) => m === 1 ? overnight : transferRate(s.rates, m, short, borrowing.homeLoanBank.termSpread);
   const loans = c.loans.map(() => ({ amount: 0, charge: 0, months: 0 }));
   function observeLoan(p: Position, i: number) {
     const l = loans[i];
@@ -75,7 +77,7 @@ export function closingMatch(c: Catalog, s: GameState) {
       };
     });
   });
-  return { loans, deposits, observeLoan, curve, overnight:curve(1) };
+  return { loans, deposits, observeLoan, curve, overnight };
 }
 
 export function vintageBalances(c: Catalog, s: GameState, month: number) {

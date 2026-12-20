@@ -1,4 +1,4 @@
-import {dealerStanding} from './dealer';
+import {dealerStanding,dealerRoom} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import { brokerMonth, commissioning, type BrokerInputs, type BrokerLot } from './brokerage';
 import type { BankConfig, BusinessCase, WealthContract, TrustRelease, ServicePolicy } from '@denovo/config';
@@ -159,7 +159,8 @@ interface Position {
   lot?: BrokerLot;
   ticket: number;
   price: ServicePolicy['pricing'];
-  product: 'fund' | 'model' | 'managed';
+  product: 'fund' | 'model' | 'managed' | 'delivered' | 'deliveredSweep';
+  inheritedLinks?:number;
   units: number;
   ending: number;
   age: number;
@@ -193,6 +194,8 @@ export function wealthStatement(
       : 0;
   const incoming=t.dealer?h.movement:undefined;
   const outgoing=t.network?h.movement:undefined;
+  const inherited=(prior?.rows??[]).reduce((n,r)=>n+(r.inheritedLinks??0),0);
+  const inheritedOwners=(prior?.rows??[]).reduce((n,r)=>n+(r.inheritedLinks===undefined?0:r.units/r.ticket),0);
   const ready = h.month >= paid + c.authority.shortMonths;
   const desk = x.broker
     ? brokerMonth(
@@ -205,8 +208,8 @@ export function wealthStatement(
         bondReturn,
         delivered,
         prior?.rows.reduce((n, r) => n + (r.lot?.bankPledge ?? 0), 0) ?? 0,
-        (prior?.linked ?? 0) * (1 - loss) + h.cross * householdsPerUnit(t.large, q.largeTicket)+(incoming?.linked??0),
-        h.stock * householdsPerUnit(t.large, q.largeTicket),
+        Math.max(0,(prior?.linked ?? 0)-inherited) * (1 - loss) + h.cross * householdsPerUnit(t.large, q.largeTicket),
+        (h.stock-(incoming?.units??0)) * householdsPerUnit(t.large, q.largeTicket)-inheritedOwners*(1-loss),
       )
     : null;
   const rows = [];
@@ -214,19 +217,25 @@ export function wealthStatement(
   // occur after the market mark. An interrupted mandate keeps its vehicle.
   for (const ticket of [1, q.largeTicket])
     for (const price of ['discount', 'standard', 'premium'] as const)
-      for (const product of ['managed', 'fund', 'model'] as const) {
+      for (const product of ['managed', 'fund', 'model','delivered','deliveredSweep'] as const) {
+        const inKind=product==='delivered'||product==='deliveredSweep';
+        if(inKind&&!t.dealer)continue;
+        const fraction=ticket===1?1-t.large:t.large;
+        const receipt=inKind&&incoming&&price===h.price&&incoming.basis.sweep===(product==='deliveredSweep')
+          ?incoming.basis.tickets.find(r=>r.ticket===ticket):undefined;
+        const moved=receipt&&incoming?incoming.units*fraction:0;
         const before = prior?.rows.find(
           (r) => r.ticket === ticket && r.price === price && r.product === product,
         );
-        const weight = product === 'managed' ? 1 - (ready ? t.fund + t.model : 0) : ready ? t[product] : 0;
-        const won = price === h.price ? h.won * weight * (ticket === 1 ? 1 - t.large : t.large) : 0;
+        const weight = product === 'managed' ? 1 - (ready ? t.fund + t.model : 0) : !inKind&&ready ? t[product] : 0;
+        const won = inKind ? moved : price === h.price ? Math.max(0,h.won-(incoming?.units??0))*weight*fraction : 0;
         if (!before?.units && !won) continue;
         const carried = (before?.units ?? 0) * (1 - loss),
           units = carried + won;
-        const age = units ? (((before?.age ?? 0) + 1) * carried) / units : 0;
+        const age = units ? (((before?.age ?? 0) + 1) * carried+((receipt?.age??0)+1)*moved) / units : 0;
         const opening = before?.ending ?? 0,
           out = round(opening * loss),
-          held = opening - out;
+          held = opening - out+(receipt?.value??0);
         const transfer = h.handoff ? out : outgoing&&before?.units ? (ticket===1?outgoing.small:outgoing.large):0,
           departed = out - transfer;
         const contribution = round((held * f.contribution) / 12);
@@ -234,8 +243,8 @@ export function wealthStatement(
         const withdrawal = Math.min(held - distribution, round((held * f.withdrawal) / 12));
         const invested = held + contribution - distribution - withdrawal;
 
-        const moved=incoming&&price===h.price&&product==='managed'?incoming.units*(ticket===1?1-t.large:t.large):0;
-        const additions = round(Math.max(0,won-moved) * team.unit * 100)+(moved&&incoming?(ticket===1?incoming.small:incoming.large):0);
+        const additions = receipt?.value??round(won*team.unit*100);
+        const inheritedLinks=(before?.inheritedLinks??0)*(1-loss)+(receipt&&incoming?incoming.linked*fraction/ticket/householdsPerUnit(t.large,q.largeTicket):0);
 
         const accounts = units / ticket,
           admitted = won / ticket,
@@ -246,10 +255,10 @@ export function wealthStatement(
           before: before?.lot,
           opening,
           invested,
-          additions,
+          additions:inKind?0:additions,
           accounts,
           admitted,
-          ...(moved&&incoming?{transferred:ticket===1?incoming.small:incoming.large}:{}),
+          ...(inKind?{inKind:{incoming:!!receipt,sweep:product==='deliveredSweep',linked:inheritedLinks,cash:receipt?.cash??0,placed:receipt?.sweep??0}}:{}),
           billable,
           price: c.service.pricing[price],
           loss,
@@ -269,6 +278,7 @@ export function wealthStatement(
           ticket,
           price,
           product,
+          ...(inKind?{inheritedLinks}:{}),
           age,
           units,
           accounts,
@@ -276,11 +286,11 @@ export function wealthStatement(
           lost,
           opening,
           transfer,
-          departed,
+          departed:departed+(lot?.exitMark??0)-(lot?.exitSale??0),
           contribution,
           distribution,
           withdrawal,
-          stock,
+          stock:stock+(lot?.exitMark??0),
           bond,
           additions,
           ending,
@@ -441,7 +451,7 @@ export function closeWealth(
   broker?: BrokerInputs,
 ) {
   const prior = d.history.at(-1)?.wealth;
-  const w = wealthStatement(c.config, h, t, share, d.paid, prior, {
+  const invoice = () => wealthStatement(c.config, h, t, share, d.paid, prior, {
     ...inputs,
     ...(broker ? { broker } : {}),
     media,
@@ -449,6 +459,17 @@ export function closeWealth(
     equityReturn: Number(s.macro?.values[c.macro.layout.at.equityReturn] ?? 0),
     yieldEnd: tenYear(c, s),
   });
+  let w=invoice();
+  if(broker?.owned){
+    // First price service and calls with no new debits. Freeze optional
+    // trading when there is no settlement capacity at those commitments.
+    if(!dealerRoom(c.config,h,w).ready){
+      broker.settlingOnly=true;
+      w=invoice();
+    }
+    broker.owned.cash=broker.settlingOnly?0:dealerRoom(c.config,h,w).cash;
+    if(broker.owned.cash)w=invoice();
+  }
   h.wealth = w;
   h.gross = w.gross;
   h.revenue = w.income;

@@ -365,11 +365,12 @@ export function compete(
     }
     if(wealth&&b.terms.wealth){
       const campaign=work.marketing.wealth?.find(x=>x.id===d.id);
+      const move=delivery?.movement;
+      if(move&&(d.id===move.target||d.id===move.order.source))h.movement=move;
       const inputs=brokerInputs(c,s,d,h,work);
       if(inputs&&delivery){
         if(delivery.pause&&d.id===delivery.source)inputs.settlingOnly=true;
-        const move=delivery.movement;
-        if(move&&(d.id===move.target||d.id===move.order.source))h.movement=move;
+
       }
       const election=brokerProgram(b.terms.wealth)?.annuity;
       if(election?.agencyId && inputs){

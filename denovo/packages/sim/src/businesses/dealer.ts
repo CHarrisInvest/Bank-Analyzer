@@ -1,5 +1,5 @@
 import { dealerReceipt } from '@denovo/config';
-import type { BankConfig, Delivery } from '@denovo/config';
+import type { BankConfig, BrokerageContract, Delivery } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
 import { leafOf } from '../accounting/coa';
@@ -15,6 +15,43 @@ export function dealerCapital(c: BankConfig, equity: number, margin: number, cla
   const deductions = claim + pending + Math.ceil(margin * q.haircut);
   const net = equity - deductions;
   return { equity, required, deductions, net, excess: net - required };
+}
+// Quote after market clearing, before disbursement. Reserve all committed
+// overhead, settlement and nonallowable claims. No credit for income,
+// payments, recoveries or a prospective equity injection during the month.
+export function dealerCosts(h: ServiceClose, w: WealthClose) {
+  return (
+    h.payroll +
+    h.fixed +
+    h.severance +
+    h.shared +
+    h.unitCost +
+    h.step +
+    h.termination +
+    (h.handoff?.cost ?? 0) +
+    w.payout +
+    w.referrals +
+    w.oversight
+  );
+}
+export function dealerRoom(c: BankConfig, h: ServiceClose, w: WealthClose) {
+  const b = w.inputs.broker?.owned,
+    r = w.broker;
+  if (b?.liquid === undefined || b.equity === undefined || !r) throw Error('Missing dealer resources');
+  const obligations = dealerCosts(h, w);
+  const surviving = r.margin - w.rows.reduce((n, t) => n + (t.lot?.marginDraw ?? 0), 0);
+  const equity = b.equity - obligations - r.dealerLoss - w.reversal;
+  const liquid = b.liquid - obligations;
+  const excess = (draw: number) => dealerCapital(c, equity, surviving + draw, w.claim, r.pending).excess;
+  const ready = liquid >= 0 && excess(0) >= 0;
+  let low = 0,
+    high = ready && !r.dealerLoss ? Math.max(0, liquid - c.dealer.minimum) : 0;
+  while (low < high) {
+    const mid = low + Math.ceil((high - low) / 2);
+    if (excess(mid) >= 0) low = mid;
+    else high = mid - 1;
+  }
+  return { cash: low, obligations, ready };
 }
 export function dealerStanding(c: Catalog, s: GameState, id: number) {
   const child = s.entityBooks?.children.find((x) => x.scope === id);
@@ -70,7 +107,12 @@ export function checkDealer(c: Catalog, h: ServiceClose, prev: ServiceClose | un
     !Number.isSafeInteger(x.room) ||
     x.room < 0 ||
     (x.existing !== null && (!Number.isSafeInteger(x.existing) || x.existing < 0)) ||
+    !Number.isSafeInteger(x.owned.liquid) ||
+    !Number.isSafeInteger(x.owned.equity) ||
+    f.paid !== f.liquidated ||
     f.draw > x.owned.cash ||
+    x.owned.cash !== (x.settlingOnly ? 0 : dealerRoom(c.config, h, w).cash) ||
+    (r.pending > 0 && !dealerRoom(c.config, h, w).ready) ||
     r.dealerPledge > r.equities ||
     r.insured + r.uninsured !== f.sweep ||
     !Number.isSafeInteger(f.recovered) ||
@@ -83,6 +125,10 @@ export function checkDealer(c: Catalog, h: ServiceClose, prev: ServiceClose | un
     w.rows.some(
       (row) =>
         !row.lot ||
+        row.departed < 0 ||
+        row.lot.marginRepaid !== row.lot.dealerSale ||
+        row.lot.exitSale !==
+          Math.min(row.lot.exitDebt ?? 0, (row.lot.exitLien ?? 0) + (row.lot.exitMark ?? 0)) ||
         row.lot.margin > Math.floor(row.lot.dealerPledge * (1 - c.config.brokerage.maintenance)) ||
         (row.lot.marginDraw > 0 &&
           row.lot.margin > Math.floor(row.lot.dealerPledge * c.config.brokerage.initial)),
@@ -97,6 +143,48 @@ export interface Movement {
   small: number;
   large: number;
   linked: number;
+  existing: number | null;
+  basis: ReturnType<typeof deliveryBasis>;
+}
+
+// A delivery moves opening securities and customer cash in kind. The
+// destination carries the signed sweep election, never its other add-ons.
+export function deliveryBasis(
+  rows: readonly {
+    units: number;
+    ticket: number;
+    age: number;
+    ending: number;
+    lot?: { cash: number; sweep: number };
+  }[],
+  fraction: number,
+  sweep: boolean,
+) {
+  const tickets = rows
+    .filter((r) => r.units > 0)
+    .map((r) => {
+      const value = round(r.ending * fraction);
+      const placed = Math.min(value, round((r.lot?.sweep ?? 0) * fraction));
+      const cash = Math.min(value - placed, round((r.lot?.cash ?? 0) * fraction));
+      return { ticket: r.ticket, age: r.age, value, cash, sweep: placed };
+    });
+  return { tickets, sweep, placed: tickets.reduce((n, r) => n + r.sweep, 0) };
+}
+
+export function transferable(source: BrokerageContract | undefined, target: BrokerageContract | undefined) {
+  if (
+    !source ||
+    !target ||
+    source.options ||
+    source.margin ||
+    source.crypto ||
+    source.robo ||
+    source.credit ||
+    source.annuity ||
+    source.research
+  )
+    return false;
+  return !source.sweep || source.sweep.adoption === target.sweep?.adoption;
 }
 
 // A delivery is a two-sided reassignment of retained units after the county
@@ -149,6 +237,15 @@ export function transferPositions(s: GameState, book: Services, locked: ReturnTy
       from.last?.custody?.pending
     )
       return 'Open liens, obligations or nonportable products';
+    const src = from.b.terms.wealth.network.brokerage;
+    if (s.runs.player.months || s.runs.player.rate) return 'Defer custody transfer during a deposit run';
+    if (
+      !transferable(src, to.b.terms.wealth.dealer.brokerage) ||
+      (src?.sweep &&
+        (!b.live.some((x) => x.product === 'sweep') ||
+          !to.last?.wealth?.broker?.live.some((x) => x.product === 'sweep')))
+    )
+      return 'No matching portable election';
     if (b.pending) return pending;
     if (
       from.b.terms.wealth.large !== to.b.terms.wealth.large ||
@@ -210,6 +307,8 @@ export function transferPositions(s: GameState, book: Services, locked: ReturnTy
           small: assets(true),
           large: assets(false),
           linked: (w?.linked ?? 0) * fraction,
+          existing: from?.d.ownership?.existing ?? null,
+          basis: deliveryBasis(w?.rows ?? [], fraction, !!from?.b.terms.wealth?.network?.brokerage?.sweep),
         }
       : null,
     source: order.source,

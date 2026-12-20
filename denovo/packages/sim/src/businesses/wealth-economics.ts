@@ -1,3 +1,5 @@
+import { fundedRamp, type DealerOpening, type DealerQuote } from './dealer-funding';
+import { dealerCosts, dealerRoom } from './dealer';
 import { brokerMonth } from './brokerage';
 import type { BankConfig, WealthContract } from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
@@ -52,7 +54,8 @@ interface Live {
     | 'reversal'
   >;
   close?: ServiceClose;
-  dealerNet?:number;
+  dealerNet?: number;
+  opening?: DealerOpening;
   bank?: NonNullable<ServiceClose['custody']> & { net: number };
   terms: WealthContract;
   ftp: number;
@@ -102,8 +105,8 @@ export function incrementalBroker(
     });
     admitted += entry.gross * weight;
     recurring += (next.gross - next.cryptoFees) * weight;
-    firstData += (entry.data+(entry.clearing??0)) * weight;
-    recurringData += (next.data+(next.clearing??0)) * weight;
+    firstData += (entry.data + (entry.clearing ?? 0)) * weight;
+    recurringData += (next.data + (next.clearing ?? 0)) * weight;
   }
   return { admitted, recurring, firstData, recurringData };
 }
@@ -119,7 +122,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
   const current = h?.stock ?? 0;
   const bank = live?.bank,
     broker = w?.broker;
-  const net = live?.dealerNet??bank?.net ?? 0;
+  const net = live?.dealerNet ?? bank?.net ?? 0;
   const observed = live
     ? {
         accounts: live.w.accounts,
@@ -156,10 +159,34 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
       live.h.authority &&
       live.h.staffing &&
       live.h.funding &&
-      live.h.operational
+      live.h.operational &&
+      (!terms?.dealer || !!broker?.enabled)
     : true;
+  // Do not reuse the last lock's cash after it was advanced. For a live
+  // quote, hold current costs and reserve both cash and regulatory room.
+  const close = live?.close;
+  const variable = close?.dealer
+    ? (close.wealth?.rows.reduce((n, r) => n + (r.lot?.clearing ?? 0), 0) ?? 0)
+    : 0;
+  const direct = close?.dealer && close.wealth ? dealerCosts(close, close.wealth) : 0;
+  const drawRoom =
+    live?.opening && close?.dealer && close.wealth
+      ? Math.max(
+          0,
+          Math.min(
+            live.opening.liquid - c.dealer.minimum - direct,
+            dealerRoom(c, close, close.wealth).cash - close.dealer.draw,
+          ),
+        )
+      : 0;
   const fixed = live
-    ? live.expense - live.h.payout - live.h.unitCost - live.h.step - live.w.referrals - (broker?.data ?? 0)
+    ? live.expense -
+      live.h.payout -
+      live.h.unitCost -
+      live.h.step -
+      live.w.referrals -
+      (broker?.data ?? 0) -
+      variable
     : m.fixed + (network ? q.networkReview : q.review + (adoption ? q.administration : 0)) * m.prices;
   const capacity = available ? Math.max(0, m.capacity * (h?.policy.utilization ?? 1) - (h?.backlog ?? 0)) : 0;
   const attrition = h?.opening ? Math.min(1, h.lost / h.opening) : 1 - retention;
@@ -178,7 +205,13 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         broker && live?.close
           ? incrementalBroker(c, live.close, live.terms, live.paid, c.service.pricing[price])
           : null;
-      const result = (n: number, prior = n, elapsed = 1, earlySurvivors = 0) => {
+      const result = (
+        n: number,
+        prior = n,
+        elapsed = 1,
+        earlySurvivors = 0,
+        record?: (v: DealerQuote) => void,
+      ) => {
         const fraction = current ? Math.min(1, n / current) : 0;
         const extra = Math.max(0, n - current);
         const newUnits = Math.max(0, extra - Math.max(0, prior - current) * (1 - attrition));
@@ -186,14 +219,16 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         const base = extra - newUnits * (1 - c.trust.partial);
         const commissioned = nextMonth + elapsed - 1 >= ready;
         const offer = (advice + (commissioned ? management : 0)) / 12;
-        if (broker && (bank||terms?.dealer) && live && quote) {
+        if (broker && (bank || terms?.dealer) && live && quote) {
           // No repricing of the installed book. Its recurring invoice
           // excludes one-time premiums. Prices affect new tickets only.
           const upfront =
-            (terms?.dealer??terms?.network)?.brokerage?.annuity?.arrangement === 'upfront' ? broker.insurance : 0;
+            (terms?.dealer ?? terms?.network)?.brokerage?.annuity?.arrangement === 'upfront'
+              ? broker.insurance
+              : 0;
           const installed = fraction - installedRamp * (1 - c.trust.partial);
           const continuing = extra - newUnits;
-          const shareFees=terms?.dealer?bankShare:brokerageShare;
+          const shareFees = terms?.dealer ? bankShare : brokerageShare;
           const receipts = shareFees(
             round(
               demand *
@@ -204,18 +239,42 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
             m.share,
           );
           const multiple = current ? installed + base / current : 0;
-          const dealer=live.close?.dealer;
-          const credit=dealer&&dealer.margin?Math.min(multiple,1+(live.close?.wealth?.inputs.broker?.owned?.cash??0)/dealer.margin):multiple;
-          const funding = round((live.ftp + net - live.w.reversal) * multiple-(dealer?.interest??0)*(multiple-credit));
+          const dealer = live.close?.dealer;
+          const credit =
+            dealer && dealer.margin ? Math.min(multiple, 1 + drawRoom / dealer.margin) : multiple;
+          const funding = round(
+            (live.ftp + net - live.w.reversal - (dealer?.recovered ?? 0)) * multiple -
+              (dealer?.interest ?? 0) * (multiple - credit),
+          );
           const costs =
             fixed +
             round(Math.min(m.capacity, n + live.h.backlog) * t.each * m.prices) +
             (n >= t.stepAt ? round(t.step * m.prices) : 0) +
-            round(installed * broker.data + continuing * quote.recurringData + newUnits * quote.firstData) +
+            round(
+              installed * (broker.data + variable) +
+                continuing * quote.recurringData +
+                newUnits * quote.firstData,
+            ) +
             round(
               live.w.referrals * fraction + newUnits * accounts * referral * c.trust.referralCost * m.prices,
             );
-          return receipts + funding - (terms?.dealer?round(receipts*t.payout):0) - round(cost * costs);
+          const pay = terms?.dealer ? round(receipts * t.payout) : 0;
+          const profit = receipts + funding - pay - round(cost * costs);
+          if (record && dealer && live.close?.wealth) {
+            const obligations = pay + round(cost * Math.max(0, costs - (live.expense - direct)));
+            record({
+              profit,
+              obligations,
+              debit: round(credit * dealer.margin),
+              pending: round(multiple * dealer.pending),
+              claim: round(receipts * (1 - c.trust.collection)),
+              standalone:
+                receipts +
+                round(credit * dealer.interest - (dealer.charged + live.w.reversal) * multiple) -
+                obligations,
+            });
+          }
+          return profit;
         }
         const billed =
           round((w?.billed ?? 0) * (fraction - installedRamp * (1 - c.trust.partial))) +
@@ -244,6 +303,22 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         return result(n, prior, elapsed, early);
       };
       const curve = sweep(c.service, t, { ...m, capacity }, price, cost, horizon, demand, result, rampResult);
+      const cases = curve.cases.map((a) => {
+        if (!available) return { ...a, payback: null };
+        const start = live?.opening;
+        if (!start || !live?.close?.dealer) return a;
+        const installed = (month: number) => Math.floor(a.volume * Math.min(1, month / Math.max(1, m.ramp)));
+        const funding = fundedRamp(c, start, m.upfront, horizon, (month) => {
+          let quote: DealerQuote | undefined;
+          result(installed(month), installed(month - 1), month, 0, (value) => {
+            quote = value;
+          });
+          if (!quote) throw Error('Missing live dealer quote');
+          return quote;
+        });
+        if (funding.conditionalPayback !== a.payback) throw Error('Dealer ramp mismatch');
+        return { ...a, payback: funding.payback, funding };
+      });
       const first = available ? curve.first : null;
       const next = curve.crossings.find((x) => x.volume > current && x.after >= 0);
       const contribution = observed
@@ -266,7 +341,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         crossingAccounts: first === null ? null : installed * (w?.accounts ?? 0) + added * accounts,
         capacityGap: result(curve.capacity),
         distance: contribution >= 0 ? 0 : next ? next.volume - current : null,
-        cases: available ? curve.cases : curve.cases.map((r) => ({ ...r, payback: null })),
+        cases,
       };
     }),
   );

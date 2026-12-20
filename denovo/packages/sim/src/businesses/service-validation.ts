@@ -1,3 +1,5 @@
+import {classTotal} from '../bank/measures';
+import {deliveryBasis,transferable} from './dealer';
 import {brokerProgram,delivery,dealerReceipt} from '@denovo/config';
 import {invalidAgency} from './agency-validation';
 import {invalidCustody} from './brokerage-books';
@@ -223,6 +225,11 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         if(!delivery.safeParse(x.order).success||!x.order.accepted||x.month!==h.month||!old||!origin?.bank||
            source?.terms.route.mode!=='partner'||source.terms.route.counterparty!==x.order.provider||
            !a?.authority||!t?.authority||!t.dealer||!a.custody||!a.wealth||!a.opening||
+           x.existing!==a.wealth.inputs.broker?.existing||
+           !transferable(source.terms.wealth?.network?.brokerage,s.businesses.cases.find(v=>v.id===x.target)?.terms.wealth?.dealer?.brokerage)||
+           x.linked!==old.linked*Math.min(1,x.units/a.opening)||
+           JSON.stringify(x.basis)!==JSON.stringify(deliveryBasis(old.rows,Math.min(1,x.units/a.opening),!!source.terms.wealth?.network?.brokerage?.sweep))||
+           t.wealth?.rows.reduce((n,r)=>n+(r.product==='delivered'||r.product==='deliveredSweep'?r.additions:0),0)!==x.small+x.large||
            x.units<=0||x.units>t.won+1e-8||x.units>a.lost+1e-8||
            x.units>(a.stock-a.won+x.units)*x.order.consent*x.order.portable*(1-x.order.disputed)+1e-8||
            JSON.stringify(x)!==JSON.stringify(other?.movement)||
@@ -247,6 +254,16 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       const sub = e.children.find((x) => x.scope === d.id);
       if (sub) {
         const r = periodRecord(sub.ledger, h.month);
+        // No margin capacity may be created by editing the prior cash
+        // attestation together with the service evidence.
+        if(h.dealer&&h.month>(sub.ledger.firstPeriod??-1)){
+          const prior=periodRecord(sub.ledger,h.month-1).closing;
+          const resources=h.wealth?.inputs.broker?.owned;
+          const payable=sub.history.findLast(x=>x.period===h.month-1)?.tax.payable??0;
+          const amount=(code:string)=>Number(prior[leafOf(c.chart,code)]);
+          if(resources?.equity!==classTotal(c,prior,'equity')||
+            resources.liquid!==amount(c.roles.cash)+amount(c.roles.accruedExpenses)+amount(c.roles.accruedInterestPayable)-payable)return true;
+        }
         if (
           (h.dealer&&(r.closing[leafOf(c.chart,c.config.dealer.principal)]!==h.dealer.margin||
             r.activity[leafOf(c.chart,c.config.dealer.interest)]!==-h.dealer.interest||
