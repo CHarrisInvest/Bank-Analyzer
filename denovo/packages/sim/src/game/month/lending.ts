@@ -1,3 +1,4 @@
+import {postWarehouse} from '../../businesses/warehouse';
 import {settleBanks} from '../../businesses/correspondent';
 import {leaseIntake,product} from '../../businesses/equipment';
 import {requestLine} from '../../businesses/brokerage-books';
@@ -36,7 +37,10 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     originations: [
       (state, ctx) => {
         const { bank } = state;
-        if(state.entityBooks?.services)settleBanks(catalog,state);
+        if(state.entityBooks?.services){
+          settleBanks(catalog,state);
+          postWarehouse(catalog,state,'originations');
+        }
         // The mortgages made for sale last month are sold, at this month's price (07 §11).
         const market = saleMarketOf(catalog, state.macro);
         sellHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, market, state.entityBooks?.servicing?retainDelivery(catalog,state):undefined);
@@ -82,8 +86,11 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Pass only the unspent capacity on to the ordinary closings.
         const desk=state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed);
         const r=desk?.history.at(-1)?.interbank,prior=desk?.history.at(-2)?.interbank;
-        const reserved=r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0;
-        room=Math.max(0,room-(r?.unused??0)-(r?.payable??0)-(r?.accrued??0));
+        const warehouse=state.entityBooks?.services?.desks.findLast(d=>d.pool==='warehouse'&&!d.completed);
+        const w=warehouse?.history.at(-1)?.warehouse,old=warehouse?.history.at(-2)?.warehouse;
+        const risk=w?Math.max(0,w.commitment-(old?.balance??0)-Math.round((old?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.warehouse?.product??0]))):0;
+        const reserved=risk+(r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0);
+        room=Math.max(0,room-(w?.unused??0)-(r?.unused??0)-(r?.payable??0)-(r?.accrued??0));
         let leased = 0;
         if (state.entityBooks?.leases) {
           const index = product(catalog);

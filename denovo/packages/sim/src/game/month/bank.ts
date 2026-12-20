@@ -1,3 +1,4 @@
+import {postWarehouse} from '../../businesses/warehouse';
 import {settleTreasury} from '../../businesses/treasury';
 import type {FeeMonth} from '../../bank/fees';
 import { bankPickup } from '../../businesses/books';
@@ -215,6 +216,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const sbaYield = state.entityBooks?.sba?.reduce((v, d) => v + (d.history.at(-1)?.accreted ?? 0), 0);
         accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month, sbaYield);
+        if(bank.loans.grid.warehouse)postWarehouse(catalog,state,'accrual');
         const correspondent=bank.loans.grid.interbank;
         if(correspondent)bank.loans.interest[correspondent.product]=correspondent.interest;
         // Loans held for sale earn their interest and are carried at no more than they would bring; guarantors are paid, and the banks the bank services loans for pay it.

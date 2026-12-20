@@ -23,6 +23,7 @@
     {"id": "internationalWire", "entity": "bank", "addonOf": "treasury", "modes": ["partner", "build"], "power": "ordinary", "note": "Requires active treasury management and a funded interface."},
     {"id": "reconciliation", "entity": "bank", "addonOf": "treasury", "modes": ["partner", "build"], "power": "ordinary", "note": "Requires active treasury management and a funded interface."},
     {"id": "sweep", "entity": "bank", "addonOf": "treasury", "modes": ["partner", "build"], "power": "ordinary", "note": "Requires active treasury management and a funded interface."},
+    {"id":"warehouse_lending","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"13. Mortgage warehouse. $1B assets advisory. Bank owns the advance even with a processing partner. Closed independent files only."},
     {"id":"correspondent_banking","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"23. Domestic bank services. $5B assets advisory. Partner processes only. Buy is proposal only."},
     {"id":"equipment","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"18. Equipment financing. $500M assets advisory. Compare vendor and relationship channels."},
     {"id":"leasingCompany","entity":"bhc_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"18. Equipment financing. $500M assets advisory. Compare vendor and relationship channels."},

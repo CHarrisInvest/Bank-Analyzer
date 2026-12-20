@@ -135,6 +135,7 @@ export function businessView(
       treasury:'Sign and fund the desk, then each interface. Enable basic remote deposit for advanced capture and domestic wires for international processing. Mandates alone earn no fees. Delivered items for checking customers drive relationship benefits. Missing prerequisites stop affected items and fees while signed access costs continue. Middle-market activity raises volume and uses processing room. Discounts reduce charges before the earnings credit, which offsets analysis only. Sweeps reduce collected checking. A repo needs collateral and pays SOFR plus the spread. Fund units earn outside the bank. Set zero to unwind. Automated limits pause rolls on stress. Stop intake before transferring clean contracts. Reserve platform, staffing, notice and interface obligations before pricing a transfer.',
       boxes:'Reserve space in an open full branch. Monthly rent competes for occupancy. Automatic rent stays below your ceiling. Reducing capacity or closing pays for releases.',
       sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. Projected files can maintain earned PLP only. Runoff transfers require performing loans and no outstanding claim at both request and settlement. A refusal keeps servicing with the bank. Retained credit continues.',
+      warehouse:'$1B assets is advice. Sign the limit, advance and lien evidence before funding the team. Standard SOFR +225 bp. Discounts reduce new spreads and attract more files. Growth limits new lenders, utilization reserves staff. Automatic modes pause on deficiencies, losses and pending draws. Explicit renewal at expiry. Stop new commitments before service transfer. Existing draws and liens stay with the bank. RC-C / HC-C 9.a, RC-L / HC-L unused, RI / HI loan interest including earned fees. No identified filing yield.',
       correspondent:'Domestic bank files only. Review aggregate limits before signing. A discount raises deposit rates and lowers service fees. Recall requests persist until paid or written off. Watch alone moves no cash. Release a named hold separately. Pending draws remain inside unused credit. Estate claims stay gross. Notices identify actual withdrawal, watch, default or receipts. Transfer on runoff relinquishes service only. Keep committed credit to maturity. RC/HC 1.b and 4.b, RC-E 4, RC-L, RI/HI 1.c, loan interest, deposit expense and 5.l. No collateral or insurance assumed.',
       servicing:'Set retention and a monthly principal limit in cents. Utilization reserves room for arrears. Automatic modes pause on prior losses. External contracts require separate signatures. Surrender on runoff transfers custody without proceeds and writes off remaining rights. Advances still settle.',
       mortgage:
@@ -190,7 +191,7 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
 
       const constraints = readiness(c, cash);
-      if(c.terms.correspondent&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
+      if((c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
       if(c.terms.lease){
@@ -256,7 +257,11 @@ export function businessView(
         constraints.operational = h?.operational ?? false;
         constraints.capacity = h?.limit ?? 0;
         constraints.intake = constraints.authority && !bars.length && (h?.room ?? 0) > 0;
-        if ((c.terms.agency||c.terms.wealth) && (state.incidents.tail||bars.length||!constraints.authority)){
+        if(h?.warehouse){
+          constraints.funding=h.funding&&h.warehouse.input.cash>=(c.terms.warehouse?.limit??0);
+          constraints.intake=constraints.intake&&h.warehouse.input.eligible&&h.warehouse.input.flow>0;
+        }
+        if ((c.terms.warehouse||c.terms.agency||c.terms.wealth) && (state.incidents.tail||bars.length||!constraints.authority)){
           constraints.intake=false;
           constraints.operational=false;
           constraints.capacity=0;
@@ -319,6 +324,13 @@ export function businessView(
           years:cardYears(catalog.config.cards,desk?.history??[])
         }:null,
         desk: desk ?? null,
+        ...(c.terms.warehouse?{warehouse:{
+          statement:desk?.history.at(-1)?.warehouse??null,
+          policyCapacity:desk?Math.floor((desk.history.at(-1)?.limit??0)*desk.policy.utilization):0,
+          reserves:desk?.history.at(-1)?.reserves??null,
+          recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.warehouse.scale,
+          methods:desk?(['revenue','rwa'] as const).map(method=>({method,...deskEconomics(catalog,state,desk,method)})):[],
+        }}:{}),
         correspondent:c.terms.correspondent?{
           statement:desk?.history.at(-1)?.interbank??null,
           policyCapacity:desk?Math.floor((desk.history.at(-1)?.limit??0)*desk.policy.utilization):0,
@@ -365,8 +377,8 @@ export function productAttribution(c: Catalog, s: GameState) {
       id: p.id,
       through: p.offered.through,
       owner: p.offered.through === 'business' ? p.offered.business : p.family,
-      offered: p.id==='loans_to_depositories'?!!active:p.id==='equipment_lease'&&s.entityBooks?.leases?s.entityBooks.leases.some(d=>!!d.history.at(-1)?.capacity):decisions.loanOffered[i],
-      balance: Number(loan[i])+(s.bank.loans.grid.interbank?.product===i?s.bank.loans.grid.interbank.balance:0)+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
+      offered: p.id==='ndfi_warehouse'?!!s.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible):p.id==='loans_to_depositories'?!!active:p.id==='equipment_lease'&&s.entityBooks?.leases?s.entityBooks.leases.some(d=>!!d.history.at(-1)?.capacity):decisions.loanOffered[i],
+      balance: Number(loan[i])+(s.bank.loans.grid.warehouse?.product===i?s.bank.loans.grid.warehouse.balance:0)+(s.bank.loans.grid.interbank?.product===i?s.bank.loans.grid.interbank.balance:0)+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
     })),
   };
 }

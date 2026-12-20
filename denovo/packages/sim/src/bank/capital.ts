@@ -243,6 +243,8 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
     listed+=respondent.receivable;
   }
+  const w=bank.loans.grid.warehouse;
+  if(w)pastDue[w.product]=w.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   if(respondent){
     pastDue[respondent.product]=respondent.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   }

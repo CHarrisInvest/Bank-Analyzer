@@ -1,3 +1,4 @@
+import type {warehousePosition} from '../businesses/warehouse';
 import type {position} from '../businesses/correspondent';
 /**
  * Loan cohorts for many banks at once, as structure-of-arrays (01_architecture.md §2, §4.1).
@@ -36,6 +37,7 @@ export interface LoanGrid extends LoanGridShape {
   readonly cells: number;
   // A failed call remains a subset of ordinary grid arrears until
   // charge-off. Cell offsets are local to the secured product.
+  warehouse?:ReturnType<typeof warehousePosition>;
   interbank?:ReturnType<typeof position>;
   securedLine?: {
     product: number;

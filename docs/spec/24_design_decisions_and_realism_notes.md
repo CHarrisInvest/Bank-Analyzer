@@ -12646,3 +12646,75 @@ Retain the 7,200-close panel and its misses, FDIC/SBA source and
 owner-machine checks and 8.15.11 conditional acceptance. Stage 19
 Warehouse lending needs new owner authority in a fresh session.
 Stop under CLAUDE §§8.2 and 8.10 after corrective GitHub verification.
+
+### 2026-12-20 — Phase 9 Stage 19 — Mortgage warehouse lending
+
+Owner authorized catalog 13 only on the common engine after Stages 6
+and corrected 18. The clean cloud checkout was on work at 5873b5ec.
+Fetched de-novo explicitly. Local and remote 35f7ea60, parent 504ad2e2.
+All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50639512045)
+passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50639512045/job/156257776612)
+matched 1,308 + 1,240 Vitest, 44 + 44 Playwright once each. Preserve
+the previous timings and failures. No change to main or the plan.
+
+[Recommended defaults 9.19.1–17](OWNER_DECISIONS.md#phase-9-stage-19--mortgage-warehouse-lending)
+and [worked journal, sensitivities and all W13 samples](../../denovo/README.md#mortgage-warehouse-lending).
+Run `pnpm sim:run --warehouse-example`. Bank-only, $1B advisory.
+Ordinary approval and explicit funding. Test Build, Partner, Lift-out,
+Buy proposal, refused and unreviewed contracts, expiry, annual renewal,
+suspension, explicit restart, service handoff and conversion. Preserve
+§26 controls, H4 at 11a, prior information, separate returns and Reg W.
+
+The NDFI owns the closed collateral. Lock the national stock, independent
+share of purchase and refinance flow, season, bid, house limits, cash
+and capital. Assign each file once. Existing commitments compete ahead
+of new bids. Keep the three-month outer maturity separate from B §2's
+15–25 day turns and the annual commitment. Day 0 and 20 windows fit the
+monthly tick. Count only actual exposure days. Use SOFR +225 bp standard,
+0.125% on funded tickets, net of processor share, deferred into yield.
+Follow 07 §1 and the existing product over 12 §3's reporting shorthand.
+1473 reaches RC-C / HC-C 9.a. Product-tag 4140 and separate arrears,
+principal, charge, recovery, reserves and unused. No second mortgage,
+servicing, fee, pledged securities or correspondent funding leg.
+
+At 21 the $13M invented book draws $12,792,911.97, receives
+$12,142,475.85 and closes at $6,724,311.23. $6,275,688.77 unused.
+Income $62,892.44, release $164.83, RWA $7,975,658.38. One-month
+FTP −$32,848.25. Pretax −$135,610.10 or −$138,836.64. At 22,
+delay, actual delinquency and interruption coexist. At 23 charge
+$605,957.56 against ACL. At 24 realize $545,361.80 and discharge
+the separately frozen $394,042.44. Handoff retains $12M. Complete
+at 32. Independent collateral liquidation is a model judgment.
+Lender default and terminal player resolution have distinct records.
+
+W8 froze 12–25 lenders and 6–36 months. Both methods missed.
+The actual allocated fixed burden overwhelms the initial desk estimate.
+No crossing, reversal or finite distance in 72 curves. No sustained
+conditional or funded payback in 216 paths. Standard two-seat physical
+48, policy 43, concentration 13, free cash for seven in a replacement
+study, no new live $1M line. The 48 target stops at four in month two.
+Peak need $48.67M / $48.71M. No FTP cash, affiliate relief, automatic
+renewal or calibration. Limit the test to one signed year. Preserve
+Stage 18's 56 conditional crossings, 19 sustained recoveries and zero
+demonstrated attainable crossings or funded recoveries.
+
+Save 97 → 98, rule 40 → 41, warehouse schema 1. New participating
+books require collateral evidence. No migration, data change, account
+insertion or re-pin. All 26 inherited CLI comparisons matched exactly.
+Keep the existing Consumer checkpoints, 7,200-close panel and misses.
+
+| Verification | Observation |
+|---|---|
+| W13, three alternating pairs | All six strict exits 0, forecast 114.71 → 115.08 ms (+0.32%), preview 139.26 → 147.06 (+5.60%). Last forecast 146.77 ms. |
+| First chain | 13/14 in 901.373 s. One obsolete treasury save expectation among 2,569. Updated the dated version assertion only. Focused 30/30. |
+| Final chain | 14/14 in 900.342 s. Both backtests, all eight layers and nine portable requirements. Keep 2/6/4 marked rows, checking differences, build warnings and high returns. |
+| Fresh discovery | 2,569 Vitest in 181 files (+21/+1) and 88 Playwright in 11, exactly once. Batch A 13.172 s, fan 9.878 s, national 10.044 s. |
+| Replay | 243.83 ms mean, max quarter 444, preview 164, 25,372,384 bytes. Five-run forecasts 182 then 169 above strict target, inside stage allowance. Hashes 8632f71f0c34a778 / bd36ea912616414e. |
+
+Keep the 463 unresolved fiduciary filings ($328,276,000), FDIC/SBA
+and paired owner-machine source checks and 8.15.11 conditions. Retain
+Windows Edge, production tours, accelerated Chrome and reference
+forecast work. Industry in 34, screens 35, acceptance 36, marketplace
+Phase 10, wider automation and reporting 11, general calibration 12.
+Stop under CLAUDE §§8.2 and 8.10 after GitHub verification. Stage 20
+Asset-based lending needs separate authorization and a fresh session.

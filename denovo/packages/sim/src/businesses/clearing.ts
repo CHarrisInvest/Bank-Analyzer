@@ -1,4 +1,5 @@
 import type {Rng} from '../core/rng';
+import {lockWarehouse,competeWarehouse} from './warehouse';
 import {lockBanks,competeBanks,product} from './correspondent';
 import {dealerFlows,transferPositions} from './dealer';
 import {brokerProgram} from '@denovo/config';
@@ -69,7 +70,15 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     catalog: c,
     config: { service: cfg },
   } = parts;
-  let reserved = 0;
+  let reserved = 0, reservedRisk=0;
+  // Prior signed obligations at later desks must rank ahead of new bids
+  // even when the warehouse desk comes first in the signing order.
+  const competing=book.desks.some(d=>d.pool==='warehouse'&&d.completed===undefined);
+  const priorClaims=(d:typeof book.desks[number])=>{
+    const h=d.history.at(-1),x=h?.interbank;
+    return (h?.warehouse?.unused??0)+(x?.unused??0)+(x?.payable??0)+(x?.accrued??0);
+  };
+  let later=competing?book.desks.reduce((n,d)=>n+priorClaims(d),0):0;
   let platformReserved = false;
   // Protect continuing service at every signed bank desk before testing
   // optional transfers. Restore the original order for bids and postings.
@@ -83,7 +92,14 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const t = d.fiduciary?c.config.trust.team:cfg.pools[d.pool];
     const available = deskCash(c, s, d) - (d.bank ? reserved : 0) - shared;
     const a = plan(c, parts.markets, s, d, b, month, available);
-    const banks=b.terms.correspondent?lockBanks(c,s,d,b,a,available):null;
+    if(competing)later-=priorClaims(d);
+    const warehouse=b.terms.warehouse?lockWarehouse(parts,s,d,b,a,available-later,reservedRisk+later):null;
+    if(warehouse&&b.terms.warehouse){
+      const room=(last?.warehouse?.unused??0)+a.room*b.terms.warehouse.limit;
+      reserved+=room;
+      reservedRisk+=room;
+    }
+    const banks=b.terms.correspondent?lockBanks(c,s,d,b,a,available-later):null;
     const release=d.release,incident=!!s.incidents.tail;
     const files=b.terms.agency?creditFiles(s,b.terms.agency):[];
     if(d.pool==='insurance'){
@@ -119,6 +135,9 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     }
     if (d.pool === 'treasury') reserved += lockTreasury(c, s, d, a, available);
     if(banks&&b.terms.correspondent){
+      const unit=b.terms.correspondent.limit+b.terms.correspondent.placement;
+      if(competing)banks.room=Math.max(0,banks.room-Math.ceil((reservedRisk+later)/c.config.correspondent.weight));
+      reservedRisk+=Math.min(banks.room,Math.floor(a.room)*unit)+(last?.interbank?.unused??0);
       reserved+=(last?.interbank?.payable??0)+(last?.interbank?.accrued??0)+(last?.interbank?.unused??0)+Math.floor(a.room)*(b.terms.correspondent.limit+b.terms.correspondent.placement);
     }
     if (d.bank) {
@@ -166,7 +185,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       });
       s.businesses.events.push({ month, id: b.id, message });
     }
-    return { d, b, a, banks,last, files,release,incident, index, disrupted,trust,wealth,policy };
+    return { d, b, a, warehouse,banks,last, files,release,incident, index, disrupted,trust,wealth,policy };
   });
   return locked.sort((l, r) => l.index - r.index);
 }
@@ -178,6 +197,7 @@ export function compete(
   book: Services,
   locked: ReturnType<typeof lock>,
   risk:Rng|null=null,
+  warehouseRisk:Rng|null=null,
 ) {
   const { config, catalog: c, industry } = parts,
     cfg = config.service;
@@ -220,7 +240,7 @@ export function compete(
     const active = relevant.filter((l) => l.a.room > 0).length;
     const bankScore = Number(s.satisfaction.score[p.pool === 'insurance' || p.pool==='cards' ? 0 : 1]);
 
-    const synergy = locked.some((l) => l.d.pool !== p.pool && l.a.opening > 0) ? 1 + cfg.synergy : 1;
+    const synergy = locked.some((l) => l.d.pool!=='warehouse' && l.d.pool !== p.pool && l.a.opening > 0) ? 1 + cfg.synergy : 1;
     const bids = relevant.map(({ d, b, a, last,files }) => {
       const stock = p.awards.find((r) => r.id === d.id)?.stock ?? 0;
       const t=b.terms.agency;
@@ -334,12 +354,13 @@ export function compete(
   }
   const delivery=transferPositions(s,book,locked);
   let bankPlatform = false;
-  for (const { d, b, a,banks, last, disrupted,trust,wealth,policy } of locked) {
+  for (const { d, b, a,warehouse,banks, last, disrupted,trust,wealth,policy } of locked) {
     const awards = book.markets.flatMap((p) => p.awards.filter((w) => w.id === d.id));
     const sum = (k: keyof (typeof awards)[number]) => awards.reduce((n, w) => n + w[k], 0);
     const interbank=banks?competeBanks(c,s,work,d,b,a,banks,risk):undefined;
-    const stock = interbank?.stock??sum('stock'),
-      lost = interbank?.lost??sum('lost'),
+    const pool=warehouse?competeWarehouse(c,s,b,a,last?.warehouse?.book,warehouse,warehouseRisk):undefined;
+    const stock = pool?.stock??interbank?.stock??sum('stock'),
+      lost = pool?.lost??interbank?.lost??sum('lost'),
       cross = sum('cross');
     const attached = Math.min(
       stock,
@@ -348,7 +369,7 @@ export function compete(
     );
     const share = b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1;
     const costs = serviceCosts(
-      cfg, d.fiduciary?config.trust.team:cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool!=='insurance'&&d.pool!=='wealth' && d.pool !== 'treasury' && d.pool!=='cards',
+      cfg, d.fiduciary?config.trust.team:cfg.pools[d.pool], stock, a.backlog, a.limit, share, a.price, a.prices, d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth' && d.pool !== 'treasury' && d.pool!=='cards',
     );
     const shared = a.fixed && (!d.bank || !bankPlatform) ? cfg.sharedCents : 0;
     if (d.bank && shared) bankPlatform = true;
@@ -367,6 +388,10 @@ export function compete(
       shared,
       unpaid: 0,
     };
+    if(pool){
+      h.warehouse=pool;
+      h.won=pool.won;h.moved=pool.moved;h.asked=pool.asked;h.refused=h.asked-h.won;
+    }
     if(interbank){
       const t=cfg.pools.correspondent;
       h.interbank=interbank;
@@ -568,6 +593,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
         : finished && !d.completed
           ? 'Service duties discharged, no sale proceeds'
           : null;
+      if(finished&&h.warehouse&&d.completed===undefined)delete s.bank.loans.grid.warehouse;
       if (finished) d.completed ??= month;
       if (message) {
         s.businesses.events.push({ month, id: d.id, message });

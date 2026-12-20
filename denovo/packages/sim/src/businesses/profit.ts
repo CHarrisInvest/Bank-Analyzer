@@ -108,14 +108,16 @@ function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
     const feeBusiness =
-      f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
+      f.product==='ndfi_warehouse' || f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
     f.operational = feeBusiness
-      ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line) ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
+      ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
     f.capital = f.line==='brokerDealer'?Math.max(round(f.rwa*target),f.deduction)+f.operational:
       round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
-    if(f.line==='brokerDealer'&&f.product.startsWith('business.'))
+    if(f.product==='ndfi_warehouse'&&f.line==='warehouse_lending')
+      f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
+    else if(f.line==='brokerDealer'&&f.product.startsWith('business.'))
       f.expected=round(f.originations*c.config.dealer.loss);
     else if(equipmentLines.includes(f.line)&&f.product.startsWith('business.'))
       f.expected=round(f.originations*(c.loans.find(p=>p.id==='equipment_lease')?.credit.ttcNco??0));
@@ -290,13 +292,22 @@ export function capture(
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
-    const f = fact(book.grid.interbank?.product===i?'correspondent_banking':book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
+    const f = fact(book.grid.warehouse?.product===i?'warehouse_lending':book.grid.interbank?.product===i?'correspondent_banking':book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
     families[Number(c.loanFamily[i])]?.push(f);
     f.balance = book.grid.interbank?.product===i?book.grid.interbank.balance:Number(balances[i]);
     f.provision = Number(book.provision[i]);
     f.originations = Number(book.flows.originated[i]);
+    if(book.grid.warehouse?.product===i){
+      const x=s.entityBooks?.services?.desks.findLast(d=>d.pool==='warehouse'&&d.history.length)?.history.at(-1)?.warehouse;
+      if(!x)throw Error('Missing collateral register');
+      f.originations=x.draw;
+      f.balance=x.balance;
+      l.amount=x.performing;
+      l.months=l.amount;
+      l.charge=l.amount*match.curve(1);
+    }
     if(book.grid.interbank?.product===i){
       f.originations=s.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent')?.history.at(-1)?.interbank?.draw??0;
       l.amount=book.grid.interbank.positions.reduce((n,r)=>n+(r.performing?r.amount:0),0);
@@ -524,7 +535,7 @@ export function capture(
         product = String(dims?.product ?? '');
       const service = products.get(tag);
       if (code === c.roles.cash) {
-        (service ?? alm).cash += amount;
+        (service ?? (product==='ndfi_warehouse'?loans.get(product):undefined) ?? alm).cash += amount;
         continue;
       }
       if (isBalanceSheetClass(k) || (k === 'provision' && entry.source === 'loans.provision')) continue;
@@ -891,6 +902,12 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.warehouse&&h.reserves){
+          const x=h.warehouse,loan=bank.find(f=>f.product==='ndfi_warehouse');
+          if((loan?.interestIncome??0)!==x.interest+x.earned||(loan?.balance??0)!==x.balance||
+             (loan?.provision??0)!==h.reserves.provision||(loan?.originations??0)!==x.draw||
+             (loan?.cash??0)!==x.paid+x.interest+x.fees+x.recovered-x.draw)return 'Invalid warehouse attribution';
+        }
         if(h.interbank){
           const x=h.interbank;
           const loan=bank.find(f=>f.product==='loans_to_depositories');

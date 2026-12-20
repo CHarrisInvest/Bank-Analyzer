@@ -161,6 +161,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
       if (held < 0 || !Number.isSafeInteger(held)) failures.push(`${bank.name}: a ${p.id} cohort holds ${held} cents`);
       balance += held;
     }
+    if(grid.warehouse?.product===product)balance+=grid.warehouse.balance;
     if(grid.interbank?.product===product)balance+=grid.interbank.balance;
     if(p.id==="equipment_lease")balance+=loans.equipment?.investment??0;
     loanAccounts.set(p.ledger.balance, (loanAccounts.get(p.ledger.balance) ?? 0) + balance);

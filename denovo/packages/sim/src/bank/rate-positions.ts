@@ -222,6 +222,12 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
        quiet:0,smm:0,until:x.months,floats:false,reset,key,passUp:1,passDown:1,floor:0,discount:reset,discountKey:key,valued:true,cell:-1,assumed:false});
     }
   }
+  for(const r of bank.loans.grid.warehouse?.positions??[])if(r.performing){
+    const key=benchmarkKey('sofr');
+    add({line:LINE['loans.specialty'],amount:r.amount,rate:r.rate,payments:NONE,
+      quiet:0,smm:0,until:r.months,floats:true,reset:r.rate,key,passUp:1,passDown:1,floor:0,
+      discount:r.rate,discountKey:key,valued:true,cell:-1,assumed:false});
+  }
   const x=bank.loans.grid.interbank;
   if(x){
     const key=benchmarkKey('fedFunds');
