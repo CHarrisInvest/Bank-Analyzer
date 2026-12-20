@@ -60,6 +60,8 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
+    (b.terms.abl&&(!b.terms.abl.accepted||b.terms.abl.expires<=o.month+1||
+      s.entityBooks?.services?.desks.some(d=>d.pool==='abl'&&d.completed===undefined)))||
     (b.terms.warehouse&&(!b.terms.warehouse.accepted||b.terms.warehouse.expires<=o.month+1||
       s.entityBooks?.services?.desks.some(d=>d.pool==='warehouse'&&d.completed===undefined)))||
     (b.terms.correspondent&&(!b.terms.correspondent.accepted||b.terms.correspondent.expires<=o.month+1||

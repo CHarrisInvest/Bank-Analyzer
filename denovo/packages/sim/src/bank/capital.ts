@@ -243,6 +243,8 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     items.push({id:'interbankInterest',exposure:respondent.receivable,weight:catalog.config.correspondent.weight});
     listed+=respondent.receivable;
   }
+  const abl=bank.loans.grid.abl;
+  if(abl)pastDue[abl.product]=abl.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   const w=bank.loans.grid.warehouse;
   if(w)pastDue[w.product]=w.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
   if(respondent){
@@ -252,12 +254,17 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
     const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number) + (bank.loans.sales.deferredCosts[i] as number);
     // What is 90 days past due or no longer accruing weighs more (10 §3).
-    const late = Math.min(carried, pastDue[i] as number);
+    // A binding ABL fee can precede the first draw or survive a sweep.
+    // Show the excess contra-asset separately. It creates no negative
+    // credit exposure and never discounts the undrawn commitment.
+    const contra = abl?.product === i ? Math.min(0, carried) : 0;
+    if (contra) items.push({ id: 'deferredCommitmentFee:abl', exposure: contra, weight: 0 });
+    const late = Math.min(carried - contra, pastDue[i] as number);
     const parts=p.id==='sba_7a'?bank.loans.sba:undefined;
     const insured=parts?.reduce((v,x)=>v+x.guarantee,0)??0;
     const bad=parts?.reduce((v,x)=>v+x.liquidGuarantee+Math.round((x.guarantee-x.liquidGuarantee)*(x.nonaccrual-x.liquidating)/Math.max(1,x.held-x.liquidating)),0)??0;
     const weight=(ordinary:number,residual:number,share:number)=>!parts?.length||!p.guarantee?ordinary:share*p.guarantee.riskWeight+(1-share)*residual;
-    items.push({ id: `loan:${p.id}`, exposure: carried - late, weight: weight(bank.loans.grid.securedLine?.product===i&&!bank.loans.grid.securedLine.qualified?rules.riskWeights.otherAssets:Number(catalog.loanRiskWeight[i]),p.riskWeight,Math.min(1,(insured-bad)/Math.max(1,Number(loans[i])-late))) });
+    items.push({ id: `loan:${p.id}`, exposure: carried - contra - late, weight: weight(bank.loans.grid.securedLine?.product===i&&!bank.loans.grid.securedLine.qualified?rules.riskWeights.otherAssets:Number(catalog.loanRiskWeight[i]),p.riskWeight,Math.min(1,(insured-bad)/Math.max(1,Number(loans[i])-late))) });
     if (late > 0) items.push({ id: `pastDue:${p.id}`, exposure: late, weight: weight(Number(catalog.loanPastDueWeight[i]),Math.max(p.riskWeight,rules.riskWeights.pastDue),Math.min(1,bad/late)) });
     listed += carried;
   });

@@ -186,7 +186,7 @@ export function discharged(s: GameState, b: BusinessCase, month: number) {
     const close = desk?.completed;
     return close !== undefined && close < month;
   }
-  if ((!b.terms.agency&&!b.terms.warehouse&&!b.terms.correspondent) || b.status !== 'runoff') return false;
+  if ((!b.terms.agency&&!b.terms.abl&&!b.terms.warehouse&&!b.terms.correspondent) || b.status !== 'runoff') return false;
   const desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id);
   return !!desk?.completed && desk.completed < month;
 }

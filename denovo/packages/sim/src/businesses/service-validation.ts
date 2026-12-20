@@ -1,3 +1,4 @@
+import {invalidAbl,invalidAblBook} from './abl-validation';
 import {invalidWarehouse,invalidWarehouseBook} from "./warehouse-validation";
 import {classTotal} from '../bank/measures';
 import {deliveryBasis,transferable} from './dealer';
@@ -32,6 +33,7 @@ function positive(v: number) {
 }
 
 export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
+  if((s.bank.loans.grid.abl||s.entityBooks?.services)&&invalidAblBook(c,s,openPeriod(s.bank.ledger)))return true;
   if((s.bank.loans.grid.warehouse||s.entityBooks?.services)&&invalidWarehouseBook(c,s,openPeriod(s.bank.ledger)))return true;
   const e = s.entityBooks,
     book = e?.services;
@@ -86,7 +88,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       keys.has(key) ||
       !Number.isSafeInteger(p.county) ||
       p.county < 0 ||
-      p.pool==='warehouse'||p.pool==='correspondent'||!deskPools.includes(p.pool) ||
+      p.pool==='abl'||p.pool==='warehouse'||p.pool==='correspondent'||!deskPools.includes(p.pool) ||
       ![
         p.rate,
         p.national,
@@ -269,9 +271,9 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         route.mode === 'partner' ? route.bankShare : 1,
         h.price,
         h.prices,
-        d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
+        d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='insurance'&&d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidAbl(c,s,d,b,h,prev,packet)||invalidWarehouse(c,s,d,b,h,prev,packet)||invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -321,7 +323,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     }
     if (last && JSON.stringify(last.team) !== JSON.stringify(d.team)) return true;
     if (
-      d.pool!=='warehouse'&&d.pool!=='correspondent'&&!equal(
+      d.pool!=='abl'&&d.pool!=='warehouse'&&d.pool!=='correspondent'&&!equal(
         d.history.at(-1)?.stock ?? 0,
         book.markets.reduce((v, p) => v + (p.awards.find((w) => w.id === d.id)?.stock ?? 0), 0),
       )

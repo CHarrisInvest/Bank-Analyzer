@@ -1,3 +1,4 @@
+import {postAbl} from '../../businesses/abl';
 import {postWarehouse} from '../../businesses/warehouse';
 import {settleTreasury} from '../../businesses/treasury';
 import type {FeeMonth} from '../../bank/fees';
@@ -216,6 +217,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const sbaYield = state.entityBooks?.sba?.reduce((v, d) => v + (d.history.at(-1)?.accreted ?? 0), 0);
         accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month, sbaYield);
+        if(bank.loans.grid.abl)postAbl(catalog,state,'accrual');
         if(bank.loans.grid.warehouse)postWarehouse(catalog,state,'accrual');
         const correspondent=bank.loans.grid.interbank;
         if(correspondent)bank.loans.interest[correspondent.product]=correspondent.interest;

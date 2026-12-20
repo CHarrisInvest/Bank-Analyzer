@@ -370,6 +370,7 @@ export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, 
   const balances = new Float64Array(catalog.loans.length);
   const perProduct = loans.grid.tiers * loans.grid.buckets;
   for (let i = 0; i < loans.grid.cells; i++) balances[Math.floor(i / perProduct)] = (balances[Math.floor(i / perProduct)] as number) + (loans.grid.balance[i] as number);
+  if(loans.grid.abl)balances[loans.grid.abl.product]=loans.grid.abl.balance;
   if(loans.equipment){
     const p=catalog.loans.findIndex(x=>x.id==='equipment_lease');
     balances[p]=Number(balances[p])+loans.equipment.investment+affiliatedLeases;

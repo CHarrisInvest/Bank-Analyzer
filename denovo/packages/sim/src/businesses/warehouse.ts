@@ -1,4 +1,4 @@
-import { type BusinessCase, type WarehouseInput, type WarehouseOrders } from '@denovo/config';
+import { type BusinessCase, type WarehouseInput, type WarehouseOrders, type AblOrders } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { monthIndex } from '../core/ids';
 import { totalDeposits } from '../bank/measures';
@@ -23,7 +23,7 @@ interface Facility {
   id: number; expires: number; failedAt?: number; parcels: Parcel[]; estate: number; collateral: number;
 }
 export interface Book { successor?: string; next: number; lines: Facility[] }
-export function conflictingRenewal(s: GameState, id: number, orders: WarehouseOrders) {
+export function conflictingRenewal(s: GameState, id: number, orders: WarehouseOrders | AblOrders) {
   return orders.notices.some(n => n.status === 'renew') && s.businesses.cases.some(b => b.id === id && b.pending === 'runoff');
 }
 export function invalidOrders(o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean) {

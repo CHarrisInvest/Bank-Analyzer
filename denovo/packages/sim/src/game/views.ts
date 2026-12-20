@@ -786,7 +786,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
       const quote = (dispersions: number) => Math.max(p.rate.floor ?? 0, index + Math.min(cap, p.rate.spread + tierAdd + dispersions * standin.loans.rateDispersion));
       const issued=p.id.startsWith('credit_card_')?state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1):undefined;
       const statement=issued?.issuing?.books.find(b=>b.id===p.id);
-      const offered = settings.loanOffered[i] === true||(p.id==='ndfi_warehouse'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible))||(p.id==='loans_to_depositories'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.interbank?.input.renew))||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
+      const offered = settings.loanOffered[i] === true||(p.id==='abl'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.abl?.input.eligible))||(p.id==='ndfi_warehouse'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible))||(p.id==='loans_to_depositories'&&!!state.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.interbank?.input.renew))||(p.id==='securities_based'&&brokerAvailable(state,'credit'))||!!(issued?.authority&&statement&&state.businesses.cases.some(b=>b.status==='effective'&&b.terms.issuing&&(p.id==='credit_card_business'?b.terms.issuing.businessShare>0:b.terms.issuing.businessShare<1)));
       const opens = settings.loanOpens[i] as number;
       const gate = (p.gates ?? [])[0];
       const needs = catalog.loanApproval[i] as number;
@@ -812,7 +812,7 @@ export function decisionsView(catalog: Catalog, state: GameState, signals?: Poli
         standardsLevel: settings.loanStandardsLevel[i] as number,
         decidedStandards: standardsLevels[i] as number,
         tierLimitsInForce: Array.from({ length: catalog.tiers }, (_, t) => tierLimits[i * catalog.tiers + t] as number),
-        quotedRate: bank.loans.grid.warehouse?.product===i?bank.loans.grid.warehouse.rate:bank.loans.grid.interbank?.product===i?bank.loans.grid.interbank.rate:statement?.apr??quote(level?.dispersions ?? 0),
+        quotedRate: bank.loans.grid.abl?.product===i?bank.loans.grid.abl.rate:bank.loans.grid.warehouse?.product===i?bank.loans.grid.warehouse.rate:bank.loans.grid.interbank?.product===i?bank.loans.grid.interbank.rate:statement?.apr??quote(level?.dispersions ?? 0),
         quotedRateByLevel: tiers.pricingLevels.map((l) => quote(l.dispersions)),
         marketRate: market,
         balance: dollars(bank.ledger.balances[catalog.chart.leafByCode.get(p.ledger.balance) as number] as number),

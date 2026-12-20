@@ -1,7 +1,7 @@
 import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
-import {registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
+import {registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
@@ -387,6 +387,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerMortgages(config,catalog.chart);
   registerServicing(config,catalog.chart);
   registerWealth(config,catalog.chart);
+  registerAbl(config,catalog.chart);
   registerWarehouse(config,catalog.chart);
   registerCorrespondent(config,catalog.chart);
   registerEquipment(config,catalog.chart);

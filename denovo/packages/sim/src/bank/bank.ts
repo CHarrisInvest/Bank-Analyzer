@@ -161,6 +161,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
       if (held < 0 || !Number.isSafeInteger(held)) failures.push(`${bank.name}: a ${p.id} cohort holds ${held} cents`);
       balance += held;
     }
+    if(grid.abl?.product===product)balance+=grid.abl.balance;
     if(grid.warehouse?.product===product)balance+=grid.warehouse.balance;
     if(grid.interbank?.product===product)balance+=grid.interbank.balance;
     if(p.id==="equipment_lease")balance+=loans.equipment?.investment??0;
@@ -274,7 +275,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   tie('unrealized gain on securities', securities.unrealized, accounts.unrealized, 1);
   tie('what is frozen of securities moved to held to maturity', securities.frozenTotal, accounts.transferred, 1);
   for (const problem of securitiesProblems(catalog, securities)) failures.push(`${bank.name}: ${problem}`);
-  tie('interest receivable', total(loans.accrued) + (loans.grid.interbank?.receivable??0) + total(loans.sales.accrued) + securities.accrued+bank.finance.holdings.reduce((v,h)=>v+h.accrued,0), catalog.roles.accruedInterestReceivable, 1);
+  tie('interest receivable', total(loans.accrued) + (loans.grid.abl?.receivable??0) + (loans.grid.interbank?.receivable??0) + total(loans.sales.accrued) + securities.accrued+bank.finance.holdings.reduce((v,h)=>v+h.accrued,0), catalog.roles.accruedInterestReceivable, 1);
 
   // Nothing that cannot be negative is (CLAUDE.md §5.6): every holding and certificate on the
   // ladders, interest earned and owed, and what is borrowed and accrued.

@@ -12775,3 +12775,73 @@ reconciliation in 34, screens in 35, acceptance in 36, marketplace in
 Phase 10, wider automation and reporting in 11 and calibration in 12.
 Stop under CLAUDE §§8.2 and 8.10. Stage 20 requires fresh authorization
 in a new session.
+
+### 2026-12-20 — Phase 9 Stage 20 — Asset-based lending
+
+Owner authorized only catalog 17 on corrected 19 under confirmed 9.P1.
+Verified `de-novo` at `57b12d4d` over `8ac5bbaa` and the six [starting jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313).
+The [consolidated check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313/job/156322237893) counted 1,329 + 1,251 and 44 + 44 once.
+Keep the inherited Batch A 21.788 s timeout and 18.499 s unit2 retry.
+[Defaults 9.20.1–16](OWNER_DECISIONS.md#phase-9-stage-20--asset-based-lending)
+give alternatives and locations. [Worked register, economics, checks and
+timings](../../denovo/README.md#asset-based-lending) accompany
+`pnpm sim:run --abl-example`. All active examples use invented markets.
+
+Use ordinary bank authority, separate from the $2B scale recommendation,
+staff, cash and earnings. Use the existing product at 1423 and shared
+4120. No account or product change needed. Clarify capital.json.
+A collateral test confers no unconditional cancellation right. Convert
+unused at 50% through the 36-month IO balloon. Outside refinance never
+creates a second loan. Earn the upfront fee over the commitment.
+
+Deduct wins by tier from the existing C&I line and term funnel before
+booking. An unfinished ticket can carry. Retain separate material files
+under one first lien each. Synthetic names and collateral are disjoint
+by construction. No historical borrower or outside lien match is implied.
+The borrowing base and fieldwork in businesses/abl.json are judgments.
+Revalue and age before paying a tender. Hold it inside unused even at
+expiry. Audits and reimbursement follow different events. Verified
+withdrawals and discharges survive interruption. Reverse unpaid coupons
+at nonaccrual. Charge failures gross and separately cap verified proceeds.
+Freeze failed tenders in full outside the allowance overlay.
+
+Keep strategy, consent, restarts, renewals and receipts with the player.
+Apply the common routes, staffing, controls and change record. A servicing
+transfer leaves credit with the bank. Buy and sale remain proposals.
+Verify cash and risk limits independently of the collateral roll. Check
+the product dimensions against journal cash, accruals, fee amortization,
+reserves, capital and both allocations. Respect parent formation dates.
+
+| Evidence | Result |
+|---|---|
+| 27, three files | $1,418,824.56 drawn, $3,479,833.37 unused including $1,765,303.09 pending |
+| Coupon / fee earned / RWA | $18,246.13 / $1,020.56 / $3,126,959.13 |
+| ACL / unfunded / provision | $17,025.89 / $41,758.00 / $0 |
+| Audit deficiency | $569,711.04 at 28, cured at 29 |
+| Gross loss / net recovery | $669,381.93 / $187,680.00, $630,618.07 separate discharge |
+| Standard $2M physical / policy / attainable | 32 / 28 / 2, cash binds |
+| 36 curves, 108 ramps | No crossing, reversal or sustained payback. Preserve both W8 misses |
+| Three funded installations, 36 closes each | 9 / 3 / 9 peak files. No funded recovery |
+| Worst cash gap | $2,069,362.22 under automatic investment. No capital gap |
+| Competing credit | $480,000 respondent draws, up to $604,837.50 prior claims |
+| Prior CLI cases | 28 byte-identical outputs, including corrective cases |
+| Focused checks | Lint, typecheck, 100 tests across five files, final 24 ABL cases, 13 browser cases |
+| Initial W13 | Forecast −0.45%, preview −5.04%. Candidate 2 exited 1 at 160.93 ms |
+| Full W13 repeat | All six strict passes. Forecast 122.48 → 116.89 ms, preview 148.41 → 142.21 ms |
+| First local chain | 13/14 in 952.218 s. Updated obsolete treasury save assertion. Targeted 30/30 |
+| Final local chain | 14/14 in 946.233 s, compressed 25,372,385 bytes |
+| Batch A / fan / national s | 12.286 / 11.246 / 9.960 |
+| Fresh discovery and actual passes | 2,604 Vitest in 183 files and 88 Playwright in 11, exactly once |
+| Consumer cumulative NI / assets / CET1 | $9,100,942.66 / $383,329,667.81 / $37,600,942.66 |
+| Trailing NI / RAROC | $3,420,425.50 / 20.94% |
+| Severe plan gap | $23,097,682.30 at 141, both paths survive |
+
+Save 99 → 100, rule 42 → 43, ABL schema 1, warehouse 2. No migration.
+Same data 2026-06-30-ba8e91da0b and ordered hashes 8632f71f0c34a778
+and bd36ea912616414e. Keep prior failed measurements, flagged historical
+rows, fee concentrations, 463 unresolved filings totaling $328,276,000,
+build warnings, owner-machine checks and conditional Phase 8 obligations.
+Leave industry reconciliation to 34, screens to 35, acceptance to 36,
+marketplace to Phase 10, broader automation and reporting to Phase 11
+and general calibration to Phase 12. Stop under CLAUDE §§8.2 and 8.10.
+Stage 21 NDFI requires new owner authorization in a fresh session.

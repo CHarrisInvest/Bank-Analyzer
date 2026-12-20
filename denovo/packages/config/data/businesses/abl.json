@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "source": "12 §3 #17 scale only. 07, B §2 and products/loans/abl govern the loan. Judgment in opening cents: 80% clean invoices and 50% inventory subject to concentration and exclusions, monthly certificates and quarterly $1,500 external fieldwork. W8 frozen: $2M at 65% utilization yields about $2k/month after matched funding and TTC loss, before $300 monitoring, $500 fieldwork and $417 fee yield. A $30–50k loaded team suggests 18–36 lines and 12–36 months including ramp. No assumed approval or capital.",
+  "scale": 200000000000, "limit": 400000000, "maximum": 250, "house": 0.12, "aggregate": 0.65,
+  "usage": 0.65, "receivable": 0.8, "inventory": 0.5, "inventoryCap": 0.35,
+  "largest": 0.3, "concentration": 0.25, "exclusion": 0.05, "reserve": 0.03,
+  "stockRatio": 0.6, "collection": 0.45, "dilution": 0.025, "obsolete": 0.08,
+  "stressMark": 0.45, "liquidationCost": 0.15, "stale": 2, "age": 3,
+  "auditEvery": 3, "audit": 150000, "chargeAfter": 4, "stopAfter": 3,
+  "bands":{"units":[18,36],"months":[12,36]}
+}

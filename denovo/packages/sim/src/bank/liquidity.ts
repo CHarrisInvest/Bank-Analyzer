@@ -196,7 +196,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const severity = worstSeverity(runs);
   let leftInsured = Math.max(0, deposits - certificates - runnable);
   const institution=Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0);
-  const draws=(bank.loans.grid.interbank?.unused??0)+(bank.loans.grid.warehouse?.unused??0);
+  const draws=(bank.loans.grid.interbank?.unused??0)+(bank.loans.grid.abl?.unused??0)+(bank.loans.grid.warehouse?.unused??0);
   let leftUninsured = runnable-institution;
   let leftUndrawn = undrawn-draws;
   // What leaves in each month of the scenario, whatever the bank has to meet it with.

@@ -227,7 +227,7 @@ export function lateShares(catalog: Catalog, state: GameState): { readonly byFam
       if (late) behind[f] = (behind[f] as number) + lateIn(late, cell);
     }
   });
-  for(const x of [grid.interbank,grid.warehouse])if (x) {
+  for(const x of [grid.interbank,grid.warehouse,grid.abl])if (x) {
     const family = Number(catalog.loanFamily[x.product]);
     owed[family] = Number(owed[family]) + x.balance;
     for (const r of x.positions) if (r.late||r.nonaccrual) behind[family] = Number(behind[family]) + r.amount;

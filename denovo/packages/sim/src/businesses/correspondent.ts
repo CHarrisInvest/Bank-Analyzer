@@ -61,7 +61,7 @@ export function invalidNotice(r: Respondent | undefined, n: Inputs['orders']['no
     default: return r.failed;
   }
 }
-export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a: Plan, available: number) {
+export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a: Plan, available: number, seniorRisk = 0) {
   const q = c.config.correspondent,
     t = b.terms.correspondent;
   if (!t) throw Error('Missing correspondent agreement');
@@ -110,7 +110,7 @@ export function lockBanks(c: Catalog, s: GameState, d: Desk, b: BusinessCase, a:
   const limits = cap && capitalRoom(cap, chosen.capitalTargets).byTarget;
   const rwa =
     limits && chosen.growthGate
-      ? Math.max(0, Math.min(limits.cet1, limits.total) / q.weight - (prior?.unused ?? 0) * (1 - Number(c.loanCommitmentConversion[loanIndex(c)])))
+      ? Math.max(0, (Math.min(limits.cet1, limits.total) - seniorRisk) / q.weight - (prior?.unused ?? 0) * (1 - Number(c.loanCommitmentConversion[loanIndex(c)])))
       : Number.MAX_SAFE_INTEGER;
   const floor = totalDeposits(c, s.bank.ledger.balances) * chosen.minimumCashShareOfDeposits;
   const room = Math.floor(

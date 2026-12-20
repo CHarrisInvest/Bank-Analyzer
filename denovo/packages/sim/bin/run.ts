@@ -190,6 +190,7 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --abl-example checks finite commercial demand, collateral, funding and field audits.",
   "  --warehouse-example checks closed mortgage collateral, takeout, losses and capacity.",
   "  --correspondent-example follows gross domestic accounts, line commitments, interruption and runoff.",
   "  --dealer-example follows an owned carrying broker, margin and capital.",
@@ -387,6 +388,7 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "abl-example":{type:"boolean",default:false},
     "warehouse-example":{type:"boolean",default:false},
     "correspondent-example":{type:"boolean",default:false},
     "dealer-example":{type:"boolean",default:false},
@@ -460,6 +462,7 @@ if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./b
 if(args["dealer-corrections"]){const {dealerCorrections}=await import("./dealer-corrections");console.log(JSON.stringify(dealerCorrections()));process.exit(0);}
 if(args["correspondent-corrections"]){const {corrections,attainable}=await import("./correspondent-corrections");console.log(JSON.stringify({evidence:corrections(),study:attainable()}));process.exit(0);}
 if(args["warehouse-corrections"]){const {corrections}=await import("./warehouse-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
+if(args["abl-example"]){const {example}=await import("./abl");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["warehouse-example"]){const {example}=await import("./warehouse");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["correspondent-example"]){const {example}=await import("./correspondent");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["dealer-example"]){const {dealerExample}=await import("./dealer");console.log(JSON.stringify(dealerExample()));process.exit(0);}

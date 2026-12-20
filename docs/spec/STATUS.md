@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **20 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–19 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18 and 19 corrective passes. Stop after Mortgage warehouse lending in Batch B.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–20 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18 and 19 corrective passes. Stop after Asset-based lending in Batch B.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -425,7 +425,9 @@ Original Stage 18 at [504ad2e2](https://github.com/CHarrisInvest/Bank-Analyzer/c
 [Stage 18 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-18--correspondent-banking-corrective-pass) covers accepted obligations, estate settlement, credit status, placements, independent reconciliation, funded economics and the inherited Batch A timing risk.
 All six [Stage 18 corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50639512045) passed at [35f7ea60](https://github.com/CHarrisInvest/Bank-Analyzer/commit/35f7ea601ed624304297aebd46e54aa6b7a03190), parent 504ad2e2. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50639512045/job/156257776612) confirmed 1,308 + 1,240 Vitest in 180 files and 44 + 44 Playwright in 11 once each. No retries observed. Batch A 17.293 s, outlook fan 10.650 s and national plan 7.8 s.
 [Stage 19 Mortgage warehouse lending](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-19--mortgage-warehouse-lending) follows 6 and corrected 18 on the common engine. [Worked book, study and timings](../../denovo/README.md#mortgage-warehouse-lending).
-Stop under CLAUDE §§8.2 and 8.10. Check the [Stage 19 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-19--warehouse-corrective-pass) and its consolidated verification. Stage 20 Asset-based lending requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+The [Stage 19 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-19--warehouse-corrective-pass) passed [six GitHub jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313) at `57b12d4d` with [one pass per case](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313/job/156322237893). Batch A took 12.391 s locally, 11.335 s independently, [21.788 s against 20 s](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313/job/156318147920) on unit2 and [18.499 s on retry](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313/job/156320438909). No implementation, timeout or coverage change.
+[Stage 20 Asset-based lending](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-20--asset-based-lending) follows corrected 19 on the common engine. [Worked evidence and verification](../../denovo/README.md#asset-based-lending).
+Stop under CLAUDE §§8.2 and 8.10. Check consolidated GitHub verification for Stage 20. Stage 21 NDFI requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -571,6 +573,10 @@ W13 passed all six strict runs. Median forecast +0.32%, preview +5.60%. First lo
 
 **Stage 19 corrective pass, 20 December 2026.** [Defaults 9.19.18–24](OWNER_DECISIONS.md#phase-9-stage-19--warehouse-corrective-pass), [evidence and timing history](../../denovo/README.md#warehouse-corrective-pass). Save 99, rule 42, warehouse schema 2, unchanged data and pins. Reject conflicting renewal and exit. Preserve dated discharges through interruption. Age and revalue pending tenders, verify withdrawals and rebuild saved cash and capital limits.
 Run `pnpm sim:run --warehouse-corrections`. Four live installations reach 13, zero, 12 and 12 lenders. No crossing or funded recovery under either allocation. Keep both W8 misses. Strict W13 forecast −11.46%, preview −5.61%. Local 14/14 in 893.511 s. Fresh discovery 2,580 Vitest in 182 files and 88 Playwright in 11 exactly once. Batch A 12.391 s, fan 10.707 s, national 10.430 s. Save 25,372,384 bytes. Keep prior failed comparisons, limitations and Phase 8 conditions. Stop after verification.
+
+**Stage 20 Asset-based lending, 20 December 2026.** [Defaults 9.20.1–16](OWNER_DECISIONS.md#phase-9-stage-20--asset-based-lending), [worked evidence](../../denovo/README.md#asset-based-lending). Save 100, rule 43, ABL schema 1, warehouse 2, data `2026-06-30-ba8e91da0b` and unchanged ordered pins. Run `pnpm sim:run --abl-example`. One finite C&I funnel, first liens on receivables and inventory, three-year bank commitments, 50% conversion of unused including pending, revaluation before funding, verified discharges. $2B is advisory. No crossing or sustained payback in 36 curves, 108 ramps or three paid installations. Keep both W8 misses and the $2,069,362.22 automatic cash-floor gap.
+
+One 160.93 ms strict forecast miss. Complete unchanged repeat passed all six, forecast −4.56% and preview −4.18%. First local chain 13/14 in 952.218 s on an obsolete version assertion. Final 14/14 in 946.233 s. Fresh runtime discovery and exactly one pass for 2,604 Vitest cases in 183 files and 88 Playwright in 11. Batch A 12.286 s, fan 11.246 s, national 9.960 s. Save 25,372,385 bytes. Prior timing history, calibration misses, unresolved filings, warnings, source checks and conditional acceptance stand. Stop here.
 
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
@@ -910,7 +916,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20, 9.18.1–23 and 9.19.1–24 remain open to reconsideration. No new decision pending. Stage 20 Asset-based lending awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20, 9.18.1–23, 9.19.1–24 and 9.20.1–16 remain open to reconsideration. No new decision pending. Stage 21 NDFI awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

@@ -28,6 +28,8 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const conditions = playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic');
         // Borrowers draw on their lines, harder in a downturn, and construction loans take the month's part.
         drawOnCommitments(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions.stress);
+        const abl=state.bank.loans.grid.abl;
+        if(abl)state.bank.loans.drawn[abl.product]=abl.draw;
         const w=state.bank.loans.grid.warehouse;
         if(w)state.bank.loans.drawn[w.product]=w.draw;
         const x=state.bank.loans.grid.interbank;
@@ -83,6 +85,10 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             owed += held;
             bad += (grid.late[cell * LATE_SLOTS + LATE.days90] as number) + (grid.late[cell * LATE_SLOTS + LATE.liquidation] as number);
           }
+          if(abl){
+            owed+=abl.balance;
+            for(const p of abl.positions)if(!p.performing)bad+=p.amount;
+          }
           if(w){
             owed+=w.balance;
             for(const p of w.positions)if(!p.performing)bad+=p.amount;
@@ -100,6 +106,8 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const basis=allowanceBasis(catalog,state,conditions,work.driven,ctx.month,(calendar.monthOfYear(ctx.month)%MONTHS_PER_YEAR)+1,conditionsWork);
         const book=state.bank.loans;
         provideForLoans(catalog,book,state.bank.ledger,ctx.month,lossRates,basis);
+        const deskAbl=abl&&state.entityBooks?.services?.desks.findLast(d=>d.pool==='abl'&&!d.completed)?.history.at(-1);
+        if(deskAbl&&abl)deskAbl.reserves={overlay:basis.overlay,acl:Number(book.allowance[abl.product]),unused:Number(book.unfunded[abl.product]),provision:Number(book.provision[abl.product])};
         const warehouse=w&&state.entityBooks?.services?.desks.findLast(d=>d.pool==='warehouse'&&!d.completed)?.history.at(-1);
         if(warehouse&&w)warehouse.reserves={overlay:basis.overlay,acl:Number(book.allowance[w.product]),unused:Number(book.unfunded[w.product]),provision:Number(book.provision[w.product])};
         const close=x&&state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1);

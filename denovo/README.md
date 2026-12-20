@@ -3921,3 +3921,365 @@ The corrected correspondent result remains 56 conditional crossings,
 funded recoveries. Both W8 methods missed. Preserve the 463 unresolved
 fiduciary filings totaling $328,276,000 and all earlier calibration
 and owner-machine items. Stop at Stage 19 under CLAUDE §§8.2 and 8.10.
+
+### Asset-based lending
+
+Phase 9 Stage 20, 20 December 2026. Run `pnpm sim:run --abl-example`
+from denovo. Monetary fields are cents. This is an invented commercial
+market with annual turnover of one and both ordinary C&I products.
+The $2B recommendation concerns typical scale. Legal authority, live
+staff and controls, free funding and profit are four separate questions.
+
+#### What is signed and what clears
+
+* Use business line `abl` and its typed mandate. The bank owns the
+  principal and first lien under Build, Lift-out and Partner. The partner
+  takes its contractual part of the opening fee outside the bank. Buy
+  remains a proposal. A sale indication cannot release cash or credit.
+  Standard consent lasts eight months. Plan review can outlast it when
+  combined with six months to build. Renew explicitly. Partner takes three
+  months plus review. No special ABL license in 12 §3. Common authority,
+  exemptions, firing, support, technology and compliance rules still apply.
+* A positive locked intake takes 9.8% rounded down by tier from existing
+  C&I line and term applications, approvals and expected closings. No
+  ordinary offer means no flow from that product. Borrowers already
+  responded to price, standards, customer relationships and rivals. The
+  desk loses extra business on premium bids. Refusals go outside. At most
+  one partial ticket carries forward, beneath the next whole commitment.
+  A portable file also consumes this flow. No second market or origination
+  enters the ordinary loan grid, payroll, SBA, lease or card books.
+* Credit/material supplies the median, log dispersion, materiality and
+  lending limits. Representative tickets cycle through the median, high
+  and low sizes subject to the signed cap. The register tracks every
+  file including smaller ones. A file has its own synthetic borrower,
+  one working-capital lien, aging buckets, certificate, inventory mark,
+  review and watch status. No outside pledge IDs accepted. This enforces
+  disjoint modeled claims by construction. There is no source matching
+  individual customers to assets inside historic pooled loans.
+* Service policy sets staff, growth, utilization and pricing. Policy and
+  Delegated can restrain intake, never sign a facility renewal, strategic
+  order or outside receipt. Send dated file notices in `service.lines[].abl`.
+  To repair title or dispute evidence request verified collateral and a
+  field exam. A stale certificate, lost priority or failed audit can block
+  an advance without a missed payment. Collections reduce collateral
+  before funding and sweep principal at month end. IO means no scheduled
+  installment. SOFR resets monthly, 30/360. At expiry outside refinancing
+  covers a modeled 80% of payoff, the rest other borrower cash. The
+  60-month amortization setting has no installment inside 36 IO months.
+* The fee is 75 bp of the commitment, deferred in 1480 and earned over
+  the term. A deferred balance beyond principal is a signed zero-weight
+  contra-asset in the regulatory bridge. It cannot reduce commitment RWA.
+  A borrowing condition does not permit unconditional cancellation.
+  Original tenor exceeds a year, so unused takes 50% conversion even when
+  a year or less remains. Pending is a subset. Performance weight 100%,
+  150% on nonaccrual. Stress interpolates from 40 to 200 bp annual NCO.
+  Through-cycle LGD 25% translates loss to hazard. Simplified lifetime
+  allowances use three years on performing and unfunded balances, LGD
+  on late balances and full frozen tender outside the overlay.
+* Service interruption stops settlement and requires restart for intake.
+  A documented miss is separate. Accrued unpaid coupon in 1610 reverses
+  at 90 days or confirmed failure. Gross charge-off creates one remaining
+  estate claim. Verified proceeds settle once up to the lesser of claim
+  and current net collateral. A frozen request needs independent verified
+  discharge keyed to failure month. Dated releases wait through interruption.
+  Exit and consented servicing transfer retain live bank obligations.
+  Conversion cannot fund overlapping credit. No verified settlement
+  means duties may outlast maturity. Bank failure retains its own record.
+
+#### Independent worked close and loss
+
+Index 27, October 2028. File 1 removes $350,051.91 aged out,
+$730,288.96 collected and $22,314.37 diluted. Three remaining invoice
+buckets total $1,971,756.52. Subtract $98,587.82 concentration excess
+then exclude 5%. At 80% the $1,779,510.26 eligible invoices support
+$1,423,608.20. Inventory of $1.2M less 8% obsolescence, at 50%, adds
+$552,000. The 3% reserve takes $59,268.25, leaving $1,916,339.95.
+A $769,218.17 pending draw fits alongside prior principal. The sweep
+leaves $569,711.04 and the next request for $730,288.96 inside unused.
+
+At 27 the five C&I line tiers start with $2,510,681.36 of would-be
+production and retain $2,264,634.62. Term tiers go from $2,196,846.20
+to $1,981,555.30. The two reductions sum to $461,337.64 for ABL.
+Nothing is added to the original $4,707,527.56. Fractional cents
+remain in the original tiers. No new commitment clears in this month.
+
+Across three files $941,216.21 opening principal + $2,242,911.44 draws
+− $1,765,303.09 swept = $1,418,824.56 debit balance in 1423 (RC-C / HC-C 4).
+At SOFR 4.626404% plus 225 bp the three coupons total $18,246.13.
+Earned fees $1,020.56 bring the ABL credit to shared 4120 to $19,266.69
+(RI 1.a.(2), HI 1.a.(1)(c)). Remaining deferred $31,782.12.
+Unused $3,479,833.37 includes pending $1,765,303.09. RWA equals net
+carrying value plus $1,739,916.69 converted, or $3,126,959.13.
+ACL $17,025.89 plus unfunded $41,758.00 leaves combined provision
+zero this month. The commitments did not change.
+
+Two field visits cost $3,231.83 at current prices. Direct expense
+$36,560.50, matched FTP $12,541.23, shared allocation $82,335.46
+and revenue overhead $531.18 leave −$112,701.68. RWA allocation
+leaves −$113,427.08. Quarter to date is the same opening month.
+YTD −$1,059,700.73 / −$1,063,915.70 and trailing −$1,226,759.65 /
+−$1,230,974.62. Operational capital $34,680.04, total $363,010.75,
+expected loss memo $472.94. Revenue-method annualized ROE −411.91%
+and RAROC −372.56% against 13.89% cost of equity remain uncapped.
+The peer published at 27 covers one whole bank through 26. No separate
+filing yield. Compare a new parent's reports only after legal formation.
+
+The following independently sums the monthly rows in the CLI, checks
+the statement tax bridge, principal schedule and operating, investing
+and financing cash, and divides annualized net by average capital
+excluding or including operating capital for ROE or RAROC respectively.
+Product excludes the separate service desk. Each pair gives revenue
+then RWA allocation. FTP, shared allocation and overhead each sum to
+zero across the bank, including the Treasury and rounding offsets.
+
+| Through 27 | Product pretax | Line net cash | Bank pretax | Tax | Bank NI | Bank cash change |
+|---|---:|---:|---:|---:|---:|---:|
+| Month and QTD | −$23,379.69 / −$24,105.09 | −$496,522.72 | −$55,164.34 | $1,224.27 | −$56,388.61 | $5,577,858.11 |
+| YTD | −$197,620.94 / −$201,835.91 | −$1,648,531.99 | −$334,592.71 | $13,104.98 | −$347,697.69 | $4,297,965.89 |
+| Trailing | −$197,620.94 / −$201,835.91 | −$1,709,909.41 | −$581,306.71 | $13,104.98 | −$594,411.69 | $7,230,621.59 |
+
+The sale calculation takes $76,480.58 of trailing gross revenue at
+twice sales and a 35% distressed factor given the loss. Quality is
+one and there is no growth adjustment. Rounded normal and adverse
+indications are $53,536.41 and $37,475.48 after the latter's 30%
+discount. There is no buyer and no cash or capital release.
+
+The desk receives no tax credit in this installation. The bank carries
+its own tax, losses and valuation allowance. For example, monthly product
+cash is −$459,362.22. Pay the $36,560.50 direct expense and the $600
+shared bill to reach line cash. RI 1.a.(2) of $551,563.81 already
+includes the $19,266.69. Only the remaining $532,297.12 comes from
+other product dimensions. The holding company test forms the group
+later and compares the partial span before checking all four full spans.
+
+At 28 file 1 fails audit with $569,711.04 deficient. File 2 misses
+payment with inventory marked to 20%. File 3 is interrupted. At 29
+file 1 cures and file 2 fails. Charge $669,381.93 gross. Freeze
+$630,618.07 pending. At 30 aged receivables have run off. Verified
+liquidation nets $1.2M × 20% × 92% × 85% = $187,680.00. At 32 the
+separate tender discharge and servicing transfer leave two other bank
+files. All duties end at 63. Tests also interrupt releases and put
+a verified draw on hold through maturity.
+
+#### Installation evidence
+
+The W8 ranges in businesses/abl.json preceded observation. Twelve
+price, stress and overhead combinations at each of $1M, $2M and $3M.
+The independent worksheet checks each integer and 108 half, three-quarter
+and full capacity ramps plus any crossing volumes, with dated audit bills,
+upfront receipts, actual cash and capital constraints. The hypothetical
+replacement holds staffing and overhead fixed and assumes equal ceilings.
+The live simulation varies ticket sizes, funding, collections and losses.
+The standard $2M case has 32 physical and 28 policy slots. Demand and
+concentration each allow eight, cash two and capital 58. Cash binds.
+The monthly fixed burden including allocations is $115,225.76 /
+$115,951.16. At capacity the respective contributions are −$75,267.57 /
+−$75,992.97. At two they are −$112,324.40 / −$113,049.80.
+No sign change, reversal, attainable crossing or sustained recovery.
+Distance is undefined. Both methods miss the 18–36 facility and
+12–36 month bands.
+The cash test at 27 has $4,468,581.95 of headroom and risk limits allow
+$116,091,764.35. On a full-target ramp at standard pricing, conditional
+flow supplies eight files in 36 months, with only one funded before
+the floor binds in month nine. The two conditional paths reach losses
+of $3,982,299.56 / $4,008,413.96. Peak needs of $19,324,404.01 /
+$19,350,518.41 imply gaps of $14,855,822.06 / $14,881,936.46.
+Across all ramps the peak is $19,455,282.55, the maximum conditional
+cash gap $14,986,700.60 and capital gap zero. These are plan tests.
+No statutory failure follows from a negative plan margin alone.
+The tests independently force crossings at 19, 20 and 23 with invented
+lower overhead, and remove cash to check that FTP cannot fund a recovery.
+
+Each installation pays $10,000 then runs 36 months from index 12.
+Peak includes unused commitments. Cash gaps measure the required floor.
+All three first miss at 12. Both cash-retaining paths miss only there.
+The automatic path misses in 29 months and reaches its worst gap at 45.
+No capital gap or legal suspension occurred. No positive month, cumulative
+reversal or funded payback under either allocation. The highest monthly
+contribution was −$8,847.69. Preserve these shortfalls.
+
+| Installation | Peak files | Peak external need | Worst cash gap | Cumulative by revenue | Cumulative by RWA |
+|---|---:|---:|---:|---:|---:|
+| Retain cash | 9 | $15,247,146.26 | $28,334.55 | −$4,406,805.21 | −$4,441,472.90 |
+| Automatic securities | 3 | $5,943,929.28 | $2,069,362.22 | −$3,467,197.90 | −$3,472,351.34 |
+| Competing credit | 9 | $15,133,254.45 | $28,334.55 | −$3,914,103.13 | −$3,949,230.03 |
+
+Both nine-file paths spend $84,530.82 on audits and $48,459.16 on
+monitoring. Automatic securities spends $13,446.47 and $7,408.16.
+In the last path the respondent plan filed at 12 is refused. A fresh
+filing at 23 becomes effective at 28. The fixture signs a separate $100
+order at each index 31–38. Seven are unfunded. Settlement at 38 allows
+concurrent respondent credit up to $480,000 and senior claims up to
+$604,837.50. The ABL growth setting is one from 32. No automatic order,
+affiliate support, filing income or capital injection.
+
+#### Stage 20 review and W13
+
+Starting from the cloud work branch at `5873b5ec`, explicitly fetched
+and switched to clean `de-novo` at `57b12d4d18c20b3f08272789add37bf9914b53f8`.
+Tracking originally covered main only. The six ultimately successful
+[jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313)
+and [one result per case](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50659264313/job/156322237893)
+include the inherited unit2 retry detailed in STATUS. The system pnpm
+did not match and Corepack resolution failed. Installed pinned pnpm
+outside the repository. An initial offline worktree install could not
+see the store. Reused all 386 packages and verified the offline frozen
+install in the check environment. The first sandboxed tsx launch could
+not open its local pipe. Used the permitted runner for local sockets.
+
+Development exposed an undrawn fee exceeding principal by $14,583.33.
+Separate the excess in the capital bridge. A liquidation test caught
+new invoices entering a delinquent pool. Stop replenishment on missed
+payments. The first competing run tried to fund a refused plan. Keep
+the refusal and retry the application only when permitted. Two tests
+looked under the wrong selector and one compared pre-formation bank
+months with the parent's shorter history. Check each legal span. Fixed
+optional-value narrowing and import lint findings. Focused runs passed
+100 cases in five files and 13 corporate and forecast browser cases.
+The last focused run passed all 24 ABL cases including concurrent missed
+payment and interruption. The 28 prior CLI outputs match byte for byte.
+
+20 December 2026, Linux 6.18.64 x86_64, Debian 13, host `1c3747d08031`,
+AMD EPYC 9V74 80-Core Processor, CPUs 0–4 available, quota 400000/100000
+(four CPUs), 16 GiB limit. Node 24.22.3, pnpm 12.26.0, Chromium
+156.0.8078.79. Data `2026-06-30-ba8e91da0b`. Alternated
+`pnpm sim:run --months 120 --budgets --strict` from denovo in a detached
+outside worktree and the staged implementation. No concurrent builds,
+test runs or other simulations. Times in milliseconds. One-minute load
+and cgroup throttling deltas record machine conditions. Same ordered
+hash `bd36ea912616414e` and 25.4 MB displayed for every run. Each
+forecast and preview uses the median of fifteen. Compare the three
+medians per revision. Preserve the entire first comparison. Its second
+candidate exceeded 150 ms. With only 56 µs throttled, the cause is
+unresolved. Both relative medians improved. Repeated the complete
+sequence unchanged, including budgets and sample counts.
+
+First comparison
+
+| Run | UTC | Exit | Mean month | Slowest quarter | Forecast | Preview | Load start → end | Throttled µs |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1-base | 18:35:00–18:35:39 | 0 | 226.48 | 408 | 127.02 | 152.92 | 4.59 → 3.13 | 0 |
+| 1-candidate | 18:35:39–18:36:20 | 0 | 244.73 | 494 | 121.91 | 145.21 | 3.13 → 2.17 | 0 |
+| 2-base | 18:36:20–18:36:58 | 0 | 232.83 | 662 | 122.46 | 154.96 | 2.17 → 1.65 | 0 |
+| 2-candidate | 18:36:58–18:37:39 | 1 | 251.79 | 455 | 160.93 | 182.36 | 1.65 → 1.51 | 56 |
+| 3-base | 18:37:39–18:38:16 | 0 | 233.02 | 431 | 116.19 | 135.51 | 1.51 → 1.31 | 11,409 |
+| 3-candidate | 18:38:16–18:38:52 | 0 | 223.18 | 397 | 108.39 | 140.02 | 1.31 → 1.36 | 0 |
+
+Medians in ms, starting revision → Stage 20. Mean month 232.83 → 244.73 (+5.11%), quarter 431.00 → 455.00 (+5.57%), forecast 122.46 → 121.91 (-0.45%), preview 152.92 → 145.21 (-5.04%).
+
+<details><summary>All forecast (F) and preview (P) observations in ms</summary>
+
+```text
+1-base F 149.35, 145.16, 127.02, 119.65, 174.69, 131.48, 127.84, 114.59, 128.79, 114.95, 130.95, 114.32, 114.51, 113.49, 122.92
+1-base P 156.85, 148.10, 156.08, 175.54, 154.57, 135.35, 144.56, 155.43, 145.99, 151.69, 177.13, 152.92, 145.86, 149.10, 153.31
+1-candidate F 160.09, 134.25, 121.91, 116.99, 130.78, 122.83, 121.82, 122.59, 142.53, 169.50, 119.25, 115.00, 114.29, 119.89, 116.07
+1-candidate P 164.18, 153.84, 135.32, 144.76, 155.75, 135.40, 129.19, 145.21, 157.33, 130.80, 133.86, 150.35, 137.20, 196.23, 159.50
+2-base F 165.52, 128.73, 129.43, 127.04, 132.83, 122.46, 118.11, 115.81, 105.45, 120.37, 125.40, 111.82, 116.99, 122.57, 116.58
+2-base P 165.40, 154.74, 214.63, 186.90, 150.88, 158.63, 165.82, 143.29, 138.83, 162.81, 196.49, 154.96, 140.57, 148.49, 149.31
+2-candidate F 199.07, 143.90, 125.15, 138.10, 147.71, 159.76, 142.15, 180.59, 196.55, 167.78, 165.36, 160.93, 143.89, 163.14, 197.48
+2-candidate P 263.34, 190.20, 232.52, 232.62, 250.54, 179.95, 179.22, 182.42, 173.40, 176.62, 159.12, 243.72, 180.78, 182.36, 173.13
+3-base F 131.95, 138.55, 127.44, 121.12, 134.04, 113.39, 117.70, 112.47, 104.30, 110.45, 105.04, 108.09, 109.71, 116.19, 127.75
+3-base P 175.05, 135.51, 148.00, 152.55, 143.81, 141.12, 123.74, 134.29, 127.05, 130.78, 128.28, 124.17, 122.75, 137.16, 175.92
+3-candidate F 136.52, 122.06, 114.35, 110.40, 123.18, 112.42, 112.18, 105.72, 103.76, 108.39, 103.92, 101.79, 103.66, 103.27, 106.87
+3-candidate P 136.33, 156.12, 170.18, 142.80, 186.20, 133.56, 141.23, 132.36, 136.78, 136.49, 164.62, 153.54, 139.30, 138.37, 140.02
+```
+
+</details>
+
+Complete repeat on the same code
+
+| Run | UTC | Exit | Mean month | Slowest quarter | Forecast | Preview | Load start → end | Throttled µs |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1-base | 18:39:00–18:39:38 | 0 | 235.46 | 452 | 129.45 | 148.41 | 1.15 → 1.42 | 0 |
+| 1-candidate | 18:39:38–18:40:16 | 0 | 244.66 | 672 | 116.89 | 160.73 | 1.42 → 1.22 | 0 |
+| 2-base | 18:40:16–18:40:53 | 0 | 229.99 | 437 | 122.48 | 149.94 | 1.22 → 1.17 | 0 |
+| 2-candidate | 18:40:53–18:41:29 | 0 | 225.60 | 497 | 128.25 | 142.21 | 1.17 → 1.31 | 0 |
+| 3-base | 18:41:29–18:42:05 | 0 | 223.96 | 421 | 113.49 | 144.99 | 1.31 → 1.32 | 199 |
+| 3-candidate | 18:42:05–18:42:42 | 0 | 232.15 | 421 | 114.69 | 139.43 | 1.32 → 1.18 | 99 |
+
+Medians in ms, starting revision → Stage 20. Mean month 229.99 → 232.15 (+0.94%), quarter 437.00 → 497.00 (+13.73%), forecast 122.48 → 116.89 (-4.56%), preview 148.41 → 142.21 (-4.18%).
+
+<details><summary>All forecast (F) and preview (P) observations in ms</summary>
+
+```text
+1-base F 150.28, 138.13, 134.37, 131.97, 147.35, 129.45, 130.53, 114.99, 104.10, 112.32, 117.03, 127.18, 112.82, 130.17, 115.21
+1-base P 150.41, 153.52, 143.10, 149.86, 147.30, 148.41, 133.29, 136.99, 139.74, 156.23, 177.75, 155.84, 162.70, 139.41, 137.62
+1-candidate F 132.13, 125.93, 116.89, 115.04, 117.17, 125.51, 113.47, 117.42, 111.07, 110.85, 109.03, 115.10, 105.44, 142.10, 121.43
+1-candidate P 284.76, 184.40, 168.53, 148.99, 148.07, 162.33, 179.66, 159.94, 143.54, 148.22, 160.73, 186.14, 158.39, 175.95, 151.73
+2-base F 124.19, 140.85, 122.48, 124.29, 129.70, 118.54, 122.68, 114.99, 106.28, 132.22, 138.47, 113.40, 108.68, 110.78, 113.65
+2-base P 162.61, 153.81, 163.24, 157.34, 161.53, 132.77, 140.70, 143.38, 139.44, 138.88, 134.30, 143.96, 182.27, 149.94, 159.46
+2-candidate F 128.85, 119.05, 114.46, 111.26, 114.46, 128.53, 139.63, 128.25, 127.92, 131.16, 137.87, 129.23, 127.05, 136.11, 114.01
+2-candidate P 142.21, 164.96, 140.63, 172.41, 158.58, 135.29, 131.62, 136.51, 132.31, 134.41, 137.94, 194.63, 158.78, 142.92, 148.06
+3-base F 131.72, 127.55, 117.97, 113.18, 122.77, 114.46, 119.41, 113.49, 110.62, 110.90, 110.48, 108.61, 112.24, 116.25, 111.77
+3-base P 142.00, 154.10, 139.55, 141.91, 151.15, 138.60, 142.65, 144.99, 153.74, 140.22, 181.71, 149.15, 155.43, 142.54, 152.47
+3-candidate F 132.98, 129.11, 127.19, 120.76, 128.94, 118.78, 114.69, 110.10, 103.57, 165.54, 106.82, 103.05, 102.30, 103.70, 103.51
+3-candidate P 150.28, 133.56, 158.78, 136.25, 143.13, 137.54, 135.04, 131.58, 147.61, 132.65, 139.43, 185.98, 149.26, 133.38, 370.66
+```
+
+</details>
+
+The repeat passed all six strict commands under 1,500 ms mean,
+3,000 ms quarter, 150 ms forecast, 300 ms preview and 40,000,000 bytes.
+Neither forecast nor preview median regressed 20% on either comparison.
+The detached worktree was removed. The 25.4 MB display rounds the
+size. Replay reports exact bytes below.
+
+#### Stage 20 verification
+
+The first `VITEST_MAX_WORKERS=2 pnpm verify` finished 13/14 in
+952.218 s. The treasury policy save test still expected version 99.
+Vitest passed 2,603 of 2,604. Both discovery commands succeeded and
+the partition check rejected the unsuccessful unit report. All 88
+browser cases passed. Batch A 12.645 s, outlook fan 9.807 s, national
+10.644 s. Replay mean 256.37 ms, maximum quarter 629 ms and five-run
+forecast and preview 156 and 167 ms. The forecast exceeded the strict
+target within the 225 ms stage allowance. Save 25,372,385 bytes.
+The only package change after W13 was that dated assertion from
+99 to 100. All 30 treasury policy cases passed separately in 9.74 s.
+No coverage change, timeout adjustment or weakening of round-trip checks.
+
+The complete second run on the final package tree passed 14/14 in
+946.233 s. Inspected `.verify/summary.json`, every step log and the
+case reports. Both historical backtests and all eight calibration layers
+passed their existing gates. Keep all twelve diagnostic rows. The nine
+portable requirements are the eight calibration layers plus pinned replay.
+
+| Step | Seconds | Evidence |
+|---|---:|---|
+| Lint / typecheck | 35.139 / 56.213 | All packages |
+| Unit and property | 546.091 | 2,604 cases, 183 files. Batch A 12.286 s, outlook fan 11.246 s |
+| Historical agents / industry | 17.576 / 5.159 | 3,973 matched, 27 incomplete and 249 acquirers excluded. Opening community margin 3.66% vs 3.81%, adjusted ROA 1.27% vs 1.37% flagged |
+| Severe / credit | 14.886 / 28.553 | Industry peak annualized NCO 3.12%, C&I 2.46%, warehouse 0.38%. Historical product exercise 1985–2026 ABL 0.400% and 2.00%, warehouse 0.050% and 0.50%. No new empirical claim about field terms |
+| Deposit history / forced runs | 15.962 / 52.715 | Middle bank 0.39 / 0.24 vs 0.36 / 0.20. Middle pricing checking 0.53 / 0.42 vs 0.11 / 0.02. Runs on 19 banks. The 2023-pattern bank loses $79.4M and closes for liquidity |
+| Failures / operations | 95.644 / 101.746 | 51 failures, five marked high returns and 78.5% efficiency. Four marked cost or efficiency rows. Default within peer quartiles all seven eligible years |
+| Ten-year game | 37.337 | Invariants, both pins and profit. Mean 242.91 ms, maximum quarter 676 ms, five-sample forecast 132 ms and preview 179 ms |
+| Production build / Chromium | 2.830 / 303.745 | 88 in 11 files, national plan 9.960 s. Zero flaky or skipped. NO_COLOR / FORCE_COLOR and 1,200 kB warning retained. Main 2,095.78, engine 2,318.40 and forecast 2,269.71 kB |
+
+Fresh `pnpm exec vitest list --no-static-parse --json=.verify/unit-list.json`
+and `PLAYWRIGHT_JSON_OUTPUT_FILE="$PWD/.verify/browser-list.json" pnpm --filter @denovo/web exec playwright test --list --reporter=json`
+followed by `node tools/partitions.ts --local` confirmed every one
+of 2,604 Vitest and 88 Playwright cases passed exactly once.
+
+20 December 2026 against 57b12d4d. Save 99 → 100, rule 42 → 43 and
+ABL schema 1 for new collateral, authorization and settlement state.
+Warehouse stays at 2. No migration or re-pin. Compressed 25,372,384 →
+25,372,385 bytes. Both independent
+`pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints`
+runs confirmed unchanged month 24 `8632f71f0c34a778` and month 120
+`bd36ea912616414e`. Consumer quarter $83,967.34, release $418,219.50,
+cumulative NI $9,100,942.66, assets $383,329,667.81 and CET1
+$37,600,942.66. Trailing pretax $3,746,087.53, tax $325,662.03 and
+NI $3,420,425.50, provision $1,256,953.28, production loss memo
+$647,503.74, RAROC 20.94% against 10.90% equity cost. FTP, allocation
+and overhead each net to zero. Baseline and severe survive all 24
+months through 143. Severe plan gap peaks at $23,097,682.30 at 141.
+
+Retain Stage 18's 56 conditional crossings, 19 sustained recoveries
+and zero demonstrated attainable crossings or funded recoveries.
+Stage 19 retains 72 curves, 216 ramps, 13 / 0 / 12 / 12 actual peaks,
+$108,497.52 automatic cash gap and no crossing or sustained recovery.
+Keep both methods' misses in each stage, uncapped returns, historical
+diagnostics, fee concentrations and 463 unresolved fiduciary-income
+filings totaling $328,276,000. No new source evidence. Owner-machine
+and Phase 8 obligations in STATUS stand. Stop at Stage 20 under
+CLAUDE §§8.2 and 8.10. Stage 21 needs new authorization and session.

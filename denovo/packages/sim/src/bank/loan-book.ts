@@ -669,7 +669,7 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const totals = { off: 0, sold: 0, caught: 0, back: 0 };
   catalog.loans.forEach((p, i) => {
     // Specific estate claims never enter the generic recovery schedule.
-    const respondent=book.grid.warehouse?.product===i?book.grid.warehouse:book.grid.interbank;
+    const respondent=book.grid.abl?.product===i?book.grid.abl:book.grid.warehouse?.product===i?book.grid.warehouse:book.grid.interbank;
     const chargedOff = Number(flows.chargedOff[i])+(respondent?.product===i?respondent.charged:0);
     if(respondent?.product===i)book.recovered[i]=respondent.recovered;
     const liquidated = flows.liquidated[i] as number;
@@ -743,7 +743,7 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
   const waiting = inForeclosure(catalog, book.grid, new Float64Array(outLoans.length));
   for (let p = 0; p < outLoans.length; p++) {
     outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay)) + Math.max(0, (waiting[p] as number) - (book.workouts.foreclosing[p] as number));
-    const respondent=book.grid.warehouse?.product===p?book.grid.warehouse:book.grid.interbank;
+    const respondent=book.grid.abl?.product===p?book.grid.abl:book.grid.warehouse?.product===p?book.grid.warehouse:book.grid.interbank;
     if(respondent?.product===p){
       outLoans[p]=roundHalfAway(respondent.acl*(1+basis.overlay));
       // The documented loss on a frozen tender is already 100%. A
@@ -857,6 +857,7 @@ function earnLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger, period: 
   let total = 0;
   let expensed = 0;
   catalog.loans.forEach((p, i) => {
+    if(grid.abl?.product===i)return;
     if(grid.warehouse?.product===i)return; // earned on actual parcel days
     const held = book.deferredFees[i] as number;
     const paid = sales.deferredCosts[i] as number;
@@ -1052,6 +1053,7 @@ export function settleLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger,
 /** Outstanding principal by product, cents. */
 export function loanBalances(book: LoanBook, out: Float64Array): void {
   loanTotals(book.grid, out, book.weightedEnd);
+  if(book.grid.abl)out[book.grid.abl.product]=book.grid.abl.balance;
   if(book.grid.warehouse)out[book.grid.warehouse.product]=book.grid.warehouse.balance;
   if(book.grid.interbank)out[book.grid.interbank.product]=book.grid.interbank.balance;
 }
