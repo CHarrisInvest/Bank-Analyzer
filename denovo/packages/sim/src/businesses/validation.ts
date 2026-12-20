@@ -77,7 +77,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
         ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.agency)??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
-    }else if (lines.has(p.id)&&(!(c.terms.agency||c.terms.lease)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
+    }else if (lines.has(p.id)&&(!(c.terms.agency||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
@@ -94,7 +94,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.correspondent&&!c.terms.correspondent.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||

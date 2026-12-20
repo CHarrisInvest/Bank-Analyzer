@@ -27,7 +27,6 @@ import { collateralPosition, type CollateralPosition } from './pledging';
 import { collateralRequired, hedgeWorth, isSwap } from './hedges';
 import { shockedRates } from './rate-risk';
 import { runnableDeposits, runRate, worstSeverity } from './runs';
-import { classMarketValues } from './securities-book';
 import { brokeredPosition } from './wholesale';
 
 /** The survival horizon is told in days of a thirty-day month. */
@@ -87,7 +86,7 @@ function notesDue(bank:PlayerBank,offset:number) {
 }
 export function shortWholesale(catalog: Catalog, bank: PlayerBank) {
   const b = bank.borrowings;
-  return notesDue(bank,1)+bank.borrowed + b.overnightAdvances + b.repurchase + (b.customerRepo??0) + b.discountWindow +
+  return Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0)+notesDue(bank,1)+bank.borrowed + b.overnightAdvances + b.repurchase + (b.customerRepo??0) + b.discountWindow +
     (b.advances.balance[0] ?? 0) + (certificatesDue(catalog, bank, 1)[0] ?? 0);
 }
 
@@ -128,36 +127,21 @@ export function dealerCall(catalog: Catalog, bank: PlayerBank, rates: MarketRate
   return Math.max(0, most);
 }
 
-/** The bank's securities as liquidity counts them, cents: what of their market value counts as liquid after a haircut for each class, and the stable funding they call for. */
-function securitiesAsLiquidity(catalog: Catalog, bank: PlayerBank, rates: MarketRates): { readonly liquidWorth: number; readonly fundingForSecurities: number } {
-  let liquidWorth = 0;
-  let fundingForSecurities = 0;
-  const forSale = new Float64Array(catalog.securities.length);
-  const toMaturity = new Float64Array(catalog.securities.length);
-  classMarketValues(catalog, bank.securities, rates, forSale, toMaturity);
-  catalog.securities.forEach((_, c) => {
-    const held = (forSale[c] as number) + (toMaturity[c] as number);
-    liquidWorth += held * (catalog.securityLiquid[c] as number);
-    fundingForSecurities += held * (catalog.securityRequiredFunding[c] as number);
-  });
-  return { liquidWorth, fundingForSecurities };
-}
-
 /** What `lendingWithinLimits` reads of a bank: the few figures of `liquidityMeasures` that say how liquid it is and how it is funded. */
 export type FundingMix = Pick<LiquidityMeasures, 'totalAssets' | 'liquidAssets' | 'liabilities' | 'wholesaleFunding' | 'mixJudged'>;
 
 /** The same figures `liquidityMeasures` gives, reckoned alone: for the month's lending, which asks every month and reads nothing else. `position` is the bank's collateral as it stands. */
-export function fundingMix(catalog: Catalog, bank: PlayerBank, rates: MarketRates, position: CollateralPosition): FundingMix {
+export function fundingMix(catalog: Catalog, bank: PlayerBank, _rates: MarketRates, position: CollateralPosition): FundingMix {
   const balances = bank.ledger.balances;
   const worth = position.availableForSale + position.heldToMaturity;
-  const liquidSecurities = worth > 0 ? Math.floor(Math.max(0, position.spare) * (securitiesAsLiquidity(catalog, bank, rates).liquidWorth / worth)) : 0;
+  const liquidSecurities = worth > 0 ? Math.floor(Math.max(0, position.spare) * (position.liquidWorth / worth)) : 0;
   let certificates = 0;
   for (const { product } of catalog.certificates) certificates += bank.deposits.balance[product] as number;
   return {
     totalAssets: totalAssets(catalog, balances),
     liquidAssets: cashBalance(catalog, bank) + bank.borrowings.fedFundsSold + liquidSecurities,
     liabilities: classTotal(catalog, balances, 'liability'),
-    wholesaleFunding: borrowedMoney(bank) + certificates,
+    wholesaleFunding: borrowedMoney(bank) + certificates + Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0),
     mixJudged: totalDeposits(catalog, balances) > Math.max(0, netAssets(catalog, balances)),
   };
 }
@@ -167,7 +151,7 @@ export function fundingMix(catalog: Catalog, bank: PlayerBank, rates: MarketRate
  * then what the steps that hold in stress could raise, and the estimates of coverage and stable
  * funding are null. `position` is the bank's collateral as it stands, where the caller has it.
  */
-export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], brief = false, position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true)): LiquidityMeasures {
+export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: MarketRates, standing: FundingStanding, steps: readonly WaterfallStep[], brief = false, position: CollateralPosition = collateralPosition(catalog, bank, rates, undefined, standing.facility === true), loanSnapshot?: Float64Array): LiquidityMeasures {
   const { liquidity } = catalog.config;
   const balances = bank.ledger.balances;
   const assets = totalAssets(catalog, balances);
@@ -180,7 +164,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const free = Math.max(0, position.spare);
 
   // Securities by class: what counts as liquid, and the stable funding they call for.
-  const { liquidWorth, fundingForSecurities } = securitiesAsLiquidity(catalog, bank, rates);
+  const { liquidWorth, fundingForSecurities } = position;
   const liquidSecurities = worth > 0 ? Math.floor(free * (liquidWorth / worth)) : 0;
   const liquidAssets = cash + fedFundsSold + liquidSecurities;
 
@@ -211,14 +195,16 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
   const runnable = Math.min(runnableDeposits(catalog, bank.deposits).uninsured, Math.max(0, deposits - certificates));
   const severity = worstSeverity(runs);
   let leftInsured = Math.max(0, deposits - certificates - runnable);
-  let leftUninsured = runnable;
-  let leftUndrawn = undrawn;
+  const institution=Number(bank.deposits.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0);
+  const draws=bank.loans.grid.interbank?.unused??0;
+  let leftUninsured = runnable-institution;
+  let leftUndrawn = undrawn-draws;
   // What leaves in each month of the scenario, whatever the bank has to meet it with.
   const leaves: number[] = [];
   for (let m = 0; m < horizonMonths; m++) {
     const run = runRate(runs, severity, m + 1);
     const leaving = { insured: Math.max(runoffPerMonth.insured, run * runs.run.insuredShare), uninsured: Math.max(runoffPerMonth.uninsured, run) };
-    leaves.push(notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + (bank.borrowings.customerRepo??0) + dealerCall(catalog, bank, rates, rateMove) : 0));
+    leaves.push((m===0?institution+draws:0)+notesDue(bank,m+1)+leftInsured * leaving.insured + leftUninsured * leaving.uninsured + (due[m] as number) + leftUndrawn * commitmentsDrawnPerMonth + (m === 0 ? bank.borrowed + (bank.borrowings.customerRepo??0) + dealerCall(catalog, bank, rates, rateMove) : 0));
     leftInsured *= 1 - leaving.insured;
     leftUninsured *= 1 - leaving.uninsured;
     leftUndrawn *= 1 - commitmentsDrawnPerMonth;
@@ -244,7 +230,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
     : (() => {
         const { outflow30Days: out30, stableFunding: stable, requiredFunding: required } = liquidity.coverage;
         const overnightSecured = bank.borrowings.overnightAdvances + bank.borrowings.repurchase + (bank.borrowings.customerRepo??0) + bank.borrowings.discountWindow;
-        const outflows = insured * out30.insured + uninsured * out30.uninsured + (due[0] as number) * out30.certificatesDue + (notesDue(bank,1)+bank.borrowed) * out30.unsecured + overnightSecured * out30.secured + undrawn * out30.commitments;
+        const outflows = institution+draws+insured * out30.insured + (uninsured-institution) * out30.uninsured + (due[0] as number) * out30.certificatesDue + (notesDue(bank,1)+bank.borrowed) * out30.unsecured + overnightSecured * out30.secured + (undrawn-draws) * out30.commitments;
         // What comes back within the month counts for no more than a share of what leaves, as in the rule.
         const netOutflows = outflows - Math.min(fedFundsSold, outflows * out30.inflowCap);
         const yearOut = certificatesDue(catalog, bank, MONTHS_PER_YEAR).reduce((sum, amount) => sum + amount, 0);
@@ -253,8 +239,9 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
         for (let k = 0; k < Math.min(MONTHS_PER_YEAR, advances.balance.length); k++) advancesWithinYear += advances.balance[k] as number;
         const longNotes=bank.finance.issues.reduce((v,i)=>v+(i.terms.entity===1&&i.terms.kind!=='preferred'&&
           (i.maturity===null||i.maturity>(bank.capital?.period??-1)+MONTHS_PER_YEAR)?i.par:0),0);
-        const available = Math.max(0, netAssets(catalog, balances)) * stable.equity + insured * stable.insured + uninsured * stable.uninsured + (certificates - yearOut + termAdvances(bank.borrowings).owed - advancesWithinYear+longNotes) * stable.overOneYear + yearOut * stable.certificatesWithinYear;
-        const byProduct = new Float64Array(catalog.loans.length);
+        const available = Math.max(0, netAssets(catalog, balances)) * stable.equity + insured * stable.insured + (uninsured-institution) * stable.uninsured + (certificates - yearOut + termAdvances(bank.borrowings).owed - advancesWithinYear+longNotes) * stable.overOneYear + yearOut * stable.certificatesWithinYear;
+        // A full rating also reads this exact closing book by family.
+        const byProduct = loanSnapshot ?? new Float64Array(catalog.loans.length);
         loanBalances(bank.loans, byProduct);
         let fundingForLoans = 0;
         catalog.loans.forEach((p, i) => (fundingForLoans += (byProduct[i] as number) * (p.family === 'residential' ? required.residentialLoans : required.loans)));
@@ -263,7 +250,7 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
         return { netOutflows, available, needed };
       })();
 
-  const wholesaleFunding = borrowings + certificates;
+  const wholesaleFunding = borrowings + certificates+institution;
   return {
     totalAssets: assets,
     cash,

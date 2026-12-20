@@ -117,6 +117,7 @@ export function planDeposits(catalog: Catalog, book: DepositBook, rates: MarketR
   const flow = market.countyDeposits * CENTS_PER_DOLLAR * d.contestableShareMonthly * d.matureShare * rampFactor(market.monthsOpen, d.rampMonths);
   for (const part of [plan.inflow, plan.inflowRate, plan.outflow, plan.outflowRate, plan.breakRate, plan.shiftOut, plan.shiftInto, plan.shiftSteps]) part.fill(0);
   catalog.deposits.forEach((p, i) => {
+    if(p.source==='correspondent')return; // Cleared once from the domestic bank roster.
     // The bank's rate against the market's, in units of how far apart banks' rates usually are.
     const gap = p.type === 'nib' ? 0 : ((book.rate[i] as number) - marketDepositRate(catalog, rates, i)) / d.rateDispersion;
     const bounded = Math.max(-d.maxRateGapDispersions, Math.min(d.maxRateGapDispersions, gap));

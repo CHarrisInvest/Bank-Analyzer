@@ -242,3 +242,27 @@ export function registerEquipment(bank:BankConfig,chart:ChartOfAccounts){
  engines:new Map([['equipment',{family:'equipment',entities:['bank','bank_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'loans',products,
  accounts:{balance:'asset',interestIncome:'interestIncome'},effects:[],kpis,validate(line){if(line.products[0]!==p.id)throw Error('Missing equipment product');}}]])});
 }
+
+export function registerCorrespondent(bank: BankConfig, chart: ChartOfAccounts) {
+  const id='correspondent_banking', q=bank.correspondent, team=bank.service.pools.correspondent;
+  const a=bank.authority.profiles.find(x=>x.id===id);
+  const loan=bank.loanProducts.find(x=>x.id==='loans_to_depositories');
+  const dep=bank.depositProducts.find(x=>x.id==='correspondent_due_to');
+  if(!a||a.entity!=='bank'||!loan||loan.rate.type!=='floating'||loan.rate.benchmark!=='fedFunds'||
+    loan.riskWeight!==q.weight||!dep||dep.source!=='correspondent'||!dep.ledger.interestExpense||
+    [loan,dep].some(p=>p.offered.through!=='business'||p.offered.business!==id))throw Error('Invalid correspondent products');
+  const products=[loan.id,dep.id], kpis=['respondents','transactions','withdrawals','undrawn','availability'];
+  const accounts={...loan.ledger,dueTo:dep.ledger.balance,expense:dep.ledger.interestExpense,
+    dueFrom:q.asset,interest:q.income,service:bank.authority.books.pickup};
+  return businessCatalog([{schemaVersion:1,id,name:a.note,family:'correspondent',entity:'bank',legalGates:[],approvals:[],licenses:[],
+    recommendation:{minAssets:q.scale/100,note:a.note},
+    launchModes:Object.fromEntries(a.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+    products,accounts,volumeMetric:'clients',revenueModel:{engine:'interbank',params:{usage:q.usage}},staffing:{templateId:id},
+    costs:{fixed:{desk:team.fixed/100},perUnit:{service:team.each/100},steps:[{trigger:'clients',oneTime:0,ongoing:team.step/100}]},
+    capital:{method:'rwa',riskWeight:q.weight},macroFactors:[],synergies:[],addons:[],kpis,
+    exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}}],
+    bank,chart,{templates:new Map([[id,[team.producer,team.support,team.manager]]]),approvals:[],macro:[],
+      engines:new Map([['interbank',{family:'correspondent',entities:['bank'],modes:['partner','build','liftout','buy'],metric:'clients',products,
+        accounts:{balance:'asset',interestIncome:'interestIncome',dueTo:'liability',expense:'interestExpense',dueFrom:'asset',interest:'interestIncome',service:'noninterestIncome'},
+        effects:[],kpis,validate(line){if(line.products.length!==2)throw Error('Incomplete domestic bank products');}}]])});
+}

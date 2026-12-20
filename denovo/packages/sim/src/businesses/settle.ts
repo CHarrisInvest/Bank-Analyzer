@@ -60,6 +60,8 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
+    (b.terms.correspondent&&(!b.terms.correspondent.accepted||b.terms.correspondent.expires<=o.month+1||
+      s.entityBooks?.services?.desks.some(d=>d.pool==='correspondent'&&d.completed===undefined)))||
     b.terms.route.mode === 'buy' ||
     (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
     (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||

@@ -1,3 +1,4 @@
+import {agreement} from './correspondent';
 import {leaseContract,equipmentLines} from './equipment';
 import {agencyContract,licenseEvidence,permitsInsurance} from './agency';
 import {wealthContract,wealthLines} from "./wealth";
@@ -50,7 +51,8 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.line==='correspondent_banking')===!!t.correspondent && (!t.correspondent||!('producers' in t.route)||t.route.producers<=500) &&
   (t.lease? equipmentLines.includes(t.line)&&(!('producers' in t.route)||t.route.producers<=500)&&
    (t.route.mode!=='partner'||t.lease.vendor?.name===t.route.counterparty):!['equipment','leasingCompany'].includes(t.line)&&!(t.line==='leasing'&&t.route.mode==='partner'))&&
   permitsInsurance(t.line,t.agency)&&(!t.agency||(!('producers' in t.route)||t.route.producers<=500))&&

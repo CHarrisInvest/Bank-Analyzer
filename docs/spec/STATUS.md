@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **20 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–17 and the Stage 8, 9, 11, 12, 13, 14, 15, 16 and 17 corrective passes. Stop after the Broker-dealer corrections in Batch B.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–18 and the Stage 8, 9, 11, 12, 13, 14, 15, 16 and 17 corrective passes. Stop after Correspondent banking in Batch B.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -419,7 +419,9 @@ All six [corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions
 [Stage 17 Broker-dealer subsidiary](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-17--broker-dealer-subsidiary) begins Batch B after 14 and 16 on the common engine. [Dealer CLI and worked reconciliation](../../denovo/README.md#broker-dealer-subsidiary).
 All six [Stage 17 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50576146457) passed at [d2f26908](https://github.com/CHarrisInvest/Bank-Analyzer/commit/d2f269085a506fa9e3e8895004c5332b8100170a). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50576146457/job/156059985212) confirmed 2,501 Vitest in 177 files and 88 Playwright in 11 once each. Batch A 16.626 s and outlook fan 13.694 s. No retry.
 [Stage 17 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-17--broker-dealer-corrective-pass) covers delivery marks, exit proceeds and funded payback. [Worked comparisons](../../denovo/README.md#broker-dealer-corrections).
-Stop under CLAUDE §§8.2 and 8.10. Check the Stage 17 corrective commit and consolidated verification. Stage 18 Correspondent banking requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+All six [Stage 17 corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50583176391) succeeded at [afb174bb](https://github.com/CHarrisInvest/Bank-Analyzer/commit/afb174bbc27985955ea9c53c0fdd0ec2398b97b6). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50583176391/job/156089059605) matched 2,509 Vitest in 178 files and 88 Playwright in 11 once each. Batch A timed out at 24.059, 21.373, 24.770 and 24.218 s. Fourth failed-job retry passed at 17.838 s under the same 20 s limit. Outlook fan 15.263 s.
+[Stage 18 Correspondent banking](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-18--correspondent-banking) follows Stage 16 and the common engine. [Worked book, study and timings](../../denovo/README.md#correspondent-banking).
+Stop under CLAUDE §§8.2 and 8.10. Check the Stage 18 commit and consolidated verification. Stage 19 Warehouse lending requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -548,6 +550,11 @@ All 2,016 comparisons still miss. Display required support separately. Six addit
 [W13](../../denovo/README.md#stage-17-corrective-w13) initially failed forecast (+20.87%, one strict miss). Stopped that early chain. After eliminating repeated work in profitability and FTP all six strict runs passed. Forecast 110.90 ms (−5.66%), preview 140.78 ms (−4.07%) vs d2f26908. Median maximum quarter 427 → 476 ms.
 Corrective verify 14/14 in 869.383 s. Fresh discovery matched 2,509 Vitest in 178 files and 88 Playwright in 11 exactly once. Batch A 14.347 s, outlook fan 9.567 s. Both backtests, eight layers, nine portable checks. Same ordered hashes and checkpoints. Replay 241.47 ms mean, 537 ms maximum quarter, forecast 141 ms, preview 162 ms, save 25,372,585 bytes.
 Preserve the 7,200-close panel, all prior diagnostics and timing misses, 463 unresolved filings ($328,276,000), owner FDIC/SBA and paired source checks. Under 8.15.11, Phase 12 still owes 306 Windows Edge references, production tours, accelerated Chrome laptop checks and the reference forecast investigation before release-candidate sign-off and launch.
+
+**Stage 18 Correspondent banking.** Save 96, rule 39, unchanged data. [9.18.1–14](OWNER_DECISIONS.md#phase-9-stage-18--correspondent-banking). $5B advisory. External domestic banks, bank-only obligations and processing partners. At 23, 16 relationships, $4M due-to, $800k due-from, $720k drawn and $1.08M undrawn. Reserve gross withdrawals and draws. At 25 collect $700k, lose $50k placements and charge $40k loans. Service transfer at 27, discharge at 36.
+Fully allocated −$85,180.29 / −$79,137.59. Both live W8 comparisons miss. 56 crossings, 1,096 unattainable curves and 19 sustained paybacks. Conditional replacement funding. Retain file, insurance, operating and market proxies. Ordered DE-NOVO hashes at 24 and 120 are `8632f71f0c34a778` and `bd36ea912616414e`. Removing only the two new zero accounts restores both prior hashes.
+Keep the failed initial W13 comparison (+20.75% forecast, +7.49% preview) and both strict forecast misses. After reusing security marks and closing credit totals, all six strict W13 runs passed against afb174bb. Forecast 115.51 → 113.76 ms (−1.52%) and preview 142.69 → 139.64 (−2.14%).
+Final chain 14/14 in 933.234 s. Fresh discovery matched 2,524 Vitest in 179 files and 88 Playwright in 11 exactly once. Batch A 14.567 s, fan 10.703 s, national plan 11.9 s. All eight layers and nine portable checks. Replay 238.64 ms mean, maximum quarter 422 ms, forecast 140 ms, preview 165 ms and 25,372,384 compressed bytes. Keep all earlier diagnostics, timing recoveries and owner checks.
 
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
@@ -887,7 +894,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21 and 9.17.1–20 remain open to reconsideration. No new decision pending. Stage 18 Correspondent banking awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20 and 9.18.1–14 remain open to reconsideration. No new decision pending. Stage 19 Warehouse lending awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

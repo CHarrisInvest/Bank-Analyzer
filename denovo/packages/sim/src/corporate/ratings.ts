@@ -122,12 +122,11 @@ export function bankInputs(catalog: Catalog, s: GameState, valuation = false): I
   const { bank, ratings } = s;
   const cap = bank.capital;
   if (!last || !cap) throw Error('No completed rating period');
-  const liquidity = liquidityMeasures(catalog, bank, s.rates, fundingStandingOf(catalog, s), decisionsOf(s).waterfall);
-  const grid = bank.loans.grid;
+  const closing = new Float64Array(catalog.loans.length);
+  const liquidity = liquidityMeasures(catalog, bank, s.rates, fundingStandingOf(catalog, s), decisionsOf(s).waterfall, false, undefined, closing);
   const mix = new Map<string, number>();
   catalog.loans.forEach((p, i) => {
-    let value = 0;
-    for (let k = i * grid.tiers * grid.buckets; k < (i + 1) * grid.tiers * grid.buckets; k++) value += grid.balance[k] as number;
+    const value = Number(closing[i]);
     if (value > 0) mix.set(p.family, (mix.get(p.family) ?? 0) + value);
   });
   const risk = cap.riskWeightedAssets > 0;

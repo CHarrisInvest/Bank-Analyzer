@@ -215,6 +215,8 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { bank } = state;
         const sbaYield = state.entityBooks?.sba?.reduce((v, d) => v + (d.history.at(-1)?.accreted ?? 0), 0);
         accrueLoanInterest(catalog, bank.loans, bank.ledger, ctx.month, sbaYield);
+        const correspondent=bank.loans.grid.interbank;
+        if(correspondent)bank.loans.interest[correspondent.product]=correspondent.interest;
         // Loans held for sale earn their interest and are carried at no more than they would bring; guarantors are paid, and the banks the bank services loans for pay it.
         accrueHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month);
         markHeldForSale(catalog, bank.loans.sales, bank.ledger, ctx.month, state.rates, saleMarketOf(catalog, state.macro));

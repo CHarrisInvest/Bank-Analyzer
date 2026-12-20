@@ -231,7 +231,7 @@ export function beginDepositMonth(catalog: Catalog, book: DepositBook, ledger: L
     const interest = book.accrued[i] as number;
     if (interest === 0) return;
     owed += interest;
-    if ((catalog.ladderOf[i] as number) >= 0 || p.id==="sweep_brokerage") {
+    if ((catalog.ladderOf[i] as number) >= 0 || p.source==="correspondent" || p.id==="sweep_brokerage") {
       paidInCash += interest;
     } else {
       book.balance[i] = (book.balance[i] as number) + interest;
@@ -647,7 +647,9 @@ export function segmentUninsured(catalog: Catalog, book: DepositBook, segment: n
   const S = catalog.depositSegments.length;
   const share = catalog.uninsuredShare[segment] as number;
   let over = 0;
-  for (let i = 0; i < catalog.deposits.length; i++) over += book.sweepUninsured!==undefined&&catalog.deposits[i]?.id==='sweep_brokerage'
+  for (let i = 0; i < catalog.deposits.length; i++) over += catalog.deposits[i]?.source==='correspondent'
+    ? Number(book.segmentBalance[i*S+segment])
+    : book.sweepUninsured!==undefined&&catalog.deposits[i]?.id==='sweep_brokerage'
     ? (catalog.depositSegments[segment]?.id==='wholesale'?book.sweepUninsured:0)
     : Math.round((book.segmentBalance[i * S + segment] as number) * share);
   const placed = catalog.reciprocal >= 0 ? (book.segmentBalance[catalog.reciprocal * S + segment] as number) : 0;

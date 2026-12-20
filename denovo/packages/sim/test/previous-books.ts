@@ -28,3 +28,13 @@ export function previousBooks(s: GameState) {
   Reflect.deleteProperty(bank, 'finance');
   return { ...s, bank };
 }
+
+export function beforeCorrespondent(s: GameState) {
+  const shrink=(values:Float64Array)=>{
+    if(values.slice(-2).some(v=>v!==0))throw Error('Nonzero domestic bank settlement');
+    return values.slice(0,-2);
+  };
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}

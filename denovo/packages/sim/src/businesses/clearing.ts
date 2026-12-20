@@ -1,3 +1,5 @@
+import type {Rng} from '../core/rng';
+import {lockBanks,competeBanks,product} from './correspondent';
 import {dealerFlows,transferPositions} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import {activeInsurance,annuityRoute,creditFiles,insuranceClose,lockAgency,survival,ticketDensity} from './agency';
@@ -81,6 +83,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const t = d.fiduciary?c.config.trust.team:cfg.pools[d.pool];
     const available = deskCash(c, s, d) - (d.bank ? reserved : 0) - shared;
     const a = plan(c, parts.markets, s, d, b, month, available);
+    const banks=b.terms.correspondent?lockBanks(c,s,d,b,a,available):null;
     const release=d.release,incident=!!s.incidents.tail;
     const files=b.terms.agency?creditFiles(s,b.terms.agency):[];
     if(d.pool==='insurance'){
@@ -115,6 +118,9 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       reserved+=lockHandoff(s,d,a,available,0);
     }
     if (d.pool === 'treasury') reserved += lockTreasury(c, s, d, a, available);
+    if(banks&&b.terms.correspondent){
+      reserved+=(last?.interbank?.unused??0)+Math.floor(a.room)*(b.terms.correspondent.limit+b.terms.correspondent.placement);
+    }
     if (d.bank) {
       reserved += a.payroll + a.severance + a.termination;
       if (a.fixed) {
@@ -160,7 +166,7 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
       });
       s.businesses.events.push({ month, id: b.id, message });
     }
-    return { d, b, a, last, files,release,incident, index, disrupted,trust,wealth,policy };
+    return { d, b, a, banks,last, files,release,incident, index, disrupted,trust,wealth,policy };
   });
   return locked.sort((l, r) => l.index - r.index);
 }
@@ -171,6 +177,7 @@ export function compete(
   s: GameState,
   book: Services,
   locked: ReturnType<typeof lock>,
+  risk:Rng|null=null,
 ) {
   const { config, catalog: c, industry } = parts,
     cfg = config.service;
@@ -327,11 +334,12 @@ export function compete(
   }
   const delivery=transferPositions(s,book,locked);
   let bankPlatform = false;
-  for (const { d, b, a, last, disrupted,trust,wealth,policy } of locked) {
+  for (const { d, b, a,banks, last, disrupted,trust,wealth,policy } of locked) {
     const awards = book.markets.flatMap((p) => p.awards.filter((w) => w.id === d.id));
     const sum = (k: keyof (typeof awards)[number]) => awards.reduce((n, w) => n + w[k], 0);
-    const stock = sum('stock'),
-      lost = sum('lost'),
+    const interbank=banks?competeBanks(c,s,work,d,b,a,banks,risk):undefined;
+    const stock = interbank?.stock??sum('stock'),
+      lost = interbank?.lost??sum('lost'),
       cross = sum('cross');
     const attached = Math.min(
       stock,
@@ -359,6 +367,15 @@ export function compete(
       shared,
       unpaid: 0,
     };
+    if(interbank){
+      const t=cfg.pools.correspondent;
+      h.interbank=interbank;
+      h.won=interbank.won;h.asked=interbank.asked;h.refused=h.asked-h.won;
+      h.moved=interbank.moved;h.referrals=interbank.referrals;
+      h.gross=roundHalfAway(interbank.transactions*t.fee*cfg.pricing[h.price]/config.correspondent.transactions);
+      h.revenue=roundHalfAway(h.gross*share);
+      h.payout=roundHalfAway(h.revenue*t.payout);
+    }
     if(trust){
       const campaign=work.marketing.trust;
       closeTrust(c,s,h,b,last?.trust,{...trust.terms,mediaWins:media.get(d.id)??0,media:campaign?.id===d.id?campaign.media+campaign.disclosure:0},share);
@@ -471,6 +488,13 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       });
     };
     if (phase === 'feesAndCustomers') {
+      if(h.interbank){
+        const x=h.interbank,q=c.config.correspondent,loan=c.loans.find(p=>p.id===product);
+        if(!loan)throw Error('Missing bank line');
+        entry(c.roles.cash,q.income,x.earned);
+        entry(c.roles.cash,loan.ledger.interestIncome,x.interest);
+
+      }
       if(h.dealer){
         const {principal,interest}=c.config.dealer;
         const {cash,provision}=c.roles;
@@ -514,7 +538,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
       continue;
     }
     const pay = h.payroll + h.severance + h.payout,
-      cost = (h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
+      cost = (h.interbank?.cost??0)+(h.agency?.administration??0)+(h.wealth?h.wealth.oversight+h.wealth.referrals:0)+(h.trust?h.trust.oversight+h.trust.referrals:0)+(h.issuing?.cost??0)+(h.cards?h.cards.review+h.cards.commission:0)+h.termination + h.fixed + h.unitCost + h.step + h.shared + (h.handoff?.cost??0)
        +(h.treasury?h.treasury.notice+h.treasury.partner+h.treasury.processing+h.treasury.interfaces:0);
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
@@ -532,7 +556,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.interbank?.outstanding&&!h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed

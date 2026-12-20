@@ -229,10 +229,19 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   const cash = leaf(catalog.roles.cash);
   items.push({ id: 'cash', exposure: cash, weight: rules.riskWeights.cash });
   let listed = cash;
+  const placement=leaf(catalog.config.correspondent.asset);
+  if(placement){
+    items.push({id:'dueFrom',exposure:placement,weight:catalog.config.correspondent.weight});
+    listed+=placement;
+  }
   const loans = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, loans);
   if(bank.loans.equipment)loans[catalog.loans.findIndex(x=>x.id==='equipment_lease')]=bank.loans.equipment.investment;
   const pastDue = pastDueByProduct(catalog, bank, loans);
+  const respondent=bank.loans.grid.interbank;
+  if(respondent){
+    pastDue[respondent.product]=respondent.positions.reduce((n,p)=>n+(p.performing?0:p.amount),0);
+  }
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
     const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number) + (bank.loans.sales.deferredCosts[i] as number);

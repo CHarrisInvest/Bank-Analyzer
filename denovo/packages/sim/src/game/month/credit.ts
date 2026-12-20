@@ -1,3 +1,4 @@
+import {writeOffPlacement} from '../../businesses/correspondent';
 import {serviceEquipment} from '../../businesses/equipment';
 import {closeLine} from '../../businesses/brokerage-books';
 import {completeIssue} from '../../businesses/issuing';
@@ -27,6 +28,11 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const conditions = playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic');
         // Borrowers draw on their lines, harder in a downturn, and construction loans take the month's part.
         drawOnCommitments(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions.stress);
+        const x=state.bank.loans.grid.interbank;
+        if(x){
+          state.bank.loans.drawn[x.product]=x.draw;
+          writeOffPlacement(catalog,state);
+        }
         if(state.entityBooks?.leases)serviceEquipment(catalog,state,conditions);
         assessLoans(catalog, state.bank.loans, conditions, lossRates);
         // Loans the bank decided to sell out of its portfolio go at what the month's market pays for them (07 §11).

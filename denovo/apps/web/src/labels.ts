@@ -911,6 +911,7 @@ export function rateRuleReason(call: { readonly why: ChangeReason['code'] | null
 /** The rows of the repricing gap, as Treasury > Interest-rate risk names them. */
 export const RATE_LINE_NAMES: Record<RateLine, string> = {
   cash: 'Cash at the Federal Reserve',
+  dueFrom: 'Balances at other banks',
   fedFundsSold: 'Lent to other banks overnight',
   securities: 'Securities',
   loansHeldForSale: 'Loans held for sale',

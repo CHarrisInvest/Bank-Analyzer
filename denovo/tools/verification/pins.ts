@@ -1,3 +1,5 @@
+// 2026-12-20 9.18 v96. Removing only two empty leaves from every balance,
+// activity and closing reproduces 2695f9b2009f2386 / c58c467d841d4490.
 // 2026-12-19 9.10 v81. Removing only appended marketing and holding slots
 // reproduced bee5eca34a2ea3ad / 6d9843a18f2b7f88 exactly. See 24 §7.
 // 2026-12-18 9.5 v74. Removing only management restores 4de8276a083df04e / ba5c60f9675f12b6.
@@ -24,7 +26,7 @@
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '2695f9b2009f2386', final: 'c58c467d841d4490',
+  early: '8632f71f0c34a778', final: 'bd36ea912616414e',
 };
 
 export function inspectRun(output: string) {

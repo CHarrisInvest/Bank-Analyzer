@@ -57,7 +57,7 @@ export function closingMatch(c: Catalog, s: GameState) {
       const pos = i * c.depositSegments.length + j,
         amount = Number(book.segmentBalance[pos]);
       if (!amount) return null;
-      if(c.deposits[i]?.id==='sweep_brokerage')return {amount,months:1,ftp:round(amount*(curve(1)-profit.optionDeposit)/12)};
+      if(c.deposits[i]?.source==='correspondent'||c.deposits[i]?.id==='sweep_brokerage')return {amount,months:1,ftp:round(amount*(curve(1)-profit.optionDeposit)/12)};
       if (rung >= 0)
         return {
           amount,

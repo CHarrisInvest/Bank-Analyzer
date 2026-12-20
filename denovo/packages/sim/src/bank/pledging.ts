@@ -70,6 +70,9 @@ export function loanCollateral(catalog: Catalog, loans: LoanBook): { homeLoanBan
 export interface CollateralPosition {
   /** What its secured deposits require. */
   readonly required: number;
+  /** Same market marks as the pledges, before excluding the pledged share. */
+  readonly liquidWorth: number;
+  readonly fundingForSecurities: number;
   /** What its securities are worth: those for sale, and those held to maturity. */
   readonly availableForSale: number;
   readonly heldToMaturity: number;
@@ -103,6 +106,8 @@ function securitiesFor(owed: number, loans: number, lendable: number): number {
  */
 export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: MarketRates, owed: SecuredBorrowing = securedBorrowing(bank), atCost = false): CollateralPosition {
   const required = collateralRequired(catalog, bank.deposits);
+  let liquidWorth = 0;
+  let fundingForSecurities = 0;
   let availableForSale = 0;
   let heldToMaturity = 0;
   const weighted = SECURED_LENDERS.map(() => 0);
@@ -112,6 +117,8 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
   catalog.securities.forEach((_, classIndex) => {
     const afs = forSale[classIndex] as number;
     const htm = toMaturity[classIndex] as number;
+    liquidWorth += (afs + htm) * Number(catalog.securityLiquid[classIndex]);
+    fundingForSecurities += (afs + htm) * Number(catalog.securityRequiredFunding[classIndex]);
     availableForSale += afs;
     heldToMaturity += htm;
     for (let l = 0; l < weighted.length; l++) weighted[l] = (weighted[l] as number) + (afs + htm) * ((catalog.securityLendable[l] as Float64Array)[classIndex] as number);
@@ -131,6 +138,8 @@ export function collateralPosition(catalog: Catalog, bank: PlayerBank, rates: Ma
   const free = Math.max(0, spare);
   return {
     required,
+    liquidWorth,
+    fundingForSecurities,
     availableForSale,
     heldToMaturity,
     lendable,

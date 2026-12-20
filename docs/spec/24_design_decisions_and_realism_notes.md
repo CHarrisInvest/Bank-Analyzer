@@ -12501,3 +12501,73 @@ Industry reconciliation in 34, screens in 35, acceptance in 36.
 Closings in Phase 10, wider automation and reporting in 11, calibration
 in 12. Stop under §§8.2 and 8.10. Stage 18 Correspondent banking needs
 separate authorization and a fresh session. No merge, release or launch.
+
+### 2026-12-20 — Phase 9 Stage 18 — Correspondent banking
+
+Clean de-novo matched [afb174bb](https://github.com/CHarrisInvest/Bank-Analyzer/commit/afb174bbc27985955ea9c53c0fdd0ec2398b97b6) after switching off the stale work checkout.
+All six [Stage 17 corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50583176391) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50583176391/job/156089059605) matched 2,509 Vitest in 178 files
+and 88 Playwright in 11 once each. Batch A timed out at 24.059, 21.373,
+24.770 and 24.218 s before 17.838 s on the fourth failed-job retry.
+Fan 15.263 s. Keep 20 s, Stage 16's 22.341 → 19.005 and the recovered
+national capital-plan timeout. Preserve the earlier +20.87% W13 failure,
+159.15 ms strict miss and subsequent 110.90 / 140.78 ms medians.
+
+Took [9.18.1–14](OWNER_DECISIONS.md#phase-9-stage-18--correspondent-banking) under 9.P1. Batch B, after 16 on 1–5. ID 23 is
+a bank activity. Separate consent, review, readiness and funded capacity.
+Keep $5B advisory. Partner processing, Build or Lift-out. Buy remains
+a proposal. Judgment in `businesses/correspondent.json` and `service.json`.
+[CLI, worked entries, alternatives, restrictions and W13 samples](../../denovo/README.md#correspondent-banking).
+
+Compete for independent domestic respondent files. Share staff and platform.
+Keep the reciprocal file separate from local customers, Fed cash, fed funds,
+wholesale lines, notes, mortgage purchases and affiliate books. Reconcile
+interest, service fees, cash and commitments gross. No assumed insurance,
+collateral offset or estate recovery. Charge an unavailable asset no yield.
+Reg F review and house limits are proxies. Daily credit files and independent
+outside general ledgers are unavailable. Leave wider reconciliation to 34.
+
+Lock policy on the prior close. Honor draws during withdrawals and reserve
+unused lines before other production. Preserve 5.9.14. Transfer service
+without sale proceeds. Retain credit through runoff and require explicit
+restart. Apply both Stage 5 allocations with Treasury mismatch retained.
+Keep manual approvals, notices and strategic funding outside automation.
+
+An early test caught the past-due pass preceding equipment adjustments.
+Restored the order and excluded duplicate ordinary respondent attrition.
+Profiled Batch A saves, reloads, history and invariants. Remove repeated
+JSON decoding during save and load. Keep validation and history coverage.
+After W13 failed, share each fresh security mark with liquidity and the
+closing credit mix with ratings. Include respondent credit in policy arrears.
+Invented full and worker forecasts and both allocations matched byte for
+byte before and after optimization in the active and inactive controls.
+
+| Measurement | Result |
+|---|---|
+| Month 15 | Two banks, $500k deposits, $100k placements, $80k drawn, $120k unused. Settlement ±$323,544.50. $20 provision and $40,800 RWA. |
+| Month 23 | 16 relationships, $4M due-to, $800k due-from, $720k drawn, $1.08M unused. 3,200 transactions, $24,000 fees. Gross settlement ±$342,304.24. |
+| Capital and profit | $347,200 RWA, $79,656 allocated capital including $43,200 operating risk. FTP +$7,542. Pretax −$85,180.29 / −$79,137.59. Both returns negative. |
+| Interruption and exit | At 24 a $60k draw with a $250k withdrawal. At 25 return $700k, pay $500k, lose $50k placements and charge $40k credit. At 27 retain $600k drawn and $900k undrawn. Discharge 36. |
+| 9.P1e | Both live methods miss 15–45 relationships and 9–36 months. Hold costs and bands. 56 crossings at 62–80, gaps 46–64, 1,096 unattainable. 19 of 3,456 conditional ramps recover at 56–113. |
+| Earlier lines | All 12 inherited examples reproduced. Trust, Wealth and Dealer add a null selector. Batch A adds class liquidity and required funding to its collateral views. Prior fields match. Keep 463 unresolved filings and $328,276,000 without inferring balances or filing yield. |
+| Inherited studies | Brokerage 778 crossings, 1,010 unattainable, 622 recoveries. Equipment 45/46 and 23/20. Batch A −$179,763.42 at 62 and discharges 152/270. Dealer $1,253,381.68 delivery and 2,016 misses. |
+| Identity | Save 95 → 96, rule 38 → 39. Same data 2026-06-30-ba8e91da0b. No migration. Ordered 24 / 120 `8632f71f0c34a778` / `bd36ea912616414e`. Remove only zero 1130 and 4215 to restore `2695f9b2009f2386` / `c58c467d841d4490`. |
+| Machine | Linux x64 AMD EPYC 9V74, four CPU quota, 16 GiB. Node 24.22.3, pnpm 12.26.0. |
+| First W13 | Forecast 127.99 → 154.55 ms (+20.75%), preview 152.14 → 163.54 (+7.49%). Two strict misses. |
+| Final W13 | All strict exits zero vs afb174bb. Forecast 115.51 → 113.76 ms (−1.52%), preview 142.69 → 139.64 (−2.14%). Mean 227.58 → 230.82. Median maximum quarter 441 → 417. |
+| Targeted | 188 tests plus 13 affected Chromium cases. After optimization 145 targeted tests, focused lint and simulator typecheck. No timeout changes. |
+| Final chain | Two Vitest workers. 14/14 in 933.234 s on the final W13 code. All eight calibration layers, both historical checks and all nine portable requirements passed. |
+| Discovery | 2,524 Vitest in 179 files, 88 Playwright in 11 exactly once. Batch A 14.567 s, fan 10.703 s, national plan 11.9 s. |
+| Replay | Mean 238.64 ms, quarter maximum 422 ms, forecast 140 ms and preview 165 ms over five runs. Save 25,372,384 bytes vs 25,372,585. |
+| Inactive checks | Quarter 36 $83,967.34, release 45 $418,219.50. NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. |
+| Carried on identical economics | Trailing pretax $3,746,087.53, tax $325,662.03, net $3,420,425.50, provision $1,256,953.28, expected production loss $647,503.74. RAROC 20.94% vs 10.90%. |
+| Calibration | 3,973 matched, credit 1985–2026. Severe loss 3.12%, 19 forced runs, 51 short-panel closures. Preserve two opening, six failure and four operations marks, checking differences and chunk warning. |
+
+Keep the 7,200-close panel, 1,387 closures, −$8.488M Manual result,
+3.295% leverage, liquidity failures, fee concentrations and high returns.
+The $23,097,682.30 plan shortfall at 141 remains separate from statutory
+failure. Both inherited 24-month capital paths survived. Carry all source
+checks and 8.15.11 through Phase 12. Keep Phase 10 transactions, Phase 11
+reporting and automation, Stage 35 screens and Stage 36 acceptance separate.
+
+Stop under CLAUDE §§8.2 and 8.10. Verify this commit's six jobs.
+Stage 19 Warehouse lending requires fresh owner authorization and session.

@@ -1,5 +1,5 @@
 import {beforeCards} from './pre-card-layout';
-import {previousBooks} from './previous-books';
+import {beforeCorrespondent,previousBooks} from './previous-books';
 import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -448,7 +448,10 @@ describe('golden hashes', () => {
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
-    const v65at24 = beforeCards(state);
+    // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+    const v95at24=beforeCorrespondent(state);
+    expect(engine.hash(v95at24)).toBe('96bc19998ee0f6bb');
+    const v65at24 = beforeCards(v95at24);
     expect(engine.hash(v65at24)).toBe('c2f6e439113aeb78');
     // 2026-12-18 9.5, v74. Remove only read-only attribution to reproduce v73.
     Reflect.deleteProperty(v65at24, 'management');
@@ -480,7 +483,7 @@ describe('golden hashes', () => {
     expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"96bc19998ee0f6bb"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"df0a2cec108db559"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
@@ -489,7 +492,10 @@ describe('golden hashes', () => {
     // 2026-12-17, 8.9, v66. The valuation archive alone separates v65.
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
-    const v65at120 = beforeCards(state);
+    // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+    const v95at120=beforeCorrespondent(state);
+    expect(engine.hash(v95at120)).toBe('56858e13e6a262dc');
+    const v65at120 = beforeCards(v95at120);
     expect(engine.hash(v65at120)).toBe('0b22f28b99c8ee7a');
     // 2026-12-18 9.5, v74. Remove only read-only attribution to reproduce v73.
     Reflect.deleteProperty(v65at120, 'management');
@@ -524,7 +530,7 @@ describe('golden hashes', () => {
     expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"56858e13e6a262dc"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"5ad4498416c04987"`);
   });
 });
 

@@ -8,7 +8,7 @@ import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
-import type { MonthWork } from './parts';
+import { RESPONDENTS,type MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -44,9 +44,10 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       },
     ],
     clearing: [
-      (s) => {
+      (s,ctx) => {
         const book = s.entityBooks?.services;
-        if (book?.desks.length) compete(parts, work, s, book, plans);
+        if (book?.desks.length) compete(parts, work, s, book, plans,
+          ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='correspondent')?ctx.rngFor('credit',RESPONDENTS):null);
       },
     ],
     feesAndCustomers: [

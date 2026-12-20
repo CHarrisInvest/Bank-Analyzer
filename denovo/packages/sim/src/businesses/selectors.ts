@@ -88,6 +88,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
       equipment:s.entityBooks?.leases?.find(d=>d.id===c.id)?.history.at(-1)??null,
       sba:s.entityBooks?.sba?.find(d=>d.id===c.id)?.history.at(-1)??null,
       servicing:s.entityBooks?.servicing?.find(d=>d.id===c.id)?.history.at(-1)??null,
@@ -134,6 +135,7 @@ export function businessView(
       treasury:'Sign and fund the desk, then each interface. Enable basic remote deposit for advanced capture and domestic wires for international processing. Mandates alone earn no fees. Delivered items for checking customers drive relationship benefits. Missing prerequisites stop affected items and fees while signed access costs continue. Middle-market activity raises volume and uses processing room. Discounts reduce charges before the earnings credit, which offsets analysis only. Sweeps reduce collected checking. A repo needs collateral and pays SOFR plus the spread. Fund units earn outside the bank. Set zero to unwind. Automated limits pause rolls on stress. Stop intake before transferring clean contracts. Reserve platform, staffing, notice and interface obligations before pricing a transfer.',
       boxes:'Reserve space in an open full branch. Monthly rent competes for occupancy. Automatic rent stays below your ceiling. Reducing capacity or closing pays for releases.',
       sba:'Apply for SBA lender approval and enable 7(a) separately. Fund specialists after review. Set utilization, maximum sale share and annual servicing spread. PLP speeds new approvals. Loans over the house limit stay outside secondary sales. Projected files can maintain earned PLP only. Runoff transfers require performing loans and no outstanding claim at both request and settlement. A refusal keeps servicing with the bank. Retained credit continues.',
+      correspondent:'Domestic bank files only. Review aggregate limits before signing. A discount raises deposit rates and lowers service fees. Recall only available placements. Notices identify actual withdrawal, watch, default or receipts. Transfer on runoff relinquishes service only. Keep committed credit to maturity. RC/HC 1.b and 4.b, RC-E 4, RC-L, RI/HI 1.c, loan interest, deposit expense and 5.l. No collateral or insurance assumed.',
       servicing:'Set retention and a monthly principal limit in cents. Utilization reserves room for arrears. Automatic modes pause on prior losses. External contracts require separate signatures. Surrender on runoff transfers custody without proceeds and writes off remaining rights. Advances still settle.',
       mortgage:
         'Choose a channel and approved delivery route. The limit caps monthly processing in cents. Processors join after hiring and need existing lenders to close. Hedge covers expected eligible locks until closing. Closing forwards cover only funded sales. Purchases need a fresh order each month. Uncommitted swaps retain pass-throughs. Release is the default. An approved, funded servicer can retain instead.',
@@ -188,6 +190,7 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
 
       const constraints = readiness(c, cash);
+      if(c.terms.correspondent&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
       if(c.terms.lease){
@@ -316,6 +319,11 @@ export function businessView(
           years:cardYears(catalog.config.cards,desk?.history??[])
         }:null,
         desk: desk ?? null,
+        correspondent:c.terms.correspondent?{
+          statement:desk?.history.at(-1)?.interbank??null,
+          recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.correspondent.scale,
+          methods:desk?(['revenue','rwa'] as const).map(method=>({method,...deskEconomics(catalog,state,desk,method)})):[],
+        }:null,
         economics: desk ? deskEconomics(catalog, state, desk) : null,
         acquisition: c.terms.route.mode === 'buy' ? acquisition(c.terms.route,!!c.terms.trust||!!c.terms.wealth||!!c.terms.agency) : null,
         entity,
@@ -334,6 +342,7 @@ export function businessView(
 // Memo owners only. Product switches and programs remain the sole intake
 // path, including all six family deposit routes. No shadow balances.
 export function productAttribution(c: Catalog, s: GameState) {
+  const active=s.entityBooks?.services?.desks.some(d=>d.pool==='correspondent'&&d.history.at(-1)?.interbank?.input.renew);
   const loan = new Float64Array(c.loans.length);
   loanTotals(s.bank.loans.grid, loan, new Float64Array(loan.length));
   const decisions = s.decisions ?? s.settings;
@@ -347,15 +356,15 @@ export function productAttribution(c: Catalog, s: GameState) {
           : p.source === 'customers'
             ? 'deposits'
             : 'funding',
-      offered: decisions.depositOffered[i],
+      offered: p.source==='correspondent'?!!active:decisions.depositOffered[i],
       balance: Number(s.bank.deposits.balance[i]),
     })),
     loans: c.loans.map((p, i) => ({
       id: p.id,
       through: p.offered.through,
       owner: p.offered.through === 'business' ? p.offered.business : p.family,
-      offered: p.id==='equipment_lease'&&s.entityBooks?.leases?s.entityBooks.leases.some(d=>!!d.history.at(-1)?.capacity):decisions.loanOffered[i],
-      balance: Number(loan[i])+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
+      offered: p.id==='loans_to_depositories'?!!active:p.id==='equipment_lease'&&s.entityBooks?.leases?s.entityBooks.leases.some(d=>!!d.history.at(-1)?.capacity):decisions.loanOffered[i],
+      balance: Number(loan[i])+(s.bank.loans.grid.interbank?.product===i?s.bank.loans.grid.interbank.balance:0)+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
     })),
   };
 }

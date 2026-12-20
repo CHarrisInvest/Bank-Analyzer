@@ -162,6 +162,8 @@ export function runnableDeposits(catalog: Catalog, book: DepositBook): { readonl
   const bySegment = runnableBySegment(catalog, book, new Float64Array(S));
   let uninsured = 0;
   for (let s = 0; s < catalog.marketSegments; s++) uninsured += bySegment[s] as number;
+  const institutions=Number(book.balance[catalog.deposits.findIndex(p=>p.source==='correspondent')]??0);
+  held+=institutions;uninsured+=institutions;
   if(book.sweepUninsured!==undefined){
     held+=Number(book.balance[catalog.deposits.findIndex(p=>p.id==='sweep_brokerage')]);
     uninsured+=book.sweepUninsured;

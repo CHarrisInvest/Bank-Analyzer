@@ -14,6 +14,8 @@ import { serviceCosts } from './service';
 import { leafOf } from '../accounting/coa';
 import { periodRecord } from '../accounting/ledger';
 import type { Provider } from './demand';
+import {invalidBanks,position,deposit} from './correspondent';
+import {instructions} from '@denovo/config';
 import {CUSTOMER_KINDS,HOLDINGS, servicePolicy, serviceRoutes, deskPools } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
@@ -33,6 +35,11 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
   if(invalidStatements(c,s))return true;
   if((s.bank.loans.grid.securedLine||s.bank.deposits.sweepUninsured!==undefined)&&
    !book?.desks.some(d=>d.brokerage&&d.history.length))return true;
+  const banks=book?.desks.findLast(d=>d.pool==='correspondent'&&d.history.length);
+  const x=banks?.history.at(-1)?.interbank;
+  if((x?.dueTo??0)!==(s.bank.deposits.balance[c.deposits.findIndex(p=>p.id===deposit)]??0)||
+    (x?.dueFrom??0)!==s.bank.ledger.balances[leafOf(c.chart,c.config.correspondent.asset)]||
+    JSON.stringify(s.bank.loans.grid.interbank)!==JSON.stringify(x?position(c,x):undefined))return true;
   if (!e) return false;
   if (!Array.isArray(e.children) || !Array.isArray(e.pending)) return true;
   const ids = new Set<number>();
@@ -76,7 +83,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       keys.has(key) ||
       !Number.isSafeInteger(p.county) ||
       p.county < 0 ||
-      !deskPools.includes(p.pool) ||
+      p.pool==='correspondent'||!deskPools.includes(p.pool) ||
       ![
         p.rate,
         p.national,
@@ -110,6 +117,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     const b = s.businesses.cases.find((b) => b.id === d.id);
     if (
       !b ||
+      (d.instructions&&(d.pool!=='correspondent'||!instructions.safeParse(d.instructions).success))||
       (d.delivery&&(!b.terms.wealth?.dealer||d.delivery.month!==next||!delivery.safeParse(d.delivery.order).success))||
       (d.recovery&&(!b.terms.wealth?.dealer||!dealerReceipt.safeParse(d.recovery).success||d.recovery.chargedMonth!==next-1||d.recovery.paid>(d.history.at(-1)?.dealer?.charged??0)))||
       (b.status === 'runoff') !== (d.exit !== undefined) ||
@@ -237,6 +245,13 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
              (r.units&&(r.price!==t.price||Math.round(r.ending*Math.min(1,x.units/a.opening))!==(r.ticket===1?x.small:x.large))))||
            a.wealth.rows.reduce((v,r)=>v+r.transfer,0)!==x.small+x.large)return true;
       }
+      if(h.interbank&&h.month>=(s.bank.ledger.firstPeriod??0)&&(d.completed===undefined||h.month<=d.completed)){
+        const r=periodRecord(s.bank.ledger,h.month),x=h.interbank;
+        if(r.activity[leafOf(c.chart,'5165')]!==x.expense||
+           r.activity[leafOf(c.chart,c.config.correspondent.income)]!==-x.earned||
+           r.closing[leafOf(c.chart,'2175')]!==-x.dueTo||r.closing[leafOf(c.chart,'1475')]!==x.drawn||
+           r.closing[leafOf(c.chart,c.config.correspondent.asset)]!==x.dueFrom)return true;
+      }
       const costs = serviceCosts(
         cfg,
         t,
@@ -248,7 +263,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
         h.prices,
         d.pool!=='insurance'&&d.pool!=='wealth'&&d.pool !== 'treasury' && d.pool!=='cards',
       );
-      if (invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
+      if (invalidBanks(c,b,h,prev,h.month===d.paid+1)||invalidAgency(c,s,d,b,h,prev,packet)||invalidCustody(c,s,d,h,prev)||invalidWealth(c,s,d,b,h,prev,packet,k)||invalidTrust(c,s,d,b,h,prev,packet,k)||invalidIssuing(c,h,prev,b.terms.issuing,route.mode==="partner"?route.bankShare:1,h.month===d.paid+1)||invalidCards(c,h,prev,b.terms.cards)||invalidInvoice(c,s,d,h,prev)||Object.entries(costs).some(([k, v]) => !((h.interbank||h.agency||h.wealth||h.trust||h.treasury||h.cards||h.issuing)&&["gross","revenue","payout"].includes(k))&&h[k as keyof typeof costs] !== v)) return true;
       if (h.shared !== (h.fixed && (!d.bank || !sharedMonths.has(h.month)) ? cfg.sharedCents : 0)) return true;
       if (h.shared && d.bank) sharedMonths.add(h.month);
       const sub = e.children.find((x) => x.scope === d.id);
@@ -277,6 +292,11 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       }
     }
     const last = d.history.at(-1);
+    if(d.instructions&&(d.completed!==undefined||d.instructions.successor&&d.exit===undefined||
+      d.instructions.notices.some(n=>{
+        const r=last?.interbank?.banks.find(x=>x.id===n.id);
+        return !r||(n.status==='receipt'?!r.failed||r.receipted||n.chargedMonth!==r.failedAt||Number(n.receipt)>r.claim:r.failed);
+      })))return true;
     if(d.pool==='cards' && (
       d.modules || d.terms || (d.transfer && (d.transfer.action!=='transfer'||d.transfer.counterparty!==(b.terms.cards?.issuer??b.terms.issuing?.processor))) ||
       (!packet && d.history[0]?.cards?.due) ||
@@ -293,7 +313,7 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     }
     if (last && JSON.stringify(last.team) !== JSON.stringify(d.team)) return true;
     if (
-      !equal(
+      d.pool!=='correspondent'&&!equal(
         d.history.at(-1)?.stock ?? 0,
         book.markets.reduce((v, p) => v + (p.awards.find((w) => w.id === d.id)?.stock ?? 0), 0),
       )

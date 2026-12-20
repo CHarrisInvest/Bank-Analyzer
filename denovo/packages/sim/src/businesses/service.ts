@@ -1,3 +1,5 @@
+import type {Instructions} from '@denovo/config';
+import type {Interbank} from './correspondent';
 import type {dealerFlows,Movement} from './dealer';
 import {type Delivery,type DealerReceipt,brokerProgram} from '@denovo/config';
 import type {AgencyClose} from './agency';
@@ -42,6 +44,7 @@ import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 import type {WealthClose} from './wealth';
 export interface Desk {
+  instructions?:Instructions;
   delivery?:{month:number;order:Delivery};
   recovery?:DealerReceipt;
   agencyOpening?:AgencyClose;
@@ -102,6 +105,16 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
+      edit.data.lines.some(({id,interbank:x})=>{
+        if(!x)return false;
+        const d=desks?.find(d=>d.id===id);
+        const last=d?.history.at(-1)?.interbank;
+        return d?.pool!=='correspondent'||!!d.instructions||d.completed!==undefined||
+          (!!x.successor&&d.exit===undefined)||x.notices.some(n=>{
+            const r=last?.banks.find(v=>v.id===n.id);
+            return !r||(n.status==='receipt'? !r.failed||!n.receipt||n.chargedMonth!==r.failedAt||n.receipt>r.claim||r.receipted:r.failed);
+          });
+      }) ||
       edit.data.lines.some(row=>{
         if(!row.delivery&&!row.receipt)return false;
         const d=desks?.find(d=>d.id===row.id);
@@ -128,6 +141,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
           ? { ...d, policy: change.policy,
+              ...(change.interbank?{instructions:change.interbank}:{}),
               ...(change.delivery?{delivery:{month:s.meta.monthIndex,order:change.delivery}}:{}),
               ...(change.receipt?{recovery:change.receipt}:{}),
               ...(change.linkedDeposits !== undefined ? {ownership:{month:s.meta.monthIndex,existing:change.linkedDeposits}} : {}),
@@ -186,9 +200,9 @@ export function plan(
   const last = d.history.at(-1);
   const opening = last?.stock ?? 0,
     backlog = last?.queue ?? 0;
-  const outsourced = partner && !b.terms.trust && !d.brokerage;
+  const outsourced = partner && !b.terms.correspondent && !b.terms.trust && !d.brokerage;
   const minimum = outsourced ? 0 : Math.max(t.minimum, 'producers' in route ? route.producers : 0);
-  const running = !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
+  const running = !!last?.interbank?.outstanding || !!last?.issuing?.outstanding || b.status !== 'runoff' || opening > 0 || backlog > 0;
   const authority = b.status === 'effective' && !b.pending;
   const stressed = !!last?.agency?.complaints || !!last?.wealth?.attrition || !!(b.terms.trust&&last?.trust?.attrition)||!!backlog || !s.bank.capital?.wellCapitalized || !!s.enforcement.held;
   const delegated = p.mode === 'delegated';
@@ -235,7 +249,7 @@ export function plan(
       : 0;
   const funding = available >= fixed + payroll + severance + termination && available > 0;
   const digital = tierOf(s.technology, 'digital');
-  const technology = (partner&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
+  const technology = (partner&&!b.terms.correspondent&&!d.brokerage) || PLATFORM_TIERS.indexOf(digital) >= PLATFORM_TIERS.indexOf(t.digital);
   const compliance = s.compliance.strength.every((v) => v >= cfg.compliance);
   const staffed =
     d.team.producers >= minimum &&
@@ -372,6 +386,7 @@ export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
   cards?:CardClose;
   issuing?:IssuingClose;
   treasury?:TreasuryClose;
+  interbank?:Interbank;
   stock: number;
   lost: number;
   asked: number;

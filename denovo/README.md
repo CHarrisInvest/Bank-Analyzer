@@ -2691,3 +2691,187 @@ Forecast 117.55 → 110.90 ms (−5.66%) and preview 146.75 → 140.78 ms
 (−4.03%). Median maximum quarter 427 → 476 ms (+11.48%), with all
 six individual quarter maxima below 500 ms. Keep both series, the earlier
 forecast misses and the Phase 12 reference-machine investigation.
+
+### Correspondent banking
+
+Run `pnpm sim:run --correspondent-example` in `denovo/`. The final line is
+JSON in cents. The fixture, respondents and shocks are invented. It files
+at 1, renews expired consent at 10 and separately commits the Build at 11.
+It shows the active desk, all four reporting periods, both allocations,
+the comparison grid, stress, losses, transfer and final discharge.
+
+Use `business.terms.line = 'correspondent_banking'` and a bank route.
+For example, the Build in `packages/sim/bin/correspondent.ts` includes
+
+```json
+{
+  "route": {"mode":"build","platformCents":1000000,"rampMonths":3,"producers":1},
+  "correspondent": {"domestic":true,"accepted":true,"reviewed":true,"expires":180,"limit":10000000,"placement":5000000}
+}
+```
+
+An ordinary bank activity still needs the applicable reviews, adequate
+capital, dated domestic file, operating capacity and funding. The $5B
+indicator is guidance. Partner outsources processing, leaving the bank
+responsible for the balances. A Lift-out competes with a finite roster.
+Buy waits for Phase 10. An effective mandate alone books no business.
+Reapply for a conversion. Pay for the new mandate separately after the
+old one releases its obligations. Restart is explicit.
+
+Use the service decision for the current month with the case ID, policy and
+`interbank` field. A recall requests all available placements. Notices
+identify **prior** respondent IDs and are consumed once. For example
+
+```json
+{"recall":true,"notices":[{"id":1,"status":"blocked"},{"id":2,"status":"draw"}]}
+```
+
+Use `current` to clear a block, `watch` to identify deterioration,
+`withdraw` to end a relationship and `failed` for a failed institution.
+An actual loan receipt after charge-off requires status `receipt`,
+`chargedMonth`, positive `receipt` cents and `verified: true`. One receipt
+per failure. The engine rejects amounts above charged principal. These are
+evidence inputs. The engine cannot authenticate external documents.
+A named, accepted `successor` on runoff takes the service. The bank
+still owes its deposits, settlement arrears and commitments. There are
+no assumed rights to transfer credit, collateral, proceeds or set-off.
+
+#### Working the invented book by hand
+
+* At 15, two domestic banks deposit $500,000 in total. Debit settlement
+  cash and credit 2175. Place $100,000 at the two banks in 1130 and draw
+  $80,000 to 1475. Each asset purchase reduces settlement cash. The two
+  respondents together show a $500,000 claim, $100,000 deposit liability,
+  $80,000 borrowing and $120,000 unused facility. Initial net cash +$320,000.
+* EFFR 3.63%. Two times $40,000 × 3.88% / 12, rounded separately, gives
+  $258.66 in 4140. Twice $50,000 × 3.43% / 12 gives $285.84 in 4215.
+  $250,000 average deposits × 2.33% / 12 gives $485.42 expense in 5165,
+  payable next close. Service earns 400 × $7.50 = $3,000 in 5.l.
+  Gross counterparty settlement +$323,544.50 here and −$323,544.50
+  there. Processing $400, servicing $200 and payout $150 are separate.
+* One year at one basis point gives $8 funded and $12 unused reserve,
+  $20 provision. Performing RWA = 20% × ($100,000 + $80,000 +
+  20% × $120,000) = $40,800. No borrowing capacity against these claims.
+  Gross first-month withdrawal and draw stress is $620,000 before any
+  other funding demands. Give no credit for a future recall.
+* At 23 there are 16 active relationships and two departed borrowers
+  still under commitment. $4M due-to, $800,000 due-from, $720,000 drawn
+  and $1.08M undrawn give $347,200 RWA. Cash from principal and interest
+  $324,614.66 plus $24,000 fees less $6,310.42 prior interest payable
+  gives $342,304.24, opposite the respondent file. Deduct $36,065.43
+  for operations including shared cost to get $306,238.81 line cash.
+* NII $4,614.66 less $7,281.25 plus $24,000 fees and $7,542 matched
+  funding credit gives $28,875.41 revenue. Deduct $6.67 provision,
+  $35,465.43 direct costs, $71,351.93 allocated and $7,231.67 overhead.
+  Revenue allocation loses $85,180.29. With RWA overhead the loss is
+  $79,137.59. No current tax benefit. Allocated capital $79,656 includes
+  $43,200 operating risk. Both ROE and RAROC are negative. The extreme
+  annualized ratios reflect the small capital base and full startup costs.
+* At 24, $60,000 incremental draw, $250,000 withdrawal, $50,000
+  returned and $500,000 deposits give +$240,000 before interest. ID 6
+  cannot return $50,000 or earn on the blocked $90,000. Only $700,000
+  is callable. At 25 recall that amount, pay $500,000 withdrawals
+  including the failed estate and charge $40,000 loan principal and
+  $50,000 placements separately. Cash +$200,000 before income, no
+  assumed recovery. A separate test collects $700 against a dated
+  $40,000 loan claim and rejects $40,000.01.
+* At 27 pay $3.25M deposits and collect $140,000 matured principal
+  plus $1,939.95 interest. $600,000 drawn and $900,000 unused stay
+  behind. No sale gain. Last discharge at 36.
+
+| Period ending at 23 | Matched credit | Fully allocated pretax and net, revenue basis |
+|---|---:|---:|
+| Month | $7,542.00 | −$85,180.29 |
+| Quarter | $19,704.50 | −$254,847.58 |
+| YTD | $33,089.50 | −$517,619.53 |
+| Trailing | $38,932.50 | −$848,509.93 |
+
+Read `grid.rows` for each mix, price, capacity, current contribution,
+crossing list, remaining units and three payback paths. Null means
+unattainable within the indicated capacity or horizon. Both live methods
+miss every curve at 40 slots. Before measurement, the W8 Build hypothesis
+used roughly $30,000 monthly team cost and $1,000–2,000 per relationship
+with three wins a month, hence 15–45 relationships and 9–36 months.
+It understated shared and allocated costs. Keep both misses.
+
+The independent calculation reprices a replacement book at the close
+and holds the allocation base fixed. Test one and two teams, $100k or
+$250k deposits, zero or $50k placements, 40% or full usage, 80/100/120%
+fee levels, ordinary and +100 bp funding, three prices and two overhead
+methods. Stress halves volume, adds 25% to costs, draws in full and
+removes placement income. Charge for unused capacity from signing.
+Across 1,152 curves there are 56 crossings at 62–80 (46–64 additional),
+1,096 without a crossing and 19 of 3,456 ramps with sustained recovery
+at months 56–113. These operating sensitivities assume ongoing funding,
+approval and replacement demand. They do not guarantee those resources
+or model an acquisition. There is no terminal sale value.
+
+#### Scope of the evidence
+
+The agreement represents a reviewed independent U.S. bank file. The
+controls approximate monitoring, exposure limits and financial review
+under Regulation F (12 CFR part 206, especially §§206.3–4). The house
+single-name test charges the full commitment and placement against
+10% of prior total capital or a tighter house lending ceiling. Aggregate
+room uses 75% of that capital. These percentages are conservative house judgments. No reliance on an adequately capitalized
+exception, collateral, set-off or an intraday exclusion. Existing claims
+can outlive fresh capacity. The engine does not establish legal compliance
+from bank size or verify ownership, affiliates, daily balances, exceptions,
+insurance aggregation or a respondent's capital certificate. Missing
+review blocks origination. The liquidity proxy treats the entire direct
+deposit as exposed. Actual insurance coverage remains unknown.
+
+Separate settlement records cover the outside banks' reciprocal claims
+and cash only. They do not create independent AI general ledgers, reuse
+filing revenue, price an intraday payment queue or allocate a real bank's
+county relationships. Distress uses a monthly loss proxy and external
+notices. A blocked asset gets no current yield. A failed unsecured
+placement is expensed in full. Prior unused lines remain reserved until
+draw, discharge or counterparty failure. Phase 10 owns any actual closing.
+
+#### Stage 18 W13
+
+20 December 2026. Linux x64 AMD EPYC 9V74, quota four CPUs, five visible,
+16 GiB, Node 24.22.3 and pnpm 12.26.0. Power mode unavailable.
+Alternating isolated `pnpm sim:run --months 120 --budgets --strict` on
+the same machine against detached afb174bb. Same supplied game and data
+`2026-06-30-ba8e91da0b`. Each save displayed 25.4 MB. Each row gives
+the median of its fifteen samples. Compare the middle of the three
+medians. The stage fails at a 20% forecast or preview regression.
+
+**First comparison failed.** Forecast 127.99 → 154.55 ms (+20.75%),
+preview 152.14 → 163.54 (+7.49%), mean month 242.24 → 234.02 (−3.39%),
+median maximum quarter 475 → 473 (−0.42%). The first two Stage 18
+forecasts missed strict 150 ms. One quota throttle totaled 7.622 ms.
+
+| Round and revision | Exit | Hash | Mean / max quarter ms | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|---|
+| 1 afb174bb | 0 | c58c467d841d4490 | 233.73 / 475 | **137.35** · 151.77, 154.64, 140.46, 131.69, 136.76, 141.39, 137.35, 126.31, 151.37, 152.28, 128.93, 128.15, 140.53, 135.53, 129.26 | **154.32** · 159.58, 169.43, 154.32, 161.74, 155.59, 190.05, 137.98, 142.61, 137.59, 132.03, 170.12, 154.24, 155.02, 153.00, 137.65 |
+| 1 Stage 18 | 1 | bd36ea912616414e | 234.02 / 473 | **154.55** · 221.60, 174.18, 148.46, 149.43, 121.78, 123.64, 191.08, 182.71, 154.55, 150.60, 144.81, 139.98, 167.50, 160.69, 173.31 | **168.93** · 169.92, 174.02, 173.91, 161.48, 169.63, 152.96, 168.93, 146.20, 164.25, 182.69, 168.07, 199.82, 163.37, 165.01, 223.68 |
+| 2 afb174bb | 0 | c58c467d841d4490 | 242.24 / 683 | **127.99** · 135.73, 134.90, 121.16, 126.30, 151.34, 132.64, 126.34, 122.12, 124.42, 123.21, 127.99, 130.40, 140.26, 117.68, 135.99 | **148.40** · 156.02, 153.22, 144.86, 139.42, 141.12, 139.76, 145.72, 146.05, 148.40, 140.28, 174.79, 158.65, 156.27, 159.46, 149.23 |
+| 2 Stage 18 | 1 | bd36ea912616414e | 233.07 / 476 | **171.81** · 212.12, 171.81, 156.18, 144.20, 166.57, 188.73, 153.52, 156.89, 143.49, 209.92, 208.60, 146.50, 176.74, 172.32, 173.39 | **163.54** · 212.72, 207.45, 165.27, 186.21, 163.54, 164.59, 161.47, 160.84, 170.01, 151.86, 149.43, 164.91, 150.67, 138.00, 155.22 |
+| 3 afb174bb | 0 | c58c467d841d4490 | 248.39 / 451 | **118.04** · 132.33, 130.05, 128.29, 130.78, 123.37, 118.04, 113.52, 112.91, 111.91, 117.45, 126.28, 108.96, 117.10, 107.66, 118.45 | **152.14** · 163.44, 146.90, 165.23, 155.81, 161.72, 151.78, 155.34, 144.41, 146.36, 133.00, 136.27, 171.39, 152.14, 150.20, 159.53 |
+| 3 Stage 18 | 0 | bd36ea912616414e | 241.26 / 446 | **115.51** · 142.77, 132.93, 149.58, 133.86, 135.25, 115.51, 113.08, 114.38, 113.90, 113.53, 113.87, 111.99, 120.91, 113.27, 121.78 | **142.57** · 166.17, 142.57, 154.83, 142.32, 145.29, 128.43, 137.13, 147.07, 140.32, 140.83, 173.54, 149.94, 148.97, 138.24, 128.71 |
+
+**Final comparison.** Collect class liquidity and pledge values on the
+same market marks and reuse full loan totals for rating concentration.
+Full and worker forecasts and both profit allocations matched byte for
+byte on invented inactive and active controls. No quota throttles.
+The six Batch A collateral views also expose `liquidWorth` and
+`fundingForSecurities` calculated from the same marks. The Trust,
+Wealth and Dealer views add an empty correspondent selector.
+All pre-existing fields in the twelve inherited examples match afb174bb.
+All six strict exits were zero. Same implementation as stage verification.
+
+| Round and revision | Exit | Hash | Mean / max quarter ms | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|---|
+| 1 afb174bb | 0 | c58c467d841d4490 | 237.37 / 441 | **126.94** · 134.63, 131.01, 117.83, 122.94, 141.49, 114.91, 117.22, 127.21, 112.27, 137.89, 126.94, 129.40, 121.11, 124.49, 139.00 | **142.01** · 148.04, 149.51, 144.51, 141.85, 142.01, 131.69, 144.43, 139.82, 146.74, 140.96, 136.92, 180.28, 146.19, 137.17, 131.42 |
+| 1 Stage 18 | 0 | bd36ea912616414e | 248.77 / 510 | **120.68** · 168.03, 146.86, 136.50, 131.15, 131.28, 120.97, 114.56, 114.77, 119.08, 109.29, 106.83, 107.79, 114.09, 120.68, 128.94 | **139.64** · 153.48, 158.90, 140.91, 160.02, 139.64, 127.90, 129.14, 132.29, 136.45, 124.33, 131.66, 177.12, 140.26, 134.97, 145.73 |
+| 2 afb174bb | 0 | c58c467d841d4490 | 227.58 / 409 | **115.51** · 127.29, 120.48, 111.33, 115.29, 123.14, 111.13, 117.47, 110.93, 111.89, 113.24, 109.28, 115.51, 148.43, 145.46, 143.30 | **147.56** · 161.66, 143.70, 164.93, 165.70, 136.41, 131.03, 140.55, 164.29, 186.18, 135.69, 147.56, 155.15, 136.18, 218.01, 140.38 |
+| 2 Stage 18 | 0 | bd36ea912616414e | 230.82 / 417 | **113.76** · 143.08, 126.81, 121.64, 118.91, 126.71, 109.72, 112.57, 113.76, 106.85, 121.16, 112.78, 104.69, 107.71, 107.18, 115.92 | **137.17** · 163.26, 131.61, 136.16, 152.02, 152.77, 134.36, 137.17, 131.27, 131.82, 131.30, 129.28, 141.35, 187.97, 161.44, 143.53 |
+| 3 afb174bb | 0 | c58c467d841d4490 | 227.30 / 448 | **114.90** · 130.24, 129.93, 126.65, 124.08, 121.08, 117.49, 114.90, 112.40, 110.02, 116.50, 108.47, 106.21, 106.89, 105.26, 106.05 | **142.69** · 149.45, 154.97, 142.69, 172.66, 143.03, 147.69, 132.48, 135.30, 144.19, 141.73, 141.89, 136.66, 140.69, 139.63, 159.89 |
+| 3 Stage 18 | 0 | bd36ea912616414e | 227.38 / 406 | **113.13** · 134.23, 118.23, 116.27, 115.46, 113.22, 113.13, 114.98, 112.08, 108.59, 116.36, 107.53, 106.45, 109.56, 108.85, 112.84 | **139.73** · 166.58, 164.18, 136.29, 155.51, 139.10, 133.31, 146.47, 127.32, 139.73, 125.47, 132.48, 166.60, 146.00, 135.76, 142.58 |
+
+Forecast 115.51 → 113.76 ms (−1.52%), preview 142.69 → 139.64 (−2.14%).
+Mean month 227.58 → 230.82 (+1.42%), median maximum quarter 441 → 417
+(−5.44%). Preserve the earlier failure and reference-machine investigation.

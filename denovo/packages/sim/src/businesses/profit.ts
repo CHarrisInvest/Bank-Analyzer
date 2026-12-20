@@ -231,7 +231,7 @@ function attachService(s: GameState, rows: Fact[], month: number) {
     if (!h || h.month !== month) continue;
     const row = rows.find((r) => r.product === 'business.' + d.id);
     if (!row) throw Error('Missing funded line');
-    row.transactions = h.wealth?.broker?.trades??h.done;
+    row.transactions = h.interbank?.transactions??h.wealth?.broker?.trades??h.done;
     row.accounts = h.agency?.accounts??h.trust?.accounts??h.wealth?.accounts??h.stock;
     row.payout = h.payout;
     row.fte = h.team.managers + h.team.producers + h.team.support;
@@ -290,13 +290,19 @@ export function capture(
   c.loans.forEach((p, i) => {
     const l = match.loans[i];
     if (!l) return;
-    const f = fact(book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
+    const f = fact(book.grid.interbank?.product===i?'correspondent_banking':book.grid.securedLine?.product===i?'networking':book.grid.issuing?.[i]?'ownCards':s.entityBooks?.sba&&programs.includes(p.id)?'sba':loanLine(p.id, p.family), p.id, p.segment);
     rows.push(f);
     loans.set(p.id, f);
     families[Number(c.loanFamily[i])]?.push(f);
-    f.balance = Number(balances[i]);
+    f.balance = book.grid.interbank?.product===i?book.grid.interbank.balance:Number(balances[i]);
     f.provision = Number(book.provision[i]);
     f.originations = Number(book.flows.originated[i]);
+    if(book.grid.interbank?.product===i){
+      f.originations=s.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent')?.history.at(-1)?.interbank?.draw??0;
+      l.amount=book.grid.interbank.positions.reduce((n,r)=>n+(r.performing?r.amount:0),0);
+      l.months=l.amount;
+      l.charge=l.amount*match.curve(1);
+    }
     const sales = book.sales.month;
     f.noninterestExpense = Number(sales.guaranteeFees[i]);
     f.noninterestIncome = Number(sales.servicingFees[i]) + Number(sales.gain[i]) - Number(sales.marked[i]);
@@ -316,11 +322,12 @@ export function capture(
     c.depositSegments.forEach((seg, j) => {
       // Final withdrawal still has half a month's expense and the next
       // close pays the accrued interest to the former depositor.
-      const cell = match.deposits[i]?.[j] ?? (p.id==='sweep_brokerage' && seg.id==='wholesale' &&
+      const cell = match.deposits[i]?.[j] ?? (p.source==='correspondent'&&seg.id==='wholesale'&&
+        (b.deposits.interest[i]||b.deposits.outflow[i])?{amount:0,months:1,ftp:0}:undefined) ?? (p.id==='sweep_brokerage' && seg.id==='wholesale' &&
         (b.deposits.interest[i]||s.entityBooks?.services?.desks.some(d=>d.brokerage&&(d.history.at(-2)?.custody?.expense||d.history.at(-2)?.dealerExpense)))
         ? {amount:0,months:1,ftp:0} : undefined);
       if (!cell) return;
-      const f = fact(b.deposits.sweepUninsured!==undefined&&p.id==='sweep_brokerage'?'networking':p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
+      const f = fact(p.source==='correspondent'?'correspondent_banking':b.deposits.sweepUninsured!==undefined&&p.id==='sweep_brokerage'?'networking':p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
       rows.push(f);
       f.balance = cell.amount;
       f.ftp = cell.ftp;
@@ -341,6 +348,27 @@ export function capture(
       const f=row(named(s,d.id),'business.'+d.id);
       products.set(f.product,f);
       const close=d.history.at(-1);
+      if(close?.interbank){
+        const x=close.interbank;
+        const dep=deposits.get('correspondent_due_to')?.[0];
+        if(dep)dep.accounts=0;
+        const cash=x.received-x.withdrawn-(d.history.at(-2)?.interbank?.expense??0)+x.recovered;
+        f.cash+=cash;alm.cash-=cash;
+        const loan=loans.get('loans_to_depositories');
+        if(loan){
+          loan.interestIncome+=x.interest;
+          f.interestIncome-=x.interest;
+          const credit=x.paid-x.draw+x.interest+x.recovered;
+          f.cash-=credit;loan.cash+=credit;
+        }
+        if(dep){
+          const funding=x.received-x.withdrawn-(d.history.at(-2)?.interbank?.expense??0);
+          f.cash-=funding;dep.cash+=funding;
+        }
+        f.balance=x.dueFrom;
+        f.rwa=x.dueFrom*c.config.correspondent.weight;alm.rwa-=f.rwa;
+        f.ftp=-round(x.dueFrom*match.curve(1)/12);
+      }
       if(close?.custody){
         const x=close.custody,prior=d.history.at(-2)?.custody;
         const dep=deposits.get('sweep_brokerage')?.find(r=>r.segment==='wholesale');
@@ -863,6 +891,12 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.interbank){
+          const x=h.interbank;
+          if(service.interestIncome!==x.earned||service.balance!==x.dueFrom||service.provision!==x.written||
+            service.noninterestExpense!==h.payroll+h.severance+h.payout+h.fixed+h.termination+h.unitCost+h.step+x.cost)
+            return 'Invalid respondent settlement';
+        }
         if(h.dealer){
           const dep=bank.find(r=>r.line==='brokerDealer'&&r.product==='sweep_brokerage');
           const q=c.config.dealer;

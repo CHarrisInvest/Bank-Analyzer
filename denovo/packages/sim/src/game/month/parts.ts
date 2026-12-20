@@ -203,5 +203,6 @@ export const PROPERTY_SALES = 5;
 export const PARTNER_OFFERS = 6;
 export const PARTICIPATION_OFFERS = 7;
 export const PARTICIPATION_BUYS = 8;
+export const RESPONDENTS = 9;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;

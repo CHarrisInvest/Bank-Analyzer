@@ -227,6 +227,12 @@ export function lateShares(catalog: Catalog, state: GameState): { readonly byFam
       if (late) behind[f] = (behind[f] as number) + lateIn(late, cell);
     }
   });
+  const x = grid.interbank;
+  if (x) {
+    const family = Number(catalog.loanFamily[x.product]);
+    owed[family] = Number(owed[family]) + x.balance;
+    for (const r of x.positions) if (!r.performing) behind[family] = Number(behind[family]) + r.amount;
+  }
   const total = owed.reduce((sum, value) => sum + value, 0);
   return { byFamily: owed.map((value, f) => (value > 0 ? (behind[f] as number) / value : 0)), all: total > 0 ? behind.reduce((sum, value) => sum + value, 0) / total : 0 };
 }

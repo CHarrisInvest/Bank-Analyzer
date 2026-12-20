@@ -33,7 +33,7 @@ import { poolSmm, securitiesCost, securityYield } from './securities-book';
  * pays, each of its notional; caps, floors and what hedges closed early left are a row the gap
  * report leaves out, for they are no balance that reprices.
  */
-export const RATE_LINES = ['cash', 'fedFundsSold', 'securities', 'loansHeldForSale', ...LOAN_FAMILIES.map((family) => `loans.${family}` as const), 'homeLoanBankStock', 'hedges.receive', 'hedges.options', ...DEPOSIT_TYPES.map((type) => `deposits.${type}` as const), 'borrowedOvernight', 'advances', 'hedges.pay'] as const;
+export const RATE_LINES = ['cash', 'dueFrom', 'fedFundsSold', 'securities', 'loansHeldForSale', ...LOAN_FAMILIES.map((family) => `loans.${family}` as const), 'homeLoanBankStock', 'hedges.receive', 'hedges.options', ...DEPOSIT_TYPES.map((type) => `deposits.${type}` as const), 'borrowedOvernight', 'advances', 'hedges.pay'] as const;
 export type RateLine = (typeof RATE_LINES)[number];
 const LINE = Object.fromEntries(RATE_LINES.map((id, i) => [id, i])) as Readonly<Record<RateLine, number>>;
 /** The first line that is something the bank owes. */
@@ -222,6 +222,14 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
        quiet:0,smm:0,until:x.months,floats:false,reset,key,passUp:1,passDown:1,floor:0,discount:reset,discountKey:key,valued:true,cell:-1,assumed:false});
     }
   }
+  const x=bank.loans.grid.interbank;
+  if(x){
+    const key=benchmarkKey('fedFunds');
+    if(x.available)atCall(LINE.dueFrom,x.available,x.placement,key);
+    for(const r of x.positions)if(r.performing)add({line:LINE['loans.specialty'],amount:r.amount,rate:x.rate,payments:NONE,
+      quiet:0,smm:0,until:Math.max(1,r.until-nextMonth+1),floats:true,reset:x.rate,key,passUp:1,passDown:1,floor:0,
+      discount:x.rate,discountKey:key,valued:true,cell:-1,assumed:false});
+  }
   addDeposits(catalog, bank, rates, assumptions, add);
 
   // What is borrowed overnight, and advances for a term.
@@ -304,7 +312,7 @@ export function hedgedItems(catalog: Catalog, bank: PlayerBank, positions: reado
     const { line } = position;
     let at = -1;
     if (line >= firstLoan && line <= lastLoan) at = position.floats ? floating : fixed;
-    else if (line === LINE.cash || line === LINE.fedFundsSold) at = floating;
+    else if (line === LINE.cash || line === LINE.dueFrom || line === LINE.fedFundsSold) at = floating;
     else if (line === LINE.borrowedOvernight || (position.assumed && line !== LINE['deposits.nib'])) at = funding;
     if (at < 0) continue;
     amounts[at] = (amounts[at] as number) + position.amount;
@@ -429,6 +437,12 @@ function addDeposits(catalog: Catalog, bank: PlayerBank, rates: MarketRates, ass
     const ladder = catalog.ladderOf[i] as number;
     const balanceOf = book.balance[i] as number;
     if (balanceOf === 0) return;
+    if(p.source==='correspondent'){
+      const rate=Number(book.rate[i]);
+      add({line,amount:balanceOf,rate,payments:NONE,quiet:0,smm:0,until:1,floats:true,reset:rate,key:policyKey,passUp:1,passDown:1,
+        floor:0,discount:rate,discountKey:policyKey,valued:true,cell:-1,assumed:false});
+      return;
+    }
     if (ladder >= 0) {
       // Certificates: each rung is repaid when due, and what renews takes the rate the bank then offers, which follows the market by its holders' betas.
       let held = 0;

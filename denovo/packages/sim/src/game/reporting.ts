@@ -30,7 +30,7 @@ export function reportingMonth<T extends MonthlyBalances>(catalog: Catalog, ledg
   const adjustment = exemptInterest === 0 ? 0 : rate < 1 ? exemptInterest * rate / (1 - rate) : null;
   // Earning balances behind RI 1. Exclude negative cash at a failed close, marks on
   // derivatives and interest receivable. Include HFS even though it is outside the ACL book.
-  const earningAssets = Math.max(0, s.cash) + s.loans + s.securities + balance(roles.fedFundsSold)
+  const earningAssets = Math.max(0, s.cash) + balance(catalog.config.correspondent.asset) + s.loans + s.securities + balance(roles.fedFundsSold)
     + balance(roles.loansHeldForSale) + balance(roles.homeLoanBankStock)
     + balance(roles.reserveBankStock) + balance(roles.hedgeCollateral);
   const depositFees = -(activity[leafOf(chart, roles.serviceCharges)] as number);

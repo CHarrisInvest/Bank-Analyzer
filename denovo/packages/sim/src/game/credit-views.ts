@@ -144,7 +144,15 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
         if (late) for (let s = 0; s < LATE_SLOTS; s++) stage[s] = (stage[s] as number) + (late[cell * LATE_SLOTS + s] as number);
       }
     }
-    if (!(owed > 0) && !book.chargedOff[i] && !book.recovered[i]) return;
+    const x=grid.interbank;
+    if(x?.product===i){
+      owed=x.balance;
+      lost=x.acl/MONTHS_PER_YEAR;
+      lossGivenDefault=owed*p.credit.lgd;
+      probability=lost*MONTHS_PER_YEAR/p.credit.lgd;
+      stage[LATE.liquidation]=x.positions.reduce((n,r)=>n+(r.performing?0:r.amount),0);
+    }
+    if (!(owed > 0) && !(x?.product===i&&x.unused) && !book.chargedOff[i] && !book.recovered[i]) return;
     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.
     const stops = model.nonaccrualAt90[i] === 1;
     const pastDue = {

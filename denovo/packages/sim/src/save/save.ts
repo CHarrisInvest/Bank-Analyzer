@@ -56,7 +56,7 @@ import { craStateProblem } from '../game/cra';
 import { planProblem } from '../game/plan';
 import { organizationProblem } from '../corporate/validation';
 import { applicationsStateProblem } from '../game/applications';
-import { arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
+import { type ArraySection, parseTree, arraySections, CodecError, decodeTree, encodeTree, regroupBytes } from './codec';
 
 /** Version of the state layout. Raise it with every change to `GameState`: a save of an older version is refused. */
 export { SAVE_VERSION };
@@ -128,11 +128,12 @@ function compressionLevel(tree:unknown) {
 }
 
 function prepare(header: Omit<SaveHeader, 'stateHash'>, tree: unknown) {
-  const { json, binary } = encodeTree(tree);
+  const layout:ArraySection[]=[];
+  const { json, binary } = encodeTree(tree,layout);
   const body = layOut(json, binary);
   const headerBytes = text.encode(JSON.stringify({ ...header, stateHash: fingerprint(body) } satisfies SaveHeader));
   // Reuse the hashed layout as the compression buffer, retaining the original binary as source.
-  regroupBytes(binary, arraySections(json), false, body.subarray(body.length - binary.length));
+  regroupBytes(binary, layout, false, body.subarray(body.length - binary.length));
   return { headerBytes, body };
 }
 
@@ -375,10 +376,11 @@ export function decodeSave(catalog: Catalog, bytes: Uint8Array, regional: Region
     const binaryStart = Math.ceil((4 + jsonLength) / ALIGN) * ALIGN;
     if (binaryStart > wire.length) throw new CodecError('the save is cut short');
     const json = fromText.decode(wire.subarray(4, 4 + jsonLength));
-    const binary = regroupBytes(wire.subarray(binaryStart), arraySections(json), true);
+    const parsed=parseTree(json);
+    const binary = regroupBytes(wire.subarray(binaryStart), arraySections(json,parsed), true);
     // The hash is of the body as the arrays lie, not as the file packs them.
     if (fingerprint(layOut(json, binary)) !== header.stateHash) throw new SaveError('corrupt', 'the save file is damaged');
-    tree = decodeTree(json, binary) as Record<string, unknown>;
+    tree = decodeTree(json, binary,parsed) as Record<string, unknown>;
   } catch (error) {
     if (error instanceof CodecError || error instanceof TypeError || error instanceof RangeError) throw new SaveError('corrupt', 'the save file is damaged');
     throw error;

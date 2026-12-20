@@ -720,3 +720,27 @@ it('quotes half the last book without moving a single client, payable or cent on
   expect(engine.statements(s)).toEqual(engine.statements(control));
   expect(engine.businesses(s).digest.some((x) => String(x.to).includes('no buyer'))).toBe(true);
 });
+
+it('keeps respondents out of county service awards while sharing a live bank platform',()=>{
+  const s=open(build);
+  play(s); // The month-12 application was refused in this invented path.
+  const month=()=>s.meta.monthIndex;
+  const launch={action:'launch' as const,id:2,month:month(),terms:{
+    line:'correspondent_banking',route:build,
+    correspondent:{domestic:true as const,accepted:true,reviewed:true,expires:120,placement:5000000,limit:10000000}
+  }};
+  expect(engine.submitDecisions(s,{business:launch}).ok).toBe(true);
+  play(s,9);
+  if(s.businesses.cases[1]?.status==='expired'){
+    expect(engine.submitDecisions(s,{business:{action:'renew',id:2,month:month()}}).ok).toBe(true);
+    play(s);
+  }
+  expect(engine.submitDecisions(s,{entityOrders:[{action:'commit',month:month(),id:2,amount:10000}]}).ok,JSON.stringify(s.businesses.cases[1])).toBe(true);
+  play(s,12);
+  const book=s.entityBooks?.services;
+  expect(book?.desks[1]?.history.at(-1)?.interbank?.stock).toBeGreaterThan(0);
+  expect(book?.markets.some(m=>m.awards.some(a=>a.id===2))).toBe(false);
+  expect(book?.desks.filter(d=>d.history.at(-1)?.shared)).toHaveLength(1);
+  const copy=engine.load(engine.save(s));play(s,2);play(copy,2);
+  expect(engine.hash(s)).toBe(engine.hash(copy));
+});

@@ -1,3 +1,4 @@
+import {correspondent} from './correspondent';
 import {equipmentConfig} from './equipment';
 import {dealerConfig} from './dealer';
 import {brokerageConfig} from "./brokerage";
@@ -121,6 +122,7 @@ export interface BankConfig {
   readonly authority: typeof authority;
   readonly dealer:typeof dealerConfig;
   readonly brokerage:typeof brokerageConfig;
+  readonly correspondent:typeof correspondent;
   readonly equipment:typeof equipmentConfig;
   readonly agency:typeof agencyConfig;
   readonly wealth:typeof wealthConfig;
@@ -224,6 +226,7 @@ export const bankConfig: BankConfig = {
   authority,
   dealer:dealerConfig,
   brokerage:brokerageConfig,
+  correspondent,
   equipment:equipmentConfig,
   agency:agencyConfig,
   wealth:wealthConfig,

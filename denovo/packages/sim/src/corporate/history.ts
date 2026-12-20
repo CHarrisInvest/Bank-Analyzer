@@ -14,7 +14,7 @@ import { parentCatalog } from './books';
 
 const loanInvestment = new Set(['equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
   'loans.sold', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
-const investments = new Set(['securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
+const investments = new Set(['correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
   'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
 const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);

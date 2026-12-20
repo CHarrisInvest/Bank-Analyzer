@@ -668,7 +668,10 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const caught: PostingLine[] = [];
   const totals = { off: 0, sold: 0, caught: 0, back: 0 };
   catalog.loans.forEach((p, i) => {
-    const chargedOff = flows.chargedOff[i] as number;
+    // Specific estate claims never enter the generic recovery schedule.
+    const respondent=book.grid.interbank;
+    const chargedOff = Number(flows.chargedOff[i])+(respondent?.product===i?respondent.charged:0);
+    if(respondent?.product===i)book.recovered[i]=respondent.recovered;
     const liquidated = flows.liquidated[i] as number;
     const interest = flows.curedInterest[i] as number;
     const back = book.recovered[i] as number;
@@ -737,6 +740,11 @@ export function requiredAllowance(catalog: Catalog, book: LoanBook, outLoans: Fl
   const waiting = inForeclosure(catalog, book.grid, new Float64Array(outLoans.length));
   for (let p = 0; p < outLoans.length; p++) {
     outLoans[p] = roundHalfAway((outLoans[p] as number) * (1 + basis.overlay)) + Math.max(0, (waiting[p] as number) - (book.workouts.foreclosing[p] as number));
+    const respondent=book.grid.interbank;
+    if(respondent?.product===p){
+      outLoans[p]=roundHalfAway(respondent.acl*(1+basis.overlay));
+      outUnfunded[p]=respondent.reserve;
+    }
     const secured=book.grid.securedLine;
     if(secured?.product===p){
       const l=catalog.loans[p];
@@ -1037,4 +1045,5 @@ export function settleLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger,
 /** Outstanding principal by product, cents. */
 export function loanBalances(book: LoanBook, out: Float64Array): void {
   loanTotals(book.grid, out, book.weightedEnd);
+  if(book.grid.interbank)out[book.grid.interbank.product]=book.grid.interbank.balance;
 }

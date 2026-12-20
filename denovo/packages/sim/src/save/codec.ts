@@ -28,6 +28,7 @@ export class CodecError extends Error {
 }
 
 function typeOf(value: unknown): ArrayType | null {
+  if (!ArrayBuffer.isView(value)) return null;
   for (const type of Object.keys(ARRAY_TYPES) as ArrayType[]) if (value instanceof ARRAY_TYPES[type]) return type;
   return null;
 }
@@ -47,7 +48,7 @@ export interface ArraySection {
 }
 
 /** The arrays a tree's JSON points to, in the order they are met. */
-export function arraySections(json: string): ArraySection[] {
+export function arraySections(json: string, parsed: unknown = parseTree(json)): ArraySection[] {
   const sections: ArraySection[] = [];
   const visit = (value: unknown): void => {
     if (value === null || typeof value !== 'object') return;
@@ -66,14 +67,15 @@ export function arraySections(json: string): ArraySection[] {
     }
     for (const key of Object.keys(value)) visit((value as Record<string, unknown>)[key]);
   };
-  let parsed: unknown;
+  visit(parsed);
+  return sections;
+}
+export function parseTree(json:string):unknown {
   try {
-    parsed = JSON.parse(json);
+    return JSON.parse(json);
   } catch {
     throw new CodecError('the save does not hold valid JSON');
   }
-  visit(parsed);
-  return sections;
 }
 
 /**
@@ -96,7 +98,7 @@ export function regroupBytes(binary: Uint8Array, sections: readonly ArraySection
   return out;
 }
 
-export function encodeTree(root: unknown): EncodedTree {
+export function encodeTree(root: unknown, layout?:ArraySection[]): EncodedTree {
   if (!littleEndian) throw new CodecError('saves are written on little-endian machines only');
   const sections: { bytes: Uint8Array; offset: number }[] = [];
   let size = 0;
@@ -112,6 +114,7 @@ export function encodeTree(root: unknown): EncodedTree {
     if (type) {
       const array = value as AnyArray;
       const offset = size;
+      layout?.push({offset,length:array.length,bytesEach:array.BYTES_PER_ELEMENT});
       sections.push({ bytes: new Uint8Array(array.buffer, array.byteOffset, array.byteLength), offset });
       size += Math.ceil(array.byteLength / ALIGN) * ALIGN;
       return { [MARKER]: [type, offset, array.length] };
@@ -134,7 +137,7 @@ export function encodeTree(root: unknown): EncodedTree {
   return { json, binary };
 }
 
-export function decodeTree(json: string, binary: Uint8Array): unknown {
+export function decodeTree(json: string, binary: Uint8Array, parsed:unknown=parseTree(json)): unknown {
   const revive = (value: unknown): unknown => {
     if (value === null || typeof value !== 'object') return value;
     if (Array.isArray(value)) return value.map(revive);
@@ -153,11 +156,5 @@ export function decodeTree(json: string, binary: Uint8Array): unknown {
     for (const key of Object.keys(value)) out[key] = revive((value as Record<string, unknown>)[key]);
     return out;
   };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
-    throw new CodecError('the save does not hold valid JSON');
-  }
   return revive(parsed);
 }
