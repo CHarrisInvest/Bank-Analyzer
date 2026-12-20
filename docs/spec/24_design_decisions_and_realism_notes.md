@@ -12204,3 +12204,86 @@ statutory survival on both paths. Retain prior panel findings, 463 unresolved
 filings ($328,276,000), owner source checks and 8.15.11 Phase 12 obligations.
 Stop under §§8.2 and 8.10. Stage 16 Equipment Leasing depends on 7 and 15
 and needs separate authorization in a fresh session. No release, launch or merge.
+
+### 2026-12-20 — Phase 9 Stage 16 — Equipment leasing
+
+Final Batch A scope under 9.P1, after 1–5, 7 and 15. Switched the clean
+older checkout to de-novo and verified [8406feea](https://github.com/CHarrisInvest/Bank-Analyzer/commit/8406feeaa3d983193881511cba4ecd2b796a3795) against origin. All six
+[Agency corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50555399779) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50555399779/job/155995062547) matched 2,464 Vitest in 174 files
+and 88 Playwright in 11 exactly once. Retain all corrective results above.
+Replayed 20 inherited headless commands including entity financing, issuance,
+Trust, Wealth, Brokerage and Agency. [New commands and arithmetic](../../denovo/README.md#equipment-leasing).
+Defaults 9.16.1–12, W8 in businesses/equipment.json. Save 92, rule 35, data 2026-06-30-ba8e91da0b.
+
+ID 18 activates equipment_lease after consent, review, applicable notice,
+lead, capitalization where required and funded commitment. $500M advisory.
+One bank, operating subsidiary or BHC subsidiary owns each vintage. Authority
+alone and the earlier entity example originate nothing. Partner requires
+acceptance. Fund Build setup or Lift-out signing and guarantees. Buy and disposal
+proposals move no cash. Conversion needs new authority. Explicit restart
+after a bar, runoff on withdrawal, approved servicing transfer without sale.
+Prior decisions lock hiring, utilization and workouts before common clearing.
+Deduct accepted volume from the ordinary pipeline and direct funding room.
+Reconcile commercial campaigns, approvals, dealer disputes and portable wins.
+Dedicated specialist charges replace ordinary production on the same files.
+Review added 6.3.8 partner oversight and indirect channel risk. Signed dealers
+use named terms in place of random dealer offers. Referrals stay bank-screened.
+
+Implementation deviations and proxies. Fixed 36–84 month effective yield on
+net investment with the signing fee taxed first. RC-C/HC-C 10 and RI/HI 1.b,
+no office lease, depreciation or separate machine. Month-end paying accrual
+and cash coincide. Use product CPR for early exits from B’s scheduled rents. Representative material tickets use a review election,
+limit and cost. Grouped 30/60/90 workout, seasoning and midpoint lifetime
+exposure replace individual forecasts. Misses stop earning. Charge off once,
+realize a stressed collateral estimate next month. Purchase, one extension
+or remarket the paying residual separately through 5.l. Timing differences
+and ACL stay with the owner. Keep separate loss tests and consolidation.
+100% bank weight with the normal delinquency uplift. Match the fixed balance
+and balloon with a duration proxy, preserving the offset at Treasury.
+
+Month 23 opens $216,055.89 at 25.72% of available slots. Vendor $128,583.86,
+commission $1,285.84, investment $1,454,978.30, ACL $5,744.07. FTP $5,469.21.
+Pretax −$68,965.08 / −$72,804.64 on revenue / RWA. Standard full 130 files
+−$59,880.12 / −$63,719.68. All six miss on both. Frozen 432 installations
+give 317 crossings, 2,314 misses and 317 sustained paybacks. Positive
+control crosses at 82 and at full capacity recovers from 45. Demand can
+fall short of modeled capacity. Through discharge at 63 charge-offs
+$26,360.51 less $15,816.51 recovered give $10,544 provision. Returned
+$133,863.49 sells for $127,170.33. Cumulative cash −$415,819.42.
+
+Batch A uses a separately funded invented group, favorable review odds and
+eleven scopes with agent conversion. At 62, 47.775 allocated FTE include two
+equipment seats once. $120k closed, $635,977.77 queued. Both methods net
+−$174,251.56 with zero FTP, allocation and tax offsets. Keep own-card and
+network credit duties when a loan balance hits zero. Prior incident at 63
+stops equipment intake. At 67 servicing adds $894,977.51 during lease runoff.
+Transfer servicing and reload after 151 closes. Seven service desks, retained
+servicing and equipment reach zero. SBA still holds $262,243.05.
+
+W13 serial alternating Linux x64 AMD EPYC 9V74, 4 CPUs, 16 GiB, Node
+24.22.3, pnpm 12.26.0. No competing tests. Power mode unavailable, 2 quota
+throttles (56 ms total). Forecast 137.20 → 143.18 ms (+4.36%), preview
+153.28 → 149.23 (−2.64%). Relative gate passed. Both first forecasts missed
+150 ms. Retain cross-machine timing and timeout history. The six runs preceded
+the Partner oversight correction during verification. Rechecked 38 affected
+tests, lint and sim types separately. No seventh supplied game.
+
+| Pair | Exit | Hash at 120 | Mean / max quarter ms | Forecast median and samples ms | Preview median and samples ms |
+|---|---|---|---|---|---|
+| 1 8406feea | 1 | c58c467d841d4490 | 262.55 / 516 | **160.30** · 177.35, 177.85, 200.70, 142.15, 156.17, 160.30, 149.85, 146.96, 131.96, 139.73, 193.26, 172.36, 186.64, 154.26, 175.19 | **194.44** · 170.79, 207.98, 194.44, 174.68, 239.45, 212.59, 173.59, 193.24, 170.42, 173.45, 173.97, 205.09, 234.90, 249.01, 225.62 |
+| 1 Stage 16 | 1 | c58c467d841d4490 | 265.07 / 521 | **151.85** · 163.57, 152.33, 151.85, 155.18, 181.15, 154.27, 135.29, 200.43, 124.87, 133.84, 200.18, 132.89, 137.88, 119.75, 148.84 | **149.23** · 183.19, 160.75, 139.92, 147.09, 177.60, 149.23, 149.49, 133.65, 134.85, 181.80, 149.46, 139.15, 134.25, 135.75, 150.73 |
+| 2 8406feea | 0 | c58c467d841d4490 | 249.15 / 795 | **136.83** · 160.93, 175.16, 154.38, 149.86, 131.73, 174.73, 131.69, 119.23, 136.83, 164.91, 114.35, 112.16, 132.54, 134.93, 146.51 | **153.28** · 182.33, 146.54, 190.16, 162.56, 189.68, 150.99, 145.69, 138.73, 146.39, 153.28, 174.81, 148.73, 145.20, 241.35, 165.39 |
+| 2 Stage 16 | 0 | c58c467d841d4490 | 252.70 / 493 | **114.52** · 152.17, 133.95, 126.51, 124.17, 127.91, 113.89, 110.35, 119.52, 107.27, 113.56, 105.88, 114.52, 107.47, 109.46, 118.37 | **147.30** · 182.95, 133.51, 141.52, 148.72, 155.38, 162.42, 149.30, 151.80, 147.30, 133.96, 146.87, 188.38, 142.28, 138.54, 144.61 |
+| 3 8406feea | 0 | c58c467d841d4490 | 253.13 / 469 | **137.20** · 173.94, 157.65, 142.43, 131.56, 146.34, 140.41, 131.90, 122.21, 115.37, 124.74, 115.45, 137.20, 148.04, 140.71, 121.40 | **150.04** · 164.85, 169.25, 174.53, 169.29, 164.03, 150.82, 144.81, 143.15, 148.62, 150.04, 144.64, 135.07, 170.63, 147.95, 144.13 |
+| 3 Stage 16 | 0 | c58c467d841d4490 | 250.63 / 508 | **143.18** · 165.24, 142.15, 130.68, 130.99, 147.43, 123.61, 149.02, 123.24, 136.52, 143.18, 125.24, 143.66, 174.72, 181.21, 180.68 | **192.38** · 225.25, 222.91, 180.46, 199.95, 201.33, 200.76, 152.95, 157.27, 201.20, 194.01, 145.88, 152.54, 192.38, 180.32, 178.11 |
+
+One verify 13/14 in 1,178.367 s. Editing the Partner check mid-run mixed
+module versions (2,477/2,478). Fresh Vitest rerun in 560.75 s and discovery
+matched 2,478 Vitest in 175 files and 88 Playwright in 11 exactly once.
+Fan 13.830 s. Both histories, eight layers and nine portable checks passed.
+Keep two opening, six failure and four operations marks and chunk warning.
+24/120 hashes 2695f9b2009f2386 / c58c467d841d4490. Mean 276.47 ms, 553 max
+quarter, 194 forecast, 200 preview, 25,372,585 bytes. Inactive figures above
+hold. Retain 463 unresolved filings ($328,276,000), source checks, 8.15.11
+and earlier timing misses. Stop under §§8.2 and 8.10. Stage 17 Broker-dealer
+needs new authority and a fresh session. No release, launch or merge.

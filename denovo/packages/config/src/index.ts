@@ -1,3 +1,4 @@
+export * from './equipment';
 export * from "./brokerage";
 export * from "./wealth";
 export * from "./agency";

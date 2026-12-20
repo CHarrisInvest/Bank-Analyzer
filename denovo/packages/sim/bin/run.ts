@@ -182,6 +182,8 @@ const USAGE = [
   '  --organization prints ownership, Fed decisions and books. --bhc N and --fhc N file after N months.',
   '  --statements bank|parent|consolidated|company --span month|quarter|year|ytd|trailing [--through N] prints a closed report in cents.',
   "  --wealth-corrections checks client units, live pricing windows and provider withdrawal.",
+  "  --equipment-example checks lease vintages, both allocations, discharge and installation studies.",
+  "  --batch-a checks concurrent business mandates, agent conversion, interruption and runoff.",
   "  --agency-example checks licensed placements, renewals, exit and scale.",
   "  --agency-corrections reconciles the actual agency close and all six independent sensitivities.",
   "  --brokerage-corrections checks a crash, coverage refresh, invoices and scale.",
@@ -371,6 +373,8 @@ const { values: args } = parseArgs({
     bhc: { type: 'string' },
     fhc: { type: 'string' },
     "wealth-corrections":{type:"boolean",default:false},
+    "equipment-example":{type:"boolean",default:false},
+    "batch-a":{type:"boolean",default:false},
     "agency-example":{type:"boolean",default:false},
     "agency-corrections":{type:"boolean",default:false},
     "brokerage-corrections":{type:"boolean",default:false},
@@ -436,6 +440,8 @@ if (args.help) {
 }
 
 if(args["wealth-corrections"]){const {wealthCorrections}=await import("./wealth-corrections");console.log(JSON.stringify(wealthCorrections()));process.exit(0);}
+if(args["equipment-example"]){const {leaseExample}=await import("./equipment");console.log(JSON.stringify(leaseExample()));process.exit(0);}
+if(args["batch-a"]){const {batchA}=await import("./batch-a");console.log(JSON.stringify(batchA()));process.exit(0);}
 if(args["agency-example"]){const {agencyExample}=await import("./agency");console.log(JSON.stringify(agencyExample()));process.exit(0);}
 if(args["agency-corrections"]){const {agencyCorrections}=await import("./agency-corrections");console.log(JSON.stringify(agencyCorrections()));process.exit(0);}
 if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./brokerage");console.log(JSON.stringify(brokerageCorrections()));process.exit(0);}

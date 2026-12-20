@@ -304,6 +304,16 @@ export function recordCustomers(catalog: Catalog, state: GameState, decided: Pic
   loanBalances(state.bank.loans, loans);
   const now = holdersOf(catalog, state.bank.deposits, loans, month.prices);
   const opened = newHolders(catalog, month.inflow, month.closed, month.prices, new Float64Array(K * H));
+  for(const d of state.entityBooks?.leases??[]){
+    const p=catalog.loans.findIndex(x=>x.id==='equipment_lease');
+    const at=Number(map.loanKind[p])*H+Number(map.loanHolding[p]);
+    const t=state.businesses.cases.find(x=>x.id===d.id)?.terms.lease;
+    const h=d.history.at(-1);
+    if(t&&h&&at>=0){
+      now[at]=Number(now[at])+h.files/config.accountsPerHolder.specialty;
+      opened[at]=Number(opened[at])+h.opened/t.ticket/config.accountsPerHolder.specialty;
+    }
+  }
   const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
   const issued=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);
   const cardAt=CUSTOMER_KINDS.indexOf('households')*H+HOLDINGS.indexOf('agentCard');
@@ -614,6 +624,14 @@ export function customerValues(catalog: Catalog, state: GameState): { readonly m
     }
     margin[c] = (margin[c] as number) + (earned - balance * fedFunds) / CENTS;
   });
+  for(const d of state.entityBooks?.leases??[]){
+    const kind=Number(map.loanKind[catalog.loans.findIndex(p=>p.id==='equipment_lease')]);
+    if(kind<0)continue;
+    for(const x of d.cohorts){
+      const paying=x.investment-x.late.reduce((v,n)=>v+n,0);
+      margin[kind]=Number(margin[kind])+(paying*x.rate-x.investment*fedFunds)/CENTS;
+    }
+  }
   // Recurring compensation only. Acquisition bounty is not a perpetual margin.
   const card=state.entityBooks?.services?.desks.find(d=>d.pool==='cards')?.history.at(-1);
   const own=state.entityBooks?.services?.desks.find(d=>d.issuing)?.history.at(-1);

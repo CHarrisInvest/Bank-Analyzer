@@ -1,3 +1,4 @@
+import {equipmentLines} from '@denovo/config';
 import {programs} from './sba-economics';
 import {servicingNet} from './servicing';
 import { allocationOrder, STAFFED_FUNCTIONS, type AllocationOrder } from '@denovo/config';
@@ -107,11 +108,13 @@ function derive(c: Catalog, rows: Fact[], target: number) {
     const feeBusiness =
       f.product === 'debit' || f.product === 'boxes' || (f.entity > 0 && f.product.startsWith('business.') && f.platform > 0);
     f.operational = feeBusiness
-      ? round(Math.max(0, f.noninterestIncome) * 12 * c.config.profit.operationalShare)
+      ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line) ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
     f.capital = round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
-    if((f.line==='ownCards'&&f.product.startsWith('credit_card_'))||(f.line==='networking'&&f.product==='securities_based'))
+    if(equipmentLines.includes(f.line)&&f.product.startsWith('business.'))
+      f.expected=round(f.originations*(c.loans.find(p=>p.id==='equipment_lease')?.credit.ttcNco??0));
+    else if((f.line==='ownCards'&&f.product.startsWith('credit_card_'))||(f.line==='networking'&&f.product==='securities_based'))
       f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
     else if (f.originations && !(f.line==='sba'&&f.product==='sba_7a'))
       f.expected = round(f.originations * (c.loans.find((p) => p.id === f.product)?.credit.ttcNco ?? 0));
@@ -296,7 +299,8 @@ export function capture(
   for (const item of b.capital?.items ?? []) {
     const [kind, id] = item.id.split(':');
     const f = id && ['loan', 'pastDue', 'sale', 'commitment'].includes(kind ?? '') ? loans.get(id) : null;
-    (f ?? alm).rwa += item.exposure * item.weight;
+    if(id==='equipment_lease'&&book.equipment)alm.rwa+=item.exposure*item.weight;
+    else (f ?? alm).rwa += item.exposure * item.weight;
   }
   const deposits = new Map<string, Fact[]>();
   c.deposits.forEach((p, i) => {
@@ -381,6 +385,11 @@ export function capture(
     const f=row('boxes','boxes');
     f.accounts=s.entityBooks.boxes.reduce((v,b)=>v+b.occupied,0);
     products.set('boxes',f);
+  }
+  for(const d of s.entityBooks?.leases??[]){
+    if(named(s,d.id)!=='equipment'&&d.history.at(-1)?.campaign)
+      products.set('business.'+d.id,row('referrals','referrals.'+d.id));
+    if(named(s,d.id)==='equipment')products.set('business.'+d.id,row('equipment','business.'+d.id));
   }
   for(const d of s.entityBooks?.sba??[]){
     const f=row('sba','business.'+d.id);
@@ -631,6 +640,27 @@ export function capture(
     alm.rwa-=f.rwa;
     f.deduction=round(h.right*(1-share));
   }
+  for(const d of s.entityBooks?.leases??[]){
+    const h=d.history.at(-1);
+    if(!h||h.month!==month)continue;
+    const f=rows.find(f=>f.entity>0&&f.product==='business.'+d.id&&equipmentLines.includes(f.line));
+    if(!f)throw Error('Missing lease attribution');
+    f.fte=h.seats+h.support;
+    f.platform=h.cost?1:0;
+    f.transactions=h.files;
+    f.payout=h.commission;
+    f.balance=h.stock;
+    f.originations=h.opened;
+    f.months=Math.max(1,h.life*(1+h.residual/Math.max(1,h.stock))/2);
+    f.rwa=h.stock;
+    if(f.entity===1){
+      f.rwa+=d.cohorts.reduce((n,x)=>n+Number(x.late[2]),0)*(c.config.capital.riskWeights.pastDue-1);
+      const charge=round(h.stock*(match.curve(f.months)+c.config.profit.optionLoan)/12);
+      f.ftp-=charge;
+      alm.ftp+=charge;
+      alm.rwa-=f.rwa;
+    }
+  }
   // Fixed precision on nonmonetary activity only. Same inputs on both forecast paths.
   const active: Fact[] = [];
   for (const f of rows) {
@@ -638,6 +668,7 @@ export function capture(
     if (
       f.entity === 1 &&
       loans.has(f.product) &&
+      f.line!=='ownCards' && f.line!=='networking' &&
       !f.cash &&
       !f.balance &&
       !f.rwa &&
@@ -752,6 +783,15 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
     if (i === n - 1 && h.method !== m.method) return 'Allocation election mismatch';
     check(c, record, bank);
     if (!tick) {
+      for(const d of s.entityBooks?.leases??[]){
+        const a=d.history.find(h=>h.month===i);
+        if(!a)continue;
+        const owner=s.entityBooks?.children.find(x=>x.scope===d.id)?.id??1;
+        const f=rows.find(f=>f.entity===owner&&f.product==='business.'+d.id);
+        if(!f||f.balance!==a.stock||f.interestIncome!==a.interest+a.penalty||f.noninterestIncome!==a.gain||
+          f.provision!==a.provision||f.originations!==a.opened||f.payout!==a.commission||
+          (owner===1&&(f.cash!==a.cash-a.campaign||f.noninterestExpense!==a.cost+a.campaign)))return 'Invalid lease attribution';
+      }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];
         if(!a)continue;
@@ -852,7 +892,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const child=s.entityBooks?.children.find(x=>x.id===r.entity);
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
-          desk?.agency?.claim??desk?.wealth?.claim:0;
+          desk?.agency?.claim??desk?.wealth?.claim??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
         if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {

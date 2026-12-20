@@ -1,3 +1,4 @@
+import {leaseContract,equipmentLines} from './equipment';
 import {agencyContract,licenseEvidence,permitsInsurance} from './agency';
 import {wealthContract,wealthLines} from "./wealth";
 import {trustContract} from "./trust";
@@ -49,7 +50,9 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  (t.lease? equipmentLines.includes(t.line)&&(!('producers' in t.route)||t.route.producers<=500)&&
+   (t.route.mode!=='partner'||t.lease.vendor?.name===t.route.counterparty):!['equipment','leasingCompany'].includes(t.line)&&!(t.line==='leasing'&&t.route.mode==='partner'))&&
   permitsInsurance(t.line,t.agency)&&(!t.agency||(!('producers' in t.route)||t.route.producers<=500))&&
   wealthLines.includes(t.line)===!!t.wealth && (!t.wealth||((t.line==='networking')===!!t.wealth.network &&
    (!t.wealth.network||t.route.mode==='partner'&&t.route.bankShare>=0.3&&t.route.bankShare<=0.4)&&
@@ -67,7 +70,7 @@ export const businessCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...signature, action: z.literal('launch'), terms }),
   z.strictObject({ ...signature, action: z.literal('relicense'), evidence: licenseEvidence }),
   z.strictObject({ ...signature, action: z.literal('offer'), ...offer }),
-  z.strictObject({ ...signature, action:z.literal('convert'), wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
+  z.strictObject({ ...signature, action:z.literal('convert'), vendor:leaseContract.shape.vendor, wealth:wealthContract.optional(), counterparty:id,bankShare:fraction.gt(0).lt(1),setupCents:natural }),
   z.strictObject({ ...signature, action: z.enum(['renew','restart','cancel','runoff']) }),
 ]);
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;

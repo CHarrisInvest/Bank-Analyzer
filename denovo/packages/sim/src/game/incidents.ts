@@ -25,7 +25,7 @@ import { exp, log, pow } from '../core/dmath';
 import { cents, roundHalfAway } from '../core/money';
 import type { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { priceLevel } from './compliance';
+import { priceLevel, supervisedPrograms } from './compliance';
 import type { PlayerDecisions } from './decisions';
 import { backOfficeQualities } from './operations';
 import { complaintsAt, shockSatisfactionBy } from './satisfaction';
@@ -173,7 +173,7 @@ export function incidentOdds(catalog: Catalog, state: GameState, decided: Pick<P
   const along = clamp(log(Math.max(assets, 1) / c.from) / log(c.to / c.from), 0, 1);
   let vendors = 3 + (catalog.config.fees.features.filter((_, i) => decided.features[i]).length) + decided.upgrades.filter(Boolean).length;
   BACK_OFFICE_FUNCTIONS.forEach((_, i) => (vendors += (decided.backOffice[i] ?? 0) === 0 ? 1 : 0));
-  annual[KIND.cyber] = (c.annual + (c.largest - c.annual) * along) * against(config, quality.itSecurity, c.security) * pow(strength('itCyber'), -c.programElasticity) * (1 + c.perVendor * Math.max(0, vendors - c.vendorsFree)) * (1 + c.perPartner * state.programs.partners.programs.length) * effects.cyber;
+  annual[KIND.cyber] = (c.annual + (c.largest - c.annual) * along) * against(config, quality.itSecurity, c.security) * pow(strength('itCyber'), -c.programElasticity) * (1 + c.perVendor * Math.max(0, vendors - c.vendorsFree)) * (1 + c.perPartner * supervisedPrograms(state)) * effects.cyber;
   annual[KIND.outage] = kinds.outage.annual * size * effects.outage * against(config, quality.itSecurity, kinds.outage.security);
   annual[KIND.fraud] = kinds.fraud.annual * size * errors * growthFactor(catalog, state) * against(config, quality.internalAudit, kinds.fraud.audit) * against(config, quality.loanReview, kinds.fraud.loanReview) * effects.fraud;
   annual[KIND.wireFraud] = kinds.wireFraud.annual * size * errors * against(config, quality.internalAudit, kinds.wireFraud.audit) * pow(strength('bsaAml'), -kinds.wireFraud.programElasticity);

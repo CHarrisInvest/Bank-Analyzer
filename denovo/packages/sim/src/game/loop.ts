@@ -1,6 +1,7 @@
+import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
-import {registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
+import {registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
@@ -344,6 +345,7 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewLease(state:GameState,lease:NonNullable<DecisionPatch["lease"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewSba(state:GameState,sba:NonNullable<DecisionPatch["sba"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAgencyTransfer(state:GameState,order:NonNullable<DecisionPatch['agencyTransfer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewWealthTransfer(state:GameState,order:NonNullable<DecisionPatch['wealthTransfer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
@@ -385,6 +387,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerMortgages(config,catalog.chart);
   registerServicing(config,catalog.chart);
   registerWealth(config,catalog.chart);
+  registerEquipment(config,catalog.chart);
   registerAgency(config,catalog.chart);
   registerTrust(config,catalog.chart);
   // Engine inputs are immutable. Hash lazily, once, outside the month loop.
@@ -541,7 +544,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // operating desk. Keep only the player's footprint in either projection.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
       const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
-      return o.action==='commit'&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
+      return o.action==='commit'&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
     })&&state.industry&&industry&&markets){
       const current=state.industry;
       copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
@@ -681,6 +684,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       if (state.status !== 'active') return { ok: false, issues: [{ control: 'career', code: 'notAllowed' }] };
       const { partners, participations, approvals } = state.programs;
       const { settings, result } = applyPatch(catalog, state.settings, patch, officeLimits(catalog, markets, state), state.meta.monthIndex, {
+        equipment:state.entityBooks?.leases?.some(d=>state.businesses.cases.some(b=>b.id===d.id&&b.status==='effective'))??false,
         approvals: approvals.status,
         approvalsAllowed: approvalsAllowed(catalog, state),
         approvalsWaiting: config.programs.approvals.filter((approval) => applicationBusy(catalog, state, 'guaranteedLending', approval.id)).map((approval) => approval.id),
@@ -706,6 +710,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
+        ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)
         ?? (patch.sba!==undefined?submitSba(draft,patch.sba):null)
         ?? (patch.servicing!==undefined?submitServicing(catalog,draft,patch.servicing):null)
         ?? editServices(draft,patch,settings.modes.staffing)
@@ -827,6 +832,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     previewTreasury(state,treasury,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{treasury});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    previewLease(state,lease,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{lease});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     previewSba(state,sba,request={months:config.game.budgets.forecastMonths}){

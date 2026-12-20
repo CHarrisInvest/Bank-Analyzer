@@ -106,9 +106,28 @@ export interface ProgramNeed {
   readonly partners: number;
 }
 
+// 6.3.8 covers funded dealer origination programs, including those in
+// bank operating subsidiaries. A referral-only vendor does not underwrite.
+// An outside BHC lessor does not put its production on the bank's return.
+function dealerPrograms(s: GameState, month?: number) {
+  let count = 0;
+  for (const d of s.entityBooks?.leases ?? []) {
+    const terms = s.businesses.cases.find(b => b.id === d.id)?.terms;
+    if (terms?.route.mode !== 'partner' || terms.line === 'leasingCompany') continue;
+    const h = d.history.at(-1);
+    if (month !== undefined) count += h?.month === month ? h.vendor : 0;
+    else if (d.exit === undefined) count++;
+  }
+  return count;
+}
+
+export function supervisedPrograms(state: GameState): number {
+  return state.programs.partners.programs.length + (state.entityBooks?.leases ? dealerPrograms(state) : 0);
+}
+
 export function programNeeds(catalog: Catalog, state: GameState, drivers = complianceDrivers(catalog, state)): readonly ProgramNeed[] {
   const config = catalog.config.compliance;
-  const partners = state.programs.partners.programs.length;
+  const partners = supervisedPrograms(state);
   return COMPLIANCE_PROGRAMS.map((id) => {
     const program = config.programs[id];
     let onBalances = 0;
@@ -298,7 +317,8 @@ export function recordCompliance(catalog: Catalog, state: GameState, levels: Rea
     const now = compliance.strength[i] as number;
     compliance.strength[i] = now + config.buildPace * (levels[id] - now);
   });
-  compliance.partnerLent[compliance.partnerAt] = state.programs.partners.programs.reduce((total, program) => total + program.lastMonth, 0);
+  compliance.partnerLent[compliance.partnerAt] = state.programs.partners.programs.reduce((total, program) => total + program.lastMonth, 0)
+    + (state.entityBooks?.leases ? dealerPrograms(state, month) : 0);
   compliance.partnerAt = (compliance.partnerAt + 1) % compliance.partnerLent.length;
   ageProperty(catalog, state, month);
 }

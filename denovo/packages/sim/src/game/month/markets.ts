@@ -1,3 +1,4 @@
+import {equipmentOffer} from '../../businesses/equipment';
 import { ratings as agency } from '@denovo/config';
 import { investmentGrade } from '../../corporate/scorecard';
 /**
@@ -59,7 +60,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     return { rates: franchiseSegmentRates(catalog, model, guest, book, state.rates, decisions.depositOffered, segmentRates, decisions.depositTerms, lines), terms };
   }
   // What the loan origination system and automated underwriting do to the share of approved loans that close.
-  const lendingOf = (decisions: PlayerDecisions, state?: GameState) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits, ...(state ? { through: pullThroughByProduct(catalog, state.technology) } : {}) });
+  const lendingOf = (decisions: PlayerDecisions, state?: GameState) => ({ pricingLevel: decisions.loanPricingLevel, standardsLevel: decisions.loanStandardsLevel, offered: state?equipmentOffer(catalog,state,decisions.loanOffered):decisions.loanOffered, terms: decisions.loanTerms, tierLimits: decisions.loanTierLimits, ...(state ? { through: pullThroughByProduct(catalog, state.technology) } : {}) });
   return {
     marketSizing: [
       (state, ctx) => {
@@ -121,7 +122,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const { repaid, chargedOff } = industryMonth.runOff(state.industry, { rates: state.rates, cycle: work.cycle, credit: industryCreditEnv(state, ctx) });
         const counties = state.regional && regional && regional.count === markets.counties ? state.regional.growth.subarray(GROWTH_AT.income * regional.count, (GROWTH_AT.income + 1) * regional.count) : null;
         const decisions = decisionsOf(state);
-        const postures = franchise ? franchisePostures(catalog, franchise, lendingOf(decisions)) : [];
+        const postures = franchise ? franchisePostures(catalog, franchise, lendingOf(decisions,state)) : [];
         const visitor = state.franchise && franchise ? { guest: state.franchise, postures, bring: loanBring(state.customers, franchise, state.franchise, postures), appeal: loanAppeal(catalog, state.satisfaction, franchise.familyOf), ...(work.marketing.county ? { county: work.marketing.county } : {}) } : undefined;
         // Each loan market's demand answers to the economy as it bears on that kind of loan, and to the time of year.
         const swing = config.industry.behavior.growth.cycleSwing;

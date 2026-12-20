@@ -7,7 +7,7 @@ import { incidentFindingOdds } from './incidents';
 import type { Catalog } from '../bank/catalog';
 import { pow } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
-import { complianceLevels, findingOdds, guidanceStanding, partnerOversight, partnerYear, programCost, programNeeds, propertyLoansHeld, propertyPastLimit, type ProgramNeed } from './compliance';
+import { supervisedPrograms, complianceLevels, findingOdds, guidanceStanding, partnerOversight, partnerYear, programCost, programNeeds, propertyLoansHeld, propertyPastLimit, type ProgramNeed } from './compliance';
 import { bookFindings, conditionHolds, FINDING, isProgramFinding, type Finding } from './findings';
 import type { GameState } from './state';
 
@@ -98,7 +98,7 @@ export function complianceView(catalog: Catalog, state: GameState): ComplianceVi
     programs,
     level: { ...config.level },
     totals: { need: programs.reduce((total, p) => total + p.need, 0), cost: programs.reduce((total, p) => total + p.cost, 0) },
-    partners: { programs: state.programs.partners.programs.length, lentYear: partnerYear(state) / CENTS, overseen: partnerOversight(catalog, state) / CENTS, within: partnerYear(state) <= partnerOversight(catalog, state) },
+    partners: { programs: supervisedPrograms(state), lentYear: partnerYear(state) / CENTS, overseen: partnerOversight(catalog, state) / CENTS, within: partnerYear(state) <= partnerOversight(catalog, state) },
     concentration: {
       construction: guidance.construction,
       commercialRealEstate: guidance.commercialRealEstate,

@@ -221,3 +221,24 @@ export function registerAgency(bank:BankConfig,chart:ChartOfAccounts){
  accounts:{claim:'asset',income:'noninterestIncome'},effects:[],kpis,
  validate(line){if((line.id==='protection'&&line.entity!=='bank')||(line.id==='limitedAgency'&&line.entity!=='bhc_sub'))throw Error('Invalid insurance owner');}}]])});
 }
+
+export function registerEquipment(bank:BankConfig,chart:ChartOfAccounts){
+ const q=bank.equipment;
+ const p=bank.loanProducts.find(x=>x.id==='equipment_lease');
+ if(!p||p.rate.type!=='fixed'||p.riskWeight!==1||p.ledger.balance!=='1471'||p.ledger.interestIncome!=='4150')throw Error('Invalid lease product');
+ const products=[p.id],kpis=['utilization','residual','investment','yield','loss'];
+ const lines=['equipment','leasing','leasingCompany'].map((id,i)=>{
+  const a=bank.authority.profiles.find(x=>x.id===id);
+  if(!a||a.entity!==['bank','bank_sub','bhc_sub'][i])throw Error('Invalid lease owner');
+  return {schemaVersion:1,id,name:a.note,family:'equipment',entity:a.entity,legalGates:[],approvals:[],licenses:[],
+   recommendation:{minAssets:q.scale/100,note:a.note},
+   launchModes:Object.fromEntries(a.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+   products,accounts:p.ledger,volumeMetric:'loans',revenueModel:{engine:'equipment',params:{vendor:q.vendorFee}},staffing:{templateId:'equipment'},
+   costs:{fixed:{desk:q.platform/100},perUnit:{service:q.service/100},steps:[{trigger:'files',oneTime:0,ongoing:q.supportCost/100}]},
+   capital:{method:'rwa',riskWeight:p.riskWeight},macroFactors:[],synergies:[],addons:[],kpis,
+   exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ return businessCatalog(lines,bank,chart,{templates:new Map([['equipment',['relationshipSupport','opsSpecialist']]]),approvals:[],macro:[],
+ engines:new Map([['equipment',{family:'equipment',entities:['bank','bank_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'loans',products,
+ accounts:{balance:'asset',interestIncome:'interestIncome'},effects:[],kpis,validate(line){if(line.products[0]!==p.id)throw Error('Missing equipment product');}}]])});
+}

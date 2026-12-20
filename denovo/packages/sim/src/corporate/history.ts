@@ -102,6 +102,13 @@ function bankDetail(catalog: Catalog, state: GameState) {
   const { grid } = loans;
   const undrawn = undrawnByProduct(grid, 0, new Float64Array(catalog.loans.length));
   const credit = catalog.loans.map((p,i) => {
+    if(loans.equipment&&p.id==='equipment_lease'){
+      const desks=state.entityBooks?.leases?.filter(d=>!state.entityBooks?.children.some(x=>x.scope===d.id))??[];
+      const late=(i:number)=>desks.reduce((v,d)=>v+d.cohorts.reduce((w,x)=>w+Number(x.late[i]),0),0);
+      const sum=(key:'chargeOff'|'recovered'|'provision')=>desks.reduce((v,d)=>v+(d.history.at(-1)?.[key]??0),0);
+      return {id:p.id,days30:late(0),days60:late(1),days90:0,nonaccrual:late(2),undrawn:0,
+       chargedOff:sum('chargeOff'),recovered:sum('recovered'),provision:sum('provision'),allowance:loans.equipment.acl,unfunded:0};
+    }
     const stages = new Float64Array(LATE_SLOTS);
     const width = grid.tiers * grid.buckets;
     if (grid.late) for (let cell = i * width; cell < (i+1) * width; cell++) {

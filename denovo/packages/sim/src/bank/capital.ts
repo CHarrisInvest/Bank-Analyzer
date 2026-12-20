@@ -205,7 +205,7 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: Arra
     if (held && (held[i] as number) === 0) continue;
     let behind = 0;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
-    out[i] = behind;
+    out[i] = behind+(bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
   }
   return out;
 }
@@ -231,6 +231,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   let listed = cash;
   const loans = new Float64Array(catalog.loans.length);
   loanBalances(bank.loans, loans);
+  if(bank.loans.equipment)loans[catalog.loans.findIndex(x=>x.id==='equipment_lease')]=bank.loans.equipment.investment;
   const pastDue = pastDueByProduct(catalog, bank, loans);
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
@@ -475,7 +476,7 @@ function netDta(bank: PlayerBank, optOut: boolean): { lossCarryforward: number; 
 }
 
 function allowanceOf(bank: PlayerBank): number {
-  let total = 0;
+  let total = bank.loans.equipment?.acl??0;
   for (let i = 0; i < bank.loans.allowance.length; i++) total += bank.loans.allowance[i] as number;
   return total;
 }

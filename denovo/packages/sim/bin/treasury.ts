@@ -6,7 +6,7 @@ import { createEngine, money, type GameState, type DecisionPatch } from '../src/
 import { fixtureAssets } from '../test/macro-fixture';
 import { industryFixture } from '../test/industry-fixture';
 import { marketsFixture } from '../test/markets-fixture';
-const markets = marketsFixture();
+export const markets = marketsFixture();
 const industry = industryFixture();
 markets.loanTam.meta.fees = servicePools.map((id) => ({
   id,

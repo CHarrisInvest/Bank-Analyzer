@@ -161,11 +161,12 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
       if (held < 0 || !Number.isSafeInteger(held)) failures.push(`${bank.name}: a ${p.id} cohort holds ${held} cents`);
       balance += held;
     }
+    if(p.id==="equipment_lease")balance+=loans.equipment?.investment??0;
     loanAccounts.set(p.ledger.balance, (loanAccounts.get(p.ledger.balance) ?? 0) + balance);
     if ((loans.allowance[product] as number) < 0) failures.push(`${bank.name}: allowance for ${p.id} is negative (${loans.allowance[product]} cents)`);
   });
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
-  tie('allowance for credit losses', total(loans.allowance), catalog.roles.allowance, -1);
+  tie('allowance for credit losses', total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);
   // Loans that are behind are part of their cohort, and the allowance rolls forward: what it was, with the month's provision for loans and recoveries, less what was charged off.
   const { late } = grid;

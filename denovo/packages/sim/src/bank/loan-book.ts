@@ -32,6 +32,7 @@ import { benchmarkRate, type MarketRates } from './market-rates';
 const QUARTERS_PER_YEAR = 4;
 
 export interface LoanBook {
+  equipment?:{investment:number;acl:number;late:number;feeBasis:number;positions:{amount:number;rate:number;months:number;residual:number}[]};
   grid: LoanGrid;
   flows: LoanFlows;
   /** Allowance for credit losses by product, cents. */

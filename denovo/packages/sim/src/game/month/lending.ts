@@ -1,3 +1,4 @@
+import {leaseIntake,product} from '../../businesses/equipment';
 import {requestLine} from '../../businesses/brokerage-books';
 import {authorize} from '../../businesses/issuing';
 import {intake,limitSba,place,type File} from '../../businesses/sba';
@@ -23,6 +24,7 @@ import { netAssets, totalDeposits } from '../../bank/measures';
 import { cashBalance } from '../../bank/bank';
 import { roundHalfAway } from '../../core/money';
 import { commissionOn, lendingCapacityOf } from '../staffing';
+import { capitalRoom } from '../../bank/capital';
 import { holdToGate } from '../growth-gate';
 import { MATERIAL_ACTIONS, MATERIAL_LOANS, PARTICIPATION_BUYS, PARTICIPATION_OFFERS, PARTNER_MONTH, PARTNER_OFFERS, PARTNER_RECORD, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
@@ -73,7 +75,23 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const own = cashBalance(catalog, bank) - minimumCash;
           capacity = Math.min(capacity, Math.max(0, Math.floor(own + Math.min(Math.max(0, sources.cash - own) + sources.borrowed, work.hold.borrowRoom))));
         }
-        const room = Math.max(0, capacity - bills);
+        let room = Math.max(0, capacity - bills);
+        // A signed direct lease consumes both cash and 100% RWA room.
+        // Pass only the unspent capacity on to the ordinary closings.
+        let leased = 0;
+        if (state.entityBooks?.leases) {
+          const index = product(catalog);
+          const market = parts.franchise?.marketOf[index] ?? -1;
+          let allowed = room;
+          if (chosen.growthGate && !state.settings.takenOver.loans[index] && bank.capital) {
+            const limits = capitalRoom(bank.capital, chosen.capitalTargets).byTarget;
+            if (bank.capital.riskWeightedAssets > 0)
+              allowed = Math.max(0, Math.min(room, limits.cet1, limits.total));
+            if (state.governance.late > state.governance.creditLimit) allowed = 0;
+          }
+          leased = leaseIntake(catalog, state, loanPlan, allowed, work.marketing.leadLoans[market] ?? 0);
+          room -= leased;
+        }
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         const lenders=lendingCapacityOf(catalog,state);
         const office=state.mortgages?prepareMortgage(catalog,state,loanPlan,lenders):undefined;
@@ -85,7 +103,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(state.entityBooks?.services)authorize(catalog,state,closing,calendar.monthOfYear(ctx.month),Math.max(0,1-work.cycle.demandMultiple));
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
         if (chosen.growthGate) {
-          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing, state.governance.late > state.governance.creditLimit);
+          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing, state.governance.late > state.governance.creditLimit, leased);
           if (gated.by !== null) state.alerts.push({ kind: 'lendingHeld', severity: 'amber', month: ctx.month, amount: gated.held, policy: gated.by });
         }
         let waited = 0;

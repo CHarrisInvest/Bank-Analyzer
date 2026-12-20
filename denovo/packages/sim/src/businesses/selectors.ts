@@ -1,3 +1,5 @@
+import {equipmentLines} from '@denovo/config';
+import {leaseQuote,leaseCurves,installation} from './lease-economics';
 import {agencyBars,appointments,licenseExpiry} from './agency';
 import {commissioning} from './brokerage';
 import {providerDue,wealthBars} from './wealth';
@@ -84,6 +86,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      equipment:s.entityBooks?.leases?.find(d=>d.id===c.id)?.history.at(-1)??null,
       sba:s.entityBooks?.sba?.find(d=>d.id===c.id)?.history.at(-1)??null,
       servicing:s.entityBooks?.servicing?.find(d=>d.id===c.id)?.history.at(-1)??null,
       mortgage: s.mortgages?.find((d) => d.id === c.id)?.history.at(-1) ?? null,
@@ -168,7 +171,7 @@ export function businessView(
             ? catalog.config.authority.shortMonths
             : catalog.config.authority.newMonths,
       })),
-      breakEven: p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
+      breakEven: equipmentLines.includes(p.id)?leaseCurves(catalog,installation(catalog)):p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
       basis:
         'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
@@ -181,6 +184,15 @@ export function businessView(
       const entity = subsidiary(catalog, state, c.id);
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
+      if(c.terms.lease){
+        const h=lease?.history.at(-1);
+        constraints.funding=!!lease&&!h?.unpaid;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.capacity=h?.capacity??0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0&&!c.pending;
+      }
       const sba=state.entityBooks?.sba?.find(d=>d.id===c.id);
       if(sba){
         const h=sba.history.at(-1);
@@ -244,6 +256,7 @@ export function businessView(
       }
       return {
         ...c,
+        equipment:leaseQuote(catalog,state,c,lease),
         sba:sba??null,
         sbaQuote:c.terms.line==='sba'?estimate():null,
         servicing:servicing??null,
@@ -332,8 +345,8 @@ export function productAttribution(c: Catalog, s: GameState) {
       id: p.id,
       through: p.offered.through,
       owner: p.offered.through === 'business' ? p.offered.business : p.family,
-      offered: decisions.loanOffered[i],
-      balance: Number(loan[i]),
+      offered: p.id==='equipment_lease'&&s.entityBooks?.leases?s.entityBooks.leases.some(d=>!!d.history.at(-1)?.capacity):decisions.loanOffered[i],
+      balance: Number(loan[i])+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
     })),
   };
 }

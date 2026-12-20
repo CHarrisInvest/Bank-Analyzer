@@ -1,3 +1,4 @@
+import {equipmentOffer} from '../businesses/equipment';
 /**
  * Marketing and brand (11_customers_satisfaction_marketing.md §4-§6; 05 §4.3, §5; appendix B §8;
  * OWNER_DECISIONS.md 7.P4, 7.P5). The player's budget, simple or line by line, is spent each month
@@ -509,7 +510,9 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
   else work.leadLoans.fill(0);
   const qualityWeight = new Float64Array(F);
   const county: CountyMarketing | null = guest ? { deposits: new Float64Array(counties * S), loans: new Float64Array(counties * M), pull: new Float64Array(counties).fill(1) } : null;
-  const postures = franchise && guest ? franchisePostures(catalog, franchise, { pricingLevel: decided.loanPricingLevel, standardsLevel: decided.loanStandardsLevel, offered: decided.loanOffered, terms: decided.loanTerms, tierLimits: decided.loanTierLimits }) : [];
+  const postures = franchise && guest ? franchisePostures(catalog, franchise, { pricingLevel: decided.loanPricingLevel, standardsLevel: decided.loanStandardsLevel, offered: equipmentOffer(catalog,state,decided.loanOffered), terms: decided.loanTerms, tierLimits: decided.loanTierLimits }) : [];
+  const lease=state.entityBooks?.leases?.find(d=>d.history.at(-1)?.capacity);
+  const leaseMarket=lease?franchise?.marketOf[catalog.loans.findIndex(p=>p.id==='equipment_lease')]??-1:-1;
   const familyPosture = new Float64Array(F);
   const familyMarkets = new Float64Array(F);
   postures.forEach((posture, m) => {
@@ -518,6 +521,13 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
     familyPosture[f] = (familyPosture[f] as number) + posture;
     familyMarkets[f] = (familyMarkets[f] as number) + 1;
   });
+  const leaseRow=lease?.history.at(-1);
+  if(leaseRow&&leaseMarket>=0){
+    const target=MARKETING_TARGETS.indexOf('commercial');
+    let spend=0;
+    for(let channel=0;channel<C;channel++)spend+=Number(work.spend[channel*W+target]);
+    leaseRow.campaign=roundHalfAway(CENTS*spend/(1+Number(familyMarkets[Number(map.family[target])])));
+  }
   const dynamics = catalog.config.marketDynamics.deposits;
   const customers = catalog.config.customers;
   if (guest && county && media) {
@@ -609,7 +619,15 @@ export function planMarketing(parts: MarketingParts, state: GameState, decided: 
           }
           const fam = map.family[t] as number;
           if (fam < 0 || !franchise) return;
-          const amount = accounts * customers.averageLoan[LOAN_FAMILIES[fam] as (typeof LOAN_FAMILIES)[number]] * prices;
+          let amount = accounts * customers.averageLoan[LOAN_FAMILIES[fam] as (typeof LOAN_FAMILIES)[number]] * prices;
+          // Commercial outreach is a single pool. Reserve an equal market
+          // slice for financing and deduct it from ordinary business leads.
+          if(tid==='commercial'&&leaseMarket>=0){
+            const part=amount/(1+Number(familyMarkets[fam]));
+            amount-=part;
+            (county.loans as Float64Array)[k*M+leaseMarket]=Number(county.loans[k*M+leaseMarket])+part;
+            work.leadLoans[leaseMarket]=Number(work.leadLoans[leaseMarket])+part;
+          }
           // Spread over the markets of its kind the bank lends in, by what it holds in each here, or evenly.
           let held = 0;
           let open = 0;
@@ -673,9 +691,15 @@ export function payMarketing(catalog: Catalog, state: GameState, work: Marketing
   state.marketing.refreshPaid = work.refresh;
   state.marketing.disclosurePaid = work.disclosure;
   const lines: PostingLine[] = [];
+  const lease=state.entityBooks?.leases?.find(d=>d.history.at(-1)?.campaign);
+  const campaign=lease?.history.at(-1)?.campaign??0;
   const cost=work.cardCosts;
   const split=(id:string,total:number,part:number)=>{
     const cardPart=part;
+    if(lease&&id==='marketing'){
+      lines.push(debit(account(id),cents(campaign),{line:'business.'+lease.id}));
+      part+=campaign;
+    }
     for(const w of [...work.wealth??[],...work.agency??[]]){
       const portion=id==='marketing'?w.media:w.disclosure;
       if(portion)lines.push(debit(account(id),cents(portion),{line:'business.'+w.id}));
@@ -696,6 +720,10 @@ export function payMarketing(catalog: Catalog, state: GameState, work: Marketing
     const portion=w.media+w.disclosure;
     if(portion)lines.push(credit(catalog.roles.cash,cents(portion),{line:'business.'+w.id}));
     attributable+=portion;
+  }
+  if(lease&&campaign){
+    lines.push(credit(catalog.roles.cash,cents(campaign),{line:'business.'+lease.id}));
+    attributable+=campaign;
   }
   const tagged=work.trust?work.trust.media+work.trust.disclosure:0;
   if(work.trust&&tagged)lines.push(credit(catalog.roles.cash,cents(tagged),{line:'business.'+work.trust.id}));

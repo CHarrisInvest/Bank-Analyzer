@@ -250,7 +250,8 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (state, ctx) => {
         // After funding (including brokered money), before tax. Forecasts have the
         // same customer books and fixed geography even without the industry state.
-        if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets);
+        if (state.franchise && franchise) reconcileFranchise(catalog, franchise, state.franchise, state.bank.deposits, state.bank.loans, state.markets,
+          state.entityBooks?.leases?.reduce((sum,d)=>sum+(state.entityBooks?.children.some(x=>x.scope===d.id)?d.history.at(-1)?.stock??0:0),0));
         work.bankReturn = accrueIncomeTax(catalog, state.bank, ctx.month, {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           yearEnd: calendar.isYearEnd(ctx.month),

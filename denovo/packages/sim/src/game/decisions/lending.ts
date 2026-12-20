@@ -101,7 +101,7 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
       for (const [id, level] of Object.entries(patch[key] ?? {})) {
         const i = catalog.loans.findIndex((p) => p.id === id);
         if (i < 0) issues.push({ control: `${key}.${id}`, code: 'unknown' });
-        else if (!settings.loanOffered[i]) issues.push({ control: `${key}.${id}`, code: 'notAllowed' });
+        else if (!settings.loanOffered[i]&&!(standing?.equipment&&id==='equipment_lease')) issues.push({ control: `${key}.${id}`, code: 'notAllowed' });
         else if (whole(`${key}.${id}`, level, 1, 5)) target[i] = level;
       }
     }
@@ -144,7 +144,7 @@ export const lendingControls: ControlSet<LendingSettings, LendingDecisions> = {
       const i = catalog.loans.findIndex((p) => p.id === id);
       const control = `loanTierLimits.${id}`;
       if (i < 0 || !Array.isArray(limits) || limits.length !== catalog.tiers) issues.push({ control, code: 'unknown' });
-      else if (!settings.loanOffered[i]) issues.push({ control, code: 'notAllowed' });
+      else if (!settings.loanOffered[i]&&!(standing?.equipment&&id==='equipment_lease')) issues.push({ control, code: 'notAllowed' });
       else if (limits.every((limit, t) => inRange(`${control}.${t}`, limit as number, 0, 1))) limits.forEach((limit, t) => (next.loanTierLimits[i * catalog.tiers + t] = limit as number));
     }
     if (patch.lendingPolicy) {

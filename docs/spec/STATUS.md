@@ -4,10 +4,10 @@ The one page a new session reads to pick the work up. It is updated in every sta
 (`CLAUDE.md` §8). The record of what was built and why is
 `24_design_decisions_and_realism_notes.md` §7; the order of phases is `23_roadmap.md`.
 
-**19 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
+**20 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–15 and the Stage 8, 9, 11, 12, 13, 14 and 15 corrective passes. Stop after the Agency corrective pass.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–16 and the Stage 8, 9, 11, 12, 13, 14 and 15 corrective passes. Stop after Equipment Leasing, the final Batch A stage.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -411,7 +411,9 @@ All six [Brokerage corrective jobs](https://github.com/CHarrisInvest/Bank-Analyz
 [Stage 15 Agency](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-15--agency) implemented after 13–14. [Worked examples](../../denovo/README.md#agency-example).
 All six [Stage 15 jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50549987997) succeeded at [6edec9aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/6edec9aa468d8c5697291eda17d50f2d6f669fe6). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50549987997/job/155978232736) confirmed 2,455 Vitest in 174 files and 88 Playwright in 11 once each.
 [Stage 15 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-19--phase-9-stage-15--agency-corrective-pass) separately authorized for all four findings and the additional checks. [Worked examples](../../denovo/README.md#agency-corrections).
-Stop under CLAUDE §§8.2 and 8.10. Check the corrective commit and consolidated verification. Stage 16 Equipment Leasing requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+All six [Agency corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50555399779) passed at [8406feea](https://github.com/CHarrisInvest/Bank-Analyzer/commit/8406feeaa3d983193881511cba4ecd2b796a3795). The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50555399779/job/155995062547) matched 2,464 Vitest in 174 files and 88 Playwright in 11 exactly once. Outlook fan 16.487 s.
+[Stage 16 Equipment Leasing](24_design_decisions_and_realism_notes.md#2026-12-20--phase-9-stage-16--equipment-leasing) implemented after 7 and 15. [Worked examples and Batch A](../../denovo/README.md#equipment-leasing).
+Stop under CLAUDE §§8.2 and 8.10. Check the Stage 16 commit and consolidated verification. Stage 17 Broker-dealer starts Batch B and requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -518,6 +520,12 @@ Home licenses and signed appointments, credit and debt protection on retained fi
 **Stage 15 Agency corrective pass.** Save v91, rule 34. [9.15.11–15](OWNER_DECISIONS.md#phase-9-stage-15--agency-corrective-pass).
 Convert paid acquisitions by product and channel. Recheck credit eligibility at renewal, attribute direct annuities to signed carriers and require reviewed replacement licenses, explicit restart and separate mandates after discharge. The $207.29 acquisition expense reconciles. The six fixed-team curves still miss. Keep the unchanged −$8,154.55 month-40 close and the 432-path study. W13 +1.45% forecast and −15.48% preview. Two strict forecast misses on each revision.
 Local verification passed 14/14 in 1,020.290 s. Fresh discovery matched 2,464 Vitest in 174 files and 88 Playwright in 11 once each. Outlook fan 13.955 s. Both backtests, eight layers and nine portable requirements passed. Unchanged hashes, financial checkpoints and 25,372,585 bytes. Mean month 257.97 ms, slowest quarter 492 ms, forecast 135 ms, preview 153 ms. Preserve diagnostic and build warnings, unresolved evidence and Phase 12 timing work under 8.15.11.
+
+**Stage 16 Equipment Leasing.** Save v92, rule 35. [9.16.1–12](OWNER_DECISIONS.md#phase-9-stage-16--equipment-leasing).
+Use one funded intake, the bank or a permitted operating or BHC subsidiary, with title and separate tax timing. Preserve $500M advisory, fixed vintages, vendor limits, pooled material review, workout and utilization proxies. Keep residual proceeds distinct from delayed collateral recoveries and servicing transfer distinct from divestiture.
+Month 23 investment $1,454,978.30, revenue/RWA pretax −$68,965.08 / −$72,804.64. All six live curves miss both ways. Independent study 317 crossings, 2,314 misses, 317 sustained recoveries. Discharge 63. The separate eleven-scope replay nets −$174,251.56 at 62, interrupts intake at 63 and continues servicing at 67. At 150 equipment and service balances are zero while SBA still holds $262,243.05.
+The single two-worker verify passed 13/14 in 1,178.367 s. I changed the Partner oversight check during verification. Vitest loaded the new test with the previous module and failed one of 2,478 cases. Rechecked 38 affected cases, lint and simulator types. A clean full Vitest rerun took 560.75 s. Fresh discovery matched 2,478 Vitest in 175 files and 88 Playwright in 11 once each. Outlook fan 13.830 s under the unchanged 20 s limit. Both historical checks, eight layers and nine portable requirements passed. Ordered hashes and inactive economics unchanged. 276.47 ms mean, 553 ms max quarter, 194/200 ms forecast/preview, 25,372,585 bytes.
+W13 before the Partner oversight change passed the relative gate (+4.36%, −2.64%). One strict forecast miss per revision. Preserve prior failures and recoveries, two opening, six failure and four operations marks, checking differences, the large chunk warning, 463 unresolved filings ($328,276,000), owner FDIC/SBA verification and 8.15.11. Stage 17 requires separate authorization.
 
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
@@ -857,7 +865,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19 and 9.15.1–15 remain open to reconsideration. No new decision pending. Stage 16 Equipment Leasing awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15 and 9.16.1–12 remain open to reconsideration. No new decision pending. Stage 17 Broker-dealer awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

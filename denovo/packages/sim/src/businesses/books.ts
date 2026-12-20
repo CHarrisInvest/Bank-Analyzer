@@ -1,3 +1,11 @@
+import type {LeaseDesk} from "./equipment";
+export function leaseTiming(books:EntityBooks,id:number,m:number){
+ const h=books.leases?.find(x=>x.id===id)?.history.findLast(x=>x.month===m);
+ return h?h.face+h.returned-h.stock:0;
+}
+export function leaseGain(books:EntityBooks,month:number){
+ return (books.leases??[]).reduce((v,d)=>v+(books.children.some(x=>x.scope===d.id)?0:d.history.findLast(h=>h.month===month)?.gain??0),0);
+}
 import {trustClaims} from './trust';
 import {cardReceivable} from './cards';
 import type {SbaDesk} from '@denovo/config';
@@ -59,6 +67,7 @@ export interface EntityBooks {
   boxes?:BoxBook[];
   insuredReceivables?: {month:number;amount:number}[];
   servicing?: Servicer[];
+  leases?:LeaseDesk[];
   sba?: SbaDesk[];
   services?: Services;
   pending: EntityOrder[];
@@ -86,6 +95,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
+    ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.sba?{sba:b.sba.map(d=>({...d,history:d.history.slice(-12)}))}:{}),
     ...(b.servicing?{servicing:b.servicing.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.insuredReceivables?{insuredReceivables:b.insuredReceivables.slice(-keep)}:{}),
@@ -156,7 +166,7 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
       x,
       m,
       { quarterEnd: calendar.isQuarterEnd(month), yearEnd: calendar.isYearEnd(month) },
-      -balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
+      leaseTiming(s.entityBooks,x.scope,m)-balance(c.roles.allowance) - balance(c.roles.unfundedReserve),
       balance(c.config.securities.ledger.unrealized),
     );
     closePeriod(c.chart, x.ledger);
@@ -228,7 +238,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const at = (code: string) => leafOf(c.chart, code);
   if (
     closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
-    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)
+    activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
   for (const x of books.children) {
@@ -238,7 +248,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee

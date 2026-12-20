@@ -1,3 +1,4 @@
+import type {GameState} from '../src/index';
 import {
   CRA_RATINGS,
   PLATFORMS,
@@ -28,8 +29,14 @@ export const mandate: AgencyContract = {
     { product: 'benefits', share: 0.1 },
   ],
 };
-export function openAgency(agency = mandate, route: BusinessTerms['route'] = team, capital = 50000000) {
-  const s = engine.newGame({ ...setup, charter: 'national' });
+export function openAgency(agency = mandate, route: BusinessTerms['route'] = team, capital = 50000000, runner=engine,surplus:number=setup.surplus) {
+  const engine=runner;
+  const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
+  const sign=(s:GameState,p:Parameters<typeof engine.submitDecisions>[1])=>{
+    const r=engine.submitDecisions(s,p);
+    if(!r.ok)throw Error(JSON.stringify([p,r,s.businesses.cases,s.businesses.events.at(-1)]));
+  };
+  const s = engine.newGame({ ...setup,surplus:surplus as typeof setup.surplus, charter: 'national' });
   sign(s, { filings: { bhc: true } });
   play(s, 4);
   const quote = engine.common(s).prices.find((p) => p.action === 'placement')?.quote;

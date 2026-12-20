@@ -59,6 +59,7 @@ export interface OfficeLimits {
 
 /** What a patch is checked against beyond the settings: where the bank's approvals, partners and offers stand. Without it, nothing that depends on them can be changed. */
 export interface PatchStanding {
+  readonly equipment?:boolean;
   /** By approval of the config: where it stands (`APPROVAL`). */
   readonly approvals: readonly number[];
   /** Approvals, by id, refused too lately to be applied for again. */

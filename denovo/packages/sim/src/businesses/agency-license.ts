@@ -179,6 +179,10 @@ export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next:
   return !!latest && b.status === 'effective' && latest.restarted === null;
 }
 export function discharged(s: GameState, b: BusinessCase, month: number) {
+  if (b.terms.lease && b.status === 'runoff') {
+    const close = s.entityBooks?.leases?.find(d=>d.id===b.id)?.completed;
+    return close !== undefined && close < month;
+  }
   if (!b.terms.agency || b.status !== 'runoff') return false;
   const desk = s.entityBooks?.services?.desks.find((d) => d.id === b.id);
   return !!desk?.completed && desk.completed < month;

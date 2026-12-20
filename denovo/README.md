@@ -36,6 +36,10 @@ pnpm sim:run --wealth-corrections  # Household bids, fee timing, contract expiry
 pnpm sim:run --wealth-example      # Invented networking, private bank, RIA, internal funds, pricing, exit and payback.
 pnpm sim:run --brokerage-corrections # Calls, ownership evidence, new fees and full-robo comparison.
 pnpm sim:run --brokerage-example   # Partner custody, bank sweeps and credit, live curves, independent study and exit.
+pnpm sim:run --agency-example      # Licensed distribution, carrier settlement, pricing and exit.
+pnpm sim:run --agency-corrections  # Paid admissions, eligible renewals, direct annuities and licensing.
+pnpm sim:run --equipment-example   # Signed vintages, yield, disposition, both allocations and 432 installations.
+pnpm sim:run --batch-a             # Eleven scopes, capacity, interruption, independent servicing and runoff.
 pnpm sim:run --months 120 --profitability --span trailing
                   # Closed company report in cents. Also month, quarter, ytd or year. --through is inclusive, zero-based.
                   # Use --patch '{"allocation":{"method":"rwa","month":0}}' for a new game. Revenue is the default.
@@ -2286,3 +2290,99 @@ A null payback means the ramp has no sustained recovery within the review window
   Grant permits a separate player `restart` at 36. Original consent renewal
   stays a separate action. After runoff and discharge use a new ID, launch
   mandate, approvals and funding. The old desk and claim history stay intact.
+
+### Equipment leasing
+
+Run `pnpm sim:run --equipment-example` and `pnpm sim:run --batch-a` from
+`denovo/`. Read the last JSON line. Currency fields are cents except
+`shared.marketing` and county `footprint` in dollars. The first uses an
+invented stand-in market with positive lease demand. The second uses competing
+banks, county markets and a funded parent. Neither changes a shipped seed.
+`--entity-books` still exercises an operating subsidiary without a production
+mandate, including its separate tax return and secured financing.
+
+* Submit a dated business launch. Choose `equipment` (bank), `leasing`
+  (operating subsidiary) or `leasingCompany` (BHC subsidiary). Example
+  `terms` for the bank at month 1 with the next ID and manual loan pricing
+
+  ```json
+  {
+    "line": "equipment",
+    "route": {"mode":"build","producers":1,"platformCents":10000,"rampMonths":3},
+    "lease": {"ticket":12000000,"months":36,"residual":0.1,"option":"return",
+      "vendor":{"name":"dealer","accepted":true,"share":0.6,"expires":100,"dispute":0.02}}
+  }
+  ```
+
+* A partner requires a matching vendor. Omit the vendor for relationship-only
+  origination. In Partner mode the externally arranged share uses the indirect
+  dealer risk proxy. Each bank or operating subsidiary program adds $180,000
+  of annual compliance need at opening prices under 6.3.8. Volume stays in
+  the rolling review after exit. Other routes source referrals and underwrite
+  internally. The modeled monthly payment buys completed introductions.
+  Expense this marketing service on delivery. The originating fee paid by
+  the borrower earns over the term. There is no second dealer reserve.
+  Use the signed vendor in place of a second randomly generated offer.
+  Appendix B's scheduled amortization is the contractual schedule. The product
+  file's 5% CPR is the pooled early termination proxy.
+  Options are `return`, `purchase` or one `renew` extension.
+  Eight-month consent may lapse while the plan or notice is under review.
+  Renew explicitly. Wait for effectiveness and another turn, capitalize a
+  company first, then submit the route's full `commit` via `entityOrders`.
+  Buying and offering a book create proposals only. An authorized conversion
+  signs a new partner and vendor, leaving the original files in runoff.
+* Submit `lease: {month,id,policy:{utilization:1,review:true,modify:true}}`
+  to set the workload ceiling, material review election and workout policy.
+  `loanPricingLevel`, `loanStandardsLevel` and tier limits use `equipment_lease`.
+  Read `engine.businesses(s).cases[i].equipment`, the equipment section of
+  profitability, and `engine.previewLease(s,order,{months:2})`. A freeze
+  delays hiring. A bar requires cure and explicit restart. Runoff permits
+  `lease: {month,id,successor:{name:'Servicer',approved:true,acceptsArrears:true}}`
+  after unpaid costs clear. This outsources collection, with title, credit,
+  tax and residual risk unchanged. Re-entry after discharge needs a new mandate.
+
+#### Equipment hand checks
+
+* At zero interest $1,200 less $120 residual gives 36 × $30. A sale at par
+  less 5% realizes $114 and a $6 loss. A zero bid loses $120. Purchase collects
+  $120 once. Renewing $120 gives 12 × $10. If $30 of the last $150 is delinquent,
+  80% pays $24 and renews $96. The $30 remains in workout. With no cure, 40%
+  severity leaves at most $18 in delayed proceeds. Two defaults of $1,000
+  and $2,000 charge off $3,000, with at most $1,800 recovered and no return.
+* On $1,200 at 6% with $6 paid up front the initial carrying value is $1,194.
+  Immediate payoff collects $1,200 plus $12 termination, earns the remaining
+  $6 fee and releases all $1,194. With no residual and a zero fee the first
+  month's yield on $1,200 at 6% is $6. Interest stops on missed balances.
+  A $6 fee taxed immediately adds $1.62 of gross timing difference at 27%
+  before the valuation allowance. The same difference reverses as the fee earns.
+* At month 23, $1,277,176.30 opening plus $216,055.89 equipment less $1,080.29
+  fees, $31,404.27 principal, $5,436.91 early basis and $332.42 charge-offs
+  gives $1,454,978.30. Face $1,461,671.91 less net leaves $6,693.61 tax basis
+  difference. ACL $5,744.07 and fee difference give $3,358.17 gross deferred
+  tax before valuation and rounding by jurisdiction. The $128,583.86 vendor
+  portion costs $1,285.84. $7,532.22 income less $5,469.21 FTP, $1,014.02
+  provision, $21,946.36 costs and $48,067.71 allocated leaves −$68,965.08.
+  Replace that allocation with $51,907.27 for −$72,804.64.
+* Read `methods[].curves` and `study.paths[].curves`. Distance is from the
+  whole-file count, null when no higher crossing exists and zero if profitable.
+  Payback requires staying nonnegative to the last modeled month. The positive
+  control uses one full producer, $240k ticket, 36 months, 5% residual, no
+  dealer, 6.75% coupon, 4% funding and 40 bp loss. $126k average × 2.35% / 12
+  plus ($1,200 − $600) / 36 less $12 servicing gives $251.4167 per active
+  file. Against $20,500 fixed, 81 lose $135.25 and 82 earn $116.17. At 130
+  active, cumulative earnings cover the $3,000 setup from month 45.
+
+#### Batch A reconciliation
+
+`--batch-a` uses invented favorable filing odds and splits competing banks'
+commercial balances between C&I and leases. The agent contract authorizes
+conversion before own issuance. At 62 read `shared`, `allocations[].byLine`
+and `other` together, including central costs and eliminations. Payout is
+inside expense. $718,786.31 interest plus $364,360.46 other income less
+$69,882.70 funding, $37,452.76 provision and $1,150,062.87 expense gives
+−$174,251.56 including the consolidated securities result. The two equipment
+seats appear once, with $251.93 of commercial marketing assigned once.
+The prior incident at 63 interrupts intake. Servicing adds $894,977.51
+at 67 during equipment runoff. The final snapshot at 150 includes $262,243.05
+of SBA principal still held after equipment, servicing and the seven service
+desks run off. A transfer of servicing leaves credit exposures in place.

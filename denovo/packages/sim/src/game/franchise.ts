@@ -343,7 +343,7 @@ export function franchiseLoanPlan(catalog: Catalog, franchise: FranchiseModel, g
  * markets are being cleared, each county's total takes the difference from what the clearing
  * counted on.
  */
-export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, guest: Guest, deposits: DepositBook, loans: LoanBook, markets: MarketState | null): void {
+export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, guest: Guest, deposits: DepositBook, loans: LoanBook, markets: MarketState | null, affiliatedLeases = 0): void {
   const S = franchise.segments.length;
   const M = franchise.loanMarkets;
   const counties = guest.counties.length;
@@ -370,6 +370,10 @@ export function reconcileFranchise(catalog: Catalog, franchise: FranchiseModel, 
   const balances = new Float64Array(catalog.loans.length);
   const perProduct = loans.grid.tiers * loans.grid.buckets;
   for (let i = 0; i < loans.grid.cells; i++) balances[Math.floor(i / perProduct)] = (balances[Math.floor(i / perProduct)] as number) + (loans.grid.balance[i] as number);
+  if(loans.equipment){
+    const p=catalog.loans.findIndex(x=>x.id==='equipment_lease');
+    balances[p]=Number(balances[p])+loans.equipment.investment+affiliatedLeases;
+  }
   for (let m = 0; m < M; m++) {
     let target = 0;
     catalog.loans.forEach((_, i) => {

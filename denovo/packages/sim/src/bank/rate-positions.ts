@@ -210,6 +210,18 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     add(p);
     observeLoan(p, product, vintage);
   } : add);
+  // Net investment split between amortizing rents and the residual bullet.
+  // Management matches the desk separately, outside the loan grid.
+  if(bank.loans.equipment?.positions.length){
+    const p=catalog.loans.find(x=>x.id==='equipment_lease');
+    if(!p)throw Error('Missing equipment product');
+    const key=benchmarkKey(p.rate.benchmark),reset=benchmarkRate(rates,p.rate.benchmark)+p.rate.spread;
+    for(const x of bank.loans.equipment.positions)for(const bullet of [false,true]){
+      const amount=bullet?x.residual:x.amount-x.residual;
+      if(amount)add({line:LINE['loans.specialty'],amount,rate:x.rate,payments:bullet?NONE:x.months,
+       quiet:0,smm:0,until:x.months,floats:false,reset,key,passUp:1,passDown:1,floor:0,discount:reset,discountKey:key,valued:true,cell:-1,assumed:false});
+    }
+  }
   addDeposits(catalog, bank, rates, assumptions, add);
 
   // What is borrowed overnight, and advances for a term.

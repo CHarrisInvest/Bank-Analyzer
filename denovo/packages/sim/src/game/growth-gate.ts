@@ -45,7 +45,7 @@ function owedByProduct(catalog: Catalog, grid: LoanGrid): Float64Array {
  * alike. `position` is the bank's capital as last measured: before it is first measured nothing is
  * held. `takenOver` marks the products the player runs by hand.
  */
-export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPosition | null, targets: Readonly<Record<CapitalTarget, number>>, gate: GrowthGate, takenOver: readonly boolean[], closing: Closings, creditHold=false): GateResult {
+export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPosition | null, targets: Readonly<Record<CapitalTarget, number>>, gate: GrowthGate, takenOver: readonly boolean[], closing: Closings, creditHold=false, reservedRwa=0): GateResult {
   if (!position) return { held: 0, by: null };
   const T = catalog.tiers;
   const { volume } = closing;
@@ -104,7 +104,7 @@ export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPo
   if (position.riskWeightedAssets > 0) {
     const room = capitalRoom(position, targets).byTarget;
     const binding: GateHold = room.cet1 <= room.total ? 'cet1' : 'total';
-    note(binding, holdRows(() => true, (i) => catalog.loanRiskWeight[i] as number, Math.min(room.cet1, room.total)));
+    note(binding, holdRows(() => true, (i) => catalog.loanRiskWeight[i] as number, Math.min(room.cet1, room.total) - reservedRwa));
   }
   return { held, by };
 }

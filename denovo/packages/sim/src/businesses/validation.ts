@@ -1,3 +1,4 @@
+import {invalidEquipment} from './lease-validation';
 import {invalidLicenses,discharged} from './agency-license';
 import {matchesCarriers} from './agency';
 import {invalidSba} from './sba-validation';
@@ -27,6 +28,7 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
 }
 
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
+  if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';
   if((state.entityBooks?.sba||state.bank.loans.sba)&&invalidSba(catalog,state,projection,tick))return 'Invalid SBA loan, servicing or settlement';
   if(state.bank.loans.sales.execution!==undefined&&!state.mortgages)return 'Missing mortgage mandate';
   if(state.mortgages!==undefined&&mortgageProblem(catalog,state,projection,tick))return 'Invalid mortgage commitments';
@@ -57,7 +59,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.granted&&(c.officer===undefined||c.officer>r.due)))return invalid;
     last = c.id;
     if (c.offer) {
-      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
+      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
       if (!desk || o.month <= desk.paid + 1 || o.month > next) return invalid;
       if ((!projection && !tick) || o.month === next) {
@@ -68,9 +70,9 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.converts!==undefined){
       const source=b.cases.find(x=>x.id===c.converts);
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||
-        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.agency)??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.agency)??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
-    }else if (lines.has(p.id)&&(!c.terms.agency||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
+    }else if (lines.has(p.id)&&(!(c.terms.agency||c.terms.lease)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
@@ -87,7 +89,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.lease?.vendor&&!c.terms.lease.vendor.accepted)||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||

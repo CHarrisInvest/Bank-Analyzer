@@ -1,3 +1,4 @@
+import {lockEquipment,postEquipment} from '../../businesses/equipment';
 import {recordCustody} from '../../businesses/brokerage-books';
 import { archiveTrustBasis } from '../../businesses/trust-validation';
 import {officerExpense,turnover} from '../../businesses/trust-office';
@@ -34,6 +35,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
+        if(state.entityBooks?.leases)lockEquipment(catalog,state);
         if (state.entityBooks?.sba) lockSba(catalog, state, ctx.mode === 'expectation');
         if(state.entityBooks?.servicing)lockServicing(catalog,state);
         if(state.mortgages)lockMortgage(catalog,state);
@@ -49,6 +51,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     feesAndCustomers: [
       (s, ctx) => {
+        if(s.entityBooks?.leases)postEquipment(catalog,s,'feesAndCustomers');
         if(s.entityBooks?.boxes)postBoxes(catalog,s,ctx.month,'feesAndCustomers');
         if(s.entityBooks?.sba)postSba(catalog,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'feesAndCustomers');
@@ -60,6 +63,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.bank.loans.grid.securedLine)recordCustody(catalog,s);
         if(s.businesses.cases.length)officerExpense(parts,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');
+        if(s.entityBooks?.leases)postEquipment(catalog,s,'opex');
         if(s.entityBooks?.boxes)postBoxes(catalog,s,ctx.month,'opex');
         if(s.entityBooks?.sba)costSba(catalog,s);
         if(s.mortgages)mortgageCosts(catalog,s);
