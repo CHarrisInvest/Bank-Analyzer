@@ -1,5 +1,6 @@
 import {brokeragePolicy} from "./brokerage";
 import {issuePolicy} from './issuing';
+import {delivery,dealerReceipt} from './dealer';
 import { z } from 'zod';
 import raw from '../data/businesses/service.json' with { type: 'json' };
 import { parseConfig, versioned } from './parse';
@@ -12,7 +13,7 @@ export const deskPools = [...servicePools,'cards'] as const;
 export type ServicePool = (typeof deskPools)[number];
 export const serviceRoutes: Readonly<Partial<Record<string, ServicePool>>> = {
   trust: "wealth",
-  networking:"wealth", privateBanking:"wealth", ria:"wealth",
+  brokerDealer:"wealth", networking:"wealth", privateBanking:"wealth", ria:"wealth",
   advisory: 'wealth',
   agency: 'insurance',
   protection:'insurance', limitedAgency:'insurance',
@@ -62,7 +63,7 @@ export const serviceEdits = z
     month: count,
     lines: z.array(z.strictObject({ id: positive, policy: servicePolicy, issuing:issuePolicy.optional(), brokerage:brokeragePolicy.optional(),
     // Dated same-category ownership evidence, in cents per linked owner.
-    linkedDeposits: count.nullable().optional() })).nonempty(),
+    delivery:delivery.optional(), receipt:dealerReceipt.optional(), linkedDeposits: count.nullable().optional() })).nonempty(),
   })
   .refine((x) => new Set(x.lines.map((r) => r.id)).size === x.lines.length);
 export type ServiceEdits = z.infer<typeof serviceEdits>;

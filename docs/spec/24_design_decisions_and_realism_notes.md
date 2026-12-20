@@ -12368,3 +12368,72 @@ nine portable checks and inactive economics unchanged. Ordered hashes
 162 / 184 ms forecast / preview, 25,372,585 bytes. Keep prior diagnostics,
 8.15.11 and 463 unresolved filings ($328,276,000). Stop at §§8.2 and 8.10.
 Stage 17 requires fresh authorization and a new session. No Batch B work.
+
+### 2026-12-20 — Phase 9 Stage 17 — Broker-dealer subsidiary
+
+Batch B starts here under confirmed 9.P1 after 1–5, 14 and 16.
+Clean de-novo matched live f0e6c075 after refreshing the stale checkout.
+All six [Stage 16 corrective jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50570152840)
+succeeded. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50570152840/job/156043061091)
+matched 2,488 Vitest in 176 files and 88 Playwright in 11 exactly once.
+Batch A first timed out at 22.341 s. Failed-job retry 19.005 s under
+the same 20 s limit. Preserve the recovered national capital-plan timeout.
+
+[9.17.1–12](OWNER_DECISIONS.md#phase-9-stage-17--broker-dealer-subsidiary).
+Save 93 → 94, rule 36 → 37. No migration. Judgment figures and W8 basis
+in businesses/dealer.json. Data 2026-06-30-ba8e91da0b unchanged.
+[Worked evidence](../../denovo/README.md#broker-dealer-subsidiary).
+
+ID 27 requires permitted BHC/FHC subsidiary, licensed principals, control
+and clearing attestations, six-month FINRA review, renewal and paid equity.
+Separate authority, readiness and the advisory $500M hurdle. Partner stays
+ID 26. Build and Lift-out operate. Buy stops at a marketplace proposal.
+
+Separate reserve custody from proprietary funds and bank sweeps. Deduct
+fee claims, unsettled sales and debit haircuts. Monthly alternative-method
+capital and immediate liquidation proxy continuous protection. Missing
+financing evidence blocks affiliate advances and distributions. Deficiency
+requires cure and explicit restart. Retain unpaid obligations on exit.
+Margin bears floating interest only on performing balances. Use controlled
+lots, no bank pledge reuse, immediate loss and verified next-month receipts.
+Prior-information staffing and offer locks reuse Wealth capacity, county
+competition and portable client rules. Keep releases and capital manual.
+
+On consented delivery, release priced, settled tickets on both books once.
+Refusal moves nothing. A trading pause needs a fresh instruction. Retain
+partner claims, encumbered and incompatible books. Only the owned portion
+loses the partner split. Keep signed contract expiry dates
+and refresh linked sweep ownership monthly. Combine both bank placements.
+Keep dealer margin separate from SBL, signed allocation offsets within the
+bank and distinct taxable entities. 5.d.(2) remains zero. No underwriting.
+
+| Invented evidence | Result |
+|---|---|
+| Build 36 | $32,873,496.12 client assets, $803,860.64 debits, $780,742.17 net capital, $141,244.23 cash |
+| Fully loaded revenue / RWA | −$113,567.79 / −$112,078.16. Six live misses each. All 288 network and 1,728 owned comparison paths miss. No sustained payback. Preserve both W8 misses. |
+| Partial delivery 39 | $1,252,708.43 received and released. Retained provider earns $553.60. |
+| Dealer with Batch A | Combined sweep $10,305,325.71 at 92. After dealer runoff the incumbent still holds $6,124,754.15 at 94. |
+| Prior brokerage | 778 crossings, 1,010 unattainable, 622 recoveries. Lean 73 units and 13 months. Discharge 74. |
+| Equipment 23 | $5,460.90 FTP, −$69,169.96 / −$73,007.01. Independent crossings 45 / 46, sustained 23 / 20. |
+| Batch A | Net −$179,763.42 at 62. At 150 Agency owes $251,762.31 and SBA holds $262,248.82. Discharge at 152 and 270 after authorized funding. |
+| [W13, all samples](../../denovo/README.md#stage-17-w13) | f0e6c075 → Stage 17 forecast 117.85 → 129.35 ms (+9.76%), preview 143.60 → 145.47 (+1.30%). Relative pass. First control missed strict forecast. Every candidate passed. |
+| Mean month / max quarter, median of three | 250.07 / 498 → 229.06 / 647 ms. Worst individual quarter 730 control, 657 candidate. Retain variance and reference-machine follow-up. |
+| Stage verification | One two-worker chain on the W13 implementation. 14/14 in 937.949 s. Batch A 13.971 s, outlook fan 15.765 s. |
+| Fresh discovery | 2,501 Vitest in 177 files and 88 Playwright in 11 passed exactly once. |
+| CLI comparison | Parsed JSON matched f0e6c075 in all ten inherited examples for entities, Trust, Wealth, Brokerage, Agency, Equipment and Batch A. Dealer repeat matched its first close, delivery, Batch A continuation and full study. |
+| Ordinary replay | 245.81 ms mean, 464 ms max quarter, forecast 133 ms, preview 155 ms, 25,372,585 bytes. No re-pin. |
+| DE-NOVO at 24 / 120 | 2695f9b2009f2386 / c58c467d841d4490. Consumer quarter $83,967.34 and release $418,219.50. Cumulative NI $9,100,942.66, assets $383,329,667.81, CET1 $37,600,942.66. |
+| Inherited at unchanged 120 | $3,746,087.53 pretax less $325,662.03 tax = $3,420,425.50 net. $1,256,953.28 provision, $647,503.74 expected production loss, RAROC 20.94% vs 10.90%. |
+| Calibration | Eight layers, both historical windows and nine portable requirements passed. 3,973 matched banks. Worst severe loss rate 3.12%. Forced runs at 19 banks. 51 failures in the failure panel. |
+
+Keep two opening, six failure and four operations marks, checking betas,
+fee concentration, elevated returns, liquidity failures and build warnings.
+Carry the $23,097,682.30 plan shortfall at 141 with two surviving 24-month
+capital paths. Preserve the 7,200-close panel and 1,387 closures, Manual
+loss $8.488M and leverage 3.295%. No additional supplied stress panel.
+Leave 463 fiduciary filers with $328,276,000 income unresolved, pending
+owner paired sources. Keep FDIC and SBA checks, frozen proxies and 8.15.11.
+Wider industry in 34, screens in 35 and acceptance in 36. Closings in
+Phase 10, wider automation and reporting in 11, calibration in 12.
+Stop at §§8.2 and 8.10. Stage 18 Correspondent banking needs separate
+authorization and a new session. No merge, release or launch.

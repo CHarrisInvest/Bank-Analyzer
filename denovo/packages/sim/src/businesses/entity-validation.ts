@@ -226,6 +226,8 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
           (!packet && !authorized(o, false))
         )
           return invalid;
+        if(b.terms.wealth?.dealer&&(o.action==='advance'||o.action==='distribute'||
+          (m===x.since&&o.amount<c.config.dealer.minimum+exposure(b.terms.route))))return invalid;
         count++;
         if (o.action === 'commit') {
           if (committed !== null || o.amount !== exposure(b.terms.route) || x.committed !== m) return invalid;

@@ -51,9 +51,9 @@ function batchEngine() {
     { assets: { ...fixtureAssets(), industry: industryFixture({ banks }), markets }, checkInvariants: true },
   );
 }
-export function batchA() {
+export function batchOpening() {
   const e = batchEngine();
-  let s = openAgency(mandate, { ...team, producers: 1 }, 50000000, e, 7500000000);
+  const s = openAgency(mandate, { ...team, producers: 1 }, 50000000, e, 7500000000);
   const now = () => s.meta.monthIndex;
   const play = (months = 1) => e.advance(s, { target: { months }, stopOn: [] });
   const sign = (p: DecisionPatch) => {
@@ -130,6 +130,17 @@ export function batchA() {
   play(6);
   commit(issuing);
   play(8);
+  return {s,e,owner,servicing,broker};
+}
+export function batchA() {
+  const {s:opening,e,owner,servicing}=batchOpening();
+  let s=opening;
+  const now=()=>s.meta.monthIndex;
+  const play=(months=1)=>e.advance(s,{target:{months},stopOn:[]});
+  const sign=(p:DecisionPatch)=>{
+    const r=e.submitDecisions(s,p);
+    if(!r.ok)throw Error(JSON.stringify([now(),p,r]));
+  };
   const active = summary(e, s);
   // Inject a prior incident into this invented bank. No second operational loss.
   s.incidents.tail = 100;

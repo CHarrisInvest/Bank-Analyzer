@@ -1,3 +1,4 @@
+import {brokerProgram,delivery,dealerReceipt} from '@denovo/config';
 import {invalidAgency} from './agency-validation';
 import {invalidCustody} from './brokerage-books';
 import {brokeragePolicy} from '@denovo/config';
@@ -107,6 +108,8 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
     const b = s.businesses.cases.find((b) => b.id === d.id);
     if (
       !b ||
+      (d.delivery&&(!b.terms.wealth?.dealer||d.delivery.month!==next||!delivery.safeParse(d.delivery.order).success))||
+      (d.recovery&&(!b.terms.wealth?.dealer||!dealerReceipt.safeParse(d.recovery).success||d.recovery.chargedMonth!==next-1||d.recovery.paid>(d.history.at(-1)?.dealer?.charged??0)))||
       (b.status === 'runoff') !== (d.exit !== undefined) ||
       (d.exit !== undefined && (!Number.isSafeInteger(d.exit) || d.exit <= d.paid || d.exit >= next)) ||
       (d.completed !== undefined &&
@@ -117,13 +120,13 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       d.paid <= b.effective ||
       d.paid >= next ||
       (d.ownership !== undefined &&
-        (!b.terms.wealth?.network?.brokerage?.sweep || d.ownership.month !== next ||
+        (!brokerProgram(b.terms.wealth)?.sweep || d.ownership.month !== next ||
           (d.ownership.existing !== null && (!Number.isSafeInteger(d.ownership.existing) || d.ownership.existing < 0)))) ||
-      (!!d.brokerage!==!!b.terms.wealth?.network?.brokerage)||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
+      (!!d.brokerage!==!!brokerProgram(b.terms.wealth))||(d.brokerage&&!brokeragePolicy.safeParse(d.brokerage).success)||
       (!!b.terms.issuing!==!!d.issuing)||(d.issuing&&!issuePolicy.safeParse(d.issuing).success)||
       serviceRoutes[b.terms.line] !== d.pool ||
       (!!d.fiduciary!==!!b.terms.trust)||
-      (b.terms.wealth&&((d.transfer&&((b.terms.wealth.network&&!b.terms.wealth.network.brokerage)||d.exit===undefined||d.transfer.id!==d.id||d.transfer.month!==next))||d.fiduciary||d.trustOpening||
+      (b.terms.wealth&&((d.transfer&&((b.terms.wealth.network&&!brokerProgram(b.terms.wealth))||d.exit===undefined||d.transfer.id!==d.id||d.transfer.month!==next))||d.fiduciary||d.trustOpening||
         (!d.history.length&&(d.wealthOpening||d.wealthBasis||d.trustBasis||d.team.producers||d.team.managers||d.team.support||d.hires.length))))||
       (d.pool==='wealth'||d.pool==='insurance'?invalidRelease(d.transfer,d.release):!!d.release)||
       (d.fiduciary&&(!Array.isArray(d.fiduciary)||new Set(d.fiduciary.map(x=>x.name)).size!==d.fiduciary.length))||
@@ -210,6 +213,23 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
           (h.stock || h.queue || h.unpaid || h.fixed || h.payroll || h.issuing?.outstanding))
       )
         return true;
+      if(h.movement){
+        const x=h.movement;
+        const origin=book.desks.find(r=>r.id===x.order.source);
+        const other=book.desks.find(r=>r.id===(d.id===x.target?x.order.source:x.target))?.history.findLast(r=>r.month===h.month);
+        const source=s.businesses.cases.find(v=>v.id===x.order.source);
+        const old=origin?.history.findLast(v=>v.month===h.month-1)?.wealth??origin?.wealthOpening;
+        const a=d.bank?h:other,t=d.bank?other:h;
+        if(!delivery.safeParse(x.order).success||!x.order.accepted||x.month!==h.month||!old||!origin?.bank||
+           source?.terms.route.mode!=='partner'||source.terms.route.counterparty!==x.order.provider||
+           !a?.authority||!t?.authority||!t.dealer||!a.custody||!a.wealth||!a.opening||
+           x.units<=0||x.units>t.won+1e-8||x.units>a.lost+1e-8||
+           x.units>(a.stock-a.won+x.units)*x.order.consent*x.order.portable*(1-x.order.disputed)+1e-8||
+           JSON.stringify(x)!==JSON.stringify(other?.movement)||
+           old.rows.some(r=>r.lot?.pending||r.lot?.dealerPledge||r.lot?.bankPledge||r.lot?.annuity||r.lot?.crypto||r.lot?.robo||
+             (r.units&&(r.price!==t.price||Math.round(r.ending*Math.min(1,x.units/a.opening))!==(r.ticket===1?x.small:x.large))))||
+           a.wealth.rows.reduce((v,r)=>v+r.transfer,0)!==x.small+x.large)return true;
+      }
       const costs = serviceCosts(
         cfg,
         t,
@@ -228,6 +248,9 @@ export function serviceProblem(c: Catalog, s: GameState, packet: boolean, tick: 
       if (sub) {
         const r = periodRecord(sub.ledger, h.month);
         if (
+          (h.dealer&&(r.closing[leafOf(c.chart,c.config.dealer.principal)]!==h.dealer.margin||
+            r.activity[leafOf(c.chart,c.config.dealer.interest)]!==-h.dealer.interest||
+            r.activity[leafOf(c.chart,c.roles.provision)]!==h.dealer.charged-h.dealer.recovered))||
           (h.agency&&r.closing[leafOf(c.chart,c.config.authority.books.investment)]!==h.agency.claim)||
           (h.wealth&&r.closing[leafOf(c.chart,c.config.authority.books.investment)]!==h.wealth.claim)||
           r.activity[leafOf(c.chart, c.config.authority.books.pickup)] !== -h.revenue ||

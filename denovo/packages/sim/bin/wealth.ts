@@ -38,7 +38,7 @@ export const partner = {
   setupCents: 500000,
 } as const;
 export const team = { mode: 'build', platformCents: 1000000, producers: 2, rampMonths: 6 } as const;
-export function openWealth(
+export function applyWealth(
   line = 'privateBanking',
   existing?: GameState,
   route: BusinessTerms['route'] = line === 'networking' ? partner : team,
@@ -50,7 +50,7 @@ export function openWealth(
 ) {
   const s = existing ?? engine.newGame({ ...setup, charter: 'national' });
   if (!existing) {
-    if (line === 'ria') {
+    if (line === 'ria' || line==='brokerDealer') {
       sign(s, { filings: { bhc: true } });
       play(s, 4);
       const quote = engine.common(s).prices.find((p) => p.action === 'placement')?.quote;
@@ -60,7 +60,7 @@ export function openWealth(
           action: 'placement',
           authorized: true,
           issuer: 2,
-          shares: 300000,
+          shares: line==='brokerDealer'?1000000:300000,
           price: quote.price,
           minimum: 1,
           settle: s.meta.monthIndex + 2,
@@ -83,8 +83,18 @@ export function openWealth(
   if (s.meta.monthIndex >= b.consent + 8)
     sign(s, { business: { action: 'renew', id, month: s.meta.monthIndex } });
   play(s);
-  if (line === 'advisory' || line === 'ria') {
-    sign(s, { entityOrders: [{ action: 'capitalize', id, month: s.meta.monthIndex, amount: 20000000 }] });
+  return s;
+}
+export function openWealth(
+  line='privateBanking',
+  existing?:GameState,
+  route:BusinessTerms['route']=line==='networking'?partner:team,
+  wealth?:WealthContract,
+){
+  const s=applyWealth(line,existing,route,wealth);
+  const id=s.businesses.next-1;
+  if (line === 'advisory' || line === 'ria' || line==='brokerDealer') {
+    sign(s, { entityOrders: [{ action: 'capitalize', id, month: s.meta.monthIndex, amount: line==='brokerDealer'?150000000:20000000 }] });
     play(s);
   }
   if (s.meta.monthIndex < 11) play(s, 11 - s.meta.monthIndex);

@@ -54,7 +54,7 @@ const terms = z.strictObject({ line: id, route, lease:leaseContract.optional(), 
   (t.lease? equipmentLines.includes(t.line)&&(!('producers' in t.route)||t.route.producers<=500)&&
    (t.route.mode!=='partner'||t.lease.vendor?.name===t.route.counterparty):!['equipment','leasingCompany'].includes(t.line)&&!(t.line==='leasing'&&t.route.mode==='partner'))&&
   permitsInsurance(t.line,t.agency)&&(!t.agency||(!('producers' in t.route)||t.route.producers<=500))&&
-  wealthLines.includes(t.line)===!!t.wealth && (!t.wealth||((t.line==='networking')===!!t.wealth.network &&
+  wealthLines.includes(t.line)===!!t.wealth && (!t.wealth||((t.line==='brokerDealer')===!!t.wealth.dealer && (t.line==='networking')===!!t.wealth.network &&
    (!t.wealth.network||t.route.mode==='partner'&&t.route.bankShare>=0.3&&t.route.bankShare<=0.4)&&
    (!('producers' in t.route)||t.route.producers<=500)&&
    (['advisory','ria'].includes(t.line)||!(t.wealth.fund||t.wealth.model)))) &&
@@ -76,7 +76,7 @@ export const businessCommandSchema = z.discriminatedUnion('action', [
 export type BusinessCommand = z.infer<typeof businessCommandSchema>;
 const month = natural.nullable();
 const review = z.strictObject({
-  id: positive, kind: z.enum(['plan','notice','license','powers','gse','ginnie','usda','servicer','governmentServicer']), due: natural,
+  id: positive, kind: z.enum(['plan','notice','finra','license','powers','gse','ginnie','usda','servicer','governmentServicer']), due: natural,
   odds: fraction.nullable(), granted: z.boolean().nullable(), cost: natural,
 });
 const status = z.enum(['queued','review','building','expired','refused','cancelled','effective','suspended','runoff','marketplace']);

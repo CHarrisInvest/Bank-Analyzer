@@ -1,3 +1,4 @@
+import {brokerProgram} from '@denovo/config';
 import { CHARTERS, type AuthorityProfile, type BusinessCase, type BusinessTerms } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { cashBalance, ledgerBalance } from '../bank/bank';
@@ -70,11 +71,14 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
   } else if(terms.agency){
     const classes=terms.agency.licenses.filter(l=>l!=='contract');
     if(classes.length)filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.agency.filing*classes.length});
+  } else if (terms.wealth?.dealer) {
+    filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});
+    filings.push({kind:'finra',due:filed+catalog.config.dealer.membership+extra,cost:catalog.config.dealer.filing/100});
   } else if (terms.wealth && isRegistered(p))
     filings.push({kind:'license',due:filed+catalog.config.wealth.registration+extra,cost:0});
   else if (p.power !== 'ordinary')
     filings.push({ kind: 'license', due: filed + cfg.licenseMonths + extra, cost: 0 });
-  if(terms.wealth?.network?.brokerage?.annuity)
+  if(brokerProgram(terms.wealth)?.annuity)
     filings.push({kind:'license',due:filed+catalog.config.brokerage.license+extra,cost:0});
   if(terms.servicing){
     const q=catalog.config.servicing;

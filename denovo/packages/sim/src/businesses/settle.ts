@@ -43,9 +43,10 @@ export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder)
 // Equity to clear an existing subsidiary payable is a fresh, voted
 // transaction. No advance, new commitments or distribution during runoff.
 export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
+  if(o.action==='capitalize'&&b.terms.wealth?.dealer&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
   const desk=b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
-    b.terms.agency?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
+    b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
   const prior=desk?.history.findLast(h=>h.month<o.month);
   return !!prior&&prior.unpaid>=o.amount&&o.amount>0;
 }
@@ -62,7 +63,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     b.terms.route.mode === 'buy' ||
     (!cure&&b.terms.lease?.vendor&&b.terms.lease.vendor.expires<=o.month+1)||
     (!cure&&b.terms.agency&&(agencyBars(s,b).length||licenseExpiry(b,o.month)<=o.month+1))||
-    (b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
+    (!cure&&b.terms.wealth&&(wealthBars(c,s,b).length||b.terms.wealth.expires<=o.month+1))||
     (b.terms.cards&&s.entityBooks?.services?.desks.some(d=>d.issuing))||
     (b.terms.issuing && (!b.terms.issuing.accepted||b.terms.issuing.expires<=o.month+1||
       (b.terms.issuing.conversion&&!s.businesses.cases.some(x=>x.id===b.terms.issuing?.conversion?.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===b.terms.issuing.conversion.issuer))))||
@@ -97,6 +98,12 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       : undefined;
   const x = s.entityBooks?.children.find((x) => x.scope === o.id);
   if (o.action !== 'capitalize' && !x) return;
+  if(b.terms.wealth?.dealer){
+    if(o.action==='advance'||o.action==='distribute')return;
+    const floor=c.config.dealer.minimum;
+    if(!x&&o.amount<floor+exposure(b.terms.route))return;
+    if(x&&o.action==='commit'&&ledgerBalance(c,x.ledger,c.roles.cash)<floor+o.amount)return;
+  }
   if (
     o.action === 'commit' &&
     ((!o.amount && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||

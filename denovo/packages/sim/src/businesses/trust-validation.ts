@@ -86,7 +86,7 @@ export function invalidBasis(c: Catalog, s: GameState, d: Desk, h: ServiceClose,
   const technology = (partner&&!d.brokerage) || PLATFORM_TIERS.indexOf(a.digital) >= PLATFORM_TIERS.indexOf(team.digital);
   return (
     h.technology !== technology ||
-    h.limit !== (h.operational ? partner&&!d.fiduciary&&!d.brokerage?c.config.service.partnerCapacity:Math.min(d.brokerage?c.config.service.partnerCapacity:Infinity,capacity(team, a.team, h.ramp, productivity)) : 0) ||
+    h.limit !== (h.operational ? partner&&!d.fiduciary&&!d.brokerage?c.config.service.partnerCapacity:Math.min(d.bank&&d.brokerage?c.config.service.partnerCapacity:Infinity,capacity(team, a.team, h.ramp, productivity)) : 0) ||
     h.room > Math.max(0, h.limit * h.policy.utilization - h.opening - h.backlog) + 1e-8
   );
 }

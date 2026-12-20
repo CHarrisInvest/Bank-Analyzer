@@ -71,7 +71,7 @@ export function officerReview(c: Catalog, s: GameState, b: BusinessCase) {
 export function officerExpense(parts: EngineParts, s: GameState) {
   const c = parts.catalog;
   for (const b of s.businesses.cases) {
-    if (b.terms.trust && b.filed === s.meta.monthIndex) {
+    if ((b.terms.trust||b.terms.wealth?.dealer) && b.filed === s.meta.monthIndex) {
       const account = c.config.opex.lines.find((l) => l.id === c.config.applications.line)?.account;
       if (!account) throw Error('Missing filing expense account');
       const fee = cents(

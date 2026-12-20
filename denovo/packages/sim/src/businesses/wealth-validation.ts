@@ -1,3 +1,4 @@
+import {brokerProgram} from '@denovo/config';
 import { realize } from './brokerage-books';
 import type { BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -27,21 +28,9 @@ export function wealthEvidence(h: ServiceClose, w: WealthClose) {
   } = h;
   const { incident, departure, media, mediaWins, release } = w.inputs;
   return {
-    authority,
-    operational,
-    compliance,
-    funding,
-    prices,
-    price,
-    won,
-    lost,
-    cross,
-    moved,
-    referrals,
-    payroll,
-    severance,
-    room,
-    ...(w.inputs.broker ? { broker: { ...w.inputs.broker, policy: { ...w.inputs.broker.policy } } } : {}),
+    authority,operational,compliance,funding,prices,price,won,lost,cross,moved,referrals,payroll,severance,room,
+    ...(h.movement?{movement:structuredClone(h.movement)}:{}),
+    ...(w.inputs.broker ? { broker: { ...w.inputs.broker, policy: { ...w.inputs.broker.policy },...(w.inputs.broker.owned?{owned:structuredClone(w.inputs.broker.owned)}:{}) } } : {}),
     incident,
     departure,
     media,
@@ -78,7 +67,7 @@ export function invalidWealth(
   const x = w.inputs;
   if (
     !x ||
-    !!x.broker !== !!t.network?.brokerage ||
+    !!x.broker !== !!brokerProgram(t) ||
     !Array.isArray(w.rows) ||
     !Array.isArray(d.wealthBasis) ||
     d.wealthBasis.length !== d.history.length ||
@@ -103,7 +92,7 @@ export function invalidWealth(
     (partner &&
       ((!d.brokerage && (h.team.producers || h.payroll)) ||
         h.payout ||
-        (h.handoff && !t.network?.brokerage) ||
+        (h.handoff && !brokerProgram(t)) ||
         !t.network?.accepted)) ||
     (h.authority && h.month >= t.expires) ||
     (h.won && (!h.authority || !h.operational || !h.staffing || !h.funding)) ||

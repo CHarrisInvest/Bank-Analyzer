@@ -425,7 +425,7 @@ export function applicationCosts(catalog: Catalog, state: GameState, month: numb
   // A business plan filing is paid once, even on refusal or later withdrawal.
   let cost = 0;
   for (const c of state.businesses.cases) {
-    if (c.filed === month&&!c.terms.trust) for (const r of c.reviews) cost += r.cost;
+    if (c.filed === month&&!c.terms.trust&&!c.terms.wealth?.dealer) for (const r of c.reviews) cost += r.cost;
     for(const r of c.relicensing??[]) if(r.filed===month)cost+=r.cost;
   }
   for (const entry of state.applications.pending) if (entry.filed === month && entry.kind !== KIND_AT.bhc) cost += entry.cost;
@@ -489,7 +489,7 @@ export interface ApplicationsView {
   /** Dated filings for signed business terms, including those outside the rolling window. */
   readonly business: readonly {
     id: number; caseId: number; line: string; filed: number; due: number;
-    kind: 'powers' | 'plan' | 'notice' | 'license' | 'gse' | 'ginnie' | 'usda' | 'servicer' | 'governmentServicer'; cost: number; odds: number | null;
+    kind: 'powers' | 'plan' | 'notice' | 'finra' | 'license' | 'gse' | 'ginnie' | 'usda' | 'servicer' | 'governmentServicer'; cost: number; odds: number | null;
     outcome: 'pending' | 'granted' | 'refused' | 'withdrawn';
   }[];
   /** What the regulator reads: the last report's composite (null before the first), the capital category lenders read, the rating under the act (null before the first evaluation) and the action in force. */
@@ -570,6 +570,6 @@ export function applicationsView(catalog: Catalog, markets: MarketModel | null, 
  * rolling applications window. Use the common supervisory odds and fee
  * path. Notice and license reviews use the agency scale, without granting
  * any lending approval. */
-export function businessOdds(catalog: Catalog, state: GameState, kind: 'powers' | 'plan' | 'notice' | 'license' | 'gse' | 'ginnie' | 'usda' | 'servicer' | 'governmentServicer') {
+export function businessOdds(catalog: Catalog, state: GameState, kind: 'powers' | 'plan' | 'notice' | 'finra' | 'license' | 'gse' | 'ginnie' | 'usda' | 'servicer' | 'governmentServicer') {
   return applicationOdds(catalog, state, kind === 'plan' ? 'planAmendment' : 'guaranteedLending').odds;
 }

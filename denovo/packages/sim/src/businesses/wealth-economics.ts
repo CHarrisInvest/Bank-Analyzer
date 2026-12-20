@@ -52,6 +52,7 @@ interface Live {
     | 'reversal'
   >;
   close?: ServiceClose;
+  dealerNet?:number;
   bank?: NonNullable<ServiceClose['custody']> & { net: number };
   terms: WealthContract;
   ftp: number;
@@ -101,8 +102,8 @@ export function incrementalBroker(
     });
     admitted += entry.gross * weight;
     recurring += (next.gross - next.cryptoFees) * weight;
-    firstData += entry.data * weight;
-    recurringData += next.data * weight;
+    firstData += (entry.data+(entry.clearing??0)) * weight;
+    recurringData += (next.data+(next.clearing??0)) * weight;
   }
   return { admitted, recurring, firstData, recurringData };
 }
@@ -118,7 +119,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
   const current = h?.stock ?? 0;
   const bank = live?.bank,
     broker = w?.broker;
-  const net = bank?.net ?? 0;
+  const net = live?.dealerNet??bank?.net ?? 0;
   const observed = live
     ? {
         accounts: live.w.accounts,
@@ -185,14 +186,15 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
         const base = extra - newUnits * (1 - c.trust.partial);
         const commissioned = nextMonth + elapsed - 1 >= ready;
         const offer = (advice + (commissioned ? management : 0)) / 12;
-        if (broker && bank && live && quote) {
+        if (broker && (bank||terms?.dealer) && live && quote) {
           // No repricing of the installed book. Its recurring invoice
           // excludes one-time premiums. Prices affect new tickets only.
           const upfront =
-            terms?.network?.brokerage?.annuity?.arrangement === 'upfront' ? broker.insurance : 0;
+            (terms?.dealer??terms?.network)?.brokerage?.annuity?.arrangement === 'upfront' ? broker.insurance : 0;
           const installed = fraction - installedRamp * (1 - c.trust.partial);
           const continuing = extra - newUnits;
-          const receipts = brokerageShare(
+          const shareFees=terms?.dealer?bankShare:brokerageShare;
+          const receipts = shareFees(
             round(
               demand *
                 (installed * (broker.gross - upfront) +
@@ -202,7 +204,9 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
             m.share,
           );
           const multiple = current ? installed + base / current : 0;
-          const funding = round((live.ftp + net - live.w.reversal) * multiple);
+          const dealer=live.close?.dealer;
+          const credit=dealer&&dealer.margin?Math.min(multiple,1+(live.close?.wealth?.inputs.broker?.owned?.cash??0)/dealer.margin):multiple;
+          const funding = round((live.ftp + net - live.w.reversal) * multiple-(dealer?.interest??0)*(multiple-credit));
           const costs =
             fixed +
             round(Math.min(m.capacity, n + live.h.backlog) * t.each * m.prices) +
@@ -211,7 +215,7 @@ export function wealthCurves(c: BankConfig, m: Model, live?: Live, study?: Assum
             round(
               live.w.referrals * fraction + newUnits * accounts * referral * c.trust.referralCost * m.prices,
             );
-          return receipts + funding - round(cost * costs);
+          return receipts + funding - (terms?.dealer?round(receipts*t.payout):0) - round(cost * costs);
         }
         const billed =
           round((w?.billed ?? 0) * (fraction - installedRamp * (1 - c.trust.partial))) +

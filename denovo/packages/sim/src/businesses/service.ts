@@ -1,3 +1,5 @@
+import type {dealerFlows,Movement} from './dealer';
+import {type Delivery,type DealerReceipt,brokerProgram} from '@denovo/config';
 import type {AgencyClose} from './agency';
 import type {CustodyClose} from './brokerage-books';
 import type {BrokeragePolicy} from '@denovo/config';
@@ -40,6 +42,8 @@ import type {Interface,Transfer,TreasuryClose} from './treasury';
 import type {TreasuryTerms} from '@denovo/config';
 import type {WealthClose} from './wealth';
 export interface Desk {
+  delivery?:{month:number;order:Delivery};
+  recovery?:DealerReceipt;
   agencyOpening?:AgencyClose;
   wealthBasis?:WealthEvidence[];
   wealthOpening?:Pick<WealthClose,'insuranceClaim'|'dataClaim'|'rows'|'claim'|'linked'|'score'|'total'>;
@@ -74,6 +78,7 @@ export interface Services {
 export const emptyTeam = (): Team => ({ producers: 0, support: 0, managers: 0 });
 export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: ServicePolicy['mode']): Desk | null {
   const pool = serviceRoutes[b.terms.line];
+  const program=brokerProgram(b.terms.wealth);
   if (!pool) return null;
   return {
     id: b.id,
@@ -81,7 +86,7 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
     bank: profile(c, b.terms.line).entity === 'bank',
     paid: month,
     ...(b.terms.trust?{fiduciary:[]}:{}),
-    ...(b.terms.wealth?.network?.brokerage?{brokerage:b.terms.wealth.network.brokerage.policy}:{}),
+    ...(program?{brokerage:program.policy}:{}),
     ...(b.terms.issuing?{issuing:b.terms.issuing.policy}:{}),
     policy: { ...c.config.service.defaults, mode },
     team: b.terms.trust?{...emptyTeam(), producers:1}:emptyTeam(),
@@ -97,8 +102,19 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
     edit &&
     (!edit.success ||
       edit.data.month !== s.meta.monthIndex ||
+      edit.data.lines.some(row=>{
+        if(!row.delivery&&!row.receipt)return false;
+        const d=desks?.find(d=>d.id===row.id);
+        const b=s.businesses.cases.find(b=>b.id===row.id);
+        const from=s.businesses.cases.find(b=>b.id===row.delivery?.source);
+        return !d||!b?.terms.wealth?.dealer||!!d.delivery||!!d.recovery||
+         (!!row.receipt&&(row.receipt.chargedMonth!==s.meta.monthIndex-1||row.receipt.paid>(d.history.at(-1)?.dealer?.charged??0)))||
+         (!!row.delivery&&(b.status!=='effective'||b.pending||from?.status!=='effective'||from.pending||
+          !from.terms.wealth?.network?.brokerage||from.terms.route.mode!=='partner'||from.terms.route.counterparty!==row.delivery.provider||
+          !desks?.some(x=>x.id===from.id&&x.history.at(-1)?.stock)));
+      }) ||
       edit.data.lines.some(row => row.linkedDeposits !== undefined &&
-        (!s.businesses.cases.find(b => b.id === row.id)?.terms.wealth?.network?.brokerage?.sweep ||
+        (!brokerProgram(s.businesses.cases.find(b => b.id === row.id)?.terms.wealth)?.sweep ||
           desks?.find(d => d.id === row.id)?.exit !== undefined)) ||
       edit.data.lines.some((row) => !desks?.some((d) => d.id === row.id && (!row.brokerage || (d.brokerage && d.exit===undefined)) && (!row.issuing || (d.issuing && d.exit===undefined && (!s.businesses.cases.find(b=>b.id===d.id)?.terms.issuing?.coBrand || row.issuing.reward.kind!=='none'))))))
   )
@@ -112,6 +128,8 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         const change = edit?.data?.lines.find((l) => l.id === d.id);
         return change
           ? { ...d, policy: change.policy,
+              ...(change.delivery?{delivery:{month:s.meta.monthIndex,order:change.delivery}}:{}),
+              ...(change.receipt?{recovery:change.receipt}:{}),
               ...(change.linkedDeposits !== undefined ? {ownership:{month:s.meta.monthIndex,existing:change.linkedDeposits}} : {}),
               ...(change.brokerage?{brokerage:change.brokerage}:{}),...(change.issuing?{issuing:change.issuing}:{}) }
           : p.style || p.modes?.staffing
@@ -229,7 +247,7 @@ export function plan(
     ? 0
     : outsourced
       ? d.pool==='cards'?c.config.cards.partnerCapacity:cfg.partnerCapacity
-      : Math.min(d.brokerage?cfg.partnerCapacity:Infinity,capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell));
+      : Math.min(d.bank&&d.brokerage?cfg.partnerCapacity:Infinity,capacity(t, d.team, ramp, technologyEffects(c, s.technology).crossSell));
   const operational = technology && compliance && running;
   // Reserve the next step and all existing service first, before receipts.
   const room =
@@ -344,6 +362,9 @@ export function serviceCosts(
   };
 }
 export interface ServiceClose extends Plan, ReturnType<typeof serviceCosts> {
+  dealerExpense?:number;
+  dealer?:ReturnType<typeof dealerFlows>;
+  movement?:Movement;
   agency?:AgencyClose;
   wealth?:WealthClose;
   custody?:CustodyClose;

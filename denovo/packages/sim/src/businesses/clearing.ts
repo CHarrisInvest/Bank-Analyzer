@@ -1,3 +1,5 @@
+import {dealerFlows,transferPositions} from './dealer';
+import {brokerProgram} from '@denovo/config';
 import {activeInsurance,annuityRoute,creditFiles,insuranceClose,lockAgency,survival,ticketDensity} from './agency';
 import {brokerInputs,placeSweep} from './brokerage-books';
 import {wealthEvidence} from './wealth-validation';
@@ -202,7 +204,7 @@ export function compete(
     // Only linked introductions consume a bank household. A provider's
     // standalone accounts are already excluded from the bank customer base.
     const committed = p.pool === 'wealth' ? relevant.reduce((n, {b, last}) => {
-      const relationships = b.terms.wealth?.network ? last?.wealth?.linked : last?.wealth?.accounts;
+      const relationships = b.terms.wealth?.network||b.terms.wealth?.dealer ? last?.wealth?.linked : last?.wealth?.accounts;
       return n + (last?.trust?.accounts ?? relationships ?? last?.attached ?? 0);
     }, 0) : 0;
     const eligible = p.pool==='wealth'?Math.max(0,here-committed*share):p.pool==='cards'?Math.max(0,here-p.awards.reduce((n,w)=>n+w.stock,0)):base
@@ -274,7 +276,7 @@ export function compete(
         stock,
         churn,
         weight,
-        room: !allowed?0:Math.min(a.room*share,t?.loans?(insured?.available.length??0)/density:Infinity),
+        room: !allowed||d.delivery?.order.accepted?0:Math.min(a.room*share,t?.loans?(insured?.available.length??0)/density:Infinity),
         cross: cross / density,
         referrals: weight * cfg.referral / density + mediaUnits,
         portable: allowed?a.portable * share / density:0,
@@ -323,6 +325,7 @@ export function compete(
     book.advisers = result.providers;
     if (locked.some((l) => l.d.pool === 'wealth')) work.fiduciary = result.map;
   }
+  const delivery=transferPositions(s,book,locked);
   let bankPlatform = false;
   for (const { d, b, a, last, disrupted,trust,wealth,policy } of locked) {
     const awards = book.markets.flatMap((p) => p.awards.filter((w) => w.id === d.id));
@@ -363,13 +366,22 @@ export function compete(
     if(wealth&&b.terms.wealth){
       const campaign=work.marketing.wealth?.find(x=>x.id===d.id);
       const inputs=brokerInputs(c,s,d,h,work);
-      const election=b.terms.wealth.network?.brokerage?.annuity;
+      if(inputs&&delivery){
+        if(delivery.pause&&d.id===delivery.source)inputs.settlingOnly=true;
+        const move=delivery.movement;
+        if(move&&(d.id===move.target||d.id===move.order.source))h.movement=move;
+      }
+      const election=brokerProgram(b.terms.wealth)?.annuity;
       if(election?.agencyId && inputs){
         const host=locked.find(l=>l.d.id===election.agencyId);
         inputs.placing=host?.b.terms.agency && host.b.status==='effective' && !host.b.pending && activeInsurance(host.a)
           ?annuityRoute(host.b.terms.agency,election,h.month):null;
       }
       closeWealth(c,s,d,h,b.terms.wealth,share,wealth.inputs,campaign?campaign.media+campaign.disclosure:0,media.get(d.id)??0,inputs);
+      if(h.wealth&&b.terms.wealth.dealer){
+        h.dealer=dealerFlows(h.wealth);
+        if(h.dealer.charged||h.dealer.recovered)s.businesses.events.push({month:h.month,id:d.id,message:'Margin charged '+h.dealer.charged+', recovered '+h.dealer.recovered+' cents'});
+      }
       if(h.wealth?.broker)placeSweep(c,s,d,h,work);
     }
     if(policy&&b.terms.issuing){
@@ -412,10 +424,10 @@ export function compete(
   for(const {d,b,last,files,release,incident} of locked){
     const t=b.terms.agency,h=d.history.at(-1);
     if(!t||!h)continue;
-    const source=locked.find(l=>l.b.terms.wealth?.network?.brokerage?.annuity?.agencyId===d.id);
+    const source=locked.find(l=>brokerProgram(l.b.terms.wealth)?.annuity?.agencyId===d.id);
     const network=source?.d.history.at(-1)?.wealth;
     const broker=network?.broker, placing=network?.inputs.broker?.placing;
-    const election=source?.b.terms.wealth?.network?.brokerage?.annuity;
+    const election=brokerProgram(source?.b.terms.wealth)?.annuity;
     const campaign=work.marketing.agency?.find(x=>x.id===d.id);
     const route=b.terms.route;
     const counties=book.markets.flatMap(p=>p.awards.filter(w=>w.id===d.id).map(w=>({county:p.county,won:w.won,stock:w.stock})));
@@ -447,17 +459,26 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     const ledger = (sub ?? s.bank).ledger;
     if (!h || h.month !== month || openPeriod(ledger) !== month || (!sub && !d.bank))
       throw Error('Missing service close');
-    const entry = (dr: string, cr: string, n: number) => {
+    const entry = (dr: string, cr: string, n: number,source = 'business.' + d.pool) => {
       if (!n) return;
       const dims = { line: 'business.' + d.id };
       post(c.chart, ledger, {
         period: month,
         phase,
-        source: 'business.' + d.pool,
+        source,
         lines: [debit(dr, cents(n), dims), credit(cr, cents(n), dims)],
       });
     };
     if (phase === 'feesAndCustomers') {
+      if(h.dealer){
+        const {principal,interest}=c.config.dealer;
+        const {cash,provision}=c.roles;
+        entry(principal,cash,h.dealer.draw,'dealer.principal');
+        entry(cash,principal,h.dealer.paid,'dealer.principal');
+        entry(provision,principal,h.dealer.charged,'loans.provision');
+        entry(cash,provision,h.dealer.recovered,'dealer.principal');
+        entry(cash,interest,h.dealer.interest,'dealer.interest');
+      }
       if(h.agency)entry(c.config.authority.books.pickup,c.roles.accruedExpenses,h.agency.clawback);
       const t=h.agency??h.trust??h.wealth;
       if(t){
@@ -510,7 +531,7 @@ export function postService(c: Catalog, s: GameState, month: number, phase: 'fee
     entry(payable, c.roles.cash, roundHalfAway(paid));
     h.unpaid = due - paid;
     if (d.exit !== undefined) {
-      const finished = !h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
+      const finished = !h.dealer?.charged&&!h.dealer?.margin&&!h.dealer?.pending&&!h.dealer?.sweep&&!h.agency?.claim&&!h.custody?.outstanding && !h.wealth?.claim && !h.trust?.claim && !h.issuing?.outstanding && !h.cards?.receivable && !h.stock && !h.queue && !h.unpaid && !h.fixed && !h.payroll;
       const message = h.termination
         ? 'Runoff, contract termination ' + h.termination + ' cents'
         : finished && !d.completed

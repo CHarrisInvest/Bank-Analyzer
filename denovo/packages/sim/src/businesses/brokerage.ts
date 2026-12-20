@@ -1,4 +1,5 @@
-import type { BankConfig, BrokerageContract, BrokeragePolicy, WealthContract } from '@denovo/config';
+import {brokerProgram} from '@denovo/config';
+import type { DealerReceipt,BankConfig, BrokerageContract, BrokeragePolicy, WealthContract } from '@denovo/config';
 import { roundHalfAway as round } from '../core/money';
 import type { ServiceClose } from './service';
 import { annualAdvice } from './wealth';
@@ -15,6 +16,8 @@ export const facilities = [
 ] as const;
 type Facility = (typeof facilities)[number];
 export interface BrokerInputs {
+  owned?:{cash:number;receipt?:DealerReceipt};
+  settlingOnly?:boolean;
   placing?: 'primary'|'alternate'|null;
   policy: BrokeragePolicy;
   operating: number;
@@ -78,6 +81,7 @@ interface Flow {
   additions: number;
   accounts: number;
   admitted?: number;
+  transferred?:number;
   billable: number;
   price: number;
   loss: number;
@@ -95,7 +99,7 @@ export function brokerMonth(
   linked: number,
   owners: number,
 ) {
-  const agreement = t.network?.brokerage;
+  const agreement = brokerProgram(t);
   if (!agreement) throw Error('Missing signed broker agreement');
   const p = agreement;
   const q = c.brokerage,
@@ -109,6 +113,7 @@ export function brokerMonth(
   const spread = policy.rate - x.sofr * q.competition;
   const capture = Math.min(1, Math.max(0, 1 + (spread * q.sensitivity) / 100));
   const sweepRate = x.eligible ? adoption('sweep') * capture : 0;
+  let cashAvailable=x.owned?.cash??0;
   let room = x.room,
     remaining = x.paying,
     unassigned = x.debt - x.deficiency,
@@ -132,7 +137,7 @@ export function brokerMonth(
     const markedRobo = Math.max(0, managed + fixed + round((managed - bonds) * Math.max(-1, equity)));
     const available = Math.max(0, marked - idle - tokens - cryptoReturn - markedRobo);
     const backing = Math.min(available, round(carried(b?.dealerPledge) * Math.max(0, 1 + equity)));
-    const marginCall = oldMargin > Math.floor(backing * (1 - q.maintenance));
+    const marginCall = !!(x.owned&&x.runoff&&oldMargin)||oldMargin > Math.floor(backing * (1 - q.maintenance));
     const dealerSale = marginCall ? Math.min(oldMargin, backing, marked) : 0;
     const dealerLoss = marginCall ? oldMargin - dealerSale : 0;
     // Allocate every cent of the continuing pool once. Already uncovered
@@ -151,7 +156,7 @@ export function brokerMonth(
     const shortfall = bankCall ? Math.min(remaining, openingDebt) - bankSale : 0;
     remaining -= bankSale + shortfall;
     const direct = !!p.annuity?.agencyId;
-    const premium = direct && !x.placing ? 0 : round(f.additions * adoption('annuity') * q.premium);
+    const premium = direct && !x.placing ? 0 : round((f.additions-(f.transferred??0)) * adoption('annuity') * q.premium);
     const annuity = carried(b?.annuity) + premium;
     const primaryPrincipal = Math.min(annuity-premium,carried(b?.primaryPrincipal))+
       (x.placing==='primary'? premium:0);
@@ -187,7 +192,7 @@ export function brokerMonth(
         : round((settled - robo) * q.cryptoShare * adoption('crypto') * (1 + volatility)),
     );
     const free = settled - robo - crypto;
-    const volume = round(free * q.turnover * delivered);
+    const volume = x.settlingOnly?0:round(free * q.turnover * delivered);
     const pending = Math.min(free, round(volume * q.settling));
     const equities = free - pending;
     const dealerPledge =
@@ -196,12 +201,16 @@ export function brokerMonth(
         : enabled
           ? Math.floor(equities * adoption('margin'))
           : Math.min(equities, backing);
-    const margin =
+    const requested =
       marginCall || x.runoff
         ? 0
         : enabled
           ? round(dealerPledge * q.initial * q.marginUse)
           : Math.min(oldMargin, Math.floor(dealerPledge * (1 - q.maintenance)));
+    // Each opening debit may renew. No recycling repayments or client funds into new draws.
+    const margin=x.owned?Math.min(requested,oldMargin+cashAvailable,
+      Math.floor(dealerPledge*(requested>oldMargin?q.initial:1-q.maintenance))):requested;
+    if(x.owned)cashAvailable-=Math.max(0,margin-oldMargin);
     const bankPledge = Math.min(
       equities - dealerPledge,
       bankCall
@@ -210,11 +219,11 @@ export function brokerMonth(
           ? Math.floor(equities * adoption('credit') * q.underwriting)
           : value,
     );
-    const commissionable = free && enabled ? f.billable : 0;
+    const commissionable = free && enabled && !x.settlingOnly ? f.billable : 0;
     const trades = commissionable * q.orders;
     const options = trades * q.optionShare * adoption('options');
     const commissions = round((trades * q.commission + options * q.contract) * f.price);
-    const marginInterest = round(((margin + oldMargin) * Math.max(0, x.sofr + q.marginSpread)) / 24);
+    const marginInterest = round(((margin + (x.owned&&marginCall?0:oldMargin)) * Math.max(0, x.sofr + q.marginSpread)) / 24);
     const turnover =
       halt || !adoption('crypto')
         ? 0
@@ -238,9 +247,12 @@ export function brokerMonth(
         ? round((billablePrincipal * q.trail * delivered) / 12)
         : round(premium * q.commissionAnnuity);
     const insurance=p.annuity?.agencyId?0:grossAnnuity;
-    const gross = commissions + cryptoFees + research + advice + insurance + (enabled ? marginInterest : 0);
+    const execution=x.owned?round(volume*c.dealer.execution):0;
+    const clearing=x.owned?round((trades+options)*c.dealer.clearing+(equities+robo)*c.dealer.custody/12):0;
+    const gross = execution + commissions + cryptoFees + research + advice + insurance + (enabled&&!x.owned ? marginInterest : 0);
     const insured = insuredFor(sweep, f.accounts);
     return {
+      ...(x.owned?{execution,clearing}:{}),
       flight: Math.min(flight, wanted),
       annuityOut,
       direct:direct&&x.placing?grossAnnuity:0,
@@ -320,7 +332,7 @@ export function brokerMonth(
         halt,
         effect,
         flight: sum('flight'),
-        cost: oversight + sum('data') + (halt ? q.incident : 0),
+        cost: oversight + lots.reduce((n,r)=>n+(r.clearing??0),0) + sum('data') + (halt ? q.incident : 0),
         cash: sum('cash'),
         sweep,
         insured,

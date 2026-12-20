@@ -1,5 +1,6 @@
 export * from './equipment';
 export * from "./brokerage";
+export * from "./dealer";
 export * from "./wealth";
 export * from "./agency";
 export { ConfigError, parseConfig, versioned } from './parse';

@@ -1,6 +1,8 @@
 import {equipmentLines} from '@denovo/config';
 import {leaseQuote,leaseCurves,installation} from './lease-economics';
 import {agencyBars,appointments,licenseExpiry} from './agency';
+import {brokerProgram} from '@denovo/config';
+import {dealerStanding} from './dealer';
 import {commissioning} from './brokerage';
 import {providerDue,wealthBars} from './wealth';
 import {totalAssets} from '../bank/measures';
@@ -66,7 +68,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     available,
     due,
     retained,
-    distributionCeiling: Math.max(0, Math.min(available, retained)),
+    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&b.terms.wealth?.dealer)?0:Math.max(0, Math.min(available, retained)),
     id: x.id,
     owner: x.owner,
     since: x.since,
@@ -92,6 +94,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
       mortgage: s.mortgages?.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       service: s.entityBooks?.services?.desks.find((d) => d.id === c.id)?.history.at(-1) ?? null,
       entity: subsidiary(catalog, s, c.id),
+      ...(c.terms.wealth?.dealer?{netCapital:dealerStanding(catalog,s,c.id)}:{}),
       id: c.id,
       line: c.terms.line,
       status: c.status,
@@ -176,12 +179,14 @@ export function businessView(
         'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
     cases: book.cases.map((c) => {
+      const program=brokerProgram(c.terms.wealth);
       const p = profile(catalog, c.terms.line);
       const cash = liquidity(catalog, state, p);
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
       bars.push(...agencyBars(state,c),...wealthBars(catalog,state,c));
       if (providerDue(state,c)) bars.push('Outside provider will terminate at the next lock');
       const entity = subsidiary(catalog, state, c.id);
+
       const constraints = readiness(c, cash);
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
@@ -273,21 +278,25 @@ export function businessView(
         }:null,
         wealth:c.terms.wealth?{
           statement:desk?.history.at(-1)?.wealth,
-          ...(c.terms.wealth.network?.brokerage?{brokerage:{
+          ...(c.terms.wealth.dealer?{dealer:{capital:dealerStanding(catalog,state,c.id),flows:desk?.history.at(-1)?.dealer,
+            finra:c.reviews.find(r=>r.kind==='finra'),clearing:c.terms.wealth.dealer.clearing,
+            movement:desk?.history.at(-1)?.movement,bankInterest:desk?.history.at(-1)?.dealerExpense}}:{}),
+          ...(program?{brokerage:{
             ownership:desk?.ownership??null,
-            policy:desk?.brokerage??c.terms.wealth.network.brokerage.policy,
-            schedule:desk?commissioning(catalog.config,c.terms.wealth.network.brokerage,desk.paid).map(a=>({...a,
+            policy:desk?.brokerage??program.policy,
+            schedule:desk?commissioning(catalog.config,program,desk.paid).map(a=>({...a,
               remaining:Math.max(0,a.ready-desk.paid-1-(desk.history.at(-1)?.wealth?.inputs.broker?.operating??0)-Number(!!desk.history.at(-1)?.wealth?.broker?.enabled))
             })):[],
             bank:desk?.history.at(-1)?.custody,
+            ...(desk&&c.terms.wealth.dealer?{sensitivities:(['revenue','rwa'] as const).map(method=>({method,curves:deskEconomics(catalog,state,desk,method)?.curves}))}:{}),
             provider:c.terms.route.mode==='partner'?c.terms.route.counterparty:null,
-            guidance:'Elect programs at signature. Equities first. Options precede margin. Only the licensed partner holds securities, crypto and margin debt. Higher sweep rates improve retention at a funding cost. Refresh linkedDeposits each month after the initial sweep. Without a current ownership file, linked balances have no proven coverage. Free data forgoes subscriptions. Higher bank LTV increases draw and call risk. Policy caps rates at the previous SOFR target. Delegation also adjusts research and credit. Separate bank advice can build or lift out a team. Buy remains a proposal. No internal dealer.'
+            guidance:c.terms.wealth.dealer?'Start with equities. Elect options before margin. Only dealer cash funds advances. Renew linked deposit evidence monthly. Higher sweep rates protect balances but reduce bank spread. Free research trades fees for retention. Policy caps the rate at prior SOFR times the competition factor. Delegation also sets research. Credit LTV applies only at the bank.': 'Elect programs at signature. Equities first. Options precede margin. Only the licensed partner holds securities, crypto and margin debt. Higher sweep rates improve retention at a funding cost. Refresh linkedDeposits each month after the initial sweep. Without a current ownership file, linked balances have no proven coverage. Free data forgoes subscriptions. Higher bank LTV increases draw and call risk. Policy caps rates at the previous SOFR target. Delegation also adjusts research and credit. Separate bank advice can build or lift out a team. Buy remains a proposal. No internal dealer.'
           }}:{}),
           providerWithdrawal:providerDue(state,c),
-          recommended:(desk?.history.at(-1)?.wealth?.managed??0)>=catalog.config.wealth.advice,
+          recommended:c.terms.wealth.dealer?(desk?.history.at(-1)?.wealth?.total??0)>=catalog.config.dealer.assets:(desk?.history.at(-1)?.wealth?.managed??0)>=catalog.config.wealth.advice,
           registered:c.reviews.some(r=>r.kind==='license'&&r.granted),
-          guidance:'The $100M target is advice. Sign first, renew expired consent, then capitalize subsidiaries and commit separately. Growth and utilization bound intake. Hire qualified staff before delivery. Pricing affects new mandates only. Fund and model weights apply to new RIA accounts after three months. Runoff stops fees. Transfer needs consent and a qualified successor. Provider assets stay outside the bank. A missed signed asset minimum ends introductions at the following lock. Claims and runoff duties continue.',
-          reporting:c.terms.wealth.network?.brokerage?'Partner share in 5.d.(1), annuities in 5.d.(3), research in 5.l. Sweep deposits in E and revolving loans in C 9.b. No RC-T.':'Networking share only in 5.d.(1). Nonfiduciary advice in 5.l. Only unpaid claims enter other assets. RC-T excludes these accounts.'
+          guidance:c.terms.wealth.dealer?'Compare $500M in client assets. Complete FINRA, renew consent and fund the subsidiary before commitment. Size the team and utilization for signed orders. A capital breach requires new equity or runoff and a separate restart. Delivery requires a fresh matched release. Recover only documented prior deficiencies.': 'The $100M target is advice. Sign first, renew expired consent, then capitalize subsidiaries and commit separately. Growth and utilization bound intake. Hire qualified staff before delivery. Pricing affects new mandates only. Fund and model weights apply to new RIA accounts after three months. Runoff stops fees. Transfer needs consent and a qualified successor. Provider assets stay outside the bank. A missed signed asset minimum ends introductions at the following lock. Claims and runoff duties continue.',
+          reporting:c.terms.wealth.dealer?'HI 5.d.(1) brokerage. 5.d.(2) reserved at zero. Research in 5.l, annuities in 5.d.(3). Margin on dealer books only.':c.terms.wealth.network?.brokerage?'Partner share in 5.d.(1), annuities in 5.d.(3), research in 5.l. Sweep deposits in E and revolving loans in C 9.b. No RC-T.':'Networking share only in 5.d.(1). Nonfiduciary advice in 5.l. Only unpaid claims enter other assets. RC-T excludes these accounts.'
         }:null,
         trust:c.terms.trust?{
           examiner:state.setup.charter==='national'?'OCC':'Home state and federal supervisor',

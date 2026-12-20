@@ -190,7 +190,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
         annuity+=w.insuranceIncome??0;
         research+=w.dataIncome??0;
       }
-      if(state.businesses.cases.find(x=>x.id===d.id)?.terms.wealth?.network)wealth.networking+=w.income;
+      if(h.dealer||state.businesses.cases.find(x=>x.id===d.id)?.terms.wealth?.network)wealth.networking+=w.income;
       else wealth.advisory+=w.income;
       if(h.month===last.period)for(const key of ['managed','providerAssets','claim'] as const)wealth[key]+=w[key];
     }
@@ -201,6 +201,8 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
     if(!residual)throw Error('Missing residual income');
     lines[lines.indexOf(residual)]={...residual,amount:cents(residual.amount-wealth.networking+research)};
     lines.push({line:prefix+' 5.d.(1)',amount:cents(wealth.networking-annuity-research),mdrm:[]});
+    if(combined&&state.entityBooks?.services?.desks.some(d=>d.history.some(h=>h.dealer&&h.month<=last.period&&h.month>=first.period)))
+      lines.push({line:prefix+' 5.d.(2)',amount:cents(0),mdrm:[]});
     if(annuity)lines.push({line:prefix+' 5.d.(3)',amount:cents(annuity),mdrm:[]});
   }
   const insurance=(state.entityBooks?.services?.desks??[]).filter(d=>d.bank||combined)

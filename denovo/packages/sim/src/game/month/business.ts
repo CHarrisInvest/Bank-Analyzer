@@ -60,7 +60,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
-        if(s.bank.loans.grid.securedLine)recordCustody(catalog,s);
+        if(s.bank.loans.grid.securedLine||s.bank.deposits.sweepUninsured!==undefined)recordCustody(catalog,s);
         if(s.businesses.cases.length)officerExpense(parts,s);
         if(s.entityBooks?.servicing)postServicing(catalog,s,'opex');
         if(s.entityBooks?.leases)postEquipment(catalog,s,'opex');

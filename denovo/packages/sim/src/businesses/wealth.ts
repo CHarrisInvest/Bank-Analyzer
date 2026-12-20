@@ -1,3 +1,5 @@
+import {dealerStanding} from './dealer';
+import {brokerProgram} from '@denovo/config';
 import { brokerMonth, commissioning, type BrokerInputs, type BrokerLot } from './brokerage';
 import type { BankConfig, BusinessCase, WealthContract, TrustRelease, ServicePolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -67,6 +69,11 @@ export function wealthBars(c: Catalog, s: GameState, b: BusinessCase) {
   if (t.expires <= s.meta.monthIndex) bars.push('Wealth agreement expired');
   if (!s.compliance.strength.length || !s.compliance.strength.every((x) => x >= c.config.service.compliance))
     bars.push('Wealth supervision unavailable');
+  if(t.dealer){
+    const capital=dealerStanding(c,s,b.id);
+    if(capital&&capital.excess<0)bars.push('Dealer net capital deficient. Capitalize before explicit restart');
+    if(!t.dealer.accepted&&b.effective!==null)bars.push('Clearing refused');
+  }
   if (t.network && !t.network.accepted) bars.push('Provider declined');
   return bars;
 }
@@ -81,11 +88,12 @@ function supervision(c: BankConfig, t: WealthContract, prices: number) {
 export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: WealthContract, available: number) {
   const incident = !!s.incidents.tail,
     departure = d.departed === a.month;
+  const program=brokerProgram(t);
   const overhead = a.fixed
     ? supervision(c.config, t, a.prices) +
-      (t.network?.brokerage
+      (program
         ? round(
-            commissioning(c.config, t.network.brokerage, d.paid).filter((m) => m.start <= a.month).length *
+            commissioning(c.config, program, d.paid).filter((m) => m.start <= a.month).length *
               c.config.brokerage.oversight *
               a.prices,
           )
@@ -101,7 +109,7 @@ export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: Wealth
     overhead -
     round(
       (q.step +
-        (a.opening + a.backlog) * (q.each + (t.network?.brokerage?.research ? c.config.brokerage.data : 0))) *
+        (a.opening + a.backlog) * (q.each + (brokerProgram(t)?.research ? c.config.brokerage.data : 0))) *
         a.prices,
     );
   a.funding &&= free >= 0;
@@ -113,7 +121,7 @@ export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: Wealth
           a.room,
           free /
             ((q.each +
-              (t.network?.brokerage?.research ? c.config.brokerage.data : 0) +
+              (brokerProgram(t)?.research ? c.config.brokerage.data : 0) +
               c.config.trust.referralCost) *
               a.prices),
         )
@@ -129,7 +137,7 @@ export function lockWealth(c: Catalog, s: GameState, d: Desk, a: Plan, t: Wealth
       overhead +
       transfer +
       round(a.room * a.prices * c.config.trust.referralCost) +
-      (t.network?.brokerage?.research
+      (brokerProgram(t)?.research
         ? round((a.opening + a.room + a.backlog) * a.prices * c.config.brokerage.data)
         : 0),
     inputs: { incident, departure, yieldStart: tenYear(c, s), ...(a.handoff && release ? { release } : {}) },
@@ -183,6 +191,8 @@ export function wealthStatement(
     (!x.broker || h.funding) && h.authority && h.staffing && h.operational && h.stock
       ? h.served / h.stock
       : 0;
+  const incoming=t.dealer?h.movement:undefined;
+  const outgoing=t.network?h.movement:undefined;
   const ready = h.month >= paid + c.authority.shortMonths;
   const desk = x.broker
     ? brokerMonth(
@@ -195,7 +205,7 @@ export function wealthStatement(
         bondReturn,
         delivered,
         prior?.rows.reduce((n, r) => n + (r.lot?.bankPledge ?? 0), 0) ?? 0,
-        (prior?.linked ?? 0) * (1 - loss) + h.cross * householdsPerUnit(t.large, q.largeTicket),
+        (prior?.linked ?? 0) * (1 - loss) + h.cross * householdsPerUnit(t.large, q.largeTicket)+(incoming?.linked??0),
         h.stock * householdsPerUnit(t.large, q.largeTicket),
       )
     : null;
@@ -217,14 +227,15 @@ export function wealthStatement(
         const opening = before?.ending ?? 0,
           out = round(opening * loss),
           held = opening - out;
-        const transfer = h.handoff ? out : 0,
+        const transfer = h.handoff ? out : outgoing&&before?.units ? (ticket===1?outgoing.small:outgoing.large):0,
           departed = out - transfer;
         const contribution = round((held * f.contribution) / 12);
         const distribution = Math.min(held, round((held * (f.distribution + (f.aging * age) / 12)) / 12));
         const withdrawal = Math.min(held - distribution, round((held * f.withdrawal) / 12));
         const invested = held + contribution - distribution - withdrawal;
 
-        const additions = round(won * team.unit * 100);
+        const moved=incoming&&price===h.price&&product==='managed'?incoming.units*(ticket===1?1-t.large:t.large):0;
+        const additions = round(Math.max(0,won-moved) * team.unit * 100)+(moved&&incoming?(ticket===1?incoming.small:incoming.large):0);
 
         const accounts = units / ticket,
           admitted = won / ticket,
@@ -238,6 +249,7 @@ export function wealthStatement(
           additions,
           accounts,
           admitted,
+          ...(moved&&incoming?{transferred:ticket===1?incoming.small:incoming.large}:{}),
           billable,
           price: c.service.pricing[price],
           loss,
@@ -292,14 +304,14 @@ export function wealthStatement(
   const model = rows.reduce((n, r) => n + (r.product === 'model' ? r.ending : 0), 0);
   const returns = sum('stock') + sum('bond'),
     gross = sum('gross'),
-    billed = broker ? brokerageShare(gross, share) : bankShare(gross, share);
+    billed = t.dealer?gross:broker ? brokerageShare(gross, share) : bankShare(gross, share);
   const due = prior?.claim ?? 0,
     reversal = x.incident || !h.compliance ? due : round(due * f.reversal);
   const collected = due - reversal,
     immediate = round(billed * f.collection),
     claim = billed - immediate;
-  const insurance = broker ? brokerageShare(broker.insurance, share) : 0,
-    data = broker ? Math.min(billed - insurance, brokerageShare(broker.research, share)) : 0;
+  const insurance = t.dealer?(broker?.insurance??0):broker ? brokerageShare(broker.insurance, share) : 0,
+    data = t.dealer?(broker?.research??0):broker ? Math.min(billed - insurance, brokerageShare(broker.research, share)) : 0;
   const insuranceClaim = Math.min(claim, round(insurance * (1 - f.collection)));
   const dataClaim = Math.min(claim - insuranceClaim, round(data * (1 - f.collection)));
   const insuranceCredit = due ? round((reversal * (prior?.insuranceClaim ?? 0)) / due) : 0;
@@ -312,7 +324,7 @@ export function wealthStatement(
   const ratio = h.won ? newClients / h.won : 0,
     cross = h.cross * ratio,
     portable = h.moved * ratio;
-  const linked = Math.min(accounts, (prior?.linked ?? 0) * (1 - loss) + cross);
+  const linked = Math.min(accounts, (prior?.linked ?? 0) * (1 - loss) + cross+(incoming?.linked??0));
   const marketingWins = x.mediaWins * ratio,
     introductions = Math.max(0, h.referrals - x.mediaWins) * ratio;
   const attorney = introductions * f.attorney,
@@ -347,7 +359,8 @@ export function wealthStatement(
   );
   const attrition = Math.min(1, (x.departure ? f.departureLoss : 0) + Math.max(0, -movement) * f.drawdown);
   const retention = h.opening ? 1 - loss : null;
-  const relationshipMargin = income - payout - h.unitCost - (broker?.cost ?? 0);
+  const relationshipMargin = income - payout - h.unitCost - (broker?.cost ?? 0)+
+    (t.dealer?rows.reduce((n,r)=>n+(r.lot?.marginInterest??0)-(r.lot?.dealerLoss??0),0):0);
   const annualLoss = retention === null ? 0 : Math.min(1, (1 - retention) * 12);
   const value = c.customers.value;
   const ltv = accounts
@@ -380,7 +393,7 @@ export function wealthStatement(
         h.month,
         prior.total - prior.rows.reduce((n, r) => n + (r.lot?.sweep ?? 0), 0),
       ),
-    managed: t.network ? 0 : total,
+    managed: t.dealer?(broker?.robo??0):t.network ? 0 : total,
     fund,
     model,
     accounts,

@@ -1,3 +1,4 @@
+import {brokerProgram} from '@denovo/config';
 import {withdrawn} from './equipment';
 import {discharged,submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
@@ -97,8 +98,9 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
        book.cases.some(other=>other!==priorDesk&&!discharged(state,other,month)&&!['cancelled','refused','marketplace'].includes(other.status)&&
         other.terms.agency?.loans?.some(id=>loans.includes(id))))return reject();
     }
-    const election=terms.wealth?.network?.brokerage?.annuity;
+    const election=brokerProgram(terms.wealth)?.annuity;
     const direct=election?.agencyId;
+    if(direct&&book.cases.some(x=>brokerProgram(x.terms.wealth)?.annuity?.agencyId===direct&&!['refused','cancelled'].includes(x.status)))return reject();
     if(direct&&!book.cases.some(x=>x.id===direct&&x.terms.agency&&annuityRoute(x.terms.agency,election,month)&&!agencyBars(state,x).length&&x.status==='effective'&&!x.pending&&
       state.entityBooks?.services?.desks.some(d=>d.id===direct)))return reject();
     if(terms.wealth&&terms.wealth.expires<=month)return reject();
@@ -241,9 +243,9 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
-      log(state,c,'issuer declined the contract',true);
+      log(state,c,c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
       continue;
     }
     if (bars.length || !consent) {

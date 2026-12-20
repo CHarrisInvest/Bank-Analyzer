@@ -62,7 +62,7 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     if (source === 'agent.to.authority') f.agencyPaid -= money;
     if (source === 'agent.from.authority') f.agencyRefunded += money;
 
-    if (loanInvestment.has(source)) investing.loans += money;
+    if (source==='dealer.principal'||loanInvestment.has(source)) investing.loans += money;
     else if (investments.has(source)) investing.securitiesAndPlacements += money;
     else if (facilities.has(source)) {
       investing.premisesAndSoftware += money + exitCosts;

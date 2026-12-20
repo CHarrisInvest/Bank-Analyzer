@@ -1,3 +1,5 @@
+import {dealerStanding} from './dealer';
+import {brokerProgram} from '@denovo/config';
 import {supervisedPrograms} from '../game/compliance';
 import {invalidEquipment} from './lease-validation';
 import {invalidLicenses,discharged} from './agency-license';
@@ -54,7 +56,8 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       || (c.pending && !available(c, c.pending, next))) return invalid;
     if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
     if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
-    const election=c.terms.wealth?.network?.brokerage?.annuity;
+    if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;
+    const election=brokerProgram(c.terms.wealth)?.annuity;
     const direct=election?.agencyId;
     if(direct&&!b.cases.some(x=>x.id===direct&&x.id<c.id&&x.terms.agency&&matchesCarriers(x.terms.agency,election)&&x.effective!==null))return invalid;
     if(c.officer!==undefined&&(c.terms.trust?.engagement!=='qualified'||c.filed===null||c.officer<c.filed+catalog.config.staffing.hiring.producerMonths||c.officer>=next))return invalid;
@@ -91,7 +94,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||

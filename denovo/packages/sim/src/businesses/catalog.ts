@@ -60,7 +60,7 @@ export function businessCatalog(raw: readonly unknown[], bank: BankConfig, chart
       if (!engine.modes.some(m => m === mode)) throw error('unsupported route ' + mode);
     }
     for (const id of line.products) {
-      if (!products.has(id) || !engine.products.includes(id)) throw error('unknown or incompatible product ' + id);
+      if ((!products.has(id) && !(line.id==="brokerDealer" && id===bank.dealer.product)) || !engine.products.includes(id)) throw error('unknown or incompatible product ' + id);
     }
     const fields = Object.keys(engine.accounts).sort();
     if (Object.keys(line.accounts).length !== fields.length) throw error('wrong account set');
@@ -186,17 +186,17 @@ export function registerWealth(bank:BankConfig,chart:ChartOfAccounts){
  const lines=wealthLines.map(id=>{
   const p=authority.profiles.find(x=>x.id===id);
   if(!p||bank.trust.team.unit!==team.unit||bank.trust.mediaShare+q.mediaShare>1)throw Error('Invalid wealth platform');
-  const approvals=p.entity==='bank'?[]:['license'];
+  const approvals=p.entity==='bank'?[]:id==='brokerDealer'?['license','finra']:['license'];
   return {schemaVersion:1,id,name:p.note,family:'wealth',entity:p.entity,
-   legalGates:approvals.map(value=>({kind:'approval',value,message:'Registered subsidiary required'})),approvals,licenses:[],
-   recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
-   products:id==='networking'?brokerageProducts:[],accounts,volumeMetric:'clients',revenueModel:{engine:'wealth',params:{blended:q.blended}},staffing:{templateId:'wealth'},
+   legalGates:approvals.map(value=>({kind:'approval',value,message:id==='brokerDealer'?'FINRA approval and funded net capital required':'Registered subsidiary required'})),approvals,licenses:id==='brokerDealer'?[{name:'FINRA',cost:bank.dealer.filing/100,delayMonths:bank.dealer.membership}]:[],
+   recommendation:{note:p.note,...(id==='brokerDealer'?{minAssets:bank.dealer.assets/100}:{})},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,delayMonths:mode==='partner'?authority.shortMonths:authority.newMonths,rampMonths:0}])),
+   products:id==='networking'?brokerageProducts:id==='brokerDealer'?['sweep_brokerage',bank.dealer.product]:[],accounts,volumeMetric:'clients',revenueModel:{engine:'wealth',params:{blended:q.blended}},staffing:{templateId:'wealth'},
    costs:{fixed:{desk:team.fixed/100},perUnit:{administration:team.each/100},steps:[{trigger:'units',oneTime:0,ongoing:team.step/100}]},
-   capital:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},macroFactors:macro.map(variable=>({variable,type:'linear'})),
-   synergies:[],addons:id==='networking'?facilities.map(feature=>({id:feature,name:feature==='annuity'?'28 Licensed annuity desk':feature,prereqs:feature==='margin'?['options']:[],cost:0,delayMonths:bank.brokerage.lead,effects:[{id:feature,value:1}]})):[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+   capital:id==='brokerDealer'?{method:'statutory'}:{method:'rwa',riskWeight:bank.capital.riskWeights.otherAssets},macroFactors:macro.map(variable=>({variable,type:'linear'})),
+   synergies:[],addons:id==='networking'||id==='brokerDealer'?facilities.filter(f=>id==='networking'||f!=='credit').map(feature=>({id:feature,name:feature==='annuity'?'28 Licensed annuity desk':feature,prereqs:feature==='margin'?['options']:[],cost:0,delayMonths:bank.brokerage.lead,effects:[{id:feature,value:1}]})):[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
  });
- return businessCatalog(lines,bank,chart,{templates:new Map([['wealth',[team.producer,team.support,team.manager]]]),approvals:['license'],macro,
- engines:new Map([['wealth',{family:'wealth',entities:['bank','financial_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'clients',products:brokerageProducts,
+ return businessCatalog(lines,bank,chart,{templates:new Map([['wealth',[team.producer,team.support,team.manager]]]),approvals:['license','finra'],macro,
+ engines:new Map([['wealth',{family:'wealth',entities:['bank','financial_sub','bhc_sub'],modes:['partner','build','liftout','buy'],metric:'clients',products:[...brokerageProducts,bank.dealer.product],
  accounts:{cash:'asset',claim:'asset',income:'noninterestIncome'},effects:facilities,kpis,
  validate(line){if((line.id==='networking')!==!!line.launchModes.partner)throw Error('Invalid provider route');}}]])});
 }

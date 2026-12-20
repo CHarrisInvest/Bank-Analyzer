@@ -2413,3 +2413,166 @@ invented owner funds the arrears at 151. The following month pays the
 creditor. `cured` shows the discharged Agency and `exit` at 270 shows
 the last SBA principal cleared. Servicing transfer conveys no credit
 exposure. Save 93, rule 36 refuse incompatible older state.
+
+### Broker-dealer subsidiary
+
+From `denovo/`, run `pnpm sim:run --dealer-example` with Node 24 and
+pnpm 12.26.0. Read the last JSON line. The invented national bank uses
+favorable reviews to exercise application, renewal, capitalization, a
+two-producer Build and monthly service. Amounts below are dollars. The
+command emits cents, decimal rates, fractional client equivalents and
+zero-based month indices. `bin/dealer.ts` contains the complete decisions.
+Use `--brokerage-example` and `--brokerage-corrections` for the independent
+Partner route and `--batch-a` for the predecessor run without the dealer.
+Save 94 and rule 37 reject incompatible saves. No seed changes.
+
+#### Opening and operation
+
+* Sign `brokerDealer` with a permitted parent and a qualified Wealth
+  contract. Include `dealer` with SEC, SIPC, principal, representatives,
+  segregation, control, accepted clearer and supervised brokerage terms.
+  The agreements are evidence assumptions. No public register lookup is
+  simulated. Follow the review due dates in `view`. On ordinary dates
+  licensing takes three months and FINRA six in parallel. The $5,000
+  application is a filing expense. Renew lapsed consent explicitly.
+  Six further months for new business put this example at filing + 12.
+  At settlement $1.5M cash for equity creates a parent investment and
+  child equity of $1.5M, eliminated together on consolidation. Commit
+  $10,000 separately. The capital floor alone cannot cover the commitment.
+* Elect features at signing. Start with equity orders. Options need
+  suitability and supervision. Margin follows options, with three
+  operating months per step. Managed accounts require registration.
+  Crypto custody remains outside. An annuity election needs a license,
+  suitability and one effective placement. With an Agency link, only the
+  licensed recipient earns the commission. Bank SBL stays in ID 26.
+  Policy caps the sweep rate using the last SOFR. Delegated can also
+  change research terms. Check staffing overrides, queues and utilization
+  before increasing intake. A style change cannot sign a release.
+* Month 36 has $21,848,018.39 in equities plus $7,396,536.63 in managed
+  custody. Add $12,030.85 segregated, $297,807.89 outside crypto,
+  $43,783.60 unsettled and $3,275,318.76 swept for $32,873,496.12 of
+  client assets. $36,714.45 of prior pending sales settled. These are
+  customer positions, with just one bank liability for the sweep.
+  The $500M indicator is false. The dealer is operating.
+* Of the sweep, $1,002,110.26 has coverage evidence and $2,273,208.50
+  remains exposed. A linked owner with $240,000 already held in the same
+  category has at most $10,000 left on a $25,000 sweep. Without the
+  monthly follow-up `linkedDeposits` attestation, assign that owner zero
+  proven room. The sweep requires agency title, ownership and records.
+  The bank applies brokered funding restrictions, concentration, run
+  exposure and shared liquidity room. Two desks share one product.
+  With $100 at 2% and $300 at 4% held flat, the rate is 3.5% and the
+  expense weights are 2 to 12. Split a $4 FTP credit $1 and $3.
+* $945,294.27 equity less $120,579.10 rounded-up haircut on $803,860.64
+  performing debits, $189.40 claims and $43,783.60 pending sales gives
+  $780,742.17 net capital. Required capital is $250,000, leaving
+  $530,742.17 excess. At $20M of debits the requirement becomes $400,000.
+  Cash is just $141,244.23. There is no new advance room. Fund a breach
+  with authorized parent equity and apply for explicit restart.
+* A $100 pledge supports at most $50 initially. On a $40 debit and a
+  75% price fall, maintenance permits only $18.75. Sell $25, charge $15
+  to provision and earn no interest on that call. Repeat independently
+  on two lots for $50 cash and $30 loss, no remaining principal. A
+  verified cleared $1 receipt next month debits cash and credits
+  provision $1. Set `service.lines[].receipt` to
+  `{"chargedMonth":37,"paid":100,"verified":true,"cleared":true}` for a
+  month-37 charge. A larger-than-loss or stale receipt fails. No scheduled
+  proceeds. Monthly marks approximate continuous calls. Voluntary exits
+  settle their debit at par before departing. Outstanding loans use
+  average performing principal at SOFR plus 400 bp, reset monthly.
+* Month 36 principal starts at $812,063.26, pays $8,202.62 and ends at
+  $803,860.64. Dealer interest is $5,604.23. The invoice combines $963.48
+  orders, $87.57 execution, $5,294.38 advice, $780.85 crypto, $2,343.75
+  annuities and zero paid research. Of $9,470.03 billed, $9,280.63 clears
+  today. Collect $166.69 of $168.37 due and reverse $1.68. Cash fees are
+  $9,447.32 and earned fees $9,468.35. Producers earn $2,841.01. Clearing
+  and custody cost $689.62 inside direct expense. Margin interest never
+  enters the fee invoice.
+* Line pretax combines those fees and interest, $12,053.10 FTP less
+  $5,025.39 bank interest, $55,549.30 direct including $2,841.01 payout,
+  $77,884.86 allocated and $2,233.92 overhead. Result −$113,567.79.
+  With $744.29 overhead the result is −$112,078.16. Revenue allocation
+  leaves −$113,623.25 after $55.46 attributed tax. The two legal returns
+  keep their own loss limits. Treasury offsets funding and the signed
+  pools offset common cost. Keep $431,595.13 economic capital and
+  $17,043.03 operational risk distinct from net capital.
+
+#### Delivery and continuation
+
+Submit `service.lines[].delivery` with the target's policy in the dated
+service command. An example for the second desk as source follows.
+
+```json
+{"source":2,"provider":"outside","authorized":true,"release":true,"accepted":true,"consent":0.5,"portable":0.8,"disputed":0.25}
+```
+
+In `delivery`, month 37 refuses. Month 38 pauses new source trading to
+clear pending sales. Both transfer zero. A fresh submission at 39 limits
+movement to 50% × 80% × 75% = 30% of eligible retained clients and to
+free target capacity. Small tickets $939,531.32 plus large $313,177.11
+leave and arrive at exactly $1,252,708.43. The remaining $28,338,560.28
+still earns the provider $553.60. The delivered portion has zero partner
+share. The combined sweep is $2,823,617.56 + $5,462,668.74 = $8,286,286.30.
+Prior claims stay with the original signer. A mismatched price, encumbered
+book, managed mandate, annuity, crypto or unresolved servicing duty blocks
+this simplified delivery. No cash proceeds or forced sale of those books.
+
+In `batch.active` at 92 the incumbent sweep $5,750,716.65 and dealer sweep
+$4,554,609.06 equal $10,305,325.71. Bank credit $1,950,474.97 and dealer
+margin $288,674.52 use separate collateral. The provider earns $21,312.35.
+By 94 dealer runoff leaves no margin or dealer sweep. The bank still holds
+$6,124,754.15 for the original provider. Customer positions and claims
+survive a failed handoff. Use a dated `wealthTransfer` with consent, a
+qualified successor and funded cost once clear. Continue servicing until
+all duties and payroll clear. Fund past arrears by fresh equity only.
+
+#### Scale comparison
+
+`view.wealth.brokerage.sensitivities` holds installed signed prices and
+quotes additional tickets. Each allocation has six live misses, including
+stress. `study.paths` compares both routes on a common cost basis at
+$80,118.78 or $78,629.15 monthly shared cost. A separate annual worksheet
+checks every integer sign transition and 120 months of ramp balances.
+Check `crossings`, `distance`, `capacity`, `atCapacity` and `cases`.
+A null distance means no attainable break-even. Sustained recovery requires
+nonnegative cumulative earnings including setup through the horizon.
+The quote holds capital and seats constant. It assumes flat markets and
+continued authority, abstracts from tax and uses a loss allowance. See the
+actual close for elections, realized losses and liquidity. These figures
+are illustrative, with no filing yield inferred.
+
+Each method has 144 Partner and 864 owned paths. All miss, including
+$50M capital and up to 20 producers. The best result at capacity loses
+$47,930.86 monthly at 2,400 units, premium pricing, eight trades, 2%
+sweep, 25% margin election and no managed allocation. Keep both W8 misses.
+The separate Stage 14 lean example crosses at 73 and pays back at 13.
+
+#### Stage 17 W13
+
+20 December 2026, Linux x64 AMD EPYC 9V74, four CPU quota, five visible,
+16 GiB, Node 24.22.3 and pnpm 12.26.0. Data 2026-06-30-ba8e91da0b.
+The control copy of `denovo/` included frozen dependencies. Checked
+all 1,251 tracked files against the Git object IDs at f0e6c075. The
+same implementation ran W13 and stage verification. Ran serially with
+no other test load. Power mode unavailable. Two quota throttles totaling
+32.881 ms. Command `pnpm sim:run --months 120 --budgets --strict`.
+
+| Round and revision | Exit | Hash | Mean / max quarter ms | Forecast median and 15 samples ms | Preview median and 15 samples ms |
+|---|---|---|---|---|---|
+| 1 f0e6c075 | 1 | c58c467d841d4490 | 253.61 / 730 | **152.51** · 207.21, 205.99, 191.89, 160.29, 159.47, 152.51, 143.62, 142.60, 133.64, 132.69, 153.23, 199.13, 145.99, 141.56, 152.30 | **176.24** · 211.16, 183.83, 183.51, 199.86, 204.50, 155.48, 155.11, 175.69, 176.24, 160.76, 208.96, 175.80, 177.21, 159.99, 158.40 |
+| 1 Stage 17 | 0 | c58c467d841d4490 | 234.89 / 433 | **132.20** · 150.06, 146.03, 148.19, 138.68, 128.45, 125.31, 122.85, 142.12, 134.40, 130.06, 124.83, 124.04, 168.62, 132.20, 106.72 | **164.45** · 142.01, 178.51, 168.48, 151.89, 164.47, 149.20, 130.06, 144.53, 164.45, 155.62, 150.69, 167.62, 188.16, 171.08, 167.80 |
+| 2 f0e6c075 | 0 | c58c467d841d4490 | 231.11 / 438 | **114.54** · 166.03, 126.31, 122.69, 121.19, 130.49, 114.20, 116.79, 113.71, 112.92, 115.07, 106.80, 106.35, 104.02, 114.54, 110.45 | **143.60** · 139.11, 153.44, 163.32, 167.30, 172.37, 143.57, 166.57, 139.91, 143.64, 136.09, 146.84, 136.81, 130.40, 136.40, 143.60 |
+| 2 Stage 17 | 0 | c58c467d841d4490 | 229.06 / 647 | **118.54** · 145.56, 125.60, 118.95, 122.42, 115.68, 146.00, 118.54, 111.91, 110.10, 116.04, 113.50, 109.15, 111.80, 121.73, 120.23 | **139.48** · 150.86, 139.48, 136.87, 157.43, 147.99, 134.93, 138.86, 143.58, 147.20, 135.81, 130.70, 136.15, 175.83, 144.89, 132.17 |
+| 3 f0e6c075 | 0 | c58c467d841d4490 | 250.07 / 498 | **117.85** · 148.70, 131.61, 117.85, 114.88, 125.13, 122.61, 111.24, 125.38, 114.44, 124.14, 153.74, 109.34, 107.49, 108.52, 106.43 | **141.03** · 153.74, 151.97, 161.34, 137.97, 138.18, 127.90, 127.55, 142.11, 130.76, 139.81, 181.45, 141.85, 141.03, 144.12, 133.62 |
+| 3 Stage 17 | 0 | c58c467d841d4490 | 227.93 / 657 | **129.35** · 139.71, 136.41, 119.47, 163.33, 158.36, 122.91, 117.84, 115.59, 168.36, 173.26, 134.05, 120.39, 129.35, 119.43, 119.79 | **145.47** · 154.60, 141.31, 143.02, 149.33, 145.47, 126.76, 128.65, 135.75, 132.15, 131.29, 161.56, 177.26, 155.07, 153.46, 148.15 |
+
+Every run reported 25.4 MB against 40 MB. Only the first control missed
+strict forecast. All three candidate runs passed. The middle forecast
+rose 117.85 → 129.35 ms (+9.76%) and preview 143.60 → 145.47 ms (+1.30%).
+Both remain below the 20% regression limit. Mean month 250.07 → 229.06 ms.
+Median maximum quarter 498 → 647 ms (+29.92%). The individual maxima
+overlap (438–730 and 433–657 ms) and the highest was on the control.
+No repeatable quarter-specific dealer workload appears in this inactive
+replay. These maxima do not identify a cause. Retain the variance, the
+prior 166.24 / 180.18 ms control results with two strict forecast misses,
+and reference-machine follow-up. No change to timing allowances.

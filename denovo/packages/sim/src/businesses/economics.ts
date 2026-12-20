@@ -137,7 +137,7 @@ export function acquisition(route: Extract<BusinessTerms['route'], { mode: 'buy'
     earnings: null,
   };
 }
-export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
+export function deskEconomics(c: Catalog, s: GameState, d: Desk, sensitivity?:'revenue'|'rwa') {
   const b = s.businesses.cases.find((x) => x.id === d.id),
     h = d.history.at(-1);
   if (!b || !h) return null;
@@ -146,7 +146,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   const earning = records.map((r) => {
     const close = s.management.history[r.month];
     if (!close) return null;
-    const rows=allocate(unpack(c,close),close.method);
+    const rows=allocate(unpack(c,close),sensitivity??close.method);
     const service=rows.find(x=>x.entity>0&&x.product==='business.'+d.id);
     if(service&&(r.agency||r.wealth)&&!d.bank){
       const referral=rows.find(x=>x.product==='referrals.'+d.id);
@@ -157,7 +157,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
         service.overhead+=referral.overhead;
       }
     }
-    if(service&&r.custody)for(const f of rows.filter(x=>x.line==='networking'&&['securities_based','sweep_brokerage'].includes(x.product))){
+    if(service&&(r.custody||r.dealer))for(const f of rows.filter(x=>x.line===(r.dealer?'brokerDealer':'networking')&&['securities_based','sweep_brokerage'].includes(x.product))){
       service.pretax+=f.pretax;
       service.allocated+=f.allocated;
       service.overhead+=f.overhead;
@@ -176,7 +176,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   const last = earning.at(-1);
   if (!last) return null;
   const annual = (n: number) => round((n * 12) / records.length);
-  const revenue = annual(records.reduce((n, r) => n + r.revenue+(r.custody?r.custody.interest-r.custody.expense:0)+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
+  const revenue = annual(records.reduce((n, r) => n + r.revenue+(r.dealer?r.dealer.interest-(r.dealerExpense??0):0)+(r.custody?r.custody.interest-r.custody.expense:0)+(r.issuing?.books.reduce((v,b)=>v+b.interest,0)??0), 0)),
     profit = annual(earning.reduce((v, r) => v + (r?.pretax ?? 0), 0));
   const first = records[0]?.opening ?? 0;
   const growth = first ? h.stock / first - 1 : 0;
@@ -190,7 +190,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     fixed: h.payroll + h.fixed + (d.bank ? 0 : h.shared) + overhead,
     share,
     prices: h.prices,
-    upfront: exposure(route),
+    upfront: exposure(route)+(b.terms.wealth?.dealer?c.config.dealer.filing:0),
     ramp: 'rampMonths' in route ? route.rampMonths : 1,
   };
   const sub = s.entityBooks?.children.find((x) => x.scope === d.id);
@@ -198,7 +198,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
   return {
     month: h.month,
     model,
-    curves:h.agency&&b.terms.agency?insuranceCurves(c.config,model,{t:{...b.terms.agency,expires:licenseExpiry(b,h.month)},h,active:b.status==='effective'&&!b.pending&&!s.incidents.tail,expense:last.noninterestExpense+overhead,ftp:last.ftp}):h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.custody?{close:h,bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
+    curves:h.agency&&b.terms.agency?insuranceCurves(c.config,model,{t:{...b.terms.agency,expires:licenseExpiry(b,h.month)},h,active:b.status==='effective'&&!b.pending&&!s.incidents.tail,expense:last.noninterestExpense+overhead,ftp:last.ftp}):h.wealth&&b.terms.wealth?wealthCurves(c.config,model,{paid:d.paid,h,w:h.wealth,terms:b.terms.wealth,...(h.dealer?{close:h,dealerNet:last.interestIncome-last.interestExpense-last.provision}:h.custody?{close:h,bank:{...h.custody,net:last.interestIncome-last.interestExpense-last.provision}}:{}),expense:last.noninterestExpense+overhead,ftp:last.ftp,active:b.status==='effective'&&!b.pending&&!s.incidents.tail}):h.trust && b.terms.trust ? liveTrust(c.config,model,b.terms.trust,h,h.trust,last.ftp,
         last.noninterestExpense+overhead, b.status==='effective' && !b.pending,
         (d.fiduciary??[]).filter(m=>s.businesses.cases.some(x=>x.id===m.id && x.status==='effective' && !x.pending)).map(m=>m.name)):h.issuing?issueCurves(c,model,assumptions(c,b.terms.issuing,h.issuing)): h.cards ? cardCurves(c.config,model,b.terms.cards,h.cards,last.ftp) : h.treasury
       ? liveTreasuryCurves(c, model, h.treasury, h.done, last.ftp, c.config.service.pricing[h.price])
@@ -241,7 +241,7 @@ export function deskEconomics(c: Catalog, s: GameState, d: Desk) {
     shared: h.shared,
     severance: h.severance,
     termination: h.termination+(h.treasury?.notice??0),
-    basis:h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
+    basis:h.agency?'Annual premiums per $2,000 unit, signed rates, actual payout terms and administration. Media cost per paid policy at the observed paid share and quoted product tickets. Constant team, overhead, retention and current claim FTP. Excludes annuity introductions. Stop before an unresolved appointment, failure or expiry.':h.dealer?'Signed positions, custody costs and funded debits. Hold installed net interest and losses per unit through current capacity. Debit growth limited to available proprietary cash. No acquisitions or future add-ons assumed.':h.custody?'Signed brokerage mix and current orders, fee share, utilization and sweep rate. Hold signed recurring fees and matched spreads per unit. Price new tickets with partial admissions, data costs and one-time commissions. Constant team and overhead. Stop before expiry or unresolved review.':h.wealth?'Signed holdings and actual service costs. Incremental prices on new mandates. Next-month capacity. Ramp payback stops before expiry or an unresolved provider review. Only new awards after commissioning earn management fees. Bank claim FTP only. Subsidiary funding on its own books.':h.trust ?
       'Original county units at current staffing. Keep signed fees, client assets and participants at the close. Price additional eligible mandates only. Capacity scenarios assume demand and hold current allocations fixed. No buyer or closing assumed.' :
       'Whole clients at current capacity and mix. Hold allocated costs and local pay fixed. Ramp from signing. Stress raises running costs and reduces demand. No buyer or closing assumed.',
   };
@@ -280,12 +280,26 @@ export function templateQuote(c: Catalog, s: GameState, p: AuthorityProfile, mar
     return {
       mode,
       model,
-      feeCents: pool==='insurance'?round(t.unit*100*c.config.agency.blended/12):pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
+      feeCents: p.id==='brokerDealer'?c.config.brokerage.commission*c.config.brokerage.orders:pool==='insurance'?round(t.unit*100*c.config.agency.blended/12):pool==='wealth'&&p.id!=='trust'?round(t.unit*100*c.config.wealth.blended/12):t.fee,
       ticket: t.unit,
-      curves: (pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
+      curves: (p.id==='brokerDealer'?dealerQuote(c.config,model):pool==='insurance'?insuranceCurves(c.config,model):pool==='wealth'&&p.id!=='trust'?wealthCurves(c.config,model):p.id==='trust'?trustQuote(c.config,model):p.id==='ownCards'?issueCurves(c,model):pool==='cards'?cardCurves(c.config,model):curves(c.config, pool, model)).map((x) => ({
         ...x,
         cases: x.cases.map(({ volume, pretax }) => ({ volume, pretax })),
       })),
     };
   });
+}
+
+// The base contract permits equity orders only. Never quote advisory
+// income before a managed-account election.
+function dealerQuote(c:BankConfig,m:Model){
+  const q=c.brokerage,t=c.service.pools.wealth;
+  return (['discount','standard','premium'] as const).flatMap(price=>[1,c.profit.stressCost].map(cost=>
+    sweep(c.service,t,m,price,cost,0,1,n=>{
+      const orders=q.orders*n;
+      const book=t.unit*100*n*(1-q.cash);
+      const income=orders*q.commission*c.service.pricing[price]+book*q.turnover*c.dealer.execution;
+      return round(income*(1-t.payout))-round(cost*(m.fixed+c.wealth.review+n*t.each+
+        orders*c.dealer.clearing+book*c.dealer.custody/12+(n>=t.stepAt?t.step:0)));
+    })));
 }

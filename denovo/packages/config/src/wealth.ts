@@ -1,3 +1,4 @@
+import {dealerContract} from './dealer';
 import {brokerageContract} from "./brokerage";
 import { z } from 'zod';
 import raw from '../data/businesses/wealth.json' with { type: 'json' };
@@ -42,7 +43,7 @@ export const wealthSchema = versioned(1, {
   }),
 });
 export const wealthConfig = parseConfig('businesses/wealth', wealthSchema, raw);
-export const wealthLines = ['networking', 'privateBanking', 'ria', 'advisory'];
+export const wealthLines = ['networking', 'privateBanking', 'ria', 'advisory', 'brokerDealer'];
 export const wealthContract = z
   .strictObject({
     schedule: z.enum(['tiered', 'blended']),
@@ -53,6 +54,7 @@ export const wealthContract = z
     fund: f,
     model: f,
     qualified: z.literal(true),
+    dealer:dealerContract.optional(),
     network: z
       .strictObject({
         licensedProvider: z.literal(true),
@@ -67,4 +69,5 @@ export const wealthContract = z
       .optional(),
   })
   .refine((x) => x.fund + x.model <= 1);
+export const brokerProgram=(t?:WealthContract)=>t?.dealer?.brokerage??t?.network?.brokerage;
 export type WealthContract = z.infer<typeof wealthContract>;

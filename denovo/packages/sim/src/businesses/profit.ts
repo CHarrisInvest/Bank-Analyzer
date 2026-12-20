@@ -1,3 +1,4 @@
+import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
 import {programs} from './sba-economics';
@@ -111,9 +112,12 @@ function derive(c: Catalog, rows: Fact[], target: number) {
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line) ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
-    f.capital = round(f.rwa * target) + f.operational + f.deduction;
+    f.capital = f.line==='brokerDealer'?Math.max(round(f.rwa*target),f.deduction)+f.operational:
+      round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
-    if(equipmentLines.includes(f.line)&&f.product.startsWith('business.'))
+    if(f.line==='brokerDealer'&&f.product.startsWith('business.'))
+      f.expected=round(f.originations*c.config.dealer.loss);
+    else if(equipmentLines.includes(f.line)&&f.product.startsWith('business.'))
       f.expected=round(f.originations*(c.loans.find(p=>p.id==='equipment_lease')?.credit.ttcNco??0));
     else if((f.line==='ownCards'&&f.product.startsWith('credit_card_'))||(f.line==='networking'&&f.product==='securities_based'))
       f.expected=round(f.balance*(c.loans.find(p=>p.id===f.product)?.credit.ttcNco??0)/12);
@@ -144,7 +148,7 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production }:
   }
   for(const {i,value} of deductions??[]){
     const f=rows[i];
-    if(!f||f.line!=='servicing'||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
+    if(!f||!['servicing','brokerDealer'].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
     f.deduction=value;
   }
   let prior = -1;
@@ -311,7 +315,7 @@ export function capture(
       // Final withdrawal still has half a month's expense and the next
       // close pays the accrued interest to the former depositor.
       const cell = match.deposits[i]?.[j] ?? (p.id==='sweep_brokerage' && seg.id==='wholesale' &&
-        (b.deposits.interest[i]||s.entityBooks?.services?.desks.find(d=>d.brokerage)?.history.at(-2)?.custody?.expense)
+        (b.deposits.interest[i]||s.entityBooks?.services?.desks.some(d=>d.brokerage&&(d.history.at(-2)?.custody?.expense||d.history.at(-2)?.dealerExpense)))
         ? {amount:0,months:1,ftp:0} : undefined);
       if (!cell) return;
       const f = fact(b.deposits.sweepUninsured!==undefined&&p.id==='sweep_brokerage'?'networking':p.id === 'public_funds' ? 'public' : depositLine(seg.id), p.id, seg.id);
@@ -326,6 +330,8 @@ export function capture(
   const household = row('consumerDeposits', 'debit');
   household.transactions = b.fees.purchases;
   const products = new Map<string, Fact>();
+  for(const mandate of s.businesses.cases)if(mandate.terms.wealth?.dealer&&mandate.filed===month)
+    products.set('business.'+mandate.id,row('brokerDealer','filing.'+mandate.id));
   for(const mandate of s.businesses.cases)if(mandate.terms.trust&&(mandate.filed===month||mandate.officer!==undefined)&&!s.entityBooks?.services?.desks.some(d=>d.id===mandate.id))
     products.set('business.'+mandate.id,row('trust','business.'+mandate.id));
   for (const d of s.entityBooks?.services?.desks ?? [])
@@ -380,7 +386,7 @@ export function capture(
         f.ftp=ftp+round(t.repo*match.overnight/12);
       }
     }
-  for(const d of s.entityBooks?.services?.desks??[])if(!d.bank&&(d.history.at(-1)?.agency??d.history.at(-1)?.wealth)?.inputs.media)
+  for(const d of s.entityBooks?.services?.desks??[])if(!d.bank&&(d.history.at(-1)?.dealer||(d.history.at(-1)?.agency??d.history.at(-1)?.wealth)?.inputs.media))
     products.set('business.'+d.id,row(named(s,d.id),'referrals.'+d.id));
   if(s.entityBooks?.boxes){
     const f=row('boxes','boxes');
@@ -525,6 +531,21 @@ export function capture(
       f[k as (typeof flows)[number]] += value;
     }
   }
+  const dealer=s.entityBooks?.services?.desks.find(d=>d.brokerage&&!d.bank);
+  const sweep=rows.find(f=>f.line==='networking'&&f.product==='sweep_brokerage');
+  if(dealer&&sweep){
+    const balance=dealer.history.at(-1)?.dealer?.sweep??0;
+    const expense=dealerExpense(c,s);
+    const ratio=sweep.balance?balance/sweep.balance:0;
+    const part={...fact('brokerDealer','sweep_brokerage',sweep.segment),balance,months:sweep.months,
+      interestExpense:expense,ftp:round(ratio*sweep.ftp)};
+    const prior=dealer.history.at(-2)?.dealer?.sweep??0;
+    part.cash=balance-prior-(dealer.history.at(-2)?.dealerExpense??0);
+    alm.cash-=part.cash;
+    sweep.accounts=0;
+    for(const k of ['balance','interestExpense','ftp'] as const)sweep[k]-=part[k];
+    rows.push(part);
+  }
   alm.ftp -= rows.reduce((v, f) => v + f.ftp, 0);
 
   for (const [i, family] of c.families.entries()) {
@@ -546,8 +567,14 @@ export function capture(
     if(wealth){
       // Equity-funded subsidiary. Retain actual financing expense and
       // parent capital treatment, with no fictitious bank funding leg.
-      f.balance=wealth.claim;
-      f.rwa=wealth.claim*c.config.capital.riskWeights.otherAssets;
+      f.balance=wealth.claim+(desk?.dealer?.margin??0);
+      if(desk?.dealer){
+        f.originations=desk.dealer.draw;
+        const q=c.config.dealer;
+        const required=Math.max(q.minimum,Math.ceil(desk.dealer.margin*q.debits));
+        f.deduction=required+wealth.claim+desk.dealer.pending+Math.ceil(desk.dealer.margin*q.haircut);
+      }
+      f.rwa=f.balance*c.config.capital.riskWeights.otherAssets;
     }
     rows.push(f);
     const fee = x.history.at(-1)?.fee ?? 0;
@@ -709,12 +736,16 @@ export const revenue = (r: Fact) =>
 export function allocate(rows: Fact[], method: Method) {
   const out = rows.map((f) => ({ ...f, allocated: 0, overhead: 0, taxShare: 0 }));
   const units = out.filter((f) => f.entity === 1 && !['tax', 'legacy', 'shared'].includes(f.line));
+  // Keep the shared-cost debit on the bank's distribution row so the
+  // offset stays within one return. Use subsidiary activity only as weights.
+  const dealer=out.find(r=>r.line==='brokerDealer'&&r.entity>2&&r.platform);
+  const drivers=dealer?units.map(r=>r.line==='brokerDealer'&&r.product.startsWith('referrals.')?dealer:r):units;
   for (const pool of out) {
     const d = pool.driver;
     if (!d) continue;
     const shares = split(
       pool.noninterestExpense,
-      units.map((r) => (d === 'overhead' ? (method === 'rwa' ? r.rwa : Math.max(0, revenue(r))) : r[d])),
+      drivers.map((r) => (d === 'overhead' ? (method === 'rwa' ? r.rwa : Math.max(0, revenue(r))) : r[d])),
     );
     shares.forEach((amount, i) => {
       const f = units[i];
@@ -822,6 +853,14 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const service = rows.find((f) => f.entity > 0 && f.product === 'business.' + d.id);
         if (!service || service.noninterestIncome !== (h.treasury?.collected??h.revenue) || service.payout !== h.payout)
           return 'Invalid desk fees';
+        if(h.dealer){
+          const dep=bank.find(r=>r.line==='brokerDealer'&&r.product==='sweep_brokerage');
+          const q=c.config.dealer;
+          if((dep?.interestExpense??0)!==h.dealerExpense||(dep?.balance??0)!==h.dealer.sweep||
+             service.interestIncome!==h.dealer.interest||service.provision!==h.dealer.charged-h.dealer.recovered||
+             service.deduction!==Math.max(q.minimum,Math.ceil(h.dealer.margin*q.debits))+(h.wealth?.claim??0)+h.dealer.pending+Math.ceil(h.dealer.margin*q.haircut))
+            return 'Invalid dealer attribution';
+        }
         if(h.custody){
           const x=h.custody;
           const loan=bank.find(f=>f.line==='networking'&&f.product==='securities_based');
@@ -846,7 +885,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
           const cost=h.payroll+h.severance+h.termination+h.fixed+h.step+h.unitCost+h.payout+
             (h.handoff?.cost??0)+w.oversight+w.referrals+(d.bank?w.inputs.media:h.shared);
           const child=s.entityBooks?.children.find(x=>x.scope===d.id);
-          if(service.balance!==w.claim||service.accounts!==round(w.accounts*1000)/1000||
+          if(service.balance!==w.claim+(h.dealer?.margin??0)||service.accounts!==round(w.accounts*1000)/1000||
             service.noninterestExpense!==cost+(child?.history.find(r=>r.period===i)?.fee??0)||
             (d.bank?service.cash!==w.cash-cost-h.shared:(rows.find(f=>f.product==='referrals.'+d.id)?.noninterestExpense??0)!==w.inputs.media))
             return 'Invalid wealth fees, costs or claims';
@@ -901,7 +940,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const child=s.entityBooks?.children.find(x=>x.id===r.entity);
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
-          desk?.agency?.claim??desk?.wealth?.claim??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
+          desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
         if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {

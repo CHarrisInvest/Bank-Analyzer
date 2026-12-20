@@ -1,0 +1,9 @@
+{
+ "schemaVersion":1,
+ "source":"12 §§3,4.4, 07,20. Carrying dealer proxy for SEC 15c3-1 alternative method: $250k or 2% debit balances, no nonallowable claims. Judgment before observation: deduct 15% of loans and reserve pending sales in full. Monthly cents. At $250k per unit, $25k sweep x 2% plus $100k managed x 80bp and $120 trades less 30% payout, $96 handling and ~$100 clearing gives about $950/year toward $500k-$800k loaded costs. $100k install, twelve-month ramp to twice break-even suggests roughly a year plus delay. Upper bound allows two years of build losses. No filing inference.",
+ "membership":6,"filing":500000,"minimum":25000000,"debits":0.02,"haircut":0.15,
+ "assets":50000000000,"clearing":100,"custody":0.0002,"execution":0.0001,
+ "principal":"1472","interest":"4140","product":"margin_loans","loss":0.001,
+ "band":[500,850],"payback":[10,36],
+ "study":{"units":[200,1200,2400],"capital":[50000000,5000000000],"ramp":12,"months":120,"setup":10000000,"overhead":[2400000,3600000],"turns":[0,2,8],"rates":[0.02,0.04],"stress":[1,1.5],"managed":[0,0.4],"margin":[0,0.25]}
+}

@@ -26,6 +26,7 @@
     {"id":"equipment","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"18. Equipment financing. $500M assets advisory. Compare vendor and relationship channels."},
     {"id":"leasingCompany","entity":"bhc_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"18. Equipment financing. $500M assets advisory. Compare vendor and relationship channels."},
     { "id": "leasing", "entity": "bank_sub", "modes": ["partner","build","liftout","buy"], "power": "ordinary", "note": "Typically $500M of assets. Compare direct bank leasing." },
+    {"id":"brokerDealer","entity":"bhc_sub","modes":["build","liftout","buy"],"power":"registered","note":"27. BHC or FHC subsidiary. Six months FINRA plus build. $500M client assets advisory. Partner distribution uses ID 26. Buy is proposal only. No underwriting."},
     {"id":"networking","entity":"bank","modes":["partner"],"power":"ordinary","note":"26. Licensed outside broker holds and services accounts. Bank introduces only. No internal build or acquisition."},
     {"id":"privateBanking","entity":"bank","modes":["build","liftout","buy"],"power":"ordinary","note":"25. Nonfiduciary advice. $100M AUM advisory only. Distribution via separate networking agreement."},
     {"id":"ria","entity":"bhc_sub","modes":["build","liftout","buy"],"power":"registered","note":"25. Registered adviser under holding company. Internal funds and models only through registered subsidiaries."},

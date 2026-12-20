@@ -1,3 +1,4 @@
+import {brokerProgram} from '@denovo/config';
 import type { BusinessCase } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
@@ -108,13 +109,13 @@ export function invalidAgency(
   )
     return true;
   const source = s.businesses.cases.find(
-    (o) => o.terms.wealth?.network?.brokerage?.annuity?.agencyId === d.id && o.effective !== null,
+    (o) => brokerProgram(o.terms.wealth)?.annuity?.agencyId === d.id && o.effective !== null,
   );
   const network = s.entityBooks?.services?.desks
     .find((a) => a.id === source?.id)
     ?.history.findLast((a) => a.month === h.month)?.wealth;
   const broker = network?.broker;
-  const election = source?.terms.wealth?.network?.brokerage?.annuity;
+  const election = brokerProgram(source?.terms.wealth)?.annuity;
   const placing = election && activeInsurance(h) ? annuityRoute(t, election, h.month) : null;
   if (network && network.inputs.broker?.placing !== placing) return true;
   if (

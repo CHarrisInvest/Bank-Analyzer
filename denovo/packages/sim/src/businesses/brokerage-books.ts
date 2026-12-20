@@ -1,3 +1,6 @@
+import {deskCash} from './service';
+import {dealerStanding,checkDealer} from './dealer';
+import {brokerProgram} from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { Closings } from '../bank/loan-book';
 import { brokeredAllowed } from '../bank/wholesale';
@@ -53,14 +56,19 @@ export function brokerInputs(
       area: 'staffing',
       mode: h.policy.mode,
       kind: 'action',
-      control: 'business.networking.brokerage',
+      control: (d.bank?'business.networking':'business.brokerDealer')+'.brokerage',
       to: message,
       unit: 'text',
     });
     s.businesses.events.push({ month: h.month, id: d.id, message });
   }
-  const old = Number(s.bank.deposits.balance[deposit(c)]);
-  const sweep = s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth?.network?.brokerage?.sweep;
+  const old = prev?.wealth?.broker?.sweep??0;
+  const capital=d.bank?null:dealerStanding(c,s,d.id);
+  const receipt=d.recovery;
+  delete d.recovery;
+  const free=capital?Math.max(0,Math.min(deskCash(c,s,d)-h.fixed-h.payroll-h.shared-h.severance-h.unitCost-h.step-h.termination-c.config.dealer.minimum,
+    Math.floor(capital.excess/(c.config.dealer.debits+c.config.dealer.haircut)))):0;
+  const sweep = brokerProgram(s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth)?.sweep;
   const initialFile = !!sweep && !d.ownership && !prev?.wealth?.broker?.fileUsed;
   const existing = initialFile ? sweep.existing : (d.ownership?.existing ?? null);
   // An attestation is a dated observation, never a standing policy.
@@ -70,7 +78,7 @@ export function brokerInputs(
       area: 'staffing',
       mode: h.policy.mode,
       kind: 'action',
-      control: 'business.networking.linkedDeposits',
+      control: (d.bank?'business.networking':'business.brokerDealer')+'.linkedDeposits',
       to: existing === null ? 'Unavailable' : existing + ' cents per owner',
       unit: 'text',
     });
@@ -87,14 +95,14 @@ export function brokerInputs(
     runoff: d.exit !== undefined,
     eligible: brokeredAllowed(c, s.bank.capital, waiverHeld(s, h.month)),
     room: Math.min(Number.MAX_SAFE_INTEGER, old + Math.floor(Math.max(0, work.hold.borrowRoom))),
-    ...exposure(c, s),
+    ...(d.bank?exposure(c,s):{debt:0,paying:0,deficiency:0,owned:{cash:free,...(receipt?{receipt}:{})}}),
   };
 }
 export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, work: MonthWork) {
   const r = h.wealth?.broker;
   if (!r) return;
   const line = s.bank.loans.grid.securedLine;
-  if (line) line.holdMaturity = r.bankCalls > 0;
+  if (line&&d.bank) line.holdMaturity = r.bankCalls > 0;
   if (
     r.sweep &&
     h.wealth?.linked &&
@@ -112,15 +120,20 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
     book = s.bank.deposits,
     plan = work.depositPlan;
   const cell = i * c.depositSegments.length + c.depositSegments.findIndex((a) => a.id === 'wholesale');
-  const opening = Number(book.balance[i]),
-    delta = r.sweep - opening;
-  if (plan.inflow[cell] || plan.outflow[cell] || plan.shiftOut[cell] || plan.shiftInto[cell])
+  // Two custodians, one bank product. Reserve incremental room separately.
+  const other=s.entityBooks?.services?.desks.find(x=>x.brokerage&&x.id!==d.id);
+  const prior=other?.history.at(-1);
+  const booked=prior?.month===h.month?prior.wealth?.broker:undefined;
+  const opening=d.history.at(-1)?.wealth?.broker?.sweep??0;
+  const delta=r.sweep+(booked?.sweep??0)-Number(book.balance[i]);
+  if ((!booked&&(plan.inflow[cell]||plan.outflow[cell]))||plan.shiftOut[cell]||plan.shiftInto[cell])
     throw Error('Duplicate sweep');
-  book.rate[i] = r.policy.rate;
-  book.sweepUninsured = r.uninsured;
+  const a=opening+r.sweep,b=booked?booked.sweep+(other?.history.at(-2)?.wealth?.broker?.sweep??0):0;
+  book.rate[i] = booked&&b?(a*r.policy.rate+b*booked.policy.rate)/(a+b):r.policy.rate;
+  book.sweepUninsured = r.uninsured+(booked?.uninsured??0);
   plan.inflow[cell] = Math.max(0, delta);
   plan.outflow[cell] = Math.max(0, -delta);
-  work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - Math.max(0, delta));
+  work.hold.borrowRoom = Math.max(0, work.hold.borrowRoom - Math.max(0, r.sweep-opening));
   const run = s.runs.player;
   if (r.flight) {
     run.fled += r.flight;
@@ -155,7 +168,7 @@ export function placeSweep(c: Catalog, s: GameState, d: Desk, h: ServiceClose, w
   }
 }
 function current(s: GameState) {
-  return s.entityBooks?.services?.desks.find((d) => d.brokerage)?.history.at(-1);
+  return s.entityBooks?.services?.desks.find((d) => d.bank&&d.brokerage)?.history.at(-1);
 }
 // All extensions go through ordinary capital, shared funding and credit.
 // Use the grid's current debt after any contractual balloon payments.
@@ -225,10 +238,10 @@ function readBooks(c: Catalog, s: GameState, h: ServiceClose) {
     span = c.credit.config.recoveries.toMonth;
   const pending = b.recoveries.subarray(i * span, (i + 1) * span).reduce((a, v) => a + v, 0);
   const unused = g.securedLine?.unused ?? 0;
-  const sweep = Number(deposits.balance[p]);
+  const sweep = h.wealth?.broker?.sweep??0;
   const total = deposits.balance.reduce((a, v) => a + v, 0);
   const interest = Number(b.interest[i]),
-    expense = Number(deposits.interest[p]);
+    expense = Number(deposits.interest[p])-dealerExpense(c,s);
   return {
     sweep,
     expense,
@@ -264,7 +277,19 @@ function readBooks(c: Catalog, s: GameState, h: ServiceClose) {
   };
 }
 export type CustodyClose = ReturnType<typeof readBooks>;
+export function dealerExpense(c:Catalog,s:GameState){
+ const desks=s.entityBooks?.services?.desks;
+ const amount=(bank:boolean)=>{
+   const d=desks?.find(d=>d.bank===bank&&d.brokerage);
+   const r=d?.history.at(-1)?.wealth?.broker;
+   return ((r?.sweep??0)+(d?.history.at(-2)?.wealth?.broker?.sweep??0))*(r?.policy.rate??0);
+ };
+ const a=amount(false),b=amount(true);
+ return a?Math.round(Number(s.bank.deposits.interest[deposit(c)])*a/(a+b)):0;
+}
 export function recordCustody(c: Catalog, s: GameState) {
+  const dealer=s.entityBooks?.services?.desks.find(d=>!d.bank&&d.brokerage)?.history.at(-1);
+  if(dealer?.dealer)dealer.dealerExpense=dealerExpense(c,s);
   const h = current(s);
   if (h?.wealth?.broker) {
     h.custody = readBooks(c, s, h);
@@ -325,7 +350,19 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
   const x = h.custody,
     r = h.wealth?.broker,
     a = h.wealth?.inputs.broker;
-  if (!d.brokerage) return !!x || !!r;
+  if(h===d.history.at(-1)&&d.brokerage){
+    const all=s.entityBooks?.services?.desks??[];
+    if(all.reduce((n,v)=>n+(v.history.at(-1)?.wealth?.broker?.sweep??0),0)!==s.bank.deposits.balance[deposit(c)]||
+       all.reduce((n,v)=>n+(v.history.at(-1)?.wealth?.broker?.uninsured??0),0)!==s.bank.deposits.sweepUninsured)return true;
+  }
+  if (!d.brokerage) return !!x || !!r||!!h.dealer;
+  if(!d.bank)return !!x||checkDealer(c,h,prev)||!a||
+    (h.month===d.paid+1&&(a.operating||a.owned?.receipt))||
+    (h===d.history.at(-1)&&h.dealerExpense!==dealerExpense(c,s))||
+    (d.completed!==undefined&&h.month>=d.completed&&!!(r?.pending||r?.margin||r?.sweep||r?.dealerLoss))||a.runoff!==(d.exit!==undefined&&h.month>=d.exit)||
+    (a.initialFile&&a.existing!==brokerProgram(s.businesses.cases.find(b=>b.id===d.id)?.terms.wealth)?.sweep?.existing)||
+    (a.initialFile&&prev?.wealth?.broker?.fileUsed)||(h===d.history.at(-1)&&a.sofr!==s.rates.sofr);
+  if(h.dealer||a?.owned)return true;
   if (!x || !r || !a || !h.wealth) return true;
   if (
     Object.entries(x).some(
@@ -357,7 +394,7 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     (a.existing !== null && (!Number.isSafeInteger(a.existing) || a.existing < 0)) ||
     (a.initialFile &&
       a.existing !==
-        s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth?.network?.brokerage?.sweep?.existing) ||
+        brokerProgram(s.businesses.cases.find((b) => b.id === d.id)?.terms.wealth)?.sweep?.existing) ||
     a.deficiency < 0 ||
     !Number.isSafeInteger(a.deficiency) ||
     a.paying > a.debt - a.deficiency ||
@@ -402,12 +439,12 @@ export function invalidCustody(c: Catalog, s: GameState, d: Desk, h: ServiceClos
     return true;
   return (
     h === d.history.at(-1) &&
-    (s.bank.deposits.sweepUninsured !== r.uninsured ||
+    (
       JSON.stringify(x) !== JSON.stringify(readBooks(c, s, h)))
   );
 }
 export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
-  const d = s.entityBooks?.services?.desks.find((x) => x.brokerage);
+  return s.entityBooks?.services?.desks.some(d=>{if(!d.brokerage||(!d.bank&&product==='credit'))return false;
   const b = d && s.businesses.cases.find((x) => x.id === d.id);
   const h = d?.history.at(-1);
   const review = b?.terms.wealth?.network?.review;
@@ -425,5 +462,5 @@ export function brokerAvailable(s: GameState, product: 'credit' | 'sweep') {
     (product !== 'credit' || (!h?.custody?.deficiency && !h?.wealth?.broker?.bankCalls)) &&
     (product !== 'sweep' || h?.wealth?.inputs.broker?.eligible) &&
     h?.wealth?.broker?.live.some((a) => a.product === product)
-  );
+  );})??false;
 }

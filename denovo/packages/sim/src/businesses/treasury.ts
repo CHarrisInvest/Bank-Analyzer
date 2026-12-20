@@ -160,7 +160,7 @@ export function editTreasury(s: GameState, p: DecisionPatch, mode: BoxTerms['mod
   if (o.action === 'transfer') {
     const h = d.history.at(-1);
     if(p.agencyTransfer&&(!b.terms.agency||b.terms.agency.loans||h?.agency?.claim))return reject;
-    if ((trust&&(s.incidents.tail>0|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
+    if ((b.terms.wealth?.dealer&&(h?.dealer?.pending||h?.dealer?.margin||h?.dealer?.sweep||h?.dealer?.charged))||(trust&&(s.incidents.tail>0|| (!!b.terms.wealth?.network&&(!b.terms.wealth.network.brokerage||h?.custody?.outstanding||o.counterparty=== (b.terms.route.mode==="partner"?b.terms.route.counterparty:"")))))||(b.terms.issuing&&(b.terms.issuing.processor!==o.counterparty||h?.issuing?.outstanding)) || (b.terms.cards && b.terms.cards.issuer!==o.counterparty) || b.status !== 'runoff' || !h?.stock || h.queue || h.unpaid || h.treasury?.repo || h.treasury?.fund)
       return reject;
   } else if (
     b.status !== 'effective' ||
