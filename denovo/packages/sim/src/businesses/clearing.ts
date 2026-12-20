@@ -90,10 +90,11 @@ export function lock(parts: EngineParts, s: GameState, book: Services, month: nu
     const last = d.history.at(-1);
     const shared = d.bank && platformReserved ? 0 : cfg.sharedCents;
     const t = d.fiduciary?c.config.trust.team:cfg.pools[d.pool];
-    const available = deskCash(c, s, d) - (d.bank ? reserved : 0) - shared;
+    const netCash = deskCash(c, s, d);
+    const available = netCash - (d.bank ? reserved : 0) - shared;
     const a = plan(c, parts.markets, s, d, b, month, available);
     if(competing)later-=priorClaims(d);
-    const warehouse=b.terms.warehouse?lockWarehouse(parts,s,d,b,a,available-later,reservedRisk+later):null;
+    const warehouse=b.terms.warehouse?lockWarehouse(parts,s,d,b,a,netCash,reserved+shared+later,reservedRisk+later):null;
     if(warehouse&&b.terms.warehouse){
       const room=(last?.warehouse?.unused??0)+a.room*b.terms.warehouse.limit;
       reserved+=room;

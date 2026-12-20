@@ -4,7 +4,7 @@ import { parseConfig, versioned } from './parse';
 
 const count = z.int().nonnegative(), positive = count.positive(), share = z.number().positive().max(1);
 const band = z.tuple([positive, positive]).refine(([a, b]) => a <= b);
-export const warehouseSchema = versioned(1, {
+export const warehouseSchema = versioned(2, {
   source: z.string().nonempty(), scale: positive, limit: positive, advance: share, term: z.literal(12),
   days: z.tuple([z.literal(15), z.literal(25)]), second: positive.max(29),
   usage: share, independent: share, boom: share, contacts: positive, maximum: positive.max(500),
@@ -20,6 +20,7 @@ export const warehouseContract = z.strictObject({
 export const warehouseOrders = z.strictObject({
   notices: z.array(z.union([
     z.strictObject({ id: positive, status: z.enum(['delay', 'missed', 'failed', 'ineligible', 'hold', 'renew', 'cure']) }),
+    z.strictObject({ id: positive, status: z.literal('withdraw'), verified: z.literal(true), parcel: z.string().nonempty() }),
     z.strictObject({ id: positive, status: z.literal('discharge'), verified: z.literal(true), failedAt: count })
   ]))
     .max(warehouse.maximum).refine(a => new Set(a.map(n => n.id)).size === a.length),
@@ -27,6 +28,12 @@ export const warehouseOrders = z.strictObject({
 });
 export type WarehouseOrders = z.infer<typeof warehouseOrders>;
 export const warehouseInput = z.strictObject({
+  underwriting: z.strictObject({
+    openingEntries: count, netCash: z.int(), deposits: count, cashFloor: z.number().min(0).max(1),
+    seniorCash: count, seniorRisk: count, priorUnused: count, serviceRoom: z.number().nonnegative(),
+    equity: z.int(), totalCapital: z.int(), tier1: z.int(), rwa: z.number().nonnegative(), leverageAssets: z.number(),
+    leverageTarget: share, houseLimitShare: z.number().nonnegative(), authorized: z.boolean()
+  }),
   orders: warehouseOrders, disrupted: z.boolean(), exit: z.boolean(), eligible: z.boolean(),
   cash: count, capital: count, cet1: z.int(), total: z.int(), leverage: z.int(), cet1Target: share, totalTarget: share, single: count, aggregate: count, stock: count, flow: count,
   stress: z.number().min(0).max(1), sofr: z.number(), defaults: z.array(positive),

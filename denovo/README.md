@@ -3703,3 +3703,221 @@ FDIC/SBA and owner-machine checks and conditional Phase 8 acceptance
 including Windows Edge, production tours, accelerated Chrome and the
 reference forecast. Stop after Stage 19. Stage 20 requires separate
 authority and a new session.
+
+### Warehouse corrective pass
+
+20 December 2026. From `denovo/`, use `pnpm sim:run --warehouse-example`
+for the original worksheet and `pnpm sim:run --warehouse-corrections`
+for the paid installations below. See
+[9.19.18–24](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-19--warehouse-corrective-pass).
+Comparison starts at [8ac5bbaa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/8ac5bbaa4fef0d206ca9bffddd59f563a9fd51c1),
+[all six jobs green](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50653113468),
+[exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50653113468/job/156300406490)
+for 1,329 + 1,240 Vitest and 44 + 44 Playwright. Keep the original local
+and GitHub timings including Batch A 13.172 / 17.139 s, outlook fan
+9.878 / 11.346 s and national plan 10.044 / 7.7 s.
+
+#### Orders, collateral and preserved evidence
+
+At 27 a renewal signed with runoff or conversion used to pass submission
+and save, then fail ownership reconciliation. Reject the conflicting patch
+before accepting its minutes. A separate earlier valid order remains in
+force. Test either order, a combined patch, corrupt saved drafts, forecast
+isolation and identical live continuation.
+
+At 22 hold lender 2, at 23 record failure, then at 24 sign runoff and
+`{id:2,status:'discharge',failedAt:23,verified:true}` during interruption.
+The old version consumed the notice. The corrected parcel retains the
+instruction date through a second interruption at 25. Carry the gross
+$605,957.56 estate claim and $394,042.44 inside unused, fully reserved
+even at −20% or +50% management overlays. In 26 collect $545,361.80 once
+and release $394,042.44 without cash. No second receipt or release in 27.
+
+A tender waits 30 or 10 days from the two windows and adds 30 per
+blocked turn. Advance only against the latest marked base. A working
+lien can support a smaller amount. In the separate whole-book outage
+$6,275,688.77 waits. Five marks reduce available advances by $1,469.23.
+Only $6,274,219.54 funds, with the difference still undrawn. Calculate
+fees and floating interest from remittance. The age of the lien includes
+waiting time, while missed payments require a funded loan.
+
+A 90-day or explicitly disqualified tender has zero base. Preserve the
+obligation and reserve without cash, fee, interest or manufactured
+delinquency. The previous version advanced $394,042.44 after five holds
+and an adverse eligibility notice. The corrected stale tender stays
+inside unused after expiry. A verified withdrawal of `1/2/22/0` on line
+2 at 35 during interruption releases it at 36. Service costs clear and
+the desk finishes at 37. The command identifies the exact pending parcel
+and requires `status: 'withdraw'` and `verified: true`. A failed line
+uses the separate failure-date instruction. No automatic substitution.
+
+At 21 the opening spendable balance after existing payables is
+$15,403,845.76. Reserve $600 for shared service, 3% of $33,881,592.18
+in deposits, the team, step and potential service costs, then
+$6,926,124.89 of prior unused. Floor the result to $7,395,263.11.
+Opening total capital $26,256,312.71 gives $13,128,156.35 at 50%.
+The former save validator accepted zero free cash with identical awards.
+The change moved the comparison from seven available lines to zero
+and the standard full ramp's first shortfall from month two to one.
+
+Restore now reconstructs cash, limits, capital margins and awards
+from the prior balance sheet, credit book, capital and locked policy.
+It includes any opening postings already made before locking. Compare
+retained sources and check the input fingerprint even when no award
+changes. Tests alter derived limits and refresh that check, then alter
+cash and its source together. Both fail. A compact forecast keeps only
+bounded service and ledger history. It can check the saved inputs,
+arithmetic, waiting ages and surviving ledgers but cannot independently
+recover omitted pages. The fingerprint detects accidental changes.
+It does not authenticate a deliberately rewritten save.
+
+#### Twelve actual operating closes per installation
+
+Invented fixtures use the same $1M facilities and frozen W8 ranges as
+the original worksheet. The first two pay $10,000 at 11. For each
+replacement, sign runoff at 22 and wait for discharge at 32. File again
+at 33, renew expired authority at 42 and pay $10,000 at 43. The mixed
+case also files a correspondent partnership at 23 and pays it at 31.
+No sale proceeds, parent support, automatic renewal or fresh capital.
+Each row includes the setup once and 12 actual closes at 12–23 or
+44–55. Losses are pretax dollars under each allocation.
+
+| Cash and installation | Lenders by close | Peak funding need | Revenue loss | RWA loss |
+|---|---|---:|---:|---:|
+| Retain cash | 0, 0, 0, 3, 6, 9, 12, then 13 × 5 | $13,206,642.30 | $1,352,914.12 | $1,382,498.25 |
+| Automatic securities | 0 × 12 | $515,559.81 | $1,348,309.31 | $1,348,309.31 |
+| Paid replacement | 0, 0, 0, 4, 8, then 12 × 7 | $12,196,440.26 | $1,399,039.90 | $1,425,732.47 |
+| Replacement with correspondent | Same 12 reached | $12,191,237.23 | $1,135,590.07 | $1,163,781.06 |
+
+For each close the CLI matches principal, earned yield, cash and
+operating payments to product and desk journal tags, and provision to
+the change in both reserves plus charges less recoveries. For funding,
+start with actual paid setup and carry cumulative net external payments.
+Protect opening unused plus all new limits and desk payments before
+receipts. Check again after settlement with ending unused. Track peak
+need separately from the bank's available cash above its floor and
+target capital margins. Count shared platform cost once. FTP and
+internal allocations change earnings only.
+
+At 21 the signed product cash movement is −$587,298.23 and desk cash
+cost $55,343.19. Income $62,892.44 less $32,848.25 FTP, plus $164.83
+reserve release, less $54,743.19 direct cost and $111,075.93 allocated
+gives −$135,610.10. RWA allocates $114,302.47 and gives −$138,836.64.
+The 48 physical and 43 policy places leave staff room for 30, contacts
+four, unused national stock 107, cash seven, risk 175 and concentration
+zero. The extra seven from the static comparison cannot be added here.
+
+At 49 the replacements have 24 physical and 21 policy places. Contact
+pace and aggregate headroom both allow four additions. Prior domestic
+claims of $1,751,916.67 contribute to $5,566,815.64 reserved in the mixed
+case. This lowers cash capacity from 44 to 42 and risk capacity from
+151 to 143. Both reach 12 and ultimately have 48 physical and 43 policy
+places. Shared costs and allocations change earnings. The mixed case
+does not evidence new mortgage demand. The automatic securities control
+first falls below the cash floor at 12, with a maximum gap $108,497.52.
+All other measured cash gaps and all capital gaps are zero. No legal
+suspension occurs.
+
+Every monthly contribution and cumulative result stays negative.
+The accumulated trough is the final loss in each row. No crossing,
+reversal, finite distance to break-even or sustained recovery occurs.
+Retain the original 72 conditional curves and 216 ramps, the separate
+positive arithmetic controls and both W8 misses. These four paths test
+changing prices, staffing, competition and funding in one invented
+economy. They cannot establish attainable results in all markets.
+
+#### Corrective verification and W13
+
+Reproduced the renewal failure, lost discharge, mutable inputs and stale
+funding on the starting revision. The first targeted run passed 19 of
+21 prior warehouse tests. Rejecting each partially covered tender left
+$2,287,826.24 pending at 24. The first retained forecast close also
+lacked its prior ledger page. Capping at the current marked amount and
+checking available history fixed both. A new test initially expected
+desk completion in the withdrawal turn. The final test checks both
+credit release and the extra operating close. During independent review,
+two mixed runs at 48 and 36 caught an overly broad validation rule for
+retired desks. Restrict the competing obligation check to the relevant
+live dates. Also remove the duplicate $600 shared fee in the cash-gap
+worksheet. The new CLI independently reconstructs the earlier desk's
+entire cash reservation.
+
+Final focused lint, config, data-schema and sim typechecks passed.
+85 tests across four files passed in 33.46 s. Forecast and recovery
+passed 9/9 with one Chromium worker in 1.2 minutes. The earlier 26 CLI
+examples matched 8ac5bbaa byte for byte. A recursive comparison of
+`--warehouse-example` found every prior value unchanged. Additions were
+waiting days, release queue, curtailed amount, waiting base and
+deficiency, underwriting sources and input check. The initial sandbox
+could not open tsx IPC or access the offline dependency store. The same
+commands ran with the required environment access.
+
+20 December 2026, 17:29:05–17:32:54 UTC, 7f10b8a6ce7a, Debian 13.7,
+Linux 6.18.64 x86-64, AMD EPYC 9V74, five available CPUs (0–4) with
+400000/100000 quota, 18,882,637,824 visible memory bytes and
+17,179,869,184 limit, no swap. Node 24.22.3, pnpm 12.26.0, data
+`2026-06-30-ba8e91da0b`. Detached 8ac5bbaa outside the repository,
+offline frozen install, alternating three rounds against the corrective
+implementation, then removed the worktree. No simultaneous test,
+browser or CLI workload. One-minute load 2.19 → 1.43. One quota pause
+of 0.422 ms. Every `pnpm sim:run --months 120 --budgets --strict`
+checked all invariants, 123 alerts. All exits zero. CLI size uses
+0.1 MB resolution. Medians use the 15 observations on each side and
+the median of those three medians.
+
+| Round and source | Exit | 120 hash | Mean / max quarter ms | Forecast median and 15 observations ms | Preview median and 15 observations ms | Save MB | Quota pauses / ms |
+|---|---|---|---|---|---|---|---|
+| 1 8ac5bbaa | 0 | bd36ea912616414e | 232.71 / 439 | **115.78** · 134.95, 123.42, 127.19, 115.78, 125.53, 114.15, 111.15, 113.07, 116.32, 117.88, 114.45, 114.32, 104.45, 112.76, 215.22 | **163.98** · 166.83, 163.98, 156.35, 146.67, 151.01, 139.60, 134.83, 146.55, 193.00, 167.55, 206.30, 244.00, 153.14, 264.29, 177.95 | 25.4 | 0 / 0.000 |
+| 1 Corrective | 0 | bd36ea912616414e | 251.10 / 681 | **123.90** · 150.47, 151.65, 123.90, 172.33, 134.97, 123.40, 118.37, 126.63, 108.13, 118.43, 127.01, 123.62, 122.52, 115.64, 130.55 | **149.41** · 167.04, 171.26, 143.22, 138.57, 147.00, 133.56, 144.02, 138.04, 156.31, 137.29, 149.41, 193.66, 161.26, 151.05, 154.20 | 25.4 | 0 / 0.000 |
+| 2 8ac5bbaa | 0 | bd36ea912616414e | 246.92 / 723 | **139.56** · 192.47, 128.22, 146.52, 140.71, 159.84, 244.92, 204.69, 128.26, 133.95, 136.04, 139.56, 122.19, 129.99, 140.64, 122.70 | **156.07** · 191.05, 136.32, 141.95, 168.50, 141.77, 142.19, 137.78, 156.07, 146.67, 156.46, 162.71, 177.69, 194.74, 179.06, 150.97 | 25.4 | 0 / 0.000 |
+| 2 Corrective | 0 | bd36ea912616414e | 230.74 / 448 | **118.52** · 138.68, 137.07, 119.87, 118.52, 133.07, 120.55, 117.20, 112.39, 107.94, 110.96, 107.25, 107.10, 111.28, 119.78, 121.80 | **134.90** · 148.41, 145.81, 134.67, 139.47, 154.27, 127.58, 126.64, 124.60, 136.22, 134.48, 139.77, 129.73, 134.90, 127.90, 162.15 | 25.4 | 1 / 0.422 |
+| 3 8ac5bbaa | 0 | bd36ea912616414e | 230.50 / 506 | **133.95** · 138.90, 147.70, 135.73, 139.67, 136.07, 147.81, 128.27, 144.53, 118.61, 127.97, 123.30, 119.66, 115.04, 111.92, 133.95 | **137.93** · 140.96, 152.49, 136.54, 161.29, 149.51, 136.29, 137.93, 131.73, 131.28, 128.44, 139.81, 133.72, 133.91, 188.27, 145.36 | 25.4 | 0 / 0.000 |
+| 3 Corrective | 0 | bd36ea912616414e | 227.11 / 419 | **118.60** · 130.13, 149.86, 137.28, 123.31, 143.70, 122.34, 113.75, 110.14, 102.59, 118.60, 104.96, 103.92, 105.58, 113.41, 141.85 | **147.31** · 147.31, 144.47, 148.62, 170.54, 146.03, 142.10, 135.92, 138.45, 146.43, 162.10, 141.87, 196.20, 167.15, 159.21, 150.89 | 25.4 | 0 / 0.000 |
+
+Mean month 232.71 → 230.74 ms (-0.85%).
+Maximum quarter 506.00 → 448.00 ms (-11.46%).
+Forecast 133.95 → 118.60 ms (-11.46%).
+Preview 156.07 → 147.31 ms (-5.61%).
+
+All rounds passed 1,500 ms mean, 3,000 ms maximum quarter, 150 ms
+forecast, 300 ms preview and 40,000,000 bytes. Neither median regressed
+20%. Keep all earlier failures, retries, timeouts and narrow margins.
+
+`VITEST_MAX_WORKERS=2 pnpm verify` passed all 14 steps in 893.511 s
+on the same runtime tree as the focused checks and W13. Checked the
+summary and each log. All eight calibration layers and the pinned replay
+satisfy the nine portable requirements. No retry or timeout change.
+
+| Step | Seconds | Evidence |
+|---|---|---|
+| Lint / typecheck | 34.665 / 54.259 | All packages |
+| Unit | 512.598 | 2,580 in 182 files, Batch A 12.391 s and outlook fan 10.707 s |
+| Historical agents / opening | 15.829 / 5.099 | 3,973 matched, 27 incomplete filers and 249 acquirers excluded. Margin 3.66% vs 3.81% and adjusted ROA 1.27% vs 1.37% flagged |
+| Severe / credit history | 15.827 / 28.550 | 3.12% peak annualized. January 1985–June 2026 warehouse 0.050% / 0.50%. Warehouse severe industry peak 0.38% |
+| Deposit history / forced runs | 15.208 / 51.684 | 0.39 / 0.24 vs 0.36 / 0.20. Checking 0.53 / 0.42 vs 0.11 / 0.02. 19 banks run, 2023 pattern exhausts liquidity |
+| Failures / operations | 96.767 / 97.731 | 51 closures, five high returns and 78.5% efficiency flagged. Four marked cost and efficiency rows. All seven qualifying default years within quartiles |
+| Portable replay | 37.588 | 250.35 ms mean, 440 ms maximum quarter, five-sample medians 136 ms forecast and 158 ms preview. 25,372,384 bytes |
+| Build / browser | 2.816 / 286.230 | 88 in 11 files, national plan 10.430 s. NO_COLOR / FORCE_COLOR and 1,200 kB warnings. Main 2,091.98, engine 2,284.78 and forecast 2,236.24 kB |
+
+Fresh runtime listing via Vitest `--no-static-parse`, Playwright
+`--list` and `node tools/partitions.ts --local` proved one pass per
+discovered case in both suites. Phase acceptance stays at Stage 36.
+
+20 December 2026 inactive comparison against 8ac5bbaa. Save 98 → 99,
+rule 41 → 42 and warehouse schema 1 → 2 for dates, prior sources and
+funding semantics. No migration. Unchanged data, month 24
+`8632f71f0c34a778` and month 120 `bd36ea912616414e` without re-pinning.
+Consumer quarter $83,967.34, release $418,219.50, cumulative NI
+$9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66.
+Separate inactive `--industry --planning --profitability --span trailing --checkpoints`
+through 120 reproduced pretax $3,746,087.53, tax $325,662.03 and NI
+$3,420,425.50, provision $1,256,953.28, expected production loss
+$647,503.74, RAROC 20.94% against 10.90% equity cost. Net FTP, allocated
+and overhead each zero. Both 24-month plans survive to 143. Severe
+target gap $23,097,682.30 at 141 with no statutory failure.
+
+The corrected correspondent result remains 56 conditional crossings,
+19 sustained recoveries and zero demonstrated attainable crossings or
+funded recoveries. Both W8 methods missed. Preserve the 463 unresolved
+fiduciary filings totaling $328,276,000 and all earlier calibration
+and owner-machine items. Stop at Stage 19 under CLAUDE §§8.2 and 8.10.

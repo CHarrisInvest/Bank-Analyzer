@@ -1805,3 +1805,21 @@ give the amounts. Paths below are under denovo/packages.
 | 9.19.15 | Match performing dollar-days at one month and include operational capital. Reconcile both overhead methods with Treasury and signed allocation offsets. | Match ending principal or count FTP as cash | businesses/profit.ts and health.ts. April FTP −$32,848.25. The four-period holding-company check ties income, cash and net internal charges. |
 | 9.19.16 | Freeze W8 at 12–25 lenders and 6–36 months. Compare equal parcels, current loaded costs and a full commitment test through the shorter of mandate and first year. | Infer a renewal, fit the range to observed losses or assume support | warehouse.json, warehouse-economics.ts and sim/bin/warehouse-study.ts. Independent worksheet finds no crossing in 72 curves or sustained recovery in 216 paths. Retain both misses for calibration. |
 | 9.19.17 | Save 98, rule 41, warehouse schema 1. Preserve data and both ordered pins. | Infer liens on import or re-pin the inactive opening | data-schema/src/save.ts and sim/src/save/identity.ts. New records exist on participating books only. No migration. All six alternating W13 runs reproduced the same final hash. |
+
+## Phase 9 Stage 19 — Warehouse corrective pass
+
+20 December 2026. Owner authorized this pass after review of
+[8ac5bbaa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/8ac5bbaa4fef0d206ca9bffddd59f563a9fd51c1).
+Keep 9.19.1–17 with the refinements below. See the
+[worked checks](../../denovo/README.md#warehouse-corrective-pass).
+Paths are under denovo/packages/sim unless stated.
+
+| Decision | Default taken | Alternative considered | Reason, evidence and location |
+|---|---|---|---|
+| 9.19.18 | Reject renewal together with a pending runoff or conversion. Preserve the first valid submission. | Prioritize one instruction silently | The combined draft saved successfully but broke the next live close at 27. businesses/service.ts, warehouse.ts and warehouse-validation.ts check both signing orders and restored drafts. |
+| 9.19.19 | Date verified releases by tender and keep them through interruption. Settle once when clear. | Require re-entry after every outage | A lost notice left $394,042.44 frozen. The full reserve remains outside both overlay extremes until release. Separate estate execution in warehouse.ts. |
+| 9.19.20 | Age collateral through both windows and interruption. Cap the advance again at remittance. Keep the loan clock separate. | Fund the original maximum after a stale mark or cancel all waiting requests on a small move | 9.19.3 and 9.19.7. Five fresh requests need $1,469.23 less. A zero base, adverse eligibility or 90 days blocks cash and earnings. warehouse.ts and selectors.ts. |
+| 9.19.21 | Keep blocked tenders inside unused through exit. Permit verified withdrawal of one identified tender on an unfailed line. | Release on expiry or treat the lender as failed | A 150-day hold could otherwise fund despite ineligibility or prevent eventual discharge. config/src/warehouse.ts under packages, warehouse.ts and test/warehouse-corrections.test.ts. |
+| 9.19.22 | Retain prior sources and reconstruct limits independently of award replay. Check against available bank books. | Trust plausible capacities whenever the same loans clear | Changing free cash from $7,395,263.11 to zero formerly erased seven economic slots on reload. clearing.ts and warehouse-validation.ts check funding, capital, prior claims, service and retained evidence. |
+| 9.19.23 | Add four paid installations with monthly journal and allocation checks. Preserve the original W8 study. | Extrapolate from free cash or count FTP as funding | bin/warehouse-corrections.ts. Actual replacements reach twelve with and without correspondent claims. All eight allocated paths lose money. No inferred approvals, capital support or recalibration. |
+| 9.19.24 | Save 99, rule 42 and warehouse schema 2. Leave data and pins unchanged. | Reconstruct missing tender dates or prior sources on import | packages/data-schema/src/save.ts, packages/config/data/businesses/warehouse.json and src/save/identity.ts. No pre-beta migration. |

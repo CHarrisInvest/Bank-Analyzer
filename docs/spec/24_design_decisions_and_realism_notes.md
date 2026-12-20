@@ -12718,3 +12718,60 @@ forecast work. Industry in 34, screens 35, acceptance 36, marketplace
 Phase 10, wider automation and reporting 11, general calibration 12.
 Stop under CLAUDE §§8.2 and 8.10 after GitHub verification. Stage 20
 Asset-based lending needs separate authorization and a fresh session.
+
+### 2026-12-20 — Phase 9 Stage 19 — Warehouse corrective pass
+
+Owner authorized corrections after review of
+[8ac5bbaa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/8ac5bbaa4fef0d206ca9bffddd59f563a9fd51c1).
+[9.19.18–24](OWNER_DECISIONS.md#phase-9-stage-19--warehouse-corrective-pass)
+record alternatives, evidence and locations. See
+[worked books, all W13 samples and diagnostics](../../denovo/README.md#warehouse-corrective-pass).
+Keep the judgments and original misses in businesses/warehouse.json.
+
+- Reject conflicting renewal and exit instructions in either order,
+  including conversion and restored drafts. Preserve the first acceptance.
+- Keep verified discharge instructions dated during interruption. Honor
+  once when clear, separately from gross estate recovery. Keep full
+  frozen reserves outside management overlays.
+- Age waiting collateral from each closing window. Re-mark before cash.
+  Disqualified or stale tenders stay inside unused through expiry. Require
+  verified withdrawal by tender or discharge by failure date.
+- Rebuild cash and capital limits independently of collateral replay.
+  Reconcile prior books, signed claims and saved operating assumptions.
+  Compact packets check retained sources. Missing pages stay unavailable.
+- Compare the conditional worksheet with four actual paid installations.
+  Reconcile journal cash, principal, earned yield, provision, costs,
+  contributions and peak funding over twelve closes under both methods.
+
+| Measurement | Result |
+|---|---|
+| Interrupted failed line | Release $394,042.44 and collect $545,361.80 at 26, once |
+| Prior whole-book hold | Re-mark reduces eligible advances by $1,469.23 |
+| Stale tender | No remittance, release at 36, service clear at 37 |
+| Cash at 21 | $7,395,263.11, seven cash slots but no concentration room |
+| Ordinary installation | 13 lenders, $13,206,642.30 peak need |
+| Automatic investment | Zero lenders, maximum cash gap $108,497.52 |
+| Replacement after discharge | 12 lenders with or without correspondent, no capital gap |
+| Allocated 12-close loss | $1,135,590.07–$1,425,732.47 across eight paths |
+| Break-even and sustained recovery | None. Preserve 72 curves, 216 ramps and both misses |
+| Prior CLI comparison | 26 byte identical, warehouse prior fields identical |
+| Focused checks | Lint, three package typechecks, 85 unit and nine browser cases |
+| W13 alternating 8ac5bbaa / corrected | Six strict passes, 15 observations per median |
+| Forecast / preview ms | 133.95 → 118.60 / 156.07 → 147.31 |
+| Local verification | 14/14 in 893.511 s, 25,372,384 bytes |
+| Discovered and passed once | Vitest 2,580 in 182 files, Playwright 88 in 11 |
+| Batch A / fan / national s | 12.391 / 10.707 / 10.430 |
+| Consumer cumulative NI / assets / CET1 | $9,100,942.66 / $383,329,667.81 / $37,600,942.66 |
+| Trailing NI / RAROC | $3,420,425.50 / 20.94% |
+| Severe plan gap | $23,097,682.30 at 141, both paths survive |
+
+Save 98 → 99, rule 41 → 42, warehouse schema 1 → 2. Same data
+2026-06-30-ba8e91da0b and pins 8632f71f0c34a778 / bd36ea912616414e.
+No migration. Keep earlier timeouts, failed attempts, build warnings,
+diagnostics, historical misses, 463 unresolved filings ($328,276,000),
+owner-machine checks and conditional Phase 8 obligations. The four
+invented paths do not establish industry calibration. Keep industry
+reconciliation in 34, screens in 35, acceptance in 36, marketplace in
+Phase 10, wider automation and reporting in 11 and calibration in 12.
+Stop under CLAUDE §§8.2 and 8.10. Stage 20 requires fresh authorization
+in a new session.

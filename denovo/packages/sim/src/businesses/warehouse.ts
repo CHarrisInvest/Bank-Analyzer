@@ -3,7 +3,8 @@ import type { Catalog } from '../bank/catalog';
 import { monthIndex } from '../core/ids';
 import { totalDeposits } from '../bank/measures';
 import { capitalRoom } from '../bank/capital';
-import { debit, credit, post } from '../accounting/ledger';
+import { hashString, hex64 } from '../core/hash';
+import { debit, credit, post, entriesBetween } from '../accounting/ledger';
 import { roundHalfAway as round, cents } from '../core/money';
 import type { Rng } from '../core/rng';
 import { decisionsOf, type EngineParts } from '../game/month/parts';
@@ -16,16 +17,21 @@ export const warehouseProduct = 'ndfi_warehouse';
 const product = (c: Catalog) => c.loans.findIndex(p => p.id === warehouseProduct);
 interface Parcel {
   id: string; face: number; amount: number; age: number; days: number; spread: number;
-  pending: boolean; late: number; deferred: number;
+  pending: boolean; waiting: number; ineligible?: true; releaseAt?: number; late: number; deferred: number;
 }
 interface Facility {
   id: number; expires: number; failedAt?: number; parcels: Parcel[]; estate: number; collateral: number;
 }
 export interface Book { successor?: string; next: number; lines: Facility[] }
+export function conflictingRenewal(s: GameState, id: number, orders: WarehouseOrders) {
+  return orders.notices.some(n => n.status === 'renew') && s.businesses.cases.some(b => b.id === id && b.pending === 'runoff');
+}
 export function invalidOrders(o: WarehouseOrders, old: Book | undefined, month: number, exit: boolean) {
   return (!!o.successor && (!exit || !!old?.successor || !old?.lines.length)) || o.notices.some(n => {
     const f = old?.lines.find(f => f.id === n.id);
-    if (n.status === 'discharge') return !f || n.failedAt !== f.failedAt || !f.parcels.some(r => r.pending);
+    if (n.status === 'discharge') return !f || n.failedAt !== f.failedAt || !f.parcels.some(r => r.pending && r.releaseAt === undefined);
+    if (n.status === 'withdraw') return !f || f.failedAt !== undefined ||
+      !f.parcels.some(r => r.id === n.parcel && r.pending && r.releaseAt === undefined);
     return !f || f.failedAt !== undefined || (n.status === 'renew' && (exit || f.expires !== month)) ||
       (n.status === 'cure' && !f.parcels.some(p => p.late)) ||
       (n.status === 'missed' && !f.parcels.some(p => !p.pending));
@@ -34,7 +40,7 @@ export function invalidOrders(o: WarehouseOrders, old: Book | undefined, month: 
 
 // Underwrite the entire commitment on the prior close. Existing tenders
 // rank ahead of discretionary growth, including after suspension or runoff.
-export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: BusinessCase, a: Plan, available: number, priorRisk: number) {
+export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: BusinessCase, a: Plan, netCash: number, seniorCash: number, priorRisk: number) {
   const { catalog: c, config: { warehouse: q, marketDynamics: md }, markets, calendar } = parts;
   const t = b.terms.warehouse;
   if (!t) throw Error('Missing warehouse mandate');
@@ -47,7 +53,9 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
     a.month < t.expires && !disrupted && !s.runs.player.months && cap?.wellCapitalized && !cap.deNovoLeverageShortfall &&
     !s.enforcement.held && s.compliance.strength.length && !(group && (group.restricted || group.plan.deficient || (!group.size.small && !group.capital.minimumMet))) &&
     t.limit <= single && !(a.policy.mode !== 'manual' && (prior?.deficiency || prior?.charged || prior?.pending)));
-  const floor = totalDeposits(c, s.bank.ledger.balances) * chosen.minimumCashShareOfDeposits;
+  const deposits = totalDeposits(c, s.bank.ledger.balances);
+  const floor = deposits * chosen.minimumCashShareOfDeposits;
+  const available = netCash - seniorCash;
   const team = c.config.service.pools.warehouse;
   const cashRoom = Math.floor(available - floor - a.fixed - a.payroll - a.severance - a.termination -
     a.prices * (team.step + (a.opening + a.room) * team.each) - (prior?.unused ?? 0));
@@ -58,6 +66,12 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   const cet1 = Math.floor((limits?.cet1 ?? 0) - risk), total = Math.floor((limits?.total ?? 0) - risk);
   const { cet1: cet1Target, total: totalTarget, leverage: leverageTarget } = chosen.capitalTargets;
   const leverage = Math.floor((limits?.leverage ?? 0) * leverageTarget);
+  const underwriting = {
+    openingEntries: entriesBetween(s.bank.ledger, a.month, a.month).length, netCash, deposits, cashFloor: chosen.minimumCashShareOfDeposits,
+    seniorCash, seniorRisk: priorRisk, priorUnused: prior?.unused ?? 0, serviceRoom: a.room,
+    equity: cap?.cet1 ?? 0, totalCapital: value, tier1: cap?.tier1 ?? 0, rwa: cap?.riskWeightedAssets ?? 0,
+    leverageAssets: cap?.leverageAssets ?? 0, leverageTarget, houseLimitShare: chosen.material.houseLimitShare, authorized
+  };
   const headroom = Math.min(cet1, total);
   const capital = Math.max(0, headroom);
   const eligible = authorized && cashRoom >= 0 && headroom >= 0 && leverage >= 0;
@@ -75,7 +89,7 @@ export function lockWarehouse(parts: EngineParts, s: GameState, d: Desk, b: Busi
   const season = md.loans.demand.markets.mortgage?.seasonal?.[(calendar.monthOfYear(monthIndex(a.month)) - 1) % 12] ?? 1;
   const m = meta?.mortgage.national;
   const flow = m ? round((m.purchase + m.refinance) * 100 / 12 * demand * season * (q.independent + boom)) : 0;
-  return { orders, disrupted, exit: d.exit !== undefined, eligible, cash, capital, cet1, total, leverage, cet1Target, totalTarget, single, aggregate, stock, flow, season, demand };
+  return { underwriting, orders, disrupted, exit: d.exit !== undefined, eligible, cash, capital, cet1, total, leverage, cet1Target, totalTarget, single, aggregate, stock, flow, season, demand };
 }
 
 export function basis(face: number, advance: number) {
@@ -100,20 +114,25 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
   const next = old.next + won;
   const additions = Array.from({ length: won }, (_, j): Facility => ({ id: old.next + j, expires: month + q.term, parcels: [], estate: 0, collateral: 0 }));
   const lines: Facility[] = [];
-  let frozen = 0, discharged = 0, draw = 0, paid = 0, charged = 0, recovered = 0, interest = 0, fees = 0, earned = 0, partner = 0, consumed = 0, released = 0, renewed = 0;
+  let curtailed = 0, frozen = 0, discharged = 0, queued = 0, pendingBase = 0, pendingDeficiency = 0, draw = 0, paid = 0, charged = 0, recovered = 0, interest = 0, fees = 0, earned = 0, partner = 0, consumed = 0, released = 0, renewed = 0;
   let balance = 0, pending = 0, unused = 0, base = 0, deficiency = 0, face = 0, estate = 0, late = 0, deferred = 0, exposureDays = 0, performingDays = 0;
   const tape: { id: string; owner: number; face: number; amount: number; start: number; days: number; rate: number; interest: number; fee: number; earned: number; action: string }[] = [];
   const transfer = !!(input.exit && orders.successor?.accepted && orders.successor.consent && !input.disrupted);
   const flowLimit = Math.floor(input.flow / (1 + c.config.service.outsideWeight * price));
   for (const f of [...old.lines, ...additions]) {
-    const status = orders.notices.find(x => x.id === f.id)?.status;
+    const notice = orders.notices.find(x => x.id === f.id);
+    const status = notice?.status;
     const held = input.disrupted || status === 'hold';
     const failure = status === 'failed' || input.defaults.includes(f.id) || f.parcels.some(r => r.late >= q.chargeAfter && status !== 'cure');
     if (f.failedAt !== undefined) {
-      const keep = held || status !== 'discharge';
-      if (!keep) for (const r of f.parcels) { discharged += r.amount; released += r.face; }
-      const remaining = { ...f, parcels: keep ? f.parcels : [] };
-      for (const r of remaining.parcels) { frozen += r.amount; pending += r.amount; unused += r.amount; face += r.face; }
+      const remaining: Facility = { ...f, parcels: [] };
+      for (const r of f.parcels) {
+        const releaseAt = r.releaseAt ?? (status === 'discharge' ? month : undefined);
+        if (!held && releaseAt !== undefined) { discharged += r.amount; released += r.face; continue; }
+        remaining.parcels.push({ ...r, waiting: r.waiting + monthDays, ...(releaseAt === undefined ? {} : { releaseAt }) });
+        if (releaseAt !== undefined) queued += r.amount;
+        frozen += r.amount; pending += r.amount; unused += r.amount; face += r.face;
+      }
       if (f.estate) {
         if (held) { estate += f.estate; }
         else {
@@ -132,24 +151,41 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
     const expires = renew ? month + q.term : f.expires;
     if (renew) renewed++;
     const out: Facility = { id: f.id, expires, parcels: [], estate: 0, collateral: 0 };
+    if (failure) out.failedAt = month;
     let used = 0;
     const carry = (r: Parcel, start: number, fresh: boolean) => {
       const rate = Math.max(0, input.sofr + r.spread);
       let action: string, coupon = 0, fee = 0, yieldFee = 0, days = 0;
-      if (failure) {
-        out.failedAt = month;
-        if (r.pending) {
-          action = 'freeze'; out.parcels.push(r); pending += r.amount; frozen += r.amount; face += r.face;
-        }
+      // A tender reserves line room. Only cash starts the loan clock.
+      const releaseAt = r.releaseAt ?? (notice?.status === 'withdraw' && notice.parcel === r.id ? month : undefined);
+      const ineligible = r.ineligible || status === 'ineligible';
+      const allowed = (waiting: number) => ineligible || waiting >= p.term.months * monthDays ? 0 :
+        basis(round(r.face * (1 - stress * q.stressMark)), t.advance);
+      if (r.pending && !held && releaseAt !== undefined) {
+        action = 'withdraw'; discharged += r.amount; released += r.face;
+      } else if (r.pending && (held || failure || !allowed(r.waiting))) {
+        const waiting = r.waiting + monthDays - start;
+        out.parcels.push({ ...r, waiting, ...(ineligible ? { ineligible: true } : {}), ...(releaseAt === undefined ? {} : { releaseAt }) });
+        if (releaseAt !== undefined) queued += r.amount;
+        pending += r.amount; face += r.face; used += r.amount;
+        if (failure) { action = 'freeze'; frozen += r.amount; }
         else {
-          action = 'charge'; charged += r.amount; out.estate += r.amount; out.collateral += r.face;
-          yieldFee = r.deferred;
+          const eligibleBase = allowed(waiting);
+          action = eligibleBase < r.amount ? 'deficient' : 'pending';
+          pendingBase += eligibleBase;
+          pendingDeficiency += Math.max(0, r.amount - eligibleBase);
         }
-      } else if (held && r.pending) {
-        action = 'pending'; out.parcels.push(r); used += r.amount; pending += r.amount; face += r.face;
+      } else if (failure) {
+        action = 'charge'; charged += r.amount; out.estate += r.amount; out.collateral += r.face;
+        yieldFee = r.deferred;
       } else {
         const funding = r.pending;
         if (funding) {
+          // The requested maximum is conditional on current collateral.
+          // A smaller advance leaves the difference in undrawn line room.
+          const amount = Math.min(r.amount, allowed(r.waiting));
+          curtailed += r.amount - amount;
+          r = { ...r, amount };
           draw += r.amount;
           const gross = round(r.amount * p.fees.upfront);
           fee = round(gross * share); partner += gross - fee; fees += fee;
@@ -173,7 +209,7 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
           deferred += end.deferred;
           if (end.late) late += r.amount;
           balance += r.amount; face += r.face;
-          const allowed = end.age >= p.term.months * monthDays ? 0 : basis(round(r.face * (1 - stress * q.stressMark)), t.advance);
+          const allowed = end.age + end.waiting >= p.term.months * monthDays ? 0 : basis(round(r.face * (1 - stress * q.stressMark)), t.advance);
           base += allowed; deficiency += Math.max(0, r.amount - allowed);
           used += r.amount;
         }
@@ -196,7 +232,7 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
         const amount = Math.min(available, basis(round(collateral * (1 - stress * q.stressMark)), t.advance));
         if (amount <= 0) continue;
         consumed += collateral;
-        const r = { id: [b.id, f.id, month, start].join('/'), face: collateral, amount, days, age: 0, spread, pending: true, late: 0, deferred: 0 };
+        const r = { id: [b.id, f.id, month, start].join('/'), face: collateral, amount, days, age: 0, waiting: 0, spread, pending: true, late: 0, deferred: 0 };
         carry(r, start, true);
         if (!start && days > q.second && !held) first = amount;
       }
@@ -210,9 +246,9 @@ export function clearWarehouse(c: Catalog, b: BusinessCase, a: Plan, old: Book, 
   const reserve = frozen + round((unused - frozen) * nco * q.term / 12);
   const successor = transfer ? orders.successor?.name : old.successor;
   return {
-    input, book: { next, lines, ...(successor ? { successor } : {}) }, frozen, discharged, tape, stock: lines.length, won, moved, asked, lost: old.lines.length + won - lines.length,
+    input, inputCheck: hex64(hashString(JSON.stringify(input))), book: { next, lines, ...(successor ? { successor } : {}) }, frozen, discharged, queued, curtailed, pendingBase, pendingDeficiency, tape, stock: lines.length, won, moved, asked, lost: old.lines.length + won - lines.length,
     transfer, renewed, cap, pace, flowLimit, consumed, outside: input.flow - consumed, draw, paid, interest, fees, earned, partner, deferred,
-    balance, pending, unused, base, face, released, deficiency, estate, charged, recovered, late, acl, reserve,
+    balance, pending, unused, base, face, released, deficiency: deficiency + pendingDeficiency, estate, charged, recovered, late, acl, reserve,
     average: round(exposureDays / monthDays), performing: round(performingDays / monthDays), spread,
     rate: Math.max(0, input.sofr + spread), commitment: balance + unused, haircut: face - base
   };
@@ -225,8 +261,8 @@ export function competeWarehouse(c: Catalog, s: GameState, b: BusinessCase, a: P
   const pd = (credit.ttcNco + stress * (credit.severeNco - credit.ttcNco)) / credit.lgd / 12;
   const defaults = risk ? (old?.lines ?? []).filter(f => f.failedAt === undefined && risk.uniform() < pd).map(f => f.id) : [];
   const x = clearWarehouse(c, b, a, old ?? { next: 1, lines: [] }, { ...lock, sofr: s.rates.sofr, stress, defaults });
-  if (x.charged || x.pending || x.deficiency || x.recovered || x.transfer || x.late || x.renewed) {
-    s.businesses.events.push({ month: a.month, id: b.id, message: 'Warehouse cents pending ' + x.pending + ', deficient ' + x.deficiency + ', late ' + x.late + ', charged ' + x.charged + ', recovered ' + x.recovered + ', renewals ' + x.renewed + (x.transfer ? ', successor servicing only' : '') });
+  if (x.curtailed || x.discharged || x.charged || x.pending || x.deficiency || x.recovered || x.transfer || x.late || x.renewed) {
+    s.businesses.events.push({ month: a.month, id: b.id, message: 'Warehouse cents pending ' + x.pending + ', curtailed ' + x.curtailed + ', queued releases ' + x.queued + ', discharged ' + x.discharged + ', deficient ' + x.deficiency + ', late ' + x.late + ', charged ' + x.charged + ', recovered ' + x.recovered + ', renewals ' + x.renewed + (x.transfer ? ', successor servicing only' : '') });
   }
   return x;
 }

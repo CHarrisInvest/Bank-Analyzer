@@ -1,5 +1,5 @@
 import type {Instructions} from '@denovo/config';
-import {invalidOrders,type Warehouse} from './warehouse';
+import {conflictingRenewal,invalidOrders,type Warehouse} from './warehouse';
 import type {WarehouseOrders} from '@denovo/config';
 import {invalidNotice,type Interbank} from './correspondent';
 import type {dealerFlows,Movement} from './dealer';
@@ -103,6 +103,8 @@ export function startDesk(c: Catalog, b: BusinessCase, month: number, mode: Serv
 
 export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy['mode']): ValidationResult | null {
   const desks = s.entityBooks?.services?.desks;
+  if (desks?.some(d => d.warehouseOrders && conflictingRenewal(s, d.id, d.warehouseOrders)))
+    return { ok: false, issues: [{ control: 'service', code: 'notAllowed' }] };
   const edit = p.service !== undefined ? serviceEdits.safeParse(p.service) : null;
   if (
     edit &&
@@ -112,7 +114,7 @@ export function editServices(s: GameState, p: DecisionPatch, mode: ServicePolicy
         if(!o)return false;
         const d=desks?.find(d=>d.id===id);
         return d?.pool!=='warehouse'||!!d.warehouseOrders||d.completed!==undefined||
-          invalidOrders(o,d.history.at(-1)?.warehouse?.book,s.meta.monthIndex,d.exit!==undefined);
+          conflictingRenewal(s,id,o)||invalidOrders(o,d.history.at(-1)?.warehouse?.book,s.meta.monthIndex,d.exit!==undefined);
       }) ||
       edit.data.lines.some(({id,interbank:x})=>{
         if(!x)return false;

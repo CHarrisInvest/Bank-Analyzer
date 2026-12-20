@@ -1,9 +1,11 @@
-import { warehouseInput, warehouseOrders, type BusinessCase } from '@denovo/config';
+import { groupConfig, warehouseInput, warehouseOrders, type BusinessCase } from '@denovo/config';
 import { entriesBetween, journalFrom, periodRecord } from '../accounting/ledger';
 import { leafOf } from '../accounting/coa';
+import { totalDeposits } from '../bank/measures';
+import { hashString, hex64 } from '../core/hash';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
-import { basis, clearWarehouse, invalidOrders, warehousePosition, warehouseProduct } from './warehouse';
+import { basis, clearWarehouse, conflictingRenewal, invalidOrders, warehousePosition, warehouseProduct } from './warehouse';
 import type { Desk, ServiceClose } from './service';
 
 export function invalidWarehouseBook(c: Catalog, s: GameState, next: number) {
@@ -12,7 +14,7 @@ export function invalidWarehouseBook(c: Catalog, s: GameState, next: number) {
   for (const d of s.entityBooks?.services?.desks ?? []) {
     const o = d.warehouseOrders;
     if (o && (d.pool !== 'warehouse' || d.completed !== undefined || !warehouseOrders.safeParse(o).success ||
-      invalidOrders(o, d.history.at(-1)?.warehouse?.book, next, d.exit !== undefined))) return true;
+      conflictingRenewal(s, d.id, o) || invalidOrders(o, d.history.at(-1)?.warehouse?.book, next, d.exit !== undefined))) return true;
   }
   const last = ds.findLast(d => d.completed === undefined && d.history.length)?.history.at(-1);
   const { loans } = s.bank;
@@ -25,12 +27,86 @@ export function invalidWarehouseBook(c: Catalog, s: GameState, next: number) {
     loans.drawn[i] !== x.draw || loans.chargedOff[i] !== x.charged || loans.recovered[i] !== x.recovered;
 }
 
+// Reconstruct pre-bid limits separately from award and collateral replay.
+// Forecast packets may have discarded the prior GL and capital series.
+function invalidUnderwriting(c: Catalog, s: GameState, desk: Desk, h: ServiceClose, limit: number, prev: ServiceClose | undefined, packet: boolean) {
+  const x = h.warehouse;
+  if (!x) return true;
+  const u = x.input, v = u.underwriting, prior = h.month - 1, ledger = s.bank.ledger;
+  const cap = s.closes[prior]?.bank.capital;
+  if ((!packet && !cap) || (cap && (cap.cet1 !== v.equity || cap.tier1 !== v.tier1 || cap.totalCapital !== v.totalCapital ||
+    cap.riskWeightedAssets !== v.rwa || cap.leverageAssets !== v.leverageAssets))) return true;
+  if ((!packet || ledger.periods[prior - (ledger.firstPeriod ?? -1)]) && prior >= (ledger.firstPeriod ?? 0) && (!v.openingEntries || h.month >= journalFrom(ledger))) {
+    const balances = periodRecord(ledger, prior).closing.slice();
+    if (v.openingEntries) {
+      const rows = entriesBetween(ledger, h.month, h.month);
+      if (v.openingEntries > rows.length) return true;
+      for (const e of rows.slice(0, v.openingEntries)) for (const l of e.lines) balances[l.account] = Number(balances[l.account]) + l.amount;
+    }
+    const net = [c.roles.cash, c.roles.taxesPayable, c.roles.accruedExpenses, c.roles.accruedInterestPayable, groupConfig.dividendPayable]
+      .reduce((n, code) => n + Number(balances[leafOf(c.chart, code)]), 0);
+    if (net !== v.netCash || v.deposits !== totalDeposits(c, balances)) return true;
+  }
+  const team = c.config.service.pools.warehouse, q = c.config.warehouse;
+  const other = s.entityBooks?.services?.desks.filter(d => d.bank && d.id !== desk.id && d.paid < h.month && (d.completed === undefined || d.completed >= h.month)) ?? [];
+  if (!other.length && (v.seniorRisk || v.seniorCash !== c.config.service.sharedCents)) return true;
+  const claims = other.reduce((sum, d) => {
+    const r = d.pool === 'correspondent' ? d.history.findLast(row => row.month === prior)?.interbank : undefined;
+    return sum + (r?.unused ?? 0) + (r?.payable ?? 0) + (r?.accrued ?? 0);
+  }, 0);
+  if (((desk.completed ?? Infinity) >= h.month && v.seniorCash < claims) || v.serviceRoom > h.growth) return true;
+  if (!other.length && !u.disrupted) {
+    const operational = h.authority && h.operational && h.staffing && h.funding;
+    const cashRoom = (v.netCash - v.seniorCash - h.payroll - h.severance - h.fixed - Math.round(team.step * h.prices)) /
+      Math.max(1, team.each * h.prices);
+    const staffRoom = h.limit * h.policy.utilization;
+    const room = operational ? Math.max(0, Math.min(h.growth, Math.min(staffRoom, cashRoom) - h.opening - h.backlog)) : 0;
+    if (v.serviceRoom !== room) return true;
+  }
+  const free = Math.floor(v.netCash - v.seniorCash - v.deposits * v.cashFloor - h.fixed - h.payroll - h.severance - h.termination -
+    h.prices * (team.step + (h.opening + v.serviceRoom) * team.each) - v.priorUnused);
+  const risk = v.seniorRisk + v.priorUnused * (1 - Number(c.loanCommitmentConversion[c.loans.findIndex(p => p.id === warehouseProduct)]));
+  const equity = Math.floor(Math.round(v.equity / u.cet1Target - v.rwa) - risk);
+  const total = Math.floor(Math.round(v.totalCapital / u.totalTarget - v.rwa) - risk);
+  const leverage = Math.floor(Math.round(v.tier1 / v.leverageTarget - v.leverageAssets) * v.leverageTarget);
+  const aggregate = Math.floor(v.totalCapital * q.aggregate);
+  const eligible = v.authorized && Math.min(free, equity, total, leverage) >= 0;
+  const room = eligible ? Math.max(0, Math.floor(Math.min(v.serviceRoom, free / limit, Math.min(equity, total) / limit, aggregate / limit - h.opening))) : 0;
+  return ((prev || !packet) && v.priorUnused !== (prev?.warehouse?.unused ?? 0)) ||
+    u.stress !== Math.max(0, Math.min(1, 1 - u.demand)) || u.cash !== Math.max(0, free) || u.cet1 !== equity || u.total !== total ||
+    u.single !== Math.floor(v.totalCapital * Math.min(q.house, c.config.material.lendingLimit.shareOfCapital * v.houseLimitShare)) ||
+    u.leverage !== leverage || u.aggregate !== aggregate || u.eligible !== eligible || h.room !== room ||
+    x.inputCheck !== hex64(hashString(JSON.stringify(u)));
+}
+
+function invalidTenders(h: ServiceClose, id: number, second: number) {
+  const x = h.warehouse;
+  if (!x) return true;
+  let pending = 0, queued = 0, frozen = 0;
+  for (const f of x.book.lines) for (const p of f.parcels) {
+    const [, , month, start] = p.id.split('/').map(Number);
+    if (month === undefined || (start !== 0 && start !== second) || p.id !== [id, f.id, month, start].join('/') ||
+      !Number.isSafeInteger(p.waiting) || p.waiting < 0 || p.age + p.waiting !== (h.month + 1 - month) * 30 - start) return true;
+    if (p.pending) {
+      if (p.age || p.late || p.deferred) return true;
+      pending += p.amount;
+      if (f.failedAt !== undefined) frozen += p.amount;
+      if (p.releaseAt !== undefined) {
+        if (!Number.isSafeInteger(p.releaseAt) || p.releaseAt <= month || p.releaseAt > h.month) return true;
+        queued += p.amount;
+      }
+    } else if (p.releaseAt !== undefined || p.ineligible) return true;
+  }
+  return x.pending !== pending || x.queued !== queued || x.frozen !== frozen;
+}
+
 export function invalidWarehouse(c: Catalog, s: GameState, d: Desk, b: BusinessCase, h: ServiceClose, prev: ServiceClose | undefined, packet: boolean) {
   const x = h.warehouse, t = b.terms.warehouse;
   if (!x || !t) return !!x !== !!t;
   const u = x.input, old = prev?.warehouse, r = h.reserves;
   const exit = d.exit !== undefined && d.exit <= h.month;
-  if (!warehouseInput.safeParse(u).success || u.capital !== Math.max(0, Math.min(u.cet1, u.total)) || u.exit !== exit || h.stock !== x.stock || h.won !== x.won || h.lost !== x.lost ||
+  if (!warehouseInput.safeParse(u).success || invalidUnderwriting(c, s, d, h, t.limit, prev, packet) || invalidTenders(h, d.id, c.config.warehouse.second) ||
+    u.capital !== Math.max(0, Math.min(u.cet1, u.total)) || u.exit !== exit || h.stock !== x.stock || h.won !== x.won || h.lost !== x.lost ||
     h.asked !== x.asked || h.moved !== x.moved || h.cross || h.referrals || h.attached ||
     (!u.eligible && h.room) || h.room * t.limit > Math.min(u.cash, u.capital) ||
     (u.eligible && (!h.authority || !h.funding || !h.staffing || !h.operational || u.disrupted || !t.reviewed ||
