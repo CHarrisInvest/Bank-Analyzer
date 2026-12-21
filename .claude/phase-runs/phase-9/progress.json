@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 58,
+  "sequence": 59,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T09:21:08.512Z"
+    "heartbeat": "2026-12-21T09:21:26.834Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
@@ -427,7 +427,8 @@
       "Builder 1 READY for its scope (handoff, not PASS): SAVE 108->109, RULE 51->52, pins re-pinned once after reproducing Stage 25 values by removing two zero leaves (2377, 7187); one supplied-data game played (default, 120 months)",
       "Builder 2 READY for its scope (handoff, not PASS): corrected builder 1 defect (led credits serviced as repaid in non-drawn months); no version or pin change; no supplied-data game",
       "Builder 3 READY (handoff, not PASS): study misses against frozen W8 bands preserved; fixed two defects (capacity read model; buying open during a run under a department head); 36 inherited CLI examples compared; checkpoints equal STATUS",
-      "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)"
+      "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)",
+      "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC"
     ],
     "reviewFindings": [],
     "openItems": [
@@ -444,10 +445,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Whole-stage review in three fresh independent reviewers, serially: A (foundation and agent desk: R1-R5, C1-C3, C5 timing, C11, I1-I5), B (purchase rule, modes, routes, lifecycle, reconciliation, forecasts: R6-R9, C4-C7, C9-C10), C (study C8, CLI example, inherited equivalence, records D1-D4, integration boundaries and the final verdict on the combined evidence). OWNER INSTRUCTION 2026-12-21 in session: stop at the end of Stage 26; do not start Stage 27"
+    "nextAction": "Fresh reviewer A (attempt 2) running on candidate 32e725d7; then reviewers B and C serially. OWNER INSTRUCTION 2026-12-21: stop at the end of Stage 26; do not start Stage 27"
   },
-  "parent": "f5340947efe3be0cfedfa28257036a2f861e1cc1",
-  "event": "heartbeat",
-  "nonce": "cbf9b984-501d-4192-84fb-a2af517d4179",
-  "recordedAt": "2026-12-21T09:21:08.512Z"
+  "parent": "4e8c1e9dff0911c784a6c0921edd887f4a837b74",
+  "event": "save",
+  "nonce": "3990769f-9d59-4b12-958c-b90c7c1dccf8",
+  "recordedAt": "2026-12-21T09:21:26.834Z"
 }
