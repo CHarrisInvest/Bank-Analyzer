@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "phase": 9,
+  "stage": 27,
+  "unit": "A",
+  "approved": "2026-12-21",
+  "authority": "Proceed as recommended",
+  "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "releasedCheckpoint": "88fbcb98f223b59de959a9477ee7f13b6abaf171",
+  "inputCandidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
+  "priorVerdict": "s27-rf3.md",
+  "priorVerdictSha256": "70dc272b5a1c5f8e15344ff07306011a50282e0b60cd664fab1696c70743d6d8",
+  "standardAttemptsUsed": 2,
+  "additionalAttemptsAuthorized": 2,
+  "additionalAttemptsUsed": 2,
+  "fixAttemptsUsed": 4,
+  "fixAttemptsRemaining": 0,
+  "requiresFreshReview": true,
+  "scope": "One new correction in Stage 27 A, bringing the total to four. Preserve the original two and the first supplemental attempt. Resolve growth and runoff, preserve refusals and accounting gates, and require fresh independent review before B. No fifth round, reset, merge or deployment. Stop on FAIL.",
+  "recommendation": "Correct the rounding bound to account for actual portfolio growth after the month 369 failure.",
+  "priorSupplementSha256": "c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70"
+}
