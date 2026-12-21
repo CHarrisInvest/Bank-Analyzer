@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 260,
+  "sequence": 261,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:44:17.894Z"
+    "heartbeat": "2026-12-21T23:46:40.639Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -455,6 +455,13 @@
       "sha256": "e706639c47487af650fcccd8f9861c7800628268a0adc34cfab9255ddd328a90"
     },
     {
+      "path": "s27-c1-basefranchise.json",
+      "mode": "100644",
+      "blob": "46d749632067a70517408f2dde4c61976b2e623e",
+      "bytes": 550,
+      "sha256": "74475c1336412521dad8dafd2446c6def12b69140842c0b05d518cf42f5d39a1"
+    },
+    {
       "path": "s27-c1-baseinstall.json",
       "mode": "100644",
       "blob": "9565c4cb3504ea41ed1b6ecd28d592a15d3e4cbc",
@@ -649,6 +656,13 @@
       "blob": "c6d721302d5dc2c4243d205bcf3a19139f8ef297",
       "bytes": 6233,
       "sha256": "c0791ccd0766acf0b557c9e8ee5c125cddc47da858e0061d8a94e3b6921639c5"
+    },
+    {
+      "path": "s27-franchise-diagnostic.md",
+      "mode": "100644",
+      "blob": "4e4eb8c09e7ca674b3fd728dfc81855084a6b8ea",
+      "bytes": 2421,
+      "sha256": "93a9c32861e2c3d0456c0153f24db4ee6f76384c4a5e2e0d2a2c29e807f4fe91"
     },
     {
       "path": "s27-guard-check.md",
@@ -1731,7 +1745,9 @@
       {
         "id": "s27-c1-basefranchise",
         "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c1-basefranchise.json"
       }
     ],
     "decisions": [
@@ -1770,7 +1786,8 @@
       "Owner decision requested for shared matched-credit ownership, basis and recovery records before that work. See s27-accounting-choice.md. Existing timing split authorized independently.",
       "C1 initial checks on 7051cd3e. One prefer-const in new test. 148/149, 10/10 new checks. Inherited franchise.test.ts:451 timed out 20426 ms at unchanged 20000 ms. Preserve s27-c1-initial.txt. Only finish test declaration then check full inherited file separately, no waivers.",
       "Isolated unchanged franchise file repeated the timeout at line 451. Exit 1, 26/27 passed, 20422ms vs 20000ms. No other failure. Investigate Stage 26 baseline separately. Preserve both timeouts. C1 const lint and 10/10 new checks passed, no change to implementation since 253.",
-      "C1 types and parity passed 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. HEAD month.ts original SHA256 754e72e97c2ba4dd7ac1053c7149481974edfa63b53bbcfc5af90f15c8039509 with only 18 imports relocated in scratch. Strict deep equality of original resolve, current resolve and split state, flows, runoff, accrual traces, brokered runoff and payout arrays over 4 x 600 months x 4 invented banks. See s27-c1-parity*. No trade or live wiring tested."
+      "C1 types and parity passed 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. HEAD month.ts original SHA256 754e72e97c2ba4dd7ac1053c7149481974edfa63b53bbcfc5af90f15c8039509 with only 18 imports relocated in scratch. Strict deep equality of original resolve, current resolve and split state, flows, runoff, accrual traces, brokered runoff and payout arrays over 4 x 600 months x 4 invented banks. See s27-c1-parity*. No trade or live wiring tested.",
+      "Control c5c44b2d repeated franchise:451 timeout 21571 ms, 26/27, on original Stage 26 tree. See s27-franchise-diagnostic.md. No changed gate or extra W8 use."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1784,17 +1801,17 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "Franchise timeout at line 451 twice, 20426 and 20422 ms, no deadline waiver. Investigate unchanged official baseline.",
+      "Franchise test line 451 timed out at 20426/20422ms on candidate and 21571ms on unmodified official baseline. Recheck full file under original 20000ms limit on idle faster host before proceeding. See s27-franchise-diagnostic.md.",
       "Matched-loan architecture and material accounting policy need owner decision per s27-accounting-choice.md before implementing."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Control worktree clean with original Stage 26 tree 080a84febcbdd0fe9e465adb798176ed5d1e389d, same franchise file and config, offline frozen install exit 0. Capture single-worker full franchise file on control."
+    "nextAction": "End control diagnostic, remove only own clean detached worktree. Complete C1 handoff with timeout and owner choice unresolved."
   },
-  "parent": "e192c18c9053a6b114599558fd47b936a3d006e9",
+  "parent": "bbba0073e453c2d764db1bbd3d3df362255c6898",
   "event": "save",
-  "nonce": "1551a763-d169-43a2-ab6a-df27dd6eea57",
-  "recordedAt": "2026-12-21T23:44:17.894Z"
+  "nonce": "5a287c03-daba-4648-8bca-e426b8c9334a",
+  "recordedAt": "2026-12-21T23:46:40.639Z"
 }
