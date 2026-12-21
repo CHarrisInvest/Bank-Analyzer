@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 212,
-  "lock": {
-    "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
-    "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T22:11:16.508Z"
-  },
+  "sequence": 213,
+  "lock": null,
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
   "files": [
@@ -1209,8 +1205,8 @@
     "ciCheck": null,
     "nextAction": "STOP Stage 27 A, 4/4 used. Owner decision required. Month 369 resolved, new month 345 large-bank runoff FAIL. Read s27-round4-stop.md and s27-rf4.md on fresh verified startup. No B, further corrections, merge or deployment."
   },
-  "parent": "0d0435180ac93802a070b621465becaa9f0cd96b",
-  "event": "save",
-  "nonce": "3c4db94b-d075-4736-9d88-7c0dc67ecf6a",
-  "recordedAt": "2026-12-21T22:11:16.508Z"
+  "parent": "da25fba06659bd8170bd519548f469bdddfb0c32",
+  "event": "release",
+  "nonce": "88b90b82-9306-4215-b873-94a33b361983",
+  "recordedAt": "2026-12-21T22:11:38.122Z"
 }
