@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 202,
+  "sequence": 203,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T21:57:25.007Z"
+    "heartbeat": "2026-12-21T21:59:12.937Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -392,6 +392,13 @@
       "sha256": "e4d8a1bf42cd47a0e21314c31f21fb02cd8b3d57dd65a9d887773a559da75cf8"
     },
     {
+      "path": "s27-f4-sim.json",
+      "mode": "100644",
+      "blob": "6745a8d49fdcaa1df3b93b653a8e599aabadede4",
+      "bytes": 497,
+      "sha256": "1be80bf6e0fb2e89fba52f54145d493b910f2f7229ddc265193b5f66d5a19d18"
+    },
+    {
       "path": "s27-fix1.md",
       "mode": "100644",
       "blob": "82785d2fbc68ed94644c734b560f113cc0b9361b",
@@ -411,6 +418,13 @@
       "blob": "1a91d776326ecbae1705df5ef2622d85a023beeb",
       "bytes": 5329,
       "sha256": "20e8e6bb1ce44510e78b92a1dfc4b37ef9bc825cccaa068cfdbe4a6457fc9e33"
+    },
+    {
+      "path": "s27-fix4.md",
+      "mode": "100644",
+      "blob": "f422a4a2366cdc184fd9bbad2dd5b4ed14bdbf56",
+      "bytes": 7275,
+      "sha256": "c113e49358051d2a92e71ce7cf3e490c52c93b15c46d97723cca5614ac3947fd"
     },
     {
       "path": "s27-guard-check.md",
@@ -683,9 +697,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "FIXING",
+    "status": "BUILD_COMPLETE",
     "unit": "A",
-    "role": "fixer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1014,7 +1028,9 @@
       {
         "id": "s27-f4-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f4-sim.json"
       }
     ],
     "decisions": [
@@ -1054,10 +1070,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "4/4. Lint and 79/79 tests passed on unchanged 8780033d. Capture s27-f4-sim next and verify handoff before re-review."
+    "nextAction": "4/4 builder READY. Fresh independent full Unit A review of 8780033d required. Retain prior FAILs and blocker until PASS. No B yet."
   },
-  "parent": "29e5ba2e5392eb4bd222d13759f5ada243541d5c",
+  "parent": "a2b8ce7cc6880ec04aa0f154355fd466e9971136",
   "event": "save",
-  "nonce": "a4cff0a7-2bca-4e26-baac-1dbbe285a227",
-  "recordedAt": "2026-12-21T21:57:25.007Z"
+  "nonce": "e5ee973e-4d0c-4994-92e8-1777f3d2d5bd",
+  "recordedAt": "2026-12-21T21:59:12.937Z"
 }
