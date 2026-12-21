@@ -1,0 +1,72 @@
+{
+  "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
+  "node": "24.22.3",
+  "workingDirectory": "denovo",
+  "checks": [
+    {
+      "command": "node --import tsx /workspace/scratch/stage27/rf3/probe.ts",
+      "exit": 0,
+      "ms": 20696,
+      "start": "2026-12-21T21:19:49.362Z",
+      "end": "2026-12-21T21:20:10.055Z",
+      "logSha256": "027c5b1d09b05c7bab2b40288897f7df3fff43650400004ba4c9ca9ff1718125",
+      "sourceSha256": "9339d1cde7d326362bee53d431eb058ffd9ba6721cdc492245a12ec43d9f0fd3"
+    },
+    {
+      "command": "node --import tsx /workspace/scratch/stage27/rf3/staggered.ts",
+      "exit": 1,
+      "ms": 16773,
+      "start": "2026-12-21T21:20:49.982Z",
+      "end": "2026-12-21T21:21:06.757Z",
+      "logSha256": "0531b15e6feab42bef079a1302cd6bc79b72225bf72ca53b1d999af9007d37ed",
+      "sourceSha256": "c8d58126c1a64b7abbe137eb48ce71024ed696c335f7b7af9e94c7d4cac9389c"
+    },
+    {
+      "command": "node --import tsx /workspace/scratch/stage27/rf3/solvent.ts",
+      "exit": 1,
+      "ms": 10228,
+      "start": "2026-12-21T21:22:30.212Z",
+      "end": "2026-12-21T21:22:40.438Z",
+      "logSha256": "59176ee160d44e5357928e27635b6cc224d422ae9e2b535d90674fbd91a4270b",
+      "sourceSha256": "f037745edad95f430d85b36b3842a816216ecb9b64b494254cf05a4ccfd20b0c",
+      "peerCase": {
+        "i": 369,
+        "checks": 122,
+        "minimumCapital": 51119405.882524654,
+        "minimumRatio": 0.02222402570693012,
+        "openCash": 339999000,
+        "incBalances": 12749962.5,
+        "monthlyProduction": 200000,
+        "months": 12,
+        "afterOriginations": 2192763.1514277533,
+        "b": 0,
+        "k": 0,
+        "id": "mortgage",
+        "origin": 1000,
+        "sheet": -2.159863749846445e-10,
+        "cells": [
+          1.6888088331089192e-28,
+          1.1069090674934608e-26,
+          2.207062899654486e-27,
+          0,
+          0,
+          0
+        ],
+        "grid": 1.3445034457899987e-26,
+        "difference": 2.1598637498464453e-10,
+        "filingAllowance": 8.193445921733655e-11,
+        "cap": "significantlyUndercapitalized",
+        "capital": 51119405.882524654,
+        "cash": 977576425.0507009,
+        "closed": -1,
+        "marketed": -1,
+        "run": 0,
+        "enforcement": 0,
+        "emergency": 0,
+        "failures": [],
+        "error": "RangeError: Invalid industry loan amount",
+        "seller": "RangeError: Invalid industry loan amount"
+      }
+    }
+  ]
+}

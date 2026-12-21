@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 193,
+  "sequence": 194,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:21:48.256Z"
+    "heartbeat": "2026-12-21T21:23:30.140Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -581,11 +581,25 @@
       "sha256": "9339d1cde7d326362bee53d431eb058ffd9ba6721cdc492245a12ec43d9f0fd3"
     },
     {
+      "path": "s27-rf3-results.json",
+      "mode": "100644",
+      "blob": "3ce603650b1ecfa93af20037d2ee8d2979ae4bd6",
+      "bytes": 2444,
+      "sha256": "66db6b8a2c08c24ad4991b14ec33b0c6806948b963115ada5d39814b10583ae9"
+    },
+    {
       "path": "s27-rf3-sim.json",
       "mode": "100644",
       "blob": "5b01f088e2413917a33710c3ebace7f740623617",
       "bytes": 498,
       "sha256": "754baf26c7b3667470f28cc6b32740fdc0de469a91efee6ed4bb752e8b485165"
+    },
+    {
+      "path": "s27-rf3-solvent.txt",
+      "mode": "100644",
+      "blob": "9884907c629ca529728e318dbd3cbb0d2c508667",
+      "bytes": 5389,
+      "sha256": "f037745edad95f430d85b36b3842a816216ecb9b64b494254cf05a4ccfd20b0c"
     },
     {
       "path": "s27-rf3-staggered.md",
@@ -930,7 +944,9 @@
       {
         "id": "s27-rf3-solvent",
         "command": "node --import tsx /workspace/scratch/stage27/rf3/solvent.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-rf3-results.json"
       }
     ],
     "decisions": [
@@ -947,7 +963,8 @@
       "Independent A correction 1 probes, s27-rf1-measured.md. Both industry histories fixed. Player collateral short by one cent after offered lot, scratch writes. Full report pending.",
       "A re-review correction 1 independent FAIL, s27-rf1.md. 102/102, lint and typechecks passed. All 711 months and 60 slices checked, A2 and A3 pass. A1 includes one pledged cent, proved by two closed books. Stale scratch write not observed on current closed book, safeguard anyway.",
       "A re-review 2 detects a blocker at month 351 on unchanged invented zero-origination history with all monthly checks passing. Both probes failed. s27-rf2-results.json. Confirm final report and compare candidate. Pledge and earlier examples corrected.",
-      "Independent FAIL after round 2 on 65d97aa87e0eedf634d70641138fdfd8df35abc7. s27-rf2.md. A1 and A2 one shared blocker, exhausted mortgage at 351, A3 pass. Prior history cases and pledge fixed, mixed-lender 1600 pass, lint, 138/138, both package typechecks green. Immutable pre/post diff."
+      "Independent FAIL after round 2 on 65d97aa87e0eedf634d70641138fdfd8df35abc7. s27-rf2.md. A1 and A2 one shared blocker, exhausted mortgage at 351, A3 pass. Prior history cases and pledge fixed, mixed-lender 1600 pass, lint, 138/138, both package typechecks green. Immutable pre/post diff.",
+      "Supplemental Stage 27 correction 3 re-review. Month 351, three original and two additional histories pass. A1/A2 blocker at 369 in staggered growth plus runoff. Positive total capital, significantly undercapitalized, no monthly invariant issues. Inventory and quarterly planning throw. See s27-rf3-results.json and s27-rf3-solvent.txt."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -961,16 +978,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A1/A2 mortgage runoff at 351. Owner authorized correction 3, now used. Fresh complete independent A review required."
+      "A1/A2 mortgage runoff after growth at month 369. Stage 27 effective attempts 3/3 exhausted."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Staggered growth/withdrawal probe failed on 12/36/60/96-month histories. Check well-capitalized fixture to isolate cause, complete A verdict, preserve all evidence and stop on FAIL."
+    "nextAction": "Stop before B. Record full independent verdict and compare unchanged tree. Month 369 inventory exception after growth. All 3/3 Stage 27 corrections used. No further implementation permitted."
   },
-  "parent": "63d46e63dd3b56ea2f265d53ba3cf9dc2f06153a",
+  "parent": "d8737d2602718fa66711b363a7fe2c233b18a9af",
   "event": "save",
-  "nonce": "b05551be-108c-451a-b374-e0184833f372",
-  "recordedAt": "2026-12-21T21:21:48.256Z"
+  "nonce": "ec468389-d253-44e2-a808-fd98c8dd0d5e",
+  "recordedAt": "2026-12-21T21:23:30.140Z"
 }

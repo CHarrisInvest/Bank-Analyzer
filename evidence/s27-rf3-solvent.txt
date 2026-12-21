@@ -1,0 +1,71 @@
+import { strict as assert } from 'node:assert'
+import { bankConfig as cfg, loanMarketSchema } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import * as sim from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import { saveIdentity } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/save/identity.ts'
+import { createIndustryRuns } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts'
+import { quarterlyLoanMarket, industryLots, canTrade, successor } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts'
+import { playerLots } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-inventory.ts'
+import { FIXTURE_BANKS, industryFixture } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import { play, ask, sign, desk, openDesk, engine } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-fixture.ts'
+const c=sim.buildCatalog(cfg)
+const rates=sim.marketRatesFromMacro({fedFundsEffective:.0363,interestOnReserves:.0365,sofr:.0363,primeRate:.0675,mortgage30y:.0649,treasury3m:.0381,treasury6m:.0387,treasury1y:.0391,treasury2y:.0411,treasury5y:.0421,treasury10y:.0447,treasury30y:.0495})
+const product=(name:string)=>c.loans.findIndex(x=>x.id===name)
+const face=(lots:any[])=>lots.reduce((v,x)=>v+x.principal,0)
+const errors:string[]=[]
+function verify(name:string,test:()=>void) {try {test();console.log('verified',name)} catch(error) {console.error('FAILED',name,error);errors.push(name)}}
+const debug=(name:string,value:unknown)=>console.log(name,JSON.stringify(value))
+const market=(banks=FIXTURE_BANKS,pooled=true)=>{
+ const m=sim.buildIndustryModel(cfg.industry,cfg.tiers,cfg.cohorts.aiSeasoningBucketMonths,industryFixture({banks}),sim.industryCreditParts(cfg),pooled)
+ const s=sim.createIndustryState(m,rates),risk=createIndustryRuns(m,{runs:cfg.runs,capital:cfg.capital,borrowing:cfg.borrowing,loans:cfg.loanProducts})
+ const get=(id:string)=>m.books.findIndex(b=>b.id===id)
+ const B=m.books.length,K=m.buckets,T=m.tiers,W=K*m.cohortTiers,L=m.sheet.count
+ const orders=(i:number,stress=1,path='game')=>quarterlyLoanMarket(c,m,s,risk,i,path,stress)
+ const sell=(k:number,mandate:any,i:number,claims=new Map())=>industryLots(c,m,s,mandate,k,i,claims)
+ const oneCent=(k:number,b:number,i:number)=>sell(k,{bank:b,from:i,expires:i+3,saleRoom:1,orders:[{book:k,product:product(m.config.books[m.books[k].id].product),buy:0,sell:1}]},i)
+ const stats=(b:number,k:number)=>{
+   const start=(b*B+k)*W,cells=[...s.loans.balance.slice(start,start+W)],grid=cells.reduce((a,z)=>a+z,0)
+   const sheet=s.sheet[b*L+m.books[k].line],origin=m.column(m.sheet.columns[m.books[k].line])[b]
+   return {b,k,id:m.books[k].id,origin,sheet,cells,grid,difference:Math.abs(grid-sheet),filingAllowance:origin*s.creditMonths/4503599627370496,cap:risk.capital.measure(s,b).category}
+ }
+ return {m,s,risk,get,B,K,T,W,L,orders,sell,oneCent,stats}
+}
+
+function exercise(filing:number,months:number,banks:number[]){
+ const first=FIXTURE_BANKS[0]
+ const fixtures=banks.map((_,i)=>({...first,name:'Growth '+i,values:{...first.values,loanMortgage:filing,cash:340000000-filing,incBalances:(340000000-filing)*first.values.incBalances/first.values.cash}}))
+ const {m,s,risk,B,W,L,get,stats,orders,oneCent}=market(banks.length===1?[...fixtures,first]:fixtures)
+ const step=sim.createIndustryMonth(m),volumes=new Float64Array(m.count*B),conditions=sim.createBookConditions(m.credit)
+ const home=get('mortgage'),line=m.books[home].line
+ const lastOriginated=banks.map(()=>0)
+ let checks=0,minimumCapital=Infinity,minimumRatio=Infinity
+ assert.deepEqual(sim.industryFailures(m,s),[])
+ orders(0)
+ for(let i=1;i<=600;i++){
+   banks.forEach((n,b)=>volumes[b*B+home]=i<=months?n:0)
+   step.decide(s,rates,undefined,{consumer:0,business:0,commercialRealEstate:0})
+   step.resolve(s,{rates,daysInMonth:30,quarterEnd:i%3===0,cycle:sim.NO_CYCLE,loanOriginations:volumes,credit:{conditions}})
+   assert.deepEqual(sim.industryFailures(m,s),[])
+   const cap=risk.capital.measure(s,0)
+   minimumCapital=Math.min(minimumCapital,cap.totalCapital)
+   minimumRatio=Math.min(minimumRatio,cap.leverageRatio)
+   if(i===months)banks.forEach((_,b)=>lastOriginated[b]=s.sheet[b*L+line])
+   if(i%3)continue
+   try{orders(i);checks++}catch(error){
+     for(let b=0;b<m.count;b++)for(let k=0;k<B;k++){
+       const f=stats(b,k)
+       if(f.sheet<0&&f.grid>0){
+         let seller=''
+         try{oneCent(k,b,i)}catch(e){seller=String(e)}
+         debug('review failure',{i,checks,minimumCapital,minimumRatio,openCash:fixtures[b]?.values.cash,incBalances:fixtures[b]?.values.incBalances,monthlyProduction:banks[b],months,afterOriginations:lastOriginated[b],...f,capital:risk.capital.measure(s,b).totalCapital,cash:s.sheet[b*L+m.sheet.cash],closed:s.closed[b],marketed:s.marketed[b],run:s.runMonths[b],enforcement:s.enforcement[b],emergency:s.emergency[b],failures:sim.industryFailures(m,s),error:String(error),seller})
+       }
+     }
+     throw error
+   }
+ }
+ debug('complete',{filing,months,banks,checks})
+}
+verify('preserving original fixture yield across 12 lenders',()=>exercise(1000,12,[200000,300000,400000,500000,600000,700000,800000,1000000,1500000,2000000,2500000,3000000]))
+verify('one growing book and unmodified peer',()=>exercise(1000,12,[200000]))
+debug('failures',errors)
+assert.deepEqual(errors,[])
+
