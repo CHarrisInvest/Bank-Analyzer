@@ -195,7 +195,7 @@ function affordable(limit: number, cash: number, price: number) {
 }
 
 function limits(x: Limits) {
-  return { cash: amount(x.cash) as number, principal: amount(x.principal) as number, perBorrower: amount(x.perBorrower) };
+  return { cash: Number(amount(x.cash)), principal: Number(amount(x.principal)), perBorrower: amount(x.perBorrower) };
 }
 
 function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction,
@@ -210,10 +210,10 @@ function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: Indu
     let saleRoom = Number(amount(plan.saleRoom));
     const orders = [...plan.orders].sort((a, b) => a.book - b.book).map((o, i, sorted) => {
       const book = model.books[amount(o.book)];
-      check(!!book && o.book !== sorted[i - 1]?.book && marketBook(c, amount(o.product)) === book.id &&
+      check(book !== undefined && o.book !== sorted[i - 1]?.book && marketBook(c, amount(o.product)) === book.id &&
         c.loans[o.product]?.id === model.config.books[book.id]?.product &&
         o.cre === c.config.exams.otherBanks.commercialRealEstateBooks.includes(book.id));
-      check(!amount(o.sell) || !amount(o.buy));
+      check(!o.sell || !o.buy);
       return { ...o, buy: Number(amount(o.buy)), sell: Number(amount(o.sell)) };
     });
     const room = { bank, from, expires, ...limits(plan), orders,
@@ -222,9 +222,9 @@ function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: Indu
       s.enforcement[bank] === 0 && s.runMonths[bank] === 0 && s.emergency[bank] === 0;
     const cap = open ? runs.capital.measure(s, bank) : null;
     const eligible = !!cap?.reported && cap.totalCapital > 0;
-    const buying = eligible && cap.category === 'wellCapitalized' && !input.failed?.has(bank);
+    const buying = eligible && cap?.category === 'wellCapitalized' && !input.failed?.has(bank);
     const cash = Number(s.sheet[bank * model.sheet.count + model.sheet.cash]);
-    let pocket = buying ? amount(Math.floor(Math.max(0, cash) * 100)) : 0;
+    let pocket = buying ? Number(amount(Math.floor(Math.max(0, cash) * 100))) : 0;
     if (pocket / 100 > cash && pocket > 0) pocket--;
     // Use the same opening snapshot through every batch at this lock.
     // Reconstruct supply before book limits were spent, but clear only
@@ -287,6 +287,8 @@ function compare(a: LoanListing, b: LoanListing) {
 /** Build the winning fills. The caller replaces the returned reservations
  * with actual settled positions and refreshes claims after runoff. A failed
  * funding run is replaced from the original snapshot, never added to it.
+ * Cache completed looks by order across such a retry. Book a performed
+ * look once, even where a changed funding decision leaves no purchase.
  */
 export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction) {
   const { month, room } = input;
@@ -301,6 +303,13 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
   const player = room.player && limits(room.player);
   const used = new Set(priorBatch?.used);
   const reserved = new Set<string>();
+  for (const listing of input.listings) {
+    const { lot, right, borrower } = listing;
+    const at = key(lot);
+    check(!reserved.has(at) && !!borrower && amount(lot.principal) > 0 && amount(lot.partial) <= lot.principal &&
+      (right === 'whole' ? lot.whole === true : right === 'part' && lot.partial > 0 && !listing.outside));
+    reserved.add(at);
+  }
   const supply = new Map<string, Map<string, LoanLot>>();
   const exposure = new Map<string, { buyer: Bank; borrower: string; principal: number }>();
   const account = (bank: Bank, borrower: string) => {
@@ -329,9 +338,6 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
   for (const listing of [...input.listings].sort((a, b) => priority(a) - priority(b) || compare(a, b))) {
     const { lot, right, borrower } = listing;
     const at = key(lot), ticket = `${month}:lot:${at}`;
-    check(!reserved.has(at) && !!borrower && amount(lot.principal) > 0 && amount(lot.partial) <= lot.principal &&
-      (right === 'whole' ? lot.whole : right === 'part' && lot.partial > 0 && !listing.outside));
-    reserved.add(at);
     let left = face(listing);
     const fills: LoanFill[] = [];
     const result: LoanMatch = { listing, fills, unfilled: left };
