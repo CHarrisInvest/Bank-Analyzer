@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 257,
+  "sequence": 258,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:41:05.636Z"
+    "heartbeat": "2026-12-21T23:42:47.903Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -474,6 +474,13 @@
       "blob": "074d1e91a78c42f1aa5251eb1ef6e365ec5a184d",
       "bytes": 1511,
       "sha256": "1c4b26d9a42e4d0d81db2f12f29c2ca0828dc18751be3cbb14c05c11246f545d"
+    },
+    {
+      "path": "s27-c1-sim.json",
+      "mode": "100644",
+      "blob": "86a21223eac80aaeb138f3ace7c1298cd30fb052",
+      "bytes": 499,
+      "sha256": "1eaf4e35203aeb6406b5fa54a5d99be51e95000861f2466f917e7aa00ae5b37a"
     },
     {
       "path": "s27-c1.md",
@@ -1654,7 +1661,9 @@
       {
         "id": "s27-c1-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1-sim.json"
       },
       {
         "id": "s27-c1-parity",
@@ -1738,10 +1747,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C1 bounded handoff. Complete types and parity then time the same franchise test file on the Stage 26 official baseline with original limit. No C progression."
+    "nextAction": "C1 sim typecheck passed. Compare original, synchronous and split closes over 4 x 600 months on invented panels before baseline timing."
   },
-  "parent": "5940ffa2615321923e365500cedde8f202e0b076",
+  "parent": "cb218b7b9af149d8269cbc9c5b504445870540ba",
   "event": "save",
-  "nonce": "1e988600-aa8c-412e-91dc-4aaf4349b9d2",
-  "recordedAt": "2026-12-21T23:41:05.636Z"
+  "nonce": "97431793-6c86-41a7-a715-da9902dfb065",
+  "recordedAt": "2026-12-21T23:42:47.903Z"
 }
