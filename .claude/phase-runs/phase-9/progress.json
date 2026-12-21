@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 256,
+  "sequence": 257,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:39:01.481Z"
+    "heartbeat": "2026-12-21T23:41:05.636Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -455,6 +455,13 @@
       "sha256": "e706639c47487af650fcccd8f9861c7800628268a0adc34cfab9255ddd328a90"
     },
     {
+      "path": "s27-c1-franchise.json",
+      "mode": "100644",
+      "blob": "cd1d09ab343506ce231f53375967c92827c68406",
+      "bytes": 533,
+      "sha256": "d2df7487b0b934fe0775d99ccf3b90f7f6534da554b943feadee6f93556a8310"
+    },
+    {
       "path": "s27-c1-initial.txt",
       "mode": "100644",
       "blob": "aece9f3303eb9b644902dd5f111d907a9436909c",
@@ -467,6 +474,13 @@
       "blob": "074d1e91a78c42f1aa5251eb1ef6e365ec5a184d",
       "bytes": 1511,
       "sha256": "1c4b26d9a42e4d0d81db2f12f29c2ca0828dc18751be3cbb14c05c11246f545d"
+    },
+    {
+      "path": "s27-c1.md",
+      "mode": "100644",
+      "blob": "43f2b13079027dd994c8fd35bd680b78453f8c69",
+      "bytes": 8417,
+      "sha256": "3f4f4c9456cdbf5def31c0286cba11f98fe01975f6472633df77019510acdfbf"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -1082,9 +1096,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [
       "A",
       "B"
@@ -1664,7 +1678,9 @@
       {
         "id": "s27-c1-franchise",
         "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c1-franchise.json"
       }
     ],
     "decisions": [
@@ -1700,7 +1716,8 @@
       "rb probe exit 0 on bca484e2. 27 groups including 540 price comparisons, 100 order permutations, capital and cash boundaries. Review pooled participation face and settlement implications before verdict.",
       "Fresh B1/B2 PASS on bca484e2ee9b462f853bc6a541462fd601a6f510. All 18 paths unchanged. 132/132 tests, lint, sim types, 27 probe groups. See s27-rb.md. C must preserve servicing even if an entire listed participation slice sells, reconcile charges by performed look and prove cross-book sales and cash, including 17.",
       "Owner decision requested for shared matched-credit ownership, basis and recovery records before that work. See s27-accounting-choice.md. Existing timing split authorized independently.",
-      "C1 initial checks on 7051cd3e. One prefer-const in new test. 148/149, 10/10 new checks. Inherited franchise.test.ts:451 timed out 20426 ms at unchanged 20000 ms. Preserve s27-c1-initial.txt. Only finish test declaration then check full inherited file separately, no waivers."
+      "C1 initial checks on 7051cd3e. One prefer-const in new test. 148/149, 10/10 new checks. Inherited franchise.test.ts:451 timed out 20426 ms at unchanged 20000 ms. Preserve s27-c1-initial.txt. Only finish test declaration then check full inherited file separately, no waivers.",
+      "Isolated unchanged franchise file repeated the timeout at line 451. Exit 1, 26/27 passed, 20422ms vs 20000ms. No other failure. Investigate Stage 26 baseline separately. Preserve both timeouts. C1 const lint and 10/10 new checks passed, no change to implementation since 253."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1713,15 +1730,18 @@
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
-    "blockers": [],
+    "blockers": [
+      "Franchise timeout at line 451 twice, 20426 and 20422 ms, no deadline waiver. Investigate unchanged official baseline.",
+      "Matched-loan architecture and material accounting policy need owner decision per s27-accounting-choice.md before implementing."
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Initial lint and 10 split tests passed after single const edit. Run isolated franchise file VITEST_MAX_WORKERS=1 with original 20s limit, then types and parity."
+    "nextAction": "C1 bounded handoff. Complete types and parity then time the same franchise test file on the Stage 26 official baseline with original limit. No C progression."
   },
-  "parent": "217999ed7f7c978db9abe6bd3e5d0396c5a19f24",
+  "parent": "5940ffa2615321923e365500cedde8f202e0b076",
   "event": "save",
-  "nonce": "cc532344-0f5d-438d-afec-8ec10698a316",
-  "recordedAt": "2026-12-21T23:39:01.481Z"
+  "nonce": "1e988600-aa8c-412e-91dc-4aaf4349b9d2",
+  "recordedAt": "2026-12-21T23:41:05.636Z"
 }
