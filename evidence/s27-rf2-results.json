@@ -1,0 +1,76 @@
+{
+  "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "checks": [
+    {
+      "exit": 1,
+      "ms": 17942,
+      "start": 1797886211126,
+      "end": 1797886229068,
+      "command": "node --import tsx /workspace/scratch/stage27/rf2/probe.ts",
+      "logSha256": "89f4ebdbb03ac97ccc076c15be1c0a2f2232a2db36bf28bbffe3eb3e74ba32b1",
+      "sourceSha256": "9b76da22c70e51db32f20d79674b81d96426819163a90a706b68607dab008f4c"
+    },
+    {
+      "exit": 1,
+      "ms": 13987,
+      "start": 1797886247861,
+      "end": 1797886261848,
+      "command": "node --import tsx /workspace/scratch/stage27/rf2/probe2.ts",
+      "logSha256": "c34ac056705124a6632dc8da728dc617cb8626efa29cb098eb193d7189c67cad",
+      "sourceSha256": "cd1614c3a197d5950e4fe68683bc01e8072b936d386982a787fd5882779cffbc",
+      "firstFailure": {
+        "i": 351,
+        "b": 0,
+        "k": 0,
+        "book": "mortgage",
+        "all": 3.4970274829303425e-09,
+        "sheet": -2.6114543337017298e-09,
+        "grid": [
+          1.7223257949935063e-25,
+          1.2094457282736567e-23,
+          5.952211788784793e-11,
+          1.0178032029224195e-09,
+          8.466469929652871e-10,
+          1.4921427529008677e-10
+        ],
+        "sum": 2.0731865890656534e-09,
+        "late": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cap": {
+          "reported": true,
+          "cet1": 156581001.9332051,
+          "tier1": 156581001.9332051,
+          "totalCapital": 156581001.9332051,
+          "riskWeightedAssets": 409956772.14137876,
+          "totalAssets": 2277791193.8984356,
+          "leverageAssets": 2277791193.8984356,
+          "cet1Ratio": 0.3819451526933336,
+          "tier1Ratio": 0.3819451526933336,
+          "totalRatio": 0.3819451526933336,
+          "leverageRatio": 0.06874247400404468,
+          "tangibleEquityRatio": 0.06874247400404468,
+          "tier1AllIn": 156581001.9332051,
+          "tangibleEquityAllInRatio": 0.06874247400404468,
+          "pastDue": 4.0855513558799455e-24,
+          "allowance": 3.3248279536519023e-10,
+          "category": "wellCapitalized",
+          "framework": false,
+          "buffer": 0.3019451526933336,
+          "maxPayoutShare": 1
+        },
+        "emergency": 0,
+        "run": 0,
+        "failures": []
+      }
+    }
+  ],
+  "outcome": "Probe 1 had a scratch expectation error for securities spare and a later invalid industry loan amount. In probe2 the separate loan headroom was checked and the erroneous spare expectation corrected. Both attempts fail the zero-originations quarterly review. Probe2 started during the same review before the coordinator saved a separate check intent. Original and follow-up receipts reconciled, no third run. See s27-rf2.md."
+}

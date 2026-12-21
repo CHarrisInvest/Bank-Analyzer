@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 177,
+  "sequence": 178,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:49:57.740Z"
+    "heartbeat": "2026-12-21T20:51:53.790Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
@@ -469,6 +469,27 @@
       "sha256": "bf06f9ce74e93a7e384a204bccff8621ef6fc2e1e2b754db1414db17a1606b08"
     },
     {
+      "path": "s27-rf2-probe.txt",
+      "mode": "100644",
+      "blob": "a45cea68aa5c9c5c44800a833d575a005c83e318",
+      "bytes": 13101,
+      "sha256": "9b76da22c70e51db32f20d79674b81d96426819163a90a706b68607dab008f4c"
+    },
+    {
+      "path": "s27-rf2-probe2.txt",
+      "mode": "100644",
+      "blob": "888268ec333d51481f2a49fc501b9430d23257ff",
+      "bytes": 13862,
+      "sha256": "cd1614c3a197d5950e4fe68683bc01e8072b936d386982a787fd5882779cffbc"
+    },
+    {
+      "path": "s27-rf2-results.json",
+      "mode": "100644",
+      "blob": "73a1150e8648dd90f848109ab624cd644898c521",
+      "bytes": 2811,
+      "sha256": "6e2b06bafaca41d68dec55eb675ec144efc21f7596508c5209ad303128ad282d"
+    },
+    {
       "path": "s27-rf2-sim.json",
       "mode": "100644",
       "blob": "d5f9e5ebcccdc456234db4ef0cc47b63c9e83be7",
@@ -713,7 +734,16 @@
       {
         "id": "s27-rf2-probe",
         "command": "node --import tsx /workspace/scratch/stage27/rf2/probe.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-rf2-results.json"
+      },
+      {
+        "id": "s27-rf2-probe2",
+        "command": "node --import tsx /workspace/scratch/stage27/rf2/probe2.ts",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-rf2-results.json"
       }
     ],
     "decisions": [
@@ -727,7 +757,8 @@
       "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report.",
       "A independent FAIL, s27-ra2.md and s27-ra2-reproduction.txt. 97/97, lint, both typechecks pass. A2 and A1 require corrections on actual industry histories. No A3 blocker.",
       "Independent A correction 1 probes, s27-rf1-measured.md. Both industry histories fixed. Player collateral short by one cent after offered lot, scratch writes. Full report pending.",
-      "A re-review correction 1 independent FAIL, s27-rf1.md. 102/102, lint and typechecks passed. All 711 months and 60 slices checked, A2 and A3 pass. A1 includes one pledged cent, proved by two closed books. Stale scratch write not observed on current closed book, safeguard anyway."
+      "A re-review correction 1 independent FAIL, s27-rf1.md. 102/102, lint and typechecks passed. All 711 months and 60 slices checked, A2 and A3 pass. A1 includes one pledged cent, proved by two closed books. Stale scratch write not observed on current closed book, safeguard anyway.",
+      "A re-review 2 detects a blocker at month 351 on unchanged invented zero-origination history with all monthly checks passing. Both probes failed. s27-rf2-results.json. Confirm final report and compare candidate. Pledge and earlier examples corrected."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -741,16 +772,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A1 excess player inventory pledged by one cent at FHLB, s27-rf1-pledge.txt"
+      "A2 mortgage runoff month 351 throws in quarterlyLoanMarket. Stage 27 has used both corrective rounds."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf2 sim and config passed. Run independent rf2 probe incl 3 invented 600-month histories, verify scope, all files, evidence and A verdict. Stop on FAIL."
+    "nextAction": "Stop before B. Complete A re-review evidence and verify unchanged tree, preserve FAIL and release lease. No further fix permitted."
   },
-  "parent": "b09251769929ae00eb6c62854d000a6105047e68",
+  "parent": "4fd80dfc06cbd5b0cb5c53132dd6919581c7324f",
   "event": "save",
-  "nonce": "553f16cd-6ab3-474b-8b80-51887fae6267",
-  "recordedAt": "2026-12-21T20:49:57.740Z"
+  "nonce": "884e51c1-920b-4dc6-a25c-9f44943fac64",
+  "recordedAt": "2026-12-21T20:51:53.790Z"
 }
