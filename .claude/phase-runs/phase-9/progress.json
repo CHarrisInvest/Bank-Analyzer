@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 66,
+  "sequence": 67,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:19:39.596Z"
+    "heartbeat": "2026-12-21T10:25:47.825Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
+  "candidate": "fb5cedcad3101cdf477b50e4d020e95a0ac629f8",
   "files": [
     {
       "path": "denovo/README.md",
@@ -105,16 +105,16 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
       "mode": "100644",
-      "blob": "cb0656c323086eef2c92975eafda5aaaa5efeb4d",
-      "bytes": 61249,
-      "sha256": "966334aa5a7dd9e73fb6fcb7e6c76498e927f24baa6bf7c6d4102976c75416b6"
+      "blob": "ca23fd728e7955f1e7e84dedcbc9cb50dd7db9a6",
+      "bytes": 60949,
+      "sha256": "8bbf0721711e68dd1a881e12b5925e2f1c030687aa6b3c8c909a130dd1ee51c5"
     },
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
-      "blob": "0f0135449938565e10c1202f0920160539c29b84",
-      "bytes": 41954,
-      "sha256": "49382693d55bb41d6ddfb6c41d0a9a279ce7ba86184cc425440430bf999e05f3"
+      "blob": "154c0acd334e881ffffaa934e6bcc45e7a4ec89c",
+      "bytes": 42935,
+      "sha256": "9e2e376b9e685775334556cfada65a325faddf52062f76a1609df11f247f480f"
     },
     {
       "path": "denovo/packages/sim/src/businesses/agency-license.ts",
@@ -238,9 +238,9 @@
     {
       "path": "denovo/packages/sim/src/game/month/lending.ts",
       "mode": "100644",
-      "blob": "568d7154f00d58641db0a7b27763791bc6c7017c",
-      "bytes": 20973,
-      "sha256": "21dc5c8cb0734328345edf577d4bc786c6d4ef58708d53e29ba0c9b55d83b88f"
+      "blob": "1d12b6042ab2baba7920cf9296de9f3ea6709a7a",
+      "bytes": 21004,
+      "sha256": "1261e063c21755cac7fd0f9b1f75510e2a6f6360782a917788214ea6b35ce257"
     },
     {
       "path": "denovo/packages/sim/src/save/identity.ts",
@@ -479,8 +479,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "512f3f7911f2fcc9db4fda5ece861537f5eef16b",
-  "event": "save",
-  "nonce": "8bd64114-319d-42ac-a1a1-33208652e18d",
-  "recordedAt": "2026-12-21T10:19:39.596Z"
+  "parent": "04b61984d4a515491018b7190925874774f72bbe",
+  "event": "autosave",
+  "nonce": "a7efe947-42a2-4367-abdb-f65243272cdb",
+  "recordedAt": "2026-12-21T10:25:47.825Z"
 }

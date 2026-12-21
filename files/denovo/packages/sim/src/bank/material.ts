@@ -12,7 +12,10 @@ import {leadTerms,type AgentEvent} from '../businesses/syndication-book';
  *   them, so that over many loans the cohort loses what the credit model says.
  *
  * In a run that draws nothing (a forecast, or an economy made to follow a path) records are
- * left as they are and every loan moves with its cohort.
+ * left as they are and every loan moves with its cohort. The one record such a month keeps is
+ * the piece the bank kept of a credit it leads (12 §3, 20), because its desk services what
+ * others hold by it: it stays apart from its cohort as it does in the game, is repaid with it
+ * while it pays, and where it is behind only what takes no draw happens to it.
  */
 import type { MaterialConfig } from '@denovo/config';
 import { exp, log } from '../core/dmath';
@@ -467,8 +470,14 @@ function moveStage(grid: LoanGrid, book: MaterialBook, loan: MaterialLoan, to: n
  * `foreclosure`, a loan on real property that is written down waits for its foreclosure, which
  * is done by a draw at the pace of its county's state; its property is then taken, and the loan
  * is added to `foreclosure.taken`.
+ *
+ * Without `rng` nothing is drawn, and only the pieces kept of credits the bank leads are stepped
+ * (the caller held them apart from their cohorts). What takes a draw does not happen to them:
+ * a piece that pays goes on paying, and one that is behind neither catches up nor is charged
+ * off nor has its foreclosure completed. What takes none does: thirty days late and in trouble
+ * is sixty days late a month on, and collateral awaiting sale is sold at its product's pace.
  */
-export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng, foreclosure?: { readonly workout: Workout; readonly pace: ForeclosurePace; readonly taken: TakenLoan[] }): void {
+export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng | null, foreclosure?: { readonly workout: Workout; readonly pace: ForeclosurePace; readonly taken: TakenLoan[] }): void {
   const model = catalog.credit;
   const config = catalog.config.material;
   const { carryOver, sd } = config.health;
@@ -476,11 +485,13 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
   const mean = -(sd * sd) / 2;
   const { lost, coupon } = grid;
   for (const loan of book.loans) {
+    if (!rng && loan.agent === undefined) continue;
     const p = loan.product;
-    loan.health = mean + carryOver * (loan.health - mean) + shock * rng.normal();
+    if (rng) loan.health = mean + carryOver * (loan.health - mean) + shock * rng.normal();
     const cell = cellOf(grid, book, loan);
     const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
-    const draw = rng.uniform();
+    // With nothing drawn, no odds are met: every comparison with a draw below fails, and a foreclosure waits.
+    const draw = rng ? rng.uniform() : Infinity;
     const add = (list: Float64Array, amount: number) => (list[p] = (list[p] as number) + amount);
     const forecloses = foreclosure !== undefined && foreclosure.workout.forecloses[p] === 1;
     // What happens to a piece kept of a led credit is told to its desk, which shares it with the participants.
