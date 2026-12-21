@@ -1,0 +1,159 @@
+import { strict as assert } from 'node:assert'
+import { bankConfig as q } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import { createIndustryMonth, buildIndustryModel, createIndustryState, industryCreditParts, industryFailures, createBookConditions, NO_CYCLE, LATE_SLOTS, marketRatesFromMacro } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import { createIndustryRuns } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts'
+import { FIXTURE_BANKS, industryFixture } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import { quarterlyLoanMarket, industryLots, marketBook, successor } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts'
+import { playerLots } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-inventory.ts'
+import { createPlayerBank } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/bank.ts'
+import { collateralPosition, loanCollateral } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/pledging.ts'
+import { engine } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-fixture.ts'
+const c = engine.catalog
+const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 })
+const p=(id:string)=>c.loans.findIndex(l=>l.id===id)
+function collateral(){
+ const bank=createPlayerBank(c,'Review'), grid=bank.loans.grid
+ const product=p('multifamily')
+ const cell=product*grid.buckets*grid.tiers+1
+ grid.balance[cell]=200_000_000
+ grid.remTerm[cell]=270
+ grid.coupon[cell]=0.0675
+ bank.borrowings.advances.balance[11]=126_000_000
+ bank.borrowings.advances.rate[11]=0.04
+ bank.borrowings.member=true
+ const oldScratch=[bank.borrowings.due[0],bank.borrowings.weighted[0]]
+ const call=(share:number) => playerLots(c,{bank,meta:{monthIndex:6}}, {poolSales:[{product,kind:'paying',share}],loanActions:[]},new Map())
+ const initial=loanCollateral(c,bank.loans).homeLoanBank
+ const lots=call(0.1)
+ const newScratch=[bank.borrowings.due[0],bank.borrowings.weighted[0]]
+ const requestedAll=call(1)
+ const accepted=lots.reduce((a,b)=>a+b.principal,0)
+ const before=collateralPosition(c,bank,rates).spare
+ grid.balance[cell]-=accepted
+ const post=loanCollateral(c,bank.loans).homeLoanBank
+ const spare=collateralPosition(c,bank,rates).spare
+ grid.balance[cell]++
+ const next=loanCollateral(c,bank.loans).homeLoanBank
+ console.log('pledge',JSON.stringify({product,cell,oldScratch,newScratch,book:marketBook(c,product),rate:c.loanLendable[product],initial,owed:bank.borrowings.advances.balance[11],requestedAll,lots,accepted,before,post,spare,next,shortfall:bank.borrowings.advances.balance[11]-post}))
+}
+collateral()
+function auto(){
+ const bank=createPlayerBank(c,'Review'),g=bank.loans.grid
+ const product=p('auto_direct'),row=product*g.tiers+2, cell=row*g.buckets
+ g.balance[cell]=5000; g.late[cell*LATE_SLOTS]=200; g.modified[cell]=300; g.fresh[row]=500; g.remTerm[cell]=24; g.coupon[cell]=0.08
+ const fixture={bank,meta:{monthIndex:4}}
+ const sale={kind:'paying',product,share:.5}
+ const view=(s:any,n:number)=>playerLots(c,s,{poolSales:[sale,sale],loanActions:[]},new Map([[cell,n]]))
+ const before=structuredClone(fixture)
+ const lots=view(fixture,100)
+ assert.equal(lots.length,1)
+ assert.equal(lots[0].principal,(5000-500-300-200-100)/2)
+ assert.equal(view(fixture,4000).length,0)
+ assert.equal(view({...fixture,entityBooks:{trusts:[{pending:{issue:{product:'auto_direct'}}}]}},100).length,0)
+ assert.deepEqual(before,fixture)
+ console.log('player',lots)
+}
+auto()
+const make=(banks=FIXTURE_BANKS)=>buildIndustryModel(q.industry,q.tiers,q.cohorts.aiSeasoningBucketMonths,industryFixture({banks}),industryCreditParts(q),true)
+const m=make(),state=()=>createIndustryState(m,rates)
+const setup=(model:any)=>createIndustryRuns(model,{runs:q.runs,capital:q.capital,borrowing:q.borrowing,loans:q.loanProducts})
+const runs=setup(m)
+const id=(name:string)=>m.books.findIndex(book=>book.id===name)
+const ci=id('ci'),K=m.buckets,T=m.tiers,B=m.books.length
+const plan=(s:any,month:number,stress=1)=>quarterlyLoanMarket(c,m,s,runs,month,'game',stress)
+function exposure(){
+ const s=state()
+ for(const [name,principal] of [['ci',300e6],['mortgage',200e6]] as const){
+   const i=id(name),line=m.books[i].line
+   const ratio=principal/s.sheet[line]
+   for(let n=i*K;n<(i+1)*K;n++)s.loans.balance[n]*=ratio
+   s.sheet[line]=principal
+ }
+ const a=plan(s,3)[0]
+ assert.equal(a.orders.find(o=>o.book===ci)?.sell,2_250_000_000)
+ assert.equal(a.cash,400_000_000)
+ assert.equal(plan(s,3,2)[0].cash,200_000_000)
+ assert.deepEqual(plan(s,1),[])
+ assert.deepEqual(plan(s,2),[])
+ s.late[ci*LATE_SLOTS+1]=290e6
+ const lots=industryLots(c,m,s,a,ci,3,new Map())
+ const sum=lots.reduce((n,x)=>n+x.principal,0)
+ assert(sum<=1_000_000_000 && sum>1_000_000_000-lots.length)
+ console.log('industry',JSON.stringify({a,sum,count:lots.length}))
+ for(const [key,binding,step] of [['capCet1',39e6,13],['capTier1',48e6,16],['capTotal',60e6,20]] as const){
+  const tests=[-1,0,step].map(extra=>{
+   const b=FIXTURE_BANKS[0],economy=make([{...b,values:{...b.values,otherAssets:68e6,capCet1:45e6,capTier1:51e6,capTotal:65e6,[key]:binding+extra}}])
+   const x=createIndustryState(economy,rates),z=setup(economy)
+   assert.equal(z.capital.measure(x,0).riskWeightedAssets,600e6)
+   return quarterlyLoanMarket(c,economy,x,z,0,'game',1)[0]?.principal??0
+  })
+  assert.deepEqual(tests,[0,0,20000])
+  console.log('risk room',key,tests)
+ }
+}
+exposure()
+// Exact binary units (2^-1074) for all nonnegative finite values. All subsequent operations are integer.
+function u(x:number){
+ const w=new DataView(new ArrayBuffer(8))
+ w.setFloat64(0,x)
+ const n=w.getBigUint64(0), e=n>>52n, mant=n&((1n<<52n)-1n)
+ return e ? ((1n<<52n)|mant)<<(e-1n):mant
+}
+const unit=u(1)
+const total=(arr:any[])=>Array.from(arr,u).reduce((x,y)=>x+y,0n)
+function checkRunoff(months:number,level:number,expectedBook:string){
+ const s=state(), sim=createIndustryMonth(m), conditions=createBookConditions(m.credit)
+ conditions.cycle.fill(level)
+ const loanOriginations=new Float64Array(m.count*B)
+ if(level){loanOriginations.fill(-1); loanOriginations[ci]=6e6}
+ let plans=0,inventory=0
+ for(let i=1;i<=months;i++){
+  sim.decide(s,rates,undefined,{consumer:level,business:level,commercialRealEstate:level})
+  sim.resolve(s,{rates,cycle:NO_CYCLE,daysInMonth:30,quarterEnd:i%3===0,credit:{conditions},loanOriginations})
+  assert.deepEqual(industryFailures(m,s),[])
+  if(!(i%3)){
+   const current=plan(s,i)
+   plans++
+   for(const a of current) for(const b of a.orders) if(b.sell) {
+    const stock=industryLots(c,m,s,a,b.book,i,new Map())
+    assert(stock.reduce((x,y)=>x+y.principal,0)<=Math.min(a.saleRoom,b.sell))
+    inventory+=stock.length
+   }
+  }
+ }
+ const before=structuredClone(s),a=plan(s,months)
+ const b=id(expectedBook),seller=level?0:2,bp=seller*B+b,line=seller*m.sheet.count+m.books[b].line
+ const grid=s.loans.balance.slice(bp*K,(bp+1)*K),sheet=s.sheet[line]
+ if(!level){
+   assert.equal(grid.reduce((x,y)=>x+y),0)
+   assert(sheet<0&&sheet>-.01)
+   const sale={bank:2,from:months,expires:months+3,saleRoom:500,orders:[{book:b,product:p('ci_term'),sell:500,buy:0}]}
+   assert.equal(industryLots(c,m,s,sale,b,months,new Map()).length,0)
+   console.log('extinction',JSON.stringify({months,plans,inventory,sheet,grid:[...grid],otherBanks:a.map(x=>x.bank)}))
+ }else{
+   const bank=a.find(x=>x.bank===0),order=bank.orders.find(x=>x.book===b)
+   const weights=s.tierMix.slice(bp*T,(bp+1)*T)
+   const mixed=total(weights), sum=total(grid), late=total(s.late.slice(bp*LATE_SLOTS,(bp+1)*LATE_SLOTS))
+   const good=(sum<u(sheet)?sum:u(sheet))-late
+   const allBooks=m.books.reduce((x,y)=>x+u(s.sheet[y.line]),0n)
+   const filedShare=(expectedBook==='creOffice'?1n:6n)
+   const sell=Number(100n*(u(sheet)*260n-allBooks*21n*filedShare)/(1040n*unit))
+   assert.equal(sell,order.sell)
+   const full={...bank,saleRoom:10**14,orders:[{...order,sell:10**14}]}
+   const lots=industryLots(c,m,s,full,b,months,new Map())
+   for(const x of lots){
+    const exact=Number(100n*good*u(grid[x.bucket])*u(weights[x.tier])/(unit*sum*mixed))
+    assert.equal(x.principal,exact)
+   }
+   const face=lots.reduce((n,x)=>n+x.principal,0)
+   const actual=industryLots(c,m,s,bank,b,months,new Map()).reduce((n,x)=>n+x.principal,0)
+   assert.equal(actual,sell)
+   const reserved=new Map([[lots[0].cell,new Map([[lots[0].tier,lots[0].principal]])]])
+   assert.deepEqual(industryLots(c,m,s,full,b,months,reserved),lots.slice(1))
+   console.log('long',JSON.stringify({months,plans,inventory,level,expectedBook,sheet,mix:[...weights].reduce((x,y)=>x+y),sell,actual,face,wholeStock:Number(good*100n/unit),count:lots.length}))
+ }
+ assert.deepEqual(s,before)
+}
+checkRunoff(57,0,'ci')
+checkRunoff(306,.2,'creOffice')
+checkRunoff(348,.4,'mortgage')

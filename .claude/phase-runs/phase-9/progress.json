@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 163,
+  "sequence": 164,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:28:11.567Z"
+    "heartbeat": "2026-12-21T20:29:13.712Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -385,6 +385,20 @@
       "sha256": "c9c1e2563862a564ce202d5d8bcb3c68cd12cfb8452c458d6c62f6a4e069e30d"
     },
     {
+      "path": "s27-rf1-measured.md",
+      "mode": "100644",
+      "blob": "793589ec794bd494c7181a71288cb1d56794a3cf",
+      "bytes": 868,
+      "sha256": "31192a2ba95bcad64631ceb4b3e59985aba3cfa88c2f3c50b6a94f09f4d38956"
+    },
+    {
+      "path": "s27-rf1-probe.txt",
+      "mode": "100644",
+      "blob": "5df08008b03b8e7cae7fbb9ede5e815c31d66371",
+      "bytes": 9034,
+      "sha256": "82ed14814d4bb17e6023fd969964b18aa06d8d77306b11e16dafda8bb68d6b76"
+    },
+    {
       "path": "s27-rf1-sim.json",
       "mode": "100644",
       "blob": "baacaa41db8e39e072d6b4d4ed1050b942372473",
@@ -566,7 +580,9 @@
       {
         "id": "s27-rf1-probe",
         "command": "node --import tsx /workspace/scratch/stage27/rf1/probe.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf1-measured.md"
       }
     ],
     "decisions": [
@@ -578,7 +594,8 @@
     ],
     "reviewFindings": [
       "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report.",
-      "A independent FAIL, s27-ra2.md and s27-ra2-reproduction.txt. 97/97, lint, both typechecks pass. A2 and A1 require corrections on actual industry histories. No A3 blocker."
+      "A independent FAIL, s27-ra2.md and s27-ra2-reproduction.txt. 97/97, lint, both typechecks pass. A2 and A1 require corrections on actual industry histories. No A3 blocker.",
+      "Independent A correction 1 probes, s27-rf1-measured.md. Both industry histories fixed. Player collateral short by one cent after offered lot, scratch writes. Full report pending."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -592,17 +609,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A2 extinction at 57",
-      "A1 Float32 drift at 306 and 348"
+      "A1 player collateral after offered sale and scratch mutation"
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Re-review in progress. Both typechecks passed. Independent rf1 probe to check histories, binary fractions and potential one-cent FHLB collateral gap. Require findings, unchanged candidate and fresh verdict before B."
+    "nextAction": "rf1 probe verified new pledge blocker. Await final report and compare every file, record A review failure before any second correction."
   },
-  "parent": "33091664c919d69a23522c7799c22212d80b5d16",
+  "parent": "d991a8e794c773bc5dc90785bc47168fb4bb841f",
   "event": "save",
-  "nonce": "179fad81-56b6-44f7-8ffd-29aefa017b03",
-  "recordedAt": "2026-12-21T20:28:11.567Z"
+  "nonce": "f5ef75e7-2542-4293-a546-45124c4bc2e0",
+  "recordedAt": "2026-12-21T20:29:13.712Z"
 }
