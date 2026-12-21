@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 68,
+  "sequence": 69,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:27:51.153Z"
+    "heartbeat": "2026-12-21T10:29:53.971Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "2972aa9aa8f412d254046d3d70a7a092134ec840",
+  "candidate": "563595498e4bc11f1a99c04d053b162768cdaf26",
   "files": [
     {
       "path": "denovo/README.md",
@@ -301,9 +301,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-held.test.ts",
       "mode": "100644",
-      "blob": "ade132817b2083a4c814d96b3274e31cb966f634",
-      "bytes": 17299,
-      "sha256": "be3b4a21cb2442c0a6aa4d697e09b59f7e5de616e88a0d4db73377fa0ffd5ab4"
+      "blob": "f524f82f0cc60d0c735f9ec0abf0380eed3e29ac",
+      "bytes": 17427,
+      "sha256": "dd8b3292adad8f4788efe5cf510b5cfb2976ed27f36b14ca002f7f15452543ef"
     },
     {
       "path": "denovo/packages/sim/test/syndication-lifecycle.test.ts",
@@ -486,8 +486,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "737c8e6d6c7baa2b4fada74940a99b9f0a5f458f",
+  "parent": "920bb0d122cabf0b72d5fcd403e23e3df39c9087",
   "event": "autosave",
-  "nonce": "042e1d06-2009-4582-b732-07e287408494",
-  "recordedAt": "2026-12-21T10:27:51.153Z"
+  "nonce": "fb9f3e66-028a-4ea9-8f6d-fedcf9c36b30",
+  "recordedAt": "2026-12-21T10:29:53.971Z"
 }

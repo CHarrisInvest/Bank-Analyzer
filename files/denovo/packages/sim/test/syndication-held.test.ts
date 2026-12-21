@@ -93,7 +93,7 @@ function checkMonth(s: GameState, before: { stage: number; balance: number; outs
   expect(periodRecord(s.bank.ledger, m).closing[CUSTODY]).toBe(0);
   expect(h.remitted).toBe(h.collected - h.skim);
   expect(cashOf(s, m, 'syndications.collected')).toBe(h.collected);
-  expect(cashOf(s, m, 'syndications.remitted')).toBe(-h.remitted);
+  expect(cashOf(s, m, 'syndications.remitted') + h.remitted).toBe(0);
   expect(h.led).toEqual([]);
   expect(h.fee).toBe(0);
   // The desk's credit is the piece as the books hold it, and the participants hold their closing share of it, by part.
@@ -162,9 +162,9 @@ describe('a led credit through an economy made to follow a path (I1, C10, C11)',
         expect(live.hash(reloaded)).toBe(live.hash(s));
         expect(periodRecord(s.bank.ledger, s.meta.monthIndex - 1).closing[CUSTODY]).toBe(0);
         // Every cent placed is still accounted for once: repaid, brought by collateral, lost, or still held.
-        const d = deskOf(s), credit = d.book.credits[0], first = need(d.history.find((h) => h.opened.length === 1));
-        const sum = (f: (h: (typeof d.history)[number]) => number) => d.history.reduce((n, h) => n + f(h), 0);
-        expect(sum((h) => h.principal + h.proceeds + h.loss + h.inKind) + (credit ? others(credit, credit.balance) : 0)).toBe(first.placed);
+        const d = deskOf(s), first = need(need(d.history.find((h) => h.led.length === 1)).led[0]), credit = d.book.credits.find((x) => x.loan === first.loan);
+        const paid = d.history.flatMap((h) => h.rows).filter((r) => r.loan === first.loan).reduce((n, r) => n + r.principal + r.proceeds + r.loss + r.inKind + r.forgiven, 0);
+        expect(paid + (credit ? others(credit, credit.balance) : 0)).toBe(first.placed);
         live.load(live.save(s));
       });
     }
@@ -259,7 +259,9 @@ describe('a month without draws, at the loan book (inactive equivalence)', () =>
   it('leaves a book with no led credit exactly as it was stepped before', () => {
     // The same book twice: once with a record that is not a led piece, once with no record. Without draws both are stepped as one pool.
     const a = clone(s), b = clone(s);
-    delete piece(a).agent;
+    const record = piece(a);
+    delete record.agent;
+    a.bank.loans.material.loans = [record];
     b.bank.loans.material.loans = [];
     chargeOffLoans(c, a.bank.loans, a.bank.ledger, a.meta.monthIndex);
     chargeOffLoans(c, b.bank.loans, b.bank.ledger, b.meta.monthIndex);
