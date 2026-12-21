@@ -93,7 +93,7 @@ const journal = (s: GameState, month: number, prefix = 'syndications.') => s.ban
   .map((e) => ({ source: e.source, phase: e.phase, lines: e.lines.map((l) => [code(l.account), l.amount]) }));
 const custody = (s: GameState, month: number) => Number(periodRecord(s.bank.ledger, month).closing[CUSTODY]);
 
-function timing() {
+export function timing() {
   const built = open(terms, 30_000_000), with_ = open(partner, 30_000_000);
   const facts = ({ s, trace }: ReturnType<typeof open>) => {
     const b = need(s.businesses.cases[0]), refused = trace.filter((x) => x.commitment === 'refused');
@@ -104,7 +104,7 @@ function timing() {
 }
 
 /** The credit of the worked example: four legal limits and seven cents, at the house's hold and fee. */
-function lead() {
+export function lead() {
   const s = openDesk(), month = s.meta.monthIndex, legal = legalOf(s), asked = 4 * legal + 7;
   sign(s, { syndications: { month, id: 1, policy: byHand(q.hold.standard, q.fees[1]) } });
   ask(s, asked);
@@ -112,7 +112,7 @@ function lead() {
   return { s, month, legal, asked };
 }
 
-function boundary(base: GameState) {
+export function boundary(base: GameState) {
   const at = (extra: number) => {
     const s = clone(base), month = s.meta.monthIndex, legal = legalOf(s), asked = 10 * legal + extra;
     sign(s, { syndications: { month, id: 1, policy: byHand(1, q.fees[1]) } });
@@ -124,7 +124,7 @@ function boundary(base: GameState) {
   return { atTheLimit: at(0), oneCentAbove: at(1) };
 }
 
-function servicing(led: ReturnType<typeof lead>) {
+export function servicing(led: ReturnType<typeof lead>) {
   const s = clone(led.s), credit = need(desk(s).book.credits[0]);
   const months = [];
   for (let k = 0; k < 6; k++) {
@@ -143,7 +143,7 @@ function servicing(led: ReturnType<typeof lead>) {
   return { placed: credit.placed, retained: credit.retained, months, payoff, after: desk(s).history.slice(-2).map((x) => ({ month: x.month, rowsOfThisCredit: x.rows.filter((r) => r.loan === credit.loan).length, custody: custody(s, x.month) })) };
 }
 
-function defaulted(led: ReturnType<typeof lead>) {
+export function defaulted(led: ReturnType<typeof lead>) {
   const s = clone(led.s), credit = need(desk(s).book.credits[0]);
   const totals = { principal: 0, interest: 0, proceeds: 0, loss: 0, forgiven: 0, inKind: 0, skim: 0 };
   const events: Record<string, number> = {};
@@ -178,7 +178,7 @@ function put(s: GameState, offers: ParticipationOffer[]) {
 }
 const WIDE = { amount: 1, grade: 4, diligence: 'none', concentration: 2 } as const;
 
-function purchases(base: GameState) {
+export function purchases(base: GameState) {
   const hand = clone(base);
   put(hand, []);
   sign(hand, { syndications: { month: hand.meta.monthIndex, id: 1, rule: WIDE } });
@@ -223,7 +223,7 @@ function purchases(base: GameState) {
   return { rule: { own: WIDE, bounds: view(hand).bounds, levels: view(hand).levels }, adverse, signed, modes, authority: view(hand).authority };
 }
 
-function windDown(led: ReturnType<typeof lead>) {
+export function windDown(led: ReturnType<typeof lead>) {
   const s = clone(led.s), credit = need(desk(s).book.credits[0]);
   sign(s, { business: { month: s.meta.monthIndex, id: 1, action: 'runoff' } });
   const exit = s.meta.monthIndex;
@@ -239,7 +239,7 @@ function windDown(led: ReturnType<typeof lead>) {
 }
 
 const METHODS = ['revenue', 'rwa'] as const;
-function rows(led: ReturnType<typeof lead>) {
+export function rows(led: ReturnType<typeof lead>) {
   const s = clone(led.s);
   play(s, 2);
   const closes = desk(s).history;
@@ -313,7 +313,7 @@ export function installation(assets: number) {
 }
 
 /** The same bank left to its own lending for two years: what its one funnel offers the desk unprompted. */
-function unprompted(assets: number) {
+export function unprompted(assets: number) {
   const s = openDesk(Math.round(assets * q.study.capital) / 100), start = s.meta.monthIndex;
   sign(s, { syndications: { month: start, id: 1, policy: byHand(q.hold.standard, q.fees[1]) } });
   play(s, 24);
@@ -326,7 +326,7 @@ function unprompted(assets: number) {
  * hold: larger than the hold, with the agent's least share inside it and the rest no more than
  * the panel takes of one credit. From the sizes credits are drawn at (`material.json`).
  */
-function funnel(capital: number, hold: number) {
+export function funnel(capital: number, hold: number) {
   const legal = Math.floor(capital * c.config.material.lendingLimit.shareOfCapital), limit = Math.floor(legal * hold);
   const most = Math.min(Math.floor(limit / q.skin), limit + q.panel.members * q.panel.ticket);
   const below = (cents: number, size: { median: number; sigma: number }) => normalCdf(log(cents / (size.median * 100)) / size.sigma);
@@ -337,7 +337,7 @@ function funnel(capital: number, hold: number) {
 }
 
 const BASES = ['direct', 'revenue', 'rwa'] as const;
-function economics() {
+export function economics() {
   const installations = SIZES.map(installation);
   // Shared costs three ways: none (the desk's own costs only), and as the installation's rows carried them by revenue and by risk weight.
   const sweeps = [q.hold.standard, q.hold.least].flatMap((hold) => BASES.map((basis) => {

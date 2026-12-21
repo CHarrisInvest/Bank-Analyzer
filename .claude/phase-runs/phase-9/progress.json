@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 38,
+  "sequence": 39,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:21:48.984Z"
+    "heartbeat": "2026-12-21T07:23:51.916Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "3f2247072a2d56165bc51518f33710beb6126f5b",
+  "candidate": "fff2fc6e4d6a94ff4a2414ecd2e4643476ad8f09",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -84,9 +84,9 @@
     {
       "path": "denovo/packages/sim/bin/syndications.ts",
       "mode": "100644",
-      "blob": "0feddcbbc9ee47fe3cdbb6dbbcc289963607bf61",
-      "bytes": 26688,
-      "sha256": "04abf32e90b00cab2696c7443dd727d299819821c8fa5488e9a5f90ae85203bf"
+      "blob": "5a4cb67bef137211807d09f0a8cca399e4312548",
+      "bytes": 26765,
+      "sha256": "1f0e43e7ef029ee4f0ed463e325eb500becb7e2accc923d6965df8543afc8702"
     },
     {
       "path": "denovo/packages/sim/src/agents/syndication-policy.ts",
@@ -387,8 +387,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "cc5a34243edc31194237ea923716490f0e302dcb",
+  "parent": "549609c23d68ac070ec1bc679b12209f9c4a1eb0",
   "event": "autosave",
-  "nonce": "14276feb-0778-472a-b91b-fce98a11003c",
-  "recordedAt": "2026-12-21T07:21:48.984Z"
+  "nonce": "01e3720f-348b-43d8-9779-1109cca56869",
+  "recordedAt": "2026-12-21T07:23:51.916Z"
 }
