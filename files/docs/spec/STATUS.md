@@ -8,7 +8,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
 owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24 and 25 corrective passes. Stop after the Stage 25 correction in Batch B.
-That stop is the historical handoff. On 21 December 2026 the owner approved the [Phase 9 run](#phase-9-run-stages-2636) of Stages 26–36 in sequence on `phase-9`. Stage 26 Syndications is built and awaits its local verification and checks.
+That stop is the historical handoff. On 21 December 2026 the owner approved the [Phase 9 run](#phase-9-run-stages-2636) of Stages 26–36 in sequence on `phase-9`. Stage 26 Syndications is built. Its first candidate failed the independent whole-stage review and one corrective round followed ([handoff](#stage-26-handoff)); its local verification and checks are pending. During the run the owner instructed that it stop at the end of Stage 26: Stage 27 waits for the owner's next `/run-phase 9`.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -444,7 +444,7 @@ The Stage 24 correction at bec3e12c over a5278538 [passed all six GitHub jobs on
 [Stage 25 Customer derivatives](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-25--customer-derivatives) follows common 1–5, corrected Correspondent and ABL. [Worked examples, controls and verification](../../denovo/README.md#customer-derivatives).
 Original Stage 25 at c43a3dc6 over bec3e12c [passed all six GitHub jobs on attempt one](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750). [Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750/job/156502997176) 1,399 + 1,331 Vitest in 189 files and 44 + 44 Playwright in 11. Batch A 16.641 s, fan 12.084 s and national 9.0 s.
 [Stage 25 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-25--customer-derivatives-corrective-pass) updates participations, customer exposure, dealer repair and conditional pricing. [Reconciliation and timings](../../denovo/README.md#customer-derivatives-corrective-pass).
-Stop under CLAUDE §§8.2 and 8.10. Check Stage 25 corrective consolidated GitHub verification at handoff. Stage 26 Syndications requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+Stop under CLAUDE §§8.2 and 8.10. Check Stage 25 corrective consolidated GitHub verification at handoff. Stage 26 Syndications requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge. That was the handoff at the Stage 25 stop. The owner's approval of 21 December 2026 gave Stage 26 its authorization and replaced the fresh session with the run's coordinator and agents ([Phase 9 run](#phase-9-run-stages-2636)).
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -649,12 +649,23 @@ Keep 122.80/131.71 ms strict medians alongside the [157.94 ms miss and isolated 
 
 ### Phase 9 run, Stages 26–36
 
-**Owner approval, 21 December 2026.** The owner approved the runner `.claude/commands/run-phase.md` for the remainder of Phase 9: Stages 26–36 in sequence on `phase-9`, each authorized only after the one before passes; one coordinator with fresh, isolated builders and reviewers in place of separate top-level sessions; one official commit and push for each stage; manual dispatch of the De Novo checks; recovery commits only on `phase-9-checkpoints`, never merged into the implementation. The approval resolves only the branch, separate-authority and session procedures of W1, W5, CLAUDE §§8.1–4, 8.10 and 9.6, 9.P1 and this page for this run. Every other owner decision, every verification obligation and the 9.P1 stage boundaries stand, and the Stage 25 stop remains the historical handoff. The two runner installations 8dc0fb92 and da1398c5 over the Stage 25 correction 49f92e1d changed only the runner's own files and are exempt from stage checks. Never start Phase 10.
+**Owner approval, 21 December 2026.** The owner approved the runner `.claude/commands/run-phase.md` and its recommended operating exceptions for the remainder of Phase 9 only, with the instruction to split riskier and larger stages to limit agent workload and timeouts, and then approved its fail-safes, the separate recovery branch and the utility under `.claude/phase-9/`. Work starts only on the owner's explicit `/run-phase 9` or an equivalent instruction in a new session. The approval covers:
+
+- Stages 26–36 in sequence, each authorized only after the stage before it passes.
+- One coordinator with fresh, isolated builders and reviewers in place of separate top-level sessions.
+- One official commit and push for each stage on `phase-9`, with manual dispatch of the De Novo checks and a retry of failed jobs only after the failure is investigated.
+- Recovery commits on the separate branch `phase-9-checkpoints` only. That history is never merged into the implementation, counted as stage work, dispatched for checks, overwritten or deleted without the owner's approval.
+- The unambiguous written exit tests of 9.P1 and the specs it names, used as predefined requirements even where their executable coverage is still to be written.
+- Sequential internal work units with fresh agents and independent reviews, followed by a final review and verification of each whole official stage.
+
+It resolves only the conflicting branch, separate-authority and session procedures in W1, W5, CLAUDE §§8.1–4, 8.10 and 9.6, 9.P1 and this page, for this run. The Stage 25 stop remains the historical handoff. Every other owner decision, every verification obligation and the approved stage boundaries stand. The two runner installations 8dc0fb92 and da1398c5 over the Stage 25 correction 49f92e1d changed only the runner's own files and are exempt from stage checks. No pull request, deployment, release or launch. Never start Phase 10.
+
+**Owner instruction, 21 December 2026, during the run.** Stop at the end of Stage 26. Stage 27 therefore waits for the owner's next invocation of `/run-phase 9`.
 
 | Stage | State | Commit | CI |
 |---|---|---|---|
-| 26 Syndications | Built and focused checks passed; local verification pending | — | PENDING |
-| 27 Loan market | Not started | — | — |
+| 26 Syndications | Built. First candidate failed the independent whole-stage review; corrected in round 1 of at most 2. Focused checks passed; local verification pending | — | PENDING |
+| 27 Loan market | Not started. Waits for the owner's next `/run-phase 9` | — | — |
 | 28 Capital markets | Not started | — | — |
 | 29 Underwriting | Not started | — | — |
 | 30 Community development | Not started | — | — |
@@ -667,25 +678,37 @@ Keep 122.80/131.71 ms strict medians alongside the [157.94 ms miss and isolated 
 
 #### Open items
 
-Each is carried until verified closed where it lands. Carried into Stage 26:
+Each is carried until verified closed where it lands, and says why carrying it is safe, where it lands and how its closure is checked. Carried into Stage 26:
 
-1. The other banks selling and buying loans (4.9.7). Lands in Stage 27. Closed when Stage 27's both-book settlement tests replace the invented panel and sellers (9.26.7).
-2. The swap registration source check (9.25.3). The owner's. Closed by the owner's reading of the 1 July 2026 text.
-3. 463 fiduciary-income filings totaling $328,276,000 unresolved. The owner's machine, with the raw data. Closed by a rebuilt data set under `pnpm verify --data`.
-4. Both five-bank fee concentrations, 82.94% and 83.032%. Stage 34. Closed by its reconciliation of volume, cost and residual changes.
-5. Windows Edge references, accelerated Chrome and the forecast investigation (8.15.11). Phase 12, before release-candidate sign-off.
-6. The strict-forecast timing history and the Batch A 20-second limit on the checks' machine. Retained: no timeout or budget changes. Read again at every stage's W13 and checks.
-7. FDIC, SBA and paired source checks, 6.7.1 among them. The owner's.
-8. The four Phase 8 corrections (certificate dates through parent splits, duplicate live specials, shared growth room, split-adjusted consensus precision) stay green. Every stage's chain.
+1. The other banks selling and buying loans (4.9.7). Safe: Stage 26 keeps an invented panel and Phase 4's invented sellers, and settles no other bank's book. Lands in Stage 27. Closed when its both-book settlement tests replace the invented panel and sellers (9.26.7).
+2. The swap registration source check (9.25.3). Safe: the owner authorized the provisional conservative screen in force, and no relief is assumed. The owner's. Closed by the owner's reading of the 1 July 2026 text, recorded against 9.25.3.
+3. 463 fiduciary-income filings totaling $328,276,000 unresolved. Safe: the missing balances are kept unknown, no seed was changed, and syndications reads no fiduciary filing. The owner's machine, with the raw data. Closed by a rebuilt data set under `pnpm verify --data`.
+4. Both five-bank fee concentrations, 82.94% and 83.032%. Safe: both are diagnostics recorded as measured, and no gate reads them before Stage 34. Lands in Stage 34. Closed by its reconciliation of volume, cost and residual changes, with both figures in its record.
+5. Windows Edge references, accelerated Chrome and the forecast investigation. Safe: 8.15.11 moves them to Phase 12 with conditional software acceptance, and Stage 26 adds no screen. Phase 12, before release-candidate sign-off. Closed when the references are regenerated and compared on Windows Edge and the laptop checks and the investigation are in the Phase 12 record, as [Owed on the owner's machine](#owed-on-the-owners-machine) lists them.
+6. The strict-forecast timing history and the Batch A 20-second limit on the checks' machine. Safe: no timeout or budget is changed, and a timeout fails its job in plain sight and is investigated before any retry. Every stage's W13 and checks. Checked in each stage's record by the W13 medians and Batch A's time on GitHub; retired only by Stage 36's strict acceptance run.
+7. FDIC, SBA and paired source checks, 6.7.1 among them. Safe: each figure they concern is named under [Owed on the owner's machine](#owed-on-the-owners-machine) and is replaced in its own config file alone; Stage 26 changes none of them. The owner's. Closed by the owner's source reading, recorded against each decision.
+8. The four Phase 8 corrections (certificate dates through parent splits, duplicate live specials, shared growth room, split-adjusted consensus precision) stay green. Safe: their tests are in the chain and fail it. Every stage's chain. Checked by the chain's unit step and the exactly-once count of its cases.
 
 Added by Stage 26:
 
-9. The syndications study's misses against its frozen bands: payback sooner than two years on the desk's own costs, break-even above $120M a year where shared costs are allocated, and none in 120 months at the smallest bank. Stage 36 reads them with the per-line evidence; the figures are Phase 12's to change. Closed in the acceptance record.
-10. Credit sizes do not grow with the bank, so at the advised $3B and the house's hold about 0.5% of a product's credits at most are led, and none at $10B; the invented banks' own lending offered none in two years, and no supplied-data game has yet opened a desk. Stage 34 measures volumes and Stage 36 the six strategies; `credit/material.json` and the hold are Phase 12's. Closed when a supplied-data game with a desk reports its led credits.
-11. 9.26.18: under Policy or Delegated the rule in force refuses the player's own signed purchase outside it. The owner's to reconsider. Closed by the owner's answer.
-12. Participants that fail to fund, real panel members, a later sell-down of a piece kept (9.26.8) and one borrower's exposure across several led credits (9.26.12). Stage 27 for the first three, with its counterparty inventory and participation sales; it says where the fourth lands. Closed in Stage 27's record.
-13. The desk's screens: the rule, its proposals and refusals, the room left, and that a projection shows the participants' share of expected delinquency as principal repaid. Stage 35. Closed by its browser tests.
-14. A purchase of a desk and a sale's closing (9.P1a). Phase 10.
+9. The syndications study's misses against its frozen bands. Fully allocated, 54 (revenue) and 42 (risk weight) of 102 break-evens at the house's hold are above $120M a year, and the smallest bank's base case recovers nothing in 120 months. On the desk's own costs every break-even is within the band, which is close to a restatement of the band's premise, and 78 of 101 paybacks are sooner than two years. More than half the study's unit revenue is servicing the old overline already earns with no desk, and one seat is a light floor beside 12 §4.6. Safe: W8 forbids tuning in the stage, the misses are kept as measured, the advice is no profit target (12 §1), and row 26's exit tests are of mechanism. Stage 36 reads the allocated result against a band set for it and sets the desk beside the old overline; the figures are Phase 12's to change. Closed when the acceptance record carries both.
+10. Credit sizes do not grow with the bank. At the house's hold the desk would lead at most 0.53% of a product's credits at the advised $3B and 0.002% at $10B (29.4% and 2.0% at the least hold); the three invented installations led nothing unprompted in two years; no supplied-data game has yet opened a desk. The line as built favours small banks, the reverse of 12's advice of $3B and above, and the study's paces are conditional offers. Safe: an explained miss and no exit test of row 26; the mechanism leads unprompted at the fixture's own size. Stage 34 measures volumes and Stage 36 the six strategies; `credit/material.json` and the hold are Phase 12's. Closed when a supplied-data game with a desk reports its led credits in one of those records.
+11. Closed in corrective round 1. 9.26.18 as first built let the rule in force refuse the player's own signed purchase under Policy and Delegated. The review failed it against 4.10.1 and 9.P1d, and the rule now advises only. Checked by the test that a bank with a desk, in each mode and standing, buys exactly what a bank with no desk buys (`syndication-purchases.test.ts`). The rule exists only while a desk stands; with none the marketplace is as Phase 4 left it. The stricter course is the owner's to ask for ([Waiting on the owner](#waiting-on-the-owner)).
+12. Participants that fail to fund, real panel members, a later sell-down of a piece kept (9.26.8) and one borrower's exposure across several led credits (9.26.12). Safe: the invented panel always funds, `sell` and `participate` are refused on a led credit, and the engine draws a name for each loan and adds exposure up nowhere. Stage 27 for the first three, with its counterparty inventory and participation sales; it says where the fourth lands. Closed in Stage 27's record by its tests of a failure to fund and of a sell-down.
+13. The desk's screens: the rule, its proposals, where a signed order lies outside it, the room left, the cash to hand beside a proposal, and that a forecast holds a led credit that is behind. Safe: 9.P1 keeps screens for Stage 35, and the read models and the guidance text are built and tested. Stage 35. Closed by its browser tests.
+14. A purchase of a desk and a sale's closing (9.P1a). Safe: both are read models that move no cash. Phase 10. Closed by its transaction tests.
+
+Added by Stage 26's corrective round:
+
+15. A desk's history grows by a whole close each month (its plan, tape, rows and book), and a load runs every close again. Safe: correctness does not depend on it, a tick checks the last two closes only, and the chain holds the save and the month to their budgets at every stage. Stage 36's long histories, then Phase 12. Closed when a twenty-year game with a desk is measured against the save and load budgets in the acceptance record.
+16. A desk with no producer yet leaves at no termination cost, as the swaps desk does. Safe: the convention is the swaps desk's own, it arises only in the hiring lag, and what the desk paid until then is in the books. Stage 34's exit reconciliation. Closed by a test of an exit before the first hire and a decision row for both desks.
+17. Proposals take no account of cash, and the marketplace still pays for the look at a part it then cuts to nothing for want of cash. Safe: Phase 4's marketplace, unchanged, and no cent is misposted. Stage 27 (partial fills) and Stage 35 (the cash to hand beside a proposal). Closed by a Stage 27 test of signed parts larger than the cash to hand.
+18. In a credit's opening month the bank accrues half a month on its piece while the participants are paid nothing until the month after (9.26.13). Safe: nothing of theirs is kept, and custody is zero. Stage 27, one convention on both books. Closed by its settlement test of an opening month on both books.
+19. The last month's doubled payroll is a literal 2 in the desk, as in `swaps.ts`. Safe: the same figure as the swaps desk, checked at every load; there is no config figure both read. Phase 12 cleanup, with the swaps desk. Closed when both read one config figure with the pinned games unchanged.
+20. `engine.playAlong` is untested on a led piece of commercial real estate: the economy fixture lends on no property. Safe: holding a piece depends on its product only for the sale of collateral, which is tested under `playAlong` for a business loan and in a forecast for an office loan awaiting foreclosure. Stage 27, whose failure and reload tests need a bank that lends on property in an economy. Closed by a `playAlong` test of a led property loan awaiting its foreclosure.
+21. The held-piece tests place the "missed payment" standing by hand (the stage and the cohort's slot together); the other five standings are reached by playing. Safe: every invariant is checked on the state so made, and the path a missed payment takes with no draw is to stay as it is. Stage 36's long histories. Closed when a seeded game whose led piece misses a payment by its own draw runs the same test.
+22. A workout's note is collected on the loan's own schedule, while the bank's recoveries pool a product's write-offs of a month (9.26.35). Safe: totals are equal and the timing differs by a cent a month at most, only with two such workouts of one product in one month. Stage 27's both-book settlement. Closed by its test of two notes of one product in one month.
+23. In a forecast or a replay a led credit that is behind is held, not projected: no cure and no loss is shown for it (9.26.34). Safe: a recorded default; the allowance is still built on the whole cohort, the piece included, and the guidance says so under test. Stage 35 says it on the screen and Stage 36's combined shocks on forced paths read it knowingly. Closed by Stage 35's browser test of that guidance and Stage 36's record.
 
 #### Stage 26 handoff
 
@@ -1612,6 +1635,10 @@ screen changes. Keep normal reviews of new screens and all W13 checks.
 
 ## Starting a session
 
+- While the Phase 9 run is open (the owner's approval of 21 December 2026): the work is on
+  `phase-9`, not `de-novo`, and begins only on the owner's own `/run-phase 9`. Read
+  [Phase 9 run, Stages 26–36](#phase-9-run-stages-2636) first. The entries below describe
+  every other session.
 - On the owner's machine: check out `de-novo` and run `pnpm install` in `denovo/`. Run
   the checks currently due first. The 8.15.11 backlog is scheduled for Phase 12.
 - In a cloud session (claude.ai/code or the mobile app): choose the repository and the
