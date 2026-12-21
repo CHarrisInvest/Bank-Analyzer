@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 187,
+  "sequence": 188,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:11:50.909Z"
+    "heartbeat": "2026-12-21T21:12:08.799Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -571,9 +571,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_COMPLETE",
+    "status": "REVIEWING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -835,6 +835,31 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-f3-sim.json"
+      },
+      {
+        "id": "s27-rf3-eslint",
+        "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-market-runoff.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf3-vitest",
+        "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/config/test/catalog.test.ts packages/config/test/credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/industry.test.ts packages/sim/test/sales.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/funding.test.ts packages/sim/test/loan-market-runoff.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf3-config",
+        "command": "pnpm --filter @denovo/config typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf3-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf3-probe",
+        "command": "node --import tsx /workspace/scratch/stage27/rf3/probe.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -871,10 +896,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 27 A supplemental round 3 READY at 9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a with 71 tests, lint and sim types. Require fresh independent full A review incl all prior examples and safeguards before B. No fourth correction."
+    "nextAction": "Fresh independent Stage 27 A review of corrected candidate, inspect entire tree, original histories, focused eslint and Vitest (one worker) then supervised config and sim typechecks, no B before PASS."
   },
-  "parent": "903af7b4427990abd52164fa1649b2cda94c3ee8",
+  "parent": "6a81e3aea04af46c187f0ed8ba1364a74e9e1c01",
   "event": "save",
-  "nonce": "6133b6b3-b266-477a-af7b-09b06aaf87b2",
-  "recordedAt": "2026-12-21T21:11:50.909Z"
+  "nonce": "460d1db1-361b-4771-90ab-80b4e057a401",
+  "recordedAt": "2026-12-21T21:12:08.799Z"
 }
