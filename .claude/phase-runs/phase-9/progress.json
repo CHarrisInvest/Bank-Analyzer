@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 258,
+  "sequence": 259,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:42:47.903Z"
+    "heartbeat": "2026-12-21T23:43:37.593Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -474,6 +474,27 @@
       "blob": "074d1e91a78c42f1aa5251eb1ef6e365ec5a184d",
       "bytes": 1511,
       "sha256": "1c4b26d9a42e4d0d81db2f12f29c2ca0828dc18751be3cbb14c05c11246f545d"
+    },
+    {
+      "path": "s27-c1-parity-preparation.txt",
+      "mode": "100644",
+      "blob": "ebf1652374115a5e7e8a421c6f95289f7885cce6",
+      "bytes": 789,
+      "sha256": "abed54c2868fbe4e3d2fcfc76a711285762e5d618f0bdd8ea0eed6d76c09d07c"
+    },
+    {
+      "path": "s27-c1-parity-source.txt",
+      "mode": "100644",
+      "blob": "beddb12bb6f7c5c2ede7e4fe137065139f120a04",
+      "bytes": 2707,
+      "sha256": "744ebc1d428343d6d9c79f8a15b904ded45e700ed6f58333127a0dad433b4c1a"
+    },
+    {
+      "path": "s27-c1-parity.json",
+      "mode": "100644",
+      "blob": "00eaa2acc89149215104cf45ea396bd50c8fe0f8",
+      "bytes": 524,
+      "sha256": "6c5ef431b3f60a1eff156bab5cfcc0b0617c86fe599c43df98c8ff8e43c59b6a"
     },
     {
       "path": "s27-c1-sim.json",
@@ -1668,7 +1689,9 @@
       {
         "id": "s27-c1-parity",
         "command": "node --import tsx /workspace/scratch/stage27/c1/parity.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1-parity.json"
       },
       {
         "id": "s27-c1a-eslint",
@@ -1690,6 +1713,16 @@
         "result": "failed",
         "exit": 1,
         "evidence": "s27-c1-franchise.json"
+      },
+      {
+        "id": "s27-c1-baseinstall",
+        "command": "pnpm install --offline --frozen-lockfile",
+        "result": "running"
+      },
+      {
+        "id": "s27-c1-basefranchise",
+        "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -1702,7 +1735,8 @@
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
-      "A1 W8 lock before file edits or results. Prior filing mix × current total loans, 105% upper appetite, 25% excess or room per quarter, shared purchase budget 10% opening cash divided by prior spread stress with existing legal and PCA headroom. Bank risk appetite only. Same-month activity, no historical mandates. No supplied games, pin or chain consumed."
+      "A1 W8 lock before file edits or results. Prior filing mix × current total loans, 105% upper appetite, 25% excess or room per quarter, shared purchase budget 10% opening cash divided by prior spread stress with existing legal and PCA headroom. Bank risk appetite only. Same-month activity, no historical mandates. No supplied games, pin or chain consumed.",
+      "Isolated franchise timing diagnostic on c5c44b2dd960b032f30c1cddab0eb51599da1766 using /workspace/scratch/stage27/c1-control/denovo. Capture candidate identifies the unchanged primary checkout, cwd identifies the official control. VITEST_MAX_WORKERS=1, no W13 or supplied game."
     ],
     "reviewFindings": [
       "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report.",
@@ -1726,7 +1760,8 @@
       "Fresh B1/B2 PASS on bca484e2ee9b462f853bc6a541462fd601a6f510. All 18 paths unchanged. 132/132 tests, lint, sim types, 27 probe groups. See s27-rb.md. C must preserve servicing even if an entire listed participation slice sells, reconcile charges by performed look and prove cross-book sales and cash, including 17.",
       "Owner decision requested for shared matched-credit ownership, basis and recovery records before that work. See s27-accounting-choice.md. Existing timing split authorized independently.",
       "C1 initial checks on 7051cd3e. One prefer-const in new test. 148/149, 10/10 new checks. Inherited franchise.test.ts:451 timed out 20426 ms at unchanged 20000 ms. Preserve s27-c1-initial.txt. Only finish test declaration then check full inherited file separately, no waivers.",
-      "Isolated unchanged franchise file repeated the timeout at line 451. Exit 1, 26/27 passed, 20422ms vs 20000ms. No other failure. Investigate Stage 26 baseline separately. Preserve both timeouts. C1 const lint and 10/10 new checks passed, no change to implementation since 253."
+      "Isolated unchanged franchise file repeated the timeout at line 451. Exit 1, 26/27 passed, 20422ms vs 20000ms. No other failure. Investigate Stage 26 baseline separately. Preserve both timeouts. C1 const lint and 10/10 new checks passed, no change to implementation since 253.",
+      "C1 types and parity passed 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. HEAD month.ts original SHA256 754e72e97c2ba4dd7ac1053c7149481974edfa63b53bbcfc5af90f15c8039509 with only 18 imports relocated in scratch. Strict deep equality of original resolve, current resolve and split state, flows, runoff, accrual traces, brokered runoff and payout arrays over 4 x 600 months x 4 invented banks. See s27-c1-parity*. No trade or live wiring tested."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1747,10 +1782,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C1 sim typecheck passed. Compare original, synchronous and split closes over 4 x 600 months on invented panels before baseline timing."
+    "nextAction": "Run offline frozen install then franchise diagnostic on detached official Stage 26 HEAD under original limits, remove only own clean worktree. C1 paused."
   },
-  "parent": "cb218b7b9af149d8269cbc9c5b504445870540ba",
+  "parent": "34ce9bb779baef7fab4065cdd8c7175b0ab22010",
   "event": "save",
-  "nonce": "97431793-6c86-41a7-a715-da9902dfb065",
-  "recordedAt": "2026-12-21T23:42:47.903Z"
+  "nonce": "564e4985-5a6c-4495-bd9b-9e37f01f9b71",
+  "recordedAt": "2026-12-21T23:43:37.593Z"
 }

@@ -1,0 +1,17 @@
+from pathlib import Path
+import subprocess,re,hashlib
+root=Path('/workspace/Bank-Analyzer')
+file='denovo/packages/sim/src/industry/month.ts'
+raw=subprocess.check_output(['git','show','c5c44b2dd960b032f30c1cddab0eb51599da1766:'+file],cwd=root)
+def imp(m):
+ name=m.group(1)
+ if name=='@denovo/config':
+  p=root/'denovo/packages/config/src/index.ts'
+ else:
+  assert name.startswith('.')
+  p=((root/file).parent / (name+'.ts')).resolve()
+ assert p.is_file() and p.is_relative_to(root)
+ return 'from '+repr(str(p))
+adjusted,n=re.subn(r"""from ['"]([^'"]+)['"]""",imp,raw.decode())
+print('baseline original',hashlib.sha256(raw).hexdigest(),'imports relocated',n,'result',hashlib.sha256(adjusted.encode()).hexdigest())
+with (Path(__file__).parent/'baseline.ts').open('x') as f: f.write(adjusted)
