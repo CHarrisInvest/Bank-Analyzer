@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import {bankConfig as q,loanMarketSchema} from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import * as sim from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import * as market from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts'
+import {playerLots} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-inventory.ts'
+import {createIndustryRuns} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts'
+import {saveIdentity} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/save/identity.ts'
+import {industryFixture,FIXTURE_BANKS} from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import {benchOf,propertyConfig,OFFICE,desk} from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-fixture.ts'
+const catalog=sim.buildCatalog(q), product=(name:string)=>catalog.loans.findIndex(p=>p.id===name), A=FIXTURE_BANKS[0], million=1e6
+const rates=sim.marketRatesFromMacro({fedFundsEffective:.0363,interestOnReserves:.0365,sofr:.0363,primeRate:.0675,mortgage30y:.0649,treasury3m:.0381,treasury6m:.0387,treasury1y:.0391,treasury2y:.0411,treasury5y:.0421,treasury10y:.0447,treasury30y:.0495})
+let failures:string[]=[], tests=0
+const run=(name:string,fn:()=>unknown)=>{const t=performance.now(); try{const result=fn();tests++;console.log(name, "ok", Math.round(performance.now()-t), JSON.stringify(result))}catch(e){failures.push(name);console.error(name,"FAIL",e)}}
+const sum=(xs:ArrayLike<number>)=>Array.from(xs).reduce((n,y)=>n+y,0), value=(lots:any[])=>sum(lots.map(x=>x.principal))
+function setup(banks=FIXTURE_BANKS,pooled=true,stress=0){
+ const model=sim.buildIndustryModel(q.industry,q.tiers,q.cohorts.aiSeasoningBucketMonths,industryFixture({banks}),sim.industryCreditParts(q),pooled)
+ const s=sim.createIndustryState(model,rates), funding=createIndustryRuns(model,{capital:q.capital,borrowing:q.borrowing,loans:q.loanProducts,runs:q.runs})
+ const pos=(name:string)=>model.books.findIndex(k=>k.id===name)
+ const B=model.books.length,W=model.cohortTiers*model.buckets, ci=pos('ci'), mt=pos('mortgage')
+ const review=(month:number,state=s,h=1,mode:any='game')=>market.quarterlyLoanMarket(catalog,model,state,funding,month,mode,h)
+ function row(bank:number,k:number,state=s){
+  const at=bank*B+k, loc=bank*model.sheet.count+model.books[k].line, lo=at*W, cells=state.loans.balance.subarray(lo,lo+W), grid=sum(cells), sheet=state.sheet[loc]
+  return {at,loc,lo,cells,grid,sheet,gap:Math.abs(grid-sheet),acl:state.allowance[at]}
+ }
+ function quote(b:number,k:number,i:number,qty=1,state=s,claims=new Map()){
+  const from=i-i%3, p=product(model.config.books[model.books[k].id].product)
+  return market.industryLots(catalog,model,state,{bank:b,from,expires:from+3,cash:0,principal:0,perBorrower:0,creRoom:0,saleRoom:qty,orders:[{book:k,product:p,sell:qty,buy:0,cre:false}]},k,i,claims)
+ }
+ const step=sim.createIndustryMonth(model), conditions=sim.createBookConditions(model.credit), volumes=new Float64Array(B*model.count)
+ conditions.cycle.fill(stress)
+ function advance(i:number){
+  step.decide(s,rates,undefined,{consumer:stress,business:stress,commercialRealEstate:stress})
+  step.resolve(s,{rates,quarterEnd:i%3===0,daysInMonth:30,cycle:sim.NO_CYCLE,credit:{conditions},loanOriginations:volumes})
+  assert.deepEqual(sim.industryFailures(model,s),[])
+ }
+ return {s,model,review,advance,volumes,funding,row,quote,pos,B,W,ci,mt}
+}
+const scaled=(factor:number,weight=factor,community=false)=>{
+ const values:any={};for(const [k,n] of Object.entries(A.values))values[k]=Math.abs(n)>100?n*factor:n
+ values.loanMortgage=300e6*weight;values.loanCi=500e6*factor-values.loanMortgage
+ assert(values.loanCi>0)
+ return {name:'Invented '+factor+' - '+weight,values,community}
+}
+// Standalone control for the five-tier market. Compare an identical peer with and
+// without the other banks, then reconstruct its signed principal from raw stocks.
+const base=2**160
+const units=(n:number)=>BigInt(n*base)
+const observed:any[]=[]
+for(const group of ['single','mix','varied','long'])run('tiered '+group,()=>{
+ const rows=group==='single'?[]:group==='mix'?
+  Array.from({length:19},(_,j)=>scaled(915+j*265,(915+j*265)*(.33+j/14))):
+  group==='varied'?Array.from({length:14},(_,j)=>scaled(1+(j%6)*791,1+(j%6)*813)):
+  Array.from({length:36},(_,j)=>scaled(1900+j*113,(1900+j*113)*(.81+.1*(j%7))))
+ const N=rows.length
+ const {model,s,ci,mt,row,B,volumes,advance,review,quote}=setup([...rows,A],false)
+ assert.equal(model.cohortTiers,5)
+ assert.deepEqual(sim.industryFailures(model,s),[])
+ let max=0,count=0,sales=0,quarters=0,checks=0
+ const detail:any[]=[]
+ volumes[N*B+ci]=6e6
+ review(0)
+ for(let i=1;i<=600;i++){
+  for(let j=0;j<N;j++){
+   if(group==='varied'){
+    const n=i>17+13*j||i%(2+j%5)===0?0:(1+(i*j)%19)*(1+(j%6)*791)
+    volumes[j*B+mt]=193000*n;volumes[j*B+ci]=415000*n
+   } else if(group==='long'){
+    for(const k of [ci,mt])volumes[j*B+k]=i>90+4*j?0:(1900+j*113)*(k===ci?4800000:4600000)*(1+((j*11+i)%23)/40)
+   }
+  }
+  advance(i)
+  if(i%3)continue
+  quarters++
+  const plans=review(i)
+  for(let j=0;j<N;j++){
+   let gap=0
+   for(let k=0;k<B;k++){
+    const z=row(j,k)
+    if(z.sheet<=0||z.grid===0)gap+=z.gap
+    if((k===mt||k===ci)&&Math.min(z.sheet,z.grid)<.01){assert.equal(value(quote(j,k,i)),0);checks++}
+   }
+   max=Math.max(max,gap)
+  }
+  if(i<345)continue
+  const plan=plans.find(x=>x.bank===N)!, sell=plan.orders.find(o=>o.book===ci)!.sell
+  const face=value(market.industryLots(catalog,model,s,plan,ci,i,new Map()))
+  let total=0n
+  for(let k=0;k<B;k++){
+   const z=row(N,k)
+   if(z.sheet>0&&z.grid>0)total+=units(z.sheet)
+  }
+  // 200/650 × 105% is 21/65, and one quarter of $1 is 25 cents.
+  const held=row(N,ci).sheet
+  const ideal=Number((65n*units(held)-21n*total)*25n/(65n*BigInt(base)))
+  assert.equal(face,sell);assert.equal(face,ideal)
+  if(group==='single')observed.push([i,held,Number(total)/base,ideal])
+  else assert.deepEqual([i,held,Number(total)/base,face],observed[sales])
+  if(i<354||i===600){
+   detail.push([i,held,Number(total)/base,ideal,face])
+   const t=structuredClone(s);t.marketed.fill(i,0,N)
+   assert.deepEqual(review(i,t),[plan])
+  }
+  sales++
+ }
+ assert.equal(quarters,200);assert.equal(sales,86)
+ return {N,max,checks,sales,quarters,detail}
+})
+console.log('completed',tests,'failures',failures)
+assert.deepEqual(failures,[])

@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 225,
+  "sequence": 226,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:38:14.260Z"
+    "heartbeat": "2026-12-21T22:39:20.817Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -805,6 +805,20 @@
       "sha256": "84a43e40920acfa572f6f553120b3398f420264361e56f32d78798c548c58302"
     },
     {
+      "path": "s27-rf5-probe2.json",
+      "mode": "100644",
+      "blob": "47e4f70e5e7a0a88ee1c9306e5a2ef7a6f54f238",
+      "bytes": 3604,
+      "sha256": "b40e39004ba7480a2a8289740d32a0a7278796159f999887cc1fd0b2d8b55338"
+    },
+    {
+      "path": "s27-rf5-probe2.txt",
+      "mode": "100644",
+      "blob": "88d3b4750185dff41c496b8d01fd2c1906cb3608",
+      "bytes": 6429,
+      "sha256": "b9130d110801e5f21d9daa8c4d0642dc55ac8ae4f696a167cda2f0ec33d7ca88"
+    },
+    {
       "path": "s27-rf5-sim.json",
       "mode": "100644",
       "blob": "19ca5dd6ba3d8490210d9a9cb724a2981f6a2c3d",
@@ -1315,7 +1329,9 @@
       {
         "id": "s27-rf5-probe2",
         "command": "node --import tsx /workspace/scratch/stage27/rf5/probe2.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf5-probe2.json"
       }
     ],
     "decisions": [
@@ -1341,7 +1357,8 @@
       "rf4 probe2 exit 0. At 100, 3900 and 4000 reserved the signed half sells 1950, 50 and 0 cents. Material and title checks passed. Initial 12 long histories each completed. Month 345 on the $828B mortgage book had a $0.00031569290076963554 gap, close to $0.0004. Reviewer to check larger invented balance sheets independently.",
       "rf4 probe3 exit 1 on 8780033d. Month 345 large bank runoff crosses the $0.0004 local limit. Seven pairs of exceptions in five 600-close histories despite 3000 valid industry checks. See s27-rf4-probe3.json. Fourth round exhausted.",
       "Independent review of all 13 files on 8780033da3a4d5e40a2c33dcf03801b6dbb0b943, unchanged before/after. FAIL A1/A2 at 345, PASS A3. Prior 369 growth blocker fixed. See s27-rf4.md and s27-rf4-probe3.json. Effective Stage 27 count 4/4 spent, no fifth fix or Unit B.",
-      "rf5 scratch probe exit 1. Prior seven exception cases cleared, 17 groups completed. Scratch line 342 compares the tiered peer against pooled-only sale amounts in three separate panels. Preserve these results. Verify the interrupted tiered runs with independent stock arithmetic and matched peer controls in probe2 before a verdict. No repository edits."
+      "rf5 scratch probe exit 1. Prior seven exception cases cleared, 17 groups completed. Scratch line 342 compares the tiered peer against pooled-only sale amounts in three separate panels. Preserve these results. Verify the interrupted tiered runs with independent stock arithmetic and matched peer controls in probe2 before a verdict. No repository edits.",
+      "rf5 probe2 exit 0. Separate tiered control plus three tiered panels through month 600. All 86 peer sales in each agree with independent arithmetic. Prior failure was a pooled-only expectation reused in reviewer scratch. See s27-rf5-probe2.json. No change to repository or gates."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1361,10 +1378,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf5 pending independent arithmetic for the three tiered panels in probe2, verification and full review verdict. Preserve first probe."
+    "nextAction": "rf5 probe2 verified all tiered panels. Pending final reviewer report, unchanged tree and criterion verdict before B."
   },
-  "parent": "dcd5097a4366bb5cee652e2caf376319d69cb057",
+  "parent": "647f10513a513ca1476e22e750fa4fffe5afac67",
   "event": "save",
-  "nonce": "b2aa546f-8291-48ab-a878-ebc3306bf0f2",
-  "recordedAt": "2026-12-21T22:38:14.260Z"
+  "nonce": "89381b20-58c3-40be-885f-eda82751bf29",
+  "recordedAt": "2026-12-21T22:39:20.817Z"
 }
