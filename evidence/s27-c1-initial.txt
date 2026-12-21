@@ -1,0 +1,3 @@
+Initial build C1. Candidate 7051cd3ea34b80208574b7575486d1caf3e23d9f, from s27-c1-lint-vitest.json.
+ESLint 1. Only finding industry-split.test.ts:194 prefer-const. Observer closure reads tick after one assignment. Move declaration to initialization in that new test.
+Vitest 1. 148/149, including all 10 new tests. Only failure TestTimeoutError, unchanged packages/sim/test/franchise.test.ts:451. Existing case ran 20,426ms with 20,000ms timeout. Ten calls of 18 invented months each. No assertion failure reported. Original test, discovery, runtime limits, gates and configuration unchanged. Do not extend. Recheck the full file in isolation on the finished candidate under the original limit before any further work. If unresolved, block and investigate baseline. W8 untouched.
