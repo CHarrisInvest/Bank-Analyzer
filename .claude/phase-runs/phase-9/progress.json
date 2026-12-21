@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 201,
+  "sequence": 202,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T21:55:39.580Z"
+    "heartbeat": "2026-12-21T21:57:25.007Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -383,6 +383,13 @@
       "blob": "aa7c2d54e353d737d6cc6f58c6edb4e2b71e814d",
       "bytes": 497,
       "sha256": "3fd78ce9fd3903a75e29a30ffe62a05b63844dfd9824227f9afdde3b1f34b338"
+    },
+    {
+      "path": "s27-f4-lint-vitest.json",
+      "mode": "100644",
+      "blob": "14ff5b084e0faeb1de7954ae0a38209c2c843a99",
+      "bytes": 1425,
+      "sha256": "e4d8a1bf42cd47a0e21314c31f21fb02cd8b3d57dd65a9d887773a559da75cf8"
     },
     {
       "path": "s27-fix1.md",
@@ -993,12 +1000,16 @@
       {
         "id": "s27-f4-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-growth.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f4-lint-vitest.json"
       },
       {
         "id": "s27-f4-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/loan-market-growth.test.ts packages/sim/test/industry.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f4-lint-vitest.json"
       },
       {
         "id": "s27-f4-sim",
@@ -1043,10 +1054,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Round 4/4 edit complete. Run fix4 lint and five focused files, then supervised simulator typecheck on the exact saved tree before fresh review."
+    "nextAction": "4/4. Lint and 79/79 tests passed on unchanged 8780033d. Capture s27-f4-sim next and verify handoff before re-review."
   },
-  "parent": "0bb212d2c7ecb09740a0f13389009c28323fdd6f",
+  "parent": "29e5ba2e5392eb4bd222d13759f5ada243541d5c",
   "event": "save",
-  "nonce": "5d6953ae-3e36-42a6-a19c-f411079e88d6",
-  "recordedAt": "2026-12-21T21:55:39.580Z"
+  "nonce": "a4cff0a7-2bca-4e26-baac-1dbbe285a227",
+  "recordedAt": "2026-12-21T21:57:25.007Z"
 }
