@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 239,
+  "sequence": 240,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:07:08.485Z"
+    "heartbeat": "2026-12-21T23:09:26.976Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "76ab5dff8ee2c6de1f4f54f2e9f642d0470aafb6",
@@ -390,6 +390,20 @@
       "blob": "a31a8a8187166a0af486286d0d5c6eb3e0a0f787",
       "bytes": 1403,
       "sha256": "b1392a3d5818d1f7f4ad1184070994851cd6669b8252fa0071c832e8b1074640"
+    },
+    {
+      "path": "s27-b2-sim.json",
+      "mode": "100644",
+      "blob": "b46d4001c36b877bd1d5ed593add3e32d187167d",
+      "bytes": 499,
+      "sha256": "8c60a897aa2bb77aeeec4d96007d9f1d06caa1f9aabadc192db8106e27f1b28d"
+    },
+    {
+      "path": "s27-b2.md",
+      "mode": "100644",
+      "blob": "990945c110f82090e1f811a27f6762eddcd50422",
+      "bytes": 9362,
+      "sha256": "7f08d441ffd75176234f6eb36f9186d5933907820203f061fd789ea745871eff"
     },
     {
       "path": "s27-checklist.md",
@@ -956,9 +970,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "B",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [
       "A"
     ],
@@ -1443,7 +1457,9 @@
       {
         "id": "s27-b2-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b2-sim.json"
       }
     ],
     "decisions": [
@@ -1472,7 +1488,8 @@
       "Independent review of all 13 files on 8780033da3a4d5e40a2c33dcf03801b6dbb0b943, unchanged before/after. FAIL A1/A2 at 345, PASS A3. Prior 369 growth blocker fixed. See s27-rf4.md and s27-rf4-probe3.json. Effective Stage 27 count 4/4 spent, no fifth fix or Unit B.",
       "rf5 scratch probe exit 1. Prior seven exception cases cleared, 17 groups completed. Scratch line 342 compares the tiered peer against pooled-only sale amounts in three separate panels. Preserve these results. Verify the interrupted tiered runs with independent stock arithmetic and matched peer controls in probe2 before a verdict. No repository edits.",
       "rf5 probe2 exit 0. Separate tiered control plus three tiered panels through month 600. All 86 peer sales in each agree with independent arithmetic. Prior failure was a pooled-only expectation reused in reviewer scratch. See s27-rf5-probe2.json. No change to repository or gates.",
-      "Fresh independent PASS all A1, A2, A3 on a199648f5018243e3ad8d896b77a42710442682b. Fourteen paths unchanged, SHA256 patch 9bbde22fbbe7ebe5ec1189557ad1c720c7cb3fd3ac9b9c27b11fbda93dd72e1e. All seven month 345/348/351 exceptions resolved. See s27-rf5.md. No B or whole-stage approval. Five fixes used, no more authorized."
+      "Fresh independent PASS all A1, A2, A3 on a199648f5018243e3ad8d896b77a42710442682b. Fourteen paths unchanged, SHA256 patch 9bbde22fbbe7ebe5ec1189557ad1c720c7cb3fd3ac9b9c27b11fbda93dd72e1e. All seven month 345/348/351 exceptions resolved. See s27-rf5.md. No B or whole-stage approval. Five fixes used, no more authorized.",
+      "B2 initial build lint and sim types passed. 76/79 focused tests. Three new tests stop on period mismatch in fixture setup before sales assertions. Incomplete build, no verdict."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1485,15 +1502,17 @@
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
-    "blockers": [],
+    "blockers": [
+      "B2 initial sales fixture uses a month 0 ledger at month 12. Complete setup and run all three modes before B review."
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Incomplete B2 build. Lint passed, 76/79 tests passed. New sales setup at month 12 uses period 0 ledger. Preserve failure, capture sim types, then finish the initial fixtures under fresh bounded handoff. No verdict."
+    "nextAction": "Fresh B3 continuation of the unfinished B2 sales fixture. Preserve all checks, complete focused tests and typecheck before independent review."
   },
-  "parent": "03a71de5b227c86423d57e722fed648cdd371e63",
+  "parent": "3edb298dc16a9f3029c3477c79465ad852a6752f",
   "event": "save",
-  "nonce": "8f6ae940-6c38-4f20-b0bc-79ce872d6a8c",
-  "recordedAt": "2026-12-21T23:07:08.485Z"
+  "nonce": "cc910a83-d452-4959-9a1a-605349e07b9e",
+  "recordedAt": "2026-12-21T23:09:26.976Z"
 }
