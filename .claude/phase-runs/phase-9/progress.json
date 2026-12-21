@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 99,
+  "sequence": 100,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T15:59:16.859Z"
+    "heartbeat": "2026-12-21T15:59:20.410Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "0d588b4d62833aec213e68e836e3a6369f6d5b3d",
@@ -501,11 +501,11 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "REVIEW_FAILED",
-    "unit": "26",
-    "role": "coordinator",
+    "status": "FIXING",
+    "unit": "26-fix-2",
+    "role": "builder",
     "completedUnits": [],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [],
     "decisions": [
       "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)",
@@ -555,10 +555,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Re-review of candidate 0d588b4d FAILED on B2-1 only. Start corrective round 2 of 2 (the last)"
+    "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
   },
-  "parent": "2b124b031464dee5915e43e423264cd98e3bf5df",
+  "parent": "57cfaf9a7588b627e2606970a7d1a21b91cdf1dd",
   "event": "save",
-  "nonce": "a1c6f51c-d670-40b0-9376-9ef073879817",
-  "recordedAt": "2026-12-21T15:59:16.859Z"
+  "nonce": "8c78abc3-a6c5-4eac-ba1a-ac1ea0b9c4f8",
+  "recordedAt": "2026-12-21T15:59:20.410Z"
 }
