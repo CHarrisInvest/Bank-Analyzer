@@ -99,31 +99,31 @@ function lock(s: GameState, prior: PostedLoan[]) {
 }
 
 describe('the single monthly order, 4.10.1 and 9.26.15–20', () => {
-  it.each(['manual', 'policy', 'delegated'] as const)('%s leaves the own order unchanged with no desk, a desk or suspension', (mode) => {
-    const { post, auction } = shelf();
+  it.each(['manual', 'policy', 'delegated'] as const)('%s honors signed orders with no desk, a desk or suspension', (mode) => {
+    const { post, auction, b } = shelf();
     const outcomes = ['none', 'effective', 'suspended'].map((standing) => {
       const s = start(standing === 'none' ? plain : withDesk);
       if (standing === 'suspended') need(s.businesses.cases[0]).status = 'suspended';
-      const a = need(post(s));
+      const a = need(post(s)), other = need(post(s, b));
       sign(s, { style: 'chair' });
       sign(s, { modes: Object.fromEntries(DECISION_AREAS.map((area) => [area, mode])) });
-      sign(s, { participationOrders: [look(a.id, 5000, 'none')] });
-      const signed = lock(s, [a]);
+      sign(s, { participationOrders: [look(a.id, 5000, 'none'), look(other.id, 7000)] });
+      const signed = lock(s, [a, other]);
       expect(s.settings.participationOrders).toEqual([]);
       const result = auction(signed)();
-      expect(result.purchases).toMatchObject({ bought: 5000, diligence: 0, declined: 0 });
+      expect(result.purchases).toMatchObject({ bought: 12000, diligence: 600000, declined: 0 });
       s.changes.push(...result.changes);
-      expect(s.changes.filter((x) => x.control === 'participation.bought')).toMatchObject([{ mode: 'manual', to: 'Maple' }]);
+      expect(s.changes.filter((x) => x.control === 'participation.bought')).toMatchObject([{ mode: 'manual', to: 'Maple' }, { mode: 'manual', to: 'Hazel' }]);
       if (standing !== 'none') {
         recordPurchases(s, result.purchases);
         const outside = standing === 'suspended' ? 'suspended' : 'Diligence';
-        expect(desk(s).plan?.purchase).toMatchObject({ signed: [{ offer: a.id, amount: 5000, outside }], bought: 5000 });
+        expect(desk(s).plan?.purchase).toMatchObject({ signed: [{ offer: a.id, amount: 5000, outside }, { offer: other.id, amount: 7000 }], bought: 12000 });
         expect(s.businesses.events.some((e) => e.month === month && e.message.includes('in force: ' + outside))).toBe(true);
-        expect(s.businesses.events.some((e) => e.message.includes('Bought 5000 cents'))).toBe(true);
+        expect(s.businesses.events.some((e) => e.message.includes('Bought 12000 cents'))).toBe(true);
         const report = engine.businesses(s).digest.find((x) => x.control === 'business.syndications.1.purchases');
-        expect(report).toMatchObject({ mode, to: expect.stringContaining('The player signed 1, of which 1 outside') });
+        expect(report).toMatchObject({ mode, to: expect.stringContaining('The player signed 2, of which ' + (standing === 'suspended' ? 2 : 1) + ' outside') });
       }
-      return { changes: result.changes, paid: result.orders[0]?.purchase?.fill, remaining: result.remaining.player };
+      return { changes: result.changes, paid: result.orders.map((x) => x.purchase?.fill), remaining: result.remaining.player };
     });
     expect(outcomes[0]).toEqual(outcomes[1]);
     expect(outcomes[0]).toEqual(outcomes[2]);
@@ -215,7 +215,7 @@ describe('posted rights and hidden credit quality', () => {
     const bind = (tickets = [published]) => need(lockLoanOrders(c, s, tickets, new Map()));
     const idle = (x: ReturnType<ReturnType<typeof auction>>) => {
       expect(x.purchases).toMatchObject({ bought: 0, diligence: 0, declined: 0 });
-      expect(x.orders[0]?.look).toBeNull();
+      expect(x.orders[0]?.look ?? null).toBeNull();
       expect(x.changes).toEqual([]);
       expect(rng.state()).toEqual(before);
     };
@@ -269,5 +269,100 @@ describe('posted rights and hidden credit quality', () => {
     expect(declined.purchases).toMatchObject({ bought: 0, declined: 5000, diligence: 1800000 });
     expect(declined.matches[0]?.fills[0]?.buyer).toBe(1);
     expect(declined.changes).toMatchObject([{ mode: 'manual', control: 'participation.declined' }]);
+  });
+});
+
+describe('funded looks, competition and partial fills', () => {
+  it('item 17 charges a performed look before the last affordable cent and distinguishes an unfunded look', () => {
+    const s = start(), { post, auction, market } = shelf(), a = need(post(s));
+    sign(s, { participationOrders: [look(a.id)] });
+    const signed = lock(s, [a]);
+    const rng = inspect(), before = rng.state();
+    const take = (cash: number) => auction(signed, rng, { room: { ...market.room, player: { ...player, cash } } })();
+    const short = take(599999);
+    expect(short.orders[0]).toMatchObject({ look: null, shortfall: { unfunded: 5000 }, purchase: null });
+    expect(short.remaining.player?.cash).toBe(599999);
+    expect(short.purchases.diligence).toBe(0);
+    expect(rng.state()).toEqual(before);
+    const zero = take(600000);
+    expect(zero.orders[0]).toMatchObject({ look: { cost: 600000, declined: false }, purchase: null });
+    expect(zero.purchases).toMatchObject({ diligence: 600000, unfunded: 5000 });
+    expect(zero.remaining.player?.cash).toBe(0);
+    const expected = new Rng(before);
+    expected.uniform();
+    expect(rng.state()).toEqual(expected.state());
+    const budget = 601000, partial = take(budget);
+    const affordable = Math.max(...Array.from({ length: 5001 }, (_, n) => n)
+      .filter((n) => Math.round(n * a.price) + 600000 <= budget));
+    expect(partial.purchases).toMatchObject({ diligence: 600000, bought: affordable, unfunded: 5000 - affordable });
+    expect(partial.remaining.player?.cash).toBe(1000 - Math.round(affordable * a.price));
+    expect(partial.matches[0]?.fills[0]?.principal).toBe(affordable);
+  });
+
+  it('keeps the expense of a displaced look and never draws twice on a replacement clear', () => {
+    const s = start(), { post, a, b, auction, industry, market } = shelf();
+    // Elm bids above both tickets but spends its entire quarterly C&I
+    // allowance on the first. Only the second review is performed.
+    industry.loanPosture[1] = -1;
+    const first = need(post(s, a)), second = need(post(s, b));
+    sign(s, { participationOrders: [look(first.id, 5000, 'none'), look(second.id)] });
+    const rng = inspect(), clear = auction(lock(s, [first, second]), rng,
+      { room: { ...market.room, player: { ...player, cash: 601000 } } });
+    const initial = clear();
+    expect(initial.orders[0]?.look).toBeNull();
+    expect(initial.matches[0]?.fills).toMatchObject([{ buyer: 1, principal: a.lot.partial }]);
+    expect(initial.orders[1]?.look).toMatchObject({ cost: 600000, declined: false });
+    const replay = rng.state();
+    expect(clear()).toEqual(initial);
+    expect(rng.state()).toEqual(replay);
+    const failed = new Set([instId(1)]);
+    const revised = clear(failed);
+    expect(revised.purchases.diligence).toBe(600000);
+    expect(revised.orders[0]?.purchase?.fill).toEqual(initial.orders[1]?.purchase?.fill);
+    expect(revised.orders[1]?.purchase).toBeNull();
+    expect(revised.orders[1]?.look).toEqual(initial.orders[1]?.look);
+    expect(revised.matches.flatMap((x) => x.fills).map((x) => x.buyer)).toEqual(['player']);
+    const after = rng.state();
+    expect(clear(failed)).toEqual(revised);
+    const lost = clear(new Set([instId(1), 'player' as const]));
+    expect(lost.purchases).toMatchObject({ bought: 0, diligence: 600000 });
+    expect(lost.remaining.player?.cash).toBe(1000);
+    expect(lost.orders.map((x) => x.look)).toEqual(revised.orders.map((x) => x.look));
+    expect(lost.matches.flatMap((x) => x.fills)).toEqual([]);
+    expect(lost.changes).toEqual([]);
+    expect(rng.state()).toEqual(after);
+  });
+
+  it('shares borrower and lending limits by signature order despite tape permutations and preserves seller balances', () => {
+    const s = start(), { post, a, b, auction, market } = shelf();
+    const same = { ...b, borrower: a.borrower };
+    market.listings[1] = same;
+    const first = need(post(s, a)), second = need(post(s, same));
+    sign(s, { participationOrders: [look(second.id), look(first.id)] });
+    const signed = lock(s, [first, second]);
+    const exposure = [{ buyer: 'player' as const, borrower: a.borrower, principal: 2000 }];
+    const limit = fc.integer({ min: 0, max: 13000 });
+    fc.assert(fc.property(limit, limit, (principal, perBorrower) => {
+      const room = { ...market.room, player: { ...player, principal, perBorrower }, exposure };
+      const actual = auction(signed, null, { room })();
+      expect(auction(signed, null, { room: { ...room, plans: [...room.plans].reverse() },
+        listings: [...market.listings].reverse() })()).toEqual(actual);
+      const total = Math.min(principal, Math.max(0, perBorrower - 2000), 10000);
+      expect(actual.purchases).toMatchObject({ bought: total, diligence: 1200000 });
+      expect(actual.orders.map((x) => [x.order.offer, x.purchase?.fill.principal ?? 0])).toEqual([
+        [second.id, Math.min(total, 5000)], [first.id, Math.max(total - 5000, 0)]]);
+      expect(actual.remaining.player?.principal).toBe(principal - total);
+      expect(actual.remaining.exposure?.find((x) => x.buyer === 'player')?.principal).toBe(2000 + total);
+      let paid = 1200000;
+      for (const m of actual.matches) {
+        const sold = m.fills.reduce((sum, f) => sum + f.principal, 0);
+        expect(m.unfilled + sold).toBe(m.listing.lot.partial);
+        const seller = m.listing.lot.owner;
+        expect(need(actual.remaining.plans.find((x) => x.bank === seller)).saleRoom + sold)
+          .toBe(need(room.plans.find((x) => x.bank === seller)).saleRoom);
+        for (const fill of m.fills) if (fill.buyer === 'player') paid += Math.round(fill.principal * fill.price);
+      }
+      expect(actual.remaining.player?.cash).toBe(player.cash - paid);
+    }));
   });
 });
