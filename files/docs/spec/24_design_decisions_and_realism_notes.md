@@ -13398,12 +13398,12 @@ note uncollected: it is a claim, collected through 2377 (9.26.6,
 advises only (9.26.18 reconsidered). The records overstated the code
 and the order in which the study was read: rewritten (9.26.28–29).
 
-**Re-review and corrective round 2, the last.** Two portions passed;
-the third failed on one defect found new. A desk's monthly record
-refused a bank whose reported total capital is below nothing, which
-the base engine admits: the tick invariant failed and its saves were
-refused. The record now keeps the figure as reported, its limits at
-nothing (9.26.40). 9.26.41, 9.26.10 and 9.26.29 record what was unsaid.
+**Corrective round 2, the last.** Two review portions passed. The
+third found that negative reported capital broke the tick invariant
+and prevented loading a save or packet containing the desk close.
+The record now accepts signed capital and requires zero lending
+limits at or below zero capital (9.26.40). Decisions 9.26.10, 9.26.29
+and 9.26.41 clarify suspension, the study and the hold on new leads.
 
 **Left out, and where it lands.** Real participants and sellers, a
 failure to fund and a sell-down: Stage 27 (4.9.7). One borrower's
@@ -13431,9 +13431,9 @@ paces are conditional offers. Kept for Stage 36 and Phase 12.
 | Funded, $120M; $360M capital | 12 × $25M led: $846,591.76 on own costs in two years; −$143,419.71 / −$30,928.90 allocated. 12 × $75M led: $3,805,428.65; $2,157,351.81 / $2,420,287.88 allocated |
 | Funded, $1.2B capital; own funnel | Nothing above its hold: −$637,000.00; −$2,908,775.63 allocated. None of the three led unprompted in two years. At $3B the desk would lead 0.53% of a product's credits at most at hold 0.5, 29.4% at 0.1 |
 | Save 109, rule 52; ordered 24 / 120 | Schema 1. Data unchanged. Compressed 25,372,781 → 25,372,829 bytes. 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6; without the two empty accounts, both old pins: e43cf81c3f408aa1 / 16f33bb978fb6977 |
-| Inherited CLI | 36 run after round 1: 32 identical, four with 88 empty rows only. The 32 business examples again after round 2, the same |
-| Default game, before the corrective round | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
-| Focused checks, after round 2 | 195 syndication tests in eleven files; 1,107 in 87 with neighbours, config, web, UI and schema. 17 are round 2's, each failing before its fix: the bank's own report at −$5,000,000, −1 cent, 0 and +1 cent with the desk effective, suspended and in runoff, with forecasts, packets and `playAlong`. Example unchanged, 2,864,041 bytes. 10 Corporate browser tests after round 1 |
+| Inherited CLI | After round 1 all 36 ran. 32 matched the base byte for byte and four differed only by 88 empty statement rows. |
+| Default game, before round 1 | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
+| Focused checks | After round 1, 178 syndication tests passed, 1,090 in 86 files with neighbours and 10 Corporate browser cases. Round 2 adds 17 capital cases for 195 in eleven syndication files. |
 
-Keep all timing history, diagnostic lines, warnings and owner-machine
-obligations in STATUS. The chain, W13 and GitHub's checks: the commit.
+Keep timing history, diagnostics, warnings and owner-machine work
+in STATUS. The chain, W13 and GitHub checks remain pending.

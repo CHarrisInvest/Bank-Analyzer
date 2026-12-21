@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 112,
+  "sequence": 113,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:33:26.068Z"
+    "heartbeat": "2026-12-21T17:35:45.948Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "89ca960c6d48df24d6199eaffedacce0c2872be6",
+  "candidate": "d6cbe30b63ffec4955bec8ac72f9e74275c446bc",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "987e54749275c7db089b9e88cd1e65a44751cd93",
-      "bytes": 509678,
-      "sha256": "fb56bb09dbb92604b0cf647916d1330c424c5e692f97ea534627dd54f3cffa3d"
+      "blob": "d14e17100ad10a8c3de929a58a970ca97c81e9b1",
+      "bytes": 511480,
+      "sha256": "e4eb306467ae4d8e819a6a78076cd9b71de80787f1ca5cc55359eec58330a89b"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -385,9 +385,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "a4c63086d40773ad439128f1bbaa959ba47715b0",
-      "bytes": 1159687,
-      "sha256": "e2fa88396b180a0e3a2fad56974175fee37bc33043f26093806dafadc33c9837"
+      "blob": "5cd3e420ae97a0daaeb7492ea10d99c8df758db9",
+      "bytes": 1159427,
+      "sha256": "3d63fed9607f006062d635ca2fac66ead5cd78a17c577a2ee7ead106cd1d516d"
     },
     {
       "path": "docs/spec/CODEX_PHASE_9.md",
@@ -399,9 +399,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "8b6c39dd51ed3a2118c1ab84a423758a54e2f63e",
-      "bytes": 558574,
-      "sha256": "7555c8a1aa35d8f391861ca42f763bd436710df2d3e894b3a71f70656015bcbf"
+      "blob": "26aa0038ce3522d06a04466a50d91b4776fd475b",
+      "bytes": 557111,
+      "sha256": "046e34f9c04f8ea0aa2aa84f4157fae6e5ecd1172c645643f7a0eb47e41ed79c"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -573,8 +573,8 @@
     "ciCheck": null,
     "nextAction": "Fresh fixer to reconcile 100..108 in same round 2 including evidence, focused tests and unfinished records. Coordinator adds Codex handoff. Then fresh independent final review."
   },
-  "parent": "7de2dce3d6cd61f7ce38dc8497635359033036bd",
+  "parent": "48661e67293ae92da4b293e44540cd70d25e7825",
   "event": "autosave",
-  "nonce": "0e7f8908-f2f5-4773-8005-4cd63e1f82c4",
-  "recordedAt": "2026-12-21T17:33:26.068Z"
+  "nonce": "46df0ea5-7bf2-419f-ae78-621513845ddc",
+  "recordedAt": "2026-12-21T17:35:45.948Z"
 }

@@ -7210,15 +7210,11 @@ exit, `profitability` the line's rows and `study` the break-even
 study beside funded installations. Nothing reads the shipped data.
 Two runs match byte for byte (2,864,041 bytes).
 
-The independent whole-stage review failed the first candidate on
-three engine findings and on these records, and corrective round 1
-followed. The re-review of the corrected candidate passed two of its
-three portions and failed the third on one defect found new: a
-desk's monthly record refused a bank whose total capital as last
-reported is below nothing. Corrective round 2, the second and last
-the stage is allowed, fixed it. [What round 1 changed](#corrective-round-1)
-and [what round 2 changed](#corrective-round-2) are at the end, and
-the sections below describe the code as corrected.
+The first whole-stage review found three engine defects and errors
+in these records. [Corrective round 1](#corrective-round-1) addressed
+them. Two portions of the re-review passed. The third found that
+the desk rejected a monthly close with negative reported capital.
+[Corrective round 2](#corrective-round-2) addressed that defect.
 
 ### Authority and timing
 
@@ -7242,24 +7238,24 @@ exists before its commitment is funded. Lift-out joins on the
 same hiring lag and brings no book. Buy and a sale are proposals with
 terms and valuation only (9.P1a).
 
-Leading is suspended at a month's lock where a compliance program is
-below the service level, the tail of an operational incident stands
-or the agreement has run out, and a restart is explicit and refused
-while any of the three holds (9.26.10). During a run on the bank's
-deposits, and while the bank is not well capitalized as last
-reported, the desk leads nothing in any mode, by hand too (9.26.33,
-9.26.41): a hold beyond what the law requires, the same line as the
-customer derivatives and securitization desks. Servicing goes on
-throughout.
+At the monthly decision lock, an expired agreement, weak compliance
+or the continuing effects of an operational incident suspend leading.
+Restart requires the player's instruction, a current agreement, no
+finding at the last close and no continuing incident (9.26.10).
+A deposit run or a bank below the well-capitalized category also
+stops new leads in every mode, including Manual. This precaution
+follows the customer derivatives and securitization desks (9.26.33,
+9.26.41). Servicing continues throughout.
 
 ### The worked credit
 
-Month 15, total capital as last reported $26,252,430.43, legal limit
-$3,937,864.56 (15%), house limit the same, hold 0.5, fee 50 bp. The
-example prints the legal limit and not the capital figure: that is
-the invented bank's own report as month 15 opens (2,625,243,043
-cents), read by a probe of the same fixture, and the limit is its
-floor of 15%.
+The example prints the month-15 legal limit of $3,937,864.56.
+The opening capital figure comes from a separate reading of the
+same invented bank. Reproduce it from `denovo/` with
+`pnpm exec tsx -e "import { openDesk } from './packages/sim/bin/syndications'; console.log(openDesk().bank.capital?.totalCapital)"`.
+The reported 2,625,243,043 cents × 15% rounds down to 393,786,456
+cents. The house limit equals the legal limit. The bank retains half
+that limit and charges 50 bp on the amount placed.
 
 | Item | Cents | By hand |
 |---|---|---|
@@ -7421,10 +7417,9 @@ asks for, the study misses the annual band. At the house's hold 54
 of 102 break-evens by revenue and 42 of 102 by risk weight are above
 $120M a year; at the least hold, 60 of 108 and 54 of 114. That is
 the result to read. The misses are kept, and nothing here was tuned.
-Appendix B has no row for this line: no fee, team, volume or
-break-even range. 12 gives its advice of $3B of assets and its fee
-line, RI 5.l. That is why both bands are judgment figures under W8,
-and why the hand examples are set beside 12 alone (9.26.29).
+Appendix B gives no syndication fee, team, volume or break-even
+range. Spec 12 gives the $3B size recommendation and the fee line,
+RI 5.l. Both bands are judgment figures under W8 (9.26.29).
 
 **How the reading came about (9.26.28–29).** The run's saved
 snapshots and scratch evidence of 21 December 2026, in UTC, show:
@@ -7591,11 +7586,12 @@ pnpm exec vitest run packages/sim/test/syndications.test.ts packages/sim/test/sy
   packages/sim/test/syndication-purchases.test.ts packages/sim/test/syndication-lifecycle.test.ts \
   packages/sim/test/syndication-reconciliation.test.ts packages/sim/test/syndication-study.test.ts \
   packages/sim/test/syndication-example.test.ts packages/sim/test/syndication-conditions.test.ts \
-  packages/sim/test/syndication-held.test.ts packages/sim/test/syndication-property.test.ts
+  packages/sim/test/syndication-held.test.ts packages/sim/test/syndication-property.test.ts \
+  packages/sim/test/syndication-capital.test.ts
 pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
 ```
 
-The ten files hold 178 tests: the arithmetic and its properties (26),
+The eleven files hold 195 tests covering arithmetic and properties (26),
 the desk through the month runner (20), the purchase rule and each
 mode (26), routes and lifecycle (26), reconciliation and saves (13),
 the study beside its worksheet (12), the example section by section
@@ -7603,14 +7599,13 @@ the study beside its worksheet (12), the example section by section
 projections through a wind-down's six earnings effects, a closing
 month, a fan of 50 economies and the board's removal of the player
 (10), a led piece in each of six standings through months that draw
-nothing (23), and a led office loan through an A/B note, a
-foreclosure and a balloon (10). In one batch with their neighbours
-and the config, web, UI and data-schema packages, 1,090 tests in 86
-files passed: 788 in 39 simulation files, 133 in 29 config files and
-169 in 18 of the rest. The ten of `e2e/corporate.spec.ts` passed.
-Lint passed on all 48 changed or new TypeScript files, and the
-config, sim, data-schema and web typechecks. All of it was run after
-the corrective round.
+nothing (23), a led office loan through an A/B note, a foreclosure
+and a balloon (10), and reported capital near or below zero (17).
+
+After round 1, 1,090 tests in 86 files passed in one batch, including
+178 in ten syndication files. The ten Corporate browser cases passed,
+as did lint on the 48 changed TypeScript files and typechecks for
+config, sim, data-schema and web.
 
 Save 109, rule 52, syndications schema 1, no migration; a save of an
 earlier build is refused. Accounts 2377 and 7187 are the last two
@@ -7619,7 +7614,7 @@ e43cf81c3f408aa1 / 16f33bb978fb6977 without the two accounts and
 7452c2fef6fe42fe / db257385cb492268 without the swap accounts
 besides. Compressed save 25,372,829 bytes.
 
-**Inherited examples.** Run again on the corrected tree, all 36
+**Inherited examples.** After round 1, all 36
 exited zero. 32 match the base da1398c5 byte for byte: 28 of the 32
 business examples and `--business-profit`, `--business-demand`,
 `--entity-books` and `--business-authority`, each set beside its
@@ -7637,11 +7632,10 @@ equity. The severe plan's gap peaks at $23,097,682.30 in month 141
 and neither path records a failure. 256.41 ms a month on the cloud
 machine with every invariant checked. It is the one supplied-data
 game the stage played: twice, first with `--checkpoints` alone and
-then with the flags above, both before the corrective round. The
-round changed nothing that runs without a desk: the
-fixture games pinned in `save.test.ts` and `economy-game.test.ts`
-pass unchanged after it, the inherited examples above are as they
-were, and the stage's chain plays the default game again.
+then with the flags above, both before the first corrective round.
+The pinned fixture games in `save.test.ts` and `economy-game.test.ts`
+passed after round 1. The full verification chain includes another
+run of the default game.
 
 **Limits to keep in mind.** The panel is invented and always funds;
 real participants, sellers and their failure are Stage 27's. Separate
@@ -7652,7 +7646,7 @@ repaid with its cohort, and one that is behind is held, with neither
 its cure nor its loss projected: thirty days in trouble becomes
 sixty, and collateral already awaiting sale is sold (9.26.34). The rule's
 view of a signed order is recorded at the month's lock, and the
-order is bought either way. Proposals take no account of the cash to
+order goes to the marketplace either way. Proposals ignore cash to
 hand, and the marketplace still pays for a look at a part it then
 cuts to nothing for want of cash, as since Phase 4. A workout's note
 is tested where the player orders it on one loan; `engine.playAlong`
@@ -7694,3 +7688,43 @@ config figure, every pin and every inherited test. Of the example,
 every tally are equal to the first candidate's output; `purchases`
 changed, `workout` is new, and the example grew from 2,860,155 to
 2,864,041 bytes.
+
+
+### Corrective round 2
+
+A bank can report negative total regulatory capital while retaining
+positive tangible equity and remaining open (10 §§2, 4, 10). The
+purchase record stored that signed figure. Its validator expected
+a nonnegative amount, so the next month failed the tick invariant
+with `Invalid syndication close`. With invariants disabled, the game
+continued but a full save containing that close could never reload,
+even after capital recovered. Forecast packets were affected while
+they retained that close (up to 36 desk closes under the shipped
+rules). A bank without a desk passed the same checks.
+
+`invalidPurchases` now accepts total capital in safe integer cents of
+either sign. At or below zero the legal and house limits must both
+be zero. The existing limits on a single part and overall concentration
+then allow no proposal. Signed orders still reach the marketplace,
+which charges for diligence and buys nothing on a zero lending limit.
+The desk keeps servicing its book. The correction changes no limit,
+policy, config, pin, save version or rule version (9.26.40).
+
+The 17 tests in `syndication-capital.test.ts` use invented banks.
+An entry moves retained earnings to accumulated other comprehensive
+income. The bank opts out of including these gains in regulatory
+capital, so its own report reaches −$5,000,000, −$0.01, $0 or $0.01
+without changing book equity. Each case compares signed orders with
+a bank without a desk, checks fees and custody, saves and reloads,
+compares forecasts from the game and a packet, and restores capital.
+Other cases cover corrupt closes, new leads, a forecast crossing
+zero and `engine.playAlong` with and without failures enabled.
+
+The shipped rules suspend this fixture's effective desk when its
+capital falls. They cover suspension and runoff. To exercise the
+effective desk too, the test moves both `restrictedFrom` and
+`prevailingRatesFrom` to `criticallyUndercapitalized` in a fixture
+only. A separate lending test sets the reported figure directly
+under shipped rules and saves only after the engine reports again.
+These are controlled stress cases. Their frequency in ordinary
+play is unknown.
