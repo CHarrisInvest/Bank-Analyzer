@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 87,
+  "sequence": 88,
   "lock": {
-    "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
-    "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T11:24:32.232Z"
+    "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
+    "started": "2026-12-21T14:37:51.279Z",
+    "heartbeat": "2026-12-21T14:37:51.302Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "a7077c0bbfc5f31bf0ebd8b2d3475621256a192f",
@@ -515,8 +515,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "68e1e7502e73c4b7173161806f5567945604d8f4",
-  "event": "autosave",
-  "nonce": "8dd48da3-fc2f-49dd-b5d7-42673f76a8e0",
-  "recordedAt": "2026-12-21T11:24:32.232Z"
+  "parent": "a5db786e1d7ceadf8a646d517e5dc2a9fcfadacf",
+  "event": "takeover",
+  "nonce": "960e1c5e-5e75-4a2e-970d-bb90fb165f0e",
+  "recordedAt": "2026-12-21T14:37:51.302Z"
 }
