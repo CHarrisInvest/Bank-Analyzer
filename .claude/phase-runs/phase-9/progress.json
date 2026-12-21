@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 10,
+  "sequence": 11,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T05:55:03.171Z"
+    "heartbeat": "2026-12-21T05:57:05.911Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "2c54a5cd6753ab603665c4dee33e375261af73e8",
+  "candidate": "d7a422d0babb32673d0395c17ed621d3d3f2165e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -68,6 +68,13 @@
       "sha256": "5c8abc195240759a5c7581c7b79ab208b74e8cfb6995dfd5258a0b506b298685"
     },
     {
+      "path": "denovo/packages/sim/bin/run.ts",
+      "mode": "100644",
+      "blob": "5bf85b90fc05c7507ede0933645f5e082c8f8edf",
+      "bytes": 174687,
+      "sha256": "f0e9f5864e9bd5d0d9b3f04b1aa278c963b9fd64357c8eaa2a4e957992decc1f"
+    },
+    {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
       "blob": "2a63db632f36f02ad5688ed5fad775d3758f6f55",
@@ -103,11 +110,32 @@
       "sha256": "d2402897d93ffeedc5d6c9999846a1fdc348220d3518c27aaa1745cc4d9ba2c2"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/health.ts",
+      "mode": "100644",
+      "blob": "17c6fe65dd418efe2d3418edf9d58383aef3d492",
+      "bytes": 17499,
+      "sha256": "a86840a30d06aa4f700184ab12994cf037092fa025ef02304963363d6609ff2f"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
       "blob": "1b71bc616f0e0523c77106828bdae9e969367ce9",
       "bytes": 25348,
       "sha256": "6decb7bf61fb0d27e6a8518b6a34ffcb9c8617abbb6bbefff902737d5241e197"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/profit.ts",
+      "mode": "100644",
+      "blob": "edd8695c6cc4dcc2e673e7ba18bab84d84aa9158",
+      "bytes": 54699,
+      "sha256": "2151d944710238dd2230fbabf772808aa7ea423a9c3d5fc53e61e9b136b0ead3"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/selectors.ts",
+      "mode": "100644",
+      "blob": "d9762120c9e5ed67b224cf5a0271b522d3c46e2d",
+      "bytes": 41014,
+      "sha256": "683042c4c747a954014673e1385afccd82f030ce5ba7955e1a09b2bfdeee01a1"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -173,6 +201,27 @@
       "sha256": "8096a9cbe2c8668c040bc74ba4a017153afa3f39084e6133ae2161091d31391e"
     },
     {
+      "path": "denovo/packages/sim/test/economy-game.test.ts",
+      "mode": "100644",
+      "blob": "8b7d0280f1b31bd8f7b636c7f3c48fba6514ea1b",
+      "bytes": 32087,
+      "sha256": "89450b3ae94eacde3106418c1fbfa457fc137397e7f395b0eca8cc71775342f8"
+    },
+    {
+      "path": "denovo/packages/sim/test/previous-books.ts",
+      "mode": "100644",
+      "blob": "26f3cbcf148558f1a22c83dc1e992dc28aa2ad1b",
+      "bytes": 3003,
+      "sha256": "0a56d21fc5aa653775a998670afeb56a440874ef537b9a322d07deb2dd5e0f38"
+    },
+    {
+      "path": "denovo/packages/sim/test/save.test.ts",
+      "mode": "100644",
+      "blob": "68cbe725dce7579b08013c8db0b11c99579ec241",
+      "bytes": 50054,
+      "sha256": "b39efbb25cb447f276b63b6dd7165922d644b53b1dacadedb87ec16bad5dd877"
+    },
+    {
       "path": "denovo/packages/sim/test/syndication-fixture.ts",
       "mode": "100644",
       "blob": "af2e1965fd7131ad5ae4b316a1275ceab64e6af1",
@@ -227,8 +276,8 @@
     "ciCheck": null,
     "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
   },
-  "parent": "43b79881e2a949fb1b8b5b9ceeb4a0b68357f22d",
+  "parent": "90dd04a0c6fe2caeda01c49849f9b1213255ee57",
   "event": "autosave",
-  "nonce": "7fc5f26a-7130-4f04-8fb6-e900ee5583f3",
-  "recordedAt": "2026-12-21T05:55:03.171Z"
+  "nonce": "5ba14e81-805d-481e-868f-90623b0e92e3",
+  "recordedAt": "2026-12-21T05:57:05.911Z"
 }
