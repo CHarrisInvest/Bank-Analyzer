@@ -7303,7 +7303,8 @@ rata as every other loss is. The stand-in lends on no property, so
 this part of the example plays an invented county that also asks for
 office loans: `cre_nonowner_office`, led in month 18 with
 $15,476,963.16 asked, $1,934,620.39 kept and $13,542,342.77 placed.
-The player orders the split in month 21 on a piece of $1,924,803.52.
+Sixty days late in month 21, on a piece of $1,924,803.52, the player
+orders the split.
 
 | | Bank's piece | Participants' parts |
 |---|---|---|
@@ -7319,7 +7320,8 @@ Each later collection is `collected` and `remitted` through 2377,
 which is zero at every close, and what they are paid is always
 floor(placed × what has come due of the bank's share ÷ kept). The
 nineteen collections come to $1,010,521.82, the note closes, and
-every cent of the $13,542,342.77 placed is accounted for once. A
+every cent of the $13,542,342.77 placed is accounted for once:
+repaid, lost, collected or still held in the first note. A
 credit stays on the desk's book until its note is collected, even
 after its piece is gone (9.26.36).
 
@@ -7347,9 +7349,9 @@ limit $3,913,832.97:
 The rule advises (4.10.1, 9.P1d). It orders nothing in any mode, and
 no style, set-all, forecast, preview or earlier decision signs for
 the player. It stops nothing either: an order the player signs
-outside the rule in force is carried out as signed, and the view
-(`purchase.judged`), the change list and the business log name the
-limit it lies outside. A bank with a desk, in each mode and with the
+outside the rule in force is carried out as signed. The view
+(`purchase.judged`) and the business log name the limit it lies
+outside, and the change list counts such orders. A bank with a desk, in each mode and with the
 desk effective, suspended or running off, buys exactly what a bank
 that never had a desk buys, under the marketplace's own checks: the
 part on offer that month, the bank's limit on one borrower and the
@@ -7389,13 +7391,33 @@ allocations ties to the desk's closes and the ledger.
 
 `syndications.json` froze the study's figures and two bands before
 any result: break-even at $30–120M placed a year and two to six
-years to recover setup and ramp. How the study reads them was
-written down before it was run (9.26.28–29). `bin/syndications-study.ts`
-works every case credit by credit from figures written out by hand
-and stops the example on any difference from
-`src/businesses/syndication-economics.ts`. All 2,916 cases agree
-(486 a hold and basis: three banks, three credits, three fees, three
-paces, three seat counts, calm and strained).
+years to recover setup and ramp. Fully allocated, the bracket 9.P1
+asks for, the study misses the annual band. At the house's hold 54
+of 102 break-evens by revenue and 42 of 102 by risk weight are above
+$120M a year; at the least hold, 60 of 108 and 54 of 114. That is
+the result to read. The misses are kept, and nothing here was tuned.
+
+**How the reading came about (9.26.28–29).** The saved snapshots of
+21 December 2026, in UTC, show: the config with both bands at 05:46,
+and no figure moved after it; the study's semantics in the docstring
+of `syndication-economics.ts` at 07:13, before the first sweep at
+07:15; the first run of the study in this example at 07:19, tallying
+the two fully allocated bases only, with the misses above; and the
+desk's own costs added as a third basis at 07:21, because the
+config's `source` sets the band on about $300,000 of direct cost. On
+that basis all 108 break-evens at the house's hold are within the
+band, which is close to a restatement of its premise: $300,000 over
+the fee range of 100 to 25 bp is $30–120M. This section first said
+the reading was written down before the study was run. The snapshots
+do not bear that out, and the review failed it.
+
+`bin/syndications-study.ts` works every case credit by credit from
+figures written out by hand and stops the example on any difference
+from `src/businesses/syndication-economics.ts`. All 2,916 cases
+agree (486 a hold and basis: three banks, three credits, three fees,
+three paces, three seat counts, calm and strained). The worksheet is
+the same model by the same author: it checks the arithmetic, not the
+assumptions.
 
 One credit by hand, the $1B bank ($120M capital, $18M legal limit,
 $9M hold) and a $25M credit at 50 bp: $16M placed, fee $80,000.
@@ -7409,19 +7431,25 @@ month and $4,000 at 25 credits, and carries five new credits a year
 |---|---|---|---|---|---|---|
 | Year, own costs | −$300,000.00 | −$129,683.47 | $40,633.06 | $210,949.59 | $381,266.12 | $503,582.65 |
 
+Of that credit's $179,316.53 a year, $99,316.53 is the servicing
+fee. The old overline already earns that fee on what it sells, with
+no desk, and at the legal limit it keeps $18M of this credit where
+the desk at the house's hold keeps $9M. The study is the line's own
+row (9.26.23), not what the desk adds to the bank.
+
 Base case (50 bp, twelve credits offered, one seat, calm markets),
 by bank and credit at the house's hold of 0.5. Shared costs are a
 month's allocation as a funded installation's rows carried it:
 $41,250.48 / $36,563.36 at the first bank by revenue / risk weight,
 $68,669.87 / $57,714.20 at the second, $94,657.32 at the third.
 
-| Bank, credit | Kept / placed | Own costs | By revenue | By risk weight |
+| Bank, credit | Kept / placed | By revenue | By risk weight | Own costs |
 |---|---|---|---|---|
 | $1B, $10M | $9M / $1M | no break-even | none | none |
-| $1B, $25M | $9M / $16M | 2 credits, $32M, 20 months | 5, $80M, none in 120 | 5, $80M, none in 120 |
+| $1B, $25M | $9M / $16M | 5 credits, $80M, none in 120 months | 5, $80M, none in 120 | 2, $32M, 20 months |
 | $1B, $75M | panel: $66M over its $60M | | | |
 | $3B, $10M and $25M | within the hold of $27M | | | |
-| $3B, $75M | $27M / $48M | 1, $48M, 11 months | 3, $144M, 25 months | 2, $96M, 23 months |
+| $3B, $75M | $27M / $48M | 3, $144M, 25 months | 2, $96M, 23 months | 1, $48M, 11 months |
 | $10B, all three | within the hold of $90M | | | |
 
 At the least hold of 0.1 five of the nine pairs are led. $10B and
@@ -7430,31 +7458,40 @@ costs, three credits ($171M) and 28 months fully allocated.
 
 | Hold, basis | Led | Break-even | Attainable | None | Sign changes | Paid back | Annual band: below / within / above | Months band: below / within / above |
 |---|---|---|---|---|---|---|---|---|
-| 0.5, own costs | 162 | 108 | 105 | 378 | 108 | 101 | 0 / 108 / 0 | 78 / 22 / 1 |
 | 0.5, revenue | 162 | 102 | 84 | 384 | 102 | 77 | 0 / 48 / 54 | 33 / 38 / 6 |
 | 0.5, risk weight | 162 | 102 | 88 | 384 | 102 | 78 | 0 / 60 / 42 | 41 / 30 / 7 |
-| 0.1, own costs | 270 | 198 | 162 | 288 | 198 | 152 | 18 / 180 / 0 | 102 / 45 / 5 |
+| 0.5, own costs | 162 | 108 | 105 | 378 | 108 | 101 | 0 / 108 / 0 | 78 / 22 / 1 |
 | 0.1, revenue | 270 | 108 | 85 | 378 | 108 | 79 | 0 / 48 / 60 | 33 / 41 / 5 |
 | 0.1, risk weight | 270 | 114 | 92 | 372 | 114 | 82 | 0 / 60 / 54 | 34 / 42 / 6 |
+| 0.1, own costs | 270 | 198 | 162 | 288 | 198 | 152 | 18 / 180 / 0 | 102 / 45 / 5 |
 
 Every case with a break-even changes sign once: no step undoes it.
 Every path that pays back had the cash and capital the installation
 showed, so funded equals paid back. Distance is credits a year short
 of break-even, negative where the pace on offer is past it.
 
-**Misses against the frozen bands, kept as measured.** On the desk's
-own costs every break-even at the house's hold is inside $30–120M,
-and 78 of 101 paybacks are sooner than two years (5 to 98 months):
-the band allowed for a dearer setup than the $37,000 an installation
-spent ($10,000 of platform commitment and three months of the
-platform before the producer joined), and one seat's five credits a
-year is two to five times break-even. Fully allocated, 54 of 102
-(revenue) and 42 of 102 (risk weight) break-evens are above $120M:
-shared costs of $41,000 to $95,000 a month stand on the desk's own
-$25,000, which is what the band was set on. At the $1B bank the base
-case then earns $8,576.89 a year by revenue ($64,822.33 by risk
-weight) at the most one seat can carry and does not recover setup
-and ramp in 120 months. No figure was changed.
+**Misses against the frozen bands, kept as measured.** Fully
+allocated, 54 of 102 (revenue) and 42 of 102 (risk weight)
+break-evens at the house's hold are above $120M: shared costs of
+$41,000 to $95,000 a month stand on the desk's own $25,000, which is
+what the band was set on. At the $1B bank the base case then earns
+$8,576.89 a year by revenue ($64,822.33 by risk weight) at the most
+one seat can carry and does not recover setup and ramp in 120
+months. Fully allocated paybacks at the house's hold run from 7 to
+118 months, and 33 of 77 (revenue) and 41 of 78 (risk weight) are
+sooner than the frozen two years.
+
+On the desk's own costs every break-even at the house's hold is
+inside $30–120M, as the band's premise all but ensures, and 78 of
+101 paybacks are sooner than two years (5 to 98 months): the band
+allowed for a dearer setup than the $37,000 an installation spent
+($10,000 of platform commitment and three months of the platform
+before the producer joined), and one seat's five credits a year is
+two to five times break-even. One loaded producer at $192,000 and a
+platform at $108,000 a year is also a light floor beside 12 §4.6's
+"MD + associates + analysts", and the likely cause of paybacks under
+two years. No figure was changed. The misses are preserved for Stage
+36 and Phase 12 (STATUS open item 9).
 
 ### Funded installations
 
@@ -7489,11 +7526,29 @@ the share of a product's credits the desk would lead falls with size:
 |---|---|---|
 | $1B | 11.9% / 4.7% | 77.7% / 53.9% |
 | $3B | 0.5% / 0.2% | 29.4% / 13.5% |
-| $10B | none | 2.0% / 0.7% |
+| $10B | 0.002% / 0.001% | 2.0% / 0.7% |
 
-At and above the advised $3B the desk's volume rests on a low hold
-or on larger credits than the funnel draws. Not tuned here: Stage 34
-measures volumes, Stage 36 the strategies, Phase 12 the calibration.
+Hotels are the largest of the eight led products. So at the house's
+hold the desk would lead at most 0.53% of a product's credits at the
+advised $3B and next to none at $10B, and at the least hold 29.4%
+and 2.0%. The line as built favours small banks with frequent
+overlines, the reverse of 12's advice of $3B and above; at that size
+its volume rests on a low hold or on larger credits than the funnel
+draws. The study's paces (6, 12 and 24 credits a year of $10–75M)
+are therefore conditional offers, not what the funnel delivers, and
+its "attainable" is conditional on them.
+
+The three installations' nothing in two years is as much the fixture
+as the engine: they hold $120M to $1.2B of capital in cash and lend
+as the stand-in does. At the stand-in's own size the desk does lead
+unprompted: the example's bank of $26M of capital, left alone for 24
+months after the worked credit, led one of its own in month 23
+($3,800,589.12 asked, $1,888,418.06 kept, $1,912,171.06 placed, fee
+$9,560.86; a probe on the example's `lead()`, not printed by the
+example). No bank of $3B of lending has yet been played with a desk.
+Not tuned here, and the advice is no profit target (12 §1): Stage 34
+measures volumes, Stage 36 the strategies, Phase 12 the calibration
+(STATUS open item 10).
 
 ### Stage 26 verification
 

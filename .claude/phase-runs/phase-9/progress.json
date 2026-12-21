@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 82,
+  "sequence": 83,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T11:12:15.429Z"
+    "heartbeat": "2026-12-21T11:14:18.382Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "416ef9b752775d9f1049c2dbef525a12f3867289",
+  "candidate": "d02dcf558dbb47a7b8857257ac5ca0d4c056dbdc",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "25374ce106570900600c8bfe3c0be477c7e06d68",
-      "bytes": 499958,
-      "sha256": "62c16b35445ff02d6d3897ac2303e7b8e064b3a0e140bbf264eeaaea5736731d"
+      "blob": "6bd6a5d555ae0fa18eec9ce5ec10c80e8e6ffa2e",
+      "bytes": 503134,
+      "sha256": "b1f79d6e5003536b98c314958ad770768f218ed274f39ceb3c0e292d2e7af23d"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -515,8 +515,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "112f89e2f81c4ee4655fd69cec40a4fb03a4a4bc",
+  "parent": "fa2a64cca6790f4cbc8489ce6f0233c776c7c204",
   "event": "autosave",
-  "nonce": "0801ccdb-746e-46ee-9cb0-0913664b24c0",
-  "recordedAt": "2026-12-21T11:12:15.429Z"
+  "nonce": "579e7a50-a143-4876-b0b6-41f29e2fc33f",
+  "recordedAt": "2026-12-21T11:14:18.382Z"
 }
