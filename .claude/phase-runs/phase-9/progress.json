@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 114,
+  "sequence": 115,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:38:13.195Z"
+    "heartbeat": "2026-12-21T17:39:45.434Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -469,6 +469,13 @@
       "sha256": "0c2d60517f2577191e51ce09b730fdc11816c1032516c69411e42c87b8e3bba0"
     },
     {
+      "path": "s26-fix2-progress.md",
+      "mode": "100644",
+      "blob": "1eb5ac334160be2845de282faad293438cbee635",
+      "bytes": 6642,
+      "sha256": "b242ba5ecddb26e6815bf40e4d946bd6a68153210b4f83c24b75b0bf5d68dbcb"
+    },
+    {
       "path": "s26-rA-report.md",
       "mode": "100644",
       "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
@@ -541,7 +548,8 @@
       "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged",
       "Fixer 1b was cut off about 11:24 UTC by the account usage limit after its rolling handoff recorded steps 1-8 done (evidence/s26-f1b-handoff-interrupted.md): no final report, no verdict. Lease expired (last heartbeat 11:24:32); coordinator resumed 14:37 UTC, no surviving process, local tree equal to checkpoint candidate a7077c0b; takeover of lock 2760c8d5 at sequence 88 and restore. Same corrective round 1 continues with a fresh builder (1c) that verifies and finishes the records scope",
       "Fixer 1c READY (handoff, not PASS; evidence/s26-f1c-handoff.md): records verified and finished; four decision cells restored; focused batch 86 files 1,090 tests; example 2,864,041 bytes twice; 36 inherited examples re-measured",
-      "Codex recovered the interrupted second fixer from 108, all 56 paths exactly matched 0c1ab2c3597bf8d233a17ab542b957a28823ebe7. Owner reported interruption, bounded watcher ended, no live process here, no further remote changes. Lease expired, acquired at 109. Drills 12/12, Node 24.22.3, pnpm 12.26.0. Default game only, no further supplied-data scenarios or chain discovered."
+      "Codex recovered the interrupted second fixer from 108, all 56 paths exactly matched 0c1ab2c3597bf8d233a17ab542b957a28823ebe7. Owner reported interruption, bounded watcher ended, no live process here, no further remote changes. Lease expired, acquired at 109. Drills 12/12, Node 24.22.3, pnpm 12.26.0. Default game only, no further supplied-data scenarios or chain discovered.",
+      "Interrupted second correction reconciled, see s26-fix2-progress.md. Measured 43-72% VM steal during parallel diagnostics. Expanded focused check interrupted at 56 passes, preserving log, no pass. 17/17 negative controls reproduce on prior code. No chain/W13 or new supplied game."
     ],
     "reviewFindings": [
       "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
@@ -571,10 +579,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh fixer to reconcile 100..108 in same round 2 including evidence, focused tests and unfinished records. Coordinator adds Codex handoff. Then fresh independent final review."
+    "nextAction": "Finish serialized focused checks, verify frozen dependencies, then fresh independent final whole-stage review. Check VM contention before W13."
   },
-  "parent": "384125ab27bea0a56c3ee3b9c898aec30b723ecd",
-  "event": "autosave",
-  "nonce": "bff43ee0-3760-426c-b094-1bcaef2aabd2",
-  "recordedAt": "2026-12-21T17:38:13.195Z"
+  "parent": "2bb2374308bc07bdea224b664d0e0f9717a44695",
+  "event": "save",
+  "nonce": "8aaeb81e-0192-4ec5-b200-8eea57fa6441",
+  "recordedAt": "2026-12-21T17:39:45.434Z"
 }
