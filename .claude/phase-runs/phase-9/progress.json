@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 125,
+  "sequence": 126,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:35:59.541Z"
+    "heartbeat": "2026-12-21T18:37:25.142Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
+  "candidate": "080a84febcbdd0fe9e465adb798176ed5d1e389d",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "8c64ff46f3e5b43f375115e5306ef9a415e4003a",
-      "bytes": 511828,
-      "sha256": "c492b5d8c628fa17d7fc0759be75f25caaa9cce20d2ecde42a462f670328f9f9"
+      "blob": "4a130dced988c8fe8dae93858f6379637d153623",
+      "bytes": 517012,
+      "sha256": "2f989e711f39637c4700d9f52e76b345d9c837ed7abca7b9efaf955840a15c21"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -385,9 +385,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "f74097f148ef44493023a9bea6de030c23f230be",
-      "bytes": 1159498,
-      "sha256": "7dd1398ac91608a3bf016cc0f1ced2a61e92481d6a18645dac64265a3d7acbee"
+      "blob": "f6aa0c853b0113961d3b5f608bc63c31f1eea68d",
+      "bytes": 1159665,
+      "sha256": "71635c23067ce205204c944bac789b9f907c9dfa1a28086023947c49228b7149"
     },
     {
       "path": "docs/spec/CODEX_PHASE_9.md",
@@ -406,9 +406,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "cb89cf893aa4f46935a6eb54c230367059012b8c",
-      "bytes": 235088,
-      "sha256": "bfc0f221622b9568e64c45f8a5faa03ab3af212e8fd51adda268ce16ea3c269f"
+      "blob": "d46ed5de13f23cc4cb556215fe63e0b14fd5721e",
+      "bytes": 236534,
+      "sha256": "360724773ed5606ff59bcbfada359f2fa5809c1a1c5b7e70c3be410267b41934"
     }
   ],
   "evidence": [
@@ -578,7 +578,7 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "INTEGRATING",
+    "status": "VERIFYING",
     "unit": "26-evidence",
     "role": "coordinator",
     "completedUnits": [
@@ -669,13 +669,13 @@
     ],
     "blockers": [],
     "wholeStagePass": true,
-    "localGatesPass": false,
+    "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Reporting only. Record hosted measurements, diagnostics and PENDING stage CI. Verify no source changes since fc534b21 before publication."
+    "nextAction": "Verify reporting-only changes to three Markdown files from fc534b21. Save READY_TO_PUSH on 080a84fe, commit once, atomic publish, verify exact-SHA CI and merge to de-novo only on PASS."
   },
-  "parent": "67b83682ffbf9aa87041adab4bbe2324d9c84dcc",
+  "parent": "28c0e704d765531cbea44895422e547cd674cac9",
   "event": "save",
-  "nonce": "ce049a24-a8d2-4950-9f9f-138a62cc2278",
-  "recordedAt": "2026-12-21T18:35:59.541Z"
+  "nonce": "67b8982c-3233-43bd-9ccc-c0c86cf0338f",
+  "recordedAt": "2026-12-21T18:37:25.142Z"
 }

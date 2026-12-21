@@ -7733,3 +7733,75 @@ only. A separate lending test sets the reported figure directly
 under shipped rules and saves only after the engine reports again.
 These are controlled stress cases. Their frequency in ordinary
 play is unknown.
+
+### Stage 26 final verification
+
+After the interruption the coordinator restored checkpoint 108 and verified its 56 changed paths.
+The final reviewer checked all 57 paths including the [Codex runbook](../docs/spec/CODEX_PHASE_9.md).
+The reviewer independently reproduced all 2,916 study cases, the journal, collections, default,
+workout and eight profit rows. The example matched across three runs at 2,864,041 bytes,
+SHA-256 `cb9250e834edac214ff82e2e122dfb52ec79d8714b982fb825405d0bf76d547a`.
+The allocation misses and the held delinquent credit remain open in STATUS items 9, 10 and 23.
+
+On Codex the capital suite passed 16/17, then 14/17 twice. Only the 20 s deadline failed.
+Host CPU steal averaged 33.26% and 24.99% during the independent runs. The owner approved
+an isolated verification branch. [First setup](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50865559680)
+stopped before tests because the runner exposed no root cgroup limit files.
+[The next job](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50865867083/job/156999639672)
+reported available resources and checked the reviewed Git tree `fc534b210266101a8f58c03e0d1eb2cc161ecfcb`
+from checkpoint 116 against parent `da1398c5` before running the unmodified commands.
+Only reporting was added after that check. The hosted run used Linux x64, AMD EPYC 9V45,
+four CPUs, 16,759,390,208 bytes of memory, Node 24.24.0, pnpm 12.26.0, frozen dependencies
+and data `2026-06-30-ba8e91da0b`.
+
+All 195 tests in eleven syndication files passed in a single run, including all 17 capital cases.
+The ten Corporate cases passed in 45.8 s. Both workspaces ran all 36 inherited examples
+with the same 32 identical outputs and 88 extra zero rows as after round 1. The full default
+replay and both planning paths confirmed the figures above, including the peak gap at 141.
+
+**W13.** Three alternating pairs of `pnpm sim:run --months 120 --budgets --strict` ran alone
+on the same runner. B is the detached baseline and C the reviewed candidate. Every exit was zero.
+Hashes were `16f33bb978fb6977` and `1eaf2d0de9a80fc6`, respectively. Each printed 25.4 MB.
+The median of the three forecast medians rose from 78.54 to 80.26 ms (+2.19%).
+Preview rose from 91.13 to 96.20 ms (+5.56%). Both changes were below 20%.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) |
+|---|---:|---:|---:|---:|
+| B1 | 152 | 413 | 79.96 | 94.77 |
+| C1 | 157 | 428 | 83.15 | 96.20 |
+| B2 | 152 | 309 | 78.54 | 90.42 |
+| C2 | 151 | 389 | 80.26 | 90.90 |
+| B3 | 151 | 284 | 75.65 | 91.13 |
+| C3 | 147 | 282 | 76.68 | 96.91 |
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 94.59, 93.24, 84.13, 80.31, 81.80, 78.13, 79.96, 77.34, 75.13, 80.42, 114.77, 75.45, 75.43, 77.65, 75.14
+B1 preview 94.77, 99.21, 114.00, 99.61, 102.94, 91.78, 87.65, 88.64, 138.06, 92.77, 88.50, 90.26, 87.61, 95.22, 125.25
+C1 forecast 105.51, 98.43, 85.42, 83.15, 85.64, 80.39, 87.50, 84.79, 76.56, 77.77, 77.14, 75.05, 76.19, 76.44, 115.15
+C1 preview 101.58, 112.55, 107.86, 104.25, 107.21, 96.20, 95.45, 93.32, 95.96, 93.81, 94.34, 97.42, 94.74, 97.93, 91.17
+B2 forecast 96.77, 89.95, 81.79, 83.90, 80.58, 79.69, 78.62, 74.67, 78.54, 76.03, 74.50, 74.14, 73.46, 75.61, 73.75
+B2 preview 93.85, 97.93, 97.65, 99.90, 99.06, 92.26, 90.42, 87.50, 90.04, 91.75, 87.00, 88.51, 86.82, 90.42, 87.18
+C2 forecast 134.90, 96.86, 84.82, 80.65, 86.58, 83.31, 80.02, 76.62, 76.59, 84.68, 77.64, 74.14, 78.94, 80.26, 80.09
+C2 preview 99.02, 99.12, 96.46, 98.44, 103.31, 93.00, 88.57, 89.42, 90.78, 90.94, 89.46, 89.08, 86.55, 90.90, 88.05
+B3 forecast 90.72, 90.63, 82.62, 78.96, 86.63, 82.01, 78.50, 75.65, 72.80, 75.18, 74.58, 72.01, 71.60, 73.82, 73.69
+B3 preview 101.90, 103.95, 100.16, 100.75, 103.60, 96.55, 88.80, 90.40, 88.40, 90.85, 87.26, 91.13, 103.49, 88.44, 89.57
+C3 forecast 98.94, 90.63, 81.23, 80.15, 89.72, 83.08, 80.43, 76.68, 72.93, 73.71, 74.56, 73.48, 73.06, 74.98, 75.60
+C3 preview 97.07, 117.31, 96.91, 98.54, 101.09, 89.66, 87.79, 87.61, 87.98, 91.63, 88.65, 87.42, 100.57, 102.30, 133.60
+```
+
+**Full chain.** `VITEST_MAX_WORKERS=2 pnpm verify` passed all 14 steps in 839.530 s.
+Independent discovery and `node tools/partitions.ts --local` confirmed one pass per case
+for 2,935 Vitest cases in 201 files and 88 Playwright cases. Batch A took 9.294 s.
+Mean month 159 ms, slowest quarter 287 ms, forecast 91 ms, preview 107 ms.
+The two ordered replay pins and all eight calibration layers passed. Prior to publication
+the recovery evidence file `s26-verification.json` records the step times, all twelve diagnostic
+rows and the hashes of each CLI comparison. Keep the following observations for acceptance.
+
+- Industry diagnostics showed community margin 3.66% versus 3.81% and adjusted ROA
+  1.27% versus 1.37%. The first simulated quarter met its tolerances.
+- The failure panel flagged five earnings observations and one size row. Operations flagged
+  four annual rows. The calibration gates passed without changing the bands.
+- npm reported install scripts for pnpm. Vite warned about chunks above 1,200 kB.
+  The production index bundle was 2,118.54 kB before compression. Stage 26 adds no screen.
