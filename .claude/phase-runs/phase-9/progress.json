@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 246,
+  "sequence": 247,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:18:53.312Z"
+    "heartbeat": "2026-12-21T23:22:18.510Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -614,6 +614,13 @@
       "blob": "f9a26cbfb36a27666612246ae5b9774675e46fac",
       "bytes": 7179,
       "sha256": "18558d0401153c361174d92651b94b2628ee946207a6f7975fd1b2d3732ab34b"
+    },
+    {
+      "path": "s27-rb-lint-vitest.json",
+      "mode": "100644",
+      "blob": "10e4febac363cd65236a32607b4186ce840ef1df",
+      "bytes": 1606,
+      "sha256": "2a2ee0ce239bd5a51e2a499564adca607a4220ff5ca07a019c4da5cc889f3974"
     },
     {
       "path": "s27-rb-sim.json",
@@ -1513,12 +1520,16 @@
       {
         "id": "s27-rb-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-bids.test.ts packages/sim/test/loan-orders.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rb-lint-vitest.json"
       },
       {
         "id": "s27-rb-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-bids.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-market-bank-runoff.test.ts packages/sim/test/sales.test.ts packages/sim/test/programs.test.ts packages/sim/test/syndication-purchases.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rb-lint-vitest.json"
       },
       {
         "id": "s27-rb-sim",
@@ -1579,10 +1590,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit B review typecheck passed. Run independent rb lint, eight focused test files and probe with separate receipts."
+    "nextAction": "Independent review lint and 132/132 tests passed in eight files on bca484e2. Continue separate arithmetic probe and B1/B2 review. No verdict yet."
   },
-  "parent": "0caed281221a5190a8b346eee674d2b11f1fc6a5",
+  "parent": "041c89cc9e82d64e2c8e9d5aa414cf0079672672",
   "event": "save",
-  "nonce": "0c578063-7b6e-443a-82d5-c990f5f1364f",
-  "recordedAt": "2026-12-21T23:18:53.312Z"
+  "nonce": "2fec4976-bb1c-43ad-bccd-877556dc978d",
+  "recordedAt": "2026-12-21T23:22:18.510Z"
 }
