@@ -300,7 +300,7 @@ describe('a led piece on property through foreclosure and a balloon (rA N2)', ()
     const s = clone(led.s);
     const totals = { principal: 0, interest: 0, proceeds: 0, loss: 0, inKind: 0, forgiven: 0, recovered: 0 };
     const events: [number, string, number, number][] = [];
-    let oreo = 0, months = 0;
+    let oreo = 0, months = 0, forecast: { balance: number }[] | null = null;
     const borrower = need(piece(s)).borrower;
     while (desk(s).book.credits.some((x) => x.loan === led.loan)) {
       if (++months > 90) throw Error('The foreclosure never completed');
@@ -325,12 +325,21 @@ describe('a led piece on property through foreclosure and a balloon (rA N2)', ()
       }
       if (stage !== PAYING) expect(row).toMatchObject({ interest: 0, skim: 0 });
       if (stage === LATE.liquidation && !taken.length) expect(need(piece(s)).balance).toBe(before);
+      const waiting = piece(s);
+      if (waiting?.stage === LATE.liquidation && !forecast) {
+        // Written down and awaiting its foreclosure: a forecast, which draws nothing, completes none. The piece and the participants' share are held as they stand.
+        const hash = engine.hash(s);
+        forecast = engine.forecast(s, { months: 6 }).businesses.map((x) => need(need(need(x.find((y) => y.id === 1)).syndications).rows.find((r) => r.loan === led.loan)));
+        expect(engine.hash(s)).toBe(hash);
+        for (const r of forecast) expect(r).toMatchObject({ balance: waiting.balance, outstanding: theirs(waiting.balance), paying: false, principal: 0, interest: 0, proceeds: 0, loss: 0, inKind: 0 });
+      }
       expect(periodRecord(s.bank.ledger, m).closing[CUSTODY]).toBe(0);
       expect(accounted(s)).toBe(PLACED);
     }
     // Written down once at ninety days; then, when the foreclosure was done, the shortfall written off and the property taken.
     expect(events.map((e) => e[1])).toEqual(['charged', 'charged', 'taken'].slice(events.length === 2 ? 1 : 0));
     expect(events.at(-1)?.[1]).toBe('taken');
+    expect(forecast).toHaveLength(6);
     expect(totals.inKind).toBeGreaterThan(0);
     expect(totals.loss).toBeGreaterThan(0);
     expect(totals).toMatchObject({ proceeds: 0, forgiven: 0, recovered: 0 });
