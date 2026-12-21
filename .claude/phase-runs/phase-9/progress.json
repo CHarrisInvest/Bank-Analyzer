@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 219,
+  "sequence": 220,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:28:15.761Z"
+    "heartbeat": "2026-12-21T22:29:43.349Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -413,6 +413,13 @@
       "sha256": "03d930cfd1d0ec664a6f7926273ee63e16918de4b4328a4b40d11dcfe2001dd6"
     },
     {
+      "path": "s27-f5-sim.json",
+      "mode": "100644",
+      "blob": "8a907a34e0813310f3a87222c5713266fd9809ed",
+      "bytes": 499,
+      "sha256": "ed22dd9d886d9d371c3ba9ca48a5f0407027c6f25c5d722193489ac44c05dde4"
+    },
+    {
       "path": "s27-fix1.md",
       "mode": "100644",
       "blob": "82785d2fbc68ed94644c734b560f113cc0b9361b",
@@ -439,6 +446,13 @@
       "blob": "f422a4a2366cdc184fd9bbad2dd5b4ed14bdbf56",
       "bytes": 7275,
       "sha256": "c113e49358051d2a92e71ce7cf3e490c52c93b15c46d97723cca5614ac3947fd"
+    },
+    {
+      "path": "s27-fix5.md",
+      "mode": "100644",
+      "blob": "c6d721302d5dc2c4243d205bcf3a19139f8ef297",
+      "bytes": 6233,
+      "sha256": "c0791ccd0766acf0b557c9e8ee5c125cddc47da858e0061d8a94e3b6921639c5"
     },
     {
       "path": "s27-guard-check.md",
@@ -816,9 +830,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "FIXING",
+    "status": "BUILD_COMPLETE",
     "unit": "A",
-    "role": "fixer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1217,7 +1231,9 @@
       {
         "id": "s27-f5-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f5-sim.json"
       }
     ],
     "decisions": [
@@ -1262,10 +1278,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "5/5. Lint and all 86 focused cases passed. Capture s27-f5-sim then fresh independent review on unchanged a199648f."
+    "nextAction": "Correction 5/5 fixer ready. Full independent review of a199648f due. No B unless PASS."
   },
-  "parent": "73eb52ab2472daa9892a90b9ea613083dd9d2db2",
+  "parent": "cf0ff196a15307356a6b3a83ba2d111a065c3324",
   "event": "save",
-  "nonce": "1a6cdb7e-b538-43a9-9a33-20a9dc5c872e",
-  "recordedAt": "2026-12-21T22:28:15.761Z"
+  "nonce": "0ba459db-285a-4917-94ae-4f09f8d86ad4",
+  "recordedAt": "2026-12-21T22:29:43.349Z"
 }
