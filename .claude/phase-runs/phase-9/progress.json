@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 233,
+  "sequence": 234,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:53:42.853Z"
+    "heartbeat": "2026-12-21T22:54:23.540Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e6b358dccd65fbb0b8ce16e8a84beeeb62a4d659",
@@ -935,9 +935,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "B",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [
       "A"
     ],
@@ -1450,10 +1450,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "B1 initial build checkpoint e6b358dc passed lint, 51 tests and sim types. Next fresh B2 builder for player signature and review adapter, diligence risk, modes and item 17, then independent review of B. No approvals beyond A."
+    "nextAction": "Unit B initial build b2 from e6b358dc. Bind signed marketplace orders and actual look expenses, relationship, diligence, advisory-only control modes and item 17 tests. No C settlement, live publication or B approval."
   },
-  "parent": "c750fbd06b041a70565e3f5cbb9d18065dfe175c",
+  "parent": "f7a98e0241b681977e5ca3651c7ebb8a55e21e8f",
   "event": "save",
-  "nonce": "f71d3bc4-8664-4258-a144-e3d903f75310",
-  "recordedAt": "2026-12-21T22:53:42.853Z"
+  "nonce": "479d9f72-8d86-4d79-b723-43ff40492c7c",
+  "recordedAt": "2026-12-21T22:54:23.540Z"
 }
