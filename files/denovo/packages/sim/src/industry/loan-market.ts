@@ -15,9 +15,8 @@ function amount(n: number) {
   return n;
 }
 
-/** Runoff and losses come off the sheet separately. Only a completely
- * empty grid can establish that a sub-cent remainder is rounding.
- * Check the original tie first and never change the reported balance.
+/** Check the original tie before interpreting runoff. Neither the reported
+ * balance nor the surviving fractions of a cohort are changed here.
  */
 function inventory(model: IndustryModel, s: IndustryState, bank: number, book: number, line: number) {
   const stock = Number(s.sheet[bank * model.sheet.count + line]);
@@ -25,8 +24,20 @@ function inventory(model: IndustryModel, s: IndustryState, bank: number, book: n
   const start = (bank * model.books.length + book) * width;
   let total = 0;
   for (let i = start; i < start + width; i++) total += amount(Number(s.loans.balance[i]));
-  if (!(Math.abs(stock - total) < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
-  return { start, total, stock: total === 0 && Math.abs(stock) < 1 / 100 ? 0 : amount(stock) };
+  const difference = Math.abs(stock - total);
+  if (!(difference < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
+  if (total === 0 && difference < 1 / 100) return { start, total, stock: 0 };
+  // A sheet can cross zero just before the last cells run off. With
+  // opposite signs the difference covers BOTH magnitudes. Even across
+  // every book at the bank these residues must sum to less than a cent.
+  if (stock < 0 && difference * model.books.length < 1 / 100 && Number.isSafeInteger(s.creditMonths)) {
+    // For a book running off from its filing, each close subtracts payments
+    // and losses separately (month.resolve). Allow two binary64 roundings
+    // of at most half an epsilon at the opening scale per credit pass.
+    const opening = amount(Number(model.column(String(model.sheet.columns[line]))[bank]));
+    if (difference <= opening * Number.EPSILON * s.creditMonths) return { start, total, stock: 0 };
+  }
+  return { start, total, stock: amount(stock) };
 }
 
 /** Never offer the fractional cent left with an AI holder. */

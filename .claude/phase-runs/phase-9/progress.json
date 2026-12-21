@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 183,
+  "sequence": 184,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:01:52.809Z"
+    "heartbeat": "2026-12-21T21:06:15.353Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
+  "candidate": "83a8e383e627eb505fd095dfb950082c95a16baa",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "f58b2198f51c91376a11ddfd35eeb086ff101ab7",
-      "bytes": 14267,
-      "sha256": "97cf201e954bdadd535cef32fa990458101ecfd8a3714551316bd6821c85a36e"
+      "blob": "adb6b9329c7b21ab6f0978776b205a00daab691d",
+      "bytes": 15003,
+      "sha256": "0c101e2c922b3fb6844fa763b95ca223cc20afa38c4bb20d13e41993dffd077b"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-history.test.ts",
@@ -824,8 +824,8 @@
     "ciCheck": null,
     "nextAction": "Stage 27 A owner-approved round 3/3 used. Fresh fixer on 65d97aa8 to resolve 351-month runoff. Preserve controls and W8, require tests and independent A review. No fourth correction."
   },
-  "parent": "e4c2b3e6149d58b38b3d2c5f0af8b334e227f824",
-  "event": "save",
-  "nonce": "1be8055b-8c86-4cfe-b6c8-3f38a0ab9787",
-  "recordedAt": "2026-12-21T21:01:52.809Z"
+  "parent": "64e7bf973c8b3bf0d45a62cd5217f0723a770023",
+  "event": "autosave",
+  "nonce": "ccf45dce-c584-4362-ae43-b43d34478197",
+  "recordedAt": "2026-12-21T21:06:15.353Z"
 }
