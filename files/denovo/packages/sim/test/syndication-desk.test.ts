@@ -404,8 +404,9 @@ describe('the desk’s standing, modes and saves', () => {
     };
     expect(broken(() => undefined)).not.toThrow();
     expect(broken((g) => { last(g).fee += 1; })).toThrow();
-    expect(broken((g) => { need(last(g).rows[0]).principal += 1; })).toThrow();
-    expect(broken((g) => { need(last(g).rows[0]).skim -= 1; })).toThrow();
+    const row = (g: GameState) => need(last(g).rows[0]) as { principal: number; skim: number };
+    expect(broken((g) => { row(g).principal += 1; })).toThrow();
+    expect(broken((g) => { row(g).skim -= 1; })).toThrow();
     expect(broken((g) => { last(g).cost -= 1; })).toThrow();
     expect(broken((g) => { need(desk(g).book.credits[0]).balance -= 1; })).toThrow();
     expect(broken((g) => { Reflect.deleteProperty(need(g.bank.loans.material.loans.find((x) => x.agent === 1)), 'agent'); })).toThrow();
@@ -413,6 +414,28 @@ describe('the desk’s standing, modes and saves', () => {
     expect(broken((g) => { g.bank.loans.material.agentEvents = []; })).toThrow();
     expect(broken((g) => { desk(g).seats = 2; })).toThrow();
     expect(broken((g) => { g.bank.ledger.balances[CUSTODY] = 1; g.bank.ledger.balances[CASH] = Number(g.bank.ledger.balances[CASH]) + 1; })).toThrow();
+  });
+
+  it('shows the line its own fees and costs in every closed span, with nothing plugged and the credit left with the loan product', () => {
+    const s = clone(one.s);
+    play(s, 2);
+    const closes = desk(s).history;
+    for (const span of ['month', 'quarter', 'ytd', 'trailing'] as const) for (const method of ['revenue', 'rwa'] as const) {
+      const report = engine.profitability(s, { span, method });
+      const line = need(report.health.find((x) => x.name === 'syndications'));
+      const months = new Set(line.monthly.map((x) => x.month));
+      const rows = closes.filter((x) => months.has(x.month));
+      // Agent fee and servicing fee as earned; people, platform and administration as paid.
+      expect(line.fees).toBe(rows.reduce((a, x) => a + x.fee - x.partner + x.skim, 0));
+      // The signed platform commitment was expensed once, in the month it was funded.
+      expect(line.direct).toBe(rows.reduce((a, x) => a + x.cost, 0) + (months.has(desk(s).paid) ? commitment(terms) : 0));
+      expect(line).toMatchObject({ interestIncome: 0, provision: 0, rwa: 0, ftp: 0 });
+      expect(report.totals.ftp).toBe(0);
+      expect(need(report.syndications).map((x) => x.month)).toEqual(rows.map((x) => x.month));
+    }
+    // The month the credit closed carries the one agent fee.
+    const month = need(engine.profitability(s, { span: 'quarter', method: 'revenue' }).health.find((x) => x.name === 'syndications')).monthly;
+    expect(month.map((x) => x.fees)).toEqual(closes.slice(-3).map((x) => x.fee + x.skim));
   });
 
   it('forecasts through the same engine without leading, drawing or changing the game', () => {
