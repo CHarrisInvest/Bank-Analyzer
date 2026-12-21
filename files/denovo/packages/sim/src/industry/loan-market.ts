@@ -15,13 +15,30 @@ function amount(n: number) {
   return n;
 }
 
-// A sheet can cross zero just before the last cells run off. With opposite
-// signs the difference covers both magnitudes. Even across every book at
-// the bank these residues must sum to less than one transferable cent.
-function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, book: number, start: number, difference: number) {
-  if (difference * model.books.length >= 1 / 100 || !Number.isSafeInteger(s.creditMonths) || s.creditMonths < 1) return false;
+// A sheet can cross zero before the last cells run off, or retain a
+// fraction after the grid empties. Check the scale of each discrepancy
+// independently of the bank-wide monetary limit.
+function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, book: number,
+  start: number, stock: number, total: number) {
+  const difference = Math.abs(stock - total);
   const source = model.books[book];
   if (!source) return false;
+  // Negative closes extinguish the allowance (bookProvision). A
+  // still-reserved book keeps only its earlier, narrower filing test:
+  // never extend its old individual limit or infer later production.
+  const acl = Number(s.allowance[bank * model.books.length + book]);
+  if (!Number.isFinite(acl) || acl < 0) return false;
+  const youngest = Math.max(model.config.minRemainingTermMonths, source.termMonths - Number(model.bucketAge[0]));
+  const reserved = stock <= 0 && acl !== 0;
+  if (reserved && (total === 0 || s.creditMonths > youngest || difference * model.books.length >= 1 / 100)) return false;
+  let longest = 0;
+  for (let i = start; i < start + model.cohortTiers * model.buckets; i++) {
+    if (s.loans.balance[i] === 0) continue;
+    const term = Number(s.loans.remTerm[i]);
+    if (!(term > 0 && term <= Math.max(youngest, source.termMonths + 1))) return false;
+    longest = Math.max(longest, term);
+  }
+
   // For a book running off from its filing, each close subtracts payments
   // and losses separately (month.resolve). Allow two binary64 roundings
   // of at most half an epsilon at the opening scale per credit pass.
@@ -34,20 +51,11 @@ function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, boo
   for (const [b, closed] of s.closed.entries()) if (closed >= 0) opening += amount(Number(filed[b]));
   if (difference <= opening * error) return true;
 
-  // Later production can dwarf the filing. Require an extinguished ACL
-  // (bookProvision) and evidence of that production in surviving stock.
-  // Opening terms count down once a month and aging only blends them.
-  // Even after an assumption none can outlast the youngest opening loan.
-  if (s.allowance[bank * model.books.length + book] !== 0) return false;
-  const youngest = Math.max(model.config.minRemainingTermMonths, source.termMonths - Number(model.bucketAge[0]));
-  let longest = 0;
-  for (let i = start; i < start + model.cohortTiers * model.buckets; i++) {
-    if (s.loans.balance[i] === 0) continue;
-    const term = Number(s.loans.remTerm[i]);
-    if (!(term > 0 && term <= Math.max(youngest, source.termMonths + 1))) return false;
-    longest = Math.max(longest, term);
-  }
-  if (longest <= youngest - s.creditMonths) return false;
+  // Later production can dwarf the filing. An unopened book cannot
+  // originate (month.resolve). Where cells survive, require a term
+  // later than any opening loan could retain. Empty cells keep stale
+  // terms, so only the monetary and history bounds apply there.
+  if (reserved || !(opening > 0) || (total > 0 && longest <= youngest - s.creditMonths)) return false;
 
   // There is no saved peak by book. Use the bank's observed gross assets
   // at opening or now as a proxy for the scale it could have lent on.
@@ -60,20 +68,40 @@ function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, boo
   return Number.isFinite(scale) && difference <= scale * (3 * error / 2);
 }
 
-/** Check the original tie before interpreting runoff. Neither the reported
- * balance nor the surviving fractions of a cohort are changed here.
+/** Read the bank once, returning the grid total for a requested delivery.
+ * Only the local stock used for planning or supply can be set to zero.
+ * Never offset a positive empty-grid remainder against a negative one.
  */
-function inventory(model: IndustryModel, s: IndustryState, bank: number, book: number, line: number) {
-  const stock = Number(s.sheet[bank * model.sheet.count + line]);
+function inventory(model: IndustryModel, s: IndustryState, bank: number, through: number,
+  stocks: Float64Array, requested?: number) {
   const width = model.cohortTiers * model.buckets;
-  const start = (bank * model.books.length + book) * width;
-  let total = 0;
-  for (let i = start; i < start + width; i++) total += amount(Number(s.loans.balance[i]));
-  const difference = Math.abs(stock - total);
-  if (!(difference < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
-  if (total === 0 && difference < 1 / 100) return { start, total, stock: 0 };
-  if (stock < 0 && runoffResidue(model, s, bank, book, start, difference)) return { start, total, stock: 0 };
-  return { start, total, stock: amount(stock) };
+  let requestedTotal = 0, residue = 0, correction = 0;
+  // Compensated addition keeps small cells beside larger remainders
+  // when comparing their combined magnitude with one cent.
+  function add(value: number) {
+    const next = residue + value;
+    correction += (Math.max(residue, value) - next) + Math.min(residue, value);
+    residue = next;
+  }
+  model.books.forEach(({ line }, book) => {
+    const stock = Number(s.sheet[bank * model.sheet.count + line]);
+    const start = (bank * model.books.length + book) * width;
+    let total = 0;
+    for (let i = start; i < start + width; i++) total += amount(Number(s.loans.balance[i]));
+    const difference = Math.abs(stock - total);
+    if (!(difference < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
+    if (book === requested) requestedTotal = total;
+    if (difference && (stock <= 0 || total === 0)) {
+      if (!Number.isSafeInteger(s.creditMonths) || s.creditMonths < 1 || s.creditMonths > through ||
+        !runoffResidue(model, s, bank, book, start, stock, total)) throw new RangeError('Invalid industry loan amount');
+      // Opposite signs or an empty side: the gap is the sum of magnitudes.
+      add(Math.abs(stock));
+      if (total > 0) for (let i = start; i < start + width; i++) add(Number(s.loans.balance[i]));
+      stocks[book] = 0;
+    } else stocks[book] = amount(stock);
+  });
+  if (residue + correction >= 1 / 100) throw new RangeError('Invalid industry loan amount');
+  return requestedTotal;
 }
 
 /** Never offer the fractional cent left with an AI holder. */
@@ -201,10 +229,11 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
       s.enforcement[b] !== 0 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) continue;
     const balance = (line: number) => amount(Number(s.sheet[b * sheet.count + line]));
     let filed = 0, held = 0, cre = 0;
-    books.forEach(({ line }, k) => {
+    // Lock reads completed credit passes only.
+    inventory(model, s, b, month, stock);
+    books.forEach((_, k) => {
       filed += amount(Number(lines[k]?.[b]));
-      const current = inventory(model, s, b, k, line).stock;
-      stock[k] = current;
+      const current = Number(stock[k]);
       held += current;
       if (routes[k]?.cre) cre += current;
     });
@@ -286,7 +315,10 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
       g.scheme.kind !== 'seasoning' || g.quantized || g.tiers !== model.cohortTiers ||
       g.buckets !== model.buckets || g.products !== model.books.length || g.banks !== model.count ||
       !Number.isSafeInteger(order.sell) || order.sell < 0 || order.buy !== 0) throw new RangeError('Invalid market book');
-  const { start, stock, total } = inventory(model, s, b, book, source.line);
+  // Delivery may follow this month's credit pass.
+  const stocks = new Float64Array(model.books.length);
+  const total = inventory(model, s, b, month + 1, stocks, book);
+  const start = bp * g.tiers * g.buckets, stock = Number(stocks[book]);
   let behind = 0, fresh = 0;
   for (let cell = start; cell < start + g.tiers * g.buckets; cell += g.buckets) {
     const justMade = amount(Number(g.fresh[cell / g.buckets]));
