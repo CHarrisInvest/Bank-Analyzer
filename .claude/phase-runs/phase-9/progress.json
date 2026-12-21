@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 251,
+  "sequence": 252,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:31:05.946Z"
+    "heartbeat": "2026-12-21T23:33:09.807Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "2cec996ed10e735afaf4b9e1a0aebfb20f1c672f",
+  "candidate": "7194d47f4203a128a234c1b801db0e03eeff311e",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -80,6 +80,13 @@
       "blob": "e4e2bee125a26a0f8d241dcbe55d20ad397f12cd",
       "bytes": 58582,
       "sha256": "8e3d68c15fba2f532e9baaed506e182082d4ab06ecbf0e88164909ab070e381f"
+    },
+    {
+      "path": "denovo/packages/sim/test/industry-split.test.ts",
+      "mode": "100644",
+      "blob": "fdd3a99cbfe6e89aa785c56d596440ce5bdc5fcc",
+      "bytes": 10997,
+      "sha256": "2d3ee77f2c593a17161220f236feccbfb1fe89559ac3542195c706d7201f63f9"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -1640,8 +1647,8 @@
     "ciCheck": null,
     "nextAction": "C1 initial build starts with industry/month.ts split, same no-trade results, before settlement wiring. Fresh builder /workspace/scratch/stage27/c1."
   },
-  "parent": "9f0ad6427456a70b3c0ab0ee4a7f240bf734bf1a",
+  "parent": "eef8515b6415b01aa06becf8191642c62f05deb5",
   "event": "autosave",
-  "nonce": "da2667f8-6554-42f3-87b8-b55a22851191",
-  "recordedAt": "2026-12-21T23:31:05.946Z"
+  "nonce": "5d3af990-e44b-4a2c-b58a-24712e3be860",
+  "recordedAt": "2026-12-21T23:33:09.807Z"
 }
