@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 236,
+  "sequence": 237,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:01:09.838Z"
+    "heartbeat": "2026-12-21T23:03:14.440Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "02344770672834a038378ab03f2e356783f08d00",
+  "candidate": "5ea33e032db2189c7560ab75485a20be8e56403a",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -122,6 +122,13 @@
       "blob": "76607a6cd49a12ac91a973f4a83e7846188e580c",
       "bytes": 14623,
       "sha256": "a44eccc6033c5f392b8da4998c80c318bd48d88f20a8038b166f4f95e23c6c4d"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-orders.test.ts",
+      "mode": "100644",
+      "blob": "4d17ef067dfa7ed7c9d8c96436f21c9222793e7a",
+      "bytes": 16394,
+      "sha256": "77bd5560232edd76f37ca25403cd8f69f9858ee737b15f01e5b9d77632e484ad"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -1459,8 +1466,8 @@
     "ciCheck": null,
     "nextAction": "Unit B initial build b2 from e6b358dc. Bind signed marketplace orders and actual look expenses, relationship, diligence, advisory-only control modes and item 17 tests. No C settlement, live publication or B approval."
   },
-  "parent": "0406159456d678e594cbff4c42af0d65dc605a29",
+  "parent": "2a6dde760877bbb98719d4aedca0589e574f36b4",
   "event": "autosave",
-  "nonce": "3b7b7f16-74ee-4c96-9e8d-8316d06a9e66",
-  "recordedAt": "2026-12-21T23:01:09.838Z"
+  "nonce": "8fb31b36-5dda-4e9d-b3f4-a2863428e1d1",
+  "recordedAt": "2026-12-21T23:03:14.440Z"
 }
