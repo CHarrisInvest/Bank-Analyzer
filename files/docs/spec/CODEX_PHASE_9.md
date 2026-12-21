@@ -30,6 +30,25 @@ node .claude/phase-9/recovery.mjs status
 node .claude/phase-9/recovery.mjs verify 1485d62617a684642b270019959956b44ba23316
 ```
 
+Use the following cross-check immediately after a clean restore, before assigning work. Set `TIP` to the last confirmed full SHA returned by acquisition. This reads both tips again and fails on a different branch, parent or candidate, an expired lease or unsaved changes. Skip it only for the recovery protocol's matching unpublished commit path. It supplements the manual review of the manifest and evidence.
+
+```sh
+node --input-type=module - "$TIP" <<'JS'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+const run = (program, ...args) => execFileSync(program, args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim()
+const read = action => JSON.parse(run(process.execPath, '.claude/phase-9/recovery.mjs', action))
+const local = read('inspect')
+const remote = read('status')
+assert.equal(run('git', 'branch', '--show-current'), 'phase-9')
+assert.equal(run('git', 'rev-parse', 'HEAD'), remote.base)
+assert.ok(remote.lock && !remote.expired)
+assert.equal(remote.tip, process.argv[2])
+for (const key of ['tip', 'base', 'candidate', 'files']) assert.deepEqual(local[key], remote[key])
+console.log(remote.progress.stage, remote.progress.status, remote.candidate)
+JS
+```
+
 The official stage commit deliberately says PENDING. Its DONE receipt travels in the next checkpoint's `files/docs/spec/STATUS.md` and is carried into the following stage commit. Check the exact official SHA and six Actions jobs before advancing. If a merge to `de-novo` also ran checks, the branch and event matter. Use the **phase-9 workflow_dispatch** run. Never infer approval from a green push on another branch.
 
 ## Resume exactly once

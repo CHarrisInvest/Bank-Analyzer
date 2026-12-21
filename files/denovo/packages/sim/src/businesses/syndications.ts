@@ -134,7 +134,9 @@ export function submitSyndications(c: Catalog, s: GameState, order: SyndicationO
 /**
  * The policy in force under the desk's mode (26 §§1–2). By hand the player's values stand. A
  * policy keeps them inside the house's bounds. A department head uses the house's own hold and
- * fee, and leads nothing while the bank is short of capital or under an order.
+ * fee, and pauses leading while the bank is short of capital or under an order.
+ * In every mode lockSyndications also stops new leads during a run or when the bank
+ * is below well capitalized. It leaves the player's settings intact.
  */
 export function policyInForce(c: Catalog, s: GameState, p: SyndicationPolicy): SyndicationPolicy {
   const q = c.config.syndications;
@@ -166,8 +168,8 @@ export function partsOutstanding(c: Catalog, s: GameState): number {
 }
 /**
  * What the rule knows as the month opens (C2): the limits on capital as last reported, the
- * parts already held, and whether it proposes anything at all. Capital is recorded as it was
- * reported, below nothing where it is; the limits on it are then nothing. Proposing is intake: it stops
+ * parts already held, and whether it proposes anything at all. Keep reported capital even
+ * when it is negative. The lending and concentration limits then fall to zero. Proposals stop
  * with the desk's authority, and a department head proposes nothing while depositors are
  * running on the bank, or while it is short of capital or held by an order. The player's own
  * signed order is not the rule's to stop: it goes to the marketplace whatever `open` says.
@@ -481,7 +483,8 @@ function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): bool
   if (!p) return false;
   const levels = c.config.programs.participations.diligence, r = p.rule;
   const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
-  // Total capital is kept as it was last reported, and an open bank may report it below nothing (`bank/capital.ts` puts no floor under it): the figure is whole cents of either sign. The limits worked out from it are never below nothing, and are nothing where it is.
+  // bank/capital.ts can report negative total capital for an open bank.
+  // Only the reported figure is signed. Both lending limits must be zero at or below zero capital.
   if (p.month !== h.month || ![p.legal, p.house, p.outstanding, p.bought, p.diligence, p.declined].every(whole) || !Number.isSafeInteger(p.capital) || (p.capital <= 0 && p.legal + p.house > 0) || typeof p.open !== 'string' ||
     !(r.amount > 0 && r.amount <= 1) || !Number.isInteger(r.grade) || r.grade < 0 || r.grade >= c.tiers || !levels[r.diligence] || !(r.concentration >= 0)) return true;
   const facts: BuyFacts = { month: p.month, legal: p.legal, house: p.house, capital: p.capital, outstanding: p.outstanding, open: p.open };

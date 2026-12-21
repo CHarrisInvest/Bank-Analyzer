@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 111,
+  "sequence": 112,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:31:15.225Z"
+    "heartbeat": "2026-12-21T17:33:26.068Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "7345fcbfac8c38dad60b63164bbb14679bcda0fa",
+  "candidate": "89ca960c6d48df24d6199eaffedacce0c2872be6",
   "files": [
     {
       "path": "denovo/README.md",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/agents/syndication-policy.ts",
       "mode": "100644",
-      "blob": "37cb6665bf3295248472086481d20f233745a08a",
-      "bytes": 8073,
-      "sha256": "5e64b8683372b8a60c3f021a0bfab663254f5ba407bbe18b90015d73c726b5d1"
+      "blob": "c308e237cfe7a9a62cc262e86e73753d51b21aba",
+      "bytes": 8107,
+      "sha256": "64a1e44860410b8779921a7acfbd85f8e0eb5985395009189143bfa93f586f82"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "597eab9fc5d753775facfa57ac29a97d36e115ac",
-      "bytes": 36093,
-      "sha256": "c87d84c7de0ce7286b8bfeeeae2f8c50a13f1d8dbe61c04ba8e765f857d6857e"
+      "blob": "6c659137ce1df80e7615a810331935530e89806e",
+      "bytes": 36142,
+      "sha256": "46532f1a5beca555e4f9dca8c636fba6612a1843facf5928065dbbb3e4cf20b5"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -392,9 +392,9 @@
     {
       "path": "docs/spec/CODEX_PHASE_9.md",
       "mode": "100644",
-      "blob": "a96d9e5b23343327f9f6e1650bef7f033ce8d984",
-      "bytes": 6821,
-      "sha256": "c88cc14cbea0f705da4bfa64d2e5d03b187706ed933ac8b64f98ef4d6907ae7e"
+      "blob": "5696b1c01fac10f33c10005e3dbbe48977a18b2d",
+      "bytes": 8036,
+      "sha256": "057115642f672976bd6ebc2fabccadb03c43492463f69355f3061be338df1cff"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -573,8 +573,8 @@
     "ciCheck": null,
     "nextAction": "Fresh fixer to reconcile 100..108 in same round 2 including evidence, focused tests and unfinished records. Coordinator adds Codex handoff. Then fresh independent final review."
   },
-  "parent": "06c1549e7a1f6750b2b90e5aece0f217ee5b0b43",
+  "parent": "7de2dce3d6cd61f7ce38dc8497635359033036bd",
   "event": "autosave",
-  "nonce": "c48d5fa3-62a1-42bf-b4cc-5791a8506311",
-  "recordedAt": "2026-12-21T17:31:15.225Z"
+  "nonce": "0e7f8908-f2f5-4773-8005-4cd63e1f82c4",
+  "recordedAt": "2026-12-21T17:33:26.068Z"
 }
