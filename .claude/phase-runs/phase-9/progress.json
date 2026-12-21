@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 80,
+  "sequence": 81,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T11:02:02.597Z"
+    "heartbeat": "2026-12-21T11:10:12.425Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "d2d6e9e9fd1f62d038fedce73d95053ec3e8a414",
+  "candidate": "df0d7ae1f9e867b3569bd957359fdd93899ddccf",
   "files": [
     {
       "path": "denovo/README.md",
@@ -385,9 +385,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "9df4323fe01d9305958b16da09bd8229959fe0f5",
-      "bytes": 542168,
-      "sha256": "113dc56c0c1852b96472edeef587d1b37d8820e8f441b6183e72de17f1e66c47"
+      "blob": "0d18bbb17bbd0fbfa333ef90bc4c84f7ad8a95fc",
+      "bytes": 553194,
+      "sha256": "739c12f3bf9639d66cbd2f14b95053656c4f937537644865e30bf335295fa748"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -515,8 +515,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "d6d8256aa95750fb41012ddeac60d03b420f1ef9",
-  "event": "save",
-  "nonce": "f01d43cc-f1d2-4601-bb39-7feaeea55f0b",
-  "recordedAt": "2026-12-21T11:02:02.597Z"
+  "parent": "fd0a5e04fe302d32c065c43761427941d25856f2",
+  "event": "autosave",
+  "nonce": "f4cf41f8-e7cf-4f82-8a9b-d6f512f3ae50",
+  "recordedAt": "2026-12-21T11:10:12.425Z"
 }
