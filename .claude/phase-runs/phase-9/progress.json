@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 240,
+  "sequence": 241,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:09:26.976Z"
+    "heartbeat": "2026-12-21T23:09:50.280Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "76ab5dff8ee2c6de1f4f54f2e9f642d0470aafb6",
@@ -970,9 +970,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "B",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [
       "A"
     ],
@@ -1509,10 +1509,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh B3 continuation of the unfinished B2 sales fixture. Preserve all checks, complete focused tests and typecheck before independent review."
+    "nextAction": "Finish the same initial B build with a fresh B3 assignment. Preserve all assertions and all tests. No verdict or new correction round."
   },
-  "parent": "3edb298dc16a9f3029c3477c79465ad852a6752f",
+  "parent": "52f9f399c04b65bf4c53399091d2a276c1d53a7d",
   "event": "save",
-  "nonce": "cc910a83-d452-4959-9a1a-605349e07b9e",
-  "recordedAt": "2026-12-21T23:09:26.976Z"
+  "nonce": "3ba46070-bc02-48a9-a01c-465db7587cc3",
+  "recordedAt": "2026-12-21T23:09:50.280Z"
 }
