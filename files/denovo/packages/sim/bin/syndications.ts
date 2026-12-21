@@ -8,6 +8,7 @@
 import { bankConfig, type BusinessTerms } from '@denovo/config';
 import { createEngine, money, purchaseRisk, relationshipWith, type DecisionPatch, type GameState, type ParticipationOffer } from '../src/index';
 import { leafOf } from '../src/accounting/coa';
+import { log, normalCdf } from '../src/core/dmath';
 import { periodRecord } from '../src/accounting/ledger';
 import { study } from '../src/businesses/syndication-economics';
 import { retainedPieces } from '../src/businesses/syndications';
@@ -55,14 +56,14 @@ function open(t: BusinessTerms, equity: number) {
   const s = file(t, equity);
   const trace: { month: number; status: string; commitment: string; seats: number }[] = [];
   for (;;) {
-    const month = s.meta.monthIndex, b = need(s.businesses.cases[0]);
+    const month = s.meta.monthIndex, status = need(s.businesses.cases[0]).status;
     if (month > 30) throw Error('The desk never opened');
-    if (b.status === 'expired') sign(s, { business: { month, id: 1, action: 'renew' } });
+    if (status === 'expired') sign(s, { business: { month, id: 1, action: 'renew' } });
     const funded = !!s.entityBooks?.syndications;
     const tried = funded ? 'funded' : engine.submitDecisions(s, { entityOrders: [{ id: 1, action: 'commit', month, amount: commitment(t) }] }).ok ? 'accepted' : 'refused';
     play(s);
     const seats = s.entityBooks?.syndications?.[0]?.history.at(-1)?.seats ?? 0;
-    trace.push({ month, status: b.status, commitment: tried, seats });
+    trace.push({ month, status, commitment: tried, seats });
     if (seats > 0) break;
   }
   return { s, trace };
@@ -96,7 +97,8 @@ function timing() {
   const built = open(terms, 30_000_000), with_ = open(partner, 30_000_000);
   const facts = ({ s, trace }: ReturnType<typeof open>) => {
     const b = need(s.businesses.cases[0]), refused = trace.filter((x) => x.commitment === 'refused');
-    return { filed: b.filed, earliest: b.earliest, effective: b.effective, lastBlocked: refused.at(-1)?.month ?? null, funded: desk(s).paid, producer: need(trace.at(-1)).month, trace };
+    // The last turn a commitment was refused, the first it was accepted, the month it was funded at 11a and the month the producer joined.
+    return { filed: b.filed, earliest: b.earliest, effective: b.effective, lastBlocked: refused.at(-1)?.month ?? null, firstAccepted: trace.find((x) => x.commitment === 'accepted')?.month ?? null, funded: desk(s).paid, producer: need(trace.at(-1)).month, trace };
   };
   return { build: facts(built), partner: facts(with_), advice: q.advice, assets: need(built.s.bank.capital).totalAssets, lockedBySize: false };
 }
@@ -127,17 +129,18 @@ function servicing(led: ReturnType<typeof lead>) {
   const months = [];
   for (let k = 0; k < 6; k++) {
     play(s);
-    const h = last(s), row = need(h.rows[0]);
+    const h = last(s), row = need(h.rows.find((x) => x.loan === credit.loan));
     months.push({ month: h.month, principal: row.principal, interest: row.interest, servicingFee: row.skim, remitted: row.remitted.reduce((a, x) => a + x, 0), outstanding: row.outstanding,
       pieceKept: row.balance, cost: h.cost, custody: custody(s, h.month), journal: journal(s, h.month) });
   }
   sign(s, { modes: { materialLoans: 'manual' }, loanActions: [{ loan: credit.loan, action: 'secure' }] });
   play(s, 1, leaving);
-  const h = last(s), row = need(h.rows[0]);
+  const h = last(s), row = need(h.rows.find((x) => x.loan === credit.loan));
   const payoff = { month: h.month, principal: row.principal, interest: row.interest, servicingFee: row.skim, remitted: row.remitted.reduce((a, x) => a + x, 0), outstanding: row.outstanding,
-    credits: desk(s).book.credits.length, custody: custody(s, h.month), journal: journal(s, h.month) };
+    stillLed: desk(s).book.credits.some((x) => x.loan === credit.loan), custody: custody(s, h.month), journal: journal(s, h.month) };
   play(s, 2);
-  return { placed: credit.placed, retained: credit.retained, months, payoff, after: desk(s).history.slice(-2).map((x) => [x.month, x.rows.length, x.collected, x.remitted, x.stock]) };
+  // Nothing more is collected for a credit that was paid off. (A later credit of the bank's own lending may be led meanwhile.)
+  return { placed: credit.placed, retained: credit.retained, months, payoff, after: desk(s).history.slice(-2).map((x) => ({ month: x.month, rowsOfThisCredit: x.rows.filter((r) => r.loan === credit.loan).length, custody: custody(s, x.month) })) };
 }
 
 function defaulted(led: ReturnType<typeof lead>) {
@@ -145,15 +148,15 @@ function defaulted(led: ReturnType<typeof lead>) {
   const totals = { principal: 0, interest: 0, proceeds: 0, loss: 0, forgiven: 0, inKind: 0, skim: 0 };
   const events: Record<string, number> = {};
   let months = 0, custodyMost = 0, bankLoss = 0;
-  while (desk(s).book.credits.length > 0) {
+  while (desk(s).book.credits.some((x) => x.loan === credit.loan)) {
     if (++months > 90) throw Error('The credit never resolved');
     // An invented borrower in certain trouble; the credit model then takes its own course.
     const piece = need(s.bank.loans.material.loans.find((x) => x.id === credit.loan));
     piece.health = Math.max(piece.health, 30);
     play(s);
-    const h = last(s), row = need(h.rows[0]);
+    const h = last(s), row = need(h.rows.find((x) => x.loan === credit.loan));
     for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += row[key];
-    for (const e of h.tape.events) {
+    for (const e of h.tape.events.filter((x) => x.loan === credit.loan)) {
       events[e.kind] = (events[e.kind] ?? 0) + 1;
       if (e.kind === 'charged') bankLoss += e.amount;
     }
@@ -309,20 +312,47 @@ export function installation(assets: number) {
     piecesKept: retainedPieces(c, s, 1).reduce((n, x) => n + x.balance, 0), conditional, months };
 }
 
+/** The same bank left to its own lending for two years: what its one funnel offers the desk unprompted. */
+function unprompted(assets: number) {
+  const s = openDesk(Math.round(assets * q.study.capital) / 100), start = s.meta.monthIndex;
+  sign(s, { syndications: { month: start, id: 1, policy: byHand(q.hold.standard, q.fees[1]) } });
+  play(s, 24);
+  const closes = desk(s).history.filter((h) => h.month >= start);
+  return { months: closes.length, led: closes.reduce((n, h) => n + h.led.length, 0), placed: closes.reduce((n, h) => n + h.placed, 0), fees: closes.reduce((n, h) => n + h.fee, 0) };
+}
+
+/**
+ * Of each product the desk may lead, the share of its credits by count that it would lead at a
+ * hold: larger than the hold, with the agent's least share inside it and the rest no more than
+ * the panel takes of one credit. From the sizes credits are drawn at (`material.json`).
+ */
+function funnel(capital: number, hold: number) {
+  const legal = Math.floor(capital * c.config.material.lendingLimit.shareOfCapital), limit = Math.floor(legal * hold);
+  const most = Math.min(Math.floor(limit / q.skin), limit + q.panel.members * q.panel.ticket);
+  const below = (cents: number, size: { median: number; sigma: number }) => normalCdf(log(cents / (size.median * 100)) / size.sigma);
+  return { hold, limit, most, products: q.products.map((id) => {
+    const size = need(c.config.material.sizes[id]);
+    return { id, median: size.median * 100, share: Math.max(0, below(most, size) - below(limit, size)) };
+  }) };
+}
+
+const BASES = ['direct', 'revenue', 'rwa'] as const;
 function economics() {
   const installations = SIZES.map(installation);
-  const sweeps = [q.hold.standard, q.hold.least].flatMap((hold) => METHODS.map((method, i) => {
+  // Shared costs three ways: none (the desk's own costs only), and as the installation's rows carried them by revenue and by risk weight.
+  const sweeps = [q.hold.standard, q.hold.least].flatMap((hold) => BASES.map((basis) => {
     const out = sweep(c, (assets) => {
-      const r = need(need(installations.find((x) => x.assets === assets)).resources[i]);
-      return bankOf(assets, { cash: r.cash, headroom: r.headroom, shared: r.shared, setup: r.setup });
+      const r = need(need(installations.find((x) => x.assets === assets)).resources[basis === 'rwa' ? 1 : 0]);
+      return bankOf(assets, { cash: r.cash, headroom: r.headroom, shared: basis === 'direct' ? 0 : r.shared, setup: r.setup });
     }, hold);
-    return { hold, method, ...out };
+    return { hold, basis, ...out };
   }));
-  // The base case of each bank and credit that is led: the house's fee, twelve credits offered a year, one seat, ordinary markets.
-  const base = sweeps.map(({ hold, method, rows }) => ({ hold, method, cases: rows.filter((x) => x.x.fee === q.fees[1] && x.x.credits === PACES[1] && x.x.staff === 1 && !x.x.stress)
+  // The base case of each bank and credit: the house's fee, twelve credits offered a year, one seat, ordinary markets.
+  const base = sweeps.map(({ hold, basis, rows }) => ({ hold, basis, cases: rows.filter((x) => x.x.fee === q.fees[1] && x.x.credits === PACES[1] && x.x.staff === 1 && !x.x.stress)
     .map((x) => ({ assets: x.assets, ticket: x.x.ticket, led: x.terms.led ? { kept: x.retained, placed: x.placed } : x.terms.reason, unit: x.unit, available: x.available, binding: x.binding, firstCredits: x.first, breakEvenPlaced: x.breakEven,
       distance: x.distance, atOffer: x.atOffer, paybackMonths: x.sustained, funded: x.funded, bands: x.bands })) }));
-  return { bands: BANDS, sizes: SIZES, tickets: TICKETS, advice: q.advice, installations, base, sweeps };
+  const funnels = SIZES.map((assets) => ({ assets, capital: Math.round(assets * q.study.capital), unprompted: unprompted(assets), byHold: [q.hold.standard, q.hold.least].map((hold) => funnel(Math.round(assets * q.study.capital), hold)) }));
+  return { bands: BANDS, sizes: SIZES, tickets: TICKETS, advice: q.advice, installations, base, funnels, sweeps };
 }
 
 export function example() {
