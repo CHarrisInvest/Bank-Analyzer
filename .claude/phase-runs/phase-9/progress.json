@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 93,
+  "sequence": 94,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T15:03:12.163Z"
+    "heartbeat": "2026-12-21T15:13:41.382Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "ecf51baddf2df902730f95ea92f87eafbaaf2b90",
+  "candidate": "0d588b4d62833aec213e68e836e3a6369f6d5b3d",
   "files": [
     {
       "path": "denovo/README.md",
@@ -385,16 +385,16 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "71bbcafcc6693a773cfff167f3052cf251bca3e6",
-      "bytes": 554123,
-      "sha256": "d7f2c0a59fad69b6d02599bf36400ef4af13a3668c0d8a903f13b391a49a75ca"
+      "blob": "73a9f39f3704203c18c30a2abe1316b9958353a9",
+      "bytes": 554217,
+      "sha256": "6b6f9d841ae7e0ccce6034fc9746c32f973c2e555942149df4d21619b1938424"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "6261436f780a8b249e77919e86c63c797280dcc4",
-      "bytes": 230712,
-      "sha256": "93ccfc79392fc081ad1011cd0caba42b87fb3965bdb54e9780a456040aacbeca"
+      "blob": "221b9ac2e5e14490d570d8bc68ed89aeac30821f",
+      "bytes": 232340,
+      "sha256": "979f0c70cd51bcd843bc27cdd5d8d2d7b44cc85a7bc5e89ba0297ca3975628f4"
     }
   ],
   "evidence": [
@@ -462,6 +462,13 @@
       "sha256": "ff5259e1dbdb9eb8a87db9cd8033ea4b55bb1409233862ab6b418eefdb6d6498"
     },
     {
+      "path": "s26-rA2-report.md",
+      "mode": "100644",
+      "blob": "f1335c72e5e7ff37682997e8b12516f5a666fb59",
+      "bytes": 17373,
+      "sha256": "a1bb06683480446fe034d153826549cf76fab0e960fdd09b587dc1679e729e1d"
+    },
+    {
       "path": "s26-rB-report.md",
       "mode": "100644",
       "blob": "82248499ec683d8a9f78694081b3f1159d62f0fd",
@@ -481,7 +488,7 @@
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
     "status": "REVIEWING",
-    "unit": "26-review-A2",
+    "unit": "26-review-B2",
     "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
@@ -492,7 +499,8 @@
       "Builder 3 recorded defaults 9.26.1-33 in OWNER_DECISIONS; 9.26.18 flagged for the owner (signed order outside the rule in force refused under Policy/Delegated)",
       "Owner instruction 2026-12-21 (in session): stop at the end of the current stage (26)",
       "Coordinator: rB F2 is resolved by the course the owner already confirmed in 9.P1d and 4.10.1 (the rule proposes, the player authorizes each purchase; a signed order is not refused by the rule). The stricter veto is not taken; it stays available to the owner. No new owner decision is needed for the conforming course",
-      "Owner instruction 2026-12-21 (after resume): continue until Stage 26 is complete"
+      "Owner instruction 2026-12-21 (after resume): continue until Stage 26 is complete",
+      "Coordinator recorded rA2 non-blocking findings in STATUS open items 18, 22, 23 and corrected the timing wording in OWNER_DECISIONS 9.26.35 (records only, before re-reviews B2 and C2; C2 reviews the records as they now stand)"
     ],
     "assumptions": [
       "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
@@ -514,7 +522,8 @@
       "rB non-blocking N1-N5: paying led credit projected 1.3-1.6% low; diligence levels compared by config position without schema ordering check; producerless exit has no termination cost (as swaps); proposals ignore cash and a look is paid for a part cut to zero (inherited Phase 4); rule exists only while a desk stands",
       "rC FAIL on records only (evidence/s26-rC-report.md): C-1 BLOCKING records claim the study reading was fixed before it ran; snapshots show the own-costs basis was added two minutes after the first allocated tally - records must say so and lead with the fully allocated result",
       "rC C-2 BLOCKING records state more than the code does (9.26.24 led pieces move with cohorts; 9.26.6 losses shared pro rata) - follow rA B1/B2; C-3 BLOCKING 9.26.18-19 recorded incompletely and STATUS says no decision pending (agrees with rB F2)",
-      "rC non-blocking N1-N7: band is close to a restatement of own costs; servicing revenue the old overline earns anyway; $300k floor light vs 12 s4.6 (Stage 36/Phase 12); one-cent float rounding in study schedule; approval paragraph omits three parts; two stale STATUS lines; four open items lack a closure check; handoff test count off by one. Study, CLI, I2, I3, I4, I5-I6 PASS on rC recomputation; union of portions covers all 51 files and every checklist item"
+      "rC non-blocking N1-N7: band is close to a restatement of own costs; servicing revenue the old overline earns anyway; $300k floor light vs 12 s4.6 (Stage 36/Phase 12); one-cent float rounding in study schedule; approval paragraph omits three parts; two stale STATUS lines; four open items lack a closure check; handoff test count off by one. Study, CLI, I2, I3, I4, I5-I6 PASS on rC recomputation; union of portions covers all 51 files and every checklist item",
+      "rA2 PASS (evidence/s26-rA2-report.md): rA B1/rB F1, rA B2, N1, N2, rB N1, rB N2 closed with independent probes; R1-R5, C1-C3, C5 timing, C11, I1, I2, I4, I5 pass. Non-blocking NB1 held late piece makes projections materially off (90-day case; open item 23 reworded with figures; owner to reconsider 9.26.34), NB2 no participant interest in the falling and cure months (open item 18 widened; Stage 27), NB3 record wording on note timing (9.26.35 and open item 22 corrected)"
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -530,10 +539,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Re-review after corrective round 1 with three fresh reviewers serially on the corrected candidate: A2 (foundation, agent desk, held pieces, A/B note), B2 (advising rule, modes, lifecycle, reconciliation, forecasts), C2 (study, CLI, inherited, records, integration and the FINAL combined verdict). On PASS: W13, full chain, discovery, commit, publish, CI. Stop after Stage 26 DONE"
+    "nextAction": "rA2 PASS. Run re-reviewer B2, then C2 (records, integration, FINAL combined verdict). On PASS: W13, full chain, discovery, commit, publish, CI. Stop after Stage 26 DONE"
   },
-  "parent": "9c159d9a1a015a16a4a009882609374d56cbf74b",
-  "event": "heartbeat",
-  "nonce": "37cc17ec-0ba1-46f9-af73-485c1b7bf973",
-  "recordedAt": "2026-12-21T15:03:12.163Z"
+  "parent": "c92565f7c61f3488a1fd5bef82cc3292d9592162",
+  "event": "save",
+  "nonce": "8d22a48f-d27c-4f2c-a7e3-f982ac246b2f",
+  "recordedAt": "2026-12-21T15:13:41.382Z"
 }
