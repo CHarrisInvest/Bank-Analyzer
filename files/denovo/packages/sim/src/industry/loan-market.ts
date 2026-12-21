@@ -15,6 +15,24 @@ function amount(n: number) {
   return n;
 }
 
+// A sheet can cross zero just before the last cells run off. With opposite
+// signs the difference covers both magnitudes. Even across every book at
+// the bank these residues must sum to less than one transferable cent.
+function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, line: number, difference: number) {
+  if (difference * model.books.length >= 1 / 100 || !Number.isSafeInteger(s.creditMonths) || s.creditMonths < 1) return false;
+  // For a book running off from its filing, each close subtracts payments
+  // and losses separately (month.resolve). Allow two binary64 roundings
+  // of at most half an epsilon at the opening scale per credit pass.
+  const filed = model.column(String(model.sheet.columns[line]));
+  const error = Number.EPSILON * s.creditMonths;
+  let opening = amount(Number(filed[bank]));
+  if (difference <= opening * error) return true;
+  // A whole-bank buyer may have filed nothing in this book. Closed slots
+  // bound the additional filings even after the failure history is pruned.
+  for (const [b, closed] of s.closed.entries()) if (closed >= 0) opening += amount(Number(filed[b]));
+  return difference <= opening * error;
+}
+
 /** Check the original tie before interpreting runoff. Neither the reported
  * balance nor the surviving fractions of a cohort are changed here.
  */
@@ -27,16 +45,7 @@ function inventory(model: IndustryModel, s: IndustryState, bank: number, book: n
   const difference = Math.abs(stock - total);
   if (!(difference < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
   if (total === 0 && difference < 1 / 100) return { start, total, stock: 0 };
-  // A sheet can cross zero just before the last cells run off. With
-  // opposite signs the difference covers BOTH magnitudes. Even across
-  // every book at the bank these residues must sum to less than a cent.
-  if (stock < 0 && difference * model.books.length < 1 / 100 && Number.isSafeInteger(s.creditMonths)) {
-    // For a book running off from its filing, each close subtracts payments
-    // and losses separately (month.resolve). Allow two binary64 roundings
-    // of at most half an epsilon at the opening scale per credit pass.
-    const opening = amount(Number(model.column(String(model.sheet.columns[line]))[bank]));
-    if (difference <= opening * Number.EPSILON * s.creditMonths) return { start, total, stock: 0 };
-  }
+  if (stock < 0 && runoffResidue(model, s, bank, line, difference)) return { start, total, stock: 0 };
   return { start, total, stock: amount(stock) };
 }
 
