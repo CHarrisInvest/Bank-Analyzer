@@ -7285,8 +7285,9 @@ trouble resolves in 46 months: one write-down and 42 sales of
 collateral. Of $13,782,526.03 placed, $305,227.10 was repaid,
 $7,412,514.44 came from collateral and $6,064,784.49 was lost: every
 cent once. The bank wrote $866,397.78 off its own piece, and
-$866,397.78 × placed ÷ kept is $6,064,784.49 to the cent. No interest
-and no servicing fee after default. 2377 was zero at all 46 closes.
+$866,397.78 × placed ÷ kept is $6,064,784.49 to the cent. It paid no
+interest from the month it fell behind, so no servicing fee was
+kept. 2377 was zero at all 46 closes.
 
 ### Buying under the rule
 
@@ -7400,8 +7401,9 @@ year is two to five times break-even. Fully allocated, 54 of 102
 (revenue) and 42 of 102 (risk weight) break-evens are above $120M:
 shared costs of $41,000 to $95,000 a month stand on the desk's own
 $25,000, which is what the band was set on. At the $1B bank the base
-case then earns $8,576.89 a year at the most one seat can carry and
-does not recover setup and ramp in 120 months. No figure was changed.
+case then earns $8,576.89 a year by revenue ($64,822.33 by risk
+weight) at the most one seat can carry and does not recover setup
+and ramp in 120 months. No figure was changed.
 
 ### Funded installations
 

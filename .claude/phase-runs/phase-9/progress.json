@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 46,
+  "sequence": 47,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:42:21.721Z"
+    "heartbeat": "2026-12-21T07:44:25.101Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "8ca6f3f7da28cc9177dd4a5e2abb652cfba6e95f",
+  "candidate": "52e677fdbac86ca457be415d5acef26143fdf34e",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "8717ede1daf133352d8d4beb789904cd0e3baed4",
-      "bytes": 493679,
-      "sha256": "2c445d99b609f35e762a2e19df67e27f9ab268034a1b0757974ccb1937e0e366"
+      "blob": "a5fad33ab08c6b8834f71471405767aef7935914",
+      "bytes": 493751,
+      "sha256": "6f7990ed9b11a7c682117555521406dbd553df41e794dfeb3c363721973af8ce"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -422,8 +422,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "d681b94697c3324edb04cd64ea2f953736d084ba",
+  "parent": "627a210ba2d25171f2caacaadb95ffecad1a08a3",
   "event": "autosave",
-  "nonce": "ccffb2ef-b239-40ec-bbc0-993cbdc0b5ac",
-  "recordedAt": "2026-12-21T07:42:21.721Z"
+  "nonce": "31e0c7b4-6bf2-41c4-99bf-e78fa05050ae",
+  "recordedAt": "2026-12-21T07:44:25.101Z"
 }
