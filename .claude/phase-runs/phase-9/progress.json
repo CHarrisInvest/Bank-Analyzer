@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 205,
+  "sequence": 206,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T22:00:40.302Z"
+    "heartbeat": "2026-12-21T22:02:13.949Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -665,6 +665,13 @@
       "sha256": "df928595e50814d6f8b42ad20a310daf0b65df3701304c4cdf14ad1fc7f1f3dc"
     },
     {
+      "path": "s27-rf4-sim.json",
+      "mode": "100644",
+      "blob": "156e4760ea0388da5939c927f2b30794fa12e9a2",
+      "bytes": 498,
+      "sha256": "4f44bad11f84eff122938e04933aef1318f0240d8c51c5d6badbd6cd2ad20c00"
+    },
+    {
       "path": "s27-round3-stop.md",
       "mode": "100644",
       "blob": "35b1d7af3e7a1e1c5b2e434d2aaa380369b4e2f1",
@@ -1059,7 +1066,9 @@
       {
         "id": "s27-rf4-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf4-sim.json"
       },
       {
         "id": "s27-rf4-probe",
@@ -1104,10 +1113,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf4 config typecheck passed. Capture simulator typecheck on unchanged tree, then reviewer lint and twelve files and independent simulation."
+    "nextAction": "Fresh rf4 both typechecks passed. Reviewer runs full A focused lint and twelve files, then independent probe. Verify post-review tree and verdict."
   },
-  "parent": "9438b304c3da33a57bd1d0594d09bfd38266e5fb",
+  "parent": "a3e7f5996da18284cc6b75f1b36c950c2caaa530",
   "event": "save",
-  "nonce": "c8993cf3-1113-4fbf-b4a0-89d88974df98",
-  "recordedAt": "2026-12-21T22:00:40.302Z"
+  "nonce": "a6db67a4-533d-4b57-8a92-b247e68ee91b",
+  "recordedAt": "2026-12-21T22:02:13.949Z"
 }
