@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 86,
+  "sequence": 87,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T11:22:29.096Z"
+    "heartbeat": "2026-12-21T11:24:32.232Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "40b5deb90b8e38dff354f338b2358cd3b494f683",
+  "candidate": "a7077c0bbfc5f31bf0ebd8b2d3475621256a192f",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "9cc40f8e903569b5c365149cd9ed77b8d3df8e04",
-      "bytes": 507610,
-      "sha256": "aa8ebe15964ca2400eb3ff3938507726de81303fcad8e38464cfa2363b703a95"
+      "blob": "851bb20308ce0c8aa9bdaa5c16b5c1cf834e52ea",
+      "bytes": 507709,
+      "sha256": "31fe2242e7857700bc62b8672dc1612a2e5455a77c2044291b1e82f488e1e5f9"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -378,23 +378,23 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "8493a6ba6e26f47ee8e95bc2863c56bd87425e94",
-      "bytes": 1159019,
-      "sha256": "3e198f77dd03999e06316b6028c2e1ae740a10dce917db83612315b0ec3ebdb5"
+      "blob": "e58f4d6e7ccf59e340060c1a76cfc9ed6caa1fb5",
+      "bytes": 1159021,
+      "sha256": "a9935ca00d885e2b27635c4703f2984f8bcdd6bc24c9536f316251184c621acb"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "6d6323b6f9860a877e53269b642749e22f91a197",
-      "bytes": 553267,
-      "sha256": "f6349efde96ac74322e0dd83997273ddfd6a7eb08c6238cee48b41dfd72dbd79"
+      "blob": "ec3b327f0f72d494766250f119b02799020b9385",
+      "bytes": 553476,
+      "sha256": "471f3e136437785fc0b7fa9a40dd971e9b07413f98eee9303ea39524796fb976"
     },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "c10c9d4a14886a666b770d4a3d34112ebd5d1321",
-      "bytes": 229667,
-      "sha256": "6abd9b0a8e97b8d8d49f12ae9fc1c57d5b1a763fa005aa1ba46953c928cec803"
+      "blob": "ae950537cd8d1f355a0602fda67d09567a0e7230",
+      "bytes": 229682,
+      "sha256": "f5826a4f13e43e75a5657f1fd1dfd0d4494c61f6f94673f0c9c9f69d24b11ba4"
     }
   ],
   "evidence": [
@@ -515,8 +515,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "7efd9f25f3b0afb76ed80de96a7eb1a19ba94748",
+  "parent": "68e1e7502e73c4b7173161806f5567945604d8f4",
   "event": "autosave",
-  "nonce": "ed7a6cea-b649-44cc-a839-e83bb769847f",
-  "recordedAt": "2026-12-21T11:22:29.096Z"
+  "nonce": "8dd48da3-fc2f-49dd-b5d7-42673f76a8e0",
+  "recordedAt": "2026-12-21T11:24:32.232Z"
 }

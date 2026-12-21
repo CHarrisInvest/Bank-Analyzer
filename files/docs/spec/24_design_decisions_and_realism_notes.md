@@ -13407,12 +13407,12 @@ Phase 10. STATUS open items 9–23. No spec requirement was changed.
 **Study.** The contribution is the line's own row. Fully allocated,
 as 9.P1 asks, 42 to 54 of 102 break-evens at the house's hold are
 above the frozen $120M and the smallest bank recovers nothing in 120
-months. The desk's own costs became a basis after those results; on
-it the band nearly restates its premise. Over half the base case's
-unit revenue is servicing the old overline earns with no desk.
-Credit sizes do not grow with the bank, so the line as built favours
-small banks, the reverse of 12's advice, and the study's paces are
-conditional offers. Kept as measured for Stage 36 and Phase 12.
+months. The desk's own costs joined the example's bases after those
+results; on them the band nearly restates its premise. Over half the
+base case's unit revenue is servicing the old overline earns with no
+desk. Credit sizes do not grow with the bank, so the line as built
+favours small banks, the reverse of 12's advice, and the study's
+paces are conditional offers. Kept for Stage 36 and Phase 12.
 
 | Measure | Result |
 |---|---|

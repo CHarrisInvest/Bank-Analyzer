@@ -7397,14 +7397,16 @@ of 102 break-evens by revenue and 42 of 102 by risk weight are above
 $120M a year; at the least hold, 60 of 108 and 54 of 114. That is
 the result to read. The misses are kept, and nothing here was tuned.
 
-**How the reading came about (9.26.28–29).** The saved snapshots of
-21 December 2026, in UTC, show: the config with both bands at 05:46,
-and no figure moved after it; the study's semantics in the docstring
-of `syndication-economics.ts` at 07:13, before the first sweep at
-07:15; the first run of the study in this example at 07:19, tallying
-the two fully allocated bases only, with the misses above; and the
-desk's own costs added as a third basis at 07:21, because the
-config's `source` sets the band on about $300,000 of direct cost. On
+**How the reading came about (9.26.28–29).** The run's saved
+snapshots and scratch evidence of 21 December 2026, in UTC, show:
+the config with both bands at 05:46, and no figure moved after it;
+the study's semantics in the docstring of `syndication-economics.ts`
+at 07:13; a first probe of the sweep at 07:15, with shared costs of
+nothing and of $26,000 a month; the first run of the study in this
+example at 07:19, tallying the two fully allocated bases only, with
+the misses above; and the desk's own costs added to the example as a
+third basis at 07:21, because the config's `source` sets the band on
+about $300,000 of direct cost. On
 that basis all 108 break-evens at the house's hold are within the
 band, which is close to a restatement of its premise: $300,000 over
 the fee range of 100 to 25 bp is $30–120M. This section first said
