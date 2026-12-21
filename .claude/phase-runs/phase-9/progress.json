@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 153,
+  "sequence": 154,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:12:21.907Z"
+    "heartbeat": "2026-12-21T20:16:37.066Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
+  "candidate": "bb6bda94c9c87851177b9e05ad76aba47f1aff04",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "562b0d69a4d0e0020e8b1dd42db611b99d998d0b",
-      "bytes": 12315,
-      "sha256": "e1eb97e9da0056dfd56706127b38559c4de46ecc63a52fe24199e5b360e0223e"
+      "blob": "d4c4263c0be350be1d7b0c8f3ccbf43176b267fb",
+      "bytes": 14118,
+      "sha256": "e803f9577f9cb6e64f1648214ce81507e6dae5a544a04c0670aab3f65f5b68ff"
     },
     {
       "path": "denovo/packages/sim/test/loan-market.test.ts",
@@ -477,8 +477,8 @@
     "ciCheck": null,
     "nextAction": "Round 1/2 for Stage 27 A on 7c45daa8. Fresh fixer address both s27-ra2.md blockers and regression coverage then independent re-review. Prior failures retained. No W8 games/chain/pin used."
   },
-  "parent": "5e5f8a8dd7919bd3210c00ad7584947def1212dc",
-  "event": "save",
-  "nonce": "8e2bf283-91dd-47a4-b85d-161e866dadd5",
-  "recordedAt": "2026-12-21T20:12:21.907Z"
+  "parent": "49a4cfe5f9db19ccd5c392536e84f0dbc55f8764",
+  "event": "autosave",
+  "nonce": "2750a307-a8d8-4b14-be36-c78a7918a6b7",
+  "recordedAt": "2026-12-21T20:16:37.066Z"
 }

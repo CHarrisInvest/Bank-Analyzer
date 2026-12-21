@@ -15,6 +15,20 @@ function amount(n: number) {
   return n;
 }
 
+/** Runoff and losses come off the sheet separately. Only a completely
+ * empty grid can establish that a sub-cent remainder is rounding.
+ * Check the original tie first and never change the reported balance.
+ */
+function inventory(model: IndustryModel, s: IndustryState, bank: number, book: number, line: number) {
+  const stock = Number(s.sheet[bank * model.sheet.count + line]);
+  const width = model.cohortTiers * model.buckets;
+  const start = (bank * model.books.length + book) * width;
+  let total = 0;
+  for (let i = start; i < start + width; i++) total += amount(Number(s.loans.balance[i]));
+  if (!(Math.abs(stock - total) < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
+  return { start, total, stock: total === 0 && Math.abs(stock) < 1 / 100 ? 0 : amount(stock) };
+}
+
 /** Never offer the fractional cent left with an AI holder. */
 function cents(dollars: number) {
   const n = Math.floor(amount(dollars) * 100);
@@ -129,6 +143,7 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
     !minimum(well.total) || !minimum(well.leverage)) throw new RangeError('Invalid well-capitalized thresholds');
   const plan: BankOrders[] = [];
   const lines = books.map(({ line }) => model.column(String(sheet.columns[line])));
+  const stock = new Float64Array(books.length);
   const routes = books.map(({ id }) => {
     const product = c.loans.findIndex((p) => p.id === model.config.books[id]?.product);
     return { product: marketBook(c, product) === id ? product : -1,
@@ -143,8 +158,10 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
     let filed = 0, held = 0, cre = 0;
     books.forEach(({ line }, k) => {
       filed += amount(Number(lines[k]?.[b]));
-      held += balance(line);
-      if (routes[k]?.cre) cre += balance(line);
+      const current = inventory(model, s, b, k, line).stock;
+      stock[k] = current;
+      held += current;
+      if (routes[k]?.cre) cre += current;
     });
     if (!filed || !held) continue;
     // Internal appetite at 100% incremental RWA. At settlement measure the actual
@@ -158,10 +175,10 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
     // Conservatively reserve a full dollar of collateral for each dollar sold.
     const saleRoom = cents(Math.min(held, Math.max(0, runs.capacity(s, b, cap.totalAssets, false) - owed)));
     const orders: BookOrder[] = [];
-    books.forEach(({ line }, book) => {
+    books.forEach((_, book) => {
       const route = routes[book];
       if (!route || route.product < 0) return;
-      const order = concentrationOrder(q, Number(lines[book]?.[b]) / filed, held, balance(line));
+      const order = concentrationOrder(q, Number(lines[book]?.[b]) / filed, held, Number(stock[book]));
       const buy = Math.min(order.buy, principal, route.cre ? creRoom : principal);
       const sell = Math.min(order.sell, saleRoom);
       if (sell || buy) orders.push({ ...route, book, buy, sell });
@@ -170,6 +187,35 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
       cash, perBorrower, principal, creRoom, saleRoom, orders });
   }
   return plan;
+}
+
+// A convex blend inherits at most the larger input error. Each Float32
+// write adds relative error u (24 significant bits), so the sum of the
+// nonnegative weights can drift by at most n*u/(1-n*u) after n writes.
+function mixError(writes: number) {
+  const drift = writes / 16777216;
+  if (!Number.isSafeInteger(writes) || writes < 1 || drift >= 1) throw new RangeError('Invalid tier history');
+  return drift / (1 - drift);
+}
+
+function tierWeights(model: IndustryModel, s: IndustryState, bp: number) {
+  const { tiers } = model;
+  if (!(s.tierMix instanceof Float32Array) || s.tierMix.length !== model.count * model.books.length * tiers)
+    throw new RangeError('Invalid tier weights');
+  const mix = Array.from(s.tierMix.subarray(bp * tiers, (bp + 1) * tiers), amount);
+  const weight = mix.reduce((a, x) => a + x, 0);
+  if (!(weight > 0) || mix.some((x) => x > 1)) throw new RangeError('Invalid tier weights');
+  // Seed once, then at most once per credit pass. Whole-bank assumptions
+  // can blend again, even several times in a month. Permanent closure
+  // slots bound their count even after the failure log has been pruned.
+  const writes = 1 + s.creditMonths;
+  const error = Math.abs(weight - 1);
+  if (error > mixError(writes)) {
+    let closures = 0;
+    for (const closed of s.closed) if (closed >= 0) closures++;
+    if (error > mixError(writes + closures)) throw new RangeError('Invalid tier weights');
+  }
+  return mix.map((x) => x / weight);
 }
 
 /** Available paying slices of one sell order, in book/bucket/tier order.
@@ -186,32 +232,24 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
     !Number.isSafeInteger(plan.saleRoom) || plan.saleRoom < 0) throw new RangeError('Invalid loan mandate');
   if (!order?.sell || !source || month < plan.from || month >= plan.expires || model.filed[b] !== 1 || s.closed[b] !== -1 ||
     s.enforcement[b] !== 0 || s.marketed[b] !== -1 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) return [];
-  const g = s.loans, bp = b * model.books.length + book, start = bp * g.tiers * g.buckets;
+  const g = s.loans, bp = b * model.books.length + book;
   if (marketBook(c, order.product) !== source.id || c.loans[order.product]?.id !== model.config.books[source.id]?.product ||
       g.scheme.kind !== 'seasoning' || g.quantized || g.tiers !== model.cohortTiers ||
       g.buckets !== model.buckets || g.products !== model.books.length || g.banks !== model.count ||
       !Number.isSafeInteger(order.sell) || order.sell < 0 || order.buy !== 0) throw new RangeError('Invalid market book');
-  const stock = amount(Number(s.sheet[b * model.sheet.count + source.line]));
-  let total = 0, behind = 0, fresh = 0;
-  for (let cell = start; cell < start + g.tiers * g.buckets; cell++) {
-    const balance = amount(Number(g.balance[cell]));
-    total += balance;
-    if (cell % g.buckets === 0) {
-      const justMade = amount(Number(g.fresh[cell / g.buckets]));
-      if (justMade > balance) throw new RangeError('Invalid fresh loan stock');
-      fresh += justMade;
-    }
+  const { start, stock, total } = inventory(model, s, b, book, source.line);
+  let behind = 0, fresh = 0;
+  for (let cell = start; cell < start + g.tiers * g.buckets; cell += g.buckets) {
+    const justMade = amount(Number(g.fresh[cell / g.buckets]));
+    if (justMade > Number(g.balance[cell])) throw new RangeError('Invalid fresh loan stock');
+    fresh += justMade;
   }
   for (let i = 0; i < LATE_SLOTS; i++) behind += amount(Number(s.late[bp * LATE_SLOTS + i]));
-  if (!(Math.abs(stock - total) < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
   const base = Math.min(stock, total) - fresh;
   if (base <= behind) return [];
   const paying = (base - behind) / (total - fresh);
   const pooled = g.tiers === 1;
-  const mix = pooled ? Array.from(s.tierMix.subarray(bp * model.tiers, (bp + 1) * model.tiers), amount) : [];
-  const weight = mix.reduce((a, x) => a + x, 0);
-  // Float32Array has 24 significant binary digits. Allow a rounding error per tier.
-  if (pooled && (mix.length !== model.tiers || Math.abs(weight - 1) > model.tiers * (1 / 16777216))) throw new RangeError('Invalid tier weights');
+  const mix = pooled ? tierWeights(model, s, bp) : [];
   const lots: LoanLot[] = [];
   let left = Math.min(order.sell, plan.saleRoom, cents(base - behind));
   for (let k = 0; k < g.buckets && left; k++) for (let t = 0; t < model.tiers && left; t++) {
@@ -219,7 +257,7 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
     const held = Number(g.balance[cell]) - (k ? 0 : Number(g.fresh[cell / g.buckets]));
     const blocked = amount(claims.get(cell)?.get(t) ?? 0);
     if (!Number.isSafeInteger(blocked)) throw new RangeError('Invalid loan claim');
-    const available = cents(amount(held) * paying * (pooled ? Number(mix[t]) / weight : 1)) - blocked;
+    const available = cents(amount(held) * paying * (pooled ? Number(mix[t]) : 1)) - blocked;
     const principal = Math.min(left, available);
     if (principal <= 0) continue;
     const coupon = amount(Number(g.coupon[cell])), remaining = amount(Number(g.remTerm[cell]));
