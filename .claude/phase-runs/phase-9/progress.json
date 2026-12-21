@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 120,
+  "sequence": 121,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:09:04.238Z"
+    "heartbeat": "2026-12-21T18:09:45.633Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -504,6 +504,13 @@
       "sha256": "39595672a80bd0ab17ba30ca935c151893832f5cf5ccbe5da53c5079a2f3bec5"
     },
     {
+      "path": "s26-isolated-2.json",
+      "mode": "100644",
+      "blob": "dc4b12f1fe421263f6cb4d31491770def5a76eac",
+      "bytes": 724,
+      "sha256": "191cb16b2a012da6c895fe1d81a42f966e116ec1500b5950cd16205063a40dd9"
+    },
+    {
       "path": "s26-rA-report.md",
       "mode": "100644",
       "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
@@ -587,6 +594,13 @@
       {
         "id": "s26-isolated-2",
         "command": "git push --no-follow-tags origin 0f78a1c9f40e3c84a8d1d9c1cc495c968547f585:refs/heads/verify-s26-fc534b21",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s26-isolated-2.json"
+      },
+      {
+        "id": "s26-isolated-checks-2",
+        "command": "GitHub Actions 50865867083 job 156999639672",
         "result": "running"
       }
     ],
@@ -646,10 +660,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Reconcile verification-only branch push 0f78a1c9f40e3c84a8d1d9c1cc495c968547f585, lookup exact hosted job before any further action."
+    "nextAction": "Monitor isolated verification run 50865867083 job 156999639672, no duplicate. Inspect unchanged suites and chain before proceeding."
   },
-  "parent": "fef04b6e41c90622e4fcfe7978a3c6e3bd547194",
+  "parent": "553b7dce3ba7e7ce68168d1b2ec43c3995b70127",
   "event": "save",
-  "nonce": "23eb495b-3371-4d6d-8ed2-ba1366107095",
-  "recordedAt": "2026-12-21T18:09:04.238Z"
+  "nonce": "53f1249c-ea00-4a41-b1ad-3280b9ade8c7",
+  "recordedAt": "2026-12-21T18:09:45.633Z"
 }
