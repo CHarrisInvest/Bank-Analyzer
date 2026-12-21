@@ -1,0 +1,944 @@
+{
+  "run": 50865867083,
+  "job": 156999639672,
+  "workflow": "0f78a1c9f40e3c84a8d1d9c1cc495c968547f585",
+  "checkpoint": 116,
+  "tree": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
+  "repository": "CHarrisInvest/Bank-Analyzer",
+  "result": "success",
+  "environment": "GitHub hosted ubuntu-latest. 4 vCPU, no root cgroup limits exposed. W13 serial on same host. One verify chain with VITEST_MAX_WORKERS=2.",
+  "logs": [
+    ".verify/backtest.log",
+    ".verify/credit.log",
+    ".verify/deposits.log",
+    ".verify/e2e.log",
+    ".verify/failures.log",
+    ".verify/industry.log",
+    ".verify/lint.log",
+    ".verify/operations.log",
+    ".verify/run.log",
+    ".verify/runs.log",
+    ".verify/stress.log",
+    ".verify/typecheck.log",
+    ".verify/unit.log",
+    ".verify/web-build.log"
+  ],
+  "summary": {
+    "environment": {
+      "revision": "da1398c5356eace3a687fb0c27b8114978eab139",
+      "dirty": true,
+      "platform": "linux",
+      "arch": "x64",
+      "node": "v24.24.0",
+      "tools": "pnpm/12.26.0 npm/? node/? linux x64",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "cores": 4,
+      "memory": 16759390208,
+      "data": "2026-06-30-ba8e91da0b"
+    },
+    "flags": [],
+    "seconds": 839.53,
+    "results": [
+      {
+        "id": "lint",
+        "label": "Lint",
+        "command": "pnpm lint",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 31.849,
+        "note": ""
+      },
+      {
+        "id": "typecheck",
+        "label": "Typecheck",
+        "command": "pnpm typecheck",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 43.895,
+        "note": ""
+      },
+      {
+        "id": "unit",
+        "label": "Unit and property tests",
+        "command": "pnpm test --reporter=default --reporter=json --outputFile.json=.verify/unit.json",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 533.666,
+        "note": "2935 passed (2935), files 201 passed (201)"
+      },
+      {
+        "id": "backtest",
+        "label": "Backtest of the other banks",
+        "command": "pnpm sim:calibrate --layer agents --markets",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 13.894,
+        "note": "every figure and total meets the rule"
+      },
+      {
+        "id": "industry",
+        "label": "Industry at the start",
+        "command": "pnpm sim:calibrate --layer industry",
+        "diagnostics": [
+          "MISS  Net interest margin, community banks          3.66%   published 3.81%, within 0.15%",
+          "MISS  Return on assets, without one-time items      1.27%   published 1.37%, within 0.10%"
+        ],
+        "ok": true,
+        "seconds": 3.997,
+        "note": "first simulated quarter margin 3.26%"
+      },
+      {
+        "id": "stress",
+        "label": "Severe recession, every bank",
+        "command": "pnpm sim:calibrate --layer stress --markets",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 13.968,
+        "note": "3.12% of loans a year at the worst"
+      },
+      {
+        "id": "credit",
+        "label": "Credit model against the record",
+        "command": "pnpm sim:calibrate --layer credit",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 20.974,
+        "note": "every product and kind of loan in its band"
+      },
+      {
+        "id": "deposits",
+        "label": "Deposit betas against the record",
+        "command": "pnpm sim:calibrate --layer deposits --markets",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 14.56,
+        "note": "middle bank 0.39 rising (filings 0.36), 0.24 falling (0.20)"
+      },
+      {
+        "id": "runs",
+        "label": "Deposit runs, forced",
+        "command": "pnpm sim:calibrate --layer runs --markets",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 47.279,
+        "note": "forced, runs fall on 19 banks with $565B of deposits; the bank built to the pattern of 2023 runs out of liquidity"
+      },
+      {
+        "id": "failures",
+        "label": "Failures in the game's economy",
+        "command": "pnpm sim:calibrate --layer failures --markets",
+        "diagnostics": [
+          "FAILURES-1      3                    0     $0.0B         $0.0B (-)   3.74%    1.56%*        0.66%        38   4243",
+          "FAILURES-1      6    (after)         2     $1.1B      $0.0B (2.4%)   3.84%    1.64%*        0.73%        18   4238",
+          "FAILURES-1      9    (after)         0     $0.0B         $0.0B (-)   3.73%    1.65%*        0.56%        10   4233",
+          "FAILURES-1     10    (after)         0     $0.0B         $0.0B (-)   3.76%    1.57%*        0.40%        18   4233",
+          "FAILURES-3      5    (after)         0     $0.0B         $0.0B (-)   3.59%    1.57%*        0.46%        45   4239",
+          "9                         78.5%*        66.6%         62.7%         61.2%         58.1%         56.4%         56.8%         56.1% "
+        ],
+        "ok": true,
+        "seconds": 85.674,
+        "note": "13 years clear of a recession averaging 2.0 failures"
+      },
+      {
+        "id": "operations",
+        "label": "Customers won and costs against peers",
+        "command": "pnpm sim:calibrate --layer operations --markets",
+        "diagnostics": [
+          "  December 2030      $191M  $100 million to $300 million      75.5%*  56.4%-74.8%    56.8%-73.6%      3.38%* 2.20%-3.17%",
+          "  December 2032      $456M  $300 million to $1 billion        71.5%*  54.8%-71.1%    56.2%-74.3%      2.83%  2.18%-2.99%",
+          "  December 2030      $113M  $100 million to $300 million      73.2%   56.4%-74.8%    56.8%-73.6%      3.51%* 2.20%-3.17%",
+          "  December 2031      $132M  $100 million to $300 million      65.8%   56.4%-74.8%    55.3%-73.8%      3.28%* 2.20%-3.17%"
+        ],
+        "ok": true,
+        "seconds": 91.249,
+        "note": "the default bank wins each kind of customer within appendix B's anchors; its efficiency between its size's quartiles in 7 of 7 years"
+      },
+      {
+        "id": "run",
+        "label": "Ten-year game, invariants, budgets, profit",
+        "command": "pnpm sim:run --seed DE-NOVO --months 120 --industry --checkpoints --profit --budgets",
+        "diagnostics": [],
+        "replay": {
+          "checks": [
+            {
+              "seed": "DE-NOVO",
+              "data": "2026-06-30-ba8e91da0b",
+              "months": 24,
+              "hash": "5d1e9fd025c5efcc",
+              "ok": true
+            },
+            {
+              "seed": "DE-NOVO",
+              "data": "2026-06-30-ba8e91da0b",
+              "months": 120,
+              "hash": "1eaf2d0de9a80fc6",
+              "ok": true
+            }
+          ],
+          "ok": true
+        },
+        "measurements": {
+          "meanMonthMs": 158.8,
+          "slowestQuarterEndMs": 287,
+          "runsPerMedian": 5,
+          "forecastMedianMs": 91,
+          "previewMedianMs": 107,
+          "saveMB": 25.4,
+          "saveBytes": 25372829
+        },
+        "ok": true,
+        "seconds": 24.458,
+        "note": "159 ms mean month, hash 1eaf2d0de9a80fc6; slowest quarter-end 287 ms, medians (5 runs) forecast 91 ms, preview 107 ms, save 25.4 MB; $0.08M earned in the quarter to June 2029"
+      },
+      {
+        "id": "web-build",
+        "label": "Web build",
+        "command": "pnpm web:build",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 1.999,
+        "note": ""
+      },
+      {
+        "id": "e2e",
+        "label": "Browser tests",
+        "command": "pnpm e2e --reporter=list,json --workers=3",
+        "diagnostics": [],
+        "ok": true,
+        "seconds": 235.49,
+        "note": "88 passed (3.9m)"
+      }
+    ]
+  },
+  "w13": [
+    "baseline 1 exit 0",
+    "State hash 16f33bb978fb6977",
+    "  Slowest quarter-end month                                      413 ms   budget 3000 ms",
+    "  Mean month, every bank and county market                       152 ms   budget 1500 ms",
+    "  Samples (ms): 94.59, 93.24, 84.13, 80.31, 81.80, 78.13, 79.96, 77.34, 75.13, 80.42, 114.77, 75.45, 75.43, 77.65, 75.14",
+    "  A forecast of 24 months                                         80 ms   budget 150 ms",
+    "  Samples (ms): 94.77, 99.21, 114.00, 99.61, 102.94, 91.78, 87.65, 88.64, 138.06, 92.77, 88.50, 90.26, 87.61, 95.22, 125.25",
+    "  A preview of a change (two forecasts of 12 months)              95 ms   budget 300 ms",
+    "  The save after 120 months                                     25.4 MB   budget 40.0 MB",
+    "candidate 1 exit 0",
+    "State hash 1eaf2d0de9a80fc6",
+    "  Slowest quarter-end month                                      428 ms   budget 3000 ms",
+    "  Mean month, every bank and county market                       157 ms   budget 1500 ms",
+    "  Samples (ms): 105.51, 98.43, 85.42, 83.15, 85.64, 80.39, 87.50, 84.79, 76.56, 77.77, 77.14, 75.05, 76.19, 76.44, 115.15",
+    "  A forecast of 24 months                                         83 ms   budget 150 ms",
+    "  Samples (ms): 101.58, 112.55, 107.86, 104.25, 107.21, 96.20, 95.45, 93.32, 95.96, 93.81, 94.34, 97.42, 94.74, 97.93, 91.17",
+    "  A preview of a change (two forecasts of 12 months)              96 ms   budget 300 ms",
+    "  The save after 120 months                                     25.4 MB   budget 40.0 MB",
+    "baseline 2 exit 0",
+    "State hash 16f33bb978fb6977",
+    "  Slowest quarter-end month                                      309 ms   budget 3000 ms",
+    "  Mean month, every bank and county market                       152 ms   budget 1500 ms",
+    "  Samples (ms): 96.77, 89.95, 81.79, 83.90, 80.58, 79.69, 78.62, 74.67, 78.54, 76.03, 74.50, 74.14, 73.46, 75.61, 73.75",
+    "  A forecast of 24 months                                         79 ms   budget 150 ms",
+    "  Samples (ms): 93.85, 97.93, 97.65, 99.90, 99.06, 92.26, 90.42, 87.50, 90.04, 91.75, 87.00, 88.51, 86.82, 90.42, 87.18",
+    "  A preview of a change (two forecasts of 12 months)              90 ms   budget 300 ms",
+    "  The save after 120 months                                     25.4 MB   budget 40.0 MB",
+    "candidate 2 exit 0",
+    "State hash 1eaf2d0de9a80fc6",
+    "  Slowest quarter-end month                                      389 ms   budget 3000 ms",
+    "  Mean month, every bank and county market                       151 ms   budget 1500 ms",
+    "  Samples (ms): 134.90, 96.86, 84.82, 80.65, 86.58, 83.31, 80.02, 76.62, 76.59, 84.68, 77.64, 74.14, 78.94, 80.26, 80.09",
+    "  A forecast of 24 months                                         80 ms   budget 150 ms",
+    "  Samples (ms): 99.02, 99.12, 96.46, 98.44, 103.31, 93.00, 88.57, 89.42, 90.78, 90.94, 89.46, 89.08, 86.55, 90.90, 88.05",
+    "  A preview of a change (two forecasts of 12 months)              91 ms   budget 300 ms",
+    "  The save after 120 months                                     25.4 MB   budget 40.0 MB",
+    "baseline 3 exit 0",
+    "State hash 16f33bb978fb6977",
+    "  Slowest quarter-end month                                      284 ms   budget 3000 ms",
+    "  Mean month, every bank and county market                       151 ms   budget 1500 ms",
+    "  Samples (ms): 90.72, 90.63, 82.62, 78.96, 86.63, 82.01, 78.50, 75.65, 72.80, 75.18, 74.58, 72.01, 71.60, 73.82, 73.69",
+    "  A forecast of 24 months                                         76 ms   budget 150 ms",
+    "  Samples (ms): 101.90, 103.95, 100.16, 100.75, 103.60, 96.55, 88.80, 90.40, 88.40, 90.85, 87.26, 91.13, 103.49, 88.44, 89.57",
+    "  A preview of a change (two forecasts of 12 months)              91 ms   budget 300 ms",
+    "  The save after 120 months                                     25.4 MB   budget 40.0 MB",
+    "candidate 3 exit 0",
+    "State hash 1eaf2d0de9a80fc6",
+    "  Slowest quarter-end month                                      282 ms   budget 3000 ms",
+    "  Mean month, every bank and county market                       147 ms   budget 1500 ms",
+    "  Samples (ms): 98.94, 90.63, 81.23, 80.15, 89.72, 83.08, 80.43, 76.68, 72.93, 73.71, 74.56, 73.48, 73.06, 74.98, 75.60",
+    "  A forecast of 24 months                                         77 ms   budget 150 ms",
+    "  Samples (ms): 97.07, 117.31, 96.91, 98.54, 101.09, 89.66, 87.79, 87.61, 87.98, 91.63, 88.65, 87.42, 100.57, 102.30, 133.60",
+    "  A preview of a change (two forecasts of 12 months)              97 ms   budget 300 ms",
+    "  The save after 120 months                                     25.4 MB   budget 40.0 MB",
+    "baseline [[79.96, 94.77], [78.54, 90.42], [75.65, 91.13]] [78.54, 91.13]",
+    "candidate [[83.15, 96.2], [80.26, 90.9], [76.68, 96.91]] [80.26, 96.2]"
+  ],
+  "comparisons": [
+    {
+      "name": "equipment-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 2766354,
+          "sha256": "ba28d959d3fd93a60b616a2ee9a239933e7f83d99baccfb9c76fb20c57bac262"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 2766354,
+          "sha256": "ba28d959d3fd93a60b616a2ee9a239933e7f83d99baccfb9c76fb20c57bac262"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "wealth-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 14814,
+          "sha256": "fecb0473cbf5d2b82dcc308b80827e2b1903d9f78d83f880a3ed359048ace127"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 14814,
+          "sha256": "fecb0473cbf5d2b82dcc308b80827e2b1903d9f78d83f880a3ed359048ace127"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "agency-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 113896,
+          "sha256": "c06569558cf4b88cd80e728261726aca004a490d2112e2e995b1b8e9a0b53301"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 113896,
+          "sha256": "c06569558cf4b88cd80e728261726aca004a490d2112e2e995b1b8e9a0b53301"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "agency-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 1939,
+          "sha256": "bea9be6e64eef419fd08f26fe2268afcfa09d78786dc0a43f8a12feb35e1f9c5"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 1939,
+          "sha256": "bea9be6e64eef419fd08f26fe2268afcfa09d78786dc0a43f8a12feb35e1f9c5"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "batch-a",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 602394,
+          "sha256": "ce9e4ba88a32e095440e28d2da0a1f5587c3243f7bca4494cf9e78677ceec606"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 602394,
+          "sha256": "ce9e4ba88a32e095440e28d2da0a1f5587c3243f7bca4494cf9e78677ceec606"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "brokerage-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 3302,
+          "sha256": "3c447f57a4ec4cee682032f109765d6bffce372f7ed16dcae0df3691e4b29764"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 3302,
+          "sha256": "3c447f57a4ec4cee682032f109765d6bffce372f7ed16dcae0df3691e4b29764"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "dealer-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 10987,
+          "sha256": "3542550da8776c8473e70ea6f662fc0da91d76ae48a216aba03aa7221f4b13ed"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 10987,
+          "sha256": "3542550da8776c8473e70ea6f662fc0da91d76ae48a216aba03aa7221f4b13ed"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "warehouse-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 31132,
+          "sha256": "6bb17e23c9727195a37d5e496f420ce32a161118c2aefbbaefdccade39b837c2"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 31132,
+          "sha256": "6bb17e23c9727195a37d5e496f420ce32a161118c2aefbbaefdccade39b837c2"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "customer-derivatives-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 144951,
+          "sha256": "53dc843af4bf17c9e597d095c8bfe99b6232e802ae107d149584b9c690199f0c"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 144951,
+          "sha256": "53dc843af4bf17c9e597d095c8bfe99b6232e802ae107d149584b9c690199f0c"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "customer-derivatives-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 3874535,
+          "sha256": "cb51717f2328a1f24562d68ab4ed6f365e09e34c8a0501d28d518b72eccefbac"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 3874535,
+          "sha256": "cb51717f2328a1f24562d68ab4ed6f365e09e34c8a0501d28d518b72eccefbac"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "securitization-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 4004639,
+          "sha256": "bd55ccbac0ff7351520f60b648d5addff9eda09c3113e21bbb09633c4de3d2c4"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 4004639,
+          "sha256": "bd55ccbac0ff7351520f60b648d5addff9eda09c3113e21bbb09633c4de3d2c4"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "merchant-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 1259371,
+          "sha256": "c0d1d231437f9e8d73c1460662567128e5a9476dd715759402d3ea8f2dfd5407"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 1259371,
+          "sha256": "c0d1d231437f9e8d73c1460662567128e5a9476dd715759402d3ea8f2dfd5407"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "baas-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 1045318,
+          "sha256": "90b19c983e936d915e2d6b4b1b7f44645e48085dcdbff63d47c5ffd4eb875860"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 1045318,
+          "sha256": "90b19c983e936d915e2d6b4b1b7f44645e48085dcdbff63d47c5ffd4eb875860"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "ndfi-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 897831,
+          "sha256": "ebceb72cbfbed90f6f5e30cc33a1ab93ef6a6d94fbb33749ba9d424827f4239d"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 900775,
+          "sha256": "777770aaa319bd644271fbcda731b7433ff60e7c66064affbd49758f808e6ed5"
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "correspondent-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 6534821,
+          "sha256": "e39e7e4e79e903b3c7399e1ab47b2bda78a2918284d23bfb3d7f52ff966e2bf8"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 6534821,
+          "sha256": "e39e7e4e79e903b3c7399e1ab47b2bda78a2918284d23bfb3d7f52ff966e2bf8"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "abl-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 774897,
+          "sha256": "9ec707abd93058c0988f01939b9fbf9c8a61daf7a44bdf961e876620e6ffe788"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 777841,
+          "sha256": "79329c16a51f00dce68e0ef77528c0b88d931944bc5ba3560de1c307538f914c"
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "abl-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 2270,
+          "sha256": "d546e996af2614511c8983574db37238e5042e9f51ab0b15781d91ffd06b195e"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 2270,
+          "sha256": "d546e996af2614511c8983574db37238e5042e9f51ab0b15781d91ffd06b195e"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "warehouse-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 716364,
+          "sha256": "57ae0d28208434eba0f86ad4ee25934aba0f1ea3172009e20b86c2d367bb521f"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 719308,
+          "sha256": "41bf76f77b0886125b284f501018f35afec1067334f186afe8e08636c0d2ac89"
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "correspondent-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 878458,
+          "sha256": "d9bb7692247200242f985c0929b5a93d9c4111d753fac3833496d8fd9674b63d"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 880338,
+          "sha256": "ace242c3325d87e5d0f58dae2e768482352504999597008b9b40b7f4cc50611b"
+        }
+      ],
+      "equal": false
+    },
+    {
+      "name": "brokerage-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 380815,
+          "sha256": "ede6fd79cbe5159cf8cc128c1559f2cad80df9e46d57311dfe2a631bdc7b4f3e"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 380815,
+          "sha256": "ede6fd79cbe5159cf8cc128c1559f2cad80df9e46d57311dfe2a631bdc7b4f3e"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "dealer-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 2237439,
+          "sha256": "cf70db13b9a8d76ecd9afd52ce25938c1c07a2c72f7c94c1959310565298c4cc"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 2237439,
+          "sha256": "cf70db13b9a8d76ecd9afd52ce25938c1c07a2c72f7c94c1959310565298c4cc"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "wealth-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 1476503,
+          "sha256": "3df4aeaed985b8d79d72cf5784a1632fff423b2ee1742c46d08c7c9b03394694"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 1476503,
+          "sha256": "3df4aeaed985b8d79d72cf5784a1632fff423b2ee1742c46d08c7c9b03394694"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "trust-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 669971,
+          "sha256": "5c642850472e2bfda2e5e7829d847af862977c49d2de6a1fc34344b26889f881"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 669971,
+          "sha256": "5c642850472e2bfda2e5e7829d847af862977c49d2de6a1fc34344b26889f881"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "issuing-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 641878,
+          "sha256": "8b152d122c6ffbdb32d36a4331a0eeb5e418e791fab474ecd370bda260d09ba5"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 641878,
+          "sha256": "8b152d122c6ffbdb32d36a4331a0eeb5e418e791fab474ecd370bda260d09ba5"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "issuing-corrections",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 3779,
+          "sha256": "3ccdaecc7f489415349de34366a21c17f0fad3e53da2b83ffe34a6ae1a649eb9"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 3779,
+          "sha256": "3ccdaecc7f489415349de34366a21c17f0fad3e53da2b83ffe34a6ae1a649eb9"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "cards-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 128861,
+          "sha256": "c635c469dcfc012bcd085eedbfb6b50ce125f64780fda20d3e1e45d541535455"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 128861,
+          "sha256": "c635c469dcfc012bcd085eedbfb6b50ce125f64780fda20d3e1e45d541535455"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "treasury-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 158243,
+          "sha256": "8bfc51bc6e419b1133edce701b468be63e480eb4aa2e75c9a175d483f37602df"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 158243,
+          "sha256": "8bfc51bc6e419b1133edce701b468be63e480eb4aa2e75c9a175d483f37602df"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "sba-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 210901,
+          "sha256": "966beaaebe20932bfa69ff6f99aee5984f14dc3d5f3ab7a6b3775bd0f4a66b13"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 210901,
+          "sha256": "966beaaebe20932bfa69ff6f99aee5984f14dc3d5f3ab7a6b3775bd0f4a66b13"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "servicing-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 46856,
+          "sha256": "04a61e227a8214df3ceed479dce78d55cf883d6554b7d7f3719c359836a57079"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 46856,
+          "sha256": "04a61e227a8214df3ceed479dce78d55cf883d6554b7d7f3719c359836a57079"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "mortgage-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 3110,
+          "sha256": "ef8fe339748337642a4649ffdf723e17fbb475cb109a4211eee1a399dd14be9a"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 3110,
+          "sha256": "ef8fe339748337642a4649ffdf723e17fbb475cb109a4211eee1a399dd14be9a"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "business-profit",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 18726,
+          "sha256": "ecd9ad7e55b8ecfe55298a34b444b779adfc4f3f43706620fc1adb1878e0b56a"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 18726,
+          "sha256": "ecd9ad7e55b8ecfe55298a34b444b779adfc4f3f43706620fc1adb1878e0b56a"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "business-demand",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 1869,
+          "sha256": "06c551fa0f16b8da92a40faa4402120d86ee421dfd3c02cef66df5a89de59a10"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 1869,
+          "sha256": "06c551fa0f16b8da92a40faa4402120d86ee421dfd3c02cef66df5a89de59a10"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "entity-books",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 2821,
+          "sha256": "4aa3533e6569c849fbcebb722a518dd85558f601d8bb9a4c24c993efa2bf71ad"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 2821,
+          "sha256": "4aa3533e6569c849fbcebb722a518dd85558f601d8bb9a4c24c993efa2bf71ad"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "business-authority",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 4215,
+          "sha256": "35dca8c6dce25c524916c1eb7ee08779fb3b9b6e6f997cf0985a9e77a9c1f23c"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 4215,
+          "sha256": "35dca8c6dce25c524916c1eb7ee08779fb3b9b6e6f997cf0985a9e77a9c1f23c"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "business-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 2870,
+          "sha256": "3ebc884b377a4cc6fe55579f012ad4df6fbc7cfa3354400a34d46b0427e2e367"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 2870,
+          "sha256": "3ebc884b377a4cc6fe55579f012ad4df6fbc7cfa3354400a34d46b0427e2e367"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "group-example",
+      "measurements": [
+        {
+          "side": "baseline",
+          "exit": 0,
+          "size": 4826,
+          "sha256": "c41c2fc39097ea9774175b4d1fe3489688e4ccb5cfc2735c5aae665f32160cba"
+        },
+        {
+          "side": "candidate",
+          "exit": 0,
+          "size": 4826,
+          "sha256": "c41c2fc39097ea9774175b4d1fe3489688e4ccb5cfc2735c5aae665f32160cba"
+        }
+      ],
+      "equal": true
+    }
+  ],
+  "proof": [
+    "      Tests  195 passed (195)",
+    "[WebServer] (!) Some chunks are larger than 1200 kB after minification. Consider:",
+    "  10 passed (45.8s)",
+    "Unit shard 1 ran 201 files",
+    "Vitest passed all 2935 exactly once",
+    "Playwright passed all 88 exactly once",
+    "Replay DE-NOVO 2026-06-30-ba8e91da0b 24 5d1e9fd025c5efcc",
+    "Without syndication accounts 24 e43cf81c3f408aa1",
+    "Default replay checkpoints (cents, decimal ROA) {\"quarter36\":8396734,\"release45\":41821950,\"year5Income\":194764756,\"year5Assets\":184458613039,\"year7Provision\":405739448,\"provision\":1389994445,\"pretax\":1242626551,\"income\":910094266,\"roa\":0.01267046864060423,\"assets\":38332966781,\"loans\":20733761748,\"cet1\":3760094266}",
+    "Replay DE-NOVO 2026-06-30-ba8e91da0b 120 1eaf2d0de9a80fc6",
+    "Without syndication accounts 120 16f33bb978fb6977",
+    "Compressed save: 25372829 bytes",
+    "[WebServer] (!) Some chunks are larger than 1200 kB after minification. Consider:",
+    "Replay DE-NOVO 2026-06-30-ba8e91da0b 24 5d1e9fd025c5efcc",
+    "Without syndication accounts 24 e43cf81c3f408aa1",
+    "Default replay checkpoints (cents, decimal ROA) {\"quarter36\":8396734,\"release45\":41821950,\"year5Income\":194764756,\"year5Assets\":184458613039,\"year7Provision\":405739448,\"provision\":1389994445,\"pretax\":1242626551,\"income\":910094266,\"roa\":0.01267046864060423,\"assets\":38332966781,\"loans\":20733761748,\"cet1\":3760094266}",
+    "Replay DE-NOVO 2026-06-30-ba8e91da0b 120 1eaf2d0de9a80fc6",
+    "Without syndication accounts 120 16f33bb978fb6977",
+    "Compressed save: 25372829 bytes",
+    "   ✓ reconciles all Batch A lines under common capacity, interruption, exit and recovery 9294ms",
+    "(!) Some chunks are larger than 1200 kB after minification. Consider:"
+  ]
+}
