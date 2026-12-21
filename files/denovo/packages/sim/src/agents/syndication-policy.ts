@@ -65,7 +65,7 @@ export interface BuyFacts {
   /** The legal lending limit and the bank's own limit on one borrower. */
   readonly legal: number;
   readonly house: number;
-  /** Total capital as last reported, and the parts bought that are still owed. */
+  /** Total capital as last reported, which an open bank may report below nothing, and the parts bought that are still owed. */
   readonly capital: number;
   readonly outstanding: number;
   /** Why the rule proposes nothing this month; empty where it proposes. */

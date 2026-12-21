@@ -166,7 +166,8 @@ export function partsOutstanding(c: Catalog, s: GameState): number {
 }
 /**
  * What the rule knows as the month opens (C2): the limits on capital as last reported, the
- * parts already held, and whether it proposes anything at all. Proposing is intake: it stops
+ * parts already held, and whether it proposes anything at all. Capital is recorded as it was
+ * reported, below nothing where it is; the limits on it are then nothing. Proposing is intake: it stops
  * with the desk's authority, and a department head proposes nothing while depositors are
  * running on the bank, or while it is short of capital or held by an order. The player's own
  * signed order is not the rule's to stop: it goes to the marketplace whatever `open` says.
@@ -480,7 +481,8 @@ function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): bool
   if (!p) return false;
   const levels = c.config.programs.participations.diligence, r = p.rule;
   const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
-  if (p.month !== h.month || ![p.legal, p.house, p.capital, p.outstanding, p.bought, p.diligence, p.declined].every(whole) || typeof p.open !== 'string' ||
+  // Total capital is kept as it was last reported, and an open bank may report it below nothing (`bank/capital.ts` puts no floor under it): the figure is whole cents of either sign. The limits worked out from it are never below nothing, and are nothing where it is.
+  if (p.month !== h.month || ![p.legal, p.house, p.outstanding, p.bought, p.diligence, p.declined].every(whole) || !Number.isSafeInteger(p.capital) || (p.capital <= 0 && p.legal + p.house > 0) || typeof p.open !== 'string' ||
     !(r.amount > 0 && r.amount <= 1) || !Number.isInteger(r.grade) || r.grade < 0 || r.grade >= c.tiers || !levels[r.diligence] || !(r.concentration >= 0)) return true;
   const facts: BuyFacts = { month: p.month, legal: p.legal, house: p.house, capital: p.capital, outstanding: p.outstanding, open: p.open };
   const offers = (rows: readonly { offer: number; tier: number; offered: number }[]): KnownOffer[] => rows.filter((x) => x.tier >= 0).map((x) => ({ id: x.offer, tier: x.tier, amount: x.offered, expires: p.month }));

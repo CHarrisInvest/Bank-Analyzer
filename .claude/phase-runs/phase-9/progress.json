@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 100,
+  "sequence": 101,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T15:59:20.410Z"
+    "heartbeat": "2026-12-21T16:07:29.396Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "0d588b4d62833aec213e68e836e3a6369f6d5b3d",
+  "candidate": "c1d22fe3e93f142f634ae4b26fb90fd953a8ae9d",
   "files": [
     {
       "path": "denovo/README.md",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/agents/syndication-policy.ts",
       "mode": "100644",
-      "blob": "0a73c3be1aa1cc669324e4ba90e0d001200522bf",
-      "bytes": 8028,
-      "sha256": "07fdf69bf4d31e3afa85bbb46a68c9bd69c3dd97e79ca1f6ea518c43fa6b48e0"
+      "blob": "37cb6665bf3295248472086481d20f233745a08a",
+      "bytes": 8073,
+      "sha256": "5e64b8683372b8a60c3f021a0bfab663254f5ba407bbe18b90015d73c726b5d1"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "ce0f4943af37617d5b1f0fa163b3f39a041c50dc",
-      "bytes": 35651,
-      "sha256": "4cfcef6bf34d806860e415776cbeb61bc3895f005656d5e228a1aff188213ff9"
+      "blob": "597eab9fc5d753775facfa57ac29a97d36e115ac",
+      "bytes": 36093,
+      "sha256": "c87d84c7de0ce7286b8bfeeeae2f8c50a13f1d8dbe61c04ba8e765f857d6857e"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -557,8 +557,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
   },
-  "parent": "57cfaf9a7588b627e2606970a7d1a21b91cdf1dd",
-  "event": "save",
-  "nonce": "8c78abc3-a6c5-4eac-ba1a-ac1ea0b9c4f8",
-  "recordedAt": "2026-12-21T15:59:20.410Z"
+  "parent": "fa902e3825e03f2cb13e9acc80a1d8e18c8ef18a",
+  "event": "autosave",
+  "nonce": "ffeca79f-f9f2-417b-b222-67a9caa22bb6",
+  "recordedAt": "2026-12-21T16:07:29.396Z"
 }
