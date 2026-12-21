@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 166,
+  "sequence": 167,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:30:21.502Z"
+    "heartbeat": "2026-12-21T20:31:45.070Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -418,15 +418,22 @@
       "blob": "baacaa41db8e39e072d6b4d4ed1050b942372473",
       "bytes": 498,
       "sha256": "e4141dc98af8b35a8dacdfa414770f2e3b83ac26effd43b795962f2d2330ae14"
+    },
+    {
+      "path": "s27-rf1.md",
+      "mode": "100644",
+      "blob": "21493a35e3648f9e18bfd6c001010e36af8667fc",
+      "bytes": 10940,
+      "sha256": "1e039310cc63f0fee77df2e09432b0a2c48b07e16c1d1c366dfa5c3d4ec7bb2c"
     }
   ],
   "progress": {
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "A",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
     "checks": [
@@ -616,7 +623,8 @@
     "reviewFindings": [
       "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report.",
       "A independent FAIL, s27-ra2.md and s27-ra2-reproduction.txt. 97/97, lint, both typechecks pass. A2 and A1 require corrections on actual industry histories. No A3 blocker.",
-      "Independent A correction 1 probes, s27-rf1-measured.md. Both industry histories fixed. Player collateral short by one cent after offered lot, scratch writes. Full report pending."
+      "Independent A correction 1 probes, s27-rf1-measured.md. Both industry histories fixed. Player collateral short by one cent after offered lot, scratch writes. Full report pending.",
+      "A re-review correction 1 independent FAIL, s27-rf1.md. 102/102, lint and typechecks passed. All 711 months and 60 slices checked, A2 and A3 pass. A1 includes one pledged cent, proved by two closed books. Stale scratch write not observed on current closed book, safeguard anyway."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -630,16 +638,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A1 player collateral after offered sale and scratch mutation"
+      "A1 excess player inventory pledged by one cent at FHLB, s27-rf1-pledge.txt"
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Confirmed A1 blocker on ledger-checked two-month invented bank. Pending final report and comparison to original review tree, no implementation until round 2 recorded."
+    "nextAction": "A failed first correction re-review at efa67166. Start second and final Stage 27 correction on player inventory pledge coverage and read-only safeguards, then fresh independent full A review."
   },
-  "parent": "204ec24b15e1eb1a4623fd4302f85ab19f3fe720",
+  "parent": "c3fb39acf97dde8c55308eedd56012cf9cc523a0",
   "event": "save",
-  "nonce": "3e362b98-36b3-4c44-b5fa-b9111245907e",
-  "recordedAt": "2026-12-21T20:30:21.502Z"
+  "nonce": "14afa1d4-caa5-4aeb-9cfb-9ff5a40ce24c",
+  "recordedAt": "2026-12-21T20:31:45.070Z"
 }
