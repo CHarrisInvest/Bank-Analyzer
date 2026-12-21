@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   accrueLoanInterest, assessLoans, beginLoanMonth, buildCatalog, capitalize, cashBalance, checkBank,
   closePeriod, collateralPosition, createLossRates, createPlayerBank, fundBank, houseFundingPlan,
-  joinHomeLoanBank, LATE, LATE_SLOTS, ledgerBalance, loanCollateral, loanParams, ORDINARY_STANDING,
+  joinHomeLoanBank, LATE, LATE_SLOTS, ledgerBalance, loanCollateral, loanParams, money, ORDINARY_STANDING,
   ordinarySaleMarket, originateLoans, PAYING, provideForLoans, sellFromPortfolio, settleStock, takeAdvance,
   type LoanAction, type MarketRates, type PlayerBank, type PoolSale,
 } from '../src/index';
 import { playerLots } from '../src/bank/loan-inventory';
+import { rollVintages } from '../src/kernels/loan-kernels';
 
 const c = buildCatalog(bankConfig);
 const rates: MarketRates = { fedFunds: 0.045, iorb: 0.045875, sofr: 0.045, prime: 0.075,
@@ -40,7 +41,8 @@ function individual(bank: PlayerBank, amount: number) {
 /** Two closed periods on the bank's actual books. The second clears the fresh balance. */
 function funded(product: number) {
   const bank = createPlayerBank(c, 'Fixture'), { loans, ledger } = bank;
-  capitalize(c, bank, { commonStock: 300_000_000, surplus: 2_700_000_000, preOpeningCosts: 150_000_000 });
+  const dollars = money.fromDollars;
+  capitalize(c, bank, { commonStock: dollars(3_000_000), surplus: dollars(27_000_000), preOpeningCosts: dollars(1_500_000) });
   const volume = new Float64Array(c.loans.length * c.tiers), row = product * c.tiers + 2;
   volume[row] = 200_000_000;
   for (let period = 0; period < 2; period++) {
@@ -144,16 +146,94 @@ describe('continued coverage of the seller at lock, in cents', () => {
     stock(bank, construction, 100);
     stock(bank, multi, 100);
     bank.borrowings.discountWindow = 133;
-    bank.borrowings.overnightAdvances = 63;
+    bank.borrowings.overnightAdvances = 56;
     const claims = new Map([[business, 10], [car, 10]]);
     // Construction is outside the market but still lends 40 at the window.
     // With auto held at 90 it lends 54, leaving C&I to cover 39 on 60.
     expect(list(bank, [pool(ci)], [], claims)).toMatchObject([{ product: ci, principal: 30 }]);
     // A quarter of 90 sells 22, leaving 68 auto lending 40. C&I must
-    // now lend 53, requiring 82. The Home Loan Bank still needs 90.
+    // now lend 53, requiring 82. The Home Loan Bank still needs 80.
     expect(list(bank, [pool(construction), pool(auto, 0.25), pool(ci), pool(multi)], [], claims)).toMatchObject([
-      { product: auto, principal: 22 }, { product: ci, principal: 8 }, { product: multi, principal: 10 },
+      { product: auto, principal: 22 }, { product: ci, principal: 8 }, { product: multi, principal: 20 },
     ]);
     bank.borrowings.discountWindow = 153;
-    expect(list(bank, [pool(auto), pool(ci), pool(multi)], [], claims)).toMatchObject([{ product: multi, principal: 10 }]);
+    expect(list(bank, [pool(auto), pool(ci), pool(multi)], [], claims)).toMatchObject([{ product: multi, principal: 20 }]);
   });
+
+  it('floors after combining vintages and excludes only 90+ and liquidation from collateral', () => {
+    const bank = createPlayerBank(c, 'Fixture');
+    const a = stock(bank, auto, 4), b = stock(bank, auto, 127, 1);
+    const { late } = bank.loans.grid;
+    if (!late) throw new Error('Missing arrears');
+    late[b * LATE_SLOTS + LATE.days60] = 10;
+    late[b * LATE_SLOTS + LATE.days90] = 12;
+    late[b * LATE_SLOTS + LATE.liquidation] = 5;
+    // 114 good, 104 saleable, 100 good needed to cover 60.
+    expect(loanCollateral(c, bank.loans).discountWindow).toBe(68);
+    expect(list(bank, [pool(auto)])).toMatchObject([{ cell: a, principal: 4 }, { cell: b, principal: 100 }]);
+    bank.borrowings.discountWindow = 60;
+    expect(list(bank, [pool(auto)])).toMatchObject([{ cell: a, principal: 4 }, { cell: b, principal: 10 }]);
+    expect(list(bank, [pool(auto)], [], new Map([[a, 4]]))).toMatchObject([{ cell: b, principal: 10 }]);
+    // Both 103 and 102 lend 61 cents. One more cent can be sold at zero room.
+    bank.borrowings.discountWindow = 61;
+    expect(list(bank, [pool(auto)], [], new Map([[b, 11]]))).toMatchObject([{ cell: a, principal: 1 }]);
+  });
+
+  it('limits stale reservations to surviving pooled payers in their cell, including after remapping', () => {
+    const bank = createPlayerBank(c, 'Fixture'), g = bank.loans.grid;
+    const a = stock(bank, auto, 100), b = stock(bank, auto, 100, 1);
+    const claim = new Map([[a, 80]]);
+    bank.borrowings.discountWindow = 60;
+    expect(list(bank, [pool(auto)], [], claim)).toMatchObject([{ cell: a, principal: 20 }]);
+    if (!g.late || !g.modified) throw new Error('Missing player balances');
+    g.balance[a] = 35;
+    g.late[a * LATE_SLOTS + LATE.missed] = 10;
+    g.modified[a] = 5;
+    // Only 20 of the 80 reserved still exist as pooled payers. All
+    // 15 retained cents of early arrears and modifications still lend.
+    expect(list(bank, [pool(auto)], [], claim)).toMatchObject([{ cell: b, principal: 15 }]);
+    rollVintages(g);
+    const remapped = new Map([[a + 1, 80]]);
+    expect(list(bank, [pool(auto)], [], remapped)).toMatchObject([{ cell: b + 1, principal: 15 }]);
+    g.balance[a + 1] = 0;
+    g.late.fill(0);
+    g.modified.fill(0);
+    expect(list(bank, [pool(auto)], [], remapped)).toEqual([]);
+    bank.borrowings.discountWindow = 0;
+    expect(list(bank, [pool(auto)], [], remapped)).toMatchObject([{ cell: b + 1, principal: 100 }]);
+    expect(claim.get(a)).toBe(80);
+    expect(remapped.get(a + 1)).toBe(80);
+  });
+
+  it('rejects malformed claims even against another product sharing the lender', () => {
+    const bank = createPlayerBank(c, 'Fixture');
+    const car = stock(bank, auto, 100);
+    stock(bank, ci, 100);
+    bank.borrowings.discountWindow = 60;
+    const offer = (cell: number, claim: number) => list(bank, [pool(ci)], [], new Map([[cell, claim]]));
+    for (const bad of [-1, 0.5, Number.NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => offer(car, bad)).toThrow(RangeError);
+      expect(() => offer(bad, 1)).toThrow(RangeError);
+    }
+    expect(() => offer(bank.loans.grid.cells, 1)).toThrow(RangeError);
+  });
+
+  it('matches exhaustive cent-by-cent removal on both lenders with a prior claim', () => {
+    const bank = createPlayerBank(c, 'Fixture');
+    const size = fc.integer({ min: 0, max: 250 });
+    fc.assert(fc.property(size, size, size, (held, prior, debt) => {
+      for (const [p, rate] of [[multi, 0.7], [auto, 0.6]] as const) {
+        const cell = stock(bank, p, held);
+        bank.borrowings.overnightAdvances = debt;
+        bank.borrowings.discountWindow = debt;
+        let expected = 0;
+        const free = Math.max(0, held - prior);
+        for (let sold = 1; sold <= free; sold++) {
+          if (Math.floor((free - sold) * rate) >= debt) expected = sold;
+        }
+        const lots = list(bank, [pool(p)], [], new Map([[cell, prior]]));
+        expect(lots.map((x) => x.principal)).toEqual(expected ? [expected] : []);
+      }
+    }));
+  });
+});

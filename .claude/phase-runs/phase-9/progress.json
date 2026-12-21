@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 170,
+  "sequence": 171,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:38:26.054Z"
+    "heartbeat": "2026-12-21T20:39:52.858Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "aacf33298a9e57978f9f2ab88ee4f7a3f7821a89",
+  "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -70,9 +70,9 @@
     {
       "path": "denovo/packages/sim/test/loan-market-pledge.test.ts",
       "mode": "100644",
-      "blob": "0f661e0eead8cbb738aaa1e2ffd9c87319cee38a",
-      "bytes": 8770,
-      "sha256": "ee92d9eaeadb91d4d01fbb7c8f6f25e6e1f9e8114940aaf18ca0f32838860e06"
+      "blob": "799f68028a72ab2de430b32340b9e1f3326e8fd0",
+      "bytes": 12906,
+      "sha256": "a8808c9ab3c73b234468a0bcef225d48dc3e8fbd046176aafc78d10c481ad2c9"
     },
     {
       "path": "denovo/packages/sim/test/loan-market.test.ts",
@@ -618,6 +618,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-rf1-pledge.md"
+      },
+      {
+        "id": "s27-f2-f2lint",
+        "command": "pnpm exec eslint packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market-pledge.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-f2-f2tests",
+        "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/funding.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-f2-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -651,10 +666,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 27 A correction 2 of 2. Fresh fixer correct per-product collateral using exact existing floors and protect scratch in playerLots, real pledge regression including indivisible and combined reservations, then checks and fresh full A re-review. No further corrective rounds."
+    "nextAction": "A correction 2, source and pledge tests complete. Run lint and three focused Vitest files with one worker. Coordinator supervises sim typecheck, then fresh independent A review."
   },
-  "parent": "a9750eaadce9079950fdd27bc70d784f021dc1ab",
-  "event": "autosave",
-  "nonce": "6579c081-5204-4cd2-84ec-b0f79c711f0a",
-  "recordedAt": "2026-12-21T20:38:26.054Z"
+  "parent": "47e120017d3e6db5f95fc06debdc1713ec036724",
+  "event": "save",
+  "nonce": "cfe5c287-660b-4de8-89e7-b6122e451262",
+  "recordedAt": "2026-12-21T20:39:52.858Z"
 }
