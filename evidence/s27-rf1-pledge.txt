@@ -1,0 +1,48 @@
+import { deepStrictEqual, equal } from 'node:assert'
+import { bankConfig } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import { buildCatalog, capitalize, checkBank, closePeriod, createPlayerBank, loanParams, marketRatesFromMacro, money, beginLoanMonth, originateLoans, provideForLoans, accrueLoanInterest, ledgerBalance, sellFromPortfolio, ordinarySaleMarket, assessLoans, createLossRates } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import { joinHomeLoanBank,takeAdvance,settleStock } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/borrowing.ts'
+import { collateralPosition, loanCollateral } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/pledging.ts'
+import { playerLots } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-inventory.ts'
+const c=buildCatalog(bankConfig)
+const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 })
+const product=c.loans.findIndex(x=>x.id==='multifamily'), params=loanParams(c,rates), dollars=money.fromDollars
+const bank=createPlayerBank(c,'Review')
+capitalize(c,bank,{commonStock:dollars(3e6),surplus:dollars(27e6),preOpeningCosts:dollars(1.5e6)})
+const volume=new Float64Array(c.loans.length*c.tiers)
+volume[product*c.tiers+2]=200_000_000
+const cell=(product*c.tiers+2)*bank.loans.grid.buckets
+for(let period=0;period<=1;period++){
+ beginLoanMonth(c,bank.loans,bank.ledger,period,!period,params)
+ if(!period){
+  originateLoans(c,bank.loans,bank.ledger,period,volume,new Float64Array(volume.length).fill(.0675),new Float64Array(volume.length))
+  joinHomeLoanBank(c,bank,period)
+  takeAdvance(c,bank,period,rates,126_000_000,12)
+  settleStock(c,bank,period)
+ }
+ provideForLoans(c,bank.loans,bank.ledger,period)
+ accrueLoanInterest(c,bank.loans,bank.ledger,period)
+ closePeriod(c.chart,bank.ledger)
+ const errors=checkBank(c,bank)
+ console.log('closed',period,errors,bank.loans.grid.balance[cell],ledgerBalance(c,bank.ledger,c.loans[product].ledger.balance),ledgerBalance(c,bank.ledger,c.roles.homeLoanBankAdvances))
+ deepStrictEqual(errors,[])
+}
+const before=structuredClone(bank)
+const say=(share:number)=>playerLots(c,{bank,meta:{monthIndex:2}},{poolSales:[{product,kind:'paying',share}],loanActions:[]},new Map())
+const lots=say(.1),all=say(1)
+deepStrictEqual(before,bank)
+const principal=lots.reduce((n,x)=>n+x.principal,0)
+const opened=collateralPosition(c,bank,rates)
+console.log('opening',JSON.stringify({principal,all,signed:lots,lendable:opened.loans.homeLoanBank,spare:opened.spare,room:opened.room.advances}))
+for(const amount of [principal,principal-1]){
+ const clone=structuredClone(bank)
+ clone.loans.grid.balance[cell]-=amount
+ const after=collateralPosition(c,clone,rates)
+ console.log('pro forma',JSON.stringify({amount,remaining:clone.loans.grid.balance[cell],lendable:after.loans.homeLoanBank,spare:after.spare}))
+}
+beginLoanMonth(c,bank.loans,bank.ledger,2,false,params)
+const credit=createLossRates(bank.loans.grid)
+assessLoans(c,bank.loans,null,credit)
+sellFromPortfolio(c,bank.loans,bank.ledger,2,[{product,kind:'paying',share:.1}],credit,rates,ordinarySaleMarket(c))
+const post=collateralPosition(c,bank,rates)
+console.log('inherited physical sale',JSON.stringify({principal:bank.loans.sales.month.poolSold[product],remaining:bank.loans.grid.balance[cell],ledger:ledgerBalance(c,bank.ledger,c.loans[product].ledger.balance),owed:ledgerBalance(c,bank.ledger,c.roles.homeLoanBankAdvances),lendable:post.loans.homeLoanBank,spare:post.spare}))

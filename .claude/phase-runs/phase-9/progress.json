@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 165,
+  "sequence": 166,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:29:32.247Z"
+    "heartbeat": "2026-12-21T20:30:21.502Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -392,6 +392,20 @@
       "sha256": "31192a2ba95bcad64631ceb4b3e59985aba3cfa88c2f3c50b6a94f09f4d38956"
     },
     {
+      "path": "s27-rf1-pledge.md",
+      "mode": "100644",
+      "blob": "402f2a88c13f52891b1ba2e7578a4626644f5957",
+      "bytes": 648,
+      "sha256": "2bd6fc5dc938e07c13b1cf745c0fc6acfb5c3e6e4eb362d8e42212d4680ee821"
+    },
+    {
+      "path": "s27-rf1-pledge.txt",
+      "mode": "100644",
+      "blob": "b7ff174f9a6a41be98348720ad5097941f6cae4e",
+      "bytes": 3715,
+      "sha256": "119cd1faa605e51c53d268ee46d0af5a2a4cf1810a531a96ba30e13968f72cc6"
+    },
+    {
       "path": "s27-rf1-probe.txt",
       "mode": "100644",
       "blob": "5df08008b03b8e7cae7fbb9ede5e815c31d66371",
@@ -587,7 +601,9 @@
       {
         "id": "s27-rf1-pledge",
         "command": "node --import tsx /workspace/scratch/stage27/rf1/pledge.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf1-pledge.md"
       }
     ],
     "decisions": [
@@ -620,10 +636,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Additional rf1 pledge check on invariant-checked invented bank, then reconcile all findings and compare unchanged tree before verdict."
+    "nextAction": "Confirmed A1 blocker on ledger-checked two-month invented bank. Pending final report and comparison to original review tree, no implementation until round 2 recorded."
   },
-  "parent": "ebbb70ca8900db1150a35f90d45677616d6595bc",
+  "parent": "204ec24b15e1eb1a4623fd4302f85ab19f3fe720",
   "event": "save",
-  "nonce": "c5d3b9a6-5078-42f4-aac2-8e9c5ba02d9b",
-  "recordedAt": "2026-12-21T20:29:32.247Z"
+  "nonce": "3e362b98-36b3-4c44-b5fa-b9111245907e",
+  "recordedAt": "2026-12-21T20:30:21.502Z"
 }
