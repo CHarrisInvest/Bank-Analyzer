@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 243,
+  "sequence": 244,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:14:50.513Z"
+    "heartbeat": "2026-12-21T23:16:41.313Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -411,6 +411,20 @@
       "blob": "410c6e82ae17c4bb8c8caffc0895c7aca27e9370",
       "bytes": 1381,
       "sha256": "c6ee875a507ac85b4c1dd55a7a1d6049d4c931cf20aa2289b367a011c31969c6"
+    },
+    {
+      "path": "s27-b3-sim.json",
+      "mode": "100644",
+      "blob": "3e63ea62c62dd77351ee168275b3a5317e6b2e2f",
+      "bytes": 499,
+      "sha256": "a5b1ba7fcc2515a921bab5de3045ba6b089b10ebcf0340d708998eb394641f6f"
+    },
+    {
+      "path": "s27-b3.md",
+      "mode": "100644",
+      "blob": "c401c8b46764063f8103d0297e5e6f5dede43a9f",
+      "bytes": 4699,
+      "sha256": "a3a89656c0a369866318836edc4b3c823f577b39cd3f05aae17f89b65c56f09d"
     },
     {
       "path": "s27-checklist.md",
@@ -977,9 +991,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_COMPLETE",
     "unit": "B",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [
       "A"
     ],
@@ -1485,7 +1499,9 @@
       {
         "id": "s27-b3-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b3-sim.json"
       }
     ],
     "decisions": [
@@ -1515,7 +1531,8 @@
       "rf5 scratch probe exit 1. Prior seven exception cases cleared, 17 groups completed. Scratch line 342 compares the tiered peer against pooled-only sale amounts in three separate panels. Preserve these results. Verify the interrupted tiered runs with independent stock arithmetic and matched peer controls in probe2 before a verdict. No repository edits.",
       "rf5 probe2 exit 0. Separate tiered control plus three tiered panels through month 600. All 86 peer sales in each agree with independent arithmetic. Prior failure was a pooled-only expectation reused in reviewer scratch. See s27-rf5-probe2.json. No change to repository or gates.",
       "Fresh independent PASS all A1, A2, A3 on a199648f5018243e3ad8d896b77a42710442682b. Fourteen paths unchanged, SHA256 patch 9bbde22fbbe7ebe5ec1189557ad1c720c7cb3fd3ac9b9c27b11fbda93dd72e1e. All seven month 345/348/351 exceptions resolved. See s27-rf5.md. No B or whole-stage approval. Five fixes used, no more authorized.",
-      "B2 initial build lint and sim types passed. 76/79 focused tests. Three new tests stop on period mismatch in fixture setup before sales assertions. Incomplete build, no verdict."
+      "B2 initial build lint and sim types passed. 76/79 focused tests. Three new tests stop on period mismatch in fixture setup before sales assertions. Incomplete build, no verdict.",
+      "B3 initial setup completed. Lint and sim types passed. All 79 focused tests pass on bca484e2ee9b462f853bc6a541462fd601a6f510 including signed sales in all three modes. Only B2 sales fixture changed. See s27-b3.md. C still requires journal, per-order actual review expense and validation reconciliation."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1528,17 +1545,15 @@
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
-    "blockers": [
-      "B2 initial sales fixture uses a month 0 ledger at month 12. Complete setup and run all three modes before B review."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "B3 lint passed, 79/79 including manual, policy, delegated sales on played month 12. Run supervised simulator typecheck before review."
+    "nextAction": "Initial B build ready for fresh independent review of B1 and B2 on one unchanged tree. Do not start C until independent PASS."
   },
-  "parent": "4213e95e65e1457619d0c695b9cc43fef87a64b6",
+  "parent": "5b0a25db30a8c4b7fb4121f01d58edfb7bb10b1d",
   "event": "save",
-  "nonce": "d97bc332-2a32-4782-b195-49ad3fd904d5",
-  "recordedAt": "2026-12-21T23:14:50.513Z"
+  "nonce": "f7ebc86d-fffc-4bb2-bb5f-2c0e308741d3",
+  "recordedAt": "2026-12-21T23:16:41.313Z"
 }
