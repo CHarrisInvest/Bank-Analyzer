@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 134,
+  "sequence": 135,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:40:51.456Z"
+    "heartbeat": "2026-12-21T19:41:05.915Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "fc494f7590b318a9b7ad895cfe974792f9491d66",
@@ -200,9 +200,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "PLANNED",
+    "status": "BUILDING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -227,10 +227,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Start Stage 27 A with a fresh builder on the restored receipt-only tree fc494f7590b318a9b7ad895cfe974792f9491d66. No attempt yet. See s27-checklist.md. Recheck host contention before timed checks."
+    "nextAction": "27 A initial builder a1, base c5c44b2d, start fc494f75 receipt only. Inventory, ownership and quarterly AI concentration A1–3. See s27-checklist.md. Require handoff and focused checks before fresh independent review. W8 unused."
   },
-  "parent": "0aa79c4e4c1b6b82e347dd92bf9e2dfc8913f0c7",
+  "parent": "b12559045898ced5ddd5e10fb8709a6ebff3326f",
   "event": "save",
-  "nonce": "2caba8b6-01ed-42a4-8bbe-da4ad9633e8b",
-  "recordedAt": "2026-12-21T19:40:51.456Z"
+  "nonce": "20161c7f-8e4f-4c14-864c-21b471a93d8b",
+  "recordedAt": "2026-12-21T19:41:05.915Z"
 }
