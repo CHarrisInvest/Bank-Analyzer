@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 245,
+  "sequence": 246,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:17:03.732Z"
+    "heartbeat": "2026-12-21T23:18:53.312Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -614,6 +614,13 @@
       "blob": "f9a26cbfb36a27666612246ae5b9774675e46fac",
       "bytes": 7179,
       "sha256": "18558d0401153c361174d92651b94b2628ee946207a6f7975fd1b2d3732ab34b"
+    },
+    {
+      "path": "s27-rb-sim.json",
+      "mode": "100644",
+      "blob": "44cbe395ca4d8b3a499a7b990c08d5866da1fe40",
+      "bytes": 499,
+      "sha256": "33956f6d4ac6c955ee016987f0903cf68641781a8668c219d161e5a5b07c95c2"
     },
     {
       "path": "s27-rf1-checked.json",
@@ -1516,7 +1523,9 @@
       {
         "id": "s27-rb-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rb-sim.json"
       },
       {
         "id": "s27-rb-probe",
@@ -1570,10 +1579,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh independent B1 and B2 review rb. Derive requirements first. Run focused tests and independent arithmetic on this exact tree. All five fixes spent."
+    "nextAction": "Unit B review typecheck passed. Run independent rb lint, eight focused test files and probe with separate receipts."
   },
-  "parent": "580eff0133075f5bbbb33f0eb779c6a12fd485b5",
+  "parent": "0caed281221a5190a8b346eee674d2b11f1fc6a5",
   "event": "save",
-  "nonce": "d49227fc-38c1-4035-82e3-646f5466931e",
-  "recordedAt": "2026-12-21T23:17:03.732Z"
+  "nonce": "0c578063-7b6e-443a-82d5-c990f5f1364f",
+  "recordedAt": "2026-12-21T23:18:53.312Z"
 }
