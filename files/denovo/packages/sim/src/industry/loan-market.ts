@@ -106,6 +106,12 @@ export interface BankOrders {
   readonly orders: BookOrder[];
 }
 
+// The PCA table's catch-all row can omit minimums. The well-capitalized
+// row must supply each one, including the leverage test used by measure.
+function minimum(value: number | null): value is number {
+  return value !== null && value > 0 && value <= 1;
+}
+
 /** Quarter starts alone replace mandates. In intervening game months keep
  * unspent limits, never regenerate them. Recheck both parties at every fill.
  */
@@ -115,8 +121,10 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
   if (mode !== 'game' || month % MONTHS_PER_QUARTER) return [];
   if (!(stress >= 1 && Number.isFinite(stress))) throw new RangeError('Invalid prior spread stress');
   const { books, sheet } = model, q = c.config.loanMarket;
-  const well = c.config.capital.pca.find((x) => x.category === 'wellCapitalized');
-  if (!well) throw new RangeError('Missing well-capitalized thresholds');
+  const rows = c.config.capital.pca.filter((x) => x.category === 'wellCapitalized');
+  const well = rows[0];
+  if (!well || rows.length !== 1 || !minimum(well.cet1) || !minimum(well.tier1) ||
+    !minimum(well.total) || !minimum(well.leverage)) throw new RangeError('Invalid well-capitalized thresholds');
   const plan: BankOrders[] = [];
   const lines = books.map(({ line }) => model.column(String(sheet.columns[line])));
   const routes = books.map(({ id }) => {

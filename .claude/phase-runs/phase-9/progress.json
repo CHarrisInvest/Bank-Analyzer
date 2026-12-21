@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 142,
+  "sequence": 143,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:54:26.802Z"
+    "heartbeat": "2026-12-21T19:56:41.385Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "6ef63f9bd530604fff0e48dff092ee7c067b6f27",
+  "candidate": "6ddd2d9ce64df3fe9321462ac89eac9043931c47",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "d7298735bb1978adee8959b7815769dfd3aa4a63",
-      "bytes": 11192,
-      "sha256": "477c961c96f96cd3b252f56752c9299bc690a9664a6877111a7146f053350e3b"
+      "blob": "ce3e655e8cd3f795dc8ac5a6a89a7bc88f988848",
+      "bytes": 11601,
+      "sha256": "6f3e341d286a95d7aa7a24218f1d10a3d99c077d129fcfaf0a5e6f22a53fccf0"
     },
     {
       "path": "denovo/packages/sim/test/loan-market.test.ts",
@@ -359,8 +359,8 @@
     "ciCheck": null,
     "nextAction": "A2 fresh builder continue incomplete initial A from 6ef63f9b. Resolve nullable thresholds TS18047 with boundaries, check A1–3, run focused tests and complete handoff. Sales passed isolated 15/15. No review verdict. See s27-a1-results.md for approved C timing. W8 games/pin/chain unused."
   },
-  "parent": "0c47f2ef43d86989266b0e5522425aa4f0bba90b",
-  "event": "save",
-  "nonce": "301f78b5-5737-4f1c-a0e3-2250a2cadd2c",
-  "recordedAt": "2026-12-21T19:54:26.802Z"
+  "parent": "05246453125cbd1160d46f21947cd0157632c5a3",
+  "event": "autosave",
+  "nonce": "bf269ace-f56a-43b7-b98c-caba83a8939c",
+  "recordedAt": "2026-12-21T19:56:41.385Z"
 }
