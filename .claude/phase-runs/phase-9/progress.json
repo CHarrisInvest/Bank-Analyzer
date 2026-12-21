@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 65,
+  "sequence": 66,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:19:36.721Z"
+    "heartbeat": "2026-12-21T10:19:39.596Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
@@ -431,11 +431,11 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "REVIEW_FAILED",
-    "unit": "26",
-    "role": "coordinator",
+    "status": "FIXING",
+    "unit": "26-fix-1a",
+    "role": "builder",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)",
@@ -477,10 +477,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Whole-stage review of candidate 32e725d7 FAILED (rA B1,B2; rB F1,F2; rC C-1..C-3). Start corrective round 1 of 2: increment fixAttemptsUsed, fresh fixer(s), then fresh re-review of every portion and a final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
+    "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "9da0905d92dc136ade7f828a837e1f2caf2a14d9",
+  "parent": "512f3f7911f2fcc9db4fda5ece861537f5eef16b",
   "event": "save",
-  "nonce": "72cf87a7-bcd3-412b-8c60-e10c344a4d30",
-  "recordedAt": "2026-12-21T10:19:36.721Z"
+  "nonce": "8bd64114-319d-42ac-a1a1-33208652e18d",
+  "recordedAt": "2026-12-21T10:19:39.596Z"
 }
