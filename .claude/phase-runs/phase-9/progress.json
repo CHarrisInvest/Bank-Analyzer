@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 129,
+  "sequence": 130,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:38:14.350Z"
+    "heartbeat": "2026-12-21T18:38:33.322Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "080a84febcbdd0fe9e465adb798176ed5d1e389d",
@@ -271,12 +271,12 @@
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
-    "ciRun": null,
+    "ciRun": "50871374251",
     "ciCheck": null,
-    "nextAction": "Dispatch intent recorded after finding zero existing phase-9 workflow_dispatch runs for c5c44b2d. Check exact SHA live runs before any dispatch or retry. Require all 6 jobs and exactly once."
+    "nextAction": "Monitor phase-9 workflow_dispatch run 50871374251 for c5c44b2dd960b032f30c1cddab0eb51599da1766. Check six jobs and consolidated log. On success save DONE, release, merge to de-novo per owner and stop."
   },
-  "parent": "545d6b10f4029ed97051fbf6f5e7ce6d3a3b7ac1",
+  "parent": "464ff832e38beaa1c89e3ff897da0f6a713ec0c6",
   "event": "save",
-  "nonce": "22b7f0bd-f63f-4e31-9c8c-bfb8cd2873f5",
-  "recordedAt": "2026-12-21T18:38:14.350Z"
+  "nonce": "f5aaa04f-fc61-4f0c-8e6d-9f7546feb8c7",
+  "recordedAt": "2026-12-21T18:38:33.322Z"
 }
