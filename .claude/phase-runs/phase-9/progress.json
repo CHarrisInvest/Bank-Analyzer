@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 135,
+  "sequence": 136,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:41:05.915Z"
+    "heartbeat": "2026-12-21T19:43:40.529Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "fc494f7590b318a9b7ad895cfe974792f9491d66",
@@ -208,7 +208,8 @@
     "checks": [],
     "decisions": [],
     "assumptions": [
-      "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8."
+      "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
+      "A1 W8 lock before file edits or results. Prior filing mix × current total loans, 105% upper appetite, 25% excess or room per quarter, shared purchase budget 10% opening cash divided by prior spread stress with existing legal and PCA headroom. Bank risk appetite only. Same-month activity, no historical mandates. No supplied games, pin or chain consumed."
     ],
     "reviewFindings": [],
     "openItems": [
@@ -229,8 +230,8 @@
     "ciCheck": null,
     "nextAction": "27 A initial builder a1, base c5c44b2d, start fc494f75 receipt only. Inventory, ownership and quarterly AI concentration A1–3. See s27-checklist.md. Require handoff and focused checks before fresh independent review. W8 unused."
   },
-  "parent": "b12559045898ced5ddd5e10fb8709a6ebff3326f",
+  "parent": "601b6927fbec9f516b369cda48aebbc2a853f229",
   "event": "save",
-  "nonce": "20161c7f-8e4f-4c14-864c-21b471a93d8b",
-  "recordedAt": "2026-12-21T19:41:05.915Z"
+  "nonce": "fe1b119f-85d8-4f1b-b280-fa5eb228fb17",
+  "recordedAt": "2026-12-21T19:43:40.529Z"
 }
