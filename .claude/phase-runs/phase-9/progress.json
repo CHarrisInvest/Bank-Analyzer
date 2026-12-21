@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 12,
+  "sequence": 13,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T05:59:08.867Z"
+    "heartbeat": "2026-12-21T06:01:11.723Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "442a210cb68806f5c392c51720e7950d1732d456",
+  "candidate": "383150c8bc524cd74c891b387b34153f9dc28a0f",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -229,11 +229,25 @@
       "sha256": "4ffd68a397f3e8ea4a82780ed754ffbe30d7df43cb42956366b47cc8badf0161"
     },
     {
+      "path": "denovo/packages/sim/test/syndications.test.ts",
+      "mode": "100644",
+      "blob": "05d77a844ade465285e8ae201071cba68be2d643",
+      "bytes": 27181,
+      "sha256": "f639b5501bd687550a05706c77a9499a50f8cda069bc2f605f10e52ee5f4e47c"
+    },
+    {
       "path": "denovo/packages/sim/test/treasury-policies.test.ts",
       "mode": "100644",
       "blob": "5e6a70c646ccad68b3550b745ac3c810686731b2",
       "bytes": 60681,
       "sha256": "cc2821f9f228d2d8cf61ed426f70758afa2ea967d72467ddcb433d87c56c0286"
+    },
+    {
+      "path": "denovo/tools/verification/pins.ts",
+      "mode": "100644",
+      "blob": "ede5463b78533bdd5f0979ebfd80e17a84e3c6e1",
+      "bytes": 4312,
+      "sha256": "1e173384ac0ce6bc5299b72f25face52117a72c16adad86d8bc6e635ac87ac4f"
     }
   ],
   "evidence": [
@@ -276,8 +290,8 @@
     "ciCheck": null,
     "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
   },
-  "parent": "8f81a47c9e5f49a5cc26943135bd60d850b95286",
+  "parent": "27d1d9c03c978cd8149c2dbda972cc90f55d5481",
   "event": "autosave",
-  "nonce": "09965f4b-c57a-4803-b665-bf37c783bb16",
-  "recordedAt": "2026-12-21T05:59:08.867Z"
+  "nonce": "77b88e02-4e4e-4e08-bd08-c88d7513ec97",
+  "recordedAt": "2026-12-21T06:01:11.723Z"
 }
