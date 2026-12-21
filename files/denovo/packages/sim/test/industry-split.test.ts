@@ -191,7 +191,6 @@ describe('industry books open through settlement', () => {
 
   it('blocks re-entry and releases scratch when a closing observer throws', () => {
     const state = fresh();
-    let tick: OpenIndustryMonth;
     let interrupt = true;
     const month = createIndustryMonth(model, undefined, () => {
       if (!interrupt) return;
@@ -202,7 +201,7 @@ describe('industry books open through settlement', () => {
       expect(() => month.resolve(state, quiet)).toThrow(/progress/);
       throw new Error('Interrupted observation');
     });
-    tick = month.open(state, quiet);
+    const tick: OpenIndustryMonth = month.open(state, quiet);
     tick.accrue(state);
     expect(() => tick.close(state)).toThrow(/Interrupted observation/);
     expect(() => tick.close(state)).toThrow(/continuation/);
