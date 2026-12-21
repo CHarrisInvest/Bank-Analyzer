@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 186,
+  "sequence": 187,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:09:57.974Z"
+    "heartbeat": "2026-12-21T21:11:50.909Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -371,6 +371,13 @@
       "sha256": "f8c0a2b61fa04e92d06939b0ebfe962f802501b276d10a4a3aab8e137c793b61"
     },
     {
+      "path": "s27-f3-sim.json",
+      "mode": "100644",
+      "blob": "aa7c2d54e353d737d6cc6f58c6edb4e2b71e814d",
+      "bytes": 497,
+      "sha256": "3fd78ce9fd3903a75e29a30ffe62a05b63844dfd9824227f9afdde3b1f34b338"
+    },
+    {
       "path": "s27-fix1.md",
       "mode": "100644",
       "blob": "82785d2fbc68ed94644c734b560f113cc0b9361b",
@@ -383,6 +390,13 @@
       "blob": "fd8a672899561af805a0db557f32cff4758d9bea",
       "bytes": 5325,
       "sha256": "c393d8bcdfa9975c72bbc319c0d65e94334e25381555a1e632a821fac74b0b0b"
+    },
+    {
+      "path": "s27-fix3.md",
+      "mode": "100644",
+      "blob": "1a91d776326ecbae1705df5ef2622d85a023beeb",
+      "bytes": 5329,
+      "sha256": "20e8e6bb1ce44510e78b92a1dfc4b37ef9bc825cccaa068cfdbe4a6457fc9e33"
     },
     {
       "path": "s27-guard-check.md",
@@ -557,9 +571,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "FIXING",
+    "status": "BUILD_COMPLETE",
     "unit": "A",
-    "role": "fixer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -818,7 +832,9 @@
       {
         "id": "s27-f3-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f3-sim.json"
       }
     ],
     "decisions": [
@@ -855,10 +871,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A round 3/3, 9b3ea4e3, lint and 71/71 in four files passed. Capture s27-f3-sim and verify written handoff, then fresh independent A re-review."
+    "nextAction": "Stage 27 A supplemental round 3 READY at 9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a with 71 tests, lint and sim types. Require fresh independent full A review incl all prior examples and safeguards before B. No fourth correction."
   },
-  "parent": "fd6c907995a6cd304fab82ee344f81ba59a677d9",
+  "parent": "903af7b4427990abd52164fa1649b2cda94c3ee8",
   "event": "save",
-  "nonce": "0ff3b907-c40e-4524-af2c-f2ca933b4ddb",
-  "recordedAt": "2026-12-21T21:09:57.974Z"
+  "nonce": "6133b6b3-b266-477a-af7b-09b06aaf87b2",
+  "recordedAt": "2026-12-21T21:11:50.909Z"
 }
