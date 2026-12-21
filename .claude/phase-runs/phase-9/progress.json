@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 248,
+  "sequence": 249,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:23:53.042Z"
+    "heartbeat": "2026-12-21T23:25:58.539Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -616,6 +616,13 @@
       "sha256": "18558d0401153c361174d92651b94b2628ee946207a6f7975fd1b2d3732ab34b"
     },
     {
+      "path": "s27-rb-expectations.md",
+      "mode": "100644",
+      "blob": "5b28efd5aae3785d1b3e0f4cbc89c6066861402e",
+      "bytes": 3349,
+      "sha256": "e3a5f7d0011ad425c6ac587cf2375b717d4e11b0d93416d6e8a0895269350b13"
+    },
+    {
       "path": "s27-rb-lint-vitest.json",
       "mode": "100644",
       "blob": "10e4febac363cd65236a32607b4186ce840ef1df",
@@ -642,6 +649,13 @@
       "blob": "44cbe395ca4d8b3a499a7b990c08d5866da1fe40",
       "bytes": 499,
       "sha256": "33956f6d4ac6c955ee016987f0903cf68641781a8668c219d161e5a5b07c95c2"
+    },
+    {
+      "path": "s27-rb.md",
+      "mode": "100644",
+      "blob": "8275701b1a7a09fdc870489d5718a5fb28c36281",
+      "bytes": 10479,
+      "sha256": "77c492df3fd307f5b72b399a7d4bef36b5e00d988d7a7918d638f89f3ae8ed12"
     },
     {
       "path": "s27-rf1-checked.json",
@@ -1019,11 +1033,12 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEWING",
+    "status": "UNIT_PASSED",
     "unit": "B",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [
-      "A"
+      "A",
+      "B"
     ],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1589,7 +1604,8 @@
       "Fresh independent PASS all A1, A2, A3 on a199648f5018243e3ad8d896b77a42710442682b. Fourteen paths unchanged, SHA256 patch 9bbde22fbbe7ebe5ec1189557ad1c720c7cb3fd3ac9b9c27b11fbda93dd72e1e. All seven month 345/348/351 exceptions resolved. See s27-rf5.md. No B or whole-stage approval. Five fixes used, no more authorized.",
       "B2 initial build lint and sim types passed. 76/79 focused tests. Three new tests stop on period mismatch in fixture setup before sales assertions. Incomplete build, no verdict.",
       "B3 initial setup completed. Lint and sim types passed. All 79 focused tests pass on bca484e2ee9b462f853bc6a541462fd601a6f510 including signed sales in all three modes. Only B2 sales fixture changed. See s27-b3.md. C still requires journal, per-order actual review expense and validation reconciliation.",
-      "rb probe exit 0 on bca484e2. 27 groups including 540 price comparisons, 100 order permutations, capital and cash boundaries. Review pooled participation face and settlement implications before verdict."
+      "rb probe exit 0 on bca484e2. 27 groups including 540 price comparisons, 100 order permutations, capital and cash boundaries. Review pooled participation face and settlement implications before verdict.",
+      "Fresh B1/B2 PASS on bca484e2ee9b462f853bc6a541462fd601a6f510. All 18 paths unchanged. 132/132 tests, lint, sim types, 27 probe groups. See s27-rb.md. C must preserve servicing even if an entire listed participation slice sells, reconcile charges by performed look and prove cross-book sales and cash, including 17."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1607,10 +1623,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Conclude independent B review with exact scope and any downstream observations. Do not start C."
+    "nextAction": "Begin C in a fresh assignment. Stage 27 split approved. Preserve phase 5 origination, historical replay and 11a settlement before AI close. All five fixes spent."
   },
-  "parent": "fda27461bbc496675089b77aecb870cd5815681d",
+  "parent": "64b2bda2bbcb00aba5b92c259027e9a353a8634d",
   "event": "save",
-  "nonce": "46f3da8d-29bc-47b5-a4bc-f589d0a481f4",
-  "recordedAt": "2026-12-21T23:23:53.042Z"
+  "nonce": "08cd4333-14f0-4cec-ad99-00374bf9a1f3",
+  "recordedAt": "2026-12-21T23:25:58.539Z"
 }
