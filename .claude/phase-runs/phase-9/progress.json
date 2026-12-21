@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 244,
+  "sequence": 245,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:16:41.313Z"
+    "heartbeat": "2026-12-21T23:17:03.732Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -991,9 +991,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_COMPLETE",
+    "status": "REVIEWING",
     "unit": "B",
-    "role": "coordinator",
+    "role": "reviewer",
     "completedUnits": [
       "A"
     ],
@@ -1502,6 +1502,26 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-b3-sim.json"
+      },
+      {
+        "id": "s27-rb-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-bids.test.ts packages/sim/test/loan-orders.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-rb-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-bids.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-market-bank-runoff.test.ts packages/sim/test/sales.test.ts packages/sim/test/programs.test.ts packages/sim/test/syndication-purchases.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-rb-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-rb-probe",
+        "command": "node --import tsx /workspace/scratch/stage27/rb/probe.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -1550,10 +1570,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Initial B build ready for fresh independent review of B1 and B2 on one unchanged tree. Do not start C until independent PASS."
+    "nextAction": "Fresh independent B1 and B2 review rb. Derive requirements first. Run focused tests and independent arithmetic on this exact tree. All five fixes spent."
   },
-  "parent": "5b0a25db30a8c4b7fb4121f01d58edfb7bb10b1d",
+  "parent": "580eff0133075f5bbbb33f0eb779c6a12fd485b5",
   "event": "save",
-  "nonce": "f7ebc86d-fffc-4bb2-bb5f-2c0e308741d3",
-  "recordedAt": "2026-12-21T23:16:41.313Z"
+  "nonce": "d49227fc-38c1-4035-82e3-646f5466931e",
+  "recordedAt": "2026-12-21T23:17:03.732Z"
 }
