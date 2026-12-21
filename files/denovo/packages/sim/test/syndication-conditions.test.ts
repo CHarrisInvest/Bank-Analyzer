@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createEngine, FAN_FIGURES, fanView, impactBetween, type GameState } from '../src/index';
 import { leafOf } from '../src/accounting/coa';
 import { credit, debit, periodRecord, post } from '../src/accounting/ledger';
+import { cents } from '../src/core/money';
 import { ask, desk, engine, last, need, openDesk, play, sign } from './syndication-fixture';
 
 const c = engine.catalog, q = c.config.syndications;
@@ -34,7 +35,7 @@ const led = (() => {
 })();
 /** A loss made up and posted to the open month: what it takes to leave the bank `left` cents of equity. */
 function lose(s: GameState, amount: number) {
-  post(c.chart, s.bank.ledger, { period: s.meta.monthIndex, phase: 'opex', source: 'test.loss', lines: [debit('8390', amount), credit(c.roles.cash, amount)] });
+  post(c.chart, s.bank.ledger, { period: s.meta.monthIndex, phase: 'opex', source: 'test.loss', lines: [debit('8390', cents(amount)), credit(c.roles.cash, cents(amount))] });
 }
 
 describe('a run on the bank’s deposits', () => {
