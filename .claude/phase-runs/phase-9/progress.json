@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 109,
+  "sequence": 110,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:28:24.826Z"
+    "heartbeat": "2026-12-21T17:29:00.410Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "0c1ab2c3597bf8d233a17ab542b957a28823ebe7",
@@ -521,7 +521,8 @@
       "Owner instruction 2026-12-21 (in session): stop at the end of the current stage (26)",
       "Coordinator: rB F2 is resolved by the course the owner already confirmed in 9.P1d and 4.10.1 (the rule proposes, the player authorizes each purchase; a signed order is not refused by the rule). The stricter veto is not taken; it stays available to the owner. No new owner decision is needed for the conforming course",
       "Owner instruction 2026-12-21 (after resume): continue until Stage 26 is complete",
-      "Coordinator recorded rA2 non-blocking findings in STATUS open items 18, 22, 23 and corrected the timing wording in OWNER_DECISIONS 9.26.35 (records only, before re-reviews B2 and C2; C2 reviews the records as they now stand)"
+      "Coordinator recorded rA2 non-blocking findings in STATUS open items 18, 22, 23 and corrected the timing wording in OWNER_DECISIONS 9.26.35 (records only, before re-reviews B2 and C2; C2 reviews the records as they now stand)",
+      "Owner requests completion through Stage 26 only, Codex mobile handoff preserving sub-agents and one merge to de-novo after verification. No Stage 27 work."
     ],
     "assumptions": [
       "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
@@ -532,7 +533,8 @@
       "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC",
       "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged",
       "Fixer 1b was cut off about 11:24 UTC by the account usage limit after its rolling handoff recorded steps 1-8 done (evidence/s26-f1b-handoff-interrupted.md): no final report, no verdict. Lease expired (last heartbeat 11:24:32); coordinator resumed 14:37 UTC, no surviving process, local tree equal to checkpoint candidate a7077c0b; takeover of lock 2760c8d5 at sequence 88 and restore. Same corrective round 1 continues with a fresh builder (1c) that verifies and finishes the records scope",
-      "Fixer 1c READY (handoff, not PASS; evidence/s26-f1c-handoff.md): records verified and finished; four decision cells restored; focused batch 86 files 1,090 tests; example 2,864,041 bytes twice; 36 inherited examples re-measured"
+      "Fixer 1c READY (handoff, not PASS; evidence/s26-f1c-handoff.md): records verified and finished; four decision cells restored; focused batch 86 files 1,090 tests; example 2,864,041 bytes twice; 36 inherited examples re-measured",
+      "Codex recovered the interrupted second fixer from 108, all 56 paths exactly matched 0c1ab2c3597bf8d233a17ab542b957a28823ebe7. Owner reported interruption, bounded watcher ended, no live process here, no further remote changes. Lease expired, acquired at 109. Drills 12/12, Node 24.22.3, pnpm 12.26.0. Default game only, no further supplied-data scenarios or chain discovered."
     ],
     "reviewFindings": [
       "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
@@ -562,10 +564,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
+    "nextAction": "Fresh fixer to reconcile 100..108 in same round 2 including evidence, focused tests and unfinished records. Coordinator adds Codex handoff. Then fresh independent final review."
   },
-  "parent": "3dac62ec3125c5fb1d077b23a6471867621c87b5",
-  "event": "takeover",
-  "nonce": "8c960e62-58e1-40f8-bd00-b437f4a362d6",
-  "recordedAt": "2026-12-21T17:28:24.826Z"
+  "parent": "4b0878b7cba20e09fc24e89d1663a5b32d891b7e",
+  "event": "save",
+  "nonce": "4b49decf-3170-403f-89ce-926b024b97ff",
+  "recordedAt": "2026-12-21T17:29:00.410Z"
 }
