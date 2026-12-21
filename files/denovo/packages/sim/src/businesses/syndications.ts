@@ -163,14 +163,14 @@ export function partsOutstanding(c: Catalog, s: GameState): number {
 /**
  * What the rule knows as the month opens (C2): the limits on capital as last reported, the
  * parts already held, and whether anything may be bought at all. Buying is intake: it stops
- * with the desk's authority, and a department head buys nothing while the bank is short of
- * capital or held by an order.
+ * with the desk's authority, and a department head proposes and accepts nothing while
+ * depositors are running on the bank, or while it is short of capital or held by an order.
  */
 export function purchaseFacts(c: Catalog, s: GameState, d: Pick<Desk, 'policy'>, status: string, material: MaterialSettings): BuyFacts {
   const capital = s.bank.capital?.totalCapital ?? 0;
   const { legal, house } = lendingLimits(c.config.material, capital, material);
   const sound = !!s.bank.capital?.wellCapitalized && !s.enforcement.held;
-  const open = status !== 'effective' ? status : d.policy.mode === 'delegated' && !sound ? 'Capital' : '';
+  const open = status !== 'effective' ? status : d.policy.mode !== 'delegated' ? '' : s.runs.player.months ? 'Funding interruption' : !sound ? 'Capital' : '';
   return { month: s.meta.monthIndex, legal, house, capital, outstanding: partsOutstanding(c, s), open };
 }
 /** The desk whose rule governs buying: the one with authority, or failing that the first not yet discharged. */

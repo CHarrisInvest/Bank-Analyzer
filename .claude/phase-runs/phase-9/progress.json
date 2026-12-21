@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 42,
+  "sequence": 43,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:30:00.776Z"
+    "heartbeat": "2026-12-21T07:32:03.874Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "41d64e876f0a73696849818b48357329492baaf1",
+  "candidate": "0d45782b7668b5a0ad6b3504bc546329a14780bf",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "91268cfbe805d3d90e48c7bb41c997d23d0421c6",
-      "bytes": 33522,
-      "sha256": "094facdcde0cf06192d19bd82ae66773899d07079f138e6901a3d7ede5a6639a"
+      "blob": "86b41f0125b2c0c9c55b35815ea565899b80b7e7",
+      "bytes": 33629,
+      "sha256": "fe9b44e0496ed41d76dfedcd53ad0439ad943b8be07584313b15479b1c745f1d"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -262,6 +262,13 @@
       "blob": "3b6cb4d8cd6c496d0dd66a0168e2e9783b4e01bf",
       "bytes": 50046,
       "sha256": "b40ae937e32538dea5f911f01d470c0aa9a5f65a67476cc3367565158a627d8f"
+    },
+    {
+      "path": "denovo/packages/sim/test/syndication-conditions.test.ts",
+      "mode": "100644",
+      "blob": "ccd323149b03dfe13090dde94f92399699e97ba8",
+      "bytes": 16303,
+      "sha256": "a360e08d59464a53bc96d96f86c410a080104d53d26a58cc70c59091731f7b2e"
     },
     {
       "path": "denovo/packages/sim/test/syndication-desk.test.ts",
@@ -401,8 +408,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "adbc89f1a2c7929f044bdc8417c1fde0586b6818",
+  "parent": "e236f1418ce3e42e299f8c2fb4d9ff0f75142477",
   "event": "autosave",
-  "nonce": "f5431fbd-54ad-40e1-8bbc-c9802e9fe6b9",
-  "recordedAt": "2026-12-21T07:30:00.776Z"
+  "nonce": "68ec194b-f442-419e-92e9-1a35c7b753e7",
+  "recordedAt": "2026-12-21T07:32:03.874Z"
 }
