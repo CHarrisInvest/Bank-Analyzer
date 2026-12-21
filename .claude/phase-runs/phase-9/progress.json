@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 84,
+  "sequence": 85,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T11:18:22.942Z"
+    "heartbeat": "2026-12-21T11:20:26.008Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "20cac1d38927b3851c3958a49d10d049cbfe81a4",
+  "candidate": "37399512608b91428431b34b050b3d645b9e02da",
   "files": [
     {
       "path": "denovo/README.md",
@@ -378,9 +378,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "963af3db5fd51f5c0d668c388f27c7dd2c2ff516",
-      "bytes": 1158543,
-      "sha256": "4490d737eb11a995f82234275eec601d748677bd4c4d13e2ecf29b59a3ce7e62"
+      "blob": "6d454b14a281145ca8e96d8f699821556bf7596c",
+      "bytes": 1159128,
+      "sha256": "efb2395ae57acd3c7688cffd965ba3d2f7c80d31655e262316e4c521b23e3c6c"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -392,9 +392,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "726ab2f2b1db022217e4e49d964d4c1a84235fa5",
-      "bytes": 226668,
-      "sha256": "4fdbb5a80a46a560ec5d8ad20a0ab13a78ac4efe867f903f3b1340ce86ed4066"
+      "blob": "eb61e7ff1ed34e91a0fc8a7aed5bd1b3dea6adbe",
+      "bytes": 229663,
+      "sha256": "420ab279bbc2bb33cee9207f056b66c30ee87ce82bf7521fee08d1e4dfeae71c"
     }
   ],
   "evidence": [
@@ -515,8 +515,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "8620eb4919a7c1d6c58142b6d6433393b5b7c54b",
+  "parent": "39a3723e9d17b26d00e1e2f1cd4faa4b3bb01c87",
   "event": "autosave",
-  "nonce": "d65223b3-a021-4b80-8b18-c3b74259c803",
-  "recordedAt": "2026-12-21T11:18:22.942Z"
+  "nonce": "80c6c04a-a902-4bd9-9c00-faa1152cdcde",
+  "recordedAt": "2026-12-21T11:20:26.008Z"
 }
