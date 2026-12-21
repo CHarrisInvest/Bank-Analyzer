@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 144,
+  "sequence": 145,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:58:45.496Z"
+    "heartbeat": "2026-12-21T19:59:07.519Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
@@ -331,6 +331,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-a1-sales.json"
+      },
+      {
+        "id": "s27-a2-eslint",
+        "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-a2-units",
+        "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/sim/test/loan-market.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-a2-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -357,10 +372,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A2 fresh builder continue incomplete initial A from 6ef63f9b. Resolve nullable thresholds TS18047 with boundaries, check A1–3, run focused tests and complete handoff. Sales passed isolated 15/15. No review verdict. See s27-a1-results.md for approved C timing. W8 games/pin/chain unused."
+    "nextAction": "A2 edits done. Run focused lint, unit tests and captured sim typecheck serially, then complete A handoff. W8 unchanged."
   },
-  "parent": "1e27ac32d370c9af8b1d80463e3599cb69cf5d32",
-  "event": "autosave",
-  "nonce": "f3166edb-ea05-4a05-b9c8-f279f0f48092",
-  "recordedAt": "2026-12-21T19:58:45.496Z"
+  "parent": "d9c40fc96cbdafb8e1905001c38ccc1c1ad42a8a",
+  "event": "save",
+  "nonce": "ebf8f4c1-ef92-4e6f-b5ca-7590b8b0b18a",
+  "recordedAt": "2026-12-21T19:59:07.519Z"
 }
