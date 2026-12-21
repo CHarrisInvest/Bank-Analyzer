@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 160,
+  "sequence": 161,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:22:42.951Z"
+    "heartbeat": "2026-12-21T20:25:39.207Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -369,6 +369,13 @@
       "blob": "f9a26cbfb36a27666612246ae5b9774675e46fac",
       "bytes": 7179,
       "sha256": "18558d0401153c361174d92651b94b2628ee946207a6f7975fd1b2d3732ab34b"
+    },
+    {
+      "path": "s27-rf1-checked.json",
+      "mode": "100644",
+      "blob": "69aa2553f0fb8eceff447be4ff06ead9cc88d128",
+      "bytes": 1540,
+      "sha256": "8b85ad4df5a82376090ed0b3f885198b9e3e9d7b819ba713dfe2bd2f7558cc25"
     }
   ],
   "progress": {
@@ -517,12 +524,16 @@
       {
         "id": "s27-rf1-eslint",
         "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf1-checked.json"
       },
       {
         "id": "s27-rf1-vitest",
         "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/config/test/catalog.test.ts packages/config/test/credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/industry.test.ts packages/sim/test/sales.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/loan-market-history.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf1-checked.json"
       },
       {
         "id": "s27-rf1-config",
@@ -565,10 +576,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh independent Stage 27 A review of corrected candidate, inspect entire tree, original histories, focused eslint and Vitest (one worker) then supervised config and sim typechecks, no B before PASS."
+    "nextAction": "A re-review round 1 still open, verified 102/102 and lint. Capture s27-rf1-config then s27-rf1-sim. Independent probes and full verdict pending."
   },
-  "parent": "813ad2881ec1227615e2e03051acf1ab28f0470f",
+  "parent": "f67fecb46e219d49dc68be7be7686cfc421b4610",
   "event": "save",
-  "nonce": "2a9e4ba2-c1f1-4bfb-8192-51d5966bf936",
-  "recordedAt": "2026-12-21T20:22:42.951Z"
+  "nonce": "ddda832e-127a-4b1d-9f0c-fb5e0b7c5dd1",
+  "recordedAt": "2026-12-21T20:25:39.207Z"
 }
