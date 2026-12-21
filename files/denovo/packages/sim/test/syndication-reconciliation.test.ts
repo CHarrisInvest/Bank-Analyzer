@@ -214,7 +214,7 @@ describe('forecasts and previews (C10)', () => {
     const told = engine.businesses(s);
     expect(told.guidance.forecast).toMatch(/Conditional on likely approvals, frozen rivals/);
     expect(told.guidance.forecast).toMatch(/Reviews are conditional\. Omits new examinations/);
-    expect(need(need(told.cases.find((x) => x.id === 1)).syndications).guidance).toMatch(/Forecasts lead no new credit, buy only what is already signed and service led credits with their cohorts/);
+    expect(need(need(told.cases.find((x) => x.id === 1)).syndications).guidance).toMatch(/Forecasts lead no new credit and buy only what is already signed\. A led credit that pays is projected repaid with its cohort\./);
     const rows = direct.businesses.map((m) => need(need(m.find((x) => x.id === 1)).syndications));
     expect(rows.map((h) => h.month)).toEqual([27, 28, 29, 30, 31, 32]);
     let stock = last(s).stock;
