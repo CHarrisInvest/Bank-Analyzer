@@ -18,19 +18,46 @@ function amount(n: number) {
 // A sheet can cross zero just before the last cells run off. With opposite
 // signs the difference covers both magnitudes. Even across every book at
 // the bank these residues must sum to less than one transferable cent.
-function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, line: number, difference: number) {
+function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, book: number, start: number, difference: number) {
   if (difference * model.books.length >= 1 / 100 || !Number.isSafeInteger(s.creditMonths) || s.creditMonths < 1) return false;
+  const source = model.books[book];
+  if (!source) return false;
   // For a book running off from its filing, each close subtracts payments
   // and losses separately (month.resolve). Allow two binary64 roundings
   // of at most half an epsilon at the opening scale per credit pass.
-  const filed = model.column(String(model.sheet.columns[line]));
+  const filed = model.column(String(model.sheet.columns[source.line]));
   const error = Number.EPSILON * s.creditMonths;
   let opening = amount(Number(filed[bank]));
   if (difference <= opening * error) return true;
   // A whole-bank buyer may have filed nothing in this book. Closed slots
   // bound the additional filings even after the failure history is pruned.
   for (const [b, closed] of s.closed.entries()) if (closed >= 0) opening += amount(Number(filed[b]));
-  return difference <= opening * error;
+  if (difference <= opening * error) return true;
+
+  // Later production can dwarf the filing. Require an extinguished ACL
+  // (bookProvision) and evidence of that production in surviving stock.
+  // Opening terms count down once a month and aging only blends them.
+  // Even after an assumption none can outlast the youngest opening loan.
+  if (s.allowance[bank * model.books.length + book] !== 0) return false;
+  const youngest = Math.max(model.config.minRemainingTermMonths, source.termMonths - Number(model.bucketAge[0]));
+  let longest = 0;
+  for (let i = start; i < start + model.cohortTiers * model.buckets; i++) {
+    if (s.loans.balance[i] === 0) continue;
+    const term = Number(s.loans.remTerm[i]);
+    if (!(term > 0 && term <= Math.max(youngest, source.termMonths + 1))) return false;
+    longest = Math.max(longest, term);
+  }
+  if (longest <= youngest - s.creditMonths) return false;
+
+  // There is no saved peak by book. Use the bank's observed gross assets
+  // at opening or now as a proxy for the scale it could have lent on.
+  // With production, before + wanted - paid - lost rounds three times.
+  const { sheet } = model;
+  let gross = 0;
+  for (let i = 0; i < sheet.count; i++) if (sheet.assetSign[i] === 1) gross += Number(s.sheet[bank * sheet.count + i]);
+  const initial = Number(model.banks[bank]?.assets) + Number(model.column(String(sheet.columns[sheet.allowance]))[bank]);
+  const scale = Math.max(initial, gross);
+  return Number.isFinite(scale) && difference <= scale * (3 * error / 2);
 }
 
 /** Check the original tie before interpreting runoff. Neither the reported
@@ -45,7 +72,7 @@ function inventory(model: IndustryModel, s: IndustryState, bank: number, book: n
   const difference = Math.abs(stock - total);
   if (!(difference < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
   if (total === 0 && difference < 1 / 100) return { start, total, stock: 0 };
-  if (stock < 0 && runoffResidue(model, s, bank, line, difference)) return { start, total, stock: 0 };
+  if (stock < 0 && runoffResidue(model, s, bank, book, start, difference)) return { start, total, stock: 0 };
   return { start, total, stock: amount(stock) };
 }
 

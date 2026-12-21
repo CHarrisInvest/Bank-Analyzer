@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 199,
+  "sequence": 200,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T21:50:51.428Z"
+    "heartbeat": "2026-12-21T21:55:09.615Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
+  "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -56,9 +56,16 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "e8c583057879139d0a2835c828a62fa6c82d4df5",
-      "bytes": 15554,
-      "sha256": "bb54a134dd6f78fab7d55b168f22674ffe03a772986cf4e55b6d59ec8d21e6f9"
+      "blob": "1f9de909029c00ff99496c15992ac46363f05613",
+      "bytes": 17129,
+      "sha256": "39c3c957d20fcbe9e422c3d71bb17d6ee1301ed3b5c5c9ca8ba52d1069db194a"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-market-growth.test.ts",
+      "mode": "100644",
+      "blob": "42dd1f14cadbb1551447b418194389be78f9f69a",
+      "bytes": 8963,
+      "sha256": "d615966caf49eec1c31a2648e36470da7c4df53ec67b5c712adb34912a7638b1"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-history.test.ts",
@@ -1023,8 +1030,8 @@
     "ciCheck": null,
     "nextAction": "Stage 27 A growth and runoff correction 4/4. Fresh fixer in fix4 to address s27-rf3.md, then focused checks and fresh independent review. No fifth fix."
   },
-  "parent": "8cfa3f7106ca375e90b656f9f82e25fc6f558e70",
-  "event": "save",
-  "nonce": "3d37e715-2e28-43d0-a6c0-2b61a3b8e3d1",
-  "recordedAt": "2026-12-21T21:50:51.428Z"
+  "parent": "1885222af2a487d37f12af93e55830c6d94453b7",
+  "event": "autosave",
+  "nonce": "d3f2de83-a1f3-4d7b-82c2-e2e00dd0a4c5",
+  "recordedAt": "2026-12-21T21:55:09.615Z"
 }
