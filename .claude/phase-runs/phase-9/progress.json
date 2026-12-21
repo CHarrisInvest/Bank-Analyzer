@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 221,
+  "sequence": 222,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:30:08.854Z"
+    "heartbeat": "2026-12-21T22:31:17.903Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -770,6 +770,13 @@
       "sha256": "94e45a082777bcbcd245516c5f8a0c317e280ab829d4c9571eae7aa0ee3bf95a"
     },
     {
+      "path": "s27-rf5-config.json",
+      "mode": "100644",
+      "blob": "813fb9ba9ccdc311c82f77b43f16eaf5691af05c",
+      "bytes": 506,
+      "sha256": "ff8a23ac2609d7a391c2dfd27afcf842b48778d59b87b118d006d6896ad56daa"
+    },
+    {
       "path": "s27-round3-stop.md",
       "mode": "100644",
       "blob": "35b1d7af3e7a1e1c5b2e434d2aaa380369b4e2f1",
@@ -1248,7 +1255,9 @@
       {
         "id": "s27-rf5-config",
         "command": "pnpm --filter @denovo/config typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf5-config.json"
       },
       {
         "id": "s27-rf5-sim",
@@ -1303,10 +1312,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh rf5 independent full A review of a199648f. Coordinator captures config then simulator types. Reviewer performs lint, tests and independent probe. No additional round authorized."
+    "nextAction": "rf5 config types passed, capture sim types then fresh reviewer focused checks and independent simulation."
   },
-  "parent": "0c4e35908cdf52fa4e4a37b67bdf17fa72200254",
+  "parent": "57681a535fb468dd60f01e5a1fcac061396dcf24",
   "event": "save",
-  "nonce": "454304c5-9896-436e-b791-23300910a8cc",
-  "recordedAt": "2026-12-21T22:30:08.854Z"
+  "nonce": "88fd3200-d958-4c4f-9280-52e16a991291",
+  "recordedAt": "2026-12-21T22:31:17.903Z"
 }
