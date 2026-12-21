@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 79,
+  "sequence": 80,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:50:31.861Z"
+    "heartbeat": "2026-12-21T11:02:02.597Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "d2d6e9e9fd1f62d038fedce73d95053ec3e8a414",
@@ -434,6 +434,13 @@
       "sha256": "72b115bcc6578df929ab06a37b9fb56ea9eb00d7b423be8818cd4e24a053d3c1"
     },
     {
+      "path": "s26-f1a-handoff.md",
+      "mode": "100644",
+      "blob": "339a817ecf6d22d00521fdff575f3ced60493f65",
+      "bytes": 27282,
+      "sha256": "552f7c68c829aa93e964dc02d77e2e9fee02e903a76f22602d4c12a64c67a2f3"
+    },
+    {
       "path": "s26-rA-report.md",
       "mode": "100644",
       "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
@@ -460,7 +467,7 @@
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
     "status": "FIXING",
-    "unit": "26-fix-1a",
+    "unit": "26-fix-1b",
     "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
@@ -478,7 +485,8 @@
       "Builder 2 READY for its scope (handoff, not PASS): corrected builder 1 defect (led credits serviced as repaid in non-drawn months); no version or pin change; no supplied-data game",
       "Builder 3 READY (handoff, not PASS): study misses against frozen W8 bands preserved; fixed two defects (capacity read model; buying open during a run under a department head); 36 inherited CLI examples compared; checkpoints equal STATUS",
       "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)",
-      "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC"
+      "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC",
+      "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged"
     ],
     "reviewFindings": [
       "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
@@ -505,10 +513,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
+    "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "de9a3012e16e88ce13679ca30b7493274327c387",
+  "parent": "d6d8256aa95750fb41012ddeac60d03b420f1ef9",
   "event": "save",
-  "nonce": "585308d3-0f40-4447-8959-268dced75fbb",
-  "recordedAt": "2026-12-21T10:50:31.861Z"
+  "nonce": "f01d43cc-f1d2-4601-bb39-7feaeea55f0b",
+  "recordedAt": "2026-12-21T11:02:02.597Z"
 }
