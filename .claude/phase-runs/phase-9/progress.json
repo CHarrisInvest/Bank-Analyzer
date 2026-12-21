@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 204,
+  "sequence": 205,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T21:59:34.896Z"
+    "heartbeat": "2026-12-21T22:00:40.302Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -658,6 +658,13 @@
       "sha256": "70dc272b5a1c5f8e15344ff07306011a50282e0b60cd664fab1696c70743d6d8"
     },
     {
+      "path": "s27-rf4-config.json",
+      "mode": "100644",
+      "blob": "faf3d7314725a29a523a68b77114596ea627ff75",
+      "bytes": 504,
+      "sha256": "df928595e50814d6f8b42ad20a310daf0b65df3701304c4cdf14ad1fc7f1f3dc"
+    },
+    {
       "path": "s27-round3-stop.md",
       "mode": "100644",
       "blob": "35b1d7af3e7a1e1c5b2e434d2aaa380369b4e2f1",
@@ -1045,7 +1052,9 @@
       {
         "id": "s27-rf4-config",
         "command": "pnpm --filter @denovo/config typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf4-config.json"
       },
       {
         "id": "s27-rf4-sim",
@@ -1095,10 +1104,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh rf4 independent review of every Stage 27 A criterion, including fourth correction. Coordinator captures config then sim types. Reviewer derives expectations, runs lint, focused tests and independent probe. No B until PASS."
+    "nextAction": "rf4 config typecheck passed. Capture simulator typecheck on unchanged tree, then reviewer lint and twelve files and independent simulation."
   },
-  "parent": "a09c2b691521b4de128388b64311e31652a06e9c",
+  "parent": "9438b304c3da33a57bd1d0594d09bfd38266e5fb",
   "event": "save",
-  "nonce": "bcfa7904-5073-43ef-8c29-a6c1020c9ed0",
-  "recordedAt": "2026-12-21T21:59:34.896Z"
+  "nonce": "c8993cf3-1113-4fbf-b4a0-89d88974df98",
+  "recordedAt": "2026-12-21T22:00:40.302Z"
 }
