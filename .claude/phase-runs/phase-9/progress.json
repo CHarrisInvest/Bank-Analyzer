@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 22,
+  "sequence": 23,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:26:05.179Z"
+    "heartbeat": "2026-12-21T06:32:09.500Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "cd7b6d3a47918476216cb3b79aabbfc3f1cff7b9",
+  "candidate": "341bdc97bea077690b60472eb66e6977f5ba7530",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -250,6 +250,13 @@
       "sha256": "4ffd68a397f3e8ea4a82780ed754ffbe30d7df43cb42956366b47cc8badf0161"
     },
     {
+      "path": "denovo/packages/sim/test/syndication-purchases.test.ts",
+      "mode": "100644",
+      "blob": "8d55974a68b752804f1e2741341b02978c03955c",
+      "bytes": 47103,
+      "sha256": "efb6babcda4002405f9d0f1aada241826141e55c635623f336360a087261844b"
+    },
+    {
       "path": "denovo/packages/sim/test/syndications.test.ts",
       "mode": "100644",
       "blob": "05d77a844ade465285e8ae201071cba68be2d643",
@@ -329,8 +336,8 @@
     "ciCheck": null,
     "nextAction": "Builder 2 of 3 running (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save C11). On handoff: stop watch, save BUILD_CHECKPOINT, start builder 3 (C8 study, CLI example, records)"
   },
-  "parent": "a2308adad56fc3d54769b37a91f6fcc27406345d",
+  "parent": "710b8474dd5327bcbb86efe27e29cd4a88bc7f83",
   "event": "autosave",
-  "nonce": "c2ba93ca-40f2-4bda-a80a-5afd3f3111bc",
-  "recordedAt": "2026-12-21T06:26:05.179Z"
+  "nonce": "f4a17dd4-42af-4ec1-949f-7933fbeaba1f",
+  "recordedAt": "2026-12-21T06:32:09.500Z"
 }
