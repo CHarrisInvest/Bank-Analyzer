@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 189,
+  "sequence": 190,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:16:47.383Z"
+    "heartbeat": "2026-12-21T21:17:37.356Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -560,6 +560,13 @@
       "sha256": "8220fd42c58436fb6268a4d1672bdb3937e98c199ac12e06e5c08b8e6ea61a01"
     },
     {
+      "path": "s27-rf3-config.json",
+      "mode": "100644",
+      "blob": "86c5303fe112c8163a035301c2e2b5bb16d7ba06",
+      "bytes": 504,
+      "sha256": "e083dba5221c0532dd570796301f2bf07759f1c5dbd8a3240d859b3b0c2ac666"
+    },
+    {
       "path": "s27-round3.json",
       "mode": "100644",
       "blob": "ac3c7fb9223ceeafa99033427c5605dd162e2251",
@@ -860,7 +867,9 @@
       {
         "id": "s27-rf3-config",
         "command": "pnpm --filter @denovo/config typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf3-config.json"
       },
       {
         "id": "s27-rf3-sim",
@@ -907,10 +916,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A supplemental round 3 independent review. 141/141 and lint passed. Capture config and sim for reviewer. Independent probe, report and complete diff comparison pending."
+    "nextAction": "rf3 config passed, 18.434s. Capture s27-rf3-sim and then run independent rf3 probe. Fresh verdict required."
   },
-  "parent": "7e302ea86ff361771a06e07b905ae8e0810ca84f",
+  "parent": "98892bb2f748f95708c3bee87d9087acf5646b04",
   "event": "save",
-  "nonce": "bbfadef4-6328-4058-8d05-efcc9f9e4072",
-  "recordedAt": "2026-12-21T21:16:47.383Z"
+  "nonce": "d55cbc1f-b321-4f76-9b61-fcbf528c1f71",
+  "recordedAt": "2026-12-21T21:17:37.356Z"
 }
