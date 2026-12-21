@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 76,
+  "sequence": 77,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:44:16.715Z"
+    "heartbeat": "2026-12-21T10:46:19.679Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "7b9255f46832dadc5eb23692258d48da7fc4e213",
+  "candidate": "8eb76e1f88e494202821fef620befd478f9994e2",
   "files": [
     {
       "path": "denovo/README.md",
@@ -84,9 +84,9 @@
     {
       "path": "denovo/packages/sim/bin/syndications-study.ts",
       "mode": "100644",
-      "blob": "dcb7f30fd35376f8c7f079efd663836fef2a10ec",
-      "bytes": 8332,
-      "sha256": "d19bd7d3f5a42826166741fc31a591176f848a74e4bb8f0c4c2596e81fbf4d69"
+      "blob": "624ebf309253158ec2791770b5fd26f66cb663ef",
+      "bytes": 8885,
+      "sha256": "f21017038fec65d36318e83b00fb1b9c8afd0172b68ddeacbbb087dbc9edcdf4"
     },
     {
       "path": "denovo/packages/sim/bin/syndications.ts",
@@ -189,9 +189,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndication-economics.ts",
       "mode": "100644",
-      "blob": "6c88fef6d433d3a73c2d7d1d90d9e7d6b70a0bc3",
-      "bytes": 6928,
-      "sha256": "052f265b563f4340a2a07601b25dfef545db13789b0ad24f73cbcc884165896c"
+      "blob": "fe4b254c453bdda99e3461e09fd33e945ce84bc8",
+      "bytes": 7429,
+      "sha256": "2cc8b0b5d6ac79a3bf2bd4f016dfad0534fbadd74b4bc5b218ff732f03d89dba"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-routes.ts",
@@ -336,9 +336,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-purchases.test.ts",
       "mode": "100644",
-      "blob": "e2d9173405a6b7ebed1583bcb2a7b127b611aa1f",
-      "bytes": 56681,
-      "sha256": "f100677c535458f84fc77fa9b231eefa70eaeed2330468f78e6acfef70d90b74"
+      "blob": "e7f658504fa9dee075ec188010d39f5835850438",
+      "bytes": 57570,
+      "sha256": "ae10df49ae272f993509cdeafa86f5f90d8e6a5c9d10a3744498fadfc60ce322"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -507,8 +507,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "991c9c7f9d827d88b53b7d1481040fe8ccbcf78a",
+  "parent": "89e3d70924dbaf46cd4b6434da8186ecfc0bd245",
   "event": "autosave",
-  "nonce": "7d97ff78-d730-450d-b16c-86386c994242",
-  "recordedAt": "2026-12-21T10:44:16.715Z"
+  "nonce": "06a886ff-6348-4135-9d90-5609e6e56621",
+  "recordedAt": "2026-12-21T10:46:19.679Z"
 }

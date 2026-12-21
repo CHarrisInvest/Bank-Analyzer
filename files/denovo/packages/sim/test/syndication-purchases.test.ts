@@ -77,6 +77,14 @@ describe('the purchase rule’s config and orders', () => {
     expect(withBuy({ diligence: { standard: 'standard', least: 'psychic' } })).toThrow(/Unsupported purchase rule bounds/);
     expect(withBuy({ diligence: { standard: 'none', least: 'standard' } })).toThrow(/Unsupported purchase rule bounds/);
     expect(withBuy({ grade: { standard: 2, most: 5 } })).toThrow(/Unsupported purchase rule bounds/);
+    // The rule reads a look's place in the list as how hard it looks (a harder look is a later one). A list that is not in that order stops the catalog too.
+    const looks = market.diligence, withLooks = (diligence: typeof looks) => () => registerSyndications({ ...bankConfig, programs: { ...bankConfig.programs, participations: { ...market, diligence } } }, c.chart);
+    expect(looks.map((x) => x.catches)).toEqual([0, 0.5, 0.85]);
+    expect(withLooks(looks)).not.toThrow();
+    expect(withLooks([need(looks[0]), need(looks[2]), need(looks[1])])).toThrow(/from the lightest to the hardest/);
+    expect(withLooks([need(looks[1]), need(looks[0]), need(looks[2])])).toThrow(/from the lightest to the hardest/);
+    // Two looks that find the same share are in order either way.
+    expect(withLooks([need(looks[0]), need(looks[1]), { ...need(looks[2]), catches: 0.5 }])).not.toThrow();
   });
 
   it('takes a rule as one signed order of the month and never together with another', () => {

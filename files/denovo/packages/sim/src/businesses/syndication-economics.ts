@@ -15,6 +15,7 @@ import type { Catalog } from '../bank/catalog';
 import { roundHalfAway as round } from '../core/money';
 import { leadTerms, mulDivFloor } from './syndication-book';
 
+const PPM = 1_000_000;
 /** The bank the desk would sit in. Cents; `house` is the bank's own limit as a share of the legal one, `shared` a month's allocated costs. */
 export interface Resources {
   readonly capital: number;
@@ -52,7 +53,14 @@ export function study(c: Catalog, r: Resources, x: Quote) {
   // What the participants and the bank hold of one credit at each age, and the servicing fee of each month of its life.
   const others = (age: number) => mulDivFloor(placed, Math.max(0, life - age), life);
   const kept = (age: number) => mulDivFloor(retained, Math.max(0, life - age), life);
-  const schedule = Array.from({ length: life }, (_, i) => round(((others(i) + others(i + 1)) / 24) * servicing * Math.max(0, 1 - (lossRate * (i + 1)) / 12)));
+  // In whole numbers, the rates read to the millionth: half the two month-ends, a twelfth of the yearly fee, on the share still paying. A float product can land a cent from this at an exact half cent.
+  const feePpm = BigInt(Math.round(servicing * PPM)), lossPpm = BigInt(Math.round(lossRate * PPM)), year = 12n * BigInt(PPM);
+  const schedule = Array.from({ length: life }, (_, i) => {
+    const paying = year - lossPpm * BigInt(i + 1);
+    if (paying <= 0n) return 0;
+    const top = BigInt(others(i) + others(i + 1)) * feePpm * paying, bottom = 24n * BigInt(PPM) * year;
+    return Number((2n * top + bottom) / (2n * bottom));
+  });
   const skim = schedule.reduce((n, v) => n + v, 0);
   const unit = fee + skim;
   const fixed = (credits: number) => x.staff * q.staff + q.platform + r.shared + q.administer * credits + q.step * Math.floor(credits / q.span);

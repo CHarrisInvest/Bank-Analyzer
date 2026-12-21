@@ -30,8 +30,16 @@ export function worksheet(r: Resources, x: Quote) {
   const reason = x.ticket <= limit ? 'Within the hold' : least > limit ? 'Lending limit' : x.ticket - limit > room ? 'Panel' : '';
   const retained = reason ? 0 : limit, placed = reason ? 0 : x.ticket - limit;
   const fee = nearest(placed * x.fee);
-  const lost = x.stress ? LOSS / STRAINED : LOSS;
-  const monthFee = (age: number) => nearest(((share(placed, LIFE - age + 1) + share(placed, LIFE - age)) / 24) * SERVICING * Math.max(0, 1 - (lost * age) / 12));
+  // A month's servicing fee by hand, in whole cents: 25 in 10,000 a year on half the two month-ends, a twelfth of it a month, on the share still
+  // paying after 4 in 1,000 a year have stopped (8 in strained markets). Written as one fraction and rounded once, at the half cent upward.
+  const stopped = x.stress ? 8n : 4n;
+  if (SERVICING !== 25 / 10_000 || LOSS !== 4 / 1_000 || STRAINED !== 0.5) throw Error('The worksheet’s figures changed');
+  const monthFee = (age: number) => {
+    const paying = 12_000n - stopped * BigInt(age);
+    if (paying <= 0n) return 0;
+    const top = BigInt(share(placed, LIFE - age + 1) + share(placed, LIFE - age)) * 25n * paying, bottom = 24n * 10_000n * 12_000n;
+    return Number((2n * top + bottom) / (2n * bottom));
+  };
   let life = 0;
   for (let age = 1; age <= LIFE; age++) life += monthFee(age);
   const costs = (credits: number) => x.staff * SEAT + PLATFORM + r.shared + ADMINISTER * credits + STEP * Math.floor(credits / SPAN);
