@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 19,
+  "sequence": 20,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:13:51.730Z"
+    "heartbeat": "2026-12-21T06:21:59.557Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "e32273bd0fcc7bb6703e4cebb342bc76f4453ad3",
+  "candidate": "5f9edfe6d52a5a7107da9cb9b9014319c28451e0",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -28,9 +28,9 @@
     {
       "path": "denovo/packages/config/data/businesses/syndications.json",
       "mode": "100644",
-      "blob": "bdc8e15691c8b034c21fb686f3bb67f0a6796dbd",
-      "bytes": 1597,
-      "sha256": "72cc121ff99128454974738c560a3046a1b7c8b6002695f5eb181106d5f95324"
+      "blob": "784e4e760caf0bb64593bc3bb69b6711350e9a0e",
+      "bytes": 2230,
+      "sha256": "ed463c325b1cd2a56782e335c533769b7c13a78cf47259188ef84e05a5263798"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/config/src/syndications.ts",
       "mode": "100644",
-      "blob": "ff3c09c978b9bb5402ebed9cef09c9e3d90074c8",
-      "bytes": 2681,
-      "sha256": "9470bca265cb1d32510f56e2521df4791ea1b532fb0515baa45828a59554247d"
+      "blob": "d52d1330ce4386526b401aba840a952df2a7d002",
+      "bytes": 3959,
+      "sha256": "45db1f94851b4f952a48c7fbbf95c88715c5b4152aa23c2cfdc2297531efa167"
     },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -73,6 +73,13 @@
       "blob": "5bf85b90fc05c7507ede0933645f5e082c8f8edf",
       "bytes": 174687,
       "sha256": "f0e9f5864e9bd5d0d9b3f04b1aa278c963b9fd64357c8eaa2a4e957992decc1f"
+    },
+    {
+      "path": "denovo/packages/sim/src/agents/syndication-policy.ts",
+      "mode": "100644",
+      "blob": "cc0842bf21c4535a285194b43d334db10253a036",
+      "bytes": 7346,
+      "sha256": "b55231aee9fc6a51f4a97960b36a7fc26792d5c6a04ba7915a39c8dcc54a04e5"
     },
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
@@ -315,8 +322,8 @@
     "ciCheck": null,
     "nextAction": "Builder 2 of 3 running (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save C11). On handoff: stop watch, save BUILD_CHECKPOINT, start builder 3 (C8 study, CLI example, records)"
   },
-  "parent": "5a8164ee15861b713d9f096a4201637dfee03a2c",
-  "event": "save",
-  "nonce": "aca667ef-a3d6-4fd4-a29a-e234df78d001",
-  "recordedAt": "2026-12-21T06:13:51.730Z"
+  "parent": "9ff21e67c2b5d4b344f1f03e5c1fb0e9cdedd82e",
+  "event": "autosave",
+  "nonce": "2abc5310-68a2-40b2-b179-ae7e121f3868",
+  "recordedAt": "2026-12-21T06:21:59.557Z"
 }
