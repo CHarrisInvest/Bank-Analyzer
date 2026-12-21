@@ -1,4 +1,5 @@
 import {swapDesk} from './swaps';
+import {syndicationDesk} from './syndications';
 import {trustDesk} from './securitization';
 import {supervisedPrograms} from '../game/compliance';
 import {leaseDesk} from './equipment';
@@ -62,6 +63,8 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
+    (!cure&&b.terms.syndication&&o.action==='commit'&&(!b.terms.syndication.accepted||!b.terms.syndication.approved||
+      b.terms.syndication.expires<=o.month+1||s.entityBooks?.syndications?.some(d=>d.id===b.id)))||
     (!cure&&b.terms.swap&&o.action==='commit'&&(!b.terms.swap.accepted||!b.terms.swap.approved||!b.terms.swap.isda||
       !b.terms.swap.csa||b.terms.swap.expires<=o.month+1||s.entityBooks?.swaps?.some(d=>d.id===b.id)))||
     (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
@@ -108,7 +111,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (powers(c, regional, s, p, b.terms.route.mode).length) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
-      ((b.terms.swap||b.terms.arranger||b.terms.lease&&!s.entityBooks?.leases?.some(d=>d.id===o.id))||trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
+      ((b.terms.syndication||b.terms.swap||b.terms.arranger||b.terms.lease&&!s.entityBooks?.leases?.some(d=>d.id===o.id))||trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
       o.amount === exposure(b.terms.route) &&
       !s.entityBooks?.services?.desks.some((d) => d.id === o.id)
       ? b
@@ -123,7 +126,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   }
   if (
     o.action === 'commit' &&
-    ((!o.amount && !b.terms.swap && !b.terms.arranger && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
+    ((!o.amount && !b.terms.syndication && !b.terms.swap && !b.terms.arranger && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
       x?.committed !== null ||
       o.amount !== exposure(b.terms.route))
   )
@@ -408,6 +411,7 @@ export function settleEntities(
       if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
         return 'Authority unavailable';
       if (o.action === 'commit') {
+        if(b.terms.syndication)draft.syndications=[...(draft.syndications??[]),syndicationDesk(c,b,month,s.settings.modes.staffing,draft.syndications?.find(d=>d.id===b.converts)?.rule)];
         if(b.terms.swap)draft.swaps=[...(draft.swaps??[]),swapDesk(b,month,s.settings.modes.staffing,c)];
         if(b.terms.arranger)draft.trusts=[...(draft.trusts??[]),trustDesk(b,month,s.settings.modes.staffing)];
         if(b.terms.lease)draft.leases=[...(draft.leases??[]),leaseDesk(b.id,month)];
@@ -427,7 +431,7 @@ export function settleEntities(
           draft.services={...draft.services,desks:draft.services.desks.map(t=>t.id===host.id?
            {...t,modules:[...(t.modules??[]),{id:b.id,name,paid:month}]}:t)};
         }
-        if (b.terms.line==="customerSwaps" || b.terms.line==="securitization" || b.terms.line==="equipment" || d || addon || name || b.terms.line==='sba' || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
+        if (b.terms.line==="syndications" || b.terms.line==="customerSwaps" || b.terms.line==="securitization" || b.terms.line==="equipment" || d || addon || name || b.terms.line==='sba' || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
           if (d)
             draft.services = {
               ...draft.services,

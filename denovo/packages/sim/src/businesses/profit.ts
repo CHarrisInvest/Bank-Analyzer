@@ -475,6 +475,15 @@ export function capture(
     f.accounts=s.entityBooks.boxes.reduce((v,b)=>v+b.occupied,0);
     products.set('boxes',f);
   }
+  for(const d of s.entityBooks?.syndications??[]){
+    const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
+    products.set(f.product,f);
+    if(!h||h.month!==month)continue;
+    // The piece kept, its provision and its capital stay with the loan product. The desk has fees and costs.
+    f.transactions=h.led.length+h.rows.length;
+    f.fte=h.seats;
+    f.payout=h.partner;f.platform=h.cost;
+  }
   for(const d of s.entityBooks?.swaps??[]){
     const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
     products.set(f.product,f);

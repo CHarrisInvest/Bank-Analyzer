@@ -4,6 +4,8 @@ The De Novo banking simulation. Design spec: `../docs/spec/` (start with `README
 rules: `../CLAUDE.md`; where the build stands: `../docs/spec/STATUS.md`. This folder is a
 self-contained pnpm workspace and shares nothing with the BankSift site at the repo root.
 
+For Phase 9 on Codex, use the [mobile handoff and recovery instructions](../docs/spec/CODEX_PHASE_9.md) on `phase-9`.
+
 ```
 pnpm install --frozen-lockfile
 pnpm check        # lint, typecheck, unit tests
@@ -7193,3 +7195,613 @@ Stage 26 Syndications to separate authorization and a fresh session.
 Preserve 34–36, Phases 10–12 and conditional Phase 8 acceptance
 including Windows Edge, production tours, accelerated Chrome and
 reference forecasts. No release, deployment, launch or merge.
+
+## Syndications
+
+Phase 9 Stage 26, 21 December 2026. Run
+`pnpm sim:run --syndications-example` in `denovo/`. The JSON uses
+cents, annual decimal rates and zero-based months, on an invented
+bank through the real month runner with every invariant checked.
+`timing` follows the launch, `led` a credit and its journal,
+`boundary` the legal limit at the cent, `servicing` and `default` the
+participants' parts through payoff and loss, `workout` an A/B note
+shared with them, `purchases` the rule in each mode, `windDown` the
+exit, `profitability` the line's rows and `study` the break-even
+study beside funded installations. Nothing reads the shipped data.
+After round 1 two runs matched byte for byte (2,864,041 bytes).
+
+The first whole-stage review found three engine defects and errors
+in these records. [Corrective round 1](#corrective-round-1) addressed
+them. Two portions of the re-review passed. The third found that
+the desk rejected a monthly close with negative reported capital.
+[Corrective round 2](#corrective-round-2) addressed that defect.
+
+### Authority and timing
+
+The [owner decisions](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-26--syndications)
+apply confirmed 9.P1 row 26, 12 ID 20, 07 §§10–11 and 15, 4.9.7,
+4.10.1 and 9.P1d. The desk is the bank's own in every route: the
+agent keeps its piece of each credit inside the bank's legal lending
+limit. No law locks it. The $3B size and the arrow from customer
+derivatives are advice; the invented bank has $40M of assets.
+
+| Route | Filed | Review | Turns | Last commitment refused | First accepted | Funded at 11a | Producer |
+|---|---|---|---|---|---|---|---|
+| Build | 1 | 2 months | 6 | 10 | 11 | 11 | 15 |
+| Partner | 1 | 2 months | 3 | 6 | 7 | 7 | 8 |
+
+On the build route the board's consent lapses as the six turns end
+(month 9) and is renewed in month 10, as in every Phase 9 fixture.
+Renewed in month 9 instead, the business is effective in month 9,
+exactly six turns after its review and not a turn sooner. No desk
+exists before its commitment is funded. Lift-out joins on the
+same hiring lag and brings no book. Buy and a sale are proposals with
+terms and valuation only (9.P1a).
+
+At the monthly decision lock, an expired agreement, weak compliance
+or the continuing effects of an operational incident suspend leading.
+Restart requires the player's instruction, a current agreement, no
+finding at the last close and no continuing incident (9.26.10).
+A deposit run or a bank below the well-capitalized category also
+stops new leads in every mode, including Manual. This precaution
+follows the customer derivatives and securitization desks (9.26.33,
+9.26.41). Servicing continues throughout.
+
+### The worked credit
+
+The example prints the month-15 legal limit of $3,937,864.56.
+The opening capital figure comes from a separate reading of the
+same invented bank. Reproduce it from `denovo/` with
+`pnpm exec tsx -e "import { openDesk } from './packages/sim/bin/syndications'; console.log(openDesk().bank.capital?.totalCapital)"`.
+The reported 2,625,243,043 cents × 15% rounds down to 393,786,456
+cents. The house limit equals the legal limit. The bank retains half
+that limit and charges 50 bp on the amount placed.
+
+| Item | Cents | By hand |
+|---|---|---|
+| Asked | 1,575,145,831 | four legal limits and seven cents |
+| Kept | 196,893,228 | floor of half the legal limit |
+| Placed | 1,378,252,603 | asked less kept, in three parts of 459,417,535 / 459,417,534 / 459,417,534 |
+| Agent fee | 6,891,263 | 50 bp of what was placed. Nothing on the piece kept |
+
+```text
+syndications.office    opex       8110 +1,600,000   8390 +900,000   1120 -2,500,000
+syndications.funded    corporate  1120 +1,378,252,603   2377 -1,378,252,603
+syndications.advanced  corporate  2377 +1,378,252,603   1120 -1,378,252,603
+syndications.agentFee  corporate  1120 +6,891,263   7187 -6,891,263
+```
+
+Custody 2377 closes at zero. The piece kept is a loan of the bank:
+balance $1,968,932.28, its share of the product's allowance
+$27,644.14, risk weight 100%, 50.2% of the next month's legal limit.
+
+**Legal limit.** At a hold of 1 a credit of ten legal limits,
+$39,378,645.60, is led: $3,937,864.56 kept, exactly the limit,
+$35,440,781.04 placed, fee $177,203.91. One cent more and the
+agent's tenth is a cent over the limit: nothing is led, no fee is
+earned, and the bank makes the old overline, $3,937,864.56 kept and
+$35,440,781.05 sold at closing. Nothing above the limit is kept
+either way, and what is placed never counts against it.
+
+### Servicing, payoff and default
+
+Each month's journal is `collected` (Dr 1120, Cr 2377), `remitted`
+(Dr 2377, Cr 1120) and `servicing` (Dr 2377, Cr 7160). What the
+participants hold is floor(placed × piece kept ÷ kept at closing),
+so the parts cannot drift from the bank's own loan.
+
+| Month | Principal | Interest | Servicing fee | Remitted | Still held | 2377 |
+|---|---|---|---|---|---|---|
+| 16 | $305,227.10 | $74,777.11 | $2,839.57 | $377,164.64 | $13,477,298.93 | 0 |
+| 17 | $302,283.10 | $73,110.63 | $2,776.28 | $372,617.45 | $13,175,015.83 | 0 |
+| 18 | $299,355.77 | $71,460.26 | $2,713.61 | $368,102.42 | $12,875,660.06 | 0 |
+| 19 | $296,445.03 | $69,825.90 | $2,651.55 | $363,619.38 | $12,579,215.03 | 0 |
+| 20 | $293,552.35 | $68,207.47 | $2,590.09 | $359,169.73 | $12,285,662.68 | 0 |
+| 21 | $290,677.10 | $66,604.85 | $2,529.23 | $354,752.72 | $11,994,985.58 | 0 |
+| 22 payoff | $11,994,985.58 | $32,903.74 | $1,249.48 | $12,026,639.84 | 0 | 0 |
+
+The servicing fee is a quarter point a year on the average held at
+the open and the close. The payoff is an invented certainty (a
+borrower asked for more collateral leaves). Nothing is collected for
+the credit afterwards.
+
+**Default.** The same credit with an invented borrower in certain
+trouble resolves in 46 months: one write-down and 42 sales of
+collateral. Of $13,782,526.03 placed, $305,227.10 was repaid,
+$7,412,514.44 came from collateral and $6,064,784.49 was lost: every
+cent once. The bank wrote $866,397.78 off its own piece, and
+$866,397.78 × placed ÷ kept is $6,064,784.49 to the cent. It paid no
+interest from the month it fell behind, so no servicing fee was
+kept. 2377 was zero at all 46 closes.
+
+**Workout.** An A/B note (07 §8.4; the shipped program forgives 25%
+and expects 30% of that back, collected in months 6–24) is shared pro
+rata as every other loss is. The stand-in lends on no property, so
+this part of the example plays an invented county that also asks for
+office loans: `cre_nonowner_office`, led in month 18 with
+$15,476,963.16 asked, $1,934,620.39 kept and $13,542,342.77 placed.
+Sixty days late in month 21, on a piece of $1,924,803.52, the player
+orders the split.
+
+| | Bank's piece | Participants' parts |
+|---|---|---|
+| Written off in month 21 | $481,200.88 | $3,368,406.17 |
+| Still to be collected | $144,360.26 | $1,010,521.82, a claim and no loss |
+| Lost for good | $336,840.62 | $2,357,884.35 |
+| Collected, ages 6–23 | $7,597.90 a month | $53,185.30 a month |
+| Collected, age 24 | $7,598.06 | $53,186.42 |
+
+The participants' loss is $336,840.62 × placed ÷ kept, $2,357,884.34,
+and one cent of rounding. No cash moves in the month of the split.
+Each later collection is `collected` and `remitted` through 2377,
+which is zero at every close, and what they are paid is always
+floor(placed × what has come due of the bank's share ÷ kept). The
+nineteen collections come to $1,010,521.82, the note closes, and
+every cent of the $13,542,342.77 placed is accounted for once:
+repaid, lost, collected or still held in the first note. A
+credit stays on the desk's book until its note is collected, even
+after its piece is gone (9.26.36).
+
+### Buying under the rule
+
+Adverse selection (07 §15) is the existing marketplace's: 12 parts
+in 100 offered by a stranger are bad, 3 in 100 from a lead dealt
+with five times. A cohort bought without looking carries
+ln(1 + 0.12(e^1.5 − 1)) = 0.3491 on its default logit, 0.0993 from
+the known lead. A standard look ($6,000) finds half and leaves
+0.2007; a thorough one ($18,000) finds 85% and leaves 0.0675.
+A signed $300,000.00 part after a standard look posts
+`loans.diligence` Dr 8330 600,000, Cr 1120 600,000 once and is bought.
+
+With the player's own rule at its widest (all of the legal limit,
+any tier, no look, twice capital) and five parts on offer, legal
+limit $3,913,832.97:
+
+| Mode | Rule in force | Proposed | Unsigned | Signed: a tier-4 part with no look, and a tier-1 part after a thorough look |
+|---|---|---|---|---|
+| Manual | the player's own | all five, at most $3,913,832.97 each | nothing bought | inside its own rule. Both bought, $4,413,832.97, after an $18,000.00 look |
+| Policy | 0.5 of the limit, tier 3, standard look, 0.5 of capital | four, at most $1,956,916.48; the tier-4 part not proposed | nothing bought | outside: `Grade`, and `Amount` at $1,956,916.49, one cent over. Both bought as signed, $2,456,916.49, after the same look |
+| Delegated | 0.25, tier 2, standard look, 0.25 of capital | three, at most $978,458.24; tiers 3 and 4 not proposed | nothing bought | outside: `Grade`, and `Amount` at $978,458.25, one cent over. Both bought as signed, $1,478,458.25, after the same look |
+
+The rule advises (4.10.1, 9.P1d). It orders nothing in any mode, and
+no style, set-all, forecast, preview or earlier decision signs for
+the player. It stops nothing either: an order the player signs
+outside the rule in force is carried out as signed. The view
+(`purchase.judged`) and the business log name the limit it lies
+outside, and the change list counts such orders. A bank with a desk, in each mode and with the
+desk effective, suspended or running off, buys exactly what a bank
+that never had a desk buys, under the marketplace's own checks: the
+part on offer that month, the bank's limit on one borrower and the
+month's lending room.
+
+The rule proposes nothing while the desk is suspended or running
+off, and under a department head while the bank is not well
+capitalized, held by an order or run on (9.26.19–20, 9.26.32). None
+of those stops a signed order: a bank that is not well capitalized
+can still buy by the player's own order, as it could before this
+stage. The record of a month's buying keeps total capital as it was
+reported, below nothing where it is: every limit on it is then
+nothing, the rule proposes nothing of any part, and a signed order
+meets the bank's own limit of nothing in the marketplace, as it does
+with no desk (9.26.40). Where the player never set a rule the house's figures are the
+rule in every mode. A desk takes the staffing area's mode, which the
+Balanced style a bank opens in hands to a department head. After a
+conversion the partner desk governs and starts with the player's own
+rule of the desk it replaces. An order for a part not on offer is
+passed over by the marketplace and is not said to be outside the
+rule (9.26.39).
+
+### Leaving, and the line's rows
+
+A runoff signed in month 16 stops intake at once. The credit is
+serviced for months 16–18 at $25,150 a month, paid off in month 19
+($12,910,982.97 collected and remitted less the fee), notice and
+termination are paid once in month 20 ($32,000 of pay and $9,000 of
+platform), month 21 costs nothing and discharges the desk. No entry
+follows.
+
+The line's row holds fees and the desk's costs. The piece kept, its
+interest, allowance and capital stay with the loan product, and FTP
+is zero. Quarter of months 15–17: fees $74,528.48 (the agent fee and
+two months' servicing), direct $75,300.00, allocated $76,402.97,
+overhead $9,455.77 by revenue and nothing by risk weight, pretax
+−$86,630.26 and −$77,174.49. Each of the four spans and both
+allocations ties to the desk's closes and the ledger.
+
+### Break-even study
+
+`syndications.json` froze the study's figures and two bands before
+any result: break-even at $30–120M placed a year and two to six
+years to recover setup and ramp. Fully allocated, the bracket 9.P1
+asks for, the study misses the annual band. At the house's hold 54
+of 102 break-evens by revenue and 42 of 102 by risk weight are above
+$120M a year; at the least hold, 60 of 108 and 54 of 114. That is
+the result to read. The misses are kept, and nothing here was tuned.
+Appendix B gives no syndication fee, team, volume or break-even
+range. Spec 12 gives the $3B size recommendation and the fee line,
+RI 5.l. Both bands are judgment figures under W8 (9.26.29).
+
+**How the reading came about (9.26.28–29).** The run's saved
+snapshots and scratch evidence of 21 December 2026, in UTC, show:
+the config with both bands at 05:46, and no figure moved after it;
+the study's semantics in the docstring of `syndication-economics.ts`
+at 07:13; a first probe of the sweep at 07:15, with shared costs of
+nothing and of $26,000 a month; the first run of the study in this
+example at 07:19, tallying the two fully allocated bases only, with
+the misses above; and the desk's own costs added to the example as a
+third basis at 07:21, because the config's `source` sets the band on
+about $300,000 of direct cost. On
+that basis all 108 break-evens at the house's hold are within the
+band, which is close to a restatement of its premise: $300,000 over
+the fee range of 100 to 25 bp is $30–120M. This section first said
+the reading was written down before the study was run. The snapshots
+do not bear that out, and the review failed it.
+
+`bin/syndications-study.ts` works every case credit by credit from
+figures written out by hand and stops the example on any difference
+from `src/businesses/syndication-economics.ts`. All 2,916 cases
+agree (486 a hold and basis: three banks, three credits, three fees,
+three paces, three seat counts, calm and strained). The worksheet is
+the same model by the same author: it checks the arithmetic, not the
+assumptions.
+
+One credit by hand, the $1B bank ($120M capital, $18M legal limit,
+$9M hold) and a $25M credit at 50 bp: $16M placed, fee $80,000.
+Sixty equal steps hold 30 months' worth on average, so a quarter
+point a year is $100,000 before loss and $99,316.53 after 0.4% a
+year stops paying. One seat is $300,000 a year, $150 a credit a
+month and $4,000 at 25 credits, and carries five new credits a year
+(25 at once, five years each).
+
+| Credits a year | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Year, own costs | −$300,000.00 | −$129,683.47 | $40,633.06 | $210,949.59 | $381,266.12 | $503,582.65 |
+
+Of that credit's $179,316.53 a year, $99,316.53 is the servicing
+fee. The old overline already earns that fee on what it sells, with
+no desk, and at the legal limit it keeps $18M of this credit where
+the desk at the house's hold keeps $9M. The study is the line's own
+row (9.26.23), not what the desk adds to the bank.
+
+Base case (50 bp, twelve credits offered, one seat, calm markets),
+by bank and credit at the house's hold of 0.5. Shared costs are a
+month's allocation as a funded installation's rows carried it:
+$41,250.48 / $36,563.36 at the first bank by revenue / risk weight,
+$68,669.87 / $57,714.20 at the second, $94,657.32 at the third.
+
+| Bank, credit | Kept / placed | By revenue | By risk weight | Own costs |
+|---|---|---|---|---|
+| $1B, $10M | $9M / $1M | no break-even | none | none |
+| $1B, $25M | $9M / $16M | 5 credits, $80M, none in 120 months | 5, $80M, none in 120 | 2, $32M, 20 months |
+| $1B, $75M | panel: $66M over its $60M | | | |
+| $3B, $10M and $25M | within the hold of $27M | | | |
+| $3B, $75M | $27M / $48M | 3, $144M, 25 months | 2, $96M, 23 months | 1, $48M, 11 months |
+| $10B, all three | within the hold of $90M | | | |
+
+At the least hold of 0.1 five of the nine pairs are led. $10B and
+$75M keeps $18M and places $57M: one credit and 8 months on its own
+costs, three credits ($171M) and 28 months fully allocated.
+
+| Hold, basis | Led | Break-even | Attainable | None | Sign changes | Paid back | Annual band: below / within / above | Months band: below / within / above |
+|---|---|---|---|---|---|---|---|---|
+| 0.5, revenue | 162 | 102 | 84 | 384 | 102 | 77 | 0 / 48 / 54 | 33 / 38 / 6 |
+| 0.5, risk weight | 162 | 102 | 88 | 384 | 102 | 78 | 0 / 60 / 42 | 41 / 30 / 7 |
+| 0.5, own costs | 162 | 108 | 105 | 378 | 108 | 101 | 0 / 108 / 0 | 78 / 22 / 1 |
+| 0.1, revenue | 270 | 108 | 85 | 378 | 108 | 79 | 0 / 48 / 60 | 33 / 41 / 5 |
+| 0.1, risk weight | 270 | 114 | 92 | 372 | 114 | 82 | 0 / 60 / 54 | 34 / 42 / 6 |
+| 0.1, own costs | 270 | 198 | 162 | 288 | 198 | 152 | 18 / 180 / 0 | 102 / 45 / 5 |
+
+Every case with a break-even changes sign once: no step undoes it.
+Every path that pays back had the cash and capital the installation
+showed, so funded equals paid back. Distance is credits a year short
+of break-even, negative where the pace on offer is past it.
+
+**Misses against the frozen bands, kept as measured.** Fully
+allocated, 54 of 102 (revenue) and 42 of 102 (risk weight)
+break-evens at the house's hold are above $120M: shared costs of
+$41,000 to $95,000 a month stand on the desk's own $25,000, which is
+what the band was set on. At the $1B bank the base case then earns
+$8,576.89 a year by revenue ($64,822.33 by risk weight) at the most
+one seat can carry and does not recover setup and ramp in 120
+months. Fully allocated paybacks at the house's hold run from 7 to
+118 months, and 33 of 77 (revenue) and 41 of 78 (risk weight) are
+sooner than the frozen two years.
+
+On the desk's own costs every break-even at the house's hold is
+inside $30–120M, as the band's premise all but ensures, and 78 of
+101 paybacks are sooner than two years (5 to 98 months): the band
+allowed for a dearer setup than the $37,000 an installation spent
+($10,000 of platform commitment and three months of the platform
+before the producer joined), and one seat's five credits a year is
+two to five times break-even. One loaded producer at $192,000 and a
+platform at $108,000 a year is also a light floor beside 12 §4.6's
+"MD + associates + analysts", and the likely cause of paybacks under
+two years. No figure was changed. The misses are preserved for Stage
+36 and Phase 12 (STATUS open item 9).
+
+### Funded installations
+
+Three invented banks with twelve cents of capital on the dollar of
+$1B, $3B and $10B open the desk and are offered one credit a month
+for a year, then service for a second year.
+
+| Bank | Credit | Led | Agent fees | Servicing fees | Desk costs | Own costs, after two years | Allocated, revenue / risk weight |
+|---|---|---|---|---|---|---|---|
+| $1B | $25M | 12 of 12 | $958,417.77 | $556,673.99 | $631,500.00 | $846,591.76 | −$143,419.71 / −$30,928.90 |
+| $3B | $75M | 12 of 12 | $2,834,756.09 | $1,639,172.56 | $631,500.00 | $3,805,428.65 | $2,157,351.81 / $2,420,287.88 |
+| $10B | none above its hold | 0 | 0 | 0 | $600,000.00 | −$637,000.00 | −$2,908,775.63 |
+
+Every led credit's terms, every fee and every month's cost equal the
+frozen figures worked by hand, to the cent, and 2377 was zero at
+every close. On each bank's own capital the study leads the same
+first credit to the cent. Its fees for the twelve credits are
+$962,862.72 and $2,854,071.60: the installations' are 0.5% and 0.7%
+lower as the limit rose with capital month by month. Its servicing
+fees are $593,933.21 and $1,760,508.69: the installations' are 6.3%
+and 6.9% lower, since the loans repaid faster than sixty equal steps.
+The study allows one seat five credits a year; a year of twelve is
+inside the seat's 25 at once and is not a pace it can hold.
+
+**What the bank's own lending offers.** Left unprompted for two
+years, none of the three led a credit: the stand-in lends business
+term loans about a median of $350,000. Credit sizes are drawn about
+fixed medians whatever the bank's size (`credit/material.json`), so
+the share of a product's credits the desk would lead falls with size:
+
+| Bank | Hold 0.5: hotels / offices | Hold 0.1: hotels / offices |
+|---|---|---|
+| $1B | 11.9% / 4.7% | 77.7% / 53.9% |
+| $3B | 0.5% / 0.2% | 29.4% / 13.5% |
+| $10B | 0.002% / 0.001% | 2.0% / 0.7% |
+
+Hotels are the largest of the eight led products. So at the house's
+hold the desk would lead at most 0.53% of a product's credits at the
+advised $3B and next to none at $10B, and at the least hold 29.4%
+and 2.0%. The line as built favours small banks with frequent
+overlines, the reverse of 12's advice of $3B and above; at that size
+its volume rests on a low hold or on larger credits than the funnel
+draws. The study's paces (6, 12 and 24 credits a year of $10–75M)
+are therefore conditional offers, not what the funnel delivers, and
+its "attainable" is conditional on them.
+
+The three installations' nothing in two years is as much the fixture
+as the engine: they hold $120M to $1.2B of capital mostly in cash and lend
+as the stand-in does. At the stand-in's own size the desk does lead
+unprompted: the example's bank of $26M of capital, left alone for 24
+months after the worked credit, led one of its own in month 23
+($3,800,589.12 asked, $1,888,418.06 kept, $1,912,171.06 placed, fee
+$9,560.86; a probe on the example's `lead()`, not printed by the
+example). No bank of $3B of lending has yet been played with a desk.
+Not tuned here, and the advice is no profit target (12 §1): Stage 34
+measures volumes, Stage 36 the strategies, Phase 12 the calibration
+(STATUS open item 10).
+
+### Stage 26 verification
+
+Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --syndications-example
+pnpm exec vitest run packages/sim/test/syndications.test.ts packages/sim/test/syndication-desk.test.ts \
+  packages/sim/test/syndication-purchases.test.ts packages/sim/test/syndication-lifecycle.test.ts \
+  packages/sim/test/syndication-reconciliation.test.ts packages/sim/test/syndication-study.test.ts \
+  packages/sim/test/syndication-example.test.ts packages/sim/test/syndication-conditions.test.ts \
+  packages/sim/test/syndication-held.test.ts packages/sim/test/syndication-property.test.ts \
+  packages/sim/test/syndication-capital.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+The eleven files hold 195 tests covering arithmetic and properties (26),
+the desk through the month runner (20), the purchase rule and each
+mode (26), routes and lifecycle (26), reconciliation and saves (13),
+the study beside its worksheet (12), the example section by section
+(12), the desk under a run on deposits, at its span, and in
+projections through a wind-down's six earnings effects, a closing
+month, a fan of 50 economies and the board's removal of the player
+(10), a led piece in each of six standings through months that draw
+nothing (23), a led office loan through an A/B note, a foreclosure
+and a balloon (10), and reported capital near or below zero (17).
+
+After round 1, 1,090 tests in 86 files passed in one batch, including
+178 in ten syndication files. The ten Corporate browser cases passed,
+as did lint on the 48 changed TypeScript files and typechecks for
+config, sim, data-schema and web.
+
+The round 2 batch adds only the 17 capital cases, bringing its
+scope to 1,107 tests in 87 files. All 17 failed with the expected
+`Invalid syndication close` on the round 1 code. Lint passed on all
+49 changed TypeScript files. CPU contention interrupted the new
+batch after 56 passes in two files. This gives no full batch result.
+
+Save 109, rule 52, syndications schema 1, no migration; a save of an
+earlier build is refused. Accounts 2377 and 7187 are the last two
+leaves. Ordered at 24 / 120: 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6, or
+e43cf81c3f408aa1 / 16f33bb978fb6977 without the two accounts and
+7452c2fef6fe42fe / db257385cb492268 without the swap accounts
+besides. Compressed save 25,372,829 bytes.
+
+**Inherited examples.** After round 1, all 36
+exited zero. 32 match the base da1398c5 byte for byte: 28 of the 32
+business examples and `--business-profit`, `--business-demand`,
+`--entity-books` and `--business-authority`, each set beside its
+output from a clean worktree of the base. `--abl-example`,
+`--ndfi-example`, `--warehouse-example` and `--correspondent-example`
+differ only by 24, 24, 24 and 16 rows of the two new accounts with
+amount zero in their statements; nothing else is added and nothing
+is removed.
+
+**Default game.** Data 2026-06-30-ba8e91da0b, no desk. Quarter to
+month 36 $83,967.34, month-45 release $418,219.50, cumulative NI
+$9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66.
+Trailing NI $3,420,425.50, RAROC 20.94% against a 10.90% cost of
+equity. The severe plan's gap peaks at $23,097,682.30 in month 141
+and neither path records a failure. 256.41 ms a month on the cloud
+machine with every invariant checked. It is the one supplied-data
+game the stage played: twice, first with `--checkpoints` alone and
+then with the flags above, both before the first corrective round.
+The pinned fixture games in `save.test.ts` and `economy-game.test.ts`
+passed after round 1. The full verification chain includes another
+run of the default game.
+
+**Limits to keep in mind.** The panel is invented and always funds;
+real participants, sellers and their failure are Stage 27's. Separate
+led credits to one borrower are not added together. A led credit
+cannot be sold down. A forecast or a replay leads nothing and buys
+only what is already signed; a led piece that pays is projected
+repaid with its cohort, and one that is behind is held, with neither
+its cure nor its loss projected: thirty days in trouble becomes
+sixty, and collateral already awaiting sale is sold (9.26.34). The rule's
+view of a signed order is recorded at the month's lock, and the
+order goes to the marketplace either way. Proposals ignore available
+cash, and the marketplace still pays for a look at a part it then
+cuts to nothing for want of cash, as since Phase 4. A workout's note
+is tested where the player orders it on one loan; `engine.playAlong`
+is not tested on a led property loan, since the economy fixture
+lends on no property. A desk's history keeps a whole close a month.
+The funded installations are invented banks that hold their capital
+mostly in cash, so their shared costs are a small bank's. STATUS
+open items 9–23 say where each lands.
+
+### Corrective round 1
+
+The independent whole-stage review, 21 December 2026, failed the
+first candidate. Each finding, what changed and how to see it:
+
+| Finding | As first built | Now | Evidence |
+|---|---|---|---|
+| A late led piece in a month that draws nothing | The record stayed as it stood while its cohort's late balance rolled on: `bank.books-tie-to-ledger` failed in `engine.playAlong`, and the game left could not be saved | The piece is kept apart from its cohort and takes only what needs no draw (9.26.34) | `syndication-held.test.ts`, 23 tests: six standings through three driven months with and without failures, invariants on, reload and equal continuation; forecasts and packets; a paying piece within 0.1% of the game for 12 months and 0.5% for 24 |
+| An A/B note on a led piece | The participants bore the whole write-down and the bank alone collected on the second note | Their share of what is still to be collected is a claim, collected through 2377 on the loan's schedule (9.26.6, 9.26.35–36) | `workout` in the example; `syndication-property.test.ts`, 10 tests, with foreclosure in kind and a balloon on a led office loan |
+| The purchase rule | Under Policy and Delegated, and by hand where no rule was set, it refused the player's own signed order outside its bounds. Buying was closed in suspension and runoff in every mode, and under a department head in a run or while capital was thin | It advises only (9.26.18, against 4.10.1 and 9.P1d) | `purchases.modes[].outsideTheRule` in the example: $2,456,916.49 and $1,478,458.25 bought as signed where nothing was bought before; `syndication-purchases.test.ts`, the test that a signed order is treated exactly as by a bank with no desk |
+| These records | Said the study's reading was written down before it was run, led with the basis that passes, and described the three points above as sound | Rewritten from the code and the saved snapshots (9.26.28–29) | The study section above; STATUS; the design log |
+
+Smaller corrections in the same round. A build is shown effective at
+exactly six turns where the board's consent is renewed in time
+(`syndication-desk.test.ts`). Registration refuses levels of looking
+not listed from the lightest to the hardest (9.26.37). A desk
+converted to a partner keeps the player's own rule (9.26.20). The
+study's servicing schedule is reckoned in whole numbers (9.26.38):
+in 162 of 2,916 cases, all the $10B bank's $75M credit at the least
+hold, a credit's servicing fee moved by one cent and the totals built
+on it by 90 cents at most. No decision, band tally, crossing or
+payback month changed, and a reviewer's recomputation of every case
+in exact fractions, written from the config alone, differs in none.
+
+What did not move in the round: save 109 and rule 52 (a desk's
+credit gained its `notes` inside the stage's one raise), every
+config figure, every pin and every inherited test. Of the example,
+`timing`, `led`, `boundary`, `servicing`, `default`, `windDown`,
+`profitability` and the study's bands, installations, funnels and
+every tally are equal to the first candidate's output; `purchases`
+changed, `workout` is new, and the example grew from 2,860,155 to
+2,864,041 bytes.
+
+### Corrective round 2
+
+A bank can report negative total regulatory capital while retaining
+positive tangible equity and remaining open (10 §§2, 4, 10). The
+purchase record stored that signed figure. Its validator expected
+a nonnegative amount, so the next month failed the tick invariant
+with `Invalid syndication close`. With invariants disabled, the game
+continued but a full save containing that close could never reload,
+even after capital recovered. Forecast packets were affected while
+they retained that close (up to 36 desk closes under the shipped
+rules). A bank without a desk passed the same checks.
+
+`invalidPurchases` now accepts total capital in safe integer cents of
+either sign. At or below zero the legal and house limits must both
+be zero. The existing limits on a single part and overall concentration
+then allow no proposal. Signed orders still reach the marketplace,
+which charges for diligence and buys nothing on a zero lending limit.
+The desk keeps servicing its book. The correction changes no limit,
+policy, config, pin, save version or rule version (9.26.40).
+
+The 17 tests in `syndication-capital.test.ts` use invented banks.
+An entry moves retained earnings to accumulated other comprehensive
+income. The bank opts out of including these gains in regulatory
+capital, so its own report reaches −$5,000,000, −$0.01, $0 or $0.01
+without changing book equity. Each case compares signed orders with
+a bank without a desk, checks fees and custody, saves and reloads,
+compares forecasts from the game and a packet, and restores capital.
+Other cases cover corrupt closes, new leads, a forecast crossing
+zero and `engine.playAlong` with and without failures enabled.
+
+The shipped rules suspend this fixture's effective desk when its
+capital falls. They cover suspension and runoff. To exercise the
+effective desk too, the test moves both `restrictedFrom` and
+`prevailingRatesFrom` to `criticallyUndercapitalized` in a fixture
+only. A separate lending test sets the reported figure directly
+under shipped rules and saves only after the engine reports again.
+These are controlled stress cases. Their frequency in ordinary
+play is unknown.
+
+### Stage 26 final verification
+
+After the interruption the coordinator restored checkpoint 108 and verified its 56 changed paths.
+The final reviewer checked all 57 paths including the [Codex runbook](../docs/spec/CODEX_PHASE_9.md).
+The reviewer independently reproduced all 2,916 study cases, the journal, collections, default,
+workout and eight profit rows. The example matched across three runs at 2,864,041 bytes,
+SHA-256 `cb9250e834edac214ff82e2e122dfb52ec79d8714b982fb825405d0bf76d547a`.
+The allocation misses and the held delinquent credit remain open in STATUS items 9, 10 and 23.
+
+On Codex the capital suite passed 16/17, then 14/17 twice. Only the 20 s deadline failed.
+Host CPU steal averaged 33.26% and 24.99% during the independent runs. The owner approved
+an isolated verification branch. [First setup](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50865559680)
+stopped before tests because the runner exposed no root cgroup limit files.
+[The next job](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50865867083/job/156999639672)
+reported available resources and checked the reviewed Git tree `fc534b210266101a8f58c03e0d1eb2cc161ecfcb`
+from checkpoint 116 against parent `da1398c5` before running the unmodified commands.
+Only reporting was added after that check. The hosted run used Linux x64, AMD EPYC 9V45,
+four CPUs, 16,759,390,208 bytes of memory, Node 24.24.0, pnpm 12.26.0, frozen dependencies
+and data `2026-06-30-ba8e91da0b`.
+
+All 195 tests in eleven syndication files passed in a single run, including all 17 capital cases.
+The ten Corporate cases passed in 45.8 s. Both workspaces ran all 36 inherited examples
+with the same 32 identical outputs and 88 extra zero rows as after round 1. The full default
+replay and both planning paths confirmed the figures above, including the peak gap at 141.
+
+**W13.** Three alternating pairs of `pnpm sim:run --months 120 --budgets --strict` ran alone
+on the same runner. B is the detached baseline and C the reviewed candidate. Every exit was zero.
+Hashes were `16f33bb978fb6977` and `1eaf2d0de9a80fc6`, respectively. Each printed 25.4 MB.
+The median of the three forecast medians rose from 78.54 to 80.26 ms (+2.19%).
+Preview rose from 91.13 to 96.20 ms (+5.56%). Both changes were below 20%.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) |
+|---|---:|---:|---:|---:|
+| B1 | 152 | 413 | 79.96 | 94.77 |
+| C1 | 157 | 428 | 83.15 | 96.20 |
+| B2 | 152 | 309 | 78.54 | 90.42 |
+| C2 | 151 | 389 | 80.26 | 90.90 |
+| B3 | 151 | 284 | 75.65 | 91.13 |
+| C3 | 147 | 282 | 76.68 | 96.91 |
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 94.59, 93.24, 84.13, 80.31, 81.80, 78.13, 79.96, 77.34, 75.13, 80.42, 114.77, 75.45, 75.43, 77.65, 75.14
+B1 preview 94.77, 99.21, 114.00, 99.61, 102.94, 91.78, 87.65, 88.64, 138.06, 92.77, 88.50, 90.26, 87.61, 95.22, 125.25
+C1 forecast 105.51, 98.43, 85.42, 83.15, 85.64, 80.39, 87.50, 84.79, 76.56, 77.77, 77.14, 75.05, 76.19, 76.44, 115.15
+C1 preview 101.58, 112.55, 107.86, 104.25, 107.21, 96.20, 95.45, 93.32, 95.96, 93.81, 94.34, 97.42, 94.74, 97.93, 91.17
+B2 forecast 96.77, 89.95, 81.79, 83.90, 80.58, 79.69, 78.62, 74.67, 78.54, 76.03, 74.50, 74.14, 73.46, 75.61, 73.75
+B2 preview 93.85, 97.93, 97.65, 99.90, 99.06, 92.26, 90.42, 87.50, 90.04, 91.75, 87.00, 88.51, 86.82, 90.42, 87.18
+C2 forecast 134.90, 96.86, 84.82, 80.65, 86.58, 83.31, 80.02, 76.62, 76.59, 84.68, 77.64, 74.14, 78.94, 80.26, 80.09
+C2 preview 99.02, 99.12, 96.46, 98.44, 103.31, 93.00, 88.57, 89.42, 90.78, 90.94, 89.46, 89.08, 86.55, 90.90, 88.05
+B3 forecast 90.72, 90.63, 82.62, 78.96, 86.63, 82.01, 78.50, 75.65, 72.80, 75.18, 74.58, 72.01, 71.60, 73.82, 73.69
+B3 preview 101.90, 103.95, 100.16, 100.75, 103.60, 96.55, 88.80, 90.40, 88.40, 90.85, 87.26, 91.13, 103.49, 88.44, 89.57
+C3 forecast 98.94, 90.63, 81.23, 80.15, 89.72, 83.08, 80.43, 76.68, 72.93, 73.71, 74.56, 73.48, 73.06, 74.98, 75.60
+C3 preview 97.07, 117.31, 96.91, 98.54, 101.09, 89.66, 87.79, 87.61, 87.98, 91.63, 88.65, 87.42, 100.57, 102.30, 133.60
+```
+
+**Full chain.** `VITEST_MAX_WORKERS=2 pnpm verify` passed all 14 steps in 839.530 s.
+Independent discovery and `node tools/partitions.ts --local` confirmed one pass per case
+for 2,935 Vitest cases in 201 files and 88 Playwright cases. Batch A took 9.294 s.
+Mean month 159 ms, slowest quarter 287 ms, forecast 91 ms, preview 107 ms.
+The two ordered replay pins and all eight calibration layers passed. Prior to publication
+the recovery evidence file `s26-verification.json` records the step times, all twelve diagnostic
+rows and the hashes of each CLI comparison. Keep the following observations for acceptance.
+
+- Industry diagnostics showed community margin 3.66% versus 3.81% and adjusted ROA
+  1.27% versus 1.37%. The first simulated quarter met its tolerances.
+- The failure panel flagged five earnings observations and one size row. Operations flagged
+  four annual rows. The calibration gates passed without changing the bands.
+- npm reported install scripts for pnpm. Vite warned about chunks above 1,200 kB.
+  The production index bundle was 2,118.54 kB before compression. Stage 26 adds no screen.

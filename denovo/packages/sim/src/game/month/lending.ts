@@ -18,6 +18,7 @@ import { fundingMix, lendingWithinLimits } from '../../bank/liquidity';
 import { collateralPosition } from '../../bank/pledging';
 import type { LiquidityLimit } from '@denovo/config';
 import { formLoans } from '../../bank/material';
+import { leadingDesk, recordPurchases } from '../../businesses/syndications';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { loanRetention } from '../satisfaction';
 import { actOnMaterialLoans, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
@@ -64,7 +65,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
         if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
         // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
-        if (!drawn) bank.loans.material.loans = [];
+        // The piece kept of a credit the bank leads alone stays on record, apart from its cohort as in the game: its desk services what others hold by it, and would otherwise take it for repaid (`stepMaterial`).
+        if (!drawn) bank.loans.material.loans = bank.loans.material.loans.some((loan) => loan.agent !== undefined) ? bank.loans.material.loans.filter((loan) => loan.agent !== undefined) : [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
         const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * chosen.minimumCashShareOfDeposits);
@@ -187,12 +189,14 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
         const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
         let spare = principalRoom - closes;
+        // The orders are the player's own in every mode, with or without a syndications desk: its purchase rule advises, and neither adds an order nor stops one (4.10.1, 9.P1d).
         if (chosen.participationOrders.length > 0) {
           spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
           payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
           state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
           if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
           turnedAway += purchases.unfunded;
+          if (state.entityBooks?.syndications) recordPurchases(state, purchases);
         }
         if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
         const files:File[]=[];
@@ -200,7 +204,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (drawn) {
           const guest = state.franchise;
           const where = guest ? { counties: guest.counties, weights: guest.counties.map((_, k) => (guest.branches[k] as number) + (guest.loanOffices[k] as number)) } : { counties: state.setup.homeCounty === null ? [] : [state.setup.homeCounty], weights: [1] };
-          formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS),files,state.entityBooks?.sba?.at(-1)?.history.at(-1)?.capacity);
+          formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS),files,state.entityBooks?.sba?.at(-1)?.history.at(-1)?.capacity,
+            state.entityBooks?.syndications?leadingDesk(catalog,state,capital):undefined);
         }
         const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
         if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });

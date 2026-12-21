@@ -1,4 +1,5 @@
 import type {Desk as SwapDesk} from './swaps';
+import type {Desk as SyndicationDesk} from './syndications';
 import type {Desk as TrustDesk} from './securitization';
 import {heldByBank} from './merchant';
 import type {LeaseDesk} from "./equipment";
@@ -77,6 +78,7 @@ export interface EntityBooks {
   insuredReceivables?: {month:number;amount:number}[];
   servicing?: Servicer[];
   swaps?:SwapDesk[];
+  syndications?:SyndicationDesk[];
   trusts?:TrustDesk[];
   leases?:LeaseDesk[];
   sba?: SbaDesk[];
@@ -107,6 +109,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
     pending: b.pending,
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
     ...(b.swaps?{swaps:b.swaps.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
+    ...(b.syndications?{syndications:b.syndications.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
     ...(b.sba?{sba:b.sba.map(d=>({...d,history:d.history.slice(-12)}))}:{}),

@@ -54,6 +54,7 @@
     {"id":"securitization","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"34. ABS issuance. $250–500M advice. Bank owns collateral and signs each issue."},
     {"id":"securitizationOffice","entity":"bank_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"34. Bank subsidiary arranges. Bank retains sponsor obligations. $250–500M advice."},
     {"id":"customerSwaps","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"21. Bank principal. $1B advisory. Review gross dealing before execution."},
-    {"id":"swapOffice","entity":"bank_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"21. Subsidiary operates desk. Bank signs as principal. $1B advisory. Review gross dealing before execution."}
+    {"id":"swapOffice","entity":"bank_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"21. Subsidiary operates desk. Bank signs as principal. $1B advisory. Review gross dealing before execution."},
+    {"id":"syndications","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"20. Agent and participations desk. $3B assets advisory. Customer derivatives usually come first. The bank keeps its piece and its credit decision. Buy is a proposal only."}
   ]
 }

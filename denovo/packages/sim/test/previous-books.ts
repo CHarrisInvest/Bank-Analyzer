@@ -60,3 +60,15 @@ export function beforeSwaps(s: GameState) {
   return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
+
+// 21 December 2026, 9.26. Prove both appended syndication columns idle: participants' funds and agent fees.
+export function beforeSyndications(s: GameState) {
+  const shrink=(v:Float64Array)=>{
+    if(v.slice(-2).some(n=>n!==0))throw Error('Nonzero syndication ledger');
+    return v.slice(0,-2);
+  };
+  if(s.entityBooks?.syndications||s.bank.loans.material.loans.some(l=>l.agent!==undefined))throw Error('Unexpected syndication desk');
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}

@@ -425,7 +425,7 @@ export {
   type SeriesSource as CreditSeriesSource,
 } from './credit/conditions';
 export { createLossRates, exposureMultiple, growCollateral, lossRates, monthlyHazard, undrawnShare, type LossRates } from './credit/losses';
-export { chargeOffOdds, collectRecoveries, createDelinquencyFlows, lateByProduct, scheduleRecoveries, stepDelinquency, type DelinquencyFlows } from './credit/delinquency';
+export { chargeOffOdds, collectRecoveries, createDelinquencyFlows, lateByProduct, recoveryDue, scheduleRecoveries, stepDelinquency, type DelinquencyFlows } from './credit/delinquency';
 export { LATE, LATE_SLOTS, lateIn } from './kernels/loan-grid';
 export { createReplayBook, replayMonth, type ReplayBook, type ReplaySetup } from './credit/replay';
 export { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, readForecast, type AllowanceForecast, type AllowanceWork, type LoanLives } from './credit/allowance';

@@ -124,6 +124,11 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
       count++;
     }
+  for(const d of books.syndications??[]){
+    const b=s.businesses.cases.find(x=>x.id===d.id);
+    if(!b?.terms.syndication||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    count++;
+  }
   for(const d of books.swaps??[]){
     const b=s.businesses.cases.find(x=>x.id===d.id);
     if(!b?.terms.swap||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;

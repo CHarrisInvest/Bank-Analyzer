@@ -337,6 +337,20 @@ export function scheduleRecoveries(model: CreditModel, ring: Float64Array, flows
   }
 }
 
+/**
+ * What comes in, `age` months after its write-off, of an `amount` expected back on one loan (the
+ * write-off month is age 0; 07 §9): the equal parts `scheduleRecoveries` puts in the ring for a
+ * whole number of cents, the odd cents with the last. Whoever shares such a collection with
+ * others (a credit the bank leads, 12 §3) reckons each month's share from this.
+ */
+export function recoveryDue(model: CreditModel, amount: number, age: number): number {
+  const { fromMonth, toMonth } = model.config.recoveries;
+  if (age < fromMonth || age > toMonth || !(amount > 0)) return 0;
+  const span = toMonth - fromMonth + 1;
+  const each = Math.floor(amount / span);
+  return age === toMonth ? amount - each * (span - 1) : each;
+}
+
 /** Takes this month's recoveries out of the schedule, by product, and moves every later month one nearer. */
 export function collectRecoveries(model: CreditModel, ring: Float64Array, out: Float64Array): void {
   const { toMonth } = model.config.recoveries;

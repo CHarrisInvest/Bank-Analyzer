@@ -432,3 +432,39 @@ export function registerSwaps(bank:BankConfig,chart:ChartOfAccounts){
   modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',marks:'asset',posted:'asset',owed:'liability',income:'noninterestIncome'},
   effects:[],kpis,validate(line){if(line.accounts.income!=='7186')throw Error('Expected RI 5.l');}}]])});
 }
+import {syndicationLines} from '@denovo/config';
+/** Catalog 20. The desk leads and services; the credit it keeps stays with the loan products. Size is advice. */
+export function registerSyndications(bank:BankConfig,chart:ChartOfAccounts){
+ const q=bank.syndications,products=q.products,kpis=['placed','fee','stock','retained','loss'];
+ const roles=bank.coa.roles;
+ const accounts={cash:roles.cash,custody:'2377',fees:'7187',servicing:roles.loanServicingFees};
+ const lines=syndicationLines.map(id=>{
+  const p=bank.authority.profiles.find(p=>p.id===id);
+  if(!p)throw Error('Missing syndications authority');
+  return {schemaVersion:1,id,name:'Loan syndications and participations',family:'syndications',entity:p.entity,legalGates:[],approvals:[],licenses:[],
+   recommendation:{minAssets:q.advice/100,note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
+   delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+   products,accounts,volumeMetric:'dollars',revenueModel:{engine:'syndications',params:{fee:q.fees[1],servicing:bank.sales.participations.servicingFee}},
+   staffing:{templateId:'agency'},costs:{fixed:{desk:q.platform/100},perUnit:{credit:q.administer/100},
+   steps:[{trigger:'accounts',oneTime:0,ongoing:q.step/100}]},capital:{method:'rwa',riskWeight:1},
+   macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ return businessCatalog(lines,bank,chart,{templates:new Map([['agency',['commercialLender','creditAnalyst','opsSpecialist']]]),
+  approvals:[],macro:[],engines:new Map([['syndications',{family:'syndications',entities:['bank'],
+  modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',custody:'liability',fees:'noninterestIncome',servicing:'noninterestIncome'},
+  effects:[],kpis,validate(line){
+   if(line.accounts.fees!=='7187'||bank.coa.accounts.find(a=>a.code==='7187')?.callReport?.line!=='RI 5.l')throw Error('Expected RI 5.l');
+   // The purchase rule's bounds name levels of looking and credit tiers the game has, the house's own inside what a policy may do.
+   const looks=bank.programs.participations.diligence,levels=looks.map(x=>x.id),buy=q.purchase;
+   const least=levels.indexOf(buy.diligence.least),standard=levels.indexOf(buy.diligence.standard);
+   if(least<0||standard<least||buy.grade.most>=bank.tiers.labels.length)throw Error('Unsupported purchase rule bounds');
+   // The rule reads a level's place in the list as how hard it looks: each level must find at least as much as the one before it.
+   if(looks.some((x,k)=>k>0&&x.catches<Number(looks[k-1]?.catches)))throw Error('Levels of looking must be listed from the lightest to the hardest');
+   for(const id of line.products){
+    const p=bank.loanProducts.find(x=>x.id===id);
+    // A led credit is repaid by level payments and recovered from collateral: nothing drawn later, no pooled collections.
+    if(!p||!bank.material.sizes[id]||p.credit.line!==undefined||p.credit.draw!==undefined||(p.term.ioMonths??0)!==0||
+      bank.credit.delinquency[p.credit.delinquencyModel]?.recovery!=='collateral')throw Error('Unsupported syndicated product '+id);
+   }
+  }}]])});
+}

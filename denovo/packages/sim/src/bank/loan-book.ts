@@ -638,7 +638,8 @@ export function holdPropertyTaken(catalog: Catalog, book: LoanBook, ledger: Ledg
  * up pay the interest they missed, and what was expected back on loans charged off earlier comes
  * in and is added to the allowance. `rates` is the month's, from `assessLoans`. With `draws`,
  * the loans kept one by one move as single loans, each by a draw (07 §7.1, §10); without, they
- * move with their cohorts and their records are left as they are.
+ * move with their cohorts and their records are left as they are, but for the pieces kept of
+ * credits the bank leads, which stay apart and take only what needs no draw (`stepMaterial`).
  *
  * Loans on real property are foreclosed on, and loans 60 days late are modified, as `plan` has
  * it (07 §8.3, §8.4): the property of a foreclosure completed comes onto the books as other
@@ -655,8 +656,10 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const forgiven = Float64Array.from(workouts.done.forgiven);
   const taken: TakenLoan[] = [];
   const guaranteed=book.sba?.length?catalog.loans.findIndex(p=>p.id==='sba_7a'):-1;
-  if (draws && book.material.loans.length > 0) {
-    const apart = loansApart(book.grid, book.material, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
+  // Nothing is drawn: the one kind of loan such a month steps one by one is the piece kept of a credit the bank leads (`stepMaterial`). Any other record is left as it is, and its loan moves with its cohort.
+  const stepped = draws ? book.material.loans : book.material.loans.filter((loan) => loan.agent !== undefined);
+  if (stepped.length > 0) {
+    const apart = loansApart(book.grid, draws ? book.material : { ...book.material, loans: stepped }, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
     stepDelinquency(model, book.grid, 0, rates, flows, apart, workout,guaranteed);
     stepMaterial(catalog, book.grid, book.material, rates, flows, period, draws, { workout, pace: plan.pace, taken });
   } else stepDelinquency(model, book.grid, 0, rates, flows, undefined, workout,guaranteed);

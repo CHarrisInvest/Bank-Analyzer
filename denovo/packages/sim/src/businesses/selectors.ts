@@ -1,5 +1,8 @@
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
+import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
+import {syndicationRoutes,syndicationValuation} from './syndication-routes';
+import {held} from './syndication-book';
 import {inventory} from './trust-inventory';
 import {pools} from './trust-pool';
 import {shortLaunch} from './powers';
@@ -93,6 +96,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -135,6 +139,7 @@ export function businessView(
       recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.treasury.thresholdAssets*100||
         Number(state.customers.count[CUSTOMER_KINDS.indexOf('commercial')])>=catalog.config.treasury.thresholdClients},
 
+    syndications:syndicationRoutes(catalog,regional,state),
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
@@ -203,6 +208,17 @@ export function businessView(
       const constraints = readiness(c, cash);
       if((c.terms.merchant||c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const agent=state.entityBooks?.syndications?.find(d=>d.id===c.id);
+      if(c.terms.syndication){
+        const h=agent?.history.at(-1);
+        constraints.funding=!!agent;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        // Credits the desk can still take on: the month's leading capacity as last locked, inside the room its seats have left
+        // to administer after what that month led. Nothing while it may not lead.
+        constraints.capacity=h&&agent&&!h.reason?Math.max(0,Math.min(h.capacity,h.seats*catalog.config.syndications.span-agent.book.credits.length)):0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
       const swaps=state.entityBooks?.swaps?.find(d=>d.id===c.id);
       if(c.terms.swap){
         const h=swaps?.history.at(-1);
@@ -321,6 +337,19 @@ export function businessView(
       }
       return {
         ...c,
+        ...(c.terms.syndication?{syndications:{current:agent?.history.at(-1),policy:agent?.policy,expires:agent?.expires,
+          credits:(agent?.book.credits??[]).map(x=>({...x,holding:held(x,x.balance)})),
+          retained:agent?retainedPieces(catalog,state,agent.id):[],
+          advice:catalog.config.syndications.advice,recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.syndications.advice,
+          dependency:{line:catalog.config.syndications.dependency,active:state.businesses.cases.some(x=>x.terms.line===catalog.config.syndications.dependency&&x.status==='effective'&&!x.pending),lock:false},
+          bounds:{hold:catalog.config.syndications.hold,skin:catalog.config.syndications.skin,fees:catalog.config.syndications.fees},
+          valuation:syndicationValuation(catalog,state,c,agent),
+          // The rule proposes terms for what is on offer and says where a signed order lies outside it (`judged`). It advises: a purchase is the player's own order for that part, every month, in every mode, and the rule stops none.
+          purchase:agent&&agent.completed===undefined?{governs:governingDesk(state)?.id===agent.id,own:agent.rule??null,bounds:purchaseBounds(catalog),
+            levels:catalog.config.programs.participations.diligence.map(x=>x.id),...purchaseProposals(catalog,state,agent),
+            signed:(state.settings.participationOrders??[]).map(x=>({...x})),month:agent.history.at(-1)?.purchase??null,
+            authority:'The rule advises. It orders nothing: each purchase needs the player’s own order for that part in that month, in every mode. It refuses nothing: an order the player signs outside the rule is carried out as signed, and the rule says which limit it lies outside.'}:null,
+          guidance:'The desk leads a credit larger than the bank will hold. The bank keeps its hold out of the legal lending limit and the panel takes the rest at closing. The agent fee is earned once on what is placed. The piece kept stays a loan of the bank, with its allowance and capital. The desk collects for the participants and remits each month less the servicing fee. Losses are shared in proportion. A smaller hold places more and earns more fees on less balance sheet. Size advice and the customer derivatives link lock nothing. Renew the agreement separately and restart after a suspension. The purchase rule proposes terms for parts of other banks’ loans on offer, inside its limits: how much of one part, how weak a credit, how hard a look and how much in all. It proposes nothing while the desk is suspended or running off. Nothing is bought without an order for that part in that month, in any mode. The order is the player’s own: one outside the rule is carried out as signed, and the rule says which limit it lies outside. Forecasts lead no new credit and buy only what is already signed. A led credit that pays is projected repaid with its cohort. One that is behind is held where it stands: a forecast projects neither its cure nor its loss, and sells only collateral already awaiting sale.'}}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,

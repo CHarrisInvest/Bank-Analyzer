@@ -1,4 +1,5 @@
 import {clearSwaps,lockSwaps,costSwaps,settleSwaps} from '../../businesses/swaps';
+import {clearSyndications,lockSyndications,costSyndications,settleSyndications} from '../../businesses/syndications';
 import {lockTrusts,costTrusts,settleTrusts} from '../../businesses/securitization';
 import {linkAccounts} from '../../businesses/merchant';
 import {clearPrograms,closePrograms} from '../../businesses/baas';
@@ -40,6 +41,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
+        if(state.entityBooks?.syndications)lockSyndications(catalog,state);
         if(state.entityBooks?.swaps)lockSwaps(catalog,state);
         if(state.entityBooks?.trusts)lockTrusts(catalog,state);
         if(state.entityBooks?.leases)lockEquipment(catalog,state);
@@ -58,6 +60,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     clearing: [
       (s,ctx) => {
+        if(s.entityBooks?.syndications)clearSyndications(catalog,s);
         if(s.entityBooks?.swaps)clearSwaps(catalog,s);
         const book = s.entityBooks?.services;
         if (book?.desks.length) compete(parts, work, s, book, plans,
@@ -79,6 +82,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(s.entityBooks?.syndications)costSyndications(catalog,s);
         if(s.entityBooks?.swaps)costSwaps(catalog,s);
         if(s.entityBooks?.trusts)costTrusts(catalog,s);
         if(s.entityBooks?.services)linkAccounts(catalog,s,work.depositPlan.inflow);
@@ -96,6 +100,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     corporate: [
       (s, ctx) => {
         settleEntities(catalog, regional, s, ctx);
+        if(s.entityBooks?.syndications)settleSyndications(catalog,s);
         if(s.entityBooks?.swaps){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
           const borrower=rng?ctx.rngFor('credit',NDFI+5):null;

@@ -1,4 +1,5 @@
 import type {File} from '../businesses/sba';
+import {leadTerms,type AgentEvent} from '../businesses/syndication-book';
 /**
  * Loans kept one by one (07_lending_and_credit.md §10, §7.1). A commercial loan large enough to
  * matter to the bank has a record of its own: a made-up borrower, a size, a place in its
@@ -11,7 +12,10 @@ import type {File} from '../businesses/sba';
  *   them, so that over many loans the cohort loses what the credit model says.
  *
  * In a run that draws nothing (a forecast, or an economy made to follow a path) records are
- * left as they are and every loan moves with its cohort.
+ * left as they are and every loan moves with its cohort. The one record such a month keeps is
+ * the piece the bank kept of a credit it leads (12 §3, 20), because its desk services what
+ * others hold by it: it stays apart from its cohort as it does in the game, is repaid with it
+ * while it pays, and where it is behind only what takes no draw happens to it.
  */
 import type { MaterialConfig } from '@denovo/config';
 import { exp, log } from '../core/dmath';
@@ -73,6 +77,20 @@ export interface MaterialLoan {
   share: number;
   /** For a part of another bank's loan that the bank bought (07 §15): the name of the bank that made and services it. Empty for a loan the bank made. */
   readonly lead: string;
+  /** For the piece the bank kept of a credit its syndications desk leads (12 §3, 20): that desk's business id. `lent` is the piece kept and `participated` what was placed with others. */
+  agent?: number;
+}
+
+/** The desk that leads credits too large to keep whole. What its panel will still take, and the credits it can still take on, are spent as the month's loans are made; `led` is what it led. */
+export interface LeadDesk {
+  readonly desk: number;
+  readonly products: ReadonlySet<number>;
+  /** The share of the legal limit the bank keeps of a credit it leads, and the least share of a credit its agent keeps. */
+  readonly hold: number;
+  readonly skin: number;
+  room: number;
+  slots: number;
+  readonly led: { loan: number; asked: number; retained: number; placed: number }[];
 }
 
 /** What the month did among the loans kept one by one, for the alerts and the screen. Cents. */
@@ -97,6 +115,8 @@ export interface MaterialBook {
   /** Per product, cents: the size of the loan now being made up; 0 where none has been drawn. */
   forming: Float64Array;
   month: MaterialMonth;
+  /** Within a month in which a syndications desk is open: what happened to the pieces it kept, in order. Read and removed when the desk settles; never in a saved game. */
+  agentEvents?: AgentEvent[];
 }
 
 export function createMaterialBook(products: number): MaterialBook {
@@ -306,10 +326,11 @@ export function formLoans(
   rng: Rng,
   files?: File[],
   slots=Infinity,
+  lead?: LeadDesk,
 ): void {
   const config = catalog.config.material;
   const T = catalog.tiers;
-  const { house } = lendingLimits(config, totalCapital, settings);
+  const { legal, house } = lendingLimits(config, totalCapital, settings);
   const threshold = materialThreshold(config, totalCapital);
   const weights = new Float64Array(T);
   const cdf = catalog.materialIndustryWeights;
@@ -337,10 +358,13 @@ export function formLoans(
       // Made when enough has closed; or ahead of it, when more than half has.
       if (available < asked / 2) break;
       const over = house > 0 && asked > house;
-      const lent = over ? house : asked;
+      // A desk that leads keeps what the bank may and will hold and places the rest, where its panel takes it all (12 §3, 20).
+      const offer = lead && house > 0 && lead.products.has(p) ? leadTerms(asked, { legal, house, hold: lead.hold, skin: lead.skin, room: lead.room, slots: lead.slots }) : null;
+      const led = offer?.led ? offer : null;
+      const lent = led ? led.retained : over ? house : asked;
       // Either way the bank must have the cash for what it lends beyond the month's closings.
       const more = Math.max(0, out + lent - closed) - Math.max(0, out - closed);
-      const refused = house === 0 || (over && !settings.participate);
+      const refused = !led && (house === 0 || (over && !settings.participate));
       if (!refused && more > room) break;
       available -= asked;
       book.forming[p] = 0;
@@ -356,7 +380,8 @@ export function formLoans(
       book.month.participated += sold;
       closing.volume[p * T + tier] = (closing.volume[p * T + tier] as number) + lent;
       if(product.id==='sba_7a')files?.push({tier,asked,lent,id:lent<threshold?0:book.nextId});
-      if (lent < threshold) continue;
+      // The piece kept of a credit the bank leads always has a record: it is what the desk services the rest by.
+      if (lent < threshold && !led) continue;
       const property = catalog.materialKind[p] === 'property';
       const industry = property ? -1 : catalog.materialKind[p] === 'farm' ? catalog.materialFarmIndustry : Math.max(0, pick(rng, cdf));
       const county = where.counties.length > 0 ? (where.counties[Math.max(0, pick(rng, where.weights))] as number) : -1;
@@ -392,6 +417,12 @@ export function formLoans(
         share: lent / asked,
         lead: '',
       };
+      if (led && lead) {
+        loan.agent = lead.desk;
+        lead.room -= led.placed;
+        lead.slots -= 1;
+        lead.led.push({ loan: loan.id, asked, retained: lent, placed: sold });
+      }
       // The grade on its file the day it is made is what underwriting saw of it.
       loan.rating = gradeOf(config, T, loan);
       book.nextId += 1;
@@ -408,8 +439,9 @@ function trim(catalog: Catalog, book: MaterialBook): void {
   if (book.loans.length <= most) return;
   const keep = new Set(
     [...book.loans]
-      .sort((a, b) => b.balance - a.balance || a.id - b.id)
-      .slice(0, most)
+      // A piece kept of a credit the bank leads is never dropped: others' parts are serviced by it.
+      .sort((a, b) => Number(b.agent !== undefined) - Number(a.agent !== undefined) || b.balance - a.balance || a.id - b.id)
+      .slice(0, Math.max(most, book.loans.reduce((n, loan) => n + Number(loan.agent !== undefined), 0)))
       .map((loan) => loan.id),
   );
   book.loans = book.loans.filter((loan) => keep.has(loan.id));
@@ -438,8 +470,14 @@ function moveStage(grid: LoanGrid, book: MaterialBook, loan: MaterialLoan, to: n
  * `foreclosure`, a loan on real property that is written down waits for its foreclosure, which
  * is done by a draw at the pace of its county's state; its property is then taken, and the loan
  * is added to `foreclosure.taken`.
+ *
+ * Without `rng` nothing is drawn, and only the pieces kept of credits the bank leads are stepped
+ * (the caller held them apart from their cohorts). What takes a draw does not happen to them:
+ * a piece that pays goes on paying, and one that is behind neither catches up nor is charged
+ * off nor has its foreclosure completed. What takes none does: thirty days late and in trouble
+ * is sixty days late a month on, and collateral awaiting sale is sold at its product's pace.
  */
-export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng, foreclosure?: { readonly workout: Workout; readonly pace: ForeclosurePace; readonly taken: TakenLoan[] }): void {
+export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBook, rates: LossRates, flows: DelinquencyFlows, month: number, rng: Rng | null, foreclosure?: { readonly workout: Workout; readonly pace: ForeclosurePace; readonly taken: TakenLoan[] }): void {
   const model = catalog.credit;
   const config = catalog.config.material;
   const { carryOver, sd } = config.health;
@@ -447,14 +485,21 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
   const mean = -(sd * sd) / 2;
   const { lost, coupon } = grid;
   for (const loan of book.loans) {
+    if (!rng && loan.agent === undefined) continue;
     const p = loan.product;
-    loan.health = mean + carryOver * (loan.health - mean) + shock * rng.normal();
+    if (rng) loan.health = mean + carryOver * (loan.health - mean) + shock * rng.normal();
     const cell = cellOf(grid, book, loan);
     const monthly = (coupon[cell] as number) / MONTHS_PER_YEAR;
-    const draw = rng.uniform();
+    // With nothing drawn, no odds are met: every comparison with a draw below fails, and a foreclosure waits.
+    const draw = rng ? rng.uniform() : Infinity;
     const add = (list: Float64Array, amount: number) => (list[p] = (list[p] as number) + amount);
     const forecloses = foreclosure !== undefined && foreclosure.workout.forecloses[p] === 1;
+    // What happens to a piece kept of a led credit is told to its desk, which shares it with the participants.
+    const tell = (kind: AgentEvent['kind'], before: number, amount: number, months?: number) => {
+      if (loan.agent !== undefined) book.agentEvents?.push({ loan: loan.id, kind, before, amount, ...(months === undefined ? {} : { months, monthly }) });
+    };
     const back = (months: number) => {
+      tell('cured', loan.balance, 0, months);
       add(flows.cured, loan.balance);
       add(flows.curedInterest, roundHalfAway(loan.balance * monthly * months));
       moveStage(grid, book, loan, PAYING);
@@ -494,11 +539,13 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
           if (lost) lost[cell] = (lost[cell] as number) + loss;
           if (model.collections[p] === 1) {
             // Charged off whole; what is expected back comes in over the months after, with the cohort's.
+            tell('charged', loan.balance, loan.balance);
             add(flows.chargedOff, loan.balance);
             add(flows.recoverable, rest);
             takeOut(grid, book, loan, loan.balance);
             loan.balance = 0;
           } else {
+            tell('charged', loan.balance, loss);
             add(flows.chargedOff, loss);
             takeOut(grid, book, loan, loss);
             loan.balance = rest;
@@ -507,6 +554,7 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
               moveStage(grid, book, loan, LATE.liquidation);
               add(foreclosure.workout.done.entered, rest);
             } else if (sellRate >= 1 || rest === 0) {
+              if (rest > 0) tell('sold', rest, rest);
               add(flows.liquidated, rest);
               takeOut(grid, book, loan, rest);
               loan.balance = 0;
@@ -521,6 +569,8 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
           const { done, worth } = foreclosure.workout;
           const booked = Math.min(loan.balance, roundHalfAway(loan.balance * Math.min(1, Math.max(0, worth[p] as number))));
           const short = loan.balance - booked;
+          if (short > 0) tell('charged', loan.balance, short);
+          if (booked > 0) tell('taken', booked, booked);
           if (short > 0) {
             add(flows.chargedOff, short);
             book.month.chargedOff += short;
@@ -536,6 +586,7 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
         // Its collateral is sold a part at a time, as the rest of the cohort's is; the last of it in one piece.
         const rate = model.liquidationRate[p] as number;
         const sold = loan.balance * rate < CENTS * 1000 ? loan.balance : roundHalfAway(loan.balance * rate);
+        tell('sold', loan.balance, sold);
         add(flows.liquidated, sold);
         takeOut(grid, book, loan, sold);
         loan.balance -= sold;
@@ -603,6 +654,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
     if (!loan || loan.balance <= 0) continue;
     if(loan.sbaSold&&(action==='sell'||action==='participate'||action==='restructure'))continue;
     if (loan.lead !== '' && (action === 'secure' || action === 'restructure' || action === 'exitAtMaturity' || action === 'renewAtMaturity' || action === 'participate')) continue;
+    // The agent of a credit keeps its piece while it services the others' parts.
+    if (loan.agent !== undefined && (action === 'sell' || action === 'participate')) continue;
     switch (action) {
       case 'review':
         if (review(catalog, loan, month)) out.downgraded += loan.balance;
@@ -649,6 +702,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
           out.forgiven[loan.product] = (out.forgiven[loan.product] as number) + written;
           out.recoverable[loan.product] = (out.recoverable[loan.product] as number) + back;
           if (grid.lost) grid.lost[cell] = (grid.lost[cell] as number) + (written - back);
+          // The desk of a led credit is told what was written off its piece and what of that is still to be collected: both are shared with the participants.
+          if (loan.agent !== undefined) book.agentEvents?.push({ loan: loan.id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) });
           takeOut(grid, book, loan, written);
           loan.balance -= written;
           if (loan.balance === 0) break;
@@ -693,7 +748,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
 export function participatedOut(book: MaterialBook, out: Float64Array): Float64Array {
   out.fill(0);
   for (const loan of book.loans) {
-    if (loan.lead !== '' || loan.stage !== PAYING || !(loan.share > 0 && loan.share < 1)) continue;
+    // A led credit's servicing fee is its desk's, taken once from the interest it collects for the participants.
+    if (loan.lead !== '' || loan.agent !== undefined || loan.stage !== PAYING || !(loan.share > 0 && loan.share < 1)) continue;
     out[loan.product] = (out[loan.product] as number) + (loan.balance * (1 - loan.share)) / loan.share;
   }
   return out;

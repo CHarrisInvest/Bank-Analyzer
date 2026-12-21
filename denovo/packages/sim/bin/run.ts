@@ -190,6 +190,7 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
   "  --securitization-example follows bank-owned pools through placement and runoff.",
@@ -395,6 +396,7 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "syndications-example":{type:"boolean",default:false},
     "customer-derivatives-corrections":{type:"boolean",default:false},
     "customer-derivatives-example":{type:"boolean",default:false},
     "securitization-example":{type:"boolean",default:false},
@@ -476,6 +478,7 @@ if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./b
 if(args["dealer-corrections"]){const {dealerCorrections}=await import("./dealer-corrections");console.log(JSON.stringify(dealerCorrections()));process.exit(0);}
 if(args["correspondent-corrections"]){const {corrections,attainable}=await import("./correspondent-corrections");console.log(JSON.stringify({evidence:corrections(),study:attainable()}));process.exit(0);}
 if(args["warehouse-corrections"]){const {corrections}=await import("./warehouse-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
+if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["securitization-example"]){const {example}=await import("./securitization");console.log(JSON.stringify(example()));process.exit(0);}
@@ -1180,9 +1183,11 @@ while (ran < months && state.status === 'active') {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
     if(!state.businesses.cases.length) {
-      const {beforeSwaps,beforeTrust}=await import("../test/previous-books");
-      console.log("Without swap accounts",ran,engine.hash(beforeSwaps(state)));
-      console.log("Without trust accounts",ran,engine.hash(beforeTrust(beforeSwaps(state))));
+      const {beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
+      const idle=beforeSyndications(state);
+      console.log("Without syndication accounts",ran,engine.hash(idle));
+      console.log("Without swap accounts",ran,engine.hash(beforeSwaps(idle)));
+      console.log("Without trust accounts",ran,engine.hash(beforeTrust(beforeSwaps(idle))));
     }
     if (!state.businesses.cases.length) {
       const prior = { ...state };

@@ -13356,3 +13356,84 @@ filings totaling $328,276,000 and warnings. 9.25.3 source check
 outstanding. Preserve conditional Phase 8 acceptance, owner-machine
 work, Stages 34–36 and Phases 10–12. Stop under §§8.2 and 8.10.
 Stage 26 Syndications needs separate authorization and a fresh session.
+
+### 2026-12-21 — Phase 9 Stage 26 — Syndications
+
+ID 20 under 9.P1, after 20–21 and 25, the first stage of the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636) the owner approved
+on 21 December 2026 (Stages 26–36 on `phase-9`; one coordinator with
+fresh builders and reviewers; it resolves only the branch, authority
+and session procedures). Base da1398c5 over the Stage 25 correction.
+[Defaults 9.26.1–41](OWNER_DECISIONS.md#phase-9-stage-26--syndications).
+[Worked journal, boundaries, study and installations](../../denovo/README.md#syndications).
+`pnpm sim:run --syndications-example`. No screens. Judgment figures
+are in `config/data/businesses/syndications.json`, frozen before results.
+
+**Built.** A bank desk that leads a credit above what the bank will
+hold. The piece kept is the lesser of the house limit and the hold
+out of the legal limit, at least the agent's tenth, and stays an
+ordinary loan. An invented panel takes the rest at closing, cleared
+before any loan is booked. One agent fee on what is placed (7187,
+RI/HI 5.l). The parts are a function of the piece kept, serviced at
+11a through custody 2377, zero at every close; payoff, cure,
+write-down, liquidation, foreclosure and a workout's note are shared
+pro rata. One funnel: the old product skim skips led credits.
+
+The purchase rule (4.10.1, 9.P1d) proposes terms inside bounds on
+amount, grade, diligence and concentration and says where a signed
+order lies outside them. It advises: only the player's order of the
+month buys, in every mode, and the rule never refuses, cuts or
+alters it. Routes, mandate, suspension, restart, wind-down, sale and
+conversion valuations, rows in four spans, forecasts and saves
+follow the common contract.
+
+**Review and corrective round 1.** The independent whole-stage
+review failed the first candidate on four findings. A led piece that
+was behind broke the books in a month that draws nothing: it is now
+kept apart from its cohort and takes only what needs no draw, so a
+forecast projects neither its cure nor its loss (9.26.34, replacing
+9.26.24). An A/B note left the participants' share of the second
+note uncollected: it is a claim, collected through 2377 (9.26.6,
+9.26.35–36). The rule could refuse the player's signed purchase: it
+advises only (9.26.18 reconsidered). The records overstated the code
+and the order in which the study was read: rewritten (9.26.28–29).
+
+**Corrective round 2, the last.** Two review portions passed. The
+third found that negative reported capital broke the tick invariant
+and prevented loading a save or packet containing the desk close.
+The record now accepts signed capital and requires zero lending
+limits at or below zero capital (9.26.40). Decisions 9.26.10, 9.26.29
+and 9.26.41 clarify suspension, the study and the hold on new leads.
+
+**Left out, and where it lands.** Real participants and sellers, a
+failure to fund and a sell-down: Stage 27 (4.9.7). One borrower's
+exposure across led credits is not added up (9.26.12). Screens:
+Stage 35. A desk's purchase and a sale's closing: Phase 10. STATUS
+open items 9–23. No spec requirement was changed.
+
+**Study.** The contribution is the line's own row. Fully allocated,
+as 9.P1 asks, 42 to 54 of 102 break-evens at the house's hold are
+above the frozen $120M and the smallest bank recovers nothing in 120
+months. The desk's own costs joined the example's bases after those
+results; on them the band nearly restates its premise. Over half the
+base case's unit revenue is servicing the old overline earns with no
+desk. Credit sizes do not grow with the bank, so the line as built
+favours small banks, the reverse of 12's advice, and the study's
+paces are conditional offers. Kept for Stage 36 and Phase 12.
+
+| Measure | Result |
+|---|---|
+| Worked credit; legal limit | $15,751,458.31 asked, $1,968,932.28 kept, $13,782,526.03 placed in three parts, fee $68,912.63. Ten limits led with exactly $3,937,864.56 kept; one cent more is not led |
+| Servicing, default, A/B note | Six months and a payoff to the cent, 2377 zero at every close. Default: $6,064,784.49 lost by participants, the exact share of the bank's $866,397.78. A/B note: $3,368,406.17 off the parts: $1,010,521.82 collected for them in 19 months, $2,357,884.35 lost, the share of the bank's $336,840.62 to a cent |
+| Purchases; wind-down | $300,000.00 bought after a $6,000.00 look. Signed outside the rule: bought as signed, $2,456,916.49 under Policy, $1,478,458.25 Delegated. Exit 16, paid off 19, $41,000.00 notice and termination once at 20, discharged 21 |
+| Study | 2,916 cases agree with the worksheet. One sign change in each with a break-even, none reversed |
+| Hold 0.5: allocated; own costs | Above $120M: 54 of 102 by revenue, 42 of 102 by risk weight. On own costs 108 of 108 break-evens within $30–120M; paybacks 78 below, 22 within, 1 above 24–72 months |
+| Funded, $120M; $360M capital | 12 × $25M led: $846,591.76 on own costs in two years; −$143,419.71 / −$30,928.90 allocated. 12 × $75M led: $3,805,428.65; $2,157,351.81 / $2,420,287.88 allocated |
+| Funded, $1.2B capital; own funnel | Nothing above its hold: −$637,000.00; −$2,908,775.63 allocated. None of the three led unprompted in two years. At $3B the desk would lead 0.53% of a product's credits at most at hold 0.5, 29.4% at 0.1 |
+| Save 109, rule 52; ordered 24 / 120 | Schema 1. Data unchanged. Compressed 25,372,781 → 25,372,829 bytes. 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6; without the two empty accounts, both old pins: e43cf81c3f408aa1 / 16f33bb978fb6977 |
+| Inherited CLI | After each round all 36 ran. 32 matched the base byte for byte and four differed only by 88 empty statement rows. |
+| Default game, confirmed after round 2 | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
+| Focused checks | After round 1, 178 syndication tests passed, 1,090 in 86 files with neighbours and 10 Corporate browser cases. Round 2 adds 17 capital cases for 195 in eleven syndication files. The expanded batch was interrupted for CPU contention after 56 passes. |
+
+Final review and [verification](../../denovo/README.md#stage-26-final-verification) passed. All 195 focused and 10 Corporate cases passed. W13 +2.19% / +5.56%.
+Chain 14/14, 2,935 unit and 88 browser cases exactly once. See STATUS for diagnostics and the separate stage CI receipt.

@@ -1,3 +1,4 @@
+import {syndicationMandate,syndicationLines} from './syndications';
 import {swapMandate,swapLines} from './swaps';
 import {arranger,absLines} from './securitization';
 import {acquiring,merchantLines} from './merchant';
@@ -58,7 +59,8 @@ const route = z.discriminatedUnion('mode', [
     integrationCents: natural, integrationRisk: fraction }),
 ]);
 import {cardContract} from './cards';
-const terms = z.strictObject({ line: id, route, swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+const terms = z.strictObject({ line: id, route, syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+  syndicationLines.includes(t.line)===!!t.syndication && (!t.syndication||!("producers" in t.route)||t.route.producers<=500) &&
   swapLines.includes(t.line)===!!t.swap && (!t.swap||!("producers" in t.route)||t.route.producers<=500) &&
   absLines.includes(t.line)===!!t.arranger && (!t.arranger||!("producers" in t.route)||t.route.producers<=500) &&
   (t.merchant?merchantLines.includes(t.line)&&('producers' in t.route?t.route.producers<=500:true)&&
