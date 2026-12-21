@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 190,
+  "sequence": 191,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:17:37.356Z"
+    "heartbeat": "2026-12-21T21:19:28.017Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -567,6 +567,13 @@
       "sha256": "e083dba5221c0532dd570796301f2bf07759f1c5dbd8a3240d859b3b0c2ac666"
     },
     {
+      "path": "s27-rf3-sim.json",
+      "mode": "100644",
+      "blob": "5b01f088e2413917a33710c3ebace7f740623617",
+      "bytes": 498,
+      "sha256": "754baf26c7b3667470f28cc6b32740fdc0de469a91efee6ed4bb752e8b485165"
+    },
+    {
       "path": "s27-round3.json",
       "mode": "100644",
       "blob": "ac3c7fb9223ceeafa99033427c5605dd162e2251",
@@ -874,7 +881,9 @@
       {
         "id": "s27-rf3-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf3-sim.json"
       },
       {
         "id": "s27-rf3-probe",
@@ -916,10 +925,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf3 config passed, 18.434s. Capture s27-rf3-sim and then run independent rf3 probe. Fresh verdict required."
+    "nextAction": "rf3 typechecks passed. Run the authorized independent runoff and collateral probe, verify evidence and full diff for A re-review. No later task without PASS."
   },
-  "parent": "98892bb2f748f95708c3bee87d9087acf5646b04",
+  "parent": "2d6a18eacb3c97c4282cf12729924621cc772f65",
   "event": "save",
-  "nonce": "d55cbc1f-b321-4f76-9b61-fcbf528c1f71",
-  "recordedAt": "2026-12-21T21:17:37.356Z"
+  "nonce": "9fb44713-1fcd-47f9-a294-7f0b44350825",
+  "recordedAt": "2026-12-21T21:19:28.017Z"
 }
