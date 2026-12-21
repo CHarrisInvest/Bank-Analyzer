@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 88,
+  "sequence": 89,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T14:37:51.302Z"
+    "heartbeat": "2026-12-21T14:38:13.517Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "a7077c0bbfc5f31bf0ebd8b2d3475621256a192f",
@@ -441,6 +441,13 @@
       "sha256": "552f7c68c829aa93e964dc02d77e2e9fee02e903a76f22602d4c12a64c67a2f3"
     },
     {
+      "path": "s26-f1b-handoff-interrupted.md",
+      "mode": "100644",
+      "blob": "3519e92018da0300593d1967900aa3f1e3af4b10",
+      "bytes": 7234,
+      "sha256": "18f1b2bac91bdeaf24e47ee5e7da41c3b0bf6d0712938c3736586f4cd20ae2e7"
+    },
+    {
       "path": "s26-rA-report.md",
       "mode": "100644",
       "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
@@ -467,7 +474,7 @@
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
     "status": "FIXING",
-    "unit": "26-fix-1b",
+    "unit": "26-fix-1c",
     "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
@@ -477,7 +484,8 @@
       "Builder 2 defaults 9.26.15-27 proposed in evidence/s26-b2-handoff.md",
       "Builder 3 recorded defaults 9.26.1-33 in OWNER_DECISIONS; 9.26.18 flagged for the owner (signed order outside the rule in force refused under Policy/Delegated)",
       "Owner instruction 2026-12-21 (in session): stop at the end of the current stage (26)",
-      "Coordinator: rB F2 is resolved by the course the owner already confirmed in 9.P1d and 4.10.1 (the rule proposes, the player authorizes each purchase; a signed order is not refused by the rule). The stricter veto is not taken; it stays available to the owner. No new owner decision is needed for the conforming course"
+      "Coordinator: rB F2 is resolved by the course the owner already confirmed in 9.P1d and 4.10.1 (the rule proposes, the player authorizes each purchase; a signed order is not refused by the rule). The stricter veto is not taken; it stays available to the owner. No new owner decision is needed for the conforming course",
+      "Owner instruction 2026-12-21 (after resume): continue until Stage 26 is complete"
     ],
     "assumptions": [
       "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
@@ -486,7 +494,8 @@
       "Builder 3 READY (handoff, not PASS): study misses against frozen W8 bands preserved; fixed two defects (capacity read model; buying open during a run under a department head); 36 inherited CLI examples compared; checkpoints equal STATUS",
       "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)",
       "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC",
-      "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged"
+      "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged",
+      "Fixer 1b was cut off about 11:24 UTC by the account usage limit after its rolling handoff recorded steps 1-8 done (evidence/s26-f1b-handoff-interrupted.md): no final report, no verdict. Lease expired (last heartbeat 11:24:32); coordinator resumed 14:37 UTC, no surviving process, local tree equal to checkpoint candidate a7077c0b; takeover of lock 2760c8d5 at sequence 88 and restore. Same corrective round 1 continues with a fresh builder (1c) that verifies and finishes the records scope"
     ],
     "reviewFindings": [
       "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
@@ -513,10 +522,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
+    "nextAction": "Corrective round 1 (still round 1): fresh fixer 1c verifies and finishes fixer 1b records scope; then fresh re-reviews A2, B2, C2 with the final combined verdict; then W13, full chain, commit, publish, CI. OWNER INSTRUCTION 2026-12-21: continue until Stage 26 is complete, then stop; do not start Stage 27"
   },
-  "parent": "a5db786e1d7ceadf8a646d517e5dc2a9fcfadacf",
-  "event": "takeover",
-  "nonce": "960e1c5e-5e75-4a2e-970d-bb90fb165f0e",
-  "recordedAt": "2026-12-21T14:37:51.302Z"
+  "parent": "13650e660f5b591368d1e8ac2f715f50ae4c49e4",
+  "event": "save",
+  "nonce": "e577a58e-24de-44c1-b16e-e2076b23b9d4",
+  "recordedAt": "2026-12-21T14:38:13.517Z"
 }
