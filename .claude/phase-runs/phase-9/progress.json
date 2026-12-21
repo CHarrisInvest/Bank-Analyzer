@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 227,
+  "sequence": 228,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:40:43.022Z"
+    "heartbeat": "2026-12-21T22:41:28.146Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -327,6 +327,13 @@
       "blob": "a08eb9582a5fca95d82f9a7e49e43554141d75cd",
       "bytes": 3978,
       "sha256": "4bb17dcae5f0882fd788260d51fe9b26d0bcc484f5a52b51abd96b490f065357"
+    },
+    {
+      "path": "s27-b-scope.md",
+      "mode": "100644",
+      "blob": "ae2cb544c31da37d4247df7c7c1a7dfa7a9e71a9",
+      "bytes": 1514,
+      "sha256": "8e1d7b31db0c146f96ebfef5cb39af33717eb44dac200c6616c9565e16ded4c3"
     },
     {
       "path": "s27-checklist.md",
@@ -893,9 +900,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "UNIT_PASSED",
-    "unit": "A",
-    "role": "coordinator",
+    "status": "BUILDING",
+    "unit": "B",
+    "role": "builder",
     "completedUnits": [
       "A"
     ],
@@ -1386,10 +1393,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit A passed after 5/5. Next Stage 27 B competitive bids, selection, outside, no match, partial fills, signature and item 17 per s27-checklist.md and s27-rf5.md. No corrections remaining."
+    "nextAction": "Begin B initial build b1 per s27-b-scope.md. Derive pricing and competition, funded fills and alternative routes on A contracts. Pause for tests and handoff before remaining B2. No fixes left."
   },
-  "parent": "35e663fb69b29ae1815da2251a03713802a0fe58",
+  "parent": "a2d43428cecbe0680c602d00ae60c5fe4322985c",
   "event": "save",
-  "nonce": "cceae4dc-8dec-439f-b465-d829bc499cfc",
-  "recordedAt": "2026-12-21T22:40:43.022Z"
+  "nonce": "fd04bbde-a484-4186-8320-02f7fa5ef1ae",
+  "recordedAt": "2026-12-21T22:41:28.146Z"
 }

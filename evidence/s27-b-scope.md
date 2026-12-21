@@ -1,0 +1,7 @@
+# Stage 27 B · assignment index
+
+21 December 2026. Frozen requirements in s27-checklist.md stand. Unit A PASS at a2d43428cecbe0680c602d00ae60c5fe4322985c. Base c5c44b2dd960b032f30c1cddab0eb51599da1766. Input a199648f5018243e3ad8d896b77a42710442682b. Retain s27-a1.md route map, s27-fix5.md and s27-rf5.md. Five corrections used in Stage 27, zero left. No supplied games, W13, re-pin, chain or CI used. No merge or deployment.
+
+B is one new build. First bounded handoff in /workspace/scratch/stage27/b1 covers B1 and shared B2 matching. Derive bids against real lots and orders in both directions, pricing, competing offers, deterministic clearing, reservations, outside and no match, partial fills and funded limits. Include focused tests. Retain explicit unfilled amounts. Freeze and report any new judgment before implementation. Keep player authority an explicit input under the existing decision paths. Continue with fresh bounded B2 build to finish explicit signatures, diligence and channel economics, actual decision paths, modes, cash item 17 and combined property tests. Only a fresh review of all B on one tree can pass the unit. Affected A findings require renewed review.
+
+B prepares executable clearing results on prior facts. C owns 11a settlement, actual journals, desk placement, funding rechecks, concurrent rights, servicing and loss transfer on both books. D owns live integration, reload, projection and failure evidence. Keep the approved 27C split. Preserve all later checklist obligations.
