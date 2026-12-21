@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 119,
+  "sequence": 120,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:08:07.866Z"
+    "heartbeat": "2026-12-21T18:09:04.238Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -413,6 +413,13 @@
   ],
   "evidence": [
     {
+      "path": "s26-attempt-1.txt",
+      "mode": "100644",
+      "blob": "dbb69953303f387987c9ab162c7afb5540796eba",
+      "bytes": 251,
+      "sha256": "1f498265c55f787f3230595d0654b35dc8828d14b869161c7e06f58f83ffad2c"
+    },
+    {
       "path": "s26-b1-handoff.md",
       "mode": "100644",
       "blob": "a2be746383b278386ee677e06a03d60f35a93857",
@@ -573,6 +580,13 @@
       {
         "id": "s26-isolated-checks-1",
         "command": "GitHub Actions 50865559680 job 156998549082",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s26-attempt-1.txt"
+      },
+      {
+        "id": "s26-isolated-2",
+        "command": "git push --no-follow-tags origin 0f78a1c9f40e3c84a8d1d9c1cc495c968547f585:refs/heads/verify-s26-fc534b21",
         "result": "running"
       }
     ],
@@ -632,10 +646,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Monitor isolated verification run 50865559680 job 156998549082, no duplicate. Inspect unchanged suites and chain before proceeding. PENDING release gates."
+    "nextAction": "Reconcile verification-only branch push 0f78a1c9f40e3c84a8d1d9c1cc495c968547f585, lookup exact hosted job before any further action."
   },
-  "parent": "8c21c1afadf8f49d36d1abfaaa99023454d06b83",
+  "parent": "fef04b6e41c90622e4fcfe7978a3c6e3bd547194",
   "event": "save",
-  "nonce": "a9541938-508c-4cee-96d3-21b21a016564",
-  "recordedAt": "2026-12-21T18:08:07.866Z"
+  "nonce": "23eb495b-3371-4d6d-8ed2-ba1366107095",
+  "recordedAt": "2026-12-21T18:09:04.238Z"
 }
