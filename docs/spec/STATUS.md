@@ -7,7 +7,7 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **21 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 and 24 corrective passes. Stop after Stage 25 in Batch B.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24 and 25 corrective passes. Stop after the Stage 25 correction in Batch B.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -441,7 +441,9 @@ Stage 24 [passed all six GitHub jobs](https://github.com/CHarrisInvest/Bank-Anal
 [Stage 24 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-24--securitization-corrective-pass) supersedes pricing, servicing discharge and economic results. [Reconciliation and timings](../../denovo/README.md#securitization-corrective-pass).
 The Stage 24 correction at bec3e12c over a5278538 [passed all six GitHub jobs on attempt one](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50708670651). [Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50708670651/job/156475727458) proved Vitest 1,394 + 1,320 in 188 files and Playwright 44 + 44 in 11 exactly once. Batch A 17.443 s, outlook fan 12.698 s and national capital plan 9.1 s.
 [Stage 25 Customer derivatives](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-25--customer-derivatives) follows common 1–5, corrected Correspondent and ABL. [Worked examples, controls and verification](../../denovo/README.md#customer-derivatives).
-Stop under CLAUDE §§8.2 and 8.10. Check Stage 25 consolidated GitHub verification at handoff. Stage 26 Syndications requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
+Original Stage 25 at c43a3dc6 over bec3e12c [passed all six GitHub jobs on attempt one](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750). [Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750/job/156502997176) 1,399 + 1,331 Vitest in 189 files and 44 + 44 Playwright in 11. Batch A 16.641 s, fan 12.084 s and national 9.0 s.
+[Stage 25 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-25--customer-derivatives-corrective-pass) updates participations, customer exposure, dealer repair and conditional pricing. [Reconciliation and timings](../../denovo/README.md#customer-derivatives-corrective-pass).
+Stop under CLAUDE §§8.2 and 8.10. Check Stage 25 corrective consolidated GitHub verification at handoff. Stage 26 Syndications requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -622,6 +624,14 @@ Six strict W13 passes, forecast +2.31% and preview +1.74%. Local 14/14 in 921.16
 Commercial prime swaps with separate bank, borrower and dealer duties, margin and trading reports. The $1B recommendation is advisory. **Registration source check outstanding.** Owner authorized a provisional conservative group screen. No relief assumed. Three contracts signed $1,437,132.77. Down 400 bp adds $49,089.95 to margin. The separate dealer default lost $24,624.11 and recovered $9,849.64 once. No crossing or sustained recovery in 972 curves. All three funded comparisons lost $724,482.94 directly. Preserve both W8 misses.
 
 First local 14/14 in 1,028.315 s. Independent review found a dealer expiry invariant at consent renewal. Corrected and tested before commit. Final local 14/14 in 1,008.941 s and exactly one pass per discovered case, 2,730 Vitest in 189 files and 88 Playwright in 11. Batch A 16.196 s, fan 13.148 s, national 10.8 s. Both alternating W13 series passed all six, final forecast +3.79% and preview +1.92%. Keep earlier timings, inactive results, 12 diagnostic lines, 463 unresolved fiduciary-income filings totaling $328,276,000, warnings and the outstanding owner-machine checks. Stop after Stage 25.
+
+**Stage 25 corrective pass, 21 December 2026.** [Defaults 9.25.18–24](OWNER_DECISIONS.md#phase-9-stage-25--customer-derivatives-corrective-pass), [worked evidence](../../denovo/README.md#customer-derivatives-corrective-pass). Run `pnpm sim:run --customer-derivatives-corrections` plus the original example. Save 108, rule 51, swaps 2. No migration. Same data, ordered hashes, compressed bytes and inactive economics.
+
+Three participations preserve $687,285.98 on each leg. Joint credit admits $1,549,547.70 and rejects one cent below. Borrower default after sale loses $802.80. Joint failure loses $13,136.31 with two recoveries totaling $5,254.52 once. Signed monthly replacement can restore an offset during suspension or runoff, including conversion. Intake stays closed. Provisional registration screen unchanged. Source verification outstanding.
+
+The matched dealer ask passes through the fixed coupons. Monthly VM, carry, CVA and capital replace the duplicate fee in the study. Best achievable annual loss $518,912.52. No crossing or sustained payback in 972 cases. Three funded results and both W8 misses stand. First W13 C1 exceeded 150 ms at 152.74. All six repeat runs passed unchanged, forecast +1.66% and preview −0.01%. All repeat samples and the failed samples preserved. Some first-series samples lost to an archive collision.
+
+Local 14/14 in 1,048.320 s. Runtime discovery confirmed exactly one pass per case, 2,740 Vitest in 190 files and 88 Playwright in 11. Batch A 17.336 s, fan 13.058 s, national plan 10.5 s. All 34 examples through Stage 24 identical. Stage 25 adds evidence and corrects the conditional study. Keep prior timing history, diagnostics, warnings and owner-machine obligations. Stop after the correction.
 
 Keep Batch A before B. Leave industry reconciliation in 34, screens in 35, acceptance in 36, marketplace transactions in Phase 10, wider automation and reporting in Phase 11 and general calibration in Phase 12.
 
@@ -961,7 +971,7 @@ observations below. See 22 §§3.2, 4.1, 5.1–2. Phase 12 still owns final cali
 
 ## Waiting on the owner
 
-**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20, 9.18.1–23, 9.19.1–24, 9.20.1–22, 9.21.1–16, 9.22.1–17, 9.23.1–17, 9.24.1–25 and 9.25.1–17 remain open to reconsideration. No new decision pending. The conservative swap registration screen needs source verification. Stage 26 Syndications awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
+**Phase 9.** 9.P1 and its recommendations were accepted as written. Defaults 9.1.1–2, 9.2.1–5, 9.3.1–7, 9.4.1–6, 9.5.1–8, 9.6.1–8, 9.7.1–8, 9.8.1–12, 9.9.1–12, 9.10.1–12, 9.11.1–15, 9.12.1–12, 9.13.1–15, 9.14.1–19, 9.15.1–15, 9.16.1–21, 9.17.1–20, 9.18.1–23, 9.19.1–24, 9.20.1–22, 9.21.1–16, 9.22.1–17, 9.23.1–17, 9.24.1–25 and 9.25.1–24 remain open to reconsideration. No new decision pending. The conservative swap registration screen needs source verification. Stage 26 Syndications awaits separate authorization and a fresh session. Keep §2.9, W6 exceptions, entity-loss pooling and material changes with the owner.
 
 **Phase 7.5.** The owner authorized the tax simplification, allowance
 correction and scheduling change on 15 December 2026. Decisions through

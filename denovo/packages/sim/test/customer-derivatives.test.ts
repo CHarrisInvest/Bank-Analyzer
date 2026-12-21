@@ -22,9 +22,9 @@ function send(s:GameState,o:Omit<SwapOrder,'id'|'month'>){
 const r=need(setup.rates);
 const ticket={loan:1,borrower:'client',dealer:swap.dealer,notional:100000000,creditLimit:1e7,months:60,
  approved:true,ecp:true,isda:true,confirmed:true,special:false,maxFixed:.2,maxFee:.01,firm:true} as const;
-const pair=openPair(r,0,ticket,swap,.01,0,clientPar(c,r,60));
+const pair=openPair(r,0,ticket,swap,.01,0,clientPar(c,r,60),{owned:ticket.notional,share:1,hazard:0});
 it('checks strict authority, configuration, duplicate demand and conservative rolling boundaries',()=>{
- for(const x of [{...q,window:11},{...q,special:q.special+1},{...q,extra:1},{...q,schemaVersion:2}])expect(swapSchema.safeParse(x).success).toBe(false);
+ for(const x of [{...q,window:11},{...q,special:q.special+1},{...q,extra:1},{...q,schemaVersion:1}])expect(swapSchema.safeParse(x).success).toBe(false);
  for(const a of [[ticket,ticket],[{...ticket,ecp:false}],[{...ticket,notional:.5}],[{...ticket,exemption:true}]])
   expect(swapOrder.safeParse({month:0,id:1,tickets:a}).success).toBe(false);
  const history=[{month:0,gross:q.general-2,special:q.special-1}];
@@ -51,7 +51,7 @@ it('recognizes only perfected margin and handles correlated failures, missing lo
  expect(a.dealer).toBeGreaterThan(x.held);
  expect(a.bank).toBe(a.dealer-x.held+x.posted);
  expect(marks(c,up,0,{...x,terms:{...swap,netting:false}}).bank).toBe(a.dealer+x.posted);
- const obs={loan:1,balance:50000000,defaulted:false,cohort:0};
+ const obs={loan:1,balance:50000000,share:1,hazard:0,defaulted:false,cohort:0};
  const partial=servicePair(c,up,1,x,obs,false,false);
  expect(partial.pair?.client.notional).toBe(obs.balance);
  expect(partial.clientClose+partial.dealerClose).toBe(0);
@@ -213,34 +213,66 @@ it('defaults a common dealer once, leaves residual prime risk and never auto-rep
  expect(last(s).recovery).toBe(0);
  stress.load(stress.save(s));
 });
-it('checks every annual point by independent fees and cost arithmetic and every cumulative ramp',()=>{
+it('checks every annual point and every cumulative ramp against an independent monthly prime strip',()=>{
  const a=q.study;
  let points=0,months=0;
+ // Interpolate the three Treasury points in this fixture. Forward prime
+ // equals spot prime plus the forward Treasury rate less the three-month yield.
+ const discounts:number[]=[],floating:number[]=[];
+ let prior=0;
+ for(let m=1;m<=12;m++){
+  const y=m<=3?.0381:m<=6?.0381+(m-3)*.0002:.0387+(m-6)*.0004/6;
+  discounts.push((1+y/12)**(-m));
+  floating.push(.0675+m*y-prior-.0381);
+  prior=m*y;
+ }
+ const par=discounts.reduce((v,d,i)=>v+d*need(floating[i]),0)/discounts.reduce((v,d)=>v+d,0);
  for(const assets of a.assets)for(const ticket of a.tickets)for(const fee of a.fees)for(const staff of a.staff)
  for(const ask of a.costs)for(const stress of [1,3]){
-  const r={assets,eligible:assets/5,cash:1e8,capital:1e8,setup:1e6,shared:2342307};
-  const z=study(c,r,{ticket,fee,staff,ask,stress});
-  const per=Math.round(ticket*fee)-Math.round(ticket*.0004)-50000-Math.round(ticket*ask);
-  const running=4500+Math.round(ticket*.02*stress*.045/12)+Math.round(ticket*.0002*stress/12);
-  const fixed=(n:number)=>1500000*(1+staff)+2342307+500000*Math.floor(n/40);
+  const funds={assets,eligible:assets/5,cash:1e8,capital:1e8,setup:1e6,shared:2342307};
+  const z=study(c,funds,{ticket,fee,staff,ask,stress},r);
+  expect(z.fixedRate).toBeCloseTo(par+ask,12);
+  const execution=Math.round(ticket*.0004)+50000;
+  const per=Math.round(ticket*fee)-execution;
+  const strip=discounts.map((_,i)=>{
+   const mark=Math.round(ticket/12*discounts.slice(0,12-i).reduce((v,d,j)=>v+d*(par+ask-need(floating[j])),0));
+   const margin=Math.ceil(ticket*.02*stress)+mark;
+   const cost=Math.round(margin*.045/12)+Math.round(ticket*.0002*stress/12);
+   const cva=Math.round(.001*mark);
+   return {clean:mark,margin,cost,cva,rwa:mark-cva+.2*margin};
+  });
+  expect(z.schedule).toEqual(strip);
+  const fixed=(n:number)=>1500000*(1+staff)+2342307+500000*Math.floor(n/40)+4500*n;
+  const annual=per-strip.reduce((v,t)=>v+t.cost,0);
   for(const row of z.curve){
-   expect(row.annual).toBe(per*row.count-12*(fixed(row.count)+running*row.count));points++;
+   expect(row.annual).toBe(annual*row.count-12*fixed(row.count));points++;
   }
-  let value=-1e6,low=value;
-  for(let m=1;m<=120;m++){
-   const n=Math.floor(z.available*Math.min(12,m)/12);
-   const t=(m-1)%12;
-   const count=Math.floor(z.available*(t+1)/12)-Math.floor(z.available*t/12);
-   const net=per*count-fixed(n)-running*n;
-   value+=net-Math.round(Math.max(0,net)*.21)-Math.round(Math.max(0,net)*.06);
+  const cap=Math.min(Math.floor(staff*12.8),Math.floor(funds.eligible/ticket));
+  expect(z.available).toBe(cap);
+  let value=-1e6,low=value,peak=0,posted=0,required=0,losses=0,last=0;
+  for(let m=0;m<120;m++){
+   const n=Math.floor(cap*Math.min(12,m+1)/12);
+   let add=0,carry=0,margin=0,cva=0,rwa=0;
+   for(let i=0;i<12&&i<=m;i++){
+    const k=(m-i)%12,t=need(strip[i]);
+    const count=Math.floor(cap*(k+1)/12)-Math.floor(cap*k/12);
+    if(i===0)add=count;
+    margin+=count*t.margin;carry+=count*t.cost;cva+=count*t.cva;rwa+=count*t.rwa;
+   }
+   posted=Math.max(posted,margin);
+   peak=Math.max(peak,margin+fixed(n)+carry+add*execution-value);
+   const net=per*add-fixed(n)-carry;
+   const income=net+last-cva;
+   losses-=Math.min(0,income);last=cva;
+   value+=net-Math.round(Math.max(0,income)*.21)-Math.round(Math.max(0,income)*.06);
+   required=Math.max(required,Math.ceil(rwa*.12)-value+cva);
    low=Math.min(low,value);months++;
   }
-  expect(z.trough).toBe(low);expect(z.cumulative).toBe(value);
-  expect(z.crossings).toEqual([]);expect(z.funded).toBeNull();
+  expect(z).toMatchObject({trough:low,cumulative:value,peak,peakMargin:posted,capitalNeed:required,losses,
+   cashGap:Math.max(0,peak-funds.cash),capitalGap:Math.max(0,required-funds.capital),crossings:[],funded:null});
  }
- expect(months).toBe(58320);expect(points).toBeGreaterThan(10000);
+ expect(months).toBe(58320);expect(points).toBe(16038);
 });
-
 import {execute} from '../src/businesses/swaps';
 import {hedgedItems,ratePositions,houseDepositAssumptions} from '../src/bank/rate-positions';
 import {staticIncome,incomeWork} from '../src/bank/rate-risk';

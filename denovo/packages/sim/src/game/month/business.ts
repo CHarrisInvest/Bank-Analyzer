@@ -98,7 +98,8 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         settleEntities(catalog, regional, s, ctx);
         if(s.entityBooks?.swaps){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
-          settleSwaps(catalog,s,rng?()=>rng.uniform():null);
+          const borrower=rng?ctx.rngFor('credit',NDFI+5):null;
+          settleSwaps(catalog,s,regional,work.lossRates?.hazard,rng?()=>rng.uniform():null,borrower?()=>borrower.uniform():null);
         }
         if(s.entityBooks?.trusts){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+3):null;

@@ -13,6 +13,9 @@ import {technologyEffects} from '../game/technology';
 import {decisionsOf} from '../game/month/parts';
 import {saleMarketOf} from '../game/sales';
 import {log} from './lifecycle';
+import {profile,powers} from './powers';
+import type {RegionalModel} from '../regional/model';
+import {cellOf} from '../bank/material';
 import {deskCash} from './service';
 import {safe} from './settle';
 import {workingCopy} from '../corporate/books';
@@ -31,7 +34,7 @@ export interface Desk {
 }
 interface Tape {
  rates:GameState['rates'];assets:number;capital:number;cash:number;loans:ReturnType<typeof inventory>;
- observations:Observation[];failed:string[];blocked:number[];concentration:Record<string,number>;
+ observations:Observation[];failed:string[];customerFailures:string[];blocked:number[];concentration:Record<string,number>;
 }
 type Close=Plan & ReturnType<typeof execute> & {tape:Tape};
 export function swapDesk(b:BusinessCase,paid:number,mode:Policy['mode'],c:Catalog):Desk{
@@ -51,9 +54,13 @@ export function submitSwaps(c:Catalog,s:GameState,order:SwapOrder):ValidationRes
  const o=parsed.data,d=s.entityBooks.swaps.find(x=>x.id===o.id);
  if(!d||d.pending||d.completed!==undefined||o.month!==s.meta.monthIndex)return reject;
  const {b,t}=agreement(s,d);
- if(b.pending||o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace)return reject;
+ const reviewCure=o.policy?.review&&!o.policy.override&&!d.policy.review;
+ if(b.pending||o.tickets&&b.status!=='effective'||d.exit!==undefined&&!o.close&&!o.replace&&!reviewCure)return reject;
  if(o.renew&&(o.renew.dealer!==t.dealer||o.renew.expires<=Math.max(d.expires,o.month)))return reject;
- if(o.replace&&b.status!=='effective')return reject;
+ // A separately approved replacement restores a missing offset. It cannot
+ // confer authority to originate, restart, extend or increase the client leg.
+ if(o.replace&&b.status!=='effective'&&
+    (!['suspended','runoff'].includes(b.status)||o.replace.dealer.reset!==1))return reject;
  if(o.close&&!d.book.pairs.some(x=>x.ticket.loan===o.close?.loan))return reject;
  if(o.replace&&!d.book.pairs.some(x=>x.ticket.loan===o.replace?.loan&&!x.hedge))return reject;
  if(o.tickets){
@@ -94,9 +101,10 @@ export function lockSwaps(c:Catalog,s:GameState){
   const impaired=!!prior?.loss||d.book.pairs.some(x=>x.detached||!x.hedge);
   const stressLimit=impaired?Math.min(q.watch,policy.utilization):policy.utilization;
   const pace=automatic?Math.min(stressLimit,mode==='delegated'?q.policy:1):policy.utilization;
-  const reason=b.status!=='effective'?b.status:!documented(t)?'Documentation':!seats?'Hiring':
+  const repair=!!o?.replace&&['suspended','runoff'].includes(b.status)&&o.replace.dealer.reset===1;
+  const reason=b.status!=='effective'&&!repair?b.status:!documented(t)?'Documentation':!seats?'Hiring':
    s.runs.player.months?'Funding interruption':!s.bank.capital?.wellCapitalized?'Capital':'';
-  const capacity=reason?0:Math.floor(physical*pace),slots=Math.floor(seats*q.slots*tech*ramp*pace);
+  const capacity=reason||repair?0:Math.floor(physical*pace),slots=Math.floor(seats*q.slots*tech*ramp*pace);
   const live=d.exit===undefined||!!d.book.pairs.length||!!d.book.recoveries.length;
   const payroll=seats*q.staff*(live?1:2);
   const cost=payroll+(live?q.platform+(review?q.review:0):seats?q.platform*c.config.profit.terminationMonths:0)+q.monitor*d.book.pairs.length+Math.floor(d.book.pairs.length/q.span)*q.step;
@@ -147,8 +155,7 @@ function totals(c:Catalog,r:GameState['rates'],month:number,book:Book){
 const zero={assets:0,liabilities:0,margin:0,arrears:0};
 export function execute(c:Catalog,p:Plan,tape:Tape,t:SwapMandate,share:number,opening:Book,prior:typeof zero,history:Volume[]){
  const q=c.config.swaps,{month:m,order:o}=p,{rates:r}=tape;
- const flows=opening.pairs.map(x=>servicePair(c,r,m,x,tape.observations.find(a=>a.loan===x.ticket.loan),
-    !!x.hedge&&tape.failed.includes(x.hedge.party),o?.close?.loan===x.ticket.loan));
+ const flows=service(c,r,m,opening,p,tape);
  const recovery=opening.recoveries.filter(x=>x.due===m).reduce((n,x)=>n+x.amount,0);
  const book:Book={pairs:flows.flatMap(f=>f.pair?[f.pair]:[]),arrears:0,
    recoveries:[...opening.recoveries.filter(x=>x.due>m),...flows.flatMap(f=>f.recoveries)]};
@@ -179,27 +186,28 @@ export function execute(c:Catalog,p:Plan,tape:Tape,t:SwapMandate,share:number,op
  const refusals:{loan:number;reason:string}[]=[];
  const exposures=new Map(Object.entries(tape.concentration));
  const clients=new Map<string,number>();
- for(const l of tape.loans)clients.set(l.borrower,l.relationship);
+ for(const l of tape.loans)clients.set(l.borrower,l.relationship-l.principal);
  const reserve=(x:Pair)=>{
   const v=marks(c,r,m,x);
   exposures.set(x.terms.dealer,(exposures.get(x.terms.dealer)??0)+v.bank+v.potential);
  };
  for(const x of book.pairs)reserve(x);
- const approve=(x:Pair,replace:boolean,cost:number)=>{
+ const approve=(x:Pair,replace:boolean,cost:number,principal=0)=>{
   if(p.reason)return p.reason;
   if(p.unpaid||gap||book.arrears||p.finding)return 'Unfunded obligations';
   if(!documented(x.terms)||x.terms.expires<=m||x.terms.dealer===x.client.party)return 'Documentation';
   if(tape.failed.includes(x.terms.dealer))return 'Dealer default';
+  if(tape.customerFailures.includes(x.client.party))return 'Customer default';
   const n=x.client.notional,increment=replace?n:2*n,special=!replace&&x.ticket.special?n:0;
   if(registration(c,history,m,volume.gross+increment,volume.special+special).review)return 'Registration review';
   const v=marks(c,r,m,x);
   x.posted=v.initial+v.vm;x.held=v.received;
   const value=marks(c,r,m,x);
   if((exposures.get(x.terms.dealer)??0)+value.bank+value.potential>Math.min(tape.capital*q.limit,x.terms.dealerLimit))return 'Dealer concentration';
-  const credit=value.customer+value.addon;
-  if(!replace&&(credit>x.ticket.creditLimit||credit+(clients.get(x.client.party)??0)>tape.capital*q.limit))return 'Credit';
+  const credit=(clients.get(x.client.party)??0)+value.customer+value.addon;
+  if(!replace&&(credit>x.ticket.creditLimit||credit+principal>tape.capital*q.limit))return 'Credit';
   if(available-margin-execution<cost+x.posted)return 'Cash or margin';
-  if(!replace)clients.set(x.client.party,(clients.get(x.client.party)??0)+credit);
+  if(!replace)clients.set(x.client.party,credit);
   execution+=cost;margin+=x.posted;reserve(x);volume.gross+=increment;volume.special+=special;
   return '';
  };
@@ -218,8 +226,8 @@ export function execute(c:Catalog,p:Plan,tape:Tape,t:SwapMandate,share:number,op
     'Loan changed':!a.firm?'Interrupted quote':a.maxFee<fees||a.maxFixed<rate+l.spread?'Price':
     n+signed>p.capacity||book.pairs.length>=p.slots?'Capacity':'');
   if(!reason&&l){
-   const x=openPair(r,m,a,{...t,expires:p.expires},l.spread,l.cohort,rate);
-   reason=approve(x,false,q.documents+round(n*q.execution));
+   const x=openPair(r,m,a,{...t,expires:p.expires},l.spread,l.cohort,rate,l);
+   reason=approve(x,false,q.documents+round(n*q.execution),l.principal);
    if(!reason){
     const earned=round(n*fees);
     signed+=n;fee+=earned;partner+=round(earned*(1-share));book.pairs.push(x);
@@ -237,19 +245,63 @@ export function execute(c:Catalog,p:Plan,tape:Tape,t:SwapMandate,share:number,op
 export function volumes(s:GameState,m:number){
  return (s.entityBooks?.swaps??[]).flatMap(d=>d.history.filter(h=>h.month>=m-12&&h.month<m).map(h=>h.volume));
 }
-function otherDesks(s:GameState,d:Desk){
+type CreditEvents=Pick<Tape,'observations'|'failed'|'customerFailures'>;
+function service(c:Catalog,r:GameState['rates'],m:number,book:Book,p:Plan,events:CreditEvents){
+ return book.pairs.map(x=>servicePair(c,r,m,x,events.observations.find(a=>a.loan===x.ticket.loan),
+   !!x.hedge&&events.failed.includes(x.hedge.party),p.order?.close?.loan===x.ticket.loan,
+   events.customerFailures.includes(x.client.party)));
+}
+
+// When a loan disappears the swap remains a claim on the same borrower.
+// Observe credit events on other retained facilities first. Only an otherwise
+// unobserved name needs a draw, at its last observed monthly cohort hazard.
+function creditEvents(s:GameState,ds:Desk[],hazards:Float64Array|undefined,failed:Set<string>,draw:(()=>number)|null){
+ const {material,grid}=s.bank.loans;
+ const names=new Set(ds.flatMap(d=>[...d.book.pairs.map(p=>p.client.party),...(d.plan?.order?.tickets??[]).map(t=>t.borrower)]));
+ const customers=new Set(material.loans.map(l=>l.borrower));
+ const defaults=new Set(material.loans.filter(l=>names.has(l.borrower)&&l.stage>=LATE.days90).map(l=>l.borrower));
+ const missing=new Map<string,number>();
+ const observations:Observation[]=[];
+ for(const d of ds)for(const x of d.book.pairs){
+  const name=x.client.party;
+  const l=material.loans.find(l=>l.id===x.ticket.loan&&l.borrower===name);
+  if(l)observations.push({loan:l.id,cohort:l.cohort,balance:l.balance,share:l.share,
+   hazard:hazards?.[cellOf(grid,material,l)]??x.hazard,defaulted:l.stage>=LATE.days90});
+  if(!customers.has(name))missing.set(name,Math.max(missing.get(name)??0,x.hazard));
+ }
+ for(const name of [...missing.keys()].sort())if(draw&&draw()<Number(missing.get(name)))defaults.add(name);
+ return {failed:[...failed],customerFailures:[...defaults],observations};
+}
+
+// Reprice and service all previously signed obligations before considering
+// any new credit. This shadow pass posts nothing. Each accepted desk then
+// replaces its own slice with its funded close in deterministic desk order.
+function existingRisk(c:Catalog,s:GameState,ds:Desk[],events:CreditEvents){
+ const m=s.meta.monthIndex;
+ const risk=new Map<number,SwapPositions>();
+ for(const d of ds){
+  if(!d.plan)continue;
+  const view:SwapPositions=[];
+  for(const {pair} of service(c,s.rates,m,d.book,d.plan,events))if(pair){
+   const v=marks(c,s.rates,m,pair);
+   pair.posted=v.initial+v.vm;
+   pair.held=v.received;
+   view.push({id:d.id,month:m,pair,value:marks(c,s.rates,m,pair)});
+  }
+  risk.set(d.id,view);
+ }
+ return risk;
+}
+function otherDesks(all:SwapPositions,d:Desk){
  const blocked:number[]=[],concentration:Record<string,number>=Object.create(null);
- for(const other of s.entityBooks?.swaps??[])if(other!==d){
-  const h=other.history.at(-1);
-  other.book.pairs.forEach((x,i)=>{
-   blocked.push(x.ticket.loan);
-   const v=h?.values[i];
-   if(v)concentration[x.terms.dealer]=(concentration[x.terms.dealer]??0)+v.bank+v.potential;
-  });
+ for(const {id,pair:x,value:v} of all)if(id!==d.id){
+  blocked.push(x.ticket.loan);
+  if(v)concentration[x.terms.dealer]=(concentration[x.terms.dealer]??0)+v.bank+v.potential;
  }
  return {blocked,concentration:{...concentration}};
 }
-export function settleSwaps(c:Catalog,s:GameState,draw:(()=>number)|null){
+export function settleSwaps(c:Catalog,s:GameState,regional:RegionalModel|null,hazards:Float64Array|undefined,
+ draw:(()=>number)|null,customerDraw:(()=>number)|null){
  const ds=s.entityBooks?.swaps;
  if(!ds)return;
  const m=s.meta.monthIndex,q=c.config.swaps,history=volumes(s,m);
@@ -257,21 +309,25 @@ export function settleSwaps(c:Catalog,s:GameState,draw:(()=>number)|null){
  const names=new Set(ds.flatMap(d=>d.book.pairs.flatMap(x=>x.hedge?[x.hedge.party]:[])));
  const risk=q.dealerDefault*Math.min(q.stress,saleMarketOf(c,s.macro).stress);
  for(const name of names)if(draw&&draw()<risk)failed.add(name);
+ const events=creditEvents(s,ds,hazards,failed,customerDraw);
+ const booking=ds.some(d=>d.plan?.order?.tickets||d.plan?.order?.replace);
+ const current=booking?existingRisk(c,s,ds,events):new Map<number,SwapPositions>();
  for(const d of ds){
   const p=d.plan;
   if(!p)continue;
   delete d.plan;
   const {b,t}=agreement(s,d),prior=d.history.at(-1),settings=decisionsOf(s);
+  const all=Array.from(current.values()).flat();
   const funds=trustCash(c,s,settings.minimumCashShareOfDeposits);
   const mix=fundingMix(c,s.bank,s.rates,collateralPosition(c,s.bank,s.rates));
   const cash=Math.max(0,Math.floor(Math.min(funds.cash-funds.reserved,mix.liquidAssets-mix.totalAssets*settings.liquidityLimits.liquidity)));
   const tape:Tape={cash,assets:totalAssets(c,s.bank.ledger.balances),capital:s.bank.capital?.totalCapital??0,
-   rates:s.rates,failed:[...failed],...otherDesks(s,d),loans:inventory(c,s).filter(x=>p.order?.tickets?.some(a=>a.loan===x.loan)),
-   observations:d.book.pairs.flatMap(x=>{
-    const l=s.bank.loans.material.loans.find(l=>l.id===x.ticket.loan);
-    return l?[{loan:l.id,cohort:l.cohort,balance:l.balance,defaulted:l.stage>=LATE.days90}]:[];
-   })};
-  if((p.order?.tickets||p.order?.replace)&&(!safe(c,s,m)||s.enforcement.held||s.incidents.tail||b.status!=='effective'))
+   rates:s.rates,failed:events.failed,customerFailures:events.customerFailures,...otherDesks(all,d),
+   loans:p.order?.tickets?inventory(c,s,all,hazards).filter(x=>p.order?.tickets?.some(a=>a.loan===x.loan)):[],
+   observations:events.observations.filter(a=>d.book.pairs.some(x=>x.ticket.loan===a.loan))};
+  const permitted=b.status==='effective'||(p.order?.replace?.dealer.reset===1&&['suspended','runoff'].includes(b.status));
+  if((p.order?.tickets||p.order?.replace)&&(!safe(c,s,m)||s.enforcement.held||s.incidents.tail||!permitted||
+    b.jurisdiction!==s.setup.homeState||powers(c,regional,s,profile(c,b.terms.line),b.terms.route.mode).length))
    p.reason='Supervision or interruption';
   const settle=()=>({...p,tape,...execute(c,p,tape,t,b.terms.route.mode==='partner'?b.terms.route.bankShare:1,d.book,prior??zero,history)});
   let h=settle();
@@ -285,6 +341,7 @@ export function settleSwaps(c:Catalog,s:GameState,draw:(()=>number)|null){
   }
   history.push(h.volume);
   d.history.push(h);d.book=h.book;
+  if(booking)current.set(d.id,positions([d]));
   tradeJournal(c,s.bank.ledger,d.id,h,prior);
   if(h.gap||h.arrears||h.refusals.length||h.loss||h.flows.some(f=>f.bankDefault||f.customerDefault)){
    if((h.gap||h.arrears||h.flows.some(f=>f.bankDefault))&&b.status==='effective')b.status='suspended';
@@ -307,6 +364,28 @@ function positions(ds:Desk[]){
 }
 export type SwapPositions=ReturnType<typeof positions>;
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+// Reconstruct borrower risk at the instant of admission from *other*
+// confirmations. A later desk's new approvals did not yet exist.
+function invalidRelationship(ds:Desk[],d:Desk,h:Close){
+ for(const l of h.tape.loans){
+  if(!Number.isSafeInteger(l.principal)||l.principal<l.owned||!Number.isFinite(l.share)||l.share<=0||l.share>1||
+    !Number.isFinite(l.hazard)||l.hazard<0||l.hazard>1)return true;
+  let balance=l.principal,earlier=true;
+  for(const x of ds){
+   if(x===d)earlier=false;
+   const row=x.history.findLast(z=>z.month===h.month);
+   if(!row)continue;
+   for(const [i,pair] of row.book.pairs.entries()){
+    if(pair.client.party!==l.borrower||!earlier&&pair.client.opened===h.month)continue;
+    const v=row.values[i];
+    if(!v)return true;
+    balance+=v.customer+v.addon;
+   }
+  }
+  if(l.relationship!==balance)return true;
+ }
+ return false;
+}
 export function invalidSwaps(c:Catalog,s:GameState,packet:boolean,tick:boolean){
  const ds=s.entityBooks?.swaps;
  if(!ds||!s.entityBooks)return !!s.bank.clientSwaps;
@@ -340,6 +419,7 @@ export function invalidSwaps(c:Catalog,s:GameState,packet:boolean,tick:boolean){
       (live?q.platform+(h.review?q.review:0):h.seats?q.platform*c.config.profit.terminationMonths:0)+q.monitor*count+Math.floor(count/q.span)*q.step||
       h.paid<0||h.unpaid<0||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires))return true;
     if(!packet||m>=next-24){
+     if(invalidRelationship(ds,d,h))return true;
      const history=volumes(s,m);
      for(const x of ds){if(x===d)break;const v=x.history.findLast(a=>a.month===m)?.volume;if(v)history.push(v);}
      const result=execute(c,h,h.tape,t,b.terms.route.mode==='partner'?b.terms.route.bankShare:1,

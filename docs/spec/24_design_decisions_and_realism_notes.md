@@ -13302,3 +13302,57 @@ and the owner-machine obligations in STATUS. Source check outstanding.
 Stop under CLAUDE §§8.2 and 8.10. Stage 26 Syndications requires
 separate authorization and a fresh session. Preserve Stages 34–36
 and Phases 10–12. No release, deployment, launch or merge.
+
+### 2026-12-21 — Phase 9 Stage 25 — Customer derivatives corrective pass
+
+ID 21 only. [Decisions 9.25.18–24](OWNER_DECISIONS.md#phase-9-stage-25--customer-derivatives-corrective-pass).
+[Complete examples, journal, stress, sweeps and W13](../../denovo/README.md#customer-derivatives-corrective-pass).
+Run `pnpm sim:run --customer-derivatives-corrections` and
+`pnpm sim:run --customer-derivatives-example` from denovo.
+
+Original Stage 25 c43a3dc6 over bec3e12c
+[passed all six on attempt one](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750).
+[Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750/job/156502997176)
+proved one pass each for 1,399 + 1,331 Vitest and 44 + 44 Playwright.
+Batch A 16.641 s, outlook fan 12.084 s, national 9.0 s. Preserve
+the complete history, four round trips, optimizations and limit.
+
+| Correction | Evidence and location in denovo/packages/sim |
+|---|---|
+| Retained principal for new risk, reconstructed borrower principal for amortization | Three participations keep $687,285.98 on each leg. At 18 $14,095.44 remains posted. Previously $8,809.66. A payoff needs separate termination. A refinance requires new approval. src/businesses/swap-book and test/swap-corrections |
+| Joint borrower limit | Reprice existing positions before admission. One borrower across two desks passes at $1,549,547.70 and fails a cent below. Reversing input order changes nothing. src/businesses/swaps |
+| Credit survives a sale | Observe other retained facilities or draw once per unseen name at the highest last monthly cohort hazard, a W8 proxy. No draw on forced or forecast paths. src/game/month/business and businesses/swaps |
+| Joint default | Alone, lose $802.80 and recover $321.12. With dealer failure lose $13,136.31 after setoff, recover $321.12 and $4,933.40 once at 22. bin/swap-corrections |
+| Repair while stopped | Separately approved monthly offset only, unchanged customer, amount and maturity. Conversion and runoff leave zero intake. Refuse $14,716.43, fund with $14,716.44. No restart. src/businesses/swaps and selectors |
+| Pass the ask through matched fixed coupons | Replace the duplicate deduction with monthly VM, carry, CVA and RWA. Best attainable loss $518,912.52 vs historical $524,557.32. src/businesses/swap-economics |
+| Preserve evidence | Save 108, rule 51, swap schema 2. No migration. Reject altered share, hazard and admission exposure. src/save/identity and test/swap-corrections |
+
+Rebuilt 27 ordinary contract-months, 42 corrective desk-months,
+32,076 annual points and 116,640 monthly study results separately.
+972 curves. No crossings, reversals or sustained payback. Policy
+binds. Best twelve contracts need $5,803,765.85 peak funding and
+$607,893.87 margin. Still at least 51 tickets short. Both conditional
+funding gaps zero. Funded installations below, around and above $1B
+still lose $724,482.94 each through discharge. Keep the $100–250M
+and 24–72 month misses. The original study is historical.
+
+W13 first C1 152.74 ms forecast failed. No repeatable slowdown.
+Preserve all summaries and the failed samples. An archive collision
+lost some first-series raw samples. Full repeat unchanged, six passes,
+forecast 123.00 → 125.04 ms (+1.66%), preview 141.15 → 141.14 ms
+(−0.01%). All repeat samples in README. Detached worktree removed.
+Data 2026-06-30-ba8e91da0b, ordered e43cf81c3f408aa1 at 24 and
+16f33bb978fb6977 at 120. 25,372,781 bytes. No economic change
+on the independent inactive replay or new pin.
+
+Focused 173 unit and 17 browser cases. Full 14/14 in 1,048.320 s.
+Fresh runtime discovery verified 2,740 in 190 unit files and 88 in
+11 browser files once each. Batch A 17.336 s, fan 13.058 s and
+national plan 10.5 s. Eight calibrations and replay unchanged
+except timing. 34 earlier examples identical. Customer example
+adds ownership and credit evidence and corrects the study. Keep
+the 12 diagnostics, outliers, 463 unresolved fiduciary-income
+filings totaling $328,276,000 and warnings. 9.25.3 source check
+outstanding. Preserve conditional Phase 8 acceptance, owner-machine
+work, Stages 34–36 and Phases 10–12. Stop under §§8.2 and 8.10.
+Stage 26 Syndications needs separate authorization and a fresh session.

@@ -5,7 +5,7 @@ const count=z.int().nonnegative(),pos=z.int().positive(),rate=z.number().positiv
 const money=z.tuple([pos,pos,pos]).refine(([a,b,c])=>a<b&&b<c);
 const rates=z.tuple([rate,rate,rate]).refine(([a,b,c])=>a<b&&b<c);
 const band=z.tuple([pos,pos]).refine(([a,b])=>a<b);
-export const swapSchema=versioned(1,{
+export const swapSchema=versioned(2,{
  source:z.string().nonempty(),advice:z.literal(1e11),general:z.literal(8e11),special:z.literal(25e8),window:z.literal(12),
  products:z.array(z.string().nonempty()).nonempty().refine(a=>new Set(a).size===a.length),
  staff:pos,platform:pos,review:pos,monitor:pos,step:pos,span:pos,slots:pos,capacity:pos,policy:rate,watch:rate,

@@ -13,8 +13,8 @@ export function sign(s:GameState,o:DecisionPatch){
 }
 export const swap={dealer:'clearing',accepted:true,approved:true,expires:180,isda:true,csa:true,netting:true,dealerLimit:100000000,reset:1} as const;
 export const route={mode:'build',producers:1,platformCents:1000000,rampMonths:2} as const;
-export function openDesk(terms:BusinessTerms={line:'customerSwaps',swap,route},scale?:number){
- const s=engine.newGame(scale?{...setup,surplus:money.fromDollars(scale-3e6)}:setup);
+export function openDesk(terms:BusinessTerms={line:'customerSwaps',swap,route},scale?:number,seed=setup.seed){
+ const s=engine.newGame({...setup,seed,...(scale?{surplus:money.fromDollars(scale-3e6)}:{})});
  sign(s,{modes:{securities:"manual",funding:"manual"},spareCash:"reserves",securitiesPolicy:{targetCashShareOfAssets:.25},loanOffered:{ci_line:true,land_development:true}});
  play(s);
  sign(s,{business:{month:1,id:1,action:'launch',terms}});
@@ -95,7 +95,7 @@ export function example(){
    Math.ceil(need(s.bank.capital).riskWeightedAssets*a.capital)),setup:route.platformCents,
    eligible:Math.floor(a.demand*assets),shared:line.allocated+line.overhead};
   const curves=a.tickets.flatMap(ticket=>a.fees.flatMap(fee=>a.costs.flatMap(ask=>a.staff.flatMap(staff=>
-   [1,q.stress].map(stress=>study(c,resources,{staff,ticket,fee,ask,stress}))))));
+   [1,q.stress].map(stress=>study(c,resources,{staff,ticket,fee,ask,stress},signed.tape.rates))))));
   return {method,resources,curves};
  }));
  sign(s,{business:{action:'runoff',month:s.meta.monthIndex,id:1}});
