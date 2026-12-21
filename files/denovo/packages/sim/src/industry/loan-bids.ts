@@ -76,6 +76,8 @@ export interface SignedLoanOrders {
   };
   readonly offers: readonly MarketOffer[];
   readonly purchases: readonly ParticipationOrder[];
+  /** Paid in an earlier attempt at this same lock, before funding failed. */
+  readonly completed?: readonly LoanLook[];
   /** Called once per funded look, including one that finds a reason to decline. */
   readonly review: (order: ParticipationOrder) => 'accept' | 'decline';
 }
@@ -99,11 +101,19 @@ export interface LoanFill {
   readonly consideration: number;
 }
 
+export interface LoanLook {
+  readonly offer: number;
+  readonly cost: number;
+  readonly declined: boolean;
+}
+
 export interface LoanMatch {
   readonly listing: LoanListing;
   readonly fills: LoanFill[];
   readonly unfilled: number;
-  readonly look?: { offer: number; cost: number; declined: boolean };
+  readonly look?: LoanLook;
+  /** Only the available principal the buyer could have won at this price. */
+  readonly shortfall?: { offer: number; overLimit: number; unfunded: number };
 }
 
 function check(valid: boolean) {
@@ -124,11 +134,17 @@ function key(x: LoanLot) {
   return x.material === undefined ? `${x.owner}:${x.cell}:${x.tier}` : `${x.owner}:loan:${x.material}`;
 }
 
-function sameLot(a: LoanLot, b: LoanLot) {
+export function sameLot(a: LoanLot, b: LoanLot) {
   return a.owner === b.owner && a.product === b.product && a.tier === b.tier &&
     a.cell === b.cell && a.bucket === b.bucket && a.material === b.material &&
     a.agent === b.agent && a.remaining === b.remaining && a.coupon === b.coupon &&
     a.whole === b.whole && a.principal === b.principal && a.partial === b.partial;
+}
+
+/** An unexpired quote can still be on offer next month, on identical terms. */
+export function sameListing(a: LoanListing, b: LoanListing) {
+  return sameLot(a.lot, b.lot) && a.borrower === b.borrower && a.right === b.right &&
+    a.monthlyLoss === b.monthlyLoss && a.outside === b.outside && a.grade === b.grade;
 }
 
 function face(x: LoanListing) {
@@ -302,6 +318,19 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
   const banks = new Map(desks.map((x) => [x.room.bank, x]));
   const player = room.player && limits(room.player);
   const used = new Set(priorBatch?.used);
+  // A replacement run releases provisional principal, never the expense
+  // of a performed look. Protect even a later order's sunk cost before
+  // giving an earlier order the money to take a newly available slice.
+  const completed = new Map<number, LoanLook>();
+  for (const look of signed?.completed ?? []) {
+    const order = signed?.purchases.find((x) => x.offer === look.offer);
+    const level = order && c.config.programs.participations.diligence[order.diligence];
+    if (!player || !level) throw new RangeError('Missing funded look');
+    check(!completed.has(look.offer) && !used.has(`${month}:order:${look.offer}`) &&
+      look.cost === fromDollars(level.cost) && typeof look.declined === 'boolean');
+    player.cash = amount(player.cash - look.cost);
+    completed.set(look.offer, look);
+  }
   const reserved = new Set<string>();
   for (const listing of input.listings) {
     const { lot, right, borrower } = listing;
@@ -334,7 +363,10 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
   const matches: LoanMatch[] = [];
   // 9.26.27: buyers signing several offers commit their shared room in
   // signature order. A permutation of the tapes does not change that order.
-  const priority = (x: LoanListing) => bids.get(key(x.lot))?.sequence ?? signed?.purchases.length ?? 0;
+  const priority = (x: LoanListing) => {
+    const bid = bids.get(key(x.lot));
+    return bid && sameListing(bid.offer.listing, x) ? bid.sequence : signed?.purchases.length ?? 0;
+  };
   for (const listing of [...input.listings].sort((a, b) => priority(a) - priority(b) || compare(a, b))) {
     const { lot, right, borrower } = listing;
     const at = key(lot), ticket = `${month}:lot:${at}`;
@@ -376,13 +408,13 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     const bid = bids.get(at);
     if (player && bid && canTrade(lot, 'player') && !input.failed?.has('player') &&
       !used.has(`${month}:order:${bid.order.offer}`) && bid.offer.price >= quote.reserve &&
-      bid.offer.listing.borrower === borrower && bid.offer.listing.right === right &&
-      sameLot(bid.offer.listing.lot, lot)) {
+      sameListing(bid.offer.listing, listing)) {
       offers.push({ buyer: 'player', price: bid.offer.price, signed: bid.order });
     }
     if (listing.outside) offers.push({ buyer: 'outside', price: quote.reserve });
 
     let look: LoanMatch['look'];
+    let shortfall: LoanMatch['shortfall'];
     for (const offer of offers.sort((a, b) => b.price - a.price || id(a.buyer) - id(b.buyer))) {
       const { buyer, price, desk, order } = offer;
       let n = left;
@@ -397,18 +429,27 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
           const level = c.config.programs.participations.diligence[request.diligence];
           if (!level) throw new RangeError('Missing look');
           const cost = fromDollars(level.cost);
-          if (cost > funds.cash) continue;
-          funds.cash -= cost;
-          const review = signed.review(request);
-          check(review === 'decline' || review === 'accept');
-          look = { offer: request.offer, cost, declined: review === 'decline' };
-          if (look.declined) continue;
           n = Math.min(n, request.amount);
+          look = completed.get(request.offer);
+          if (!look) {
+            if (cost > funds.cash) {
+              shortfall = { offer: request.offer, overLimit: 0, unfunded: n };
+              continue;
+            }
+            funds.cash -= cost;
+            const review = signed.review(request);
+            check(review === 'decline' || review === 'accept');
+            look = { offer: request.offer, cost, declined: review === 'decline' };
+          }
+          if (look.declined) continue;
         }
         const prior = exposure.get(`${buyer}:${borrower}`)?.principal ?? 0;
-        n = Math.min(n, funds.principal, Math.max(0, funds.perBorrower - prior));
+        const wanted = n, withinLimit = Math.min(n, Math.max(0, funds.perBorrower - prior));
+        n = Math.min(withinLimit, funds.principal);
         if (desk && order) n = Math.min(n, order.buy, order.cre ? desk.room.creRoom : n);
         n = affordable(n, Math.min(funds.cash, desk?.pocket ?? funds.cash), price);
+        if (offer.signed && n < wanted)
+          shortfall = { offer: offer.signed.offer, overLimit: wanted - withinLimit, unfunded: withinLimit - n };
       }
       if (!n || (right === 'whole' && lot.material !== undefined && n < left)) continue;
       const consideration = amount(roundHalfAway(n * price));
@@ -437,8 +478,9 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
       if (!left) break;
     }
     if (fills.length || look) used.add(ticket);
-    matches[matches.length - 1] = { listing, fills, unfilled: left, ...(look && { look }) };
+    matches[matches.length - 1] = { listing, fills, unfilled: left, ...(look && { look }), ...(shortfall && { shortfall }) };
   }
+  for (const look of completed.values()) used.add(`${month}:order:${look.offer}`);
   const remaining: LoanReservations = {
     plans: desks.map((d) => d.room), ...(player && { player }),
     exposure: [...exposure.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, row]) => row),
