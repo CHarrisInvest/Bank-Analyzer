@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 131,
-  "lock": {
-    "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
-    "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:45:48.377Z"
-  },
+  "sequence": 132,
+  "lock": null,
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "fc494f7590b318a9b7ad895cfe974792f9491d66",
   "files": [
@@ -292,8 +288,8 @@
     "ciCheck": "157022682903",
     "nextAction": "STOP after Stage 26. Owner authorized this stage only to merge to de-novo. On a new explicit Codex invocation verify this receipt, restore STATUS, consult docs/spec/CODEX_PHASE_9.md and carry forward all STATUS open items. No automatic continuation."
   },
-  "parent": "97b2e7920b6776bc1522b079d90a6f7ffde51d66",
-  "event": "save",
-  "nonce": "80a208c3-7d63-4cda-a61f-2db7d471cbc4",
-  "recordedAt": "2026-12-21T18:45:48.377Z"
+  "parent": "a2b007be58fe01db6e87a085e87ee7db160e34cf",
+  "event": "release",
+  "nonce": "9bd2fb52-e46b-4065-9251-d05a03da0d2b",
+  "recordedAt": "2026-12-21T18:45:54.351Z"
 }
