@@ -95,7 +95,7 @@ export interface BookOrder {
 }
 export interface BankOrders {
   readonly bank: InstId;
-  /** Exclusive bounds on time. All limits are shared across the orders. */
+  /** Start inclusive, expiry exclusive. All limits are shared across the orders. */
   readonly from: number;
   readonly expires: number;
   readonly cash: number;
@@ -191,6 +191,7 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
   const pooled = g.tiers === 1;
   const mix = pooled ? Array.from(s.tierMix.subarray(bp * model.tiers, (bp + 1) * model.tiers), amount) : [];
   const weight = mix.reduce((a, x) => a + x, 0);
+  // Float32Array has 24 significant binary digits. Allow a rounding error per tier.
   if (pooled && (mix.length !== model.tiers || Math.abs(weight - 1) > model.tiers * (1 / 16777216))) throw new RangeError('Invalid tier weights');
   const lots: LoanLot[] = [];
   let left = Math.min(order.sell, plan.saleRoom, cents(base - behind));
@@ -205,7 +206,7 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
     const coupon = amount(Number(g.coupon[cell])), remaining = amount(Number(g.remTerm[cell]));
     if (!remaining) continue;
     lots.push({ owner: b, product: order.product, tier: t, cell, bucket: k, coupon, remaining,
-      principal, whole: true, partial: c.config.syndications.products.includes(String(c.loans[order.product]?.id)) ? principal : 0 });
+      principal, whole: true, partial: c.config.syndications.products.includes(String(c.loans[order.product]?.id)) ? Math.min(principal, available - 1) : 0 });
     left -= principal;
   }
   return lots;

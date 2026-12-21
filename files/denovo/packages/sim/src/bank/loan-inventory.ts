@@ -21,7 +21,7 @@ function cents(n: number) {
  * quarter roll and recalculate available amounts after workouts and runoff.
  * Reservations are cents of pooled paying stock, excluding material loans.
  */
-export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'meta' | 'entityBooks'>,
+export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'> & { meta: { monthIndex: number } },
   signed: { loanActions: readonly LoanAction[]; poolSales: readonly PoolSale[] },
   reserved: ReadonlyMap<number, number>): LoanLot[] {
   const { bank } = s, book = bank.loans, g = book.grid, m = book.material;

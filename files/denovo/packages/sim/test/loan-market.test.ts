@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { createPlayerBank } from '../src/bank/bank';
 import { playerLots } from '../src/bank/loan-inventory';
-import { instId, monthIndex } from '../src/core/ids';
+import { instId } from '../src/core/ids';
 import { buildIndustryModel, industryCreditParts } from '../src/industry/model';
 import { createIndustryRuns } from '../src/industry/runs';
 import { createIndustryState, industryFailures, type FailedBank } from '../src/industry/state';
@@ -18,7 +18,7 @@ function market(pooled = true) {
   const model = buildIndustryModel(q.industry, q.tiers, q.cohorts.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(q), pooled);
   const s = createIndustryState(model, { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06,
     curveMonths: [3, 360], curveYields: [0.04, 0.05] });
-  const runs = createIndustryRuns(model, { ...q, loans: q.loanProducts });
+  const runs = createIndustryRuns(model, { runs: q.runs, capital: q.capital, borrowing: q.borrowing, loans: q.loanProducts });
   const ci = model.books.findIndex((x) => x.id === 'ci');
   const plan = (month = 0, stress = 1) => quarterlyLoanMarket(c, model, s, runs, month, 'game', stress);
   function rotate() {
@@ -139,7 +139,7 @@ describe('title to the offered loan', () => {
   });
   it('requires a signed pool, removes fresh, modified, late, reserved and pledged stock once', () => {
     const bank = createPlayerBank(c, 'Fixture'), g = bank.loans.grid;
-    const state = { bank, meta: { ...openDesk().meta, monthIndex: monthIndex(4) } };
+    const state = { bank, meta: { monthIndex: 4 } };
     const auto = product('auto_direct'), row = auto * g.tiers + 2, cell = row * g.buckets;
     const sale = { kind: 'paying', product: auto, share: 0.5 } as const;
     const list = (reserved = 100) => playerLots(c, state, { loanActions: [], poolSales: [sale, sale] }, new Map([[cell, reserved]]));

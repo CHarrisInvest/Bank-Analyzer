@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 138,
+  "sequence": 139,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:47:57.392Z"
+    "heartbeat": "2026-12-21T19:48:29.884Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "4b41b0564210a1e99ae972ba6351a7f679059d69",
+  "candidate": "6ef63f9bd530604fff0e48dff092ee7c067b6f27",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -49,23 +49,23 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
       "mode": "100644",
-      "blob": "e77dd6a4ce1d588524b5924c0032d4993518a6ed",
-      "bytes": 6706,
-      "sha256": "30951bdcc3a2a8019fba4bb2e194f63ff52d4b7076f5e4c1b8581870b103501d"
+      "blob": "fa18ab3961cabd70fb963e9b6f85e775cb95c4c6",
+      "bytes": 6732,
+      "sha256": "0c01f8113fbbd93936433c5198498c1c1a71020cbe2101065d0ff0178808b815"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "dcd20a7d284dc5327702df733d4230379d5c2a55",
-      "bytes": 11073,
-      "sha256": "71d1f1475f17232c66a46ce83477dbd63cfb2522183e41091f6f400991293c5e"
+      "blob": "d7298735bb1978adee8959b7815769dfd3aa4a63",
+      "bytes": 11192,
+      "sha256": "477c961c96f96cd3b252f56752c9299bc690a9664a6877111a7146f053350e3b"
     },
     {
       "path": "denovo/packages/sim/test/loan-market.test.ts",
       "mode": "100644",
-      "blob": "aa44f8bce64ac3fb4f9e0b3dc28908f3b8cb65b6",
-      "bytes": 10331,
-      "sha256": "df256bac78e5cddf4fadc6c53eccc1658019a0782d32e79f38a7120d0c2010f8"
+      "blob": "dea9e91533bfa77e60bd95da45e19a6d56905aaf",
+      "bytes": 10339,
+      "sha256": "5d92562443f34fdf3a36c40ab9a21429119ae6dad507da51b68b6c484f843633"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -261,7 +261,28 @@
     "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s27-a1-eslint",
+        "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-a1-vitest",
+        "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/config/test/catalog.test.ts packages/config/test/credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/industry.test.ts packages/sim/test/sales.test.ts packages/sim/test/syndication-property.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-a1-config",
+        "command": "pnpm --filter @denovo/config typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-a1-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
+      }
+    ],
     "decisions": [],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -284,10 +305,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "27 A initial builder a1, base c5c44b2d, start fc494f75 receipt only. Inventory, ownership and quarterly AI concentration A1–3. See s27-checklist.md. Require handoff and focused checks before fresh independent review. W8 unused."
+    "nextAction": "A1 initial implementation stopped for focused checks of inventory, concentration and schema. Builder runs ESLint and Vitest, coordinator captures config and sim typechecks. Await actual exits then finish A handoff. Architecture question pending before C on AI close timing. No W8 runs."
   },
-  "parent": "616601add21923efd2a1f31b0f5352313a3de0bd",
-  "event": "autosave",
-  "nonce": "25e8fa8b-6a06-4c39-854c-77a571a1440d",
-  "recordedAt": "2026-12-21T19:47:57.392Z"
+  "parent": "0e313fe31861ba282354e72ebad64c26fd7d1d36",
+  "event": "save",
+  "nonce": "8bf2f6d1-cd7d-4635-97f8-b40e9c02d21b",
+  "recordedAt": "2026-12-21T19:48:29.884Z"
 }
