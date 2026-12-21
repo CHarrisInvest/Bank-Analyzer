@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 149,
+  "sequence": 150,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:05:02.802Z"
+    "heartbeat": "2026-12-21T20:08:52.315Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
@@ -301,6 +301,13 @@
       "sha256": "a44be1d731ea5c36bd2998646d18a4fd6875e4c8626c2575837c01493b9b6d47"
     },
     {
+      "path": "s27-ra-config.json",
+      "mode": "100644",
+      "blob": "0008e6d01bdd7a07c519fa7c749e4e53f4c00cda",
+      "bytes": 503,
+      "sha256": "3cced2db0d4714d959de90c870d53a5277c863d85f95e816e1c2ba6d0dd54962"
+    },
+    {
       "path": "s27-ra-interruption.md",
       "mode": "100644",
       "blob": "b6deb7cd48076128fdbcb7b9626a0f6fcea6e2e6",
@@ -391,7 +398,9 @@
       {
         "id": "s27-ra-config",
         "command": "pnpm --filter @denovo/config typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-ra-config.json"
       },
       {
         "id": "s27-ra-sim",
@@ -433,10 +442,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh 27 A reviewer after interruption. Derive criteria, review complete 7c45daa8, repeat focused checks one worker. Coordinator supervises still-unstarted s27-ra-config and sim typechecks serially. No W8 cost."
+    "nextAction": "27 A replacement review, 7c45daa8. Config typecheck passed. Next capture s27-ra-sim. Await independent probes and report, verify candidate after review."
   },
-  "parent": "e3827193e1e3db207e9b542bf616cb858f0896c5",
+  "parent": "b7881747e2f9cec33b6fd6979c28af11e15bb3f5",
   "event": "save",
-  "nonce": "0d7cec5a-fe37-423d-8d80-dfa7de8c317b",
-  "recordedAt": "2026-12-21T20:05:02.802Z"
+  "nonce": "ff93c4ca-cbe1-4086-855a-1740cabfb661",
+  "recordedAt": "2026-12-21T20:08:52.315Z"
 }
