@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 103,
+  "sequence": 104,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T16:15:36.887Z"
+    "heartbeat": "2026-12-21T16:17:39.570Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "bf31e124e87281b4fd0951abe47af5b767843b20",
+  "candidate": "a52617ca42986cdc6d2fd7217bc3b784559befc9",
   "files": [
     {
       "path": "denovo/README.md",
@@ -287,9 +287,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-capital.test.ts",
       "mode": "100644",
-      "blob": "c52fd98345c5ea6f8b2bd12800ba7eb42652d164",
-      "bytes": 27510,
-      "sha256": "6401b066819b5a8bbe4a818f81d3ba77ec62c07908e89eb413267181b58e4145"
+      "blob": "f09746bd171328b5bb0908497964ef9e65727843",
+      "bytes": 27964,
+      "sha256": "8daa27e9c0932bc7c47726845ed7abd71d6a4a6b165435e28f9b2fe2e6b2352e"
     },
     {
       "path": "denovo/packages/sim/test/syndication-conditions.test.ts",
@@ -564,8 +564,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
   },
-  "parent": "eb63c28dc8e4ed3a39892ab80873207d46eb030d",
+  "parent": "4767681d70b2faec507856e7a1547f94fdaa1129",
   "event": "autosave",
-  "nonce": "5be89670-ab23-4465-95b1-687868503508",
-  "recordedAt": "2026-12-21T16:15:36.887Z"
+  "nonce": "b13eae4e-a648-4096-a233-f7c4e9c32356",
+  "recordedAt": "2026-12-21T16:17:39.570Z"
 }

@@ -160,18 +160,18 @@ const why = (standing: Standing) => (standing === 'effective' ? 'Amount' : stand
  * once capital is back: everything the round's finding names, for one standing and one figure.
  */
 function through(standing: Standing, target: number) {
-  const { run: engine, led, twinAt } = bankFor(standing);
-  const { s, moved } = fallen(engine, led, standing, target);
+  const { run, led, twinAt } = bankFor(standing);
+  const { s, moved } = fallen(run, led, standing, target);
   const at = month(s);
-  offer(engine, s);
+  offer(run, s);
   const twin = twinAt(target);
-  offer(engine, twin);
+  offer(run, twin);
   // The state as it stands is saved and reloaded: the report below nothing is in the save itself.
-  const saved = copy(engine, s);
-  expect(engine.hash(saved)).toBe(engine.hash(s));
+  const saved = copy(run, s);
+  expect(run.hash(saved)).toBe(run.hash(s));
 
   // Today's proposals: limits of nothing, so nothing of either part, and both signed orders outside the rule. No amount is below nothing.
-  const told = view(engine, s);
+  const told = view(run, s);
   expect(told.facts).toMatchObject({ month: at, capital: target, legal: 0, house: 0 });
   expect(told.proposed.map((x) => [x.offer, x.cap, x.room, x.amount, x.reason])).toEqual([[970, 0, 0, 0, why(standing)], [971, 0, 0, 0, why(standing)]]);
   expect(told.judged.map((x) => [x.offer, x.amount, x.outside])).toEqual([[970, 30_000_000, why(standing)], [971, 20_000_000, why(standing)]]);
@@ -179,10 +179,10 @@ function through(standing: Standing, target: number) {
   expect(lendingLimits(c.config.material, target, defaultMaterialSettings(c))).toEqual({ legal: 0, house: 0 });
 
   // A forecast and a forecast packet agree, and neither changes the game.
-  const hash = engine.hash(s);
-  const direct = engine.forecast(s, { months: 6 });
-  expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 6 })).toEqual(direct);
-  expect(engine.hash(s)).toBe(hash);
+  const hash = run.hash(s);
+  const direct = run.forecast(s, { months: 6 });
+  expect(run.forecast(run.loadForecast(run.forecastPacket(s)), { months: 6 })).toEqual(direct);
+  expect(run.hash(s)).toBe(hash);
   const projected = direct.businesses.map((m) => need(need(need(m.find((x) => x.id === 1)).syndications).purchase));
   expect(projected).toHaveLength(6);
   expect(need(projected[0])).toMatchObject({ month: at, capital: target, legal: 0, house: 0, bought: 0, diligence: LOOKS });
@@ -194,7 +194,7 @@ function through(standing: Standing, target: number) {
   }
 
   // The month itself, every invariant checked.
-  go(engine, s);
+  go(run, s);
   const p = buying(s);
   expect(p).toMatchObject({ month: at, capital: target, legal: 0, house: 0, open: standing === 'effective' ? '' : standing, bought: 0, diligence: LOOKS, declined: 0 });
   expect(p.proposed.map((x) => [x.offer, x.cap, x.room, x.amount, x.reason])).toEqual([[970, 0, 0, 0, why(standing)], [971, 0, 0, 0, why(standing)]]);
@@ -206,7 +206,7 @@ function through(standing: Standing, target: number) {
   expect(judgeOrders(p.rule, facts, p.signed, known)).toEqual(p.signed);
   expect(p.rule).toEqual(purchaseRuleInForce(c, deskOf(s)));
   // The player's signed orders went to the marketplace exactly as a bank with no desk has them go: each part looked into and paid for, and nothing bought on a limit of nothing.
-  go(engine, twin);
+  go(run, twin);
   expect(marketplace(s, at)).toEqual(marketplace(twin, at));
   expect(marketplace(s, at)).toMatchObject({ looks: [[[REVIEW, LOOKS], [CASH, -LOOKS]]], bought: 0, left: [970, 971], dealt: [], notes: [], month: { diligence: LOOKS, declined: 0 } });
   // The desk leads nothing, and goes on servicing the credit on its book: nobody's money is held overnight.
@@ -217,23 +217,26 @@ function through(standing: Standing, target: number) {
   expect(periodRecord(s.bank.ledger, at).activity[FEES]).toBe(0);
 
   // Saved before the month and played: the same game. Saved after it: the same again, and the same months on.
-  go(engine, saved);
-  expect(engine.hash(saved)).toBe(engine.hash(s));
-  const reloaded = copy(engine, s);
-  expect(engine.hash(reloaded)).toBe(engine.hash(s));
-  go(engine, s);
-  go(engine, reloaded);
-  expect(engine.hash(reloaded)).toBe(engine.hash(s));
+  go(run, saved);
+  expect(run.hash(saved)).toBe(run.hash(s));
+  const reloaded = copy(run, s);
+  expect(run.hash(reloaded)).toBe(run.hash(s));
+  // A packet now carries the close of that month, and a forecast from it is the forecast from the game.
+  expect(run.forecast(run.loadForecast(run.forecastPacket(s)), { months: 3 })).toEqual(run.forecast(s, { months: 3 }));
+  expect(run.hash(reloaded)).toBe(run.hash(s));
+  go(run, s);
+  go(run, reloaded);
+  expect(run.hash(reloaded)).toBe(run.hash(s));
   // The month after opened on a report further below nothing.
   expect(buying(s).capital).toBeLessThan(Math.min(0, target));
   expect(buying(s)).toMatchObject({ legal: 0, house: 0 });
 
   // Capital restored: the equity moved comes back, the close reports capital above nothing, and the month after opens on it with limits again.
-  move(engine, s, -moved);
-  go(engine, s);
+  move(run, s, -moved);
+  go(run, s);
   expect(buying(s).capital).toBeLessThan(0);
   expect(report(s).totalCapital).toBeGreaterThan(0);
-  go(engine, s);
+  go(run, s);
   expect(buying(s).capital).toBeGreaterThan(0);
   expect(buying(s).legal).toBe(Math.floor(buying(s).capital * SHARE));
   expect(buying(s).legal).toBeGreaterThan(0);
@@ -241,11 +244,11 @@ function through(standing: Standing, target: number) {
   const kept = deskOf(s).history.slice(-4).map((h) => need(h.purchase).capital);
   expect(kept[0]).toBe(target);
   expect(kept.filter((k) => k < 0)).toHaveLength(target < 0 ? 3 : 2);
-  const after = copy(engine, s);
-  expect(engine.hash(after)).toBe(engine.hash(s));
-  go(engine, s, 2);
-  go(engine, after, 2);
-  expect(engine.hash(after)).toBe(engine.hash(s));
+  const after = copy(run, s);
+  expect(run.hash(after)).toBe(run.hash(s));
+  go(run, s, 2);
+  go(run, after, 2);
+  expect(run.hash(after)).toBe(run.hash(s));
   expect(s.status).toBe('active');
   return s;
 }
@@ -427,6 +430,9 @@ describe('an economy made to follow a path, from a report below nothing (I1, C10
         go(live, reloaded, 2);
         expect(live.hash(reloaded)).toBe(live.hash(s));
         expect(deskOf(s).history.slice(-5).every((h) => need(h.purchase).capital < 0)).toBe(true);
+        // A packet carries the closes below nothing, and a forecast from it is the forecast from the game.
+        expect(live.forecast(live.loadForecast(live.forecastPacket(s)), { months: 3 })).toEqual(live.forecast(s, { months: 3 }));
+        expect(live.hash(reloaded)).toBe(live.hash(s));
       });
     }
   }
