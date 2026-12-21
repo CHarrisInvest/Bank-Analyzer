@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 207,
+  "sequence": 208,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T22:05:31.407Z"
+    "heartbeat": "2026-12-21T22:06:54.367Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -665,11 +665,32 @@
       "sha256": "df928595e50814d6f8b42ad20a310daf0b65df3701304c4cdf14ad1fc7f1f3dc"
     },
     {
+      "path": "s27-rf4-expectations.md",
+      "mode": "100644",
+      "blob": "fe7dbfc7d134e31c3f5224fcde278d8f17bb0af0",
+      "bytes": 1859,
+      "sha256": "89601329534a555c93cab55a090db293a7c6b60e079029659dca5a9bcab3f872"
+    },
+    {
       "path": "s27-rf4-lint-vitest.json",
       "mode": "100644",
       "blob": "d8c8acb688bdc1ffa15aa844eaca356a7e3125c5",
       "bytes": 2032,
       "sha256": "dae3385e323ae2d21289f35de23fb2dbc00a404e4a7ac844b5299c3c342ccbe4"
+    },
+    {
+      "path": "s27-rf4-probe.json",
+      "mode": "100644",
+      "blob": "f66214289bc71c05ead2a8b4ea3a085013d8c700",
+      "bytes": 793,
+      "sha256": "a02d1f4c6be9f1b25592f09af46338e9356301ee5ee8da35bb7c0875f3081523"
+    },
+    {
+      "path": "s27-rf4-probe.txt",
+      "mode": "100644",
+      "blob": "d524fb562d3b6e65f0d5b7259abdad2673fa8088",
+      "bytes": 21627,
+      "sha256": "9295181f9336dc307c5b5b2a08e9f75358ecbd468690914cece6c1d556525f0d"
     },
     {
       "path": "s27-rf4-sim.json",
@@ -1084,6 +1105,13 @@
       {
         "id": "s27-rf4-probe",
         "command": "node --import tsx /workspace/scratch/stage27/rf4/probe.ts",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-rf4-probe.json"
+      },
+      {
+        "id": "s27-rf4-probe2",
+        "command": "node --import tsx /workspace/scratch/stage27/rf4/probe2.ts",
         "result": "running"
       }
     ],
@@ -1104,7 +1132,8 @@
       "A re-review 2 detects a blocker at month 351 on unchanged invented zero-origination history with all monthly checks passing. Both probes failed. s27-rf2-results.json. Confirm final report and compare candidate. Pledge and earlier examples corrected.",
       "Independent FAIL after round 2 on 65d97aa87e0eedf634d70641138fdfd8df35abc7. s27-rf2.md. A1 and A2 one shared blocker, exhausted mortgage at 351, A3 pass. Prior history cases and pledge fixed, mixed-lender 1600 pass, lint, 138/138, both package typechecks green. Immutable pre/post diff.",
       "Supplemental Stage 27 correction 3 re-review. Month 351, three original and two additional histories pass. A1/A2 blocker at 369 in staggered growth plus runoff. Positive total capital, significantly undercapitalized, no monthly invariant issues. Inventory and quarterly planning throw. See s27-rf3-results.json and s27-rf3-solvent.txt.",
-      "Independent FAIL after supplemental round 3 at 9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a. A1 and A2 blocked by mortgage growth then runoff. A3 passes. Month 351 and 141 focused tests, lint, typechecks and first independent histories passed. Both staggered probes exit 1. Unchanged patch before and after. See s27-rf3.md and s27-rf3-results.json."
+      "Independent FAIL after supplemental round 3 at 9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a. A1 and A2 blocked by mortgage growth then runoff. A3 passes. Month 351 and 141 focused tests, lint, typechecks and first independent histories passed. Both staggered probes exit 1. Unchanged patch before and after. See s27-rf3.md and s27-rf3-results.json.",
+      "rf4 independent probe exit 1. Scratch probe.ts:119 incorrectly expected zero from (5000 - 500 fresh - 200 late - 300 modified - 3900 reserved) / 2. Actual 50 cents agrees with independent arithmetic. 18 other groups including twelve 600-month histories completed. Preserve first probe. Finish interrupted claims group under distinct probe2 receipt with 3900 and 4000 reserved. No repository change or verdict."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1124,10 +1153,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Reviewer passed 149/149 in twelve files and lint on same 8780033d. Pending independent reference probe, review handoff, identity check and verdict."
+    "nextAction": "rf4 pending. Preserve scratch probe expectation failure. Check unfinished claims and material group separately in probe2, then full verdict and identity check. No source/test changes."
   },
-  "parent": "dd69a183740a1d6110f8d7e2607fac9ad4e0a5de",
+  "parent": "5577f4e047a27cf72dfee8985d989da8b15029c6",
   "event": "save",
-  "nonce": "a898ae23-e919-4a54-aba6-60c961308a46",
-  "recordedAt": "2026-12-21T22:05:31.407Z"
+  "nonce": "2db78e97-089b-4e75-9100-4063bf2f2bf8",
+  "recordedAt": "2026-12-21T22:06:54.367Z"
 }
