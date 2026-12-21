@@ -1,0 +1,34 @@
+{
+  "tip": "96266254434a5585807e73bf383ab0906f2d1f4f",
+  "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-f2-f2lint",
+      "command": "pnpm exec eslint packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market-pledge.test.ts",
+      "exit": 0,
+      "start": "1797885611203",
+      "end": "1797885619442",
+      "ms": 8239,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-f2-f2tests",
+      "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/funding.test.ts",
+      "exit": 0,
+      "start": "1797885623374",
+      "end": "1797885681121",
+      "ms": 57747,
+      "sha256": "45b586ad28fc2caefe6aa93ddd668b264434989fc5e557aa08a44292dea8c023",
+      "summary": [
+        "Test Files  3 passed (3)",
+        "Tests  58 passed (58)",
+        "Duration  55.73s (tests 55%, import 30%, transform 15%)"
+      ]
+    }
+  ]
+}

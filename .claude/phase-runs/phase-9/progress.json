@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 171,
+  "sequence": 172,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:39:52.858Z"
+    "heartbeat": "2026-12-21T20:41:41.770Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
@@ -336,6 +336,13 @@
       "sha256": "71d8338a74fee72a43533710d04dc79b3d31b0eec9747796c803dc4f3e822634"
     },
     {
+      "path": "s27-f2-checked.json",
+      "mode": "100644",
+      "blob": "87f23e3406960fd51906932266523d8fe214c74b",
+      "bytes": 1130,
+      "sha256": "2bdfa7617c91d46ed3426003bedad8e14040b728994ee6bdaf912b93c9eed062"
+    },
+    {
       "path": "s27-fix1.md",
       "mode": "100644",
       "blob": "82785d2fbc68ed94644c734b560f113cc0b9361b",
@@ -622,12 +629,16 @@
       {
         "id": "s27-f2-f2lint",
         "command": "pnpm exec eslint packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market-pledge.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f2-checked.json"
       },
       {
         "id": "s27-f2-f2tests",
         "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/funding.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f2-checked.json"
       },
       {
         "id": "s27-f2-sim",
@@ -666,10 +677,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A correction 2, source and pledge tests complete. Run lint and three focused Vitest files with one worker. Coordinator supervises sim typecheck, then fresh independent A review."
+    "nextAction": "A round 2 candidate 65d97aa8. 58/58 in 3 files and clean lint. Capture s27-f2-sim, confirm handoff, require fresh independent review of all A. No more corrections."
   },
-  "parent": "47e120017d3e6db5f95fc06debdc1713ec036724",
+  "parent": "96266254434a5585807e73bf383ab0906f2d1f4f",
   "event": "save",
-  "nonce": "cfe5c287-660b-4de8-89e7-b6122e451262",
-  "recordedAt": "2026-12-21T20:39:52.858Z"
+  "nonce": "88cb41d6-e4e3-4abb-bea0-52d42ccf37e5",
+  "recordedAt": "2026-12-21T20:41:41.770Z"
 }
