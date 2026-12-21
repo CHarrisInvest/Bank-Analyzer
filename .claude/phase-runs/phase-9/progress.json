@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 44,
+  "sequence": 45,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:34:07.010Z"
+    "heartbeat": "2026-12-21T07:36:14.708Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "a5a5735ddf0e3f98d6d9d9d145222b7a1e1da56e",
+  "candidate": "f448878f87196b85acb161dc9c8e79b4361e6db2",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -339,6 +339,13 @@
       "blob": "ede5463b78533bdd5f0979ebfd80e17a84e3c6e1",
       "bytes": 4312,
       "sha256": "1e173384ac0ce6bc5299b72f25face52117a72c16adad86d8bc6e635ac87ac4f"
+    },
+    {
+      "path": "docs/spec/OWNER_DECISIONS.md",
+      "mode": "100644",
+      "blob": "9df4323fe01d9305958b16da09bd8229959fe0f5",
+      "bytes": 542168,
+      "sha256": "113dc56c0c1852b96472edeef587d1b37d8820e8f441b6183e72de17f1e66c47"
     }
   ],
   "evidence": [
@@ -408,8 +415,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "90dc1e04c25a9c8452c1679220a8bfb62880c4ba",
-  "event": "autosave",
-  "nonce": "64159d54-4ca5-42d4-b9dd-b2f8c80fe13f",
-  "recordedAt": "2026-12-21T07:34:07.010Z"
+  "parent": "b1137a55284a01e335fff5db0acbfe475e03dac5",
+  "event": "save",
+  "nonce": "33d9ba38-3d74-44ae-b5d5-0c3412ee7b72",
+  "recordedAt": "2026-12-21T07:36:14.708Z"
 }
