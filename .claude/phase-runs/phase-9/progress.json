@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 143,
+  "sequence": 144,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:56:41.385Z"
+    "heartbeat": "2026-12-21T19:58:45.496Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "6ddd2d9ce64df3fe9321462ac89eac9043931c47",
+  "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -49,23 +49,23 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
       "mode": "100644",
-      "blob": "fa18ab3961cabd70fb963e9b6f85e775cb95c4c6",
-      "bytes": 6732,
-      "sha256": "0c01f8113fbbd93936433c5198498c1c1a71020cbe2101065d0ff0178808b815"
+      "blob": "2533b79272b8491c5fd3c15174181a305925765a",
+      "bytes": 7744,
+      "sha256": "d007da361c1667cd3496bc2feba2dc4ebf5f5bc0ff56ace06bc101919c049e21"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "ce3e655e8cd3f795dc8ac5a6a89a7bc88f988848",
-      "bytes": 11601,
-      "sha256": "6f3e341d286a95d7aa7a24218f1d10a3d99c077d129fcfaf0a5e6f22a53fccf0"
+      "blob": "562b0d69a4d0e0020e8b1dd42db611b99d998d0b",
+      "bytes": 12315,
+      "sha256": "e1eb97e9da0056dfd56706127b38559c4de46ecc63a52fe24199e5b360e0223e"
     },
     {
       "path": "denovo/packages/sim/test/loan-market.test.ts",
       "mode": "100644",
-      "blob": "dea9e91533bfa77e60bd95da45e19a6d56905aaf",
-      "bytes": 10339,
-      "sha256": "5d92562443f34fdf3a36c40ab9a21429119ae6dad507da51b68b6c484f843633"
+      "blob": "76607a6cd49a12ac91a973f4a83e7846188e580c",
+      "bytes": 14623,
+      "sha256": "a44eccc6033c5f392b8da4998c80c318bd48d88f20a8038b166f4f95e23c6c4d"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -359,8 +359,8 @@
     "ciCheck": null,
     "nextAction": "A2 fresh builder continue incomplete initial A from 6ef63f9b. Resolve nullable thresholds TS18047 with boundaries, check A1–3, run focused tests and complete handoff. Sales passed isolated 15/15. No review verdict. See s27-a1-results.md for approved C timing. W8 games/pin/chain unused."
   },
-  "parent": "05246453125cbd1160d46f21947cd0157632c5a3",
+  "parent": "1e27ac32d370c9af8b1d80463e3599cb69cf5d32",
   "event": "autosave",
-  "nonce": "bf269ace-f56a-43b7-b98c-caba83a8939c",
-  "recordedAt": "2026-12-21T19:56:41.385Z"
+  "nonce": "f3166edb-ea05-4a05-b9c8-f279f0f48092",
+  "recordedAt": "2026-12-21T19:58:45.496Z"
 }

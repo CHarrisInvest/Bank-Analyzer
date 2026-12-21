@@ -50,13 +50,15 @@ export function canTrade(lot: LoanLot, buyer: LoanLot['owner']) {
  * A pruned failure history is insufficient to prove ownership of an old claim.
  */
 export function successor(state: IndustryState, bank: InstId): InstId | null {
-  let at = bank;
+  let at = bank, assumed = -1;
   for (let hops = 0; hops < state.closed.length; hops++) {
     const closed = state.closed[at];
     if (closed === -1) return at;
+    if (closed === undefined || closed < assumed) return null;
     const sale = state.failures.find((x) => x.bank === at && x.month === closed);
     if (!sale || sale.kind !== 'wholeBank' || sale.buyer < 0) return null;
     at = instId(sale.buyer);
+    assumed = closed;
   }
   throw new RangeError('Circular loan assumption');
 }
@@ -179,17 +181,26 @@ export type Claims = ReadonlyMap<number, ReadonlyMap<number, number>>;
 export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState, plan: BankOrders,
   book: number, month: number, claims: Claims): LoanLot[] {
   const b = plan.bank, order = plan.orders.find((x) => x.book === book), source = model.books[book];
-  if (!order?.sell || !source || month < plan.from || month >= plan.expires || s.closed[b] !== -1 ||
+  if (!Number.isSafeInteger(month) || !Number.isSafeInteger(plan.from) || plan.from < 0 ||
+    plan.from % MONTHS_PER_QUARTER || plan.expires !== plan.from + MONTHS_PER_QUARTER ||
+    !Number.isSafeInteger(plan.saleRoom) || plan.saleRoom < 0) throw new RangeError('Invalid loan mandate');
+  if (!order?.sell || !source || month < plan.from || month >= plan.expires || model.filed[b] !== 1 || s.closed[b] !== -1 ||
     s.enforcement[b] !== 0 || s.marketed[b] !== -1 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) return [];
   const g = s.loans, bp = b * model.books.length + book, start = bp * g.tiers * g.buckets;
-  if (marketBook(c, order.product) !== source.id || g.tiers !== model.cohortTiers ||
+  if (marketBook(c, order.product) !== source.id || c.loans[order.product]?.id !== model.config.books[source.id]?.product ||
+      g.scheme.kind !== 'seasoning' || g.quantized || g.tiers !== model.cohortTiers ||
       g.buckets !== model.buckets || g.products !== model.books.length || g.banks !== model.count ||
-      !Number.isSafeInteger(order.sell) || order.sell < 0) throw new RangeError('Invalid market book');
+      !Number.isSafeInteger(order.sell) || order.sell < 0 || order.buy !== 0) throw new RangeError('Invalid market book');
   const stock = amount(Number(s.sheet[b * model.sheet.count + source.line]));
   let total = 0, behind = 0, fresh = 0;
   for (let cell = start; cell < start + g.tiers * g.buckets; cell++) {
-    total += amount(Number(g.balance[cell]));
-    if (cell % g.buckets === 0) fresh += amount(Number(g.fresh[cell / g.buckets]));
+    const balance = amount(Number(g.balance[cell]));
+    total += balance;
+    if (cell % g.buckets === 0) {
+      const justMade = amount(Number(g.fresh[cell / g.buckets]));
+      if (justMade > balance) throw new RangeError('Invalid fresh loan stock');
+      fresh += justMade;
+    }
   }
   for (let i = 0; i < LATE_SLOTS; i++) behind += amount(Number(s.late[bp * LATE_SLOTS + i]));
   if (!(Math.abs(stock - total) < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');

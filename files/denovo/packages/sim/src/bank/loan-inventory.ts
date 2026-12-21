@@ -6,7 +6,7 @@ import { others } from '../businesses/syndication-book';
 import { roundHalfAway } from '../core/money';
 import type { GameState } from '../game/state';
 import { marketBook, type LoanLot } from '../industry/loan-market';
-import { LATE_SLOTS } from '../kernels/loan-grid';
+import { lateIn, LATE_SLOTS } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import type { PoolSale } from './loan-book';
 import { cellOf, loansApart, materialProblem, PAYING, type LoanAction } from './material';
@@ -26,6 +26,8 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
   reserved: ReadonlyMap<number, number>): LoanLot[] {
   const { bank } = s, book = bank.loans, g = book.grid, m = book.material;
   const month = s.meta.monthIndex, lots: LoanLot[] = [];
+  if (!signed.poolSales.length && !signed.loanActions.some((x) => x.action === 'sell' || x.action === 'participate')) return lots;
+  if (!Number.isSafeInteger(month) || month < 0 || !Number.isSafeInteger(m.quarter) || m.quarter < 0) throw new RangeError('Invalid loan inventory period');
   const problem = materialProblem(c, g, m, true);
   if (problem) throw new RangeError(problem);
   if (!g.late || !g.quantized || g.products !== c.loans.length || g.tiers !== c.tiers ||
@@ -50,13 +52,17 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
     if (!Number.isFinite(coupon) || !Number.isFinite(remaining) || coupon < 0 || remaining < 0) throw new RangeError('Invalid loan terms');
     return { cell, bucket: cell % g.buckets, coupon, remaining };
   }
-  const ids = new Set<number>();
+  const ids = new Set<number>(), individual = new Map<number, number>();
   for (const x of m.loans) {
     if (!Number.isSafeInteger(x.id) || x.id <= 0 || ids.has(x.id) || !Number.isInteger(x.product) ||
       !Number.isInteger(x.tier) || !Number.isInteger(x.stage) || x.stage < PAYING || x.stage >= LATE_SLOTS ||
       !Number.isInteger(x.cohort) || x.cohort < 0 || x.cohort > m.quarter ||
       !Number.isInteger(x.made) || x.made < 0 || x.made >= month) throw new RangeError('Invalid material loan identity');
     ids.add(x.id);
+    if (x.stage === PAYING) {
+      const cell = cellOf(g, m, x);
+      individual.set(cell, cents((individual.get(cell) ?? 0) + x.balance));
+    }
   }
   const listed = new Set<number>();
   for (const action of signed.loanActions) {
@@ -66,12 +72,18 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
     listed.add(loan.id);
     if (loan.lead || loan.sbaSold || loan.stage !== PAYING || loan.modified || !eligible(loan.product)) continue;
     const cell = cellOf(g, m, loan), file = terms(cell);
-    if (!file.remaining) continue;
+    // The book check permits a rounding difference between individual
+    // loans and their cohort. Never offer that difference to a buyer.
+    const paying = cents(Number(g.balance[cell])) - cents(lateIn(g.late, cell));
+    if (!file.remaining || paying < Number(individual.get(cell))) continue;
     let keep = 1;
-    if (loan.agent !== undefined) {
-      const desk = s.entityBooks?.syndications?.find((x) => x.id === loan.agent);
-      const credit = desk?.book.credits.find((x) => x.loan === loan.id);
-      if (!credit || credit.product !== loan.product || credit.tier !== loan.tier || credit.balance !== loan.balance ||
+    const led = s.entityBooks?.syndications?.flatMap((desk) =>
+      desk.book.credits.filter((x) => x.loan === loan.id).map((credit) => ({ desk, credit }))) ?? [];
+    if (loan.agent !== undefined || led.length) {
+      const entry = led[0];
+      if (!entry || led.length !== 1 || entry.desk.id !== loan.agent) throw new RangeError('Invalid syndication owner');
+      const { credit } = entry;
+      if (credit.product !== loan.product || credit.tier !== loan.tier || credit.balance !== loan.balance ||
         credit.borrower !== loan.borrower || credit.opened !== loan.made || !credit.paying ||
         credit.retained !== loan.lent || credit.placed !== loan.participated) throw new RangeError('Missing led credit');
       keep = Math.max(keep, Math.ceil((loan.balance + others(credit, loan.balance)) * c.config.syndications.skin));
@@ -99,7 +111,8 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
       for (let j = 0; j < LATE_SLOTS; j++) late += cents(Number(g.late[cell * LATE_SLOTS + j]));
       if (late > balance) throw new RangeError('Invalid pool arrears');
       const fresh = k ? 0 : cents(Number(g.fresh[row]));
-      const paying = balance - late - fresh - Number(apart.paying[cell]) - cents(g.modified?.[cell] ?? 0) - cents(reserved.get(cell) ?? 0);
+      const excluded = Math.max(individual.get(cell) ?? 0, fresh + Number(apart.paying[cell]));
+      const paying = balance - late - excluded - cents(g.modified?.[cell] ?? 0) - cents(reserved.get(cell) ?? 0);
       if (paying <= 0) continue;
       const file = terms(cell);
       if (!file.remaining) continue;

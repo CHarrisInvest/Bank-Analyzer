@@ -9,13 +9,13 @@ import { createIndustryRuns } from '../src/industry/runs';
 import { createIndustryState, industryFailures, type FailedBank } from '../src/industry/state';
 import { canTrade, concentrationOrder, industryLots, marketBook, quarterlyLoanMarket, successor } from '../src/industry/loan-market';
 import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
-import { industryFixture } from './industry-fixture';
+import { FIXTURE_BANKS, industryFixture } from './industry-fixture';
 import { engine, ask, play, sign, desk, openDesk, need } from './syndication-fixture';
 
 const c = engine.catalog, M = 1e6;
 const product = (id: string) => c.loans.findIndex((p) => p.id === id);
-function market(pooled = true) {
-  const model = buildIndustryModel(q.industry, q.tiers, q.cohorts.aiSeasoningBucketMonths, industryFixture(), industryCreditParts(q), pooled);
+function market(pooled = true, banks = FIXTURE_BANKS) {
+  const model = buildIndustryModel(q.industry, q.tiers, q.cohorts.aiSeasoningBucketMonths, industryFixture({ banks }), industryCreditParts(q), pooled);
   const s = createIndustryState(model, { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06,
     curveMonths: [3, 360], curveYields: [0.04, 0.05] });
   const runs = createIndustryRuns(model, { runs: q.runs, capital: q.capital, borrowing: q.borrowing, loans: q.loanProducts });
@@ -88,7 +88,71 @@ describe('quarterly mandate on last close, in cents', () => {
   });
 });
 
+describe('well-capitalized purchase headroom', () => {
+  // With $68M of other assets this bank has $600M of weighted assets
+  // ($500M loans, $22M cash and securities, $78M premises and other).
+  function buyer(values: Record<string, number>) {
+    const first = need(FIXTURE_BANKS[0]);
+    const { runs, s, plan } = market(true, [{ ...first, values: { ...first.values, otherAssets: 68 * M,
+      capCet1: 45 * M, capTier1: 51 * M, capTotal: 65 * M, ...values } }]);
+    const cap = runs.capital.measure(s, 0);
+    expect(cap.riskWeightedAssets).toBe(600 * M);
+    const orders = plan()[0];
+    return { category: cap.category, principal: orders?.principal ?? 0, buying: orders?.orders.some((x) => x.buy > 0) ?? false };
+  }
+  it.each([
+    ['capCet1', 39 * M, 13],
+    ['capTier1', 48 * M, 16],
+    ['capTotal', 60 * M, 20],
+  ] as const)('uses the binding %s test even at the last dollar of risk capacity', (field, at, step) => {
+    expect(buyer({ [field]: at - 1 })).toEqual({ category: 'adequatelyCapitalized', principal: 0, buying: false });
+    expect(buyer({ [field]: at })).toEqual({ category: 'wellCapitalized', principal: 0, buying: false });
+    // An extra $13 at 6.5%, $16 at 8% or $20 at 10% supports exactly $200 more.
+    expect(buyer({ [field]: at + step })).toEqual({ category: 'wellCapitalized', principal: 20000, buying: true });
+  });
+  it('requires leverage of at least 5% even with risk-based room', () => {
+    expect(buyer({ capLeverageAssets: 1020 * M + 1 }).buying).toBe(false);
+    expect(buyer({ capLeverageAssets: 1020 * M }).buying).toBe(true);
+  });
+  it('shares the $195M CRE ceiling across the office and construction books', () => {
+    const first = need(FIXTURE_BANKS[0]);
+    for (const gap of [-1, 0, 1]) {
+      const { plan } = market(true, [{ ...first, values: { ...first.values, otherAssets: 68 * M,
+        capCet1: 45 * M, capTier1: 51 * M, capTotal: 65 * M, loanCi: 55 * M + gap, loanConstruction1to4: 145 * M - gap } }]);
+      const bank = need(plan()[0]);
+      expect(bank.creRoom).toBe(Math.max(0, gap * 100));
+      expect(bank.orders.find((x) => x.product === product('cre_nonowner_office'))?.buy ?? 0).toBe(bank.creRoom);
+    }
+  });
+  it('refuses an incomplete or ambiguous well-capitalized row before granting room', () => {
+    const { model, s, runs } = market();
+    const check = (pca: typeof q.capital.pca) => quarterlyLoanMarket(
+      { ...c, config: { ...q, capital: { ...q.capital, pca } } }, model, s, runs, 0, 'game', 1);
+    const other = q.capital.pca.filter((r) => r.category !== 'wellCapitalized');
+    const well = need(q.capital.pca.find((r) => r.category === 'wellCapitalized'));
+    expect(() => check(other)).toThrow('Invalid well-capitalized thresholds');
+    expect(() => check([well, well, ...other])).toThrow('Invalid well-capitalized thresholds');
+    for (const field of ['cet1', 'tier1', 'total', 'leverage']) for (const value of [null, 0, -1, Infinity, Number.NaN]) {
+      expect(() => check([{ ...well, [field]: value }, ...other])).toThrow('Invalid well-capitalized thresholds');
+    }
+  });
+});
+
 describe('title to the offered loan', () => {
+  it('reserves shared selling capacity and rejects corrupt mandates, claims and tier mix', () => {
+    const { s, model, ci, rotate } = market();
+    const plan = rotate();
+    const lots = (saleRoom: number) => industryLots(c, model, s, { ...plan, saleRoom }, ci, 3, new Map());
+    expect(lots(0)).toEqual([]);
+    expect(lots(1)).toMatchObject([{ principal: 1 }]);
+    expect(() => lots(1.5)).toThrow('Invalid loan mandate');
+    const { cell, tier } = need(lots(1)[0]);
+    expect(() => industryLots(c, model, s, plan, ci, 3, new Map([[cell, new Map([[tier, 1.5]])]]))).toThrow('Invalid loan claim');
+    s.loans.fresh[ci] = Number(s.loans.balance[ci * s.loans.buckets]);
+    expect(lots(1)).toMatchObject([{ bucket: 1 }]);
+    s.tierMix.fill(0, ci * model.tiers, (ci + 1) * model.tiers);
+    expect(() => lots(1)).toThrow('Invalid tier weights');
+  });
   it.each([true, false])('limits the actual C&I grid by the sale and by paying stock (pooled %s)', (pooled) => {
     const { s, model, ci, rotate } = market(pooled);
     const plan = rotate();
@@ -134,6 +198,10 @@ describe('title to the offered loan', () => {
     s.closed[1] = 2;
     s.failures.push({ ...failure, bank: 1, month: 2, buyer: 2 });
     expect(successor(s, instId(0))).toBe(2);
+    s.closed[1] = 0;
+    s.failures[1] = { ...failure, bank: 1, month: 0, buyer: 2 };
+    expect(successor(s, instId(0))).toBeNull();
+    s.closed[1] = 2;
     s.failures[1] = { ...failure, bank: 1, month: 2, buyer: 2, kind: 'allDeposits' };
     expect(successor(s, instId(0))).toBeNull();
   });
@@ -180,6 +248,10 @@ describe('title to the offered loan', () => {
     expect(offered).toMatchObject([{ agent: desk(s).id, principal: x.balance - Math.ceil(led.asked / 10), whole: false }]);
     expect(lots().some((l) => l.cell === offered[0]?.cell && !l.material)).toBe(false);
     expect(engine.save(s)).toEqual(before);
+    const agent = need(x.agent);
+    delete x.agent;
+    expect(() => lots()).toThrow('Invalid syndication owner');
+    x.agent = agent;
     x.balance -= 1;
     expect(() => lots()).toThrow();
   });
