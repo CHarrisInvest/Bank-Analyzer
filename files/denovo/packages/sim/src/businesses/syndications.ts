@@ -12,9 +12,10 @@
  * a forecast, which makes no loan one at a time, leads nothing and services what there is.
  *
  * The desk also keeps the rule for buying parts of other banks' loans (07 §15; 4.10.1, 9.P1d).
- * While a desk stands the rule proposes terms for what is on offer and bounds every order the
- * player signs for the month; an order outside it is refused whole, before anything is looked
- * into or paid. The rule orders nothing itself in any mode: only the player's own order buys.
+ * While a desk stands the rule proposes terms for what is on offer, each inside its limits, and
+ * says where an order the player signed lies outside them. It advises: it orders nothing itself
+ * in any mode, and it neither refuses nor changes the player's own order, which is carried out
+ * exactly as it is for a bank with no desk.
  */
 import { purchaseRule, syndicationOrder, syndicationPolicy, type BusinessCase, type PurchaseRule, type SyndicationMandate, type SyndicationOrder, type SyndicationPolicy } from '@denovo/config';
 import { judgeOrders, proposeTerms, ruleInForce, type BuyBounds, type BuyFacts, type BuyRule, type JudgedOrder, type KnownOffer, type ProposedTerms } from '../agents/syndication-policy';
@@ -43,9 +44,10 @@ export interface Book {
 }
 type Led = LeadDesk['led'][number];
 /**
- * The month's buying under the rule: the rule in force, what the bank knew as the month opened,
- * the terms proposed for each part on offer, the player's orders as the rule judged them, and
- * what was then bought. Cents.
+ * The month's buying beside the rule: the rule in force, what the bank knew as the month opened,
+ * the terms proposed for each part on offer, the player's own orders with the limit of the rule
+ * each lay outside (for information: every one was carried out as signed), and what was then
+ * bought. Cents.
  */
 export interface Purchases extends BuyFacts {
   readonly rule: BuyRule;
@@ -99,11 +101,12 @@ export interface Desk {
 /** What a close keeps of a month: the plan it ran on, what it read, and what it posted. Cents. */
 export type Close = Plan & ReturnType<typeof execute>;
 
-export function syndicationDesk(c: Catalog, b: BusinessCase, paid: number, mode: SyndicationPolicy['mode']): Desk {
+/** A new desk. `rule` is the player's own purchase rule where a desk of theirs that is not yet discharged had one (a desk being converted to a partner's): their figures go with them to the desk that now governs. */
+export function syndicationDesk(c: Catalog, b: BusinessCase, paid: number, mode: SyndicationPolicy['mode'], rule?: PurchaseRule): Desk {
   if (!b.terms.syndication) throw Error('Missing participation agreement');
   const q = c.config.syndications;
   return { id: b.id, paid, expires: b.terms.syndication.expires, seats: 0, book: { credits: [] },
-    policy: { mode, lead: true, hold: q.hold.standard, fee: q.fees[1] }, history: [] };
+    policy: { mode, lead: true, hold: q.hold.standard, fee: q.fees[1] }, ...(rule ? { rule: { ...rule } } : {}), history: [] };
 }
 
 function agreement(s: GameState, d: Desk) {
@@ -163,9 +166,10 @@ export function partsOutstanding(c: Catalog, s: GameState): number {
 }
 /**
  * What the rule knows as the month opens (C2): the limits on capital as last reported, the
- * parts already held, and whether anything may be bought at all. Buying is intake: it stops
- * with the desk's authority, and a department head proposes and accepts nothing while
- * depositors are running on the bank, or while it is short of capital or held by an order.
+ * parts already held, and whether it proposes anything at all. Proposing is intake: it stops
+ * with the desk's authority, and a department head proposes nothing while depositors are
+ * running on the bank, or while it is short of capital or held by an order. The player's own
+ * signed order is not the rule's to stop: it goes to the marketplace whatever `open` says.
  */
 export function purchaseFacts(c: Catalog, s: GameState, d: Pick<Desk, 'policy'>, status: string, material: MaterialSettings): BuyFacts {
   const capital = s.bank.capital?.totalCapital ?? 0;
@@ -184,11 +188,12 @@ export function governingDesk(s: GameState): Desk | undefined {
  * lock records if nothing changes before it. A pending order for the rule is read as the lock
  * will read it.
  */
-export function purchaseProposals(c: Catalog, s: GameState, d: Desk): { rule: BuyRule; facts: BuyFacts; proposed: ProposedTerms[] } {
+export function purchaseProposals(c: Catalog, s: GameState, d: Desk): { rule: BuyRule; facts: BuyFacts; proposed: ProposedTerms[]; judged: JudgedOrder[] } {
   const next = { policy: d.pending?.policy ?? d.policy, ...(d.pending?.rule ?? d.rule ? { rule: d.pending?.rule ?? d.rule } : {}) };
   const rule = purchaseRuleInForce(c, next);
   const facts = purchaseFacts(c, s, next, s.businesses.cases.find((b) => b.id === d.id)?.status ?? '', decideMaterial(c, s.settings.modes.materialLoans, s.settings));
-  return { rule, facts, proposed: proposeTerms(rule, facts, known(s)) };
+  // The orders signed so far for the coming month, each with the limit of the rule it lies outside: information for the player, who alone decides.
+  return { rule, facts, proposed: proposeTerms(rule, facts, known(s)), judged: judgeOrders(rule, facts, s.settings.participationOrders ?? [], known(s)) };
 }
 
 function monthlyCost(c: Catalog, seats: number, credits: number, live: boolean) {
@@ -248,8 +253,9 @@ export function lockSyndications(c: Catalog, s: GameState) {
 
 /**
  * Locks the month's buying on what was known as it opened: the rule in force, the terms it
- * proposes, and the player's signed orders judged against it. What the rule did and why goes to
- * the month's change list and the business log; a proposal is never an order.
+ * proposes, and the player's signed orders set beside it. What the rule proposed, and where a
+ * signed order lay outside it and was carried out all the same, goes to the month's change list
+ * and the business log (cause and effect). A proposal is never an order, and the rule stops none.
  */
 function lockPurchases(c: Catalog, s: GameState, d: Desk, b: BusinessCase, prior: Purchases | undefined) {
   const p = d.plan;
@@ -263,24 +269,14 @@ function lockPurchases(c: Catalog, s: GameState, d: Desk, b: BusinessCase, prior
   const offered = proposed.filter((x) => !x.reason);
   if (signed.length || p.order?.rule || !sameTerms(prior, p.purchase))
     s.changes.push({ month, area: 'corporate', mode: d.policy.mode, kind: 'action', control: 'business.syndications.' + d.id + '.purchases',
-      to: (facts.open ? 'Buying closed: ' + facts.open : 'Rule: ' + rule.amount + ' of the legal limit a part, tier ' + rule.grade + ' or stronger, ' + level + ' look, ' + rule.concentration + ' of capital in all') +
-        '. Proposes ' + offered.length + ' of ' + proposed.length + ' parts on offer for ' + offered.reduce((n, x) => n + x.amount, 0) + ' cents. Signed ' + signed.length + ', refused ' + signed.filter((x) => x.reason).length +
-        '. Nothing is bought without the player’s order.', unit: 'text' });
-  for (const x of signed) if (x.reason)
-    log(s, b, 'Purchase of part ' + x.offer + ' for ' + x.amount + ' cents refused by the purchase rule: ' + x.reason + '. Nothing was looked into or paid.', true);
+      to: (facts.open ? 'The rule proposes nothing: ' + facts.open : 'Rule: ' + rule.amount + ' of the legal limit a part, tier ' + rule.grade + ' or stronger, ' + level + ' look, ' + rule.concentration + ' of capital in all') +
+        '. Proposes ' + offered.length + ' of ' + proposed.length + ' parts on offer for ' + offered.reduce((n, x) => n + x.amount, 0) + ' cents. The player signed ' + signed.length + ', of which ' + signed.filter((x) => x.outside && x.outside !== 'Offer').length +
+        ' outside the rule. The rule advises: nothing is bought without the player’s order, and the player’s order is carried out as signed.', unit: 'text' });
+  for (const x of signed) if (x.outside && x.outside !== 'Offer')
+    log(s, b, 'The player’s order for part ' + x.offer + ' (' + x.amount + ' cents) lies outside the purchase rule in force: ' + x.outside + '. It is the player’s own and is carried out as signed.');
 }
 const sameTerms = (a: Purchases | undefined, b: Purchases) => !!a && JSON.stringify([a.rule, a.open, a.proposed.map((x) => [x.offer, x.amount, x.reason])]) === JSON.stringify([b.rule, b.open, b.proposed.map((x) => [x.offer, x.amount, x.reason])]);
 
-/**
- * The orders to buy that stand for the month: with no desk, the player's as signed; under a
- * desk's rule, those the rule accepted at the lock. Nothing is added: an order here is always
- * one the player signed for this month.
- */
-export function ruledPurchases<T extends { readonly offer: number }>(s: GameState, orders: readonly T[]): readonly T[] {
-  const p = s.entityBooks?.syndications?.find((d) => d.plan?.purchase)?.plan?.purchase;
-  if (!p) return orders;
-  return orders.filter((order, n) => p.signed[n]?.offer === order.offer && !p.signed[n]?.reason);
-}
 /** Records what the month's buying came to on the governing desk, and says so in the business log. */
 export function recordPurchases(s: GameState, out: PurchaseResults) {
   const d = s.entityBooks?.syndications?.find((x) => x.plan?.purchase), p = d?.plan?.purchase;
@@ -474,9 +470,10 @@ export function retainedPieces(c: Catalog, s: GameState, id: number) {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /**
- * True where a month's buying does not follow from its rule and what was known: the proposals
- * and the judgment of each signed order are worked out again, every proposal must be inside the
- * rule, and no more can have been bought or looked into than the orders the rule accepted.
+ * True where a month's buying does not follow from its rule and what was known: the proposals,
+ * and where each signed order stood beside the rule, are worked out again, and what was looked
+ * into and bought must be the signed orders for parts then on offer and no others: the rule
+ * added none and took none away.
  */
 function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): boolean {
   const p = h.purchase;
@@ -488,9 +485,9 @@ function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): bool
   const facts: BuyFacts = { month: p.month, legal: p.legal, house: p.house, capital: p.capital, outstanding: p.outstanding, open: p.open };
   const offers = (rows: readonly { offer: number; tier: number; offered: number }[]): KnownOffer[] => rows.filter((x) => x.tier >= 0).map((x) => ({ id: x.offer, tier: x.tier, amount: x.offered, expires: p.month }));
   if (!same(p.proposed, proposeTerms(r, facts, offers(p.proposed))) || !same(p.signed, judgeOrders(r, facts, p.signed, offers(p.signed)))) return true;
-  const accepted = p.signed.filter((x) => !x.reason);
-  const looked = accepted.reduce((n, x) => n + round((levels[x.diligence]?.cost ?? 0) * 100), 0);
-  return p.diligence !== looked || p.bought + p.declined > accepted.reduce((n, x) => n + x.amount, 0);
+  const carried = p.signed.filter((x) => x.outside !== 'Offer');
+  const looked = carried.reduce((n, x) => n + round((levels[x.diligence]?.cost ?? 0) * 100), 0);
+  return p.diligence !== looked || p.bought + p.declined > carried.reduce((n, x) => n + Math.min(x.amount, x.offered), 0);
 }
 const EMPTY: Book = { credits: [] };
 

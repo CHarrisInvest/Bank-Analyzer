@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 72,
+  "sequence": 73,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:36:03.757Z"
+    "heartbeat": "2026-12-21T10:38:06.927Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "e24ded4b1a9fa37c556ce15d72b8e39f3b760b17",
+  "candidate": "ba9abbc8ed75ebcb03b4baa30577a5b5de65bca7",
   "files": [
     {
       "path": "denovo/README.md",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/agents/syndication-policy.ts",
       "mode": "100644",
-      "blob": "cc0842bf21c4535a285194b43d334db10253a036",
-      "bytes": 7346,
-      "sha256": "b55231aee9fc6a51f4a97960b36a7fc26792d5c6a04ba7915a39c8dcc54a04e5"
+      "blob": "0a73c3be1aa1cc669324e4ba90e0d001200522bf",
+      "bytes": 8028,
+      "sha256": "07fdf69bf4d31e3afa85bbb46a68c9bd69c3dd97e79ca1f6ea518c43fa6b48e0"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
@@ -168,16 +168,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "6c97ddbacabea3941f886644b1ae6a307244df8e",
-      "bytes": 42858,
-      "sha256": "bce3f5e4098409ca07e813ef6a46978333755ad96d035839b86a5a23b03aa220"
+      "blob": "d053197fe31fd1e9ede97f350164d05907716d34",
+      "bytes": 43189,
+      "sha256": "15dca5bc52fa4517e46152a874b62dfb6877a94552ac22912fd22eee27929df6"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
       "mode": "100644",
-      "blob": "06214540aa7c46307f1a7297241c3c0ae95adcf3",
-      "bytes": 22744,
-      "sha256": "d71856e2f98870cb7bbf5eb5b43014f239c9243d062e14af9ab317f965df6b2c"
+      "blob": "c0abcb39648d7018d6a0f2b1eb0c12d7135c2a49",
+      "bytes": 22815,
+      "sha256": "ecbd88fe534df9a6b7f4aae27e02f04427736c8c40ddd18dba1adaa13e13873a"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "e2114a9224de55eb4e1bfd170831a7378ece89ea",
-      "bytes": 35119,
-      "sha256": "37a1c82eff8cc7272c91ff8a3419c72da3966218b3935c7281039dc228733f3c"
+      "blob": "c9616fb459327a38f265faae4f8ba1de59491e78",
+      "bytes": 35690,
+      "sha256": "096a3c7060f6ae5699c1769ebe254fb2fd080fb8edd0ad108bdc598caf4ae533"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -245,9 +245,9 @@
     {
       "path": "denovo/packages/sim/src/game/month/lending.ts",
       "mode": "100644",
-      "blob": "1d12b6042ab2baba7920cf9296de9f3ea6709a7a",
-      "bytes": 21004,
-      "sha256": "1261e063c21755cac7fd0f9b1f75510e2a6f6360782a917788214ea6b35ce257"
+      "blob": "6535aad2dee31074204b1394721e19beeb9aad51",
+      "bytes": 20957,
+      "sha256": "f472af03905fb0da796286ddea55aaaf741a75417d17d9c34548a3376f0e5322"
     },
     {
       "path": "denovo/packages/sim/src/index.ts",
@@ -507,8 +507,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "2456f26633a9784a28c488fa2e0876d7a9d17c6e",
+  "parent": "11da602a1a17ef5fd54cd39e28edcaadc5d80e78",
   "event": "autosave",
-  "nonce": "aad54b41-5d90-4b0e-9009-66ee1f8bcd6b",
-  "recordedAt": "2026-12-21T10:36:03.757Z"
+  "nonce": "6543bff7-3990-4a48-b4f2-9387ed12f98a",
+  "recordedAt": "2026-12-21T10:38:06.927Z"
 }

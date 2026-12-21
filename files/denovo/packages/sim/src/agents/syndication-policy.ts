@@ -2,9 +2,12 @@
  * The rule for buying parts of other banks' loans (07 §15; 4.10.1, 9.P1d; 26 §§1–2, 4, 10). It
  * has four limits: how much of one part, how weak a credit, how hard to look first, and how much
  * the parts bought may come to in all. From them and from what the bank knows as the month
- * opens it proposes terms for each part on offer, and it says whether an order the player has
- * signed is inside it. It buys nothing: in every mode a purchase is the player's own order for
- * that part in that month, and the rule only bounds it.
+ * opens it proposes terms for each part on offer, every proposal inside its limits, and it says
+ * where an order the player has signed lies outside them. It advises and no more (4.10.1: a
+ * department head may recommend such a commitment and never make it; 9.P1d: the rule proposes
+ * terms and the player authorizes each purchase). It buys nothing, and it neither refuses, cuts
+ * nor changes what the player signs, in any mode: a signed order is carried out as it would be
+ * for a bank with no rule at all.
  *
  * By hand the player's own figures stand. A policy keeps them inside the house's bounds. A
  * department head uses the house's own figures. The rule reads the seller's file (the grade it
@@ -65,7 +68,7 @@ export interface BuyFacts {
   /** Total capital as last reported, and the parts bought that are still owed. */
   readonly capital: number;
   readonly outstanding: number;
-  /** Why nothing may be bought this month; empty where the rule is open. */
+  /** Why the rule proposes nothing this month; empty where it proposes. */
   readonly open: string;
 }
 
@@ -82,15 +85,19 @@ export interface ProposedTerms {
   readonly reason: string;
 }
 
-/** An order the player signed, as the rule judged it: bought as signed where `reason` is empty, and not at all otherwise. */
+/**
+ * An order the player signed, set beside the rule in force. `outside` names the limit of the
+ * rule it lies outside, or is empty where it is inside every one. It is information: the order
+ * is the player's own and is carried out as signed either way.
+ */
 export interface JudgedOrder {
   readonly offer: number;
-  /** The seller's grade and the amount on offer; -1 and 0 where no such part is on offer for the amount signed. */
+  /** The seller's grade and the amount on offer; -1 and 0 where no such part is on offer this month. */
   readonly tier: number;
   readonly offered: number;
   readonly amount: number;
   readonly diligence: number;
-  readonly reason: string;
+  readonly outside: string;
 }
 
 /** The most of one part the rule allows: no more than is on offer, than its share of the legal limit, or than the bank lends one borrower. */
@@ -123,10 +130,13 @@ export function proposeTerms(rule: BuyRule, facts: BuyFacts, offers: readonly Kn
 }
 
 /**
- * Judges the orders the player signed for the month, in the order they were signed. An order is
- * filled as signed or not at all: the rule changes no term of it. One for a part not on offer,
- * a credit weaker than the rule's grade, a lighter look than the rule's, more of one part than
- * the rule allows, or more in all than its limit leaves, is refused.
+ * Sets the orders the player signed for the month beside the rule, in the order they were
+ * signed, and says which limit each lies outside: a credit weaker than the rule's grade, a
+ * lighter look than the rule's, more of one part than the rule allows, more in all than its
+ * limit leaves, or a month in which the rule proposes nothing. `Offer` marks an order for a part
+ * that is not on offer, which the marketplace itself passes over. No order is changed: of a part
+ * on offer the marketplace fills what was signed, up to what is on offer, and every such order
+ * uses the rule's room for those signed after it, inside the rule or not.
  */
 export function judgeOrders(rule: BuyRule, facts: BuyFacts, orders: readonly { readonly offer: number; readonly amount: number; readonly diligence: number }[], offers: readonly KnownOffer[]): JudgedOrder[] {
   const limit = concentrationLimit(rule, facts);
@@ -134,12 +144,13 @@ export function judgeOrders(rule: BuyRule, facts: BuyFacts, orders: readonly { r
   const seen = new Set<number>();
   return orders.map((order) => {
     const offer = offers.find((entry) => entry.id === order.offer);
-    const live = offer !== undefined && offer.expires >= facts.month && !seen.has(order.offer) && Number.isSafeInteger(order.amount) && order.amount > 0 && order.amount <= offer.amount;
+    const live = offer !== undefined && offer.expires >= facts.month && !seen.has(order.offer) && Number.isSafeInteger(order.amount) && order.amount > 0;
     seen.add(order.offer);
     const room = Math.max(0, limit - facts.outstanding - used);
     const known = live ? offer : undefined;
-    const reason = !known ? 'Offer' : facts.open || (known.tier > rule.grade ? 'Grade' : order.diligence < rule.diligence ? 'Diligence' : order.amount > capOf(rule, facts, known.amount) ? 'Amount' : order.amount > room ? 'Concentration' : '');
-    if (!reason) used += order.amount;
-    return { offer: order.offer, tier: known?.tier ?? -1, offered: known?.amount ?? 0, amount: order.amount, diligence: order.diligence, reason };
+    const wanted = known ? Math.min(known.amount, order.amount) : 0;
+    const outside = !known ? 'Offer' : facts.open || (known.tier > rule.grade ? 'Grade' : order.diligence < rule.diligence ? 'Diligence' : wanted > capOf(rule, facts, known.amount) ? 'Amount' : wanted > room ? 'Concentration' : '');
+    used += wanted;
+    return { offer: order.offer, tier: known?.tier ?? -1, offered: known?.amount ?? 0, amount: order.amount, diligence: order.diligence, outside };
   });
 }
