@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 104,
+  "sequence": 105,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T16:17:39.570Z"
+    "heartbeat": "2026-12-21T16:21:43.299Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "a52617ca42986cdc6d2fd7217bc3b784559befc9",
+  "candidate": "c40173bb196bcf8c6fdb9edf9bc9506b5c0ff3de",
   "files": [
     {
       "path": "denovo/README.md",
@@ -392,9 +392,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "73a9f39f3704203c18c30a2abe1316b9958353a9",
-      "bytes": 554217,
-      "sha256": "6b6f9d841ae7e0ccce6034fc9746c32f973c2e555942149df4d21619b1938424"
+      "blob": "8b6c39dd51ed3a2118c1ab84a423758a54e2f63e",
+      "bytes": 558574,
+      "sha256": "7555c8a1aa35d8f391861ca42f763bd436710df2d3e894b3a71f70656015bcbf"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -564,8 +564,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
   },
-  "parent": "4767681d70b2faec507856e7a1547f94fdaa1129",
+  "parent": "4ab67e41ca0d107a1958ea717c58f444083fd9d2",
   "event": "autosave",
-  "nonce": "b13eae4e-a648-4096-a233-f7c4e9c32356",
-  "recordedAt": "2026-12-21T16:17:39.570Z"
+  "nonce": "3abdf245-5b5e-4be2-9b1d-758031e5a828",
+  "recordedAt": "2026-12-21T16:21:43.299Z"
 }
