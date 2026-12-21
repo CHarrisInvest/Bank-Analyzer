@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 194,
+  "sequence": 195,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:23:30.140Z"
+    "heartbeat": "2026-12-21T21:24:13.485Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -616,6 +616,13 @@
       "sha256": "c8d58126c1a64b7abbe137eb48ce71024ed696c335f7b7af9e94c7d4cac9389c"
     },
     {
+      "path": "s27-rf3.md",
+      "mode": "100644",
+      "blob": "e1f2c3f101154c70bfc0f6803b80ff0a2bfafd50",
+      "bytes": 13848,
+      "sha256": "70dc272b5a1c5f8e15344ff07306011a50282e0b60cd664fab1696c70743d6d8"
+    },
+    {
       "path": "s27-round3.json",
       "mode": "100644",
       "blob": "ac3c7fb9223ceeafa99033427c5605dd162e2251",
@@ -634,9 +641,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "A",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -964,7 +971,8 @@
       "A re-review correction 1 independent FAIL, s27-rf1.md. 102/102, lint and typechecks passed. All 711 months and 60 slices checked, A2 and A3 pass. A1 includes one pledged cent, proved by two closed books. Stale scratch write not observed on current closed book, safeguard anyway.",
       "A re-review 2 detects a blocker at month 351 on unchanged invented zero-origination history with all monthly checks passing. Both probes failed. s27-rf2-results.json. Confirm final report and compare candidate. Pledge and earlier examples corrected.",
       "Independent FAIL after round 2 on 65d97aa87e0eedf634d70641138fdfd8df35abc7. s27-rf2.md. A1 and A2 one shared blocker, exhausted mortgage at 351, A3 pass. Prior history cases and pledge fixed, mixed-lender 1600 pass, lint, 138/138, both package typechecks green. Immutable pre/post diff.",
-      "Supplemental Stage 27 correction 3 re-review. Month 351, three original and two additional histories pass. A1/A2 blocker at 369 in staggered growth plus runoff. Positive total capital, significantly undercapitalized, no monthly invariant issues. Inventory and quarterly planning throw. See s27-rf3-results.json and s27-rf3-solvent.txt."
+      "Supplemental Stage 27 correction 3 re-review. Month 351, three original and two additional histories pass. A1/A2 blocker at 369 in staggered growth plus runoff. Positive total capital, significantly undercapitalized, no monthly invariant issues. Inventory and quarterly planning throw. See s27-rf3-results.json and s27-rf3-solvent.txt.",
+      "Independent FAIL after supplemental round 3 at 9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a. A1 and A2 blocked by mortgage growth then runoff. A3 passes. Month 351 and 141 focused tests, lint, typechecks and first independent histories passed. Both staggered probes exit 1. Unchanged patch before and after. See s27-rf3.md and s27-rf3-results.json."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -978,16 +986,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A1/A2 mortgage runoff after growth at month 369. Stage 27 effective attempts 3/3 exhausted."
+      "A1/A2 mortgage growth followed by runoff at 369 throws in quarterlyLoanMarket and industryLots. All 3 Stage 27 corrections used. Phase stopped."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stop before B. Record full independent verdict and compare unchanged tree. Month 369 inventory exception after growth. All 3/3 Stage 27 corrections used. No further implementation permitted."
+    "nextAction": "STOP after supplemental correction 3. No further edits, B, integration, publication or dispatch. Save stop handoff, verify and release."
   },
-  "parent": "d8737d2602718fa66711b363a7fe2c233b18a9af",
+  "parent": "dd0e51eca7a2a2e93945023e934cf7bc05313e41",
   "event": "save",
-  "nonce": "ec468389-d253-44e2-a808-fd98c8dd0d5e",
-  "recordedAt": "2026-12-21T21:23:30.140Z"
+  "nonce": "8cd57cf4-b4bb-44ab-923f-583666f5b972",
+  "recordedAt": "2026-12-21T21:24:13.485Z"
 }
