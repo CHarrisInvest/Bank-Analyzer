@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 108,
+  "sequence": 109,
   "lock": {
-    "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
-    "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T16:27:53.008Z"
+    "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
+    "started": "2026-12-21T17:28:24.689Z",
+    "heartbeat": "2026-12-21T17:28:24.826Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "0c1ab2c3597bf8d233a17ab542b957a28823ebe7",
@@ -564,8 +564,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
   },
-  "parent": "34f85128ce7a2104361386a2330c8b63ec6c070c",
-  "event": "autosave",
-  "nonce": "8b3f4223-5a2e-4ae2-aa45-5047c9d0c99b",
-  "recordedAt": "2026-12-21T16:27:53.008Z"
+  "parent": "3dac62ec3125c5fb1d077b23a6471867621c87b5",
+  "event": "takeover",
+  "nonce": "8c960e62-58e1-40f8-bd00-b437f4a362d6",
+  "recordedAt": "2026-12-21T17:28:24.826Z"
 }
