@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 216,
+  "sequence": 217,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:23:36.288Z"
+    "heartbeat": "2026-12-21T22:25:40.004Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "963ea04d0040bcc40c5cab6bad1ba9f6cf7fa329",
+  "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -59,6 +59,13 @@
       "blob": "e825b0c0bebaaed8b188e2453ee0b70b3eda3747",
       "bytes": 18678,
       "sha256": "4f912929c05d937d78155343f5238df85fad8bb7e9ad3b7b46157ca19711f613"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-market-bank-runoff.test.ts",
+      "mode": "100644",
+      "blob": "affad7772de12c884737523774a3596e79a74cbd",
+      "bytes": 10394,
+      "sha256": "7d11b274a117b4d39b583447f0f7db53345f90b7e47f164822bda17713be0799"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-growth.test.ts",
@@ -1231,8 +1238,8 @@
     "ciCheck": null,
     "nextAction": "Stage 27 A correction 5/5. Fresh fix5 on bank-wide loan runoff at 345, 348, 351, then focused checks and independent review. No sixth fix."
   },
-  "parent": "2d69a15f0eea09e635d0375a34b28d7ac4dcf079",
+  "parent": "096975c833b9a863377af4be1fcc69cc8f19b5cf",
   "event": "autosave",
-  "nonce": "1509fe4d-4756-4f70-a33a-153dff70a1c1",
-  "recordedAt": "2026-12-21T22:23:36.288Z"
+  "nonce": "d6252198-c7e0-4eaa-8185-8b7180c52f75",
+  "recordedAt": "2026-12-21T22:25:40.004Z"
 }
