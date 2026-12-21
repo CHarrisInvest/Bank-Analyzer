@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 16,
+  "sequence": 17,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:07:28.702Z"
+    "heartbeat": "2026-12-21T06:09:34.594Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "ad714ff6aadbd2c7ee0ea1ab9816b20e8d5e146e",
+  "candidate": "e32273bd0fcc7bb6703e4cebb342bc76f4453ad3",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -77,9 +77,9 @@
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
-      "blob": "2a63db632f36f02ad5688ed5fad775d3758f6f55",
-      "bytes": 41871,
-      "sha256": "218aac6aff8350b52ef59912a6d272237f2094da1519ada79d5eb74a9c238db0"
+      "blob": "0f0135449938565e10c1202f0920160539c29b84",
+      "bytes": 41954,
+      "sha256": "49382693d55bb41d6ddfb6c41d0a9a279ce7ba86184cc425440430bf999e05f3"
     },
     {
       "path": "denovo/packages/sim/src/businesses/agency-license.ts",
@@ -154,9 +154,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "7ac1afe5f24f24dcab9b29c3ec3a8005a8d6b2f6",
-      "bytes": 22710,
-      "sha256": "c24a6afd736e5c435bc680a159ae6515508f481b47266275a25e74921ab82df5"
+      "blob": "ef74e4a913b358bc2034fe5558acf0064df3bfe0",
+      "bytes": 22834,
+      "sha256": "6d4ef311d01eaab629ed98122d956950966057d0d94c0e2012ce1a38e1fd31aa"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -224,9 +224,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-desk.test.ts",
       "mode": "100644",
-      "blob": "2efc86d555553b7de39ef4ef29e664cb9cedaf24",
-      "bytes": 29716,
-      "sha256": "8fff488e9743fa75f5a83cd267e927cdc891c1953e5036174e4d22750f622404"
+      "blob": "9bf90f336866c8af7a14f76b214ca2c8406d95c6",
+      "bytes": 30650,
+      "sha256": "d2ee637b678b842933a12c712ab8e718c70bd6fbdb34f20c8dc1e39f0ab0eb55"
     },
     {
       "path": "denovo/packages/sim/test/syndication-fixture.ts",
@@ -297,8 +297,8 @@
     "ciCheck": null,
     "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
   },
-  "parent": "bdf1584775108d152818d554277c05a07d8b5de0",
-  "event": "save",
-  "nonce": "05ce41a4-3110-4ae0-a7ae-77246dd7081a",
-  "recordedAt": "2026-12-21T06:07:28.702Z"
+  "parent": "3e205469705655d79db2769791c69ac462078bf4",
+  "event": "autosave",
+  "nonce": "5cb79134-bad7-462f-bcbb-a5862e2510c7",
+  "recordedAt": "2026-12-21T06:09:34.594Z"
 }

@@ -181,6 +181,20 @@ describe('leading a credit', () => {
     expect(item.weight).toBe(need(piece).weight);
     expect(item.exposure).toBeGreaterThanOrEqual(retained);
     expect(owed).toBeGreaterThanOrEqual(retained);
+    // A second led credit of the same product a month on: together the two carry exactly their joint share of the allowance.
+    const two = clone(s);
+    ask(two, 'ci_term', 3 * legalOf(two));
+    play(two);
+    const pieces = retainedPieces(c, two, 1);
+    expect(pieces).toHaveLength(2);
+    let all = 0;
+    for (let cell = p * per; cell < (p + 1) * per; cell++) all += Number(two.bank.loans.grid.balance[cell]);
+    const reserve = Number(two.bank.loans.allowance[p]), kept = pieces.reduce((a, x) => a + x.balance, 0);
+    expect(pieces.reduce((a, x) => a + x.acl, 0)).toBe(Math.round((reserve * kept) / all));
+    for (const x of pieces) expect(Math.abs(x.acl - (reserve * x.balance) / all)).toBeLessThanOrEqual(1);
+    expect(pieces.reduce((a, x) => a + x.rwa, 0)).toBe(kept * Number(c.loanRiskWeight[p]));
+    expect(kept).toBeLessThanOrEqual(all);
+    for (const x of pieces) expect(x.balance).toBeLessThanOrEqual(x.legal);
   });
 
   it('accepts a credit whose agent’s share is the legal limit and makes only the old overline a cent above', () => {

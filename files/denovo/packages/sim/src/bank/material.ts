@@ -438,7 +438,7 @@ function trim(catalog: Catalog, book: MaterialBook): void {
     [...book.loans]
       // A piece kept of a credit the bank leads is never dropped: others' parts are serviced by it.
       .sort((a, b) => Number(b.agent !== undefined) - Number(a.agent !== undefined) || b.balance - a.balance || a.id - b.id)
-      .slice(0, most)
+      .slice(0, Math.max(most, book.loans.reduce((n, loan) => n + Number(loan.agent !== undefined), 0)))
       .map((loan) => loan.id),
   );
   book.loans = book.loans.filter((loan) => keep.has(loan.id));

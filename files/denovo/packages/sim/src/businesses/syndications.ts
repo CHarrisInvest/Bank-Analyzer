@@ -251,6 +251,7 @@ export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book) {
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
     loss: sum((r) => r.loss + r.forgiven), inKind: sum((r) => r.inKind),
     stock: book.credits.reduce((n, x) => n + others(x, x.balance), 0), retained: book.credits.reduce((n, x) => n + x.balance, 0),
+    // A bank desk pays its costs in cash each month and services every credit it leads: nothing waits and nothing is owed.
     queue: 0, unpaid: 0, revenue: fee - partner + skim };
 }
 
