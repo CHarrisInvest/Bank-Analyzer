@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 261,
+  "sequence": 262,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:46:40.639Z"
+    "heartbeat": "2026-12-21T23:47:52.530Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -516,6 +516,13 @@
       "blob": "86a21223eac80aaeb138f3ace7c1298cd30fb052",
       "bytes": 499,
       "sha256": "1eaf4e35203aeb6406b5fa54a5d99be51e95000861f2466f917e7aa00ae5b37a"
+    },
+    {
+      "path": "s27-c1-stop.md",
+      "mode": "100644",
+      "blob": "4c664feed364b104d281024171290def44a0a30d",
+      "bytes": 4435,
+      "sha256": "5ab7674a299d5ba6a74881ac04afee41e1781423ee345a46c9a390034cdc679c"
     },
     {
       "path": "s27-c1.md",
@@ -1145,7 +1152,7 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BLOCKED",
     "unit": "C",
     "role": "coordinator",
     "completedUnits": [
@@ -1787,7 +1794,8 @@
       "C1 initial checks on 7051cd3e. One prefer-const in new test. 148/149, 10/10 new checks. Inherited franchise.test.ts:451 timed out 20426 ms at unchanged 20000 ms. Preserve s27-c1-initial.txt. Only finish test declaration then check full inherited file separately, no waivers.",
       "Isolated unchanged franchise file repeated the timeout at line 451. Exit 1, 26/27 passed, 20422ms vs 20000ms. No other failure. Investigate Stage 26 baseline separately. Preserve both timeouts. C1 const lint and 10/10 new checks passed, no change to implementation since 253.",
       "C1 types and parity passed 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. HEAD month.ts original SHA256 754e72e97c2ba4dd7ac1053c7149481974edfa63b53bbcfc5af90f15c8039509 with only 18 imports relocated in scratch. Strict deep equality of original resolve, current resolve and split state, flows, runoff, accrual traces, brokered runoff and payout arrays over 4 x 600 months x 4 invented banks. See s27-c1-parity*. No trade or live wiring tested.",
-      "Control c5c44b2d repeated franchise:451 timeout 21571 ms, 26/27, on original Stage 26 tree. See s27-franchise-diagnostic.md. No changed gate or extra W8 use."
+      "Control c5c44b2d repeated franchise:451 timeout 21571 ms, 26/27, on original Stage 26 tree. See s27-franchise-diagnostic.md. No changed gate or extra W8 use.",
+      "C1 bounded handoff verified on 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. No C verdict. Clean detached Stage 26 control removed. See s27-c1-stop.md. Preserve all five spent attempts."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1808,10 +1816,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "End control diagnostic, remove only own clean detached worktree. Complete C1 handoff with timeout and owner choice unresolved."
+    "nextAction": "Stage 27 C1. See s27-c1-stop.md. Resolve inherited franchise timeout under 20s gate and obtain shared matched-loan accounting decision. Fresh C continuation only after both. Five fixes spent."
   },
-  "parent": "bbba0073e453c2d764db1bbd3d3df362255c6898",
+  "parent": "557c9f7c97840fb4075012e5967964365d4d9a8a",
   "event": "save",
-  "nonce": "5a287c03-daba-4648-8bca-e426b8c9334a",
-  "recordedAt": "2026-12-21T23:46:40.639Z"
+  "nonce": "5af78f6c-d8d5-4fee-98fe-40e736048f99",
+  "recordedAt": "2026-12-21T23:47:52.530Z"
 }
