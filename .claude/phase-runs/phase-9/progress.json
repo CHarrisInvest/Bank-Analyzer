@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 98,
+  "sequence": 99,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T15:53:29.541Z"
+    "heartbeat": "2026-12-21T15:59:16.859Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "0d588b4d62833aec213e68e836e3a6369f6d5b3d",
@@ -488,15 +488,22 @@
       "blob": "41fa9912969ba2b7e38095e5b8e8cdf3ac140ea7",
       "bytes": 21740,
       "sha256": "96f5c80fae8671b30c182062cadb540d595a26536047288b8e97428e134d0b03"
+    },
+    {
+      "path": "s26-rC2-report.md",
+      "mode": "100644",
+      "blob": "428c2430c9b8002d1cf233f562633811bb649007",
+      "bytes": 31372,
+      "sha256": "6419193d4e51ab1502084bdd1394c1998ab2c4e796adb0dd73ebb4dc4f30e1ff"
     }
   ],
   "progress": {
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "REVIEWING",
-    "unit": "26-review-C2",
-    "role": "reviewer",
+    "status": "REVIEW_FAILED",
+    "unit": "26",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
     "checks": [],
@@ -531,7 +538,8 @@
       "rC C-2 BLOCKING records state more than the code does (9.26.24 led pieces move with cohorts; 9.26.6 losses shared pro rata) - follow rA B1/B2; C-3 BLOCKING 9.26.18-19 recorded incompletely and STATUS says no decision pending (agrees with rB F2)",
       "rC non-blocking N1-N7: band is close to a restatement of own costs; servicing revenue the old overline earns anyway; $300k floor light vs 12 s4.6 (Stage 36/Phase 12); one-cent float rounding in study schedule; approval paragraph omits three parts; two stale STATUS lines; four open items lack a closure check; handoff test count off by one. Study, CLI, I2, I3, I4, I5-I6 PASS on rC recomputation; union of portions covers all 51 files and every checklist item",
       "rA2 PASS (evidence/s26-rA2-report.md): rA B1/rB F1, rA B2, N1, N2, rB N1, rB N2 closed with independent probes; R1-R5, C1-C3, C5 timing, C11, I1, I2, I4, I5 pass. Non-blocking NB1 held late piece makes projections materially off (90-day case; open item 23 reworded with figures; owner to reconsider 9.26.34), NB2 no participant interest in the falling and cure months (open item 18 widened; Stage 27), NB3 record wording on note timing (9.26.35 and open item 22 corrected)",
-      "rB2 FAIL (evidence/s26-rB2-report.md): earlier F2/C-3, F1 (C10 side), N1, N2 closed; R6-R9, C4-C7, C9-C11 pass. NEW B2-1 BLOCKING: a desk close records total capital as last reported unclamped (syndications.ts:175) and validation requires it >= 0 (:482-484): an open bank with negative reported total capital throws Invalid syndication close with invariants on and its save is refused on load; untested. Non-blocking: wording of outside-the-rule log lines when nothing is proposed; raw cents in log/change-list lines (Stage 35)"
+      "rB2 FAIL (evidence/s26-rB2-report.md): earlier F2/C-3, F1 (C10 side), N1, N2 closed; R6-R9, C4-C7, C9-C11 pass. NEW B2-1 BLOCKING: a desk close records total capital as last reported unclamped (syndications.ts:175) and validation requires it >= 0 (:482-484): an open bank with negative reported total capital throws Invalid syndication close with invariants on and its save is refused on load; untested. Non-blocking: wording of outside-the-rule log lines when nothing is proposed; raw cents in log/change-list lines (Stage 35)",
+      "rC2 portion PASS, stage FAIL (evidence/s26-rC2-report.md): study, CLI, I2-I7, D1-D4 hold; C-1..C-3 closed. B2-1 confirmed independently and wider: also in runoff, and persists after capital recovers (every close re-read on load). Sibling search found no second defect. Non-blocking record additions C2-1..C2-5 and rB2 two wording points required in the same records edit"
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -547,10 +555,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rB2 FAILED on one new blocker (B2-1). Run re-reviewer C2 on the same candidate (study, CLI, inherited, records, integration) to collect everything, then corrective round 2 of 2 (the last): fix B2-1 and any C2 finding, then a fresh final reviewer on the delta and the combined evidence. Stop after Stage 26 DONE or on a second failed fix"
+    "nextAction": "Re-review of candidate 0d588b4d FAILED on B2-1 only. Start corrective round 2 of 2 (the last)"
   },
-  "parent": "b8b7f286605d4c339e1e76569f01e4971b20a884",
-  "event": "heartbeat",
-  "nonce": "f43d3a0c-d551-4202-9eae-f072695aae00",
-  "recordedAt": "2026-12-21T15:53:29.541Z"
+  "parent": "2b124b031464dee5915e43e423264cd98e3bf5df",
+  "event": "save",
+  "nonce": "a1c6f51c-d670-40b0-9376-9ef073879817",
+  "recordedAt": "2026-12-21T15:59:16.859Z"
 }
