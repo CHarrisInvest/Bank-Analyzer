@@ -214,7 +214,9 @@ export function businessView(
         constraints.funding=!!agent;
         constraints.staffing=!!h?.seats;
         constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
-        constraints.capacity=h?.slots??0;
+        // Credits the desk can still take on: the month's leading capacity as last locked, inside the room its seats have left
+        // to administer after what that month led. Nothing while it may not lead.
+        constraints.capacity=h&&agent&&!h.reason?Math.max(0,Math.min(h.capacity,h.seats*catalog.config.syndications.span-agent.book.credits.length)):0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
       const swaps=state.entityBooks?.swaps?.find(d=>d.id===c.id);
