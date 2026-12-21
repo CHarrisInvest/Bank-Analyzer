@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 191,
+  "sequence": 192,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:19:28.017Z"
+    "heartbeat": "2026-12-21T21:20:35.275Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -567,6 +567,20 @@
       "sha256": "e083dba5221c0532dd570796301f2bf07759f1c5dbd8a3240d859b3b0c2ac666"
     },
     {
+      "path": "s27-rf3-measures.md",
+      "mode": "100644",
+      "blob": "96294f1c0f0cbb5efefab0d4ed906677fe3dac1a",
+      "bytes": 757,
+      "sha256": "7cfbfc45716bfba1a6c75596ad071e8badd42c8dd0a4e1c398aa9c73bcb95d05"
+    },
+    {
+      "path": "s27-rf3-probe.txt",
+      "mode": "100644",
+      "blob": "fa2c5b9b105b38840d69950498f419456294b8be",
+      "bytes": 15971,
+      "sha256": "9339d1cde7d326362bee53d431eb058ffd9ba6721cdc492245a12ec43d9f0fd3"
+    },
+    {
       "path": "s27-rf3-sim.json",
       "mode": "100644",
       "blob": "5b01f088e2413917a33710c3ebace7f740623617",
@@ -888,6 +902,13 @@
       {
         "id": "s27-rf3-probe",
         "command": "node --import tsx /workspace/scratch/stage27/rf3/probe.ts",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf3-measures.md"
+      },
+      {
+        "id": "s27-rf3-extra",
+        "command": "node --import tsx /workspace/scratch/stage27/rf3/staggered.ts",
         "result": "running"
       }
     ],
@@ -925,10 +946,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf3 typechecks passed. Run the authorized independent runoff and collateral probe, verify evidence and full diff for A re-review. No later task without PASS."
+    "nextAction": "Independent five 600-month histories and lender checks passed. Run bounded staggered originations probe, then A report and full patch comparison."
   },
-  "parent": "2d6a18eacb3c97c4282cf12729924621cc772f65",
+  "parent": "9d4d9ba083d22cbc46c5f6b61d9d0b1eb5b7bd39",
   "event": "save",
-  "nonce": "9fb44713-1fcd-47f9-a294-7f0b44350825",
-  "recordedAt": "2026-12-21T21:19:28.017Z"
+  "nonce": "5df01276-6c19-4bc3-b6d6-0534c059587c",
+  "recordedAt": "2026-12-21T21:20:35.275Z"
 }
