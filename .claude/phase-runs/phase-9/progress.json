@@ -2,15 +2,65 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 5,
+  "sequence": 6,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T05:36:44.288Z"
+    "heartbeat": "2026-12-21T05:46:51.778Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "649565f8517d0c615be4d157e47b4183a30e9609",
-  "files": [],
+  "candidate": "c884ca791072c573943efb68e4440cfa4468d7a2",
+  "files": [
+    {
+      "path": "denovo/packages/config/data/accounting/coa.json",
+      "mode": "100644",
+      "blob": "e07eb9889d3c87cc3c8e71a65fd2ef4c25baa0cd",
+      "bytes": 33809,
+      "sha256": "56030779e7b8f041f9aaeefbf59cad4d2857f13ca45147779a4bb3edf6b9deb0"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/authority.json",
+      "mode": "100644",
+      "blob": "2678cf992e27ae24b1629b60189611bf4d8848c2",
+      "bytes": 11758,
+      "sha256": "98f0bf63290cb599d0b8957af8f4713a5674df83a758604a5910643d7756293f"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/syndications.json",
+      "mode": "100644",
+      "blob": "461541e5195380ee9140eb408ae344c7355615e6",
+      "bytes": 1607,
+      "sha256": "6f1b48d19eab9c5222ba17a3db6aff9892f7e8353aa3b0bc98be507e6257233d"
+    },
+    {
+      "path": "denovo/packages/config/src/authority.ts",
+      "mode": "100644",
+      "blob": "acab1b087cb37251d99d8c988b2af72091997e86",
+      "bytes": 10221,
+      "sha256": "ac6cfeced0a4a8fb3555405641fb460da54eb8885f967e13cd4e0df233be93a8"
+    },
+    {
+      "path": "denovo/packages/config/src/bank.ts",
+      "mode": "100644",
+      "blob": "0519317ec29068861fe311db2d323c940a0661bb",
+      "bytes": 14302,
+      "sha256": "4db545bd35f6a5570ac583c626c2eccd4e34d3c0f9f40dd79b33997a8b3da3d3"
+    },
+    {
+      "path": "denovo/packages/config/src/index.ts",
+      "mode": "100644",
+      "blob": "ce0625306c70cd812a6576dcbe8c8f1bf07ecd69",
+      "bytes": 9634,
+      "sha256": "b35ba3ce627aed941ca62da705f1656e594e05e5a24a442c6339c27f85461e17"
+    },
+    {
+      "path": "denovo/packages/config/src/syndications.ts",
+      "mode": "100644",
+      "blob": "ff3c09c978b9bb5402ebed9cef09c9e3d90074c8",
+      "bytes": 2681,
+      "sha256": "9470bca265cb1d32510f56e2521df4791ea1b532fb0515baa45828a59554247d"
+    }
+  ],
   "evidence": [
     {
       "path": "s26-checklist.md",
@@ -51,8 +101,8 @@
     "ciCheck": null,
     "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
   },
-  "parent": "0562f8b5145a109e5fac61d270bf828c5ac688da",
-  "event": "save",
-  "nonce": "5e7d5220-04df-48a5-9951-52caca9c3373",
-  "recordedAt": "2026-12-21T05:36:44.288Z"
+  "parent": "6e1783f510cd1fe3c8434e1fce884d8f17035672",
+  "event": "autosave",
+  "nonce": "8a854c1b-3b3c-422b-ae4f-99ccff9daa64",
+  "recordedAt": "2026-12-21T05:46:51.778Z"
 }

@@ -1,0 +1,12 @@
+{
+ "schemaVersion":1,
+ "source":"12 ID 20 and §4.6, 07 §§10–11 and 15, 4.10.1, 9.P1d. All figures in cents or decimal rates. Judgment (W8), set once and frozen before any result was observed: the agent keeps at least a tenth of a credit it leads and by default half its legal limit; arrangement fees of 25, 50 and 100 bp on the parts placed; an invented panel of twelve participants taking at most $5M each and $200M a month in ordinary markets; a loaded producer at $192k and a platform at $108k a year, $150 a month to administer a credit and a $4k step for every 25. About $300k a year of fixed cost against 50 bp implies $60M placed a year, $30–120M across the fee range. Allow two to six years to recover setup and ramp. The 12 §5 arrow from customer derivatives is advice. No participant is named: a label and a number.",
+ "advice":300000000000,"dependency":"customerSwaps",
+ "products":["ci_term","ci_line","cre_owner_occ","cre_nonowner_office","cre_nonowner_retail","cre_nonowner_industrial","cre_nonowner_hotel","cre_nonowner_other","multifamily"],
+ "hold":{"least":0.1,"standard":0.5},"skin":0.1,"fees":[0.0025,0.005,0.01],
+ "panel":{"label":"Participant","members":12,"ticket":500000000,"monthly":20000000000},
+ "staff":1600000,"platform":900000,"administer":15000,"step":400000,"span":25,"capacity":4,
+ "bands":{"annual":[3000000000,12000000000],"months":[24,72]},
+ "study":{"assets":[100000000000,300000000000,1000000000000],"tickets":[1000000000,2500000000,7500000000],
+ "credits":[6,12,24],"staff":[1,2,3],"life":60,"stress":0.5,"loss":0.004,"capital":0.12,"horizon":120,"ramp":12}
+}
