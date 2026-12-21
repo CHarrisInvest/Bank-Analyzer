@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 81,
+  "sequence": 82,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T11:10:12.425Z"
+    "heartbeat": "2026-12-21T11:12:15.429Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "df0d7ae1f9e867b3569bd957359fdd93899ddccf",
+  "candidate": "416ef9b752775d9f1049c2dbef525a12f3867289",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "6695467a38fd7a008fb903018a44efed1bbd8eb0",
-      "bytes": 496950,
-      "sha256": "96a1dfaf6ab377bd25dbe04a6e636522404a1db97bea009c838e00c92629c170"
+      "blob": "25374ce106570900600c8bfe3c0be477c7e06d68",
+      "bytes": 499958,
+      "sha256": "62c16b35445ff02d6d3897ac2303e7b8e064b3a0e140bbf264eeaaea5736731d"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -385,9 +385,9 @@
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
-      "blob": "0d18bbb17bbd0fbfa333ef90bc4c84f7ad8a95fc",
-      "bytes": 553194,
-      "sha256": "739c12f3bf9639d66cbd2f14b95053656c4f937537644865e30bf335295fa748"
+      "blob": "899116494188865842de7040d27dd5c6e16140fe",
+      "bytes": 553256,
+      "sha256": "bde18056848b6e70cd03eeaf36ce78bc0a9150ab1d8319d4bd3582c83875db56"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -515,8 +515,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1b (records C-1..C-3 and N5-N7, defaults revised/superseded/added, final focused verification) running; then fresh re-reviews A2, B2, C2 with the final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "fd0a5e04fe302d32c065c43761427941d25856f2",
+  "parent": "112f89e2f81c4ee4655fd69cec40a4fb03a4a4bc",
   "event": "autosave",
-  "nonce": "f4cf41f8-e7cf-4f82-8a9b-d6f512f3ae50",
-  "recordedAt": "2026-12-21T11:10:12.425Z"
+  "nonce": "0801ccdb-746e-46ee-9cb0-0913664b24c0",
+  "recordedAt": "2026-12-21T11:12:15.429Z"
 }

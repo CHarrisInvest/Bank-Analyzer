@@ -7202,10 +7202,16 @@ cents, annual decimal rates and zero-based months, on an invented
 bank through the real month runner with every invariant checked.
 `timing` follows the launch, `led` a credit and its journal,
 `boundary` the legal limit at the cent, `servicing` and `default` the
-participants' parts through payoff and loss, `purchases` the rule in
-each mode, `windDown` the exit, `profitability` the line's rows and
-`study` the break-even study beside funded installations. Nothing
-reads the shipped data. Two runs match byte for byte (2,860,155 bytes).
+participants' parts through payoff and loss, `workout` an A/B note
+shared with them, `purchases` the rule in each mode, `windDown` the
+exit, `profitability` the line's rows and `study` the break-even
+study beside funded installations. Nothing reads the shipped data.
+Two runs match byte for byte (2,864,041 bytes).
+
+The independent whole-stage review failed the first candidate on
+three engine findings and on these records. One corrective round
+followed: [what it changed](#corrective-round-1) is at the end, and
+the sections below describe the code as corrected.
 
 ### Authority and timing
 
@@ -7223,7 +7229,9 @@ derivatives are advice; the invented bank has $40M of assets.
 
 On the build route the board's consent lapses as the six turns end
 (month 9) and is renewed in month 10, as in every Phase 9 fixture.
-No desk exists before its commitment is funded. Lift-out joins on the
+Renewed in month 9 instead, the business is effective in month 9,
+exactly six turns after its review and not a turn sooner. No desk
+exists before its commitment is funded. Lift-out joins on the
 same hiring lag and brings no book. Buy and a sale are proposals with
 terms and valuation only (9.P1a).
 
@@ -7289,6 +7297,32 @@ $866,397.78 × placed ÷ kept is $6,064,784.49 to the cent. It paid no
 interest from the month it fell behind, so no servicing fee was
 kept. 2377 was zero at all 46 closes.
 
+**Workout.** An A/B note (07 §8.4; the shipped program forgives 25%
+and expects 30% of that back, collected in months 6–24) is shared pro
+rata as every other loss is. The stand-in lends on no property, so
+this part of the example plays an invented county that also asks for
+office loans: `cre_nonowner_office`, led in month 18 with
+$15,476,963.16 asked, $1,934,620.39 kept and $13,542,342.77 placed.
+The player orders the split in month 21 on a piece of $1,924,803.52.
+
+| | Bank's piece | Participants' parts |
+|---|---|---|
+| Written off in month 21 | $481,200.88 | $3,368,406.17 |
+| Still to be collected | $144,360.26 | $1,010,521.82, a claim and no loss |
+| Lost for good | $336,840.62 | $2,357,884.35 |
+| Collected, ages 6–23 | $7,597.90 a month | $53,185.30 a month |
+| Collected, age 24 | $7,598.06 | $53,186.42 |
+
+The participants' loss is $336,840.62 × placed ÷ kept, $2,357,884.34,
+and one cent of rounding. No cash moves in the month of the split.
+Each later collection is `collected` and `remitted` through 2377,
+which is zero at every close, and what they are paid is always
+floor(placed × what has come due of the bank's share ÷ kept). The
+nineteen collections come to $1,010,521.82, the note closes, and
+every cent of the $13,542,342.77 placed is accounted for once. A
+credit stays on the desk's book until its note is collected, even
+after its piece is gone (9.26.36).
+
 ### Buying under the rule
 
 Adverse selection (07 §15) is the existing marketplace's: 12 parts
@@ -7304,18 +7338,35 @@ With the player's own rule at its widest (all of the legal limit,
 any tier, no look, twice capital) and five parts on offer, legal
 limit $3,913,832.97:
 
-| Mode | Rule in force | Proposed | Unsigned | Signed outside the house's rule |
+| Mode | Rule in force | Proposed | Unsigned | Signed: a tier-4 part with no look, and a tier-1 part after a thorough look |
 |---|---|---|---|---|
-| Manual | the player's own | all five, at most $3,913,832.97 each | nothing bought | both bought, $4,413,832.97 |
-| Policy | 0.5 of the limit, tier 3, standard look, 0.5 of capital | four, at most $1,956,916.48; tier 4 refused | nothing bought | `Grade` and `Amount` (one cent over), nothing looked into or paid |
-| Delegated | 0.25, tier 2, standard look, 0.25 of capital | three, at most $978,458.24; tiers 3 and 4 refused | nothing bought | `Grade` and `Amount`, nothing looked into or paid |
+| Manual | the player's own | all five, at most $3,913,832.97 each | nothing bought | inside its own rule. Both bought, $4,413,832.97, after an $18,000.00 look |
+| Policy | 0.5 of the limit, tier 3, standard look, 0.5 of capital | four, at most $1,956,916.48; the tier-4 part not proposed | nothing bought | outside: `Grade`, and `Amount` at $1,956,916.49, one cent over. Both bought as signed, $2,456,916.49, after the same look |
+| Delegated | 0.25, tier 2, standard look, 0.25 of capital | three, at most $978,458.24; tiers 3 and 4 not proposed | nothing bought | outside: `Grade`, and `Amount` at $978,458.25, one cent over. Both bought as signed, $1,478,458.25, after the same look |
 
-The rule proposes and bounds. It orders nothing in any mode, and no
-style, set-all, forecast, preview or earlier decision signs for the
-player. Under Policy or Delegated the player's own signed order can
-be refused by the rule in force (9.26.18): take the desk by hand or
-widen the rule first. Under a department head buying is closed while
-the bank is short of capital, held by an order, or run on (9.26.32).
+The rule advises (4.10.1, 9.P1d). It orders nothing in any mode, and
+no style, set-all, forecast, preview or earlier decision signs for
+the player. It stops nothing either: an order the player signs
+outside the rule in force is carried out as signed, and the view
+(`purchase.judged`), the change list and the business log name the
+limit it lies outside. A bank with a desk, in each mode and with the
+desk effective, suspended or running off, buys exactly what a bank
+that never had a desk buys, under the marketplace's own checks: the
+part on offer that month, the bank's limit on one borrower and the
+month's lending room.
+
+The rule proposes nothing while the desk is suspended or running
+off, and under a department head while the bank is not well
+capitalized, held by an order or run on (9.26.19–20, 9.26.32). None
+of those stops a signed order: a bank that is not well capitalized
+can still buy by the player's own order, as it could before this
+stage. Where the player never set a rule the house's figures are the
+rule in every mode. A desk takes the staffing area's mode, which the
+Balanced style a bank opens in hands to a department head. After a
+conversion the partner desk governs and starts with the player's own
+rule of the desk it replaces. An order for a part not on offer is
+passed over by the marketplace and is not said to be outside the
+rule (9.26.39).
 
 ### Leaving, and the line's rows
 
