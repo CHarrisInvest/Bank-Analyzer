@@ -1,0 +1,289 @@
+{
+  "tip": "db2165095ab8d1e0d796b8f118b4a68d47bdcaf6",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
+  "patchSha256": "b2e20482c0c303be2a2b078a6cd70375074f19a1258e80c48eb56e47da1f90b2",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-rf4-probe3",
+      "command": "node --import tsx /workspace/scratch/stage27/rf4/probe3.ts",
+      "start": "2026-12-21T22:08:09.667Z",
+      "end": "2026-12-21T22:08:19.675Z",
+      "ms": 9996,
+      "exit": 1,
+      "probeSha256": "70f2dc68bf3061ba45452db9cba8e41dd9a340a41e527425cf2e296c03128173",
+      "sha256": "3f9747e47abedc8f689340b05c02eca6968c271f551a04fd31576d1fb64f4764",
+      "summary": []
+    }
+  ],
+  "refusals": [
+    {
+      "name": "exact 2x boundary with producing peer",
+      "i": 345,
+      "b": 0,
+      "exception": "RangeError: Invalid industry loan amount",
+      "delivery": "RangeError: Invalid industry loan amount",
+      "opening": {
+        "assets": 4416000000000,
+        "category": "wellCapitalized"
+      },
+      "initial": 1656000000000,
+      "community": true,
+      "closed": -1,
+      "run": 0,
+      "emergency": 0,
+      "marketed": -1,
+      "enforcement": 0,
+      "filed": 1,
+      "cash": 617105507905.1318,
+      "category": "wellCapitalized",
+      "id": "mortgage",
+      "bp": 0,
+      "ix": 9,
+      "start": 0,
+      "cells": [
+        7.938094267606657e-21,
+        5.518652847476034e-19,
+        6.943387476133822e-06,
+        0.00020033384186580487,
+        3.707477466621349e-05,
+        8.226082865843021e-07
+      ],
+      "terms": [
+        12,
+        11.914381980895996,
+        6.75299072265625,
+        6.409543991088867,
+        6.407904624938965,
+        6.407373428344727
+      ],
+      "grid": 0.000245174612294737,
+      "sheet": -0.0003862111892445341,
+      "acl": 0,
+      "capital": 859047212285.6984,
+      "gap": 0.0006313858015392711,
+      "limit": 0.0004,
+      "signed": 2,
+      "combined": 0.0010789133069966724
+    },
+    {
+      "name": "noncommunity 2x boundary with producing peer",
+      "i": 345,
+      "b": 0,
+      "exception": "RangeError: Invalid industry loan amount",
+      "delivery": "RangeError: Invalid industry loan amount",
+      "opening": {
+        "assets": 4416000000000,
+        "category": "wellCapitalized"
+      },
+      "initial": 1656000000000,
+      "community": false,
+      "closed": -1,
+      "run": 0,
+      "emergency": 0,
+      "marketed": -1,
+      "enforcement": 0,
+      "filed": 1,
+      "cash": 617105507905.1318,
+      "category": "wellCapitalized",
+      "id": "mortgage",
+      "bp": 0,
+      "ix": 9,
+      "start": 0,
+      "cells": [
+        7.938094267606657e-21,
+        5.518652847476034e-19,
+        6.943387476133822e-06,
+        0.00020033384186580487,
+        3.707477466621349e-05,
+        8.226082865843021e-07
+      ],
+      "terms": [
+        12,
+        11.914381980895996,
+        6.75299072265625,
+        6.409543991088867,
+        6.407904624938965,
+        6.407373428344727
+      ],
+      "grid": 0.000245174612294737,
+      "sheet": -0.0003862111892445341,
+      "acl": 0,
+      "capital": 859047212285.6984,
+      "gap": 0.0006313858015392711,
+      "limit": 0.0004,
+      "signed": 2,
+      "combined": 0.0010789133069966724
+    },
+    {
+      "name": "noncommunity scaled",
+      "i": 345,
+      "b": 38,
+      "exception": "RangeError: Invalid industry loan amount",
+      "delivery": "RangeError: Invalid industry loan amount",
+      "opening": {
+        "assets": 3152000000000,
+        "category": "wellCapitalized"
+      },
+      "initial": 1182000000000,
+      "community": false,
+      "closed": -1,
+      "run": 0,
+      "emergency": 0,
+      "marketed": -1,
+      "enforcement": 0,
+      "filed": 1,
+      "cash": 440470236392.3143,
+      "category": "wellCapitalized",
+      "id": "mortgage",
+      "bp": 950,
+      "ix": 2251,
+      "start": 5700,
+      "cells": [
+        5.665958589560398e-21,
+        3.9390384454814695e-19,
+        4.955968597095998e-06,
+        0.0001429919088679978,
+        2.6462792062481045e-05,
+        5.871515668736351e-07
+      ],
+      "terms": [
+        12,
+        11.914381980895996,
+        6.75299072265625,
+        6.409543991088867,
+        6.407904624938965,
+        6.407373428344727
+      ],
+      "grid": 0.00017499782109444887,
+      "sheet": -0.00022908632651663652,
+      "acl": 0,
+      "capital": 613160523766.8162,
+      "gap": 0.0004040841476110854,
+      "limit": 0.0004,
+      "signed": 3,
+      "combined": 0.00046172928968948504
+    }
+  ],
+  "controls": [
+    {
+      "name": "exact 2x boundary with producing peer",
+      "i": 345,
+      "bad": [
+        0
+      ],
+      "eligible": 3126940907,
+      "delivered": 3126940907
+    },
+    {
+      "name": "exact 2x boundary with producing peer",
+      "i": 348,
+      "bad": [
+        0
+      ],
+      "eligible": 3126945814,
+      "delivered": 3126945814
+    },
+    {
+      "name": "exact 2x boundary with producing peer",
+      "i": 351,
+      "bad": [
+        0
+      ],
+      "eligible": 3126950322,
+      "delivered": 3126950322
+    },
+    {
+      "name": "noncommunity 2x boundary with producing peer",
+      "i": 345,
+      "bad": [
+        0
+      ],
+      "eligible": 3126940907,
+      "delivered": 3126940907
+    },
+    {
+      "name": "noncommunity 2x boundary with producing peer",
+      "i": 348,
+      "bad": [
+        0
+      ],
+      "eligible": 3126945814,
+      "delivered": 3126945814
+    },
+    {
+      "name": "noncommunity 2x boundary with producing peer",
+      "i": 351,
+      "bad": [
+        0
+      ],
+      "eligible": 3126950322,
+      "delivered": 3126950322
+    },
+    {
+      "name": "noncommunity scaled",
+      "i": 345,
+      "bad": [
+        38
+      ],
+      "eligible": 3126940907,
+      "delivered": 3126940907
+    }
+  ],
+  "panels": [
+    {
+      "checks": 600,
+      "quarters": 200,
+      "rows": 1,
+      "quarterExceptions": 3,
+      "deliveriesFailed": 3,
+      "peak": 0.0006313858015392711,
+      "peakBalance": 15695050303959.238,
+      "panel": "exact 2x boundary with producing peer"
+    },
+    {
+      "checks": 600,
+      "quarters": 200,
+      "rows": 1,
+      "quarterExceptions": 3,
+      "deliveriesFailed": 3,
+      "peak": 0.0006313858015392711,
+      "peakBalance": 15695050303959.238,
+      "panel": "noncommunity 2x boundary with producing peer"
+    },
+    {
+      "checks": 600,
+      "quarters": 200,
+      "rows": 40,
+      "quarterExceptions": 1,
+      "deliveriesFailed": 1,
+      "peak": 0.0004040841476110854,
+      "peakBalance": 11646182264242.729,
+      "panel": "noncommunity scaled"
+    },
+    {
+      "checks": 600,
+      "quarters": 200,
+      "rows": 30,
+      "quarterExceptions": 0,
+      "deliveriesFailed": 0,
+      "peak": 0.00031569290076963554,
+      "peakBalance": 8533773231288.963,
+      "panel": "noncommunity same assets varied mix true"
+    },
+    {
+      "checks": 600,
+      "quarters": 200,
+      "rows": 30,
+      "quarterExceptions": 0,
+      "deliveriesFailed": 0,
+      "peak": 0.00024843247942064536,
+      "peakBalance": 8534162597969.565,
+      "panel": "noncommunity same assets varied mix false"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict'
+import {bankConfig,loanMarketSchema} from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import * as x from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import {industryFixture,FIXTURE_BANKS} from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import {quarterlyLoanMarket,industryLots,canTrade,successor,marketBook} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts'
+import {createIndustryRuns} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts'
+const failed:string[]=[]
+function part(label:string,fn:()=>unknown){
+ try{console.log('ok',label,JSON.stringify(fn()))}
+ catch(error){failed.push(label);console.error('FAIL',label,error)}
+}
+const cfg=bankConfig, cat=x.buildCatalog(cfg)
+const rates=x.marketRatesFromMacro({fedFundsEffective:.0363,interestOnReserves:.0365,sofr:.0363,primeRate:.0675,mortgage30y:.0649,
+  treasury3m:.0381,treasury6m:.0387,treasury1y:.0391,treasury2y:.0411,treasury5y:.0421,treasury10y:.0447,treasury30y:.0495})
+const MM=1000000,A=FIXTURE_BANKS[0]
+const product=(id:string)=>cat.loans.findIndex(l=>l.id===id)
+const bankWith=(overrides:any,name='Test')=>({...A,name,values:{...A.values,...overrides}})
+const sum=(v:ArrayLike<number>)=>Array.from(v).reduce((a,b)=>a+b,0)
+const face=(v:any[])=>sum(v.map(l=>l.principal))
+function environment(banks=FIXTURE_BANKS,pooled=true){
+ const model=x.buildIndustryModel(cfg.industry,cfg.tiers,cfg.cohorts.aiSeasoningBucketMonths,industryFixture({banks}),x.industryCreditParts(cfg),pooled)
+ const run=createIndustryRuns(model,{capital:cfg.capital,runs:cfg.runs,loans:cfg.loanProducts,borrowing:cfg.borrowing})
+ const state=x.createIndustryState(model,rates), B=model.books.length, W=model.cohortTiers*model.buckets
+ const index=(id:string)=>model.books.findIndex(k=>k.id===id)
+ const read=(b:number,k:number,s=state)=>{
+   let bp=b*B+k
+   const {line,id}=model.books[k]
+   let ix=b*model.sheet.count+line, start=bp*W,end=start+W
+   let cells=s.loans.balance.subarray(start,end),terms=s.loans.remTerm.subarray(start,end)
+   return {i:s.creditMonths,b,id,bp,ix,start,cells:Array.from(cells),terms:Array.from(terms),grid:sum(cells),sheet:s.sheet[ix],acl:s.allowance[bp],capital:run.capital.measure(s,b).totalCapital}
+ }
+ const review=(month:number,stress=1,mode:any='game',s=state)=>quarterlyLoanMarket(cat,model,s,run,month,mode,stress)
+ const supply=(b:number,k:number,i:number,qty=1,s=state,claims=new Map())=>{
+   const from=Math.floor(i/3)*3
+   const mand={bank:b,from,expires:from+3,saleRoom:qty,orders:[{book:k,buy:0,sell:qty,product:product(model.config.books[model.books[k].id].product)}]}
+   return industryLots(cat,model,s,mand as any,k,i,claims)
+ }
+ return {model,run,state,B,index,read,review,supply}
+}
+
+function lender(scale:number,community:boolean,mortgage=scale,id=0) {
+ const v=Object.fromEntries(Object.entries(A.values).map(([k,n])=>[k,Math.abs(n)>100?n*scale:n]))
+ // Exchange residential and business loans at par in the equal-assets samples.
+ v.loanMortgage=mortgage*300e6
+ v.loanCi=scale*500e6-v.loanMortgage
+ assert(v.loanCi>0)
+ return {...A,community,name:'Scale '+id,values:v}
+}
+const errors:any[]=[]
+function panel(name:string,rows:any[],pooled=true){
+ part(name,()=>{
+  const h=environment([...rows,A],pooled),{model:m,state:s,B,index,review,supply,read,run}=h
+  const step=x.createIndustryMonth(m), volume=new Float64Array(m.count*B),conditions=x.createBookConditions(m.credit)
+  const peer=rows.length, k=index('mortgage'), ci=index('ci')
+  volume[peer*B+ci]=6e6
+  let checks=0,quarters=0,quarterExceptions=0,deliveriesFailed=0,peak=0,peakBalance=0
+  let first=true
+  const badBanks=new Set<number>()
+  let opening:any[]=[]
+  for(let i=0;i<=600;i++){
+    if(i){
+      step.decide(s,rates,undefined,{consumer:0,business:0,commercialRealEstate:0})
+      step.resolve(s,{rates,daysInMonth:30,quarterEnd:i%3===0,cycle:x.NO_CYCLE,credit:{conditions},loanOriginations:volume})
+    }
+    assert.deepEqual(x.industryFailures(m,s),[])
+    const sh=m.sheet
+    for(let b=0;b<m.count;b++){
+      const cap=run.capital.measure(s,b)
+      if(!i)opening.push({assets:cap.totalAssets,category:cap.category})
+      const balances=s.sheet.subarray(b*sh.count,(b+1)*sh.count)
+      for(const v of balances)peakBalance=Math.max(peakBalance,Math.abs(v))
+      assert(Number.isSafeInteger(Math.floor(Math.abs(cap.totalAssets)*100)))
+    }
+    if(i)checks++
+    if(i%3)continue
+    if(i)quarters++
+    const snapshot=i>=330&&i<=360?structuredClone(s):null
+    let planned:any,exception=''
+    try{planned=review(i)}catch(err){exception=String(err);quarterExceptions++}
+    const bad=[]
+    for(let b=0;b<peer;b++){
+      const z=read(b,k), gap=z.grid-z.sheet
+      if(z.grid>0&&z.sheet<0)peak=Math.max(peak,gap)
+      if(z.sheet>=0)continue
+      let delivery=''
+      try{assert.equal(face(supply(b,k,i)),0)}catch(err){delivery=String(err);deliveriesFailed++}
+      if(!delivery)continue
+      bad.push(b)
+      if(badBanks.has(b))continue
+      badBanks.add(b)
+      let combined=0,signed=0
+      for(let t=0;t<B;t++){
+         const row=read(b,t)
+         if(row.sheet<0){combined+=row.grid-row.sheet;signed++}
+      }
+      const cap=run.capital.measure(s,b)
+      const details={name,i,b,exception,delivery,opening:opening[b],initial:rows[b].values.loanMortgage,community:rows[b].community,closed:s.closed[b],run:s.runMonths[b],emergency:s.emergency[b],marketed:s.marketed[b],enforcement:s.enforcement[b],filed:m.filed[b],cash:s.sheet[b*sh.count+sh.cash],category:cap.category,...z,gap,limit:.01/B,signed,combined}
+      errors.push(details)
+      console.log('refusal on independently checked history',JSON.stringify(details))
+    }
+    if(exception){
+      assert(bad.length>0)
+      const copy=structuredClone(s)
+      for(const b of bad)copy.marketed[b]=i
+      const control=review(i,1,'game',copy)
+      const peerPlan=control.find(o=>o.bank===peer)
+      const eligible=peerPlan?.orders.find(o=>o.book===ci)?.sell??0
+      const delivered=eligible>0?face(industryLots(cat,m,s,peerPlan!,ci,i,new Map())):0
+      console.log('peer when unavailable lenders alone excluded on copy',JSON.stringify({name,i,bad,eligible,delivered}))
+    }
+    if(snapshot)assert.deepEqual(s,snapshot)
+    if(i===600)for(let b=0;b<peer;b++)assert.equal(face(supply(b,k,i)),0)
+  }
+  assert(Number.isSafeInteger(Math.floor(peakBalance*100)))
+  return {checks,quarters,rows:peer,quarterExceptions,deliveriesFailed,peak,peakBalance}
+ })
+}
+panel('exact 2x boundary with producing peer',[lender(5520,true)])
+panel('noncommunity 2x boundary with producing peer',[lender(5520,false)])
+const scales=[512,750,1000,1360,1410,1540,1550,1600,1800,1890,1930,2000,2080,2100,2120,2210,2260,2300,2410,2430,2500,2540,2580,2600,2680,2700,2750,2760,2840,2960,3000,3130,3240,3290,3470,3600,3720,3810,3940,4096]
+panel('noncommunity scaled',scales.map((v,i)=>lender(v,false,v,i)))
+const mix=[1200,1500,1700,1810,2000,2100,2180,2200,2360,2400,2675,2710,2760,2890,2900,3100,3120,3200,3300,3360,3400,3520,3600,3700,3810,3990,4000,4100,4200,4420]
+for(const pooled of [true,false])panel('noncommunity same assets varied mix '+pooled,mix.map((v,i)=>lender(3000,false,v,i)),pooled)
+console.log('histories with actual exceptions',errors.length,'other problems',failed)
+assert.deepEqual(failed,[])
+assert.equal(errors.length,0)
