@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 226,
+  "sequence": 227,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:39:20.817Z"
+    "heartbeat": "2026-12-21T22:40:43.022Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -826,6 +826,13 @@
       "sha256": "be0d9096162a41507a3d1154822fe371c9bcd6ad332ae507177489da23a4084b"
     },
     {
+      "path": "s27-rf5.md",
+      "mode": "100644",
+      "blob": "12c0baa3e0cf638ea45f562a854e2e7ee4189c13",
+      "bytes": 9146,
+      "sha256": "93c4f31112c9e15e81cb36ec58ca2c779c3f5aff1b7f22e54babc7d1e1e6fe85"
+    },
+    {
       "path": "s27-round3-stop.md",
       "mode": "100644",
       "blob": "35b1d7af3e7a1e1c5b2e434d2aaa380369b4e2f1",
@@ -886,10 +893,12 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEWING",
+    "status": "UNIT_PASSED",
     "unit": "A",
-    "role": "reviewer",
-    "completedUnits": [],
+    "role": "coordinator",
+    "completedUnits": [
+      "A"
+    ],
     "fixAttemptsUsed": 2,
     "checks": [
       {
@@ -1358,7 +1367,8 @@
       "rf4 probe3 exit 1 on 8780033d. Month 345 large bank runoff crosses the $0.0004 local limit. Seven pairs of exceptions in five 600-close histories despite 3000 valid industry checks. See s27-rf4-probe3.json. Fourth round exhausted.",
       "Independent review of all 13 files on 8780033da3a4d5e40a2c33dcf03801b6dbb0b943, unchanged before/after. FAIL A1/A2 at 345, PASS A3. Prior 369 growth blocker fixed. See s27-rf4.md and s27-rf4-probe3.json. Effective Stage 27 count 4/4 spent, no fifth fix or Unit B.",
       "rf5 scratch probe exit 1. Prior seven exception cases cleared, 17 groups completed. Scratch line 342 compares the tiered peer against pooled-only sale amounts in three separate panels. Preserve these results. Verify the interrupted tiered runs with independent stock arithmetic and matched peer controls in probe2 before a verdict. No repository edits.",
-      "rf5 probe2 exit 0. Separate tiered control plus three tiered panels through month 600. All 86 peer sales in each agree with independent arithmetic. Prior failure was a pooled-only expectation reused in reviewer scratch. See s27-rf5-probe2.json. No change to repository or gates."
+      "rf5 probe2 exit 0. Separate tiered control plus three tiered panels through month 600. All 86 peer sales in each agree with independent arithmetic. Prior failure was a pooled-only expectation reused in reviewer scratch. See s27-rf5-probe2.json. No change to repository or gates.",
+      "Fresh independent PASS all A1, A2, A3 on a199648f5018243e3ad8d896b77a42710442682b. Fourteen paths unchanged, SHA256 patch 9bbde22fbbe7ebe5ec1189557ad1c720c7cb3fd3ac9b9c27b11fbda93dd72e1e. All seven month 345/348/351 exceptions resolved. See s27-rf5.md. No B or whole-stage approval. Five fixes used, no more authorized."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1371,17 +1381,15 @@
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
-    "blockers": [
-      "A1/A2 at month 345 and again 348 and 351. The per-book cutoff rejects legitimate large-bank runoff before checking numeric history. Both planning and delivery throw and block a healthy peer. Stop after 4/4 corrections."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf5 probe2 verified all tiered panels. Pending final reviewer report, unchanged tree and criterion verdict before B."
+    "nextAction": "Unit A passed after 5/5. Next Stage 27 B competitive bids, selection, outside, no match, partial fills, signature and item 17 per s27-checklist.md and s27-rf5.md. No corrections remaining."
   },
-  "parent": "647f10513a513ca1476e22e750fa4fffe5afac67",
+  "parent": "35e663fb69b29ae1815da2251a03713802a0fe58",
   "event": "save",
-  "nonce": "89381b20-58c3-40be-885f-eda82751bf29",
-  "recordedAt": "2026-12-21T22:39:20.817Z"
+  "nonce": "cceae4dc-8dec-439f-b465-d829bc499cfc",
+  "recordedAt": "2026-12-21T22:40:43.022Z"
 }
