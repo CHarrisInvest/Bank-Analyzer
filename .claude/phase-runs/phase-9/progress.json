@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 48,
+  "sequence": 49,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:48:29.234Z"
+    "heartbeat": "2026-12-21T07:50:02.253Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
@@ -385,6 +385,13 @@
       "sha256": "ed003712f730c1e23f4e120696177da2b4c9bfac904f1e0024dcfb6e003a9ed2"
     },
     {
+      "path": "s26-b3-handoff.md",
+      "mode": "100644",
+      "blob": "09b549e3f155ea29e6a6ccb32512d11d903f792b",
+      "bytes": 10167,
+      "sha256": "97abef4e39e07d4122523f571d669da3cc44c7c59df67a4102e2fa9db65831f7"
+    },
+    {
       "path": "s26-checklist.md",
       "mode": "100644",
       "blob": "9cd2cf3be85b31051b781453a01e95a44df721bd",
@@ -403,20 +410,24 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "BUILDING",
-    "unit": "26-build-3",
-    "role": "builder",
+    "status": "REVIEWING",
+    "unit": "26-review-A",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
     "decisions": [
       "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)",
-      "Builder 2 defaults 9.26.15-27 proposed in evidence/s26-b2-handoff.md"
+      "Builder 2 defaults 9.26.15-27 proposed in evidence/s26-b2-handoff.md",
+      "Builder 3 recorded defaults 9.26.1-33 in OWNER_DECISIONS; 9.26.18 flagged for the owner (signed order outside the rule in force refused under Policy/Delegated)",
+      "Owner instruction 2026-12-21 (in session): stop at the end of the current stage (26)"
     ],
     "assumptions": [
       "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
       "Builder 1 READY for its scope (handoff, not PASS): SAVE 108->109, RULE 51->52, pins re-pinned once after reproducing Stage 25 values by removing two zero leaves (2377, 7187); one supplied-data game played (default, 120 months)",
-      "Builder 2 READY for its scope (handoff, not PASS): corrected builder 1 defect (led credits serviced as repaid in non-drawn months); no version or pin change; no supplied-data game"
+      "Builder 2 READY for its scope (handoff, not PASS): corrected builder 1 defect (led credits serviced as repaid in non-drawn months); no version or pin change; no supplied-data game",
+      "Builder 3 READY (handoff, not PASS): study misses against frozen W8 bands preserved; fixed two defects (capacity read model; buying open during a run under a department head); 36 inherited CLI examples compared; checkpoints equal STATUS",
+      "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)"
     ],
     "reviewFindings": [],
     "openItems": [
@@ -426,18 +437,17 @@
       "Five-bank fee concentrations 82.94% and 83.032%: explain at Stage 34",
       "W12 Edge references, accelerated Chrome, forecast investigation: Phase 12 under 8.15.11",
       "Batch A 20 s CI timeout history: retain, no timeout change",
-      "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)",
-      "Stage 26 review must compare --business-profit, --business-demand, --entity-books and --business-authority CLI outputs against the base (not captured by builder 1)"
+      "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)"
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
+    "nextAction": "Whole-stage review in three fresh independent reviewers, serially: A (foundation and agent desk: R1-R5, C1-C3, C5 timing, C11, I1-I5), B (purchase rule, modes, routes, lifecycle, reconciliation, forecasts: R6-R9, C4-C7, C9-C10), C (study C8, CLI example, inherited equivalence, records D1-D4, integration boundaries and the final verdict on the combined evidence). OWNER INSTRUCTION 2026-12-21 in session: stop at the end of Stage 26; do not start Stage 27"
   },
-  "parent": "2da7a24de4f7a804d9263a7285c824f8a05d3035",
-  "event": "autosave",
-  "nonce": "fc547818-1c17-4a76-b5d0-63963470d1a6",
-  "recordedAt": "2026-12-21T07:48:29.234Z"
+  "parent": "376d1e78129b1bd439d3d0de0cd95d9d8714db89",
+  "event": "save",
+  "nonce": "811c8cd4-e48a-4838-aa1f-723fe0d78e2e",
+  "recordedAt": "2026-12-21T07:50:02.253Z"
 }
