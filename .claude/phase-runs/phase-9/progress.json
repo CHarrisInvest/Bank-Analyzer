@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 224,
+  "sequence": 225,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:36:00.598Z"
+    "heartbeat": "2026-12-21T22:38:14.260Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -777,11 +777,32 @@
       "sha256": "ff8a23ac2609d7a391c2dfd27afcf842b48778d59b87b118d006d6896ad56daa"
     },
     {
+      "path": "s27-rf5-expectations.md",
+      "mode": "100644",
+      "blob": "0e9842e8eb57d8af04c9489f6f9e6b8038bcadb6",
+      "bytes": 1633,
+      "sha256": "49c514d4c7194614b1427224f57689a985ea2e9d8335fb0432fe1e9614202d2b"
+    },
+    {
       "path": "s27-rf5-lint-vitest.json",
       "mode": "100644",
       "blob": "d9abdfae863dfddce6b13cf39cddbb9a37705062",
       "bytes": 2132,
       "sha256": "d18dafb393d77444ae37f736d15391c365b33672115f24c3f104248933c6da87"
+    },
+    {
+      "path": "s27-rf5-probe.json",
+      "mode": "100644",
+      "blob": "a24dd0f4e681b6376f58ee0adeda2a0a27b4be19",
+      "bytes": 793,
+      "sha256": "add87c8a7f08832ab325f6d763eb517b609bcdf83099ed438969d27954bfb430"
+    },
+    {
+      "path": "s27-rf5-probe.txt",
+      "mode": "100644",
+      "blob": "b84b4915a3675db24716672b12dfc3479f0a630f",
+      "bytes": 23487,
+      "sha256": "84a43e40920acfa572f6f553120b3398f420264361e56f32d78798c548c58302"
     },
     {
       "path": "s27-rf5-sim.json",
@@ -1287,6 +1308,13 @@
       {
         "id": "s27-rf5-probe",
         "command": "node --import tsx /workspace/scratch/stage27/rf5/probe.ts",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-rf5-probe.json"
+      },
+      {
+        "id": "s27-rf5-probe2",
+        "command": "node --import tsx /workspace/scratch/stage27/rf5/probe2.ts",
         "result": "running"
       }
     ],
@@ -1312,7 +1340,8 @@
       "rf4 independent probe exit 1. Scratch probe.ts:119 incorrectly expected zero from (5000 - 500 fresh - 200 late - 300 modified - 3900 reserved) / 2. Actual 50 cents agrees with independent arithmetic. 18 other groups including twelve 600-month histories completed. Preserve first probe. Finish interrupted claims group under distinct probe2 receipt with 3900 and 4000 reserved. No repository change or verdict.",
       "rf4 probe2 exit 0. At 100, 3900 and 4000 reserved the signed half sells 1950, 50 and 0 cents. Material and title checks passed. Initial 12 long histories each completed. Month 345 on the $828B mortgage book had a $0.00031569290076963554 gap, close to $0.0004. Reviewer to check larger invented balance sheets independently.",
       "rf4 probe3 exit 1 on 8780033d. Month 345 large bank runoff crosses the $0.0004 local limit. Seven pairs of exceptions in five 600-close histories despite 3000 valid industry checks. See s27-rf4-probe3.json. Fourth round exhausted.",
-      "Independent review of all 13 files on 8780033da3a4d5e40a2c33dcf03801b6dbb0b943, unchanged before/after. FAIL A1/A2 at 345, PASS A3. Prior 369 growth blocker fixed. See s27-rf4.md and s27-rf4-probe3.json. Effective Stage 27 count 4/4 spent, no fifth fix or Unit B."
+      "Independent review of all 13 files on 8780033da3a4d5e40a2c33dcf03801b6dbb0b943, unchanged before/after. FAIL A1/A2 at 345, PASS A3. Prior 369 growth blocker fixed. See s27-rf4.md and s27-rf4-probe3.json. Effective Stage 27 count 4/4 spent, no fifth fix or Unit B.",
+      "rf5 scratch probe exit 1. Prior seven exception cases cleared, 17 groups completed. Scratch line 342 compares the tiered peer against pooled-only sale amounts in three separate panels. Preserve these results. Verify the interrupted tiered runs with independent stock arithmetic and matched peer controls in probe2 before a verdict. No repository edits."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1332,10 +1361,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Independent lint and all 156/156 cases passed. Await rf5 reference probe and full A verdict on unchanged a199648f."
+    "nextAction": "rf5 pending independent arithmetic for the three tiered panels in probe2, verification and full review verdict. Preserve first probe."
   },
-  "parent": "c393390af44e7d63587913fd797fc50c1e7e35d4",
+  "parent": "dcd5097a4366bb5cee652e2caf376319d69cb057",
   "event": "save",
-  "nonce": "e11e52e0-edff-4632-a0c4-e06912479d67",
-  "recordedAt": "2026-12-21T22:36:00.598Z"
+  "nonce": "b2aa546f-8291-48ab-a878-ebc3306bf0f2",
+  "recordedAt": "2026-12-21T22:38:14.260Z"
 }
