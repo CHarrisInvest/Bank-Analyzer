@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 167,
+  "sequence": 168,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:31:45.070Z"
+    "heartbeat": "2026-12-21T20:32:05.811Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -431,11 +431,11 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEW_FAILED",
+    "status": "FIXING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "fixer",
     "completedUnits": [],
-    "fixAttemptsUsed": 1,
+    "fixAttemptsUsed": 2,
     "checks": [
       {
         "id": "s27-a1-eslint",
@@ -644,10 +644,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A failed first correction re-review at efa67166. Start second and final Stage 27 correction on player inventory pledge coverage and read-only safeguards, then fresh independent full A review."
+    "nextAction": "Stage 27 A correction 2 of 2. Fresh fixer correct per-product collateral using exact existing floors and protect scratch in playerLots, real pledge regression including indivisible and combined reservations, then checks and fresh full A re-review. No further corrective rounds."
   },
-  "parent": "c3fb39acf97dde8c55308eedd56012cf9cc523a0",
+  "parent": "046bf3a2668bdd4001ea757213527f234af85034",
   "event": "save",
-  "nonce": "14afa1d4-caa5-4aeb-9cfb-9ff5a40ce24c",
-  "recordedAt": "2026-12-21T20:31:45.070Z"
+  "nonce": "81a9de7b-93ac-4571-9e09-c951930a6cf6",
+  "recordedAt": "2026-12-21T20:32:05.811Z"
 }
