@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 26,
+  "sequence": 27,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:44:24.730Z"
+    "heartbeat": "2026-12-21T06:46:29.886Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "65cb4b9de962540e2ef4addd71b1aef7d8255ec9",
+  "candidate": "85fa18271c0d1a1eba6efae291f7570f7587cc09",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -80,6 +80,13 @@
       "blob": "cc0842bf21c4535a285194b43d334db10253a036",
       "bytes": 7346,
       "sha256": "b55231aee9fc6a51f4a97960b36a7fc26792d5c6a04ba7915a39c8dcc54a04e5"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/loan-book.ts",
+      "mode": "100644",
+      "blob": "1d4d01800fdcda1f7337196ff707c45f0f7c4e95",
+      "bytes": 61197,
+      "sha256": "abe1d72c0c4d38f38efa1c7ab87eca46a552476199224bce4adb65e90af8f973"
     },
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
@@ -203,9 +210,9 @@
     {
       "path": "denovo/packages/sim/src/game/month/lending.ts",
       "mode": "100644",
-      "blob": "ebbc93106ccb6fa5933c88a5bc5548e49db5aa83",
-      "bytes": 20651,
-      "sha256": "d1d5a1a942ba58cd6232843f959e3f935259d784c0007465446f595c61e377d8"
+      "blob": "568d7154f00d58641db0a7b27763791bc6c7017c",
+      "bytes": 20973,
+      "sha256": "21dc5c8cb0734328345edf577d4bc786c6d4ef58708d53e29ba0c9b55d83b88f"
     },
     {
       "path": "denovo/packages/sim/src/save/identity.ts",
@@ -350,8 +357,8 @@
     "ciCheck": null,
     "nextAction": "Builder 2 of 3 running (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save C11). On handoff: stop watch, save BUILD_CHECKPOINT, start builder 3 (C8 study, CLI example, records)"
   },
-  "parent": "3c30ed3016ee344b6e7d3a49aac87194212678f0",
-  "event": "save",
-  "nonce": "d0b5bb40-455d-4334-bfda-0e0ab146486c",
-  "recordedAt": "2026-12-21T06:44:24.730Z"
+  "parent": "bbe64f287c72a64a3b520fc0c38693635846530d",
+  "event": "autosave",
+  "nonce": "f1895e0c-a616-4d94-b7a8-5ec8f48f6608",
+  "recordedAt": "2026-12-21T06:46:29.886Z"
 }

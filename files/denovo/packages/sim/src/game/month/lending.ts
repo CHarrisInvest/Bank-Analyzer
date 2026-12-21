@@ -65,7 +65,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
         if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
         // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
-        if (!drawn) bank.loans.material.loans = [];
+        // The piece kept of a credit the bank leads alone stays on record, moving with its cohort: its desk services what others hold by it, and would otherwise take it for repaid.
+        if (!drawn) bank.loans.material.loans = bank.loans.material.loans.some((loan) => loan.agent !== undefined) ? bank.loans.material.loans.filter((loan) => loan.agent !== undefined) : [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
         const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * chosen.minimumCashShareOfDeposits);
