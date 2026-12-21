@@ -1,0 +1,36 @@
+{
+  "tip": "73eb52ab2472daa9892a90b9ea613083dd9d2db2",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
+  "patchSha256": "9bbde22fbbe7ebe5ec1189557ad1c720c7cb3fd3ac9b9c27b11fbda93dd72e1e",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-f5-eslint",
+      "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-bank-runoff.test.ts",
+      "start": "2026-12-21T22:26:33.078Z",
+      "end": "2026-12-21T22:26:38.593Z",
+      "ms": 5515,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-f5-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/loan-market-growth.test.ts packages/sim/test/industry.test.ts packages/sim/test/loan-market-bank-runoff.test.ts",
+      "start": "2026-12-21T22:26:43.569Z",
+      "end": "2026-12-21T22:27:58.686Z",
+      "ms": 75117,
+      "exit": 0,
+      "sha256": "79f0d1b85b628f6aaedf7b8cb3cbf5644fda5140f0358fd31c194f43d272e60b",
+      "summary": [
+        "Test Files  6 passed (6)",
+        "Tests  86 passed (86)",
+        "Duration  74.02s (tests 59%, import 35%, transform 6%)"
+      ]
+    }
+  ]
+}

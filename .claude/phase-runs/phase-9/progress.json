@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 218,
+  "sequence": 219,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:26:07.046Z"
+    "heartbeat": "2026-12-21T22:28:15.761Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -404,6 +404,13 @@
       "blob": "6745a8d49fdcaa1df3b93b653a8e599aabadede4",
       "bytes": 497,
       "sha256": "1be80bf6e0fb2e89fba52f54145d493b910f2f7229ddc265193b5f66d5a19d18"
+    },
+    {
+      "path": "s27-f5-lint-vitest.json",
+      "mode": "100644",
+      "blob": "6b9094ce0c787f184103058a3f29a15efb1303fc",
+      "bytes": 1460,
+      "sha256": "03d930cfd1d0ec664a6f7926273ee63e16918de4b4328a4b40d11dcfe2001dd6"
     },
     {
       "path": "s27-fix1.md",
@@ -1196,12 +1203,16 @@
       {
         "id": "s27-f5-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-bank-runoff.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f5-lint-vitest.json"
       },
       {
         "id": "s27-f5-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/loan-market-growth.test.ts packages/sim/test/industry.test.ts packages/sim/test/loan-market-bank-runoff.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f5-lint-vitest.json"
       },
       {
         "id": "s27-f5-sim",
@@ -1251,10 +1262,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "fix5 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "5/5. Lint and all 86 focused cases passed. Capture s27-f5-sim then fresh independent review on unchanged a199648f."
   },
-  "parent": "cba07509a362978f24f673f5cec078c04732f4e6",
+  "parent": "73eb52ab2472daa9892a90b9ea613083dd9d2db2",
   "event": "save",
-  "nonce": "2f2f56b4-1a39-4d7c-b23c-08d14de3c9b3",
-  "recordedAt": "2026-12-21T22:26:07.046Z"
+  "nonce": "1a6cdb7e-b538-43a9-9a33-20a9dc5c872e",
+  "recordedAt": "2026-12-21T22:28:15.761Z"
 }
