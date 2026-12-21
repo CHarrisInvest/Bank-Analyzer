@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 133,
+  "sequence": 134,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:38:13.579Z"
+    "heartbeat": "2026-12-21T19:40:51.456Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "fc494f7590b318a9b7ad895cfe974792f9491d66",
@@ -187,94 +187,30 @@
       "blob": "f1f3f0f829583555c74fa8cf33d8838544600f5e",
       "bytes": 31397,
       "sha256": "b9672174659ad13dcaaa2c7d1370d167ce4026cff245681af9f69bdaab958def"
+    },
+    {
+      "path": "s27-checklist.md",
+      "mode": "100644",
+      "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
+      "bytes": 10084,
+      "sha256": "a44be1d731ea5c36bd2998646d18a4fd6875e4c8626c2575837c01493b9b6d47"
     }
   ],
   "progress": {
-    "stage": 26,
-    "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
+    "stage": 27,
+    "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "DONE",
-    "unit": "26-evidence",
+    "status": "PLANNED",
+    "unit": "A",
     "role": "coordinator",
-    "completedUnits": [
-      "26 Syndications"
-    ],
-    "fixAttemptsUsed": 2,
-    "checks": [
-      {
-        "id": "s26-isolated-1",
-        "command": "git push --no-follow-tags origin d41210b27f3941eea29019d0c7a3c829165bebd0:refs/heads/verify-s26-fc534b21",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s26-isolated-1.json"
-      },
-      {
-        "id": "s26-isolated-checks-1",
-        "command": "GitHub Actions 50865559680 job 156998549082",
-        "result": "failed",
-        "exit": 1,
-        "evidence": "s26-attempt-1.txt"
-      },
-      {
-        "id": "s26-isolated-2",
-        "command": "git push --no-follow-tags origin 0f78a1c9f40e3c84a8d1d9c1cc495c968547f585:refs/heads/verify-s26-fc534b21",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s26-isolated-2.json"
-      },
-      {
-        "id": "s26-isolated-checks-2",
-        "command": "GitHub Actions 50865867083 job 156999639672",
-        "result": "passed",
-        "exit": 0,
-        "evidence": "s26-verification.json"
-      }
-    ],
-    "decisions": [
-      "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)",
-      "Builder 2 defaults 9.26.15-27 proposed in evidence/s26-b2-handoff.md",
-      "Builder 3 recorded defaults 9.26.1-33 in OWNER_DECISIONS; 9.26.18 flagged for the owner (signed order outside the rule in force refused under Policy/Delegated)",
-      "Owner instruction 2026-12-21 (in session): stop at the end of the current stage (26)",
-      "Coordinator: rB F2 is resolved by the course the owner already confirmed in 9.P1d and 4.10.1 (the rule proposes, the player authorizes each purchase; a signed order is not refused by the rule). The stricter veto is not taken; it stays available to the owner. No new owner decision is needed for the conforming course",
-      "Owner instruction 2026-12-21 (after resume): continue until Stage 26 is complete",
-      "Coordinator recorded rA2 non-blocking findings in STATUS open items 18, 22, 23 and corrected the timing wording in OWNER_DECISIONS 9.26.35 (records only, before re-reviews B2 and C2; C2 reviews the records as they now stand)",
-      "Owner requests completion through Stage 26 only, Codex mobile handoff preserving sub-agents and one merge to de-novo after verification. No Stage 27 work.",
-      "Owner approved an isolated GitHub Actions verification-only branch if needed due to VM contention. No merge of that branch. Unmodified candidate fc534b21 from checkpoint 116. Only verification workflow changes."
-    ],
+    "completedUnits": [],
+    "fixAttemptsUsed": 0,
+    "checks": [],
+    "decisions": [],
     "assumptions": [
-      "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
-      "Builder 1 READY for its scope (handoff, not PASS): SAVE 108->109, RULE 51->52, pins re-pinned once after reproducing Stage 25 values by removing two zero leaves (2377, 7187); one supplied-data game played (default, 120 months)",
-      "Builder 2 READY for its scope (handoff, not PASS): corrected builder 1 defect (led credits serviced as repaid in non-drawn months); no version or pin change; no supplied-data game",
-      "Builder 3 READY (handoff, not PASS): study misses against frozen W8 bands preserved; fixed two defects (capacity read model; buying open during a run under a department head); 36 inherited CLI examples compared; checkpoints equal STATUS",
-      "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)",
-      "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC",
-      "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged",
-      "Fixer 1b was cut off about 11:24 UTC by the account usage limit after its rolling handoff recorded steps 1-8 done (evidence/s26-f1b-handoff-interrupted.md): no final report, no verdict. Lease expired (last heartbeat 11:24:32); coordinator resumed 14:37 UTC, no surviving process, local tree equal to checkpoint candidate a7077c0b; takeover of lock 2760c8d5 at sequence 88 and restore. Same corrective round 1 continues with a fresh builder (1c) that verifies and finishes the records scope",
-      "Fixer 1c READY (handoff, not PASS; evidence/s26-f1c-handoff.md): records verified and finished; four decision cells restored; focused batch 86 files 1,090 tests; example 2,864,041 bytes twice; 36 inherited examples re-measured",
-      "Codex recovered the interrupted second fixer from 108, all 56 paths exactly matched 0c1ab2c3597bf8d233a17ab542b957a28823ebe7. Owner reported interruption, bounded watcher ended, no live process here, no further remote changes. Lease expired, acquired at 109. Drills 12/12, Node 24.22.3, pnpm 12.26.0. Default game only, no further supplied-data scenarios or chain discovered.",
-      "Interrupted second correction reconciled, see s26-fix2-progress.md. Measured 43-72% VM steal during parallel diagnostics. Expanded focused check interrupted at 56 passes, preserving log, no pass. 17/17 negative controls reproduce on prior code. No chain/W13 or new supplied game.",
-      "Second correction resumed. See s26-fix2-handoff.md, s26-fix2-arithmetic.json. Original error on 17/17 before fix, 16 pass and 1 timeout (20.263s vs 20s) after. Typechecks, lint and two examples passed. Frozen install confirmed. Codex runbook restore guard passed at 115. Owner confirms no intention of continuing Claude.",
-      "Hosted exact-tree verification run 50865867083: comparisons of 36 examples and W13 finished successfully at workflow step level. Single VITEST_MAX_WORKERS=2 pnpm verify running. W8 chain in use. Check logs including strict exits after completion.",
-      "Run 50865867083 exact reviewed tree, clean focused tests, all W13 exits zero, inherited examples reconciled, 14/14 chain, 2935 Vitest and 88 Playwright exactly once, ordered and financial checkpoints verified. See s26-verification.json. One W8 chain consumed.",
-      "Atomic publish confirmed at checkpoint 128. Dispatch intent for denovo-checks.yml on phase-9 c5c44b2dd960b032f30c1cddab0eb51599da1766."
+      "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8."
     ],
-    "reviewFindings": [
-      "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
-      "rA B2 BLOCKING an A/B-note workout on a led piece is not shared pro rata: participants written down in full and receive none of the B-note collections (bank/material.ts:688-696, syndication-book.ts:194, syndications.ts:383); 9.26.6 does not disclose it",
-      "rA non-blocking N1-N5: no test of a build effective at exactly six turns; no led CRE credit through the real runner; opening-month half accrual asymmetry (9.26.13 recorded); desk close history grows months x credits; literal 2 for last-month payroll as in swaps",
-      "rB FAIL (evidence/s26-rB-report.md): F1 BLOCKING same defect as rA B1 (playAlong with a late led piece breaks invariants; forecasts freeze it)",
-      "rB F2 BLOCKING default 9.26.18 with 9.26.19-20: the rule refuses the player own signed order (Policy/Delegated, and house figures by hand; buying closed while the desk is suspended or running off) - a veto beyond 4.10.1 and 9.P1d (rule proposes, player authorizes) and a hard gate not required by law (12 s1). Closes with the conforming course: the rule advises and bounds proposals only",
-      "rB non-blocking N1-N5: paying led credit projected 1.3-1.6% low; diligence levels compared by config position without schema ordering check; producerless exit has no termination cost (as swaps); proposals ignore cash and a look is paid for a part cut to zero (inherited Phase 4); rule exists only while a desk stands",
-      "rC FAIL on records only (evidence/s26-rC-report.md): C-1 BLOCKING records claim the study reading was fixed before it ran; snapshots show the own-costs basis was added two minutes after the first allocated tally - records must say so and lead with the fully allocated result",
-      "rC C-2 BLOCKING records state more than the code does (9.26.24 led pieces move with cohorts; 9.26.6 losses shared pro rata) - follow rA B1/B2; C-3 BLOCKING 9.26.18-19 recorded incompletely and STATUS says no decision pending (agrees with rB F2)",
-      "rC non-blocking N1-N7: band is close to a restatement of own costs; servicing revenue the old overline earns anyway; $300k floor light vs 12 s4.6 (Stage 36/Phase 12); one-cent float rounding in study schedule; approval paragraph omits three parts; two stale STATUS lines; four open items lack a closure check; handoff test count off by one. Study, CLI, I2, I3, I4, I5-I6 PASS on rC recomputation; union of portions covers all 51 files and every checklist item",
-      "rA2 PASS (evidence/s26-rA2-report.md): rA B1/rB F1, rA B2, N1, N2, rB N1, rB N2 closed with independent probes; R1-R5, C1-C3, C5 timing, C11, I1, I2, I4, I5 pass. Non-blocking NB1 held late piece makes projections materially off (90-day case; open item 23 reworded with figures; owner to reconsider 9.26.34), NB2 no participant interest in the falling and cure months (open item 18 widened; Stage 27), NB3 record wording on note timing (9.26.35 and open item 22 corrected)",
-      "rB2 FAIL (evidence/s26-rB2-report.md): earlier F2/C-3, F1 (C10 side), N1, N2 closed; R6-R9, C4-C7, C9-C11 pass. NEW B2-1 BLOCKING: a desk close records total capital as last reported unclamped (syndications.ts:175) and validation requires it >= 0 (:482-484): an open bank with negative reported total capital throws Invalid syndication close with invariants on and its save is refused on load; untested. Non-blocking: wording of outside-the-rule log lines when nothing is proposed; raw cents in log/change-list lines (Stage 35)",
-      "rC2 portion PASS, stage FAIL (evidence/s26-rC2-report.md): study, CLI, I2-I7, D1-D4 hold; C-1..C-3 closed. B2-1 confirmed independently and wider: also in runoff, and persists after capital recovers (every close re-read on load). Sibling search found no second defect. Non-blocking record additions C2-1..C2-5 and rB2 two wording points required in the same records edit",
-      "Fresh final review after round 2, fc534b210266101a8f58c03e0d1eb2cc161ecfcb: software PASS, verification FAIL only on test timeouts. B2-1 and C2-1..5 closed. Lint, tsc, CLI, 2916 independent cases pass. See s26-review-final.md and s26-recomputed.txt. Capital file 14/17 twice on isolated VM, different timeouts only (25-33% mean steal). No assertion failures after correction. No further fixes indicated.",
-      "Independent software PASS condition met. Clean unchanged focused gates passed on isolated hosted job 156999639672, including all 17 capital cases and corporate browser suite, after exact candidate match. Host-specific timeouts retained.",
-      "Final receipt s26-ci.md: 6/6 on attempt one; Vitest 2935, Playwright 88, exactly once. Stage 26 complete."
-    ],
+    "reviewFindings": [],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
       "9.25.3 swap registration source check outstanding: owner",
@@ -283,17 +219,18 @@
       "W12 Edge references, accelerated Chrome, forecast investigation: Phase 12 under 8.15.11",
       "Batch A 20 s CI timeout history: retain, no timeout change",
       "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)",
-      "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat."
+      "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
+      "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [],
-    "wholeStagePass": true,
-    "localGatesPass": true,
-    "ciRun": "50871374251",
-    "ciCheck": "157022682903",
-    "nextAction": "STOP after Stage 26. Owner authorized this stage only to merge to de-novo. On a new explicit Codex invocation verify this receipt, restore STATUS, consult docs/spec/CODEX_PHASE_9.md and carry forward all STATUS open items. No automatic continuation."
+    "wholeStagePass": false,
+    "localGatesPass": false,
+    "ciRun": null,
+    "ciCheck": null,
+    "nextAction": "Start Stage 27 A with a fresh builder on the restored receipt-only tree fc494f7590b318a9b7ad895cfe974792f9491d66. No attempt yet. See s27-checklist.md. Recheck host contention before timed checks."
   },
-  "parent": "69d18b0353037db454dd5202db013fc062900297",
-  "event": "acquire",
-  "nonce": "3c1d8608-58ba-4942-b1d8-978d99aea07b",
-  "recordedAt": "2026-12-21T19:38:13.579Z"
+  "parent": "0aa79c4e4c1b6b82e347dd92bf9e2dfc8913f0c7",
+  "event": "save",
+  "nonce": "2caba8b6-01ed-42a4-8bbe-da4ad9633e8b",
+  "recordedAt": "2026-12-21T19:40:51.456Z"
 }
