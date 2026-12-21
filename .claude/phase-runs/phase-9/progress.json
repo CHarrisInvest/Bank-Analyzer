@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 249,
+  "sequence": 250,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:25:58.539Z"
+    "heartbeat": "2026-12-21T23:26:41.489Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -425,6 +425,13 @@
       "blob": "c401c8b46764063f8103d0297e5e6f5dede43a9f",
       "bytes": 4699,
       "sha256": "a3a89656c0a369866318836edc4b3c823f577b39cd3f05aae17f89b65c56f09d"
+    },
+    {
+      "path": "s27-c-scope.md",
+      "mode": "100644",
+      "blob": "c8725c4fce005b39af77924525fa0b78511c80f1",
+      "bytes": 1655,
+      "sha256": "e706639c47487af650fcccd8f9861c7800628268a0adc34cfab9255ddd328a90"
     },
     {
       "path": "s27-checklist.md",
@@ -1033,9 +1040,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "UNIT_PASSED",
-    "unit": "B",
-    "role": "coordinator",
+    "status": "BUILDING",
+    "unit": "C",
+    "role": "builder",
     "completedUnits": [
       "A",
       "B"
@@ -1580,7 +1587,8 @@
       "Stage 27 owner exception used, 2026-12-21. fixAttemptsUsed=3/3 (2 standard + 1 additional). No fourth fix. See s27-round3.json SHA256 c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70.",
       "Stage 27 growth exception used, 2026-12-21. fixAttemptsUsed=4/4 (2 standard + supplemental rounds 3 and 4). No fifth fix. See s27-round4.json SHA256 8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88.",
       "Stage 27 bank-wide runoff exception used, 2026-12-21. fixAttemptsUsed=5/5 (2 standard + supplemental rounds 3, 4 and 5). No sixth fix. See s27-round5.json SHA256 aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66.",
-      "B initial defaults for integration, see s27-b1.md. Existing pool pricing, prior posture, first price then player, AI ID, outside. Preserve signature order and paid funded looks. Recheck shared current and quarterly amounts across batches. No new W8 figures."
+      "B initial defaults for integration, see s27-b1.md. Existing pool pricing, prior posture, first price then player, AI ID, outside. Preserve signature order and paid funded looks. Recheck shared current and quarterly amounts across batches. No new W8 figures.",
+      "C first bounded assignment starts with the approved origination and close split. See s27-c-scope.md, s27-rb.md. No change to history, gates, budgets or attempts."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -1623,10 +1631,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Begin C in a fresh assignment. Stage 27 split approved. Preserve phase 5 origination, historical replay and 11a settlement before AI close. All five fixes spent."
+    "nextAction": "C1 initial build starts with industry/month.ts split, same no-trade results, before settlement wiring. Fresh builder /workspace/scratch/stage27/c1."
   },
-  "parent": "64b2bda2bbcb00aba5b92c259027e9a353a8634d",
+  "parent": "4f764c008208399280c967cd1e009732b79735a7",
   "event": "save",
-  "nonce": "08cd4333-14f0-4cec-ad99-00374bf9a1f3",
-  "recordedAt": "2026-12-21T23:25:58.539Z"
+  "nonce": "882e9b1c-a523-4528-b9e0-fa24f44e6fd7",
+  "recordedAt": "2026-12-21T23:26:41.489Z"
 }
