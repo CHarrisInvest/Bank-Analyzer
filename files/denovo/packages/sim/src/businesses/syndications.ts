@@ -101,7 +101,7 @@ export interface Desk {
 /** What a close keeps of a month: the plan it ran on, what it read, and what it posted. Cents. */
 export type Close = Plan & ReturnType<typeof execute>;
 
-/** A new desk. `rule` is the player's own purchase rule where a desk of theirs that is not yet discharged had one (a desk being converted to a partner's): their figures go with them to the desk that now governs. */
+/** A new desk. `rule` is the player's own purchase rule on the desk this one is converted from, where there is one: their figures go with them to the desk that now governs. */
 export function syndicationDesk(c: Catalog, b: BusinessCase, paid: number, mode: SyndicationPolicy['mode'], rule?: PurchaseRule): Desk {
   if (!b.terms.syndication) throw Error('Missing participation agreement');
   const q = c.config.syndications;

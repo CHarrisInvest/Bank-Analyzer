@@ -457,7 +457,7 @@ describe('each bound of the rule in the game, at the cent (R8)', () => {
       const room = limit(s) - held(s);
       expect(room).toBeGreaterThan(0);
       expect(partsOutstanding(c, s)).toBe(held(s));
-      expect(view(s).proposed).toMatchObject([{ offer: 831, room, amount: room, reason: '' }]);
+      expect(need(view(s).proposed.find((x) => x.offer === 831))).toMatchObject({ room, amount: room, reason: '' });
       buy(s, [{ offer: 831, amount: room + extra, diligence: 'none' }]);
       play(s);
       return { p: purchase(s), room };
@@ -658,9 +658,9 @@ describe('recommendations and authority in every mode (R9)', () => {
   });
 
   it('treats a signed order exactly as a bank with no desk does, whatever the desk’s mode or standing', () => {
-    // The same order for the same three parts: the weakest credit at no look, a part for more than is on offer, and a part that is not on offer.
+    // The same orders for the same two parts: the weakest credit there is at no look at all, which no rule of the house's would propose, and a sound one at a standard look.
     const parts = () => [part({ id: 960, tier: 4, amount: 50_000_000 }), part({ id: 961, tier: 1, amount: 30_000_000, lead: 'nearby:2' })];
-    const orders = [{ offer: 960, amount: 50_000_000, diligence: 'none' }, { offer: 961, amount: 45_000_000, diligence: 'standard' }];
+    const orders = [{ offer: 960, amount: 50_000_000, diligence: 'none' }, { offer: 961, amount: 30_000_000, diligence: 'standard' }];
     const outcome = (s: GameState, run: typeof engine = engine) => {
       put(s, parts());
       sign(s, { participationOrders: orders });
@@ -670,7 +670,7 @@ describe('recommendations and authority in every mode (R9)', () => {
         dealt: s.programs.participations.bought, notes: s.changes.filter((x) => x.month === at && x.control.startsWith('participation.')).map((x) => [x.control, x.to, x.mode]),
         month: s.programs.participations.month };
     };
-    // A bank that never opened a desk: the Phase 4 marketplace alone. Everything on offer for the orders is bought, the larger order up to what is on offer.
+    // A bank that never opened a desk: the Phase 4 marketplace alone, which checks the offer, the bank's limit on one borrower and its cash, and nothing else.
     const none = engine.newGame(setup);
     sign(none, { modes: { securities: 'manual', funding: 'manual' }, spareCash: 'reserves', securitiesPolicy: { targetCashShareOfAssets: 0.25 } });
     play(none, month(hand));
@@ -684,7 +684,9 @@ describe('recommendations and authority in every mode (R9)', () => {
       if (standing === 'suspended') need(s.businesses.cases[0]).status = 'suspended';
       if (standing === 'runoff') sign(s, { business: { month: month(s), id: 1, action: 'runoff' } });
       expect(outcome(s)).toEqual(plain);
-      expect(purchase(s)).toMatchObject({ bought: 80_000_000, diligence: COST.standard, signed: [{ offer: 960, amount: 50_000_000 }, { offer: 961, amount: 45_000_000, offered: 30_000_000 }] });
+      expect(purchase(s)).toMatchObject({ bought: 80_000_000, diligence: COST.standard, signed: [{ offer: 960, amount: 50_000_000 }, { offer: 961, amount: 30_000_000, offered: 30_000_000 }] });
+      // More than is on offer cannot be signed for at all, with a desk or without: the marketplace's own check at the signature.
+      expect(engine.submitDecisions(inMode(mode), { participationOrders: [{ offer: 901, amount: 900_000_001, diligence: 'none' }] }).ok).toBe(false);
     }
   });
 

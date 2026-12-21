@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 75,
+  "sequence": 76,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:42:13.459Z"
+    "heartbeat": "2026-12-21T10:44:16.715Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "1f8293f23cba062e105ee5ca726fae49147fe2f0",
+  "candidate": "7b9255f46832dadc5eb23692258d48da7fc4e213",
   "files": [
     {
       "path": "denovo/README.md",
@@ -175,9 +175,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
       "mode": "100644",
-      "blob": "c0abcb39648d7018d6a0f2b1eb0c12d7135c2a49",
-      "bytes": 22815,
-      "sha256": "ecbd88fe534df9a6b7f4aae27e02f04427736c8c40ddd18dba1adaa13e13873a"
+      "blob": "9a23527681940d355fcf03851da7821da42065c8",
+      "bytes": 22797,
+      "sha256": "c92e39c56e6ad6c39a4c5a426d20f688965fd42609fcc81782c8da1f97b78958"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
@@ -203,9 +203,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "c9616fb459327a38f265faae4f8ba1de59491e78",
-      "bytes": 35690,
-      "sha256": "096a3c7060f6ae5699c1769ebe254fb2fd080fb8edd0ad108bdc598caf4ae533"
+      "blob": "ce0f4943af37617d5b1f0fa163b3f39a041c50dc",
+      "bytes": 35651,
+      "sha256": "4cfcef6bf34d806860e415776cbeb61bc3895f005656d5e228a1aff188213ff9"
     },
     {
       "path": "denovo/packages/sim/src/businesses/validation.ts",
@@ -294,9 +294,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-desk.test.ts",
       "mode": "100644",
-      "blob": "9bf90f336866c8af7a14f76b214ca2c8406d95c6",
-      "bytes": 30650,
-      "sha256": "d2ee637b678b842933a12c712ab8e718c70bd6fbdb34f20c8dc1e39f0ab0eb55"
+      "blob": "e5c631b7e6224a9d75485341c31a2c4871e90b48",
+      "bytes": 32581,
+      "sha256": "89d0782caa66a1da071aa9127949370699706c8396b9347fd84e7e5a27e6d5ca"
     },
     {
       "path": "denovo/packages/sim/test/syndication-example.test.ts",
@@ -322,9 +322,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-lifecycle.test.ts",
       "mode": "100644",
-      "blob": "233a05b9b1edb2724788a123093512b57822fbaf",
-      "bytes": 54381,
-      "sha256": "8b1e4c7e4f133dd675cda6a1bb5aefae49ef5b9657b444df599649b25afdbde5"
+      "blob": "8fecac906a11f425d3ed7efe858004347e0e6440",
+      "bytes": 55138,
+      "sha256": "43a7503bb6147bfe25c19c26c008af745d8ec352c6e8d20c73af81cf03ef8d76"
     },
     {
       "path": "denovo/packages/sim/test/syndication-property.test.ts",
@@ -336,9 +336,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-purchases.test.ts",
       "mode": "100644",
-      "blob": "c6b6afabbb07385eccd2016160d75544eb4fb57c",
-      "bytes": 56350,
-      "sha256": "10e27f3d23d8f8d163f368d2cc3ccd6528aeb5e4110377d38168db59f6935a02"
+      "blob": "e2d9173405a6b7ebed1583bcb2a7b127b611aa1f",
+      "bytes": 56681,
+      "sha256": "f100677c535458f84fc77fa9b231eefa70eaeed2330468f78e6acfef70d90b74"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
@@ -507,8 +507,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "c0350a2710cdc1bfe7f6ea4d13dfd1153ed2f1ba",
+  "parent": "991c9c7f9d827d88b53b7d1481040fe8ccbcf78a",
   "event": "autosave",
-  "nonce": "4235232f-aca1-487f-877e-4573a06b4987",
-  "recordedAt": "2026-12-21T10:42:13.459Z"
+  "nonce": "7d97ff78-d730-450d-b16c-86386c994242",
+  "recordedAt": "2026-12-21T10:44:16.715Z"
 }

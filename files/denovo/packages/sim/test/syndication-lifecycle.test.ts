@@ -630,7 +630,11 @@ describe('leaving the desk (C6)', () => {
 
   it('conversion to a partner: the old desk runs off what it led, the partner desk leads what is new, and each cent is counted once', () => {
     const s = clone(one);
+    // The player's own purchase rule, signed on the desk before it is converted.
+    const own = { amount: 0.4, grade: 3, diligence: 'thorough', concentration: 0.3 } as const;
+    order(s, { rule: own });
     play(s);
+    expect(desk(s).rule).toEqual(own);
     const old = need(desk(s).book.credits[0]);
     expect(send(s, 'convert', { counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 }).ok).toBe(true);
     const signed = month(s);
@@ -649,6 +653,9 @@ describe('leaving the desk (C6)', () => {
     const funded = month(s);
     play(s);
     expect(deskOf(s, 2)).toMatchObject({ paid: funded, book: { credits: [] } });
+    // The player's own rule goes with them to the desk that now governs: it is not put back to the house's figures by the conversion.
+    expect(deskOf(s, 2).rule).toEqual(own);
+    expect(deskOf(s, 2).rule).not.toBe(deskOf(s, 1).rule);
     order(s, { policy: { mode: 'manual', lead: true, hold: 0.5, fee: 0.005 } }, 2);
     const asked = lead(s), placed = asked - Number(BigInt(closeOf(s, 2, funded + 1).legal) / 2n);
     const led = closeOf(s, 2, funded + 1);
@@ -673,8 +680,9 @@ describe('leaving the desk (C6)', () => {
       const serviced = rows.flatMap((h) => h.rows.map((x) => x.loan));
       expect(new Set(serviced).size).toBe(serviced.length);
     }
-    // The purchase rule passed to the desk with authority.
-    expect(need(view(s, 2).syndications).purchase).toMatchObject({ governs: true });
+    // The purchase rule passed to the desk with authority, with the player's own figures: by hand they are the rule in force.
+    expect(need(view(s, 2).syndications).purchase).toMatchObject({ governs: true, own, rule: { amount: 0.4, grade: 3, diligence: 2, concentration: 0.3 } });
+    expect(closeOf(s, 2, month(s) - 1).purchase).toMatchObject({ rule: { amount: 0.4, grade: 3, diligence: 2, concentration: 0.3 } });
     expect(need(view(s, 1).syndications).purchase).toMatchObject({ governs: false });
     expect(closeOf(s, 1, month(s) - 1).purchase).toBeUndefined();
     expect(closeOf(s, 2, month(s) - 1).purchase).toMatchObject({ open: '' });

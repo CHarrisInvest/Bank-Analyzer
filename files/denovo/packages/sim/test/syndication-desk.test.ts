@@ -63,6 +63,36 @@ describe('opening the desk', () => {
     expect(need(opened.businesses.cases[0]).status).toBe('effective');
   });
 
+  it('is effective at exactly six turns after its review where the board’s consent is renewed in time, and not a turn sooner', () => {
+    // Filed in month 1 and reviewed for two: months 3 to 8 are the six turns, and month 9 is the first in which it can be effective.
+    const s = launch();
+    play(s, 8);
+    expect(s.meta.monthIndex).toBe(9);
+    const b = () => need(s.businesses.cases[0]);
+    expect(b()).toMatchObject({ filed: 1, earliest: 9, effective: null });
+    expect(b().status).not.toBe('effective');
+    // The consent signed in month 1 would be too old in month 9: renewed in month 9 itself, it does not lapse.
+    expect(engine.submitDecisions(s, { business: { month: 9, id: 1, action: 'renew' } }).ok).toBe(true);
+    // Still the last blocked turn while month 9 has not run: no commitment is taken.
+    expect(engine.submitDecisions(s, { entityOrders: [{ id: 1, action: 'commit', month: 9, amount: commitment(terms) }] }).ok).toBe(false);
+    play(s);
+    expect(b()).toMatchObject({ status: 'effective', effective: 9, earliest: 9 });
+    expect(b().effective).toBe(Number(b().filed) + 2 + 6);
+    // Authority is not a desk: nothing exists until the commitment is funded, which the first effective turn allows.
+    expect(s.entityBooks?.syndications).toBeUndefined();
+    sign(s, { entityOrders: [{ id: 1, action: 'commit', month: 10, amount: commitment(terms) }] });
+    play(s);
+    expect(desk(s)).toMatchObject({ id: 1, paid: 10, seats: 0 });
+    // A month sooner the same renewal makes nothing effective: the six turns are not shortened by it.
+    const early = launch();
+    play(early, 7);
+    expect(early.meta.monthIndex).toBe(8);
+    engine.submitDecisions(early, { business: { month: 8, id: 1, action: 'renew' } });
+    play(early);
+    expect(need(early.businesses.cases[0])).toMatchObject({ effective: null });
+    expect(need(early.businesses.cases[0]).status).not.toBe('effective');
+  });
+
   it('exists only once its commitment is funded, hires on the usual lag and costs its platform meanwhile', () => {
     expect(desk(opened)).toMatchObject({ id: 1, paid: 11, seats: 0, expires: 180, book: { credits: [] }, history: [] });
     expect(desk(staffed).history.map((h) => [h.month, h.seats, h.reason, h.cost])).toEqual([[12, 0, 'Hiring', 900_000], [13, 0, 'Hiring', 900_000], [14, 0, 'Hiring', 900_000]]);
