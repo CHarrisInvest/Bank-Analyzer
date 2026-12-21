@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 32,
+  "sequence": 33,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:00:45.984Z"
+    "heartbeat": "2026-12-21T07:05:15.183Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "dcce21296a0d7236cfbc75b238c152f733b86d4d",
@@ -308,6 +308,13 @@
       "sha256": "1b39672fd481fe9ef06310ef37b7a8b3f5044b41ceb840fe21a61d5605cad53b"
     },
     {
+      "path": "s26-b2-handoff.md",
+      "mode": "100644",
+      "blob": "a779d949d8ae79d6790639a54fedc2138c619f2d",
+      "bytes": 14977,
+      "sha256": "ed003712f730c1e23f4e120696177da2b4c9bfac904f1e0024dcfb6e003a9ed2"
+    },
+    {
       "path": "s26-checklist.md",
       "mode": "100644",
       "blob": "9cd2cf3be85b31051b781453a01e95a44df721bd",
@@ -326,18 +333,20 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "26-build-2",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
     "decisions": [
-      "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)"
+      "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)",
+      "Builder 2 defaults 9.26.15-27 proposed in evidence/s26-b2-handoff.md"
     ],
     "assumptions": [
       "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
-      "Builder 1 READY for its scope (handoff, not PASS): SAVE 108->109, RULE 51->52, pins re-pinned once after reproducing Stage 25 values by removing two zero leaves (2377, 7187); one supplied-data game played (default, 120 months)"
+      "Builder 1 READY for its scope (handoff, not PASS): SAVE 108->109, RULE 51->52, pins re-pinned once after reproducing Stage 25 values by removing two zero leaves (2377, 7187); one supplied-data game played (default, 120 months)",
+      "Builder 2 READY for its scope (handoff, not PASS): corrected builder 1 defect (led credits serviced as repaid in non-drawn months); no version or pin change; no supplied-data game"
     ],
     "reviewFindings": [],
     "openItems": [
@@ -355,10 +364,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder 2 of 3 running (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save C11). On handoff: stop watch, save BUILD_CHECKPOINT, start builder 3 (C8 study, CLI example, records)"
+    "nextAction": "Start builder 3 of 3 (independent C8 study, pnpm sim:run example, remaining CLI comparisons, records D1-D4) from evidence s26-design.md, s26-b1-handoff.md, s26-b2-handoff.md; then one independent whole-stage review"
   },
-  "parent": "580a00c91857d4d9a612219f3c5a8150b11cad8c",
-  "event": "autosave",
-  "nonce": "ceaf5b59-6de2-43a0-83f6-4036cfdb3c2f",
-  "recordedAt": "2026-12-21T07:00:45.984Z"
+  "parent": "322c477dc1b6cfcdc2ceebe7fb845894915b6277",
+  "event": "save",
+  "nonce": "e7860d37-2a83-48c8-afe8-fc36973eefb1",
+  "recordedAt": "2026-12-21T07:05:15.183Z"
 }
