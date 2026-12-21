@@ -13377,8 +13377,7 @@ before any loan is booked. One agent fee on what is placed (7187,
 RI/HI 5.l). The parts are a function of the piece kept, serviced at
 11a through custody 2377, zero at every close; payoff, cure,
 write-down, liquidation, foreclosure and a workout's note are shared
-in the proportion the credit closed at. One funnel: the old product
-skim skips led credits.
+pro rata. One funnel: the old product skim skips led credits.
 
 The purchase rule (4.10.1, 9.P1d) proposes terms inside bounds on
 amount, grade, diligence and concentration and says where a signed
@@ -13391,7 +13390,8 @@ follow the common contract.
 **Review and corrective round 1.** The independent whole-stage
 review failed the first candidate on four findings. A led piece that
 was behind broke the books in a month that draws nothing: it is now
-kept apart from its cohort and held as it stands (9.26.34, replacing
+kept apart from its cohort and takes only what needs no draw, so a
+forecast projects neither its cure nor its loss (9.26.34, replacing
 9.26.24). An A/B note left the participants' share of the second
 note uncollected: it is a claim, collected through 2377 (9.26.6,
 9.26.35–36). The rule could refuse the player's signed purchase: it

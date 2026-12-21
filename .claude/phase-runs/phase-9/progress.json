@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 90,
+  "sequence": 91,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T14:48:22.529Z"
+    "heartbeat": "2026-12-21T14:52:26.273Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "cbf6dc81b685b009398e1d21ff9e7247667f08a7",
+  "candidate": "ecf51baddf2df902730f95ea92f87eafbaaf2b90",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "95ed609a8f8b6ef8664c8bb43dfba8f06a32fb1b",
-      "bytes": 507843,
-      "sha256": "3de5ab2166af250ead04efc0ebe26d49c13009676ffeb344530dbaff277b139c"
+      "blob": "cd57293aa13a830a0cfda7c4d5aa98b14f89b679",
+      "bytes": 507914,
+      "sha256": "6ba160dec2fa1b97b8503ca154afb5939771ec192d9105af51501f131261c230"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -378,9 +378,9 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "e58f4d6e7ccf59e340060c1a76cfc9ed6caa1fb5",
-      "bytes": 1159021,
-      "sha256": "a9935ca00d885e2b27635c4703f2984f8bcdd6bc24c9536f316251184c621acb"
+      "blob": "2d876f714ef3d22e6353ea06a8487bb312ef5417",
+      "bytes": 1159057,
+      "sha256": "71c30b4909aabbd839e3ff25294d9a5f0889c3842cf63fd1e645b46baa61a6f0"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -392,9 +392,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "cf1d5a00f5426bca05c63fa876f388ddcc8e4bbd",
-      "bytes": 230561,
-      "sha256": "78cd6c2d322968aae4e00c06427c258fcb477ce93f4383be2cee4b70f0b313d4"
+      "blob": "6261436f780a8b249e77919e86c63c797280dcc4",
+      "bytes": 230712,
+      "sha256": "93ccfc79392fc081ad1011cd0caba42b87fb3965bdb54e9780a456040aacbeca"
     }
   ],
   "evidence": [
@@ -524,8 +524,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1 (still round 1): fresh fixer 1c verifies and finishes fixer 1b records scope; then fresh re-reviews A2, B2, C2 with the final combined verdict; then W13, full chain, commit, publish, CI. OWNER INSTRUCTION 2026-12-21: continue until Stage 26 is complete, then stop; do not start Stage 27"
   },
-  "parent": "c77927e13ecb0edaacf6996bbc3425ed5f05d9c0",
+  "parent": "ee5c76d5119153da3225ae22c18e5be7e26a54a8",
   "event": "autosave",
-  "nonce": "6de810cb-0b7f-4aec-8c7a-0843f88b6811",
-  "recordedAt": "2026-12-21T14:48:22.529Z"
+  "nonce": "05b94dec-fc38-4343-8710-49a38804edae",
+  "recordedAt": "2026-12-21T14:52:26.273Z"
 }

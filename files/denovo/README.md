@@ -7619,8 +7619,9 @@ real participants, sellers and their failure are Stage 27's. Separate
 led credits to one borrower are not added together. A led credit
 cannot be sold down. A forecast or a replay leads nothing and buys
 only what is already signed; a led piece that pays is projected
-repaid with its cohort, and one that is behind is held as it stands,
-with neither its cure nor its loss projected (9.26.34). The rule's
+repaid with its cohort, and one that is behind is held, with neither
+its cure nor its loss projected: thirty days in trouble becomes
+sixty, and collateral already awaiting sale is sold (9.26.34). The rule's
 view of a signed order is recorded at the month's lock, and the
 order is bought either way. Proposals take no account of the cash to
 hand, and the marketplace still pays for a look at a part it then
