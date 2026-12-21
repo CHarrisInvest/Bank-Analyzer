@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 113,
+  "sequence": 114,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:35:45.948Z"
+    "heartbeat": "2026-12-21T17:38:13.195Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "d6cbe30b63ffec4955bec8ac72f9e74275c446bc",
+  "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "d14e17100ad10a8c3de929a58a970ca97c81e9b1",
-      "bytes": 511480,
-      "sha256": "e4eb306467ae4d8e819a6a78076cd9b71de80787f1ca5cc55359eec58330a89b"
+      "blob": "8c64ff46f3e5b43f375115e5306ef9a415e4003a",
+      "bytes": 511828,
+      "sha256": "c492b5d8c628fa17d7fc0759be75f25caaa9cce20d2ecde42a462f670328f9f9"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -385,16 +385,16 @@
     {
       "path": "docs/spec/24_design_decisions_and_realism_notes.md",
       "mode": "100644",
-      "blob": "5cd3e420ae97a0daaeb7492ea10d99c8df758db9",
-      "bytes": 1159427,
-      "sha256": "3d63fed9607f006062d635ca2fac66ead5cd78a17c577a2ee7ead106cd1d516d"
+      "blob": "f74097f148ef44493023a9bea6de030c23f230be",
+      "bytes": 1159498,
+      "sha256": "7dd1398ac91608a3bf016cc0f1ced2a61e92481d6a18645dac64265a3d7acbee"
     },
     {
       "path": "docs/spec/CODEX_PHASE_9.md",
       "mode": "100644",
-      "blob": "5696b1c01fac10f33c10005e3dbbe48977a18b2d",
-      "bytes": 8036,
-      "sha256": "057115642f672976bd6ebc2fabccadb03c43492463f69355f3061be338df1cff"
+      "blob": "dc5a7c82f30c232d3bbae3560dc9faae98d869db",
+      "bytes": 8321,
+      "sha256": "cd89938320e0e591af87a7aa19d06f032ddf82a3e173e0029ca01e48af34cf8c"
     },
     {
       "path": "docs/spec/OWNER_DECISIONS.md",
@@ -406,9 +406,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "7753f1d927e05c8adca70861f837e1bff06c3e81",
-      "bytes": 236005,
-      "sha256": "2121f663fa59949fa5b377a4e61a291cf39bf56428aec93b45587400d30ac76b"
+      "blob": "cb89cf893aa4f46935a6eb54c230367059012b8c",
+      "bytes": 235088,
+      "sha256": "bfc0f221622b9568e64c45f8a5faa03ab3af212e8fd51adda268ce16ea3c269f"
     }
   ],
   "evidence": [
@@ -573,8 +573,8 @@
     "ciCheck": null,
     "nextAction": "Fresh fixer to reconcile 100..108 in same round 2 including evidence, focused tests and unfinished records. Coordinator adds Codex handoff. Then fresh independent final review."
   },
-  "parent": "48661e67293ae92da4b293e44540cd70d25e7825",
+  "parent": "384125ab27bea0a56c3ee3b9c898aec30b723ecd",
   "event": "autosave",
-  "nonce": "46df0ea5-7bf2-419f-ae78-621513845ddc",
-  "recordedAt": "2026-12-21T17:35:45.948Z"
+  "nonce": "bff43ee0-3760-426c-b094-1bcaef2aabd2",
+  "recordedAt": "2026-12-21T17:38:13.195Z"
 }

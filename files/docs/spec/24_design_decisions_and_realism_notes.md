@@ -13433,7 +13433,7 @@ paces are conditional offers. Kept for Stage 36 and Phase 12.
 | Save 109, rule 52; ordered 24 / 120 | Schema 1. Data unchanged. Compressed 25,372,781 → 25,372,829 bytes. 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6; without the two empty accounts, both old pins: e43cf81c3f408aa1 / 16f33bb978fb6977 |
 | Inherited CLI | After round 1 all 36 ran. 32 matched the base byte for byte and four differed only by 88 empty statement rows. |
 | Default game, before round 1 | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
-| Focused checks | After round 1, 178 syndication tests passed, 1,090 in 86 files with neighbours and 10 Corporate browser cases. Round 2 adds 17 capital cases for 195 in eleven syndication files. |
+| Focused checks | After round 1, 178 syndication tests passed, 1,090 in 86 files with neighbours and 10 Corporate browser cases. Round 2 adds 17 capital cases for 195 in eleven syndication files. The expanded batch was interrupted for CPU contention after 56 passes. |
 
 Keep timing history, diagnostics, warnings and owner-machine work
 in STATUS. The chain, W13 and GitHub checks remain pending.

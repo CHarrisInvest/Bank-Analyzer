@@ -7208,7 +7208,7 @@ participants' parts through payoff and loss, `workout` an A/B note
 shared with them, `purchases` the rule in each mode, `windDown` the
 exit, `profitability` the line's rows and `study` the break-even
 study beside funded installations. Nothing reads the shipped data.
-Two runs match byte for byte (2,864,041 bytes).
+After round 1 two runs matched byte for byte (2,864,041 bytes).
 
 The first whole-stage review found three engine defects and errors
 in these records. [Corrective round 1](#corrective-round-1) addressed
@@ -7607,6 +7607,12 @@ After round 1, 1,090 tests in 86 files passed in one batch, including
 as did lint on the 48 changed TypeScript files and typechecks for
 config, sim, data-schema and web.
 
+The round 2 batch adds only the 17 capital cases, bringing its
+scope to 1,107 tests in 87 files. All 17 failed with the expected
+`Invalid syndication close` on the round 1 code. Lint passed on all
+49 changed TypeScript files. CPU contention interrupted the new
+batch after 56 passes in two files. This gives no full batch result.
+
 Save 109, rule 52, syndications schema 1, no migration; a save of an
 earlier build is refused. Accounts 2377 and 7187 are the last two
 leaves. Ordered at 24 / 120: 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6, or
@@ -7646,8 +7652,8 @@ repaid with its cohort, and one that is behind is held, with neither
 its cure nor its loss projected: thirty days in trouble becomes
 sixty, and collateral already awaiting sale is sold (9.26.34). The rule's
 view of a signed order is recorded at the month's lock, and the
-order goes to the marketplace either way. Proposals ignore cash to
-hand, and the marketplace still pays for a look at a part it then
+order goes to the marketplace either way. Proposals ignore available
+cash, and the marketplace still pays for a look at a part it then
 cuts to nothing for want of cash, as since Phase 4. A workout's note
 is tested where the player orders it on one loan; `engine.playAlong`
 is not tested on a led property loan, since the economy fixture
@@ -7688,7 +7694,6 @@ config figure, every pin and every inherited test. Of the example,
 every tally are equal to the first candidate's output; `purchases`
 changed, `workout` is new, and the example grew from 2,860,155 to
 2,864,041 bytes.
-
 
 ### Corrective round 2
 
