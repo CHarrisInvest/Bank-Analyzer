@@ -1,0 +1,34 @@
+{
+  "tip": "03a29968b41f96474d5babbcd14a415e3e8214f6",
+  "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-rf2-eslint",
+      "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-pledge.test.ts",
+      "exit": 0,
+      "start": "1797885887470",
+      "end": "1797885893921",
+      "ms": 6451,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-rf2-vitest",
+      "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/config/test/catalog.test.ts packages/config/test/credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/industry.test.ts packages/sim/test/sales.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/funding.test.ts",
+      "exit": 0,
+      "start": "1797885893930",
+      "end": "1797886019392",
+      "ms": 125462,
+      "sha256": "3d30a27429d4d20d164b64b2eccfa90c1dce6fd8a70d5e7fe3779aa00871896d",
+      "summary": [
+        "Test Files  10 passed (10)",
+        "Tests  138 passed (138)",
+        "Duration  124.62s (tests 69%, import 28%, transform 3%)"
+      ]
+    }
+  ]
+}
