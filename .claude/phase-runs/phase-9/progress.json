@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 181,
-  "lock": null,
+  "sequence": 182,
+  "lock": {
+    "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
+    "started": "2026-12-21T21:00:24.596Z",
+    "heartbeat": "2026-12-21T21:00:25.450Z"
+  },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
   "files": [
@@ -791,8 +795,8 @@
     "ciCheck": null,
     "nextAction": "STOP Phase 9 at Stage 27 A. Two corrections exhausted, final independent FAIL, no unfinished command. Owner must resolve the stop rule and compatible recovery procedure before additional work. Preserve attempts. Read s27-stop.md and s27-rf2.md. Fresh startup required. No B, publish, merge or deploy."
   },
-  "parent": "2f4818747cb6112af2ff7a2f86df98647391ca75",
-  "event": "release",
-  "nonce": "424dcc48-7580-4ad2-b5d8-8451f99ed016",
-  "recordedAt": "2026-12-21T20:54:18.121Z"
+  "parent": "a67aaa088d3f3e30d11a0482b0751241507c8120",
+  "event": "acquire",
+  "nonce": "a4791b81-29db-4dd1-a290-678fe782701e",
+  "recordedAt": "2026-12-21T21:00:25.450Z"
 }
