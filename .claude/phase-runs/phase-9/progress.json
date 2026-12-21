@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 196,
-  "lock": {
-    "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
-    "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:24:56.322Z"
-  },
+  "sequence": 197,
+  "lock": null,
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
   "files": [
@@ -1001,8 +997,8 @@
     "ciCheck": null,
     "nextAction": "STOP at Stage 27 A. Original month 351 fixed, new month 369 growth/runoff blocker. 3/3 total corrections used under s27-round3.json. Owner decision required before further work. Fresh startup must verify s27-round3-stop.md and s27-rf3.md. No B, merge or deploy."
   },
-  "parent": "d49b97ddf2ecf893c992505b89dabdd6930e5b3d",
-  "event": "save",
-  "nonce": "cc5dcc3d-187a-4ab3-884d-2e59d93860b6",
-  "recordedAt": "2026-12-21T21:24:56.322Z"
+  "parent": "e7f87015bde49dd9e8885e6ce014f324e92f0b30",
+  "event": "release",
+  "nonce": "56acbc35-67bc-448a-a412-8554205da9c9",
+  "recordedAt": "2026-12-21T21:25:17.804Z"
 }
