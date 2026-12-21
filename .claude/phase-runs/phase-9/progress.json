@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 145,
+  "sequence": 146,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:59:07.519Z"
+    "heartbeat": "2026-12-21T20:01:27.577Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
@@ -280,6 +280,20 @@
       "sha256": "b47ee15f3d44baa66c52eac10f50a04cf63ea76691fd859e9b64e2a0749b280b"
     },
     {
+      "path": "s27-a2-sim.json",
+      "mode": "100644",
+      "blob": "6144a4b6df0d415c0f2d8398ae5389fec4a2d089",
+      "bytes": 497,
+      "sha256": "3cd74e5ffb1b86c47df05c2fd93a68256e6ff356e4da659cfbf9653d9f045bc9"
+    },
+    {
+      "path": "s27-a2.md",
+      "mode": "100644",
+      "blob": "a08eb9582a5fca95d82f9a7e49e43554141d75cd",
+      "bytes": 3978,
+      "sha256": "4bb17dcae5f0882fd788260d51fe9b26d0bcc484f5a52b51abd96b490f065357"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -291,9 +305,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_COMPLETE",
     "unit": "A",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [
@@ -335,17 +349,23 @@
       {
         "id": "s27-a2-eslint",
         "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-a2.md"
       },
       {
         "id": "s27-a2-units",
         "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/sim/test/loan-market.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-a2.md"
       },
       {
         "id": "s27-a2-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-a2-sim.json"
       }
     ],
     "decisions": [
@@ -372,10 +392,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A2 edits done. Run focused lint, unit tests and captured sim typecheck serially, then complete A handoff. W8 unchanged."
+    "nextAction": "Stage 27 A build complete 7c45daa8. Sim typecheck and 23 focused tests and lint passed. Next fresh independent review entire A via s27-checklist.md, include inherited tests. No W8 games, chain or re-pin. No corrective rounds."
   },
-  "parent": "d9c40fc96cbdafb8e1905001c38ccc1c1ad42a8a",
+  "parent": "2644650ad29a7511dc50b4568caf298e50daf4f0",
   "event": "save",
-  "nonce": "ebf8f4c1-ef92-4e6f-b5ca-7590b8b0b18a",
-  "recordedAt": "2026-12-21T19:59:07.519Z"
+  "nonce": "92b2a003-d1ed-466c-8f22-8ad7b7a69661",
+  "recordedAt": "2026-12-21T20:01:27.577Z"
 }
