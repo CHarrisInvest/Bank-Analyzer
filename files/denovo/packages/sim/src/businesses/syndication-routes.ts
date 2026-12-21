@@ -128,7 +128,7 @@ export function syndicationValuation(c: Catalog, s: GameState, b: BusinessCase, 
     sale: { indication: price(false), adverse: price(true), offer: b.offer ?? null, buyer: null, proceeds: 0, basis: 'An indication only. No buyer, cash, transfer or release before a marketplace closing.' },
     // A partner brings its own people: the bank gives up part of each agent fee and saves its payroll. `evenShare` is the
     // bank's share of the fees at which the two cancel; a partner leaving the bank more than that is the better course.
-    conversion: b.terms.route.mode === 'partner' ? null : { fees, kept, payroll, evenShare: fees > 0 ? Math.min(1, Math.max(0, (kept - payroll) / fees)) : null, proceeds: 0,
+    conversion: !d || b.terms.route.mode === 'partner' ? null : { fees, kept, payroll, evenShare: fees > 0 ? Math.min(1, Math.max(0, (kept - payroll) / fees)) : null, proceeds: 0,
       basis: 'A conversion signs a runoff of this desk and files a partnership for separate review. Credits already led stay with this desk until they are paid; nothing is transferred or received.' },
     obligations: { credits: now?.book.credits.length ?? 0, stock: now?.stock ?? 0, retained: now?.retained ?? 0 },
   };

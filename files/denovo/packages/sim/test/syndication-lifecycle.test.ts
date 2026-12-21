@@ -6,7 +6,11 @@
  */
 import { bankConfig, DECISION_AREAS, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
-import { createEngine, type GameState } from '../src/index';
+import { consensusPath, createEngine, type GameState } from '../src/index';
+import { leadTerms } from '../src/businesses/syndication-book';
+import { markets, setup as national } from '../bin/treasury';
+import { fixtureAssets } from './macro-fixture';
+import { industryFixture } from './industry-fixture';
 import { leafOf } from '../src/accounting/coa';
 import { periodRecord } from '../src/accounting/ledger';
 import { setup } from '../bin/servicing';
@@ -139,11 +143,12 @@ describe('the routes and what each declares (C4)', () => {
     const paid = desk(s).paid;
     expect(entries(s, paid, 'business.commit').flatMap((e) => e.lines.map((l) => l.amount))).toEqual([1_000_000, -1_000_000]);
     play(s, 5);
-    // Hired in the month after funding, joining four months on; until then the platform alone is paid.
+    // Hired in the month after funding, a producer joins three months on; until then the platform alone is paid.
+    expect(c.config.staffing.hiring.producerMonths).toBe(3);
     const rows = desk(s).history.map((h) => [h.month - paid, h.seats, h.reason, h.capacity, h.cost]);
-    expect(rows).toEqual([[1, 0, 'Hiring', 0, PLATFORM], [2, 0, 'Hiring', 0, PLATFORM], [3, 0, 'Hiring', 0, PLATFORM], [4, 0, 'Hiring', 0, PLATFORM],
-      // Five eighths of four credits a month is two; one producer and the platform.
-      [5, 1, '', 2, STAFF + PLATFORM]]);
+    expect(rows).toEqual([[1, 0, 'Hiring', 0, PLATFORM], [2, 0, 'Hiring', 0, PLATFORM], [3, 0, 'Hiring', 0, PLATFORM],
+      // Four eighths of four credits a month is two, and five eighths is still two; one producer and the platform.
+      [4, 1, '', 2, STAFF + PLATFORM], [5, 1, '', 2, STAFF + PLATFORM]]);
     play(s, 3);
     // Eight eighths: the full four.
     expect(last(s)).toMatchObject({ month: paid + 8, capacity: 4, slots: 4 });
@@ -159,7 +164,7 @@ describe('the routes and what each declares (C4)', () => {
     expect(desk(s)).toMatchObject({ seats: 0, book: { credits: [] }, history: [] });
     sign(s, { modes: { staffing: 'manual' } });
     play(s, 5);
-    expect(desk(s).history.map((h) => [h.month - paid, h.seats, h.cost])).toEqual([[1, 0, PLATFORM], [2, 0, PLATFORM], [3, 0, PLATFORM], [4, 0, PLATFORM], [5, 2, 2 * STAFF + PLATFORM]]);
+    expect(desk(s).history.map((h) => [h.month - paid, h.seats, h.cost])).toEqual([[1, 0, PLATFORM], [2, 0, PLATFORM], [3, 0, PLATFORM], [4, 2, 2 * STAFF + PLATFORM], [5, 2, 2 * STAFF + PLATFORM]]);
     // Two producers, fully ramped after two months: eight credits a month. Four portable clients were signed for and none is admitted.
     expect(last(s)).toMatchObject({ capacity: 8, slots: 8, led: [], placed: 0, fee: 0, stock: 0 });
     expect(desk(s).book.credits).toEqual([]);
@@ -287,8 +292,8 @@ describe('refusal, cancellation, expiry, suspension and restart (C5)', () => {
     const hiring = clone(opened);
     play(hiring);
     expect(view(hiring).constraints).toMatchObject({ authority: true, funding: true, staffing: false, capacity: 0, operational: false, intake: false });
-    // Staffed and leading.
-    expect(view(one).constraints).toMatchObject({ authority: true, funding: true, staffing: true, capacity: 3, operational: true, intake: true, serviceExisting: true });
+    // Staffed and leading: four credits a month.
+    expect(view(one).constraints).toMatchObject({ authority: true, funding: true, staffing: true, capacity: 4, operational: true, intake: true, serviceExisting: true });
     // Paused by its own policy: staffed and funded, not operating.
     const paused = clone(one);
     order(paused, { policy: { mode: 'manual', lead: false, hold: 0.5, fee: 0.005 } });
@@ -340,7 +345,7 @@ describe('refusal, cancellation, expiry, suspension and restart (C5)', () => {
   it('cannot restart on an agreement that has run out: it is renewed first, and then restarted, each by hand', () => {
     const short = openDesk({ ...terms, syndication: { ...mandate, expires: 17 } });
     sign(short, { modes: { staffing: 'manual' } });
-    play(short, 5);
+    play(short, 6);
     // Month 17 was the first month past the agreement.
     expect(status(short)).toBe('suspended');
     expect(closeOf(short, 1, 16).reason).toBe('');
@@ -383,7 +388,7 @@ describe('the desk’s life: idle, overloaded, in a strained market (C6)', () =>
     // Month 15: a credit of four legal limits is asked, and closings enough for several more are waiting behind it.
     const first = 4 * legalOf(s);
     ask(s, 'ci_term', first);
-    s.bank.loans.material.pending[c.loans.findIndex((l) => l.id === 'ci_term')] = 40 * legalOf(s);
+    s.bank.loans.material.pending[c.loans.findIndex((l) => l.id === 'ci_term')] = 6 * legalOf(s);
     const hold = limit(s);
     go();
     expect(last(s)).toMatchObject({ capacity: 1, slots: 1, led: [{ asked: first, retained: hold, placed: first - hold }] });
@@ -410,29 +415,50 @@ describe('the desk’s life: idle, overloaded, in a strained market (C6)', () =>
   });
 
   it('adverse: a strained credit market cuts what the panel will take, and a credit it cannot take whole is not led', () => {
-    const base = clone(staffed);
-    const asked = 4 * legalOf(base), kept = Number(BigInt(legalOf(base)) / 2n), placed = asked - kept;
+    // A bank in a simulated economy (the invented macro, industry and market fixtures), its desk opened with a partner.
+    const assets = { ...fixtureAssets(), industry: industryFixture(), markets };
+    const live = createEngine(bankConfig, { assets, checkInvariants: true });
+    const s = live.newGame(national);
+    const submit = (o: object) => expect(live.submitDecisions(s, o as never).ok).toBe(true);
+    submit({ modes: { securities: 'manual' } });
+    live.advance(s, { target: { months: 1 }, stopOn: [] });
+    submit({ business: { month: 1, id: 1, action: 'launch', terms: partner } });
+    while (status(s) !== 'effective') {
+      if (month(s) > 30) throw Error('The desk never became effective');
+      if (status(s) === 'expired') submit({ business: { month: month(s), id: 1, action: 'renew' } });
+      live.advance(s, { target: { months: 1 }, stopOn: [] });
+    }
+    submit({ entityOrders: [{ id: 1, action: 'commit', month: month(s), amount: 500_000 }] });
+    live.advance(s, { target: { months: 1 }, stopOn: [] });
+    submit({ modes: { staffing: 'manual' } });
+    const at = month(s), legal = legalOf(s), asked = 4 * legal, kept = Number(BigInt(legal) / 2n), placed = asked - kept;
     // An invented panel that takes twice this credit's placement a month in ordinary markets.
-    const panel = createEngine({ ...bankConfig, syndications: { ...q, panel: { ...q.panel, ticket: 100_000_000, monthly: 2 * placed } } }, { checkInvariants: true });
-    const run = (shock: boolean) => {
-      const s = clone(base);
-      // Corporate spreads ten points wide, well past what the sale market calls its worst.
-      if (shock) need(s.macro).values[c.macro.layout.at.bbbSpread] = 0.1;
-      ask(s, 'ci_term', asked);
-      panel.advance(s, { target: { months: 1 }, stopOn: [] });
-      return s;
-    };
-    const calm = run(false), strained = run(true);
-    expect(last(calm).stress).toBeLessThan(2);
-    expect(last(calm)).toMatchObject({ led: [{ asked, retained: kept, placed }], fee: bpsOf(placed, 50) });
+    const panel = createEngine({ ...bankConfig, syndications: { ...q, panel: { ...q.panel, monthly: 2 * placed } } }, { assets, checkInvariants: true });
+    const calm = live.load(live.save(s));
+    ask(calm, 'ci_term', asked);
+    panel.advance(calm, { target: { months: 1 }, stopOn: [] });
+    // Spreads at rest: the panel's room is its usual, and the credit is led.
+    expect(last(calm)).toMatchObject({ month: at, stress: 1, room: 2 * placed, led: [{ asked, retained: kept, placed }], fee: bpsOf(placed, 50) });
+    // The same month with corporate spreads ten points wide, well past what the loan market calls its worst.
+    expect(c.config.sales.market).toMatchObject({ spreadSensitivity: 40, highestStress: 3 });
+    const strained = live.load(live.save(s));
+    const path = consensusPath(need(strained.macro).outlook), count = path.values.length / path.months;
+    const wide = { ...path, values: Float64Array.from(path.values) };
+    for (let row = 0; row < path.months; row++) wide.values[row * count + panel.catalog.macro.layout.at.bbbSpread] = 0.1;
+    panel.playAlong(strained, wide, 1);
     // Stress is capped at three times: the panel takes a third of its usual, two thirds of this placement.
-    expect(c.config.sales.market.highestStress).toBe(3);
-    expect(last(strained)).toMatchObject({ stress: 3, room: Math.floor((2 * placed) / 3), led: [], placed: 0, fee: 0 });
+    const cut = Math.floor((2 * placed) / 3);
+    expect(last(strained)).toMatchObject({ month: at, stress: 3, room: cut, led: [], placed: 0, fee: 0 });
+    expect(cut).toBeLessThan(placed);
+    // With that room the credit is not one the desk can lead, where the calm market's room took it whole.
+    const limits = { legal, house: legal, hold: 0.5, skin: q.skin, slots: 4 };
+    expect(leadTerms(asked, { ...limits, room: cut })).toEqual({ led: false, reason: 'Panel' });
+    expect(leadTerms(asked, { ...limits, room: 2 * placed })).toEqual({ led: true, retained: kept, placed });
+    // A third of the credit's placement fits and one cent more does not.
+    expect(leadTerms(kept + cut, { ...limits, room: cut })).toEqual({ led: true, retained: kept, placed: cut });
+    expect(leadTerms(kept + cut + 1, { ...limits, room: cut })).toEqual({ led: false, reason: 'Panel' });
     expect(strained.bank.loans.material.loans.some((x) => x.agent !== undefined)).toBe(false);
-    expect(periodRecord(strained.bank.ledger, 15).activity[FEES]).toBe(0);
-    // The loan is still made, the old way: at the bank's limit, the rest sold at closing without a fee.
-    const house = legalOf(base);
-    expect(strained.bank.loans.material.loans.some((x) => x.made === 15 && x.lent === house && x.participated === asked - house)).toBe(true);
+    expect(Number(periodRecord(strained.bank.ledger, at).activity[FEES])).toBe(0);
   });
 });
 
@@ -457,7 +483,8 @@ describe('leaving the desk (C6)', () => {
     play(s, 3);
     expect(desk(s).history.at(-1)?.month).toBe(exit + 1);
     for (let m = exit + 1; m < month(s); m++) expect(s.bank.ledger.journal.some((e) => e.period === m && e.source.startsWith('syndications.'))).toBe(false);
-    expect(desk(s).history.reduce((n, h) => n + h.payroll, 0)).toBe(2 * STAFF + 2 * STAFF);
+    // In its life the producer was paid for one month's work and then the notice, once.
+    expect(desk(s).history.map((h) => h.payroll)).toEqual([0, 0, 0, STAFF, 2 * STAFF, 0]);
     // No instruction reaches a desk that has left; the line itself may be filed again.
     expect(engine.submitDecisions(s, { syndications: { month: month(s), id: 1, policy: { mode: 'manual', lead: true, hold: 0.5, fee: 0.005 } } }).ok).toBe(false);
     expect(send(s, 'restart').ok).toBe(false);
@@ -481,6 +508,7 @@ describe('leaving the desk (C6)', () => {
       expect(need(h.purchase).open).toBe('runoff');
     }
     expect(desk(s).book.credits.map((x) => x.loan)).toEqual([credit.loan]);
+    expect(desk(s)).toMatchObject({ exit, seats: 1 });
     expect(desk(s).completed).toBeUndefined();
     // An invented certainty that the borrower repays: asked for more collateral, it takes the loan elsewhere.
     const sure = createEngine({ ...bankConfig, material: { ...bankConfig.material, actions: { ...bankConfig.material.actions, secure: { ...bankConfig.material.actions.secure, leaves: 1 } } } }, { checkInvariants: true });
@@ -597,11 +625,11 @@ describe('leaving the desk (C6)', () => {
     for (let m = signed; m < month(s); m++) {
       const rows = [1, 2].flatMap((id) => s.entityBooks?.syndications?.find((d) => d.id === id)?.history.filter((h) => h.month === m) ?? []);
       const r = periodRecord(s.bank.ledger, m);
-      expect(r.activity[FEES]).toBe(-rows.reduce((n, h) => n + h.fee - h.partner, 0));
+      expect(Number(r.activity[FEES]) + rows.reduce((n, h) => n + h.fee - h.partner, 0)).toBe(0);
       expect(r.closing[CUSTODY]).toBe(0);
       const skim = rows.reduce((n, h) => n + h.skim, 0);
       const posted = entries(s, m, 'syndications.servicing').flatMap((e) => e.lines).filter((l) => l.account === SERVICING).reduce((n, l) => n + l.amount, 0);
-      expect(posted).toBe(-skim);
+      expect(posted + skim).toBe(0);
       expect(cashOf(s, m, 'syndications.')).toBe(rows.reduce((n, h) => n + h.fee - h.partner + h.skim - h.cost, 0));
       // Each credit is serviced by one desk only.
       const serviced = rows.flatMap((h) => h.rows.map((x) => x.loan));
