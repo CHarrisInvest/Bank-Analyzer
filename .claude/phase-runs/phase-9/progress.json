@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 91,
+  "sequence": 92,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T14:52:26.273Z"
+    "heartbeat": "2026-12-21T14:52:50.343Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "ecf51baddf2df902730f95ea92f87eafbaaf2b90",
@@ -448,6 +448,13 @@
       "sha256": "18f1b2bac91bdeaf24e47ee5e7da41c3b0bf6d0712938c3736586f4cd20ae2e7"
     },
     {
+      "path": "s26-f1c-handoff.md",
+      "mode": "100644",
+      "blob": "413e8a2e49354b238cdb8e4684d72ac7eb2fd726",
+      "bytes": 5929,
+      "sha256": "0c2d60517f2577191e51ce09b730fdc11816c1032516c69411e42c87b8e3bba0"
+    },
+    {
       "path": "s26-rA-report.md",
       "mode": "100644",
       "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
@@ -473,9 +480,9 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "FIXING",
-    "unit": "26-fix-1c",
-    "role": "builder",
+    "status": "REVIEWING",
+    "unit": "26-review-A2",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
     "checks": [],
@@ -495,7 +502,8 @@
       "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)",
       "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC",
       "Fixer 1a READY (handoff, not PASS; evidence/s26-f1a-handoff.md): rA B1/rB F1 fixed by holding led pieces apart from cohorts in non-drawn months (a late piece is held, not projected - recorded default); rA B2 fixed by pro rata sharing of the note through 2377; rB F2 conformed to 4.10.1/9.P1d (rule advises, signed orders carried out as with no desk); rA N1,N2, rB N1,N2, rC N4 closed; pins unmoved; SAVE 109 RULE 52 unchanged",
-      "Fixer 1b was cut off about 11:24 UTC by the account usage limit after its rolling handoff recorded steps 1-8 done (evidence/s26-f1b-handoff-interrupted.md): no final report, no verdict. Lease expired (last heartbeat 11:24:32); coordinator resumed 14:37 UTC, no surviving process, local tree equal to checkpoint candidate a7077c0b; takeover of lock 2760c8d5 at sequence 88 and restore. Same corrective round 1 continues with a fresh builder (1c) that verifies and finishes the records scope"
+      "Fixer 1b was cut off about 11:24 UTC by the account usage limit after its rolling handoff recorded steps 1-8 done (evidence/s26-f1b-handoff-interrupted.md): no final report, no verdict. Lease expired (last heartbeat 11:24:32); coordinator resumed 14:37 UTC, no surviving process, local tree equal to checkpoint candidate a7077c0b; takeover of lock 2760c8d5 at sequence 88 and restore. Same corrective round 1 continues with a fresh builder (1c) that verifies and finishes the records scope",
+      "Fixer 1c READY (handoff, not PASS; evidence/s26-f1c-handoff.md): records verified and finished; four decision cells restored; focused batch 86 files 1,090 tests; example 2,864,041 bytes twice; 36 inherited examples re-measured"
     ],
     "reviewFindings": [
       "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
@@ -522,10 +530,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Corrective round 1 (still round 1): fresh fixer 1c verifies and finishes fixer 1b records scope; then fresh re-reviews A2, B2, C2 with the final combined verdict; then W13, full chain, commit, publish, CI. OWNER INSTRUCTION 2026-12-21: continue until Stage 26 is complete, then stop; do not start Stage 27"
+    "nextAction": "Re-review after corrective round 1 with three fresh reviewers serially on the corrected candidate: A2 (foundation, agent desk, held pieces, A/B note), B2 (advising rule, modes, lifecycle, reconciliation, forecasts), C2 (study, CLI, inherited, records, integration and the FINAL combined verdict). On PASS: W13, full chain, discovery, commit, publish, CI. Stop after Stage 26 DONE"
   },
-  "parent": "ee5c76d5119153da3225ae22c18e5be7e26a54a8",
-  "event": "autosave",
-  "nonce": "05b94dec-fc38-4343-8710-49a38804edae",
-  "recordedAt": "2026-12-21T14:52:26.273Z"
+  "parent": "064e3622a89b00446252b572b5fa25b8344cca04",
+  "event": "save",
+  "nonce": "d1433a4f-1e27-4732-9ee0-626cf1c9ac78",
+  "recordedAt": "2026-12-21T14:52:50.343Z"
 }
