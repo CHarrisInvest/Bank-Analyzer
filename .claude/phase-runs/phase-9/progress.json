@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 151,
+  "sequence": 152,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:10:52.926Z"
+    "heartbeat": "2026-12-21T20:12:03.074Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
@@ -320,15 +320,29 @@
       "blob": "49ef006fcf86a0ee172c47daee08797bc557fe71",
       "bytes": 497,
       "sha256": "4d42a2f15c1a9952ec740d1cbbf492c33180dbff63b2ed7e293c60e8bd3c68b3"
+    },
+    {
+      "path": "s27-ra2-reproduction.txt",
+      "mode": "100644",
+      "blob": "4b49330a14f3f86a4711fed3b5789136f6a6f0bc",
+      "bytes": 3545,
+      "sha256": "5898b6a58550bc174b44862beea4da9f86f5362c2d56f0fda039acbccfa62249"
+    },
+    {
+      "path": "s27-ra2.md",
+      "mode": "100644",
+      "blob": "f9a26cbfb36a27666612246ae5b9774675e46fac",
+      "bytes": 7179,
+      "sha256": "18558d0401153c361174d92651b94b2628ee946207a6f7975fd1b2d3732ab34b"
     }
   ],
   "progress": {
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "A",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [
@@ -419,12 +433,16 @@
       {
         "id": "s27-ra2-eslint",
         "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-ra2.md"
       },
       {
         "id": "s27-ra2-vitest",
         "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/config/test/catalog.test.ts packages/config/test/credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/industry.test.ts packages/sim/test/sales.test.ts packages/sim/test/syndication-property.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-ra2.md"
       }
     ],
     "decisions": [
@@ -435,7 +453,8 @@
       "A1 W8 lock before file edits or results. Prior filing mix × current total loans, 105% upper appetite, 25% excess or room per quarter, shared purchase budget 10% opening cash divided by prior spread stress with existing legal and PCA headroom. Bank risk appetite only. Same-month activity, no historical mandates. No supplied games, pin or chain consumed."
     ],
     "reviewFindings": [
-      "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report."
+      "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report.",
+      "A independent FAIL, s27-ra2.md and s27-ra2-reproduction.txt. 97/97, lint, both typechecks pass. A2 and A1 require corrections on actual industry histories. No A3 blocker."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -448,15 +467,18 @@
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
-    "blockers": [],
+    "blockers": [
+      "A2 extinction at 57",
+      "A1 Float32 drift at 306 and 348"
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "27 A fresh reviewer found blocking errors in independent edge cases despite 97 focused tests passing. Await complete findings, inspect candidate and record verdict. No B. W8 games/chain/pin unused."
+    "nextAction": "A independent FAIL on 7c45daa8. Two blocking exceptions. Begin round 1/2 with fresh fixer, read s27-ra2.md and preserve negative controls on prior candidate. No other unit started. W8 games/chain/pin unused."
   },
-  "parent": "04ebb5a5e8198ad15422ebb09f0006ee7001ba51",
+  "parent": "735613b06e875165ecefe3923037e0907e41a529",
   "event": "save",
-  "nonce": "1e7fee81-e7f7-4fc5-87bb-4dc72c71ec11",
-  "recordedAt": "2026-12-21T20:10:52.926Z"
+  "nonce": "77af05a3-f41f-479b-9bf0-ee60cc2cc2c5",
+  "recordedAt": "2026-12-21T20:12:03.074Z"
 }

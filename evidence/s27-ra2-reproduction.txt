@@ -1,0 +1,44 @@
+import { bankConfig as q } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import { createEngine, createIndustryMonth, buildIndustryModel, createIndustryState, industryCreditParts, industryFailures, createBookConditions, NO_CYCLE, LATE_SLOTS, marketRatesFromMacro } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import { createIndustryRuns } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts'
+import { FIXTURE_BANKS, industryFixture } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import { marketBook, quarterlyLoanMarket, industryLots, successor, concentrationOrder } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts'
+import { playerLots } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-inventory.ts'
+import { createPlayerBank } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/bank.ts'
+const c=createEngine(q,{checkInvariants:true}).catalog
+const product = (id:string) => c.loans.findIndex(p => p.id===id)
+const rates = marketRatesFromMacro({ fedFundsEffective: 0.0363, interestOnReserves: 0.0365, sofr: 0.0363, primeRate: 0.0675, mortgage30y: 0.0649, treasury3m: 0.0381, treasury6m: 0.0387, treasury1y: 0.0391, treasury2y: 0.0411, treasury5y: 0.0421, treasury10y: 0.0447, treasury30y: 0.0495 })
+const model = buildIndustryModel(q.industry,q.tiers,q.cohorts.aiSeasoningBucketMonths,industryFixture(),industryCreditParts(q),true)
+const s = createIndustryState(model,rates)
+const runs=createIndustryRuns(model,{runs:q.runs,capital:q.capital,borrowing:q.borrowing,loans:q.loanProducts})
+const plan = (month=0) => quarterlyLoanMarket(c,model,s,runs,month,'game',1)
+console.log('opening', JSON.stringify(plan()[0]))
+const ci=model.books.findIndex(b=>b.id==='ci')
+const mort=model.books.findIndex(b=>b.id==='mortgage')
+const B=model.books.length,T=model.tiers,K=model.buckets
+for (const [scenario,limit,f] of [['allRunOff',57,0],['tighten',306,.2],['short',348,.4]] as const) {
+ const state=createIndustryState(model,rates), month=createIndustryMonth(model)
+ const loans=new Float64Array(B*model.count)
+ if (f>0) {loans.fill(-1);loans[ci]=6e6}
+ const conditions=createBookConditions(model.credit)
+ conditions.cycle.fill(f)
+ for (let i=0;i<limit;i++) {
+  month.decide(state,rates,undefined,{consumer:f,business:f,commercialRealEstate:f})
+  month.resolve(state,{rates,cycle:NO_CYCLE,daysInMonth:30,quarterEnd:i%3===2,loanOriginations:loans,credit:{conditions}})
+  if(industryFailures(model,state).length)throw Error(industryFailures(model,state).join(' '))
+ }
+ console.log({scenario,limit,issues:industryFailures(model,state)})
+ for(let bank=0;bank<model.count;bank++) for(let p=0;p<B;p++){
+  const book=model.books[p], amount=state.sheet[bank*model.sheet.count+book.line], bp=bank*B+p
+  const grid=state.loans.balance.subarray(bp*K,(bp+1)*K).reduce((x,y)=>x+y,0)
+  const mix=Array.from(state.tierMix.subarray(bp*T,(bp+1)*T))
+  const weight=mix.reduce((x,y)=>x+y,0)
+  if(amount<0 || Math.abs(weight-1)>T/16777216)
+    console.log({bank,p,id:book.id,amount,grid,mix,weight,deviation:Math.abs(weight-1),bound:T/16777216})
+ }
+ let p
+ try{p=quarterlyLoanMarket(c,model,state,runs,limit,'game',1)}catch(e){console.log('quarterlyLoanMarket failed', e.stack.split('\n').slice(0,6));continue}
+ for(const bank of p)for(const o of bank.orders)if(o.sell){
+  try{industryLots(c,model,state,bank,o.book,limit,new Map())}catch(e){console.log('industryLots failed',bank.bank,o,e.stack.split('\n').slice(0,4))}
+ }
+}
