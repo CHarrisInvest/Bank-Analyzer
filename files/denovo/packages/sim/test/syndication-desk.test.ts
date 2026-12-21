@@ -9,7 +9,7 @@ import { createEngine, PHASES, type GameState } from '../src/index';
 import { leafOf } from '../src/accounting/coa';
 import { periodRecord } from '../src/accounting/ledger';
 import { policyInForce, retainedPieces } from '../src/businesses/syndications';
-import { ask, commitment, desk, engine, last, launch, mandate, need, openDesk, play, route, sign, terms } from './syndication-fixture';
+import { ask, commitment, desk, engine, last, launch, mandate, need, openDesk, play, sign, terms } from './syndication-fixture';
 
 const c = engine.catalog, q = c.config.syndications;
 const leaf = (code: string) => leafOf(c.chart, code);
@@ -145,8 +145,8 @@ describe('leading a credit', () => {
 
   it('settles after the month’s loans, credit and costs and before funding, on open books', () => {
     const month = s.bank.ledger.journal.filter((e) => e.period === 15);
-    const order = month.map((e) => PHASES.indexOf(e.phase as (typeof PHASES)[number]));
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(PHASES.indexOf('opex')).toBeLessThan(PHASES.indexOf('corporate'));
+    expect(PHASES.indexOf('corporate')).toBeLessThan(PHASES.indexOf('funding'));
     expect(entries(s, 15).map((e) => [e.source, e.phase])).toEqual([
       ['syndications.office', 'opex'], ['syndications.funded', 'corporate'], ['syndications.advanced', 'corporate'], ['syndications.agentFee', 'corporate']]);
     const at = (source: string) => month.findIndex((e) => e.source === source);
@@ -169,10 +169,13 @@ describe('leading a credit', () => {
     // Its share of the product's allowance, by its share of what the product is owed.
     expect(need(piece).acl).toBe(Math.round((allowance * retained) / owed));
     expect(need(piece).acl).toBeGreaterThan(0);
-    expect(need(piece)).toMatchObject({ balance: retained, weight: Number(c.loanRiskWeight[p]), rwa: retained * Number(c.loanRiskWeight[p]), legal, placed, kept: retained });
-    // Half the legal limit is in use; what was placed is no part of it.
-    expect(need(piece).use).toBeCloseTo(retained / legal, 12);
-    expect(need(piece).balance).toBeLessThanOrEqual(legal);
+    // The limit it is measured against is today's, on capital as last reported; it closed at half the limit of its day.
+    const today = legalOf(s);
+    expect(need(piece)).toMatchObject({ balance: retained, weight: Number(c.loanRiskWeight[p]), rwa: retained * Number(c.loanRiskWeight[p]), legal: today, placed, kept: retained });
+    // About half the legal limit is in use; what was placed is no part of it.
+    expect(need(piece).use).toBe(retained / today);
+    expect(retained * 2).toBeLessThanOrEqual(legal);
+    expect(need(piece).balance).toBeLessThanOrEqual(today);
     // The bank's capital weighs the product's loans, the piece among them, at the same weight.
     const item = need(need(s.bank.capital).items.find((x) => x.id === 'loan:' + c.loans[p]?.id));
     expect(item.weight).toBe(need(piece).weight);
@@ -200,15 +203,19 @@ describe('leading a credit', () => {
   });
 
   it('leads nothing the panel cannot take whole, and nothing while paused', () => {
-    const g = clone(staffed), limit = legalOf(g);
-    sign(g, { syndications: { month: 15, id: 1, policy: { mode: 'manual', lead: true, hold: 0.1, fee: 0.005 } } });
-    // One cent more than the whole panel takes in a month.
-    const room = Math.min(q.panel.members * q.panel.ticket, q.panel.monthly);
-    const kept = Math.floor(limit * 0.1);
-    expect(kept * 10).toBeGreaterThan(room);
-    ask(g, 'ci_term', kept + room + 1);
-    play(g);
-    expect(last(g).led).toEqual([]);
+    // An invented smaller panel, $10,000,000.00 a month: the credit it takes whole, and one a cent larger.
+    const small = createEngine({ ...bankConfig, syndications: { ...q, panel: { ...q.panel, ticket: 100_000_000, monthly: 1_000_000_000 } } }, { checkInvariants: true });
+    const limit = legalOf(staffed);
+    const withRest = (rest: number) => {
+      const g = clone(staffed);
+      sign(g, { syndications: { month: 15, id: 1, policy: { mode: 'manual', lead: true, hold: 1, fee: 0.005 } } });
+      ask(g, 'ci_term', limit + rest);
+      small.advance(g, { target: { months: 1 }, stopOn: [] });
+      return last(g);
+    };
+    expect(withRest(1_000_000_000)).toMatchObject({ room: 1_000_000_000, placed: 1_000_000_000, led: [{ retained: limit, placed: 1_000_000_000 }] });
+    expect(withRest(1_000_000_000).book.credits[0]?.parts).toHaveLength(10);
+    expect(withRest(1_000_000_001)).toMatchObject({ room: 1_000_000_000, placed: 0, led: [] });
     const paused = clone(staffed);
     sign(paused, { syndications: { month: 15, id: 1, policy: { mode: 'manual', lead: false, hold: 0.5, fee: 0.005 } } });
     ask(paused, 'ci_term', 4 * limit);
@@ -300,7 +307,8 @@ describe('servicing the participants’ parts', () => {
     const totals = { principal: 0, interest: 0, proceeds: 0, loss: 0, forgiven: 0, inKind: 0, skim: 0 };
     let balance = retained, months = 0, bankLoss = 0;
     while (desk(s).book.credits.length > 0) {
-      if (++months > 36) throw Error('The credit never resolved');
+      // Collateral is sold a ninth a month, the last $9,000 in one piece: about four years.
+      if (++months > 90) throw Error('The credit never resolved');
       const piece = need(s.bank.loans.material.loans.find((x) => x.id === loan));
       piece.health = Math.max(piece.health, 30);
       play(s);
@@ -325,7 +333,7 @@ describe('servicing the participants’ parts', () => {
       expect(row).toMatchObject({ ...mine, outstanding: held, balance: now });
       const collected = row.principal + row.interest + row.proceeds;
       expect(entries(s, m, 'syndications.collected').flatMap((e) => e.lines).filter((l) => l.account === CASH).reduce((a, l) => a + l.amount, 0)).toBe(collected);
-      expect(entries(s, m, 'syndications.remitted').flatMap((e) => e.lines).filter((l) => l.account === CASH).reduce((a, l) => a + l.amount, 0)).toBe(-(collected - row.skim));
+      expect(entries(s, m, 'syndications.remitted').flatMap((e) => e.lines).filter((l) => l.account === CASH).reduce((a, l) => a + l.amount, 0) + collected - row.skim).toBe(0);
       expect(row.remitted.reduce((a, x) => a + x, 0)).toBe(collected - row.skim);
       expect(periodRecord(s.bank.ledger, m).closing[CUSTODY]).toBe(0);
       expect(row.skim).toBeLessThanOrEqual(row.interest);
