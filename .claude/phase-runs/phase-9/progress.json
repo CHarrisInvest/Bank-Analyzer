@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 1,
+  "sequence": 2,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T05:32:40.129Z"
+    "heartbeat": "2026-12-21T05:33:06.516Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "649565f8517d0c615be4d157e47b4183a30e9609",
@@ -33,8 +33,8 @@
     "ciCheck": null,
     "nextAction": "Await explicit owner invocation of /run-phase 9"
   },
-  "parent": "1485d62617a684642b270019959956b44ba23316",
-  "event": "acquire",
-  "nonce": "73ca52ca-4038-40ab-a566-92152d6b81c8",
-  "recordedAt": "2026-12-21T05:32:40.129Z"
+  "parent": "44eefb2aec5c624dee324e3a774c47e3e49813e7",
+  "event": "heartbeat",
+  "nonce": "d3c84808-96af-4418-93f8-ab63297778de",
+  "recordedAt": "2026-12-21T05:33:06.516Z"
 }
