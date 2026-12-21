@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 242,
+  "sequence": 243,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:12:47.177Z"
+    "heartbeat": "2026-12-21T23:14:50.513Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
@@ -404,6 +404,13 @@
       "blob": "990945c110f82090e1f811a27f6762eddcd50422",
       "bytes": 9362,
       "sha256": "7f08d441ffd75176234f6eb36f9186d5933907820203f061fd789ea745871eff"
+    },
+    {
+      "path": "s27-b3-lint-vitest.json",
+      "mode": "100644",
+      "blob": "410c6e82ae17c4bb8c8caffc0895c7aca27e9370",
+      "bytes": 1381,
+      "sha256": "c6ee875a507ac85b4c1dd55a7a1d6049d4c931cf20aa2289b367a011c31969c6"
     },
     {
       "path": "s27-checklist.md",
@@ -1464,12 +1471,16 @@
       {
         "id": "s27-b3-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-orders.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b3-lint-vitest.json"
       },
       {
         "id": "s27-b3-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-bids.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/programs.test.ts packages/sim/test/syndication-purchases.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b3-lint-vitest.json"
       },
       {
         "id": "s27-b3-sim",
@@ -1524,10 +1535,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "b3 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "B3 lint passed, 79/79 including manual, policy, delegated sales on played month 12. Run supervised simulator typecheck before review."
   },
-  "parent": "387cd7d4a5ef6cd911d6ec119bebbbf1caa11609",
+  "parent": "4213e95e65e1457619d0c695b9cc43fef87a64b6",
   "event": "save",
-  "nonce": "a33aab7b-062b-44f6-89c4-6b5b63959840",
-  "recordedAt": "2026-12-21T23:12:47.177Z"
+  "nonce": "d97bc332-2a32-4782-b195-49ad3fd904d5",
+  "recordedAt": "2026-12-21T23:14:50.513Z"
 }
