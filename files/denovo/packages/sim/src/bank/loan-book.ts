@@ -659,8 +659,8 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
     const apart = loansApart(book.grid, book.material, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
     stepDelinquency(model, book.grid, 0, rates, flows, apart, workout,guaranteed);
     stepMaterial(catalog, book.grid, book.material, rates, flows, period, draws, { workout, pace: plan.pace, taken });
-  } else if (book.material.loans.length > 0) {
-    // Nothing is drawn, and the one kind of loan still on record is the piece kept of a credit the bank leads: it takes its cohort's share of what falls behind, and never more than it owed.
+  } else if (book.material.loans.some((loan) => loan.agent !== undefined)) {
+    // Nothing is drawn, and the one kind of loan a month without draws keeps on record is the piece kept of a credit the bank leads: it takes its cohort's share of what falls behind, and never more than it owed.
     const read = payingCellsRead(book.grid, book.material);
     const before = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     stepDelinquency(model, book.grid, 0, rates, flows, undefined, workout,guaranteed);

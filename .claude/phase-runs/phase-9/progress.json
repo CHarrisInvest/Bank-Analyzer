@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 30,
+  "sequence": 31,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:52:38.650Z"
+    "heartbeat": "2026-12-21T06:58:43.059Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "ab710bf9e54f4f8d62ff7bb77c4647dc524b72f5",
+  "candidate": "29dcc9e33bfed78c071db919ab9e2a50152a9127",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -84,9 +84,9 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
       "mode": "100644",
-      "blob": "1d4d01800fdcda1f7337196ff707c45f0f7c4e95",
-      "bytes": 61197,
-      "sha256": "abe1d72c0c4d38f38efa1c7ab87eca46a552476199224bce4adb65e90af8f973"
+      "blob": "cb0656c323086eef2c92975eafda5aaaa5efeb4d",
+      "bytes": 61249,
+      "sha256": "966334aa5a7dd9e73fb6fcb7e6c76498e927f24baa6bf7c6d4102976c75416b6"
     },
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
@@ -357,8 +357,8 @@
     "ciCheck": null,
     "nextAction": "Builder 2 of 3 running (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save C11). On handoff: stop watch, save BUILD_CHECKPOINT, start builder 3 (C8 study, CLI example, records)"
   },
-  "parent": "2f6df372689365f3f7182b6459f4a0e1bc1da28a",
+  "parent": "193959f0f9597ce0dd9e7df5cbb8883d29edba82",
   "event": "autosave",
-  "nonce": "7cc00736-d597-4b5b-a10e-4b63ac872bc2",
-  "recordedAt": "2026-12-21T06:52:38.650Z"
+  "nonce": "2b9fdcc2-abaa-44d4-8394-c9845c31a435",
+  "recordedAt": "2026-12-21T06:58:43.059Z"
 }
