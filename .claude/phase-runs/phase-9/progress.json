@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 105,
+  "sequence": 106,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T16:21:43.299Z"
+    "heartbeat": "2026-12-21T16:23:46.617Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "c40173bb196bcf8c6fdb9edf9bc9506b5c0ff3de",
+  "candidate": "c2044c4c386074791ff074d04481c763b36647d2",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "cd57293aa13a830a0cfda7c4d5aa98b14f89b679",
-      "bytes": 507914,
-      "sha256": "6ba160dec2fa1b97b8503ca154afb5939771ec192d9105af51501f131261c230"
+      "blob": "46ab2933f7c8e58387bca2df0caafaa145b209e8",
+      "bytes": 509559,
+      "sha256": "44c2a86c8f854f806fc5557a67bdcc43636b070cd6da9b6922110b68fda7f37a"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -399,9 +399,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "221b9ac2e5e14490d570d8bc68ed89aeac30821f",
-      "bytes": 232340,
-      "sha256": "979f0c70cd51bcd843bc27cdd5d8d2d7b44cc85a7bc5e89ba0297ca3975628f4"
+      "blob": "6d7b2436e75501714de9e8330ebe39152c878912",
+      "bytes": 236259,
+      "sha256": "62304a6950e59418c9d642cf4ebf1905c00cf4c826e538e06f5c74a5a8abebb1"
     }
   ],
   "evidence": [
@@ -564,8 +564,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 2 of 2 (LAST): fresh fixer 2 fixes B2-1 with the runner tests rC2 names and makes the record additions (C2-1..C2-5, rB2 wording points, round 2 in the records). Then ONE fresh final reviewer on the delta and the combined evidence. On PASS: W13, full chain, discovery, commit, publish, CI. A FAIL stops the phase. Stop after Stage 26 DONE"
   },
-  "parent": "4ab67e41ca0d107a1958ea717c58f444083fd9d2",
+  "parent": "7cdd175169a4537ebaf766fa05ef83b122cf8d3c",
   "event": "autosave",
-  "nonce": "3abdf245-5b5e-4be2-9b1d-758031e5a828",
-  "recordedAt": "2026-12-21T16:21:43.299Z"
+  "nonce": "b9093be9-96f7-4991-aa0b-5a28a3a3fdf4",
+  "recordedAt": "2026-12-21T16:23:46.617Z"
 }

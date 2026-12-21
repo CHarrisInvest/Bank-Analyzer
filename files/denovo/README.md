@@ -7209,8 +7209,13 @@ study beside funded installations. Nothing reads the shipped data.
 Two runs match byte for byte (2,864,041 bytes).
 
 The independent whole-stage review failed the first candidate on
-three engine findings and on these records. One corrective round
-followed: [what it changed](#corrective-round-1) is at the end, and
+three engine findings and on these records, and corrective round 1
+followed. The re-review of the corrected candidate passed two of its
+three portions and failed the third on one defect found new: a
+desk's monthly record refused a bank whose total capital as last
+reported is below nothing. Corrective round 2, the second and last
+the stage is allowed, fixed it. [What round 1 changed](#corrective-round-1)
+and [what round 2 changed](#corrective-round-2) are at the end, and
 the sections below describe the code as corrected.
 
 ### Authority and timing
@@ -7235,10 +7240,24 @@ exists before its commitment is funded. Lift-out joins on the
 same hiring lag and brings no book. Buy and a sale are proposals with
 terms and valuation only (9.P1a).
 
+Leading is suspended at a month's lock where a compliance program is
+below the service level, the tail of an operational incident stands
+or the agreement has run out, and a restart is explicit and refused
+while any of the three holds (9.26.10). During a run on the bank's
+deposits, and while the bank is not well capitalized as last
+reported, the desk leads nothing in any mode, by hand too (9.26.33,
+9.26.41): a hold beyond what the law requires, the same line as the
+customer derivatives and securitization desks. Servicing goes on
+throughout.
+
 ### The worked credit
 
 Month 15, total capital as last reported $26,252,430.43, legal limit
-$3,937,864.56 (15%), house limit the same, hold 0.5, fee 50 bp.
+$3,937,864.56 (15%), house limit the same, hold 0.5, fee 50 bp. The
+example prints the legal limit and not the capital figure: that is
+the invented bank's own report as month 15 opens (2,625,243,043
+cents), read by a probe of the same fixture, and the limit is its
+floor of 15%.
 
 | Item | Cents | By hand |
 |---|---|---|
@@ -7362,7 +7381,11 @@ off, and under a department head while the bank is not well
 capitalized, held by an order or run on (9.26.19–20, 9.26.32). None
 of those stops a signed order: a bank that is not well capitalized
 can still buy by the player's own order, as it could before this
-stage. Where the player never set a rule the house's figures are the
+stage. The record of a month's buying keeps total capital as it was
+reported, below nothing where it is: every limit on it is then
+nothing, the rule proposes nothing of any part, and a signed order
+meets the bank's own limit of nothing in the marketplace, as it does
+with no desk (9.26.40). Where the player never set a rule the house's figures are the
 rule in every mode. A desk takes the staffing area's mode, which the
 Balanced style a bank opens in hands to a department head. After a
 conversion the partner desk governs and starts with the player's own
@@ -7396,6 +7419,10 @@ asks for, the study misses the annual band. At the house's hold 54
 of 102 break-evens by revenue and 42 of 102 by risk weight are above
 $120M a year; at the least hold, 60 of 108 and 54 of 114. That is
 the result to read. The misses are kept, and nothing here was tuned.
+Appendix B has no row for this line: no fee, team, volume or
+break-even range. 12 gives its advice of $3B of assets and its fee
+line, RI 5.l. That is why both bands are judgment figures under W8,
+and why the hand examples are set beside 12 alone (9.26.29).
 
 **How the reading came about (9.26.28–29).** The run's saved
 snapshots and scratch evidence of 21 December 2026, in UTC, show:
