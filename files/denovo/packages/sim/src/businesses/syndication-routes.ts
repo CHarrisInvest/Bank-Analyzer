@@ -21,13 +21,13 @@ const MODES = ['partner', 'build', 'liftout', 'buy'] as const;
 type Mode = (typeof MODES)[number];
 
 const COST: Record<Mode, string> = {
-  partner: 'The signed setup payment, once, when the commitment is funded. The partner then keeps its signed share of every agent fee.',
+  partner: 'The signed setup payment, once, when the commitment is funded. Then one seat, the platform and administration each month, and the partner keeps its signed share of every agent fee.',
   build: 'The signed platform commitment, once, when it is funded. Then the desk’s people, platform and administration each month.',
   liftout: 'The signed signing payments and guarantees, once, when the commitment is funded. Then the desk’s people, platform and administration each month.',
   buy: 'The signed price and integration cost. A proposal only: nothing is paid and nothing closes before the marketplace does.',
 };
 const NOTE: Record<Mode, string> = {
-  partner: 'An arranging partner brings its people at once and takes its share of each agent fee. The bank still keeps its piece of every credit and makes the credit decision.',
+  partner: 'An arranging partner fills the desk’s one seat at once, with no hiring lag, and takes its share of each agent fee. The bank pays the seat, keeps its piece of every credit and makes the credit decision.',
   build: 'The bank hires its own producer, who joins after the usual hiring lag and ramps over the signed months.',
   liftout: 'A signed team joins after the usual hiring lag. It brings no book: a credit is led only from the bank’s own lending, so no client or credit is admitted with the team.',
   buy: 'Terms and valuation only. The incoming book, its price and the integration risk are shown; the purchase itself closes in the marketplace of a later phase and no desk is opened by it.',
@@ -102,9 +102,9 @@ export function syndicationRoutes(c: Catalog, regional: RegionalModel | null, s:
 /**
  * What the desk is worth to leave, two ways (12 §7): a sale, marked by the last year's fees
  * and earnings, the quality of what it services and how it has grown, less in a strained
- * market; and a conversion to a partner, which keeps the desk's fees at the partner's share
- * and gives up its payroll. Neither pays anything here: a sale has no buyer until the
- * marketplace, and a conversion is a runoff and a separately reviewed partnership.
+ * market; and a conversion to a partner, which keeps the desk's fees at the bank's share and
+ * pays for one seat instead of its own producers. Neither pays anything here: a sale has no
+ * buyer until the marketplace, and a conversion is a runoff and a separately reviewed partnership.
  */
 export function syndicationValuation(c: Catalog, s: GameState, b: BusinessCase, d: Desk | undefined) {
   const history = d?.history.slice(-12) ?? [], now = history.at(-1), first = history[0];
@@ -123,12 +123,15 @@ export function syndicationValuation(c: Catalog, s: GameState, b: BusinessCase, 
   const price = (stress: boolean) => indication(c.config.profit, revenue, pretax, quality, growth, stress);
   const fees = Math.round(annual * sum((h) => h.fee)), kept = Math.round(annual * sum((h) => h.fee - h.partner));
   const payroll = Math.round(annual * sum((h) => h.payroll));
+  // A partner desk has one seat, paid as the bank's own: what a conversion saves is the pay of every producer beyond the first.
+  const partnerPayroll = Math.round(annual * sum((h) => Math.min(h.payroll, h.seats > 0 ? c.config.syndications.staff : 0)));
+  const saved = payroll - partnerPayroll;
   return {
     months: history.length, revenue, pretax, quality, growth,
     sale: { indication: price(false), adverse: price(true), offer: b.offer ?? null, buyer: null, proceeds: 0, basis: 'An indication only. No buyer, cash, transfer or release before a marketplace closing.' },
-    // A partner brings its own people: the bank gives up part of each agent fee and saves its payroll. `evenShare` is the
-    // bank's share of the fees at which the two cancel; a partner leaving the bank more than that is the better course.
-    conversion: !d || b.terms.route.mode === 'partner' ? null : { fees, kept, payroll, evenShare: fees > 0 ? Math.min(1, Math.max(0, (kept - payroll) / fees)) : null, proceeds: 0,
+    // `evenShare` is the bank's share of the agent fees at which what is given up equals the pay saved: a partner leaving
+    // the bank more than that is the better course on the last year's figures, and with one producer none is.
+    conversion: !d || b.terms.route.mode === 'partner' ? null : { fees, kept, payroll, partnerPayroll, saved, evenShare: fees > 0 ? Math.min(1, Math.max(0, (kept - saved) / fees)) : null, proceeds: 0,
       basis: 'A conversion signs a runoff of this desk and files a partnership for separate review. Credits already led stay with this desk until they are paid; nothing is transferred or received.' },
     obligations: { credits: now?.book.credits.length ?? 0, stock: now?.stock ?? 0, retained: now?.retained ?? 0 },
   };

@@ -593,19 +593,39 @@ describe('leaving the desk (C6)', () => {
   });
 
   it('sale against conversion: the same year of fees, valued as a sale and as a partner’s share', () => {
+    const value = (s: GameState) => {
+      const v = need(view(s).syndications).valuation, history = desk(s).history, annual = 12 / history.length;
+      const year = (f: (h: (typeof history)[number]) => number) => Math.round(annual * history.reduce((n, h) => n + f(h), 0));
+      return { v, history, year };
+    };
+    // One producer, built: with a partner the bank would still pay one seat, so a conversion saves no pay and only
+    // gives up the partner's share. On these figures no share short of the whole leaves the bank as well off.
     const s = clone(one);
     play(s, 2);
-    const v = need(view(s).syndications).valuation;
-    const history = desk(s).history, annual = 12 / history.length;
-    const fees = Math.round(annual * history.reduce((n, h) => n + h.fee, 0)), payroll = Math.round(annual * history.reduce((n, h) => n + h.payroll, 0));
-    expect(v.months).toBe(history.length);
-    // Built, the bank keeps every fee and pays its producer. With a partner it keeps a share and pays no producer:
-    // the two are even where the share given up equals the payroll saved.
-    expect(v.conversion).toMatchObject({ fees, kept: fees, payroll, proceeds: 0 });
-    expect(need(v.conversion).evenShare).toBeCloseTo((fees - payroll) / fees, 12);
-    expect(v.sale.proceeds).toBe(0);
-    expect(v.revenue).toBe(Math.round(annual * history.reduce((n, h) => n + h.fee - h.partner + h.skim, 0)));
-    expect(v.pretax).toBeLessThan(v.revenue);
+    const built = value(s);
+    const fees = built.year((h) => h.fee), payroll = built.year((h) => h.payroll);
+    expect(built.v.months).toBe(built.history.length);
+    expect(payroll).toBe(built.year((h) => (h.seats > 0 ? STAFF : 0)));
+    expect(built.v.conversion).toMatchObject({ fees, kept: fees, payroll, partnerPayroll: payroll, saved: 0, evenShare: 1, proceeds: 0 });
+    expect(built.v.sale.proceeds).toBe(0);
+    expect(built.v.sale.indication).toBeGreaterThan(0);
+    expect(built.v.revenue).toBe(built.year((h) => h.fee - h.partner + h.skim));
+    expect(built.v.pretax).toBeLessThan(built.v.revenue);
+    // Two producers, lifted out: a partner's one seat saves the second producer's pay, and the two courses are even
+    // where the share of the fees given up equals that pay.
+    const two = openDesk(liftout);
+    sign(two, { modes: { staffing: 'manual' } });
+    play(two, 3);
+    lead(two);
+    play(two);
+    const team = value(two);
+    const teamFees = team.year((h) => h.fee), saved = team.year((h) => (h.seats > 0 ? STAFF : 0));
+    expect(team.history.filter((h) => h.seats === 2)).toHaveLength(2);
+    expect(team.v.conversion).toMatchObject({ fees: teamFees, kept: teamFees, payroll: 2 * saved, partnerPayroll: saved, saved, proceeds: 0 });
+    expect(need(team.v.conversion).evenShare).toBeCloseTo((teamFees - saved) / teamFees, 12);
+    expect(need(need(team.v.conversion).evenShare)).toBeLessThan(1);
+    // A partner desk has nothing to convert to.
+    expect(need(view(openDesk(partner)).syndications).valuation.conversion).toBeNull();
   });
 
   it('conversion to a partner: the old desk runs off what it led, the partner desk leads what is new, and each cent is counted once', () => {
