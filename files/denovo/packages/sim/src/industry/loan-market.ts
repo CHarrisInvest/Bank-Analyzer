@@ -152,8 +152,6 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
   for (let b = 0; b < model.count; b++) {
     if (model.filed[b] !== 1 || s.closed[b] !== -1 || s.marketed[b] !== -1 ||
       s.enforcement[b] !== 0 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) continue;
-    const cap = runs.capital.measure(s, b);
-    if (!cap.reported || !(cap.totalCapital > 0)) continue;
     const balance = (line: number) => amount(Number(s.sheet[b * sheet.count + line]));
     let filed = 0, held = 0, cre = 0;
     books.forEach(({ line }, k) => {
@@ -164,6 +162,10 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
       if (routes[k]?.cre) cre += current;
     });
     if (!filed || !held) continue;
+    // A nonfinite loan can invalidate measured capital. Validate the books
+    // before deciding whether this bank has the capital to participate.
+    const cap = runs.capital.measure(s, b);
+    if (!cap.reported || !(cap.totalCapital > 0)) continue;
     // Internal appetite at 100% incremental RWA. At settlement measure the actual
     // funded book including calibrated weights, ACL, premium and any capital hit.
     const room = Math.min(cap.cet1 / well.cet1, cap.tier1 / well.tier1, cap.totalCapital / well.total) - cap.riskWeightedAssets;
