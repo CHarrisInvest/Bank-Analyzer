@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 157,
+  "sequence": 158,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:19:22.556Z"
+    "heartbeat": "2026-12-21T20:20:40.288Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -315,6 +315,13 @@
       "sha256": "3ce9343ef6b8f98840d5bf37faa8fd0d96c549ae0e4c84f6d94353f87b8b351b"
     },
     {
+      "path": "s27-f1b-checked.json",
+      "mode": "100644",
+      "blob": "a28fcc8014a8ef52a19cf50abf611489b8a70e8e",
+      "bytes": 1145,
+      "sha256": "71d8338a74fee72a43533710d04dc79b3d31b0eec9747796c803dc4f3e822634"
+    },
+    {
       "path": "s27-ra-config.json",
       "mode": "100644",
       "blob": "0008e6d01bdd7a07c519fa7c749e4e53f4c00cda",
@@ -480,12 +487,16 @@
       {
         "id": "s27-f1b-f1lint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-history.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f1b-checked.json"
       },
       {
         "id": "s27-f1b-f1tests",
         "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f1b-checked.json"
       }
     ],
     "decisions": [
@@ -518,10 +529,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Rerun unchanged lint and Vitest (one worker) after validation order change in A correction 1, followed by s27-f1-sim on same verified revision, then fresh review."
+    "nextAction": "Revised A correction 1 at efa67166, lint clean and 27/27. Run s27-f1-sim and reconcile s27-fix1.md prior to fresh independent review of A."
   },
-  "parent": "7fdc98734e22069fc625c5fab7e649a321009e70",
+  "parent": "94d53e6e03f575401f8f5b2cc6d5bb337afa830e",
   "event": "save",
-  "nonce": "1da930d9-46ac-40a3-bb9d-76169f0b5f04",
-  "recordedAt": "2026-12-21T20:19:22.556Z"
+  "nonce": "f7e92bfd-d4be-42b6-945a-5dd6cf8a3cda",
+  "recordedAt": "2026-12-21T20:20:40.288Z"
 }
