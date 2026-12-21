@@ -356,8 +356,8 @@ export function formLoans(
       if (available < asked / 2) break;
       const over = house > 0 && asked > house;
       // A desk that leads keeps what the bank may and will hold and places the rest, where its panel takes it all (12 §3, 20).
-      const terms = lead && house > 0 && lead.products.has(p) ? leadTerms(asked, { legal, house, hold: lead.hold, skin: lead.skin, room: lead.room, slots: lead.slots }) : null;
-      const led = terms?.led ? terms : null;
+      const offer = lead && house > 0 && lead.products.has(p) ? leadTerms(asked, { legal, house, hold: lead.hold, skin: lead.skin, room: lead.room, slots: lead.slots }) : null;
+      const led = offer?.led ? offer : null;
       const lent = led ? led.retained : over ? house : asked;
       // Either way the bank must have the cash for what it lends beyond the month's closings.
       const more = Math.max(0, out + lent - closed) - Math.max(0, out - closed);

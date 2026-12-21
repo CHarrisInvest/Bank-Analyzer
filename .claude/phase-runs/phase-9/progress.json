@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 9,
+  "sequence": 10,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T05:53:00.276Z"
+    "heartbeat": "2026-12-21T05:55:03.171Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "5993f811c985ae975037af49d403decd321ca6c1",
+  "candidate": "2c54a5cd6753ab603665c4dee33e375261af73e8",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -70,9 +70,9 @@
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
-      "blob": "0442d0b4dc1776fa0bfd94f481bd094f06db9e0d",
+      "blob": "2a63db632f36f02ad5688ed5fad775d3758f6f55",
       "bytes": 41871,
-      "sha256": "b53097152160977bd02d433775694f7395a235c9c4094a37ab64c2133549f41d"
+      "sha256": "218aac6aff8350b52ef59912a6d272237f2094da1519ada79d5eb74a9c238db0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/agency-license.ts",
@@ -173,6 +173,13 @@
       "sha256": "8096a9cbe2c8668c040bc74ba4a017153afa3f39084e6133ae2161091d31391e"
     },
     {
+      "path": "denovo/packages/sim/test/syndication-fixture.ts",
+      "mode": "100644",
+      "blob": "af2e1965fd7131ad5ae4b316a1275ceab64e6af1",
+      "bytes": 3008,
+      "sha256": "4ffd68a397f3e8ea4a82780ed754ffbe30d7df43cb42956366b47cc8badf0161"
+    },
+    {
       "path": "denovo/packages/sim/test/treasury-policies.test.ts",
       "mode": "100644",
       "blob": "5e6a70c646ccad68b3550b745ac3c810686731b2",
@@ -220,8 +227,8 @@
     "ciCheck": null,
     "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
   },
-  "parent": "78e1b09d4b6a8c0fef465e960c2c8cd57a105dd4",
+  "parent": "43b79881e2a949fb1b8b5b9ceeb4a0b68357f22d",
   "event": "autosave",
-  "nonce": "3fb2b021-7735-45e1-a91e-c58c01ab364e",
-  "recordedAt": "2026-12-21T05:53:00.276Z"
+  "nonce": "7fc5f26a-7130-4f04-8fb6-e900ee5583f3",
+  "recordedAt": "2026-12-21T05:55:03.171Z"
 }
