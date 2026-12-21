@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 64,
+  "sequence": 65,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:09:54.217Z"
+    "heartbeat": "2026-12-21T10:19:36.721Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
@@ -418,15 +418,22 @@
       "blob": "82248499ec683d8a9f78694081b3f1159d62f0fd",
       "bytes": 18144,
       "sha256": "b54b83e121f9a3407bcec10613cb5f8e96e19999133d55b3d27ea4c63d7877c9"
+    },
+    {
+      "path": "s26-rC-report.md",
+      "mode": "100644",
+      "blob": "41fa9912969ba2b7e38095e5b8e8cdf3ac140ea7",
+      "bytes": 21740,
+      "sha256": "96f5c80fae8671b30c182062cadb540d595a26536047288b8e97428e134d0b03"
     }
   ],
   "progress": {
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "REVIEWING",
-    "unit": "26-review-C",
-    "role": "reviewer",
+    "status": "REVIEW_FAILED",
+    "unit": "26",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -451,7 +458,10 @@
       "rA non-blocking N1-N5: no test of a build effective at exactly six turns; no led CRE credit through the real runner; opening-month half accrual asymmetry (9.26.13 recorded); desk close history grows months x credits; literal 2 for last-month payroll as in swaps",
       "rB FAIL (evidence/s26-rB-report.md): F1 BLOCKING same defect as rA B1 (playAlong with a late led piece breaks invariants; forecasts freeze it)",
       "rB F2 BLOCKING default 9.26.18 with 9.26.19-20: the rule refuses the player own signed order (Policy/Delegated, and house figures by hand; buying closed while the desk is suspended or running off) - a veto beyond 4.10.1 and 9.P1d (rule proposes, player authorizes) and a hard gate not required by law (12 s1). Closes with the conforming course: the rule advises and bounds proposals only",
-      "rB non-blocking N1-N5: paying led credit projected 1.3-1.6% low; diligence levels compared by config position without schema ordering check; producerless exit has no termination cost (as swaps); proposals ignore cash and a look is paid for a part cut to zero (inherited Phase 4); rule exists only while a desk stands"
+      "rB non-blocking N1-N5: paying led credit projected 1.3-1.6% low; diligence levels compared by config position without schema ordering check; producerless exit has no termination cost (as swaps); proposals ignore cash and a look is paid for a part cut to zero (inherited Phase 4); rule exists only while a desk stands",
+      "rC FAIL on records only (evidence/s26-rC-report.md): C-1 BLOCKING records claim the study reading was fixed before it ran; snapshots show the own-costs basis was added two minutes after the first allocated tally - records must say so and lead with the fully allocated result",
+      "rC C-2 BLOCKING records state more than the code does (9.26.24 led pieces move with cohorts; 9.26.6 losses shared pro rata) - follow rA B1/B2; C-3 BLOCKING 9.26.18-19 recorded incompletely and STATUS says no decision pending (agrees with rB F2)",
+      "rC non-blocking N1-N7: band is close to a restatement of own costs; servicing revenue the old overline earns anyway; $300k floor light vs 12 s4.6 (Stage 36/Phase 12); one-cent float rounding in study schedule; approval paragraph omits three parts; two stale STATUS lines; four open items lack a closure check; handoff test count off by one. Study, CLI, I2, I3, I4, I5-I6 PASS on rC recomputation; union of portions covers all 51 files and every checklist item"
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -467,10 +477,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Reviewers A and B FAILED candidate 32e725d7. Run reviewer C (study, CLI example, inherited equivalence, records, integration boundaries) on the same candidate, then ONE corrective round: fix rA B1/rB F1, rA B2, and take the conforming course for 9.26.18-20 (rule advises only, per 9.P1d); then fresh re-review and final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
+    "nextAction": "Whole-stage review of candidate 32e725d7 FAILED (rA B1,B2; rB F1,F2; rC C-1..C-3). Start corrective round 1 of 2: increment fixAttemptsUsed, fresh fixer(s), then fresh re-review of every portion and a final combined verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "2a2a3283ca965b8e194cfcf55409aea58dca4322",
-  "event": "heartbeat",
-  "nonce": "aeab47e2-7287-4db2-88ec-e6894cdd27cd",
-  "recordedAt": "2026-12-21T10:09:54.217Z"
+  "parent": "9da0905d92dc136ade7f828a837e1f2caf2a14d9",
+  "event": "save",
+  "nonce": "72cf87a7-bcd3-412b-8c60-e10c344a4d30",
+  "recordedAt": "2026-12-21T10:19:36.721Z"
 }
