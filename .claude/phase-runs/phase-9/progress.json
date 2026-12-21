@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 182,
+  "sequence": 183,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:00:25.450Z"
+    "heartbeat": "2026-12-21T21:01:52.809Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
@@ -315,6 +315,13 @@
       "sha256": "a44be1d731ea5c36bd2998646d18a4fd6875e4c8626c2575837c01493b9b6d47"
     },
     {
+      "path": "s27-continuation.md",
+      "mode": "100644",
+      "blob": "3af386199b5b14ec0886c1222df1bf72a6019446",
+      "bytes": 2274,
+      "sha256": "9e91b1f96d1c3d2b0ff795365e8819fe7a4b7aee67d01c0de3a086f5f856e48b"
+    },
+    {
       "path": "s27-f1-focused.md",
       "mode": "100644",
       "blob": "73e488c66fd9e5c97257a3181e776c52caed41b7",
@@ -362,6 +369,20 @@
       "blob": "fd8a672899561af805a0db557f32cff4758d9bea",
       "bytes": 5325,
       "sha256": "c393d8bcdfa9975c72bbc319c0d65e94334e25381555a1e632a821fac74b0b0b"
+    },
+    {
+      "path": "s27-guard-check.md",
+      "mode": "100644",
+      "blob": "3f074f523eab1161bb02274a93bc4ff6a74e902e",
+      "bytes": 655,
+      "sha256": "c6a4d71bd77cef673ced2fb1aa74ed68da37b018a0b9c367170a2d092304e5fb"
+    },
+    {
+      "path": "s27-guard-source.txt",
+      "mode": "100644",
+      "blob": "78e6d581e573c3858a280292e82ea71b378d2586",
+      "bytes": 2701,
+      "sha256": "6f4786c1b797bdfdfab171631c2dad1c2614a1a9499f0217f5e96fa6b8840670"
     },
     {
       "path": "s27-ra-config.json",
@@ -504,6 +525,13 @@
       "sha256": "ccc618e1f5dd0be8b314a61b4c86f4e2ea418a567c6027c4fcb544f277690c79"
     },
     {
+      "path": "s27-round3.json",
+      "mode": "100644",
+      "blob": "ac3c7fb9223ceeafa99033427c5605dd162e2251",
+      "bytes": 1074,
+      "sha256": "c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70"
+    },
+    {
       "path": "s27-stop.md",
       "mode": "100644",
       "blob": "d87bcd7fa22feadc07bbdc66c80dcd01be0e31a1",
@@ -515,9 +543,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BLOCKED",
+    "status": "FIXING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "fixer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -761,7 +789,8 @@
       }
     ],
     "decisions": [
-      "Owner approved 27C split of industry/month.ts, keeping loan origination in phase 5 and closing AI banks after 11a settlement with historical replay and all gates preserved. See s27-a1-results.md."
+      "Owner approved 27C split of industry/month.ts, keeping loan origination in phase 5 and closing AI banks after 11a settlement with historical replay and all gates preserved. See s27-a1-results.md.",
+      "Stage 27 owner exception used, 2026-12-21. fixAttemptsUsed=3/3 (2 standard + 1 additional). No fourth fix. See s27-round3.json SHA256 c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -787,16 +816,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A1/A2 mortgage runoff month 351 throws in quarterlyLoanMarket. Both Stage 27 corrections used. Phase stopped under runner. Owner decision required."
+      "A1/A2 mortgage runoff at 351. Owner authorized correction 3, now used. Fresh complete independent A review required."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "STOP Phase 9 at Stage 27 A. Two corrections exhausted, final independent FAIL, no unfinished command. Owner must resolve the stop rule and compatible recovery procedure before additional work. Preserve attempts. Read s27-stop.md and s27-rf2.md. Fresh startup required. No B, publish, merge or deploy."
+    "nextAction": "Stage 27 A owner-approved round 3/3 used. Fresh fixer on 65d97aa8 to resolve 351-month runoff. Preserve controls and W8, require tests and independent A review. No fourth correction."
   },
-  "parent": "a67aaa088d3f3e30d11a0482b0751241507c8120",
-  "event": "acquire",
-  "nonce": "a4791b81-29db-4dd1-a290-678fe782701e",
-  "recordedAt": "2026-12-21T21:00:25.450Z"
+  "parent": "e4c2b3e6149d58b38b3d2c5f0af8b334e227f824",
+  "event": "save",
+  "nonce": "1be8055b-8c86-4cfe-b6c8-3f38a0ab9787",
+  "recordedAt": "2026-12-21T21:01:52.809Z"
 }

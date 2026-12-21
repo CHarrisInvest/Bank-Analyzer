@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {execFileSync} from 'node:child_process'
+const marker = 'Stage 27 owner exception used, 2026-12-21. fixAttemptsUsed=3/3 (2 standard + 1 additional). No fourth fix. See s27-round3.json SHA256 c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70.'
+const receipt = 's27-round3.json'
+const sha256 = b => createHash('sha256').update(b).digest('hex')
+function validate(previous, next, bytes, verdict) {
+  const prior = previous.progress
+  assert.equal(next.stage, 27)
+  assert.equal(next.fixAttemptsUsed, 2)
+  assert.deepEqual(next.decisions.filter(x => x.startsWith('Stage 27 owner exception used')), [marker])
+  assert.equal(sha256(bytes), marker.slice(-65,-1))
+  const r = JSON.parse(bytes)
+  assert.equal(r.stageBase,next.stageBase)
+  assert.equal(r.priorVerdictSha256, sha256(verdict))
+  assert.equal(r.fixAttemptsUsed,next.fixAttemptsUsed + r.additionalAttemptsUsed)
+  assert.equal(r.fixAttemptsUsed,3)
+  assert.equal(r.fixAttemptsRemaining,0)
+  if (!prior.decisions.includes(marker)) {
+    assert.equal(previous.parent,r.releasedCheckpoint)
+    assert.equal(previous.event,'acquire')
+    assert.equal(previous.candidate,r.inputCandidate)
+    assert.equal(prior.status,'BLOCKED')
+    assert.equal(prior.fixAttemptsUsed,2)
+    assert.equal(next.status,'FIXING')
+    assert.equal(next.unit,'A')
+  } else if (next.status === 'FIXING') {
+    assert.equal(prior.status,'FIXING')
+    assert.equal(next.unit,'A')
+  }
+  if (prior.status === 'REVIEW_FAILED') assert.ok(['BLOCKED','REVIEW_FAILED'].includes(next.status))
+}
+const [dir,tip,test] = process.argv.slice(2)
+const previous = JSON.parse(execFileSync('git',['show',tip+':.claude/phase-runs/phase-9/progress.json']))
+const next = JSON.parse(readFileSync(dir+'/record.json'))
+const bytes = readFileSync(dir+'/evidence/'+receipt)
+const verdict = readFileSync(dir+'/evidence/s27-rf2.md')
+validate(previous,next,bytes,verdict)
+if (test === 'test') {
+  const old = {progress:next}
+  validate(old,{...next,status:'BUILD_COMPLETE'},bytes,verdict)
+  const deny = (p,n,b=bytes,v=verdict) => assert.throws(()=>validate(p,n,b,v))
+  deny(old,{...next,stage:28})
+  deny(old,{...next,fixAttemptsUsed:1})
+  deny(old,{...next,decisions:[]})
+  deny(old,{...next,decisions:[...next.decisions,marker]})
+  deny(old,next,Buffer.from('{}'))
+  deny(old,next,bytes,Buffer.from('other review'))
+  deny({...previous,candidate:'different'},next)
+  deny({progress:{...next,status:'REVIEW_FAILED'}},next)
+  deny({progress:{...next,status:'UNIT_PASSED'}},next)
+  console.log('First use and handoff passed. Nine negative extension checks passed.')
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "phase": 9,
+  "stage": 27,
+  "unit": "A",
+  "approved": "2026-12-21",
+  "authority": "I approve one additional correction round for Stage 27 and the recovery changes needed to record it. Fix the month 351 blocker, re-review with fresh independent agents and continue through Stage 36 if it passes. Do not merge or deploy.",
+  "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "releasedCheckpoint": "a67aaa088d3f3e30d11a0482b0751241507c8120",
+  "inputCandidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
+  "priorVerdict": "s27-rf2.md",
+  "priorVerdictSha256": "ccc618e1f5dd0be8b314a61b4c86f4e2ea418a567c6027c4fcb544f277690c79",
+  "standardAttemptsUsed": 2,
+  "additionalAttemptsAuthorized": 1,
+  "additionalAttemptsUsed": 1,
+  "fixAttemptsUsed": 3,
+  "fixAttemptsRemaining": 0,
+  "requiresFreshReview": true,
+  "scope": "Stage 27 only. Resolve the inventory error after 351 closes with no originations and preserve every refusal and accounting gate. No fourth round, no reset, no authority to merge or deploy. On FAIL stop the phase."
+}
