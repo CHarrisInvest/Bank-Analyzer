@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 229,
+  "sequence": 230,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:45:49.997Z"
+    "heartbeat": "2026-12-21T22:47:54.506Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "763d02b372d96b5e8ac5ebf01a3e8f623e016b93",
+  "candidate": "9b1587d049d27a1e23767af93398143622b6bcbc",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
       "mode": "100644",
-      "blob": "79bd0c178990409875943dbfeb327e4bf03889c4",
-      "bytes": 18343,
-      "sha256": "d26c3b875561fa3026348da76f9e4a3aea100bdf788876213c807b6242ac4aaa"
+      "blob": "246f342bc5960525b5ac9a1113fa085ec71a3513",
+      "bytes": 21031,
+      "sha256": "57477fa2ec34d79347f6bdd52eac88d1525098bd6093e139d0bf7c9e7baf304c"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -1402,8 +1402,8 @@
     "ciCheck": null,
     "nextAction": "Begin B initial build b1 per s27-b-scope.md. Derive pricing and competition, funded fills and alternative routes on A contracts. Pause for tests and handoff before remaining B2. No fixes left."
   },
-  "parent": "6387f62f703218e5448eea70e145649f97eda0e1",
+  "parent": "8acf9145042ed0bc206dd8fc6cf35c18c9c4562d",
   "event": "autosave",
-  "nonce": "8dbd3c52-6746-4597-af10-591bcd700019",
-  "recordedAt": "2026-12-21T22:45:49.997Z"
+  "nonce": "7e4b9b2c-7dcc-4736-b2c9-a05aaa643c45",
+  "recordedAt": "2026-12-21T22:47:54.506Z"
 }
