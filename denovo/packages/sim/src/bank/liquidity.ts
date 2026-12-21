@@ -24,7 +24,7 @@ import { loanBalances } from './loan-book';
 import type { MarketRates } from './market-rates';
 import { classTotal, grossLoans, netAssets, totalAssets, totalDeposits } from './measures';
 import { collateralPosition, type CollateralPosition } from './pledging';
-import { collateralRequired, hedgeWorth, isSwap } from './hedges';
+import { clientValue, collateralRequired, hedgeWorth, isSwap } from './hedges';
 import { shockedRates } from './rate-risk';
 import { runnableDeposits, runRate, worstSeverity } from './runs';
 import { brokeredPosition } from './wholesale';
@@ -110,7 +110,7 @@ function certificatesDue(catalog: Catalog, bank: PlayerBank, months: number): nu
  */
 export function dealerCall(catalog: Catalog, bank: PlayerBank, rates: MarketRates, move: number): number {
   const book = bank.hedges;
-  if (!(move > 0) || !book.held.some((hedge) => isSwap(hedge.instrument))) return 0;
+  if (!(move > 0) || (!bank.clientSwaps?.length&&!book.held.some((hedge) => isSwap(hedge.instrument)))) return 0;
   const { initialShareOfNotional } = catalog.config.hedges.margin;
   let most = 0;
   for (const shift of [move, -move]) {
@@ -122,7 +122,12 @@ export function dealerCall(catalog: Catalog, bank: PlayerBank, rates: MarketRate
       notional += hedge.notional;
       worth += hedgeWorth(catalog, moved, hedge.instrument, hedge.notional, hedge.rate, hedge.left);
     }
-    most = Math.max(most, Math.ceil(notional * initialShareOfNotional) + Math.max(0, Math.ceil(-worth)) - Math.max(book.collateral, collateralRequired(catalog, book)));
+    let calls=0;
+    for(const {pair,month} of bank.clientSwaps??[])if(pair.hedge){
+      const v=clientValue(catalog,moved,pair.hedge,month);
+      calls+=Math.max(0,Math.ceil(pair.hedge.notional*catalog.config.swaps.initial)+Math.max(0,-v)-pair.posted);
+    }
+    most = Math.max(most, calls+Math.max(0,Math.ceil(notional * initialShareOfNotional) + Math.max(0, Math.ceil(-worth)) - Math.max(book.collateral, collateralRequired(catalog, book))));
   }
   return Math.max(0, most);
 }

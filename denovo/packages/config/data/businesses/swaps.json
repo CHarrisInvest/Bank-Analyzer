@@ -1,0 +1,14 @@
+{
+ "schemaVersion":1,
+ "source":"12 ID 21, 09 §6 and 6.1.4. Registration review screen in cents, 17 CFR 1.3 swap dealer, no relief assumed. W8 judgments for commercial prime programs. Annual loaded producer and platform about $360k against 15–35 bp contribution implies $100–250M signed per year. Allow two to six cycles to cover setup and ramp. Bands fixed before trials.",
+ "advice":100000000000,"general":800000000000,"special":2500000000,"window":12,
+ "products":["ci_line","ag_production","land_development","construction_1to4","sba_7a","usda_bi"],
+ "staff":1500000,"platform":1100000,"review":400000,"monitor":4500,"step":500000,"span":40,
+ "slots":16,"capacity":3000000000,"policy":0.8,"watch":0.5,"limit":0.15,"maxGrade":2,
+ "initial":0.02,"threshold":0.002,"cva":0.001,"execution":0.0004,"documents":50000,
+ "dealerDefault":0.0001,"stress":3,"recovery":0.4,"delay":3,"creditWeight":1,
+ "bands":{"annual":[10000000000,25000000000],"months":[24,72]},
+ "study":{"assets":[50000000000,100000000000,200000000000],"tickets":[25000000,100000000,250000000],
+ "fees":[0.0015,0.0035,0.006],"costs":[0.0002,0.00035,0.0005],"staff":[1,2,3],
+ "marginRate":0.045,"loss":0.0002,"capital":0.12,"demand":0.2,"horizon":120,"ramp":12}
+}

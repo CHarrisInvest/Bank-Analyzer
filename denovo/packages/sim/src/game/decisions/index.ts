@@ -1,3 +1,4 @@
+import type {SwapOrder} from '@denovo/config';
 import type {AbsOrder} from '@denovo/config';
 import type {LeaseOrder} from "@denovo/config";
 import type {TrustRelease} from '@denovo/config';
@@ -80,6 +81,7 @@ export interface DecisionPatch extends BoardPatch, ModePatch, DepositPatch, FeeP
   readonly wealthTransfer?: TrustRelease;
   readonly trustTransfer?: TrustRelease;
   readonly cardTransfer?: Extract<TreasuryOrder,{action:'transfer'}>;
+  readonly swaps?:SwapOrder;
   readonly securitization?:AbsOrder;
   readonly lease?:LeaseOrder;
   readonly sba?:SbaOrder;

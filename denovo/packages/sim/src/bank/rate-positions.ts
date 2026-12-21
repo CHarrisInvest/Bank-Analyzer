@@ -127,6 +127,7 @@ export interface Position {
   /** The loan cohort whose prepayment answers to rates, as a cell of the bank's loan grid; -1 for any other position. */
   readonly cell: number;
   /** True for a deposit without a term: what the bank assumes of it, not a contract, says when it reprices and how long it stays. */
+  readonly client?: {months:number;interval:number;first:number;fixed:boolean};
   readonly assumed: boolean;
 }
 
@@ -268,6 +269,22 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
     if (owed === 0) continue;
     // An advance that comes due is taken again for the term the bank's waterfall takes.
     add({ line: LINE.advances, amount: owed, rate: advances.rate[k] as number, payments: NONE, quiet: 0, smm: 0, until: k, floats: false, reset: advanceRate(catalog, rates, again), key: curveKey(again), passUp: 1, passDown: 1, floor: 0, discount: advanceRate(catalog, rates, Math.max(1, k)), discountKey: curveKey(k), valued: true, cell: -1, assumed: false });
+  }
+  // Matched contracts have no net rate position. Only differences in
+  // resets, strike or surviving legs contribute to the static gap.
+  for(const {pair,month} of bank.clientSwaps??[]){
+    const {client:a,hedge:b}=pair;
+    if(b&&a.fixed===b.fixed&&b.interval===1)continue;
+    for(const x of [a,b])if(x){
+      const months=x.end-month,first=x.next-month;
+      for(const fixed of [true,false]){
+        const key=benchmarkKey('prime');
+        add({line:LINE[fixed===x.receiveFixed?'hedges.receive':'hedges.pay'],amount:x.notional,
+          rate:fixed?x.fixed:x.fixing,payments:NONE,quiet:0,smm:0,until:fixed?months:first-1,
+          floats:!fixed&&first===1,reset:rates.prime,key,passUp:1,passDown:1,floor:0,discount:0,discountKey:key,
+          valued:false,cell:-1,assumed:false,client:{months,first,interval:x.interval,fixed}});
+      }
+    }
   }
   addHedges(catalog, bank.hedges, rates, totalAssets(catalog, bank.ledger.balances), add);
   return positions;

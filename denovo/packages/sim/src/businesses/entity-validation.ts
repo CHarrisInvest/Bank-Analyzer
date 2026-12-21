@@ -124,6 +124,13 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
       count++;
     }
+  for(const d of books.swaps??[]){
+    const b=s.businesses.cases.find(x=>x.id===d.id);
+    if(!b?.terms.swap||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    if(b.terms.line==='customerSwaps')count++;
+    else if(!books.children.some(x=>x.scope===d.id&&x.committed===d.paid))return invalid;
+  }
+
   for(const d of books.trusts??[]){
     const b=s.businesses.cases.find(x=>x.id===d.id);
     if(!b?.terms.arranger||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
@@ -249,7 +256,8 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const variable=lease?lease.cost-lease.support*c.config.equipment.supportCost-lease.seats*c.config.equipment.producerCost*(b.status==='runoff'&&books.leases?.find(d=>d.id===x.scope)?.exit===m?2:1):0;
       const desk=books.trusts?.find(d=>d.id===x.scope),trust=desk?.history.findLast(h=>h.month===m);
       const office=trust?trust.cost-trust.seats*c.config.securitization.specialist*(desk?.exit===m?2:1):0;
-      const expense = office+variable+row.fee + (o?.action === 'commit' ? o.amount : 0);
+      const swaps=books.swaps?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
+      const expense = (swaps?swaps.cost-swaps.payroll:0)+office+variable+row.fee + (o?.action === 'commit' ? o.amount : 0);
       const service = books.services?.desks
         .find((d) => d.id === x.scope)
         ?.history.findLast((h) => h.month === m);
@@ -265,7 +273,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         r.activity.length !== chart.leaves.length ||
         r.closing.some((v) => !Number.isSafeInteger(v)) ||
         r.activity.some((v) => !Number.isSafeInteger(v)) ||
-        r.closing[at(roles.accruedExpenses)] !== -loan - (trust?.unpaid??0) - (service?.merchant?.restricted??0) - (lease?.unpaid??0) - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
+        r.closing[at(roles.accruedExpenses)] !== -loan - (swaps?.unpaid??0) - (trust?.unpaid??0) - (service?.merchant?.restricted??0) - (lease?.unpaid??0) - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
         Number(r.closing[at(roles.cash)]) < loan ||
         r.activity[at(codes.expense)] !== expense ||
         income.netIncome !== r.netIncome ||

@@ -13231,3 +13231,74 @@ and Windows Edge, production tours, accelerated Chrome and reference
 forecast work. Stop under CLAUDE §§8.2 and 8.10. Stage 25 Customer
 derivatives requires fresh owner authorization and a fresh session.
 Preserve Stages 34–36 and Phases 10–12. No release or merge.
+
+### 2026-12-21 — Phase 9 Stage 25 — Customer derivatives
+
+ID 21 under 9.P1, after the common engine and corrected 18 and 20.
+[Defaults 9.25.1–17](OWNER_DECISIONS.md#phase-9-stage-25--customer-derivatives).
+[Worked journal, stress, bands and measurements](../../denovo/README.md#customer-derivatives).
+`pnpm sim:run --customer-derivatives-example`. No screens.
+
+Stage 24 correction bec3e12c over a5278538
+[passed six jobs on attempt one](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50708670651).
+[Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50708670651/job/156475727458)
+1,394 + 1,320 and 44 + 44. Batch A 17.443 s, fan 12.698 s,
+national 9.1 s. Retain original attempts, corrections and observations.
+
+**9.25.1–5.** The bank signs both sides, directly or through an
+operating subsidiary office on its own payroll and return. Size
+advice only. Sign terms, renew consent, fund the desk and hire.
+Clear identified commercial borrowers, then recheck loan ownership,
+remaining term, credit, counterparty evidence, cash, collateral,
+concentration and capital before H4. Either side can prevent execution.
+**Source verification outstanding by owner direction.** No access to
+17 CFR 1.3. Apply conservative rolling group review above $8B gross
+or $25M special. Include both legs, anniversary month and replacements.
+No relief, grace, filing, registration or permission inferred.
+
+**9.25.6–12.** Fixed against prime, dealer ask and customer fee.
+Matched flows offset without reducing counterparty claims to zero.
+Separate IM, VM, custody, current exposure, add-ons and CVA.
+Gross RC/HC 5 and 15 plus posted cash in 11. RI/HI 5.l through
+earnings. No ALM slot or principal. Residual shocks enter gap,
+income and EVE. Cover actual margin calls. A missing loan detaches
+the swaps. A failed dealer leaves the customer in place. No funded
+replacement without a new signature. Recover only once.
+
+**9.25.13–17.** Keep review, capacity, mode and override decisions
+separate from strategic actions. Continue servicing while suspended,
+converted or winding down. Offers never transfer obligations. Verified
+mutual close or runoff, then separation and termination before discharge.
+Freeze W8 in config/data/businesses/swaps.json. All annual cases miss.
+Keep outlier returns and compare with actual funding. Defer calibration.
+
+| Measure | Result |
+|---|---|
+| Funded example | $1,437,132.77 signed, $29,331.80 posted, $2,954.52 trading, $6,454.91 RWA |
+| Shock | $49,089.95 extra margin down 400 bp |
+| Separate failure | $24,624.11 lost, $9,849.64 once three turns later |
+| Economics | 972 curves without crossing or recovery. Best attainable −$524,557.32 a year |
+| Independent | 27 live pair-months, 32,076 annual points, 116,640 months |
+| Scale | $529M, $1,046M and $2,081M funded examples each −$724,482.94 directly through runoff |
+| W13 before review | Six passes. Forecast +8.59%, preview +5.45% |
+| Final W13 | Six passes. Forecast 111.42 → 115.64 ms (+3.79%), preview 140.33 → 143.03 ms (+1.92%) |
+| Save 107, rule 50 | Swap 1. Four new zero leaves restore both old pins. Data unchanged |
+| Ordered 24 / 120 | e43cf81c3f408aa1 / 16f33bb978fb6977 |
+| Inherited CLI | 30 identical, four with only empty rows |
+| First local chain | 14/14 in 1,028.315 s. Exactly once 2,726 and 88. Batch A 11.898 s, fan 9.603 s, national 13.7 s |
+| Review | Reproduced an expiry invariant outside the chain. Tie refusal to renewed consent. Added signed override, subsidiary cure and holding-company checks |
+| Compressed bytes | 25,372,717 → 25,372,781 |
+| Final local | 14/14 in 1,008.941 s. All eight layers and nine portable requirements |
+| Exactly once | 2,730 Vitest in 189 files and 88 Playwright in 11 by fresh discovery |
+| Timings | Batch A 16.196 s, fan 13.148 s, national 10.8 s. Replay 238.30 ms mean, 501 ms quarter, 123 / 147 ms |
+| Consumer | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1 |
+| Trailing | NI $3,420,425.50, RAROC 20.94% versus 10.90% cost. FTP zero |
+| Severe | Planning gap $23,097,682.30 at 141. Both paths survived |
+
+Keep all timing history, 12 diagnostic lines, warnings, concentration,
+liquidity and checking-beta findings and 463 unresolved fiduciary
+filings totaling $328,276,000. Keep conditional Phase 8 acceptance
+and the owner-machine obligations in STATUS. Source check outstanding.
+Stop under CLAUDE §§8.2 and 8.10. Stage 26 Syndications requires
+separate authorization and a fresh session. Preserve Stages 34–36
+and Phases 10–12. No release, deployment, launch or merge.

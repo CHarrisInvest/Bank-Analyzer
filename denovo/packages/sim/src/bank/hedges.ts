@@ -568,3 +568,31 @@ export function hedgeProblems(catalog: Catalog, book: HedgeBook): string[] {
   }
   return problems;
 }
+
+// 09 §6. Separate trading contracts, never entries in HedgeBook. Both
+// parties reference prime. Carry today's prime/SOFR basis into forwards.
+export interface ClientLeg {
+  party:string; opened:number; end:number; notional:number; fixed:number;
+  receiveFixed:boolean; interval:number; fixing:number; next:number;
+}
+export function clientValue(c:Catalog,r:MarketRates,x:ClientLeg,m:number){
+  const months=x.end-m;
+  if(months<=0)return 0;
+  const curve=hedgeCurve(c,r,months);
+  let value=0,index=x.fixing;
+  for(let t=1;t<=months;t++){
+    if(m+t>=x.next&&(m+t-x.next)%x.interval===0)
+      index=r.prime+Number(curve.forward[t])-benchmarkRate(r,c.config.hedges.index);
+    value+=(x.fixed-index)*Number(curve.discount[t]);
+  }
+  return roundHalfAway((x.receiveFixed?1:-1)*x.notional*value/MONTHS_PER_YEAR);
+}
+export function clientPar(c:Catalog,r:MarketRates,months:number){
+  return swapRate(c,r,months)+r.prime-benchmarkRate(r,c.config.hedges.index);
+}
+export function clientCoupon(x:ClientLeg,m:number,prime:number){
+  const reset=m>=x.next;
+  const fixing=reset?prime:x.fixing;
+  return {leg:{...x,fixing,next:reset?m+x.interval:x.next},
+    due:roundHalfAway((x.receiveFixed?1:-1)*x.notional*(x.fixed-fixing)/MONTHS_PER_YEAR)};
+}

@@ -59,7 +59,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   if (parsed.data.action === 'offer') {
     const { id, share, askingCents } = parsed.data;
     const prior = state.businesses.cases.find(b => b.id === id);
-    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.entityBooks?.trusts?.find(d=>d.id===id)??state.entityBooks?.leases?.find(d=>d.id===id)??state.entityBooks?.sba?.find(d=>d.id===id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
+    const h = (state.entityBooks?.services?.desks.find(d => d.id === id)??state.entityBooks?.swaps?.find(d=>d.id===id)??state.entityBooks?.trusts?.find(d=>d.id===id)??state.entityBooks?.leases?.find(d=>d.id===id)??state.entityBooks?.sba?.find(d=>d.id===id)??state.mortgages?.find(d=>d.id===id)??state.entityBooks?.servicing?.find(d=>d.id===id))?.history.at(-1);
     if (!prior || prior.pending || !available(prior, 'offer', month) || !h || h.month !== month - 1 || !h.stock) return reject();
     const offer = { month, share, askingCents, stock: h.stock, queue: h.queue, unpaid: h.unpaid };
     state.businesses = { ...state.businesses, cases: state.businesses.cases.map(b => b === prior ? { ...b, offer } : b) };
@@ -73,7 +73,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     priorDesk.terms.line!==parsed.data.terms.line||parsed.data.terms.route.mode==='buy'||
     priorDesk.terms.merchant?.model!==(parsed.data.terms.merchant?.model==='iso'?'referral':'iso')))return reject();
   if(conversion&&(priorDesk?.terms.issuing||priorDesk?.terms.cards||!priorDesk||!available(priorDesk,'convert',month)||priorDesk.pending||state.entityBooks?.pending.some(o=>o.id===priorDesk.id)||
-    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.trusts?.some(d=>d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
+    !(state.entityBooks?.services?.desks.some(d=>(d.bank||!!priorDesk.terms.merchant||!!priorDesk.terms.agency)&&d.id===priorDesk.id)||state.entityBooks?.swaps?.some(d=>d.id===priorDesk.id)||state.entityBooks?.trusts?.some(d=>d.id===priorDesk.id)||state.entityBooks?.leases?.some(d=>d.id===priorDesk.id)||state.entityBooks?.sba?.some(d=>d.id===priorDesk.id)||state.mortgages?.some(d=>d.id===priorDesk.id)||priorDesk.terms.line==='servicing'&&state.entityBooks?.servicing?.some(d=>d.id===priorDesk.id))))return reject();
   if(conversion && (!!conversion.merchant!==!!priorDesk?.terms.merchant ||
     (conversion.merchant&&(conversion.merchant.model!=='referral'||conversion.merchant.processor!==conversion.counterparty||
      conversion.bankShare<.1||conversion.bankShare>.25))||!!conversion.wealth!==!!priorDesk?.terms.wealth ||
@@ -83,7 +83,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
   // No buyer, transfer, commitment or proceeds are presumed.
   const request=parsed.data.action==='convert'?{
     action:'launch' as const,id:state.businesses.next,month,
-    terms:{...(priorDesk?.terms.arranger?{arranger:priorDesk.terms.arranger}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
+    terms:{...(priorDesk?.terms.swap?{swap:priorDesk.terms.swap}:{}),...(priorDesk?.terms.arranger?{arranger:priorDesk.terms.arranger}:{}),...(parsed.data.merchant?{merchant:parsed.data.merchant}:{}),...(priorDesk?.terms.platform?{platform:priorDesk.terms.platform}:{}),...(priorDesk?.terms.ndfi?{ndfi:priorDesk.terms.ndfi}:{}),...(priorDesk?.terms.abl?{abl:priorDesk.terms.abl}:{}),...(priorDesk?.terms.warehouse?{warehouse:priorDesk.terms.warehouse}:{}),...(priorDesk?.terms.correspondent?{correspondent:priorDesk.terms.correspondent}:{}),...(priorDesk?.terms.lease?{lease:{...priorDesk.terms.lease,vendor:parsed.data.vendor}}:{}),...(priorDesk?.terms.agency?{agency:{...priorDesk.terms.agency,expires:licenseExpiry(priorDesk,month)}}:{}),...(priorDesk?.terms.trust?{trust:priorDesk.terms.trust}:{}),...(priorDesk?.terms.servicing?{servicing:priorDesk.terms.servicing}:{}),...(priorDesk?.terms.mortgage?{mortgage:{...priorDesk.terms.mortgage,agency:'aggregator' as const}}:{}),...(parsed.data.wealth?{wealth:parsed.data.wealth}:{}),line:parsed.data.wealth?'networking':priorDesk?.terms.line??'',route:{mode:'partner' as const,counterparty:parsed.data.counterparty,bankShare:parsed.data.bankShare,setupCents:parsed.data.setupCents}}
   }:parsed.data;
   const book = state.businesses;
   let c: BusinessCase;
@@ -122,7 +122,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(terms.mortgage && (terms.route.mode==='partner'&&terms.mortgage.agency!=='aggregator'||
       book.cases.some(x=>x!==priorDesk&&x.terms.mortgage&&x.status!=='cancelled'&&x.status!=='refused')))return reject();
     if (id !== book.next || !p?.modes.includes(terms.route.mode)) return reject();
-    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
+    if (book.cases.some(other => other.id!==priorDesk?.id && !(priorDesk?.terms.merchant&&other.status==='runoff') && other.terms.line === terms.line && !((terms.swap||terms.arranger||terms.merchant||terms.platform||insurance||terms.ndfi||terms.abl||terms.warehouse||terms.lease||terms.correspondent)&&discharged(state,other,month)) && other.status !== 'cancelled' &&
       (other.status !== 'refused' || other.reviews.some(r => r.granted === false && month < r.due + catalog.config.applications.reapplyMonths)))) return reject();
     c = { id, terms,...(priorDesk?{converts:priorDesk.id}:{}), jurisdiction: state.setup.homeState, vote: false, signed: month, consent: month, filed: null,
       earliest: null, effective: null, reviews: [], extended: false, status: 'queued', pending: null };
@@ -130,6 +130,10 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     const prior = book.cases.find(x => x.id === request.id);
     if(request.action==='runoff'&&state.entityBooks?.services?.desks.find(d=>d.id===request.id)?.merchant?.action==='renew')return reject();
     if (state.entityBooks?.pending.some(o=>o.id===request.id) || !prior || prior.pending || !available(prior, request.action, month)) return reject();
+    if(prior.terms.swap&&request.action==='restart'){
+      const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
+      if((d?.expires??prior.terms.swap.expires)<=month||d?.history.at(-1)?.finding||state.incidents.tail)return reject();
+    }
     if(prior.terms.arranger&&request.action==='restart'){
       const d=state.entityBooks?.trusts?.find(x=>x.id===prior.id);
       if(!d||d.expires<=month||d.history.at(-1)?.finding||state.incidents.tail)return reject();
@@ -192,6 +196,8 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
         if (m && m.effective === null) m.withdrawn = true;
       }
       c.status = action === 'cancel' ? 'cancelled' : 'runoff';
+      const swap=state.entityBooks?.swaps?.find(d=>d.id===c.id);
+      if(swap){swap.exit=month;delete swap.pending;delete swap.hire;}
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(trust){trust.exit=month;delete trust.pending;delete trust.hire;}
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
@@ -272,9 +278,9 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     c.status = 'building';
     if (action === 'renew') log(state, c, 'consent renewed');
     if (c.earliest === null || month < c.earliest) continue;
-    if ((c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=month))||(c.terms.merchant&&!c.terms.merchant.accepted)||(c.terms.platform&&!c.terms.platform.accepted)||(c.terms.ndfi&&!c.terms.ndfi.accepted)||(c.terms.abl&&!c.terms.abl.accepted)||(c.terms.warehouse&&!c.terms.warehouse.accepted)||(c.terms.correspondent&&!c.terms.correspondent.accepted)||(c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
+    if ((c.terms.swap&&(!c.terms.swap.accepted||!c.terms.swap.approved||c.terms.swap.expires<=month))||(c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=month))||(c.terms.merchant&&!c.terms.merchant.accepted)||(c.terms.platform&&!c.terms.platform.accepted)||(c.terms.ndfi&&!c.terms.ndfi.accepted)||(c.terms.abl&&!c.terms.abl.accepted)||(c.terms.warehouse&&!c.terms.warehouse.accepted)||(c.terms.correspondent&&!c.terms.correspondent.accepted)||(c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.terms.lease.vendor.expires<=month))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(c.terms.issuing&&!c.terms.issuing.accepted)||(c.terms.cards && !c.terms.cards.accepted)) {
       c.status='refused';
-      log(state,c,c.terms.merchant?'Merchant processor declined':c.terms.platform?'Processing agreement declined':c.terms.ndfi?'NDFI mandate declined':c.terms.abl?'ABL contract declined':c.terms.warehouse?'Warehouse contract declined':c.terms.correspondent?'Respondent agreement declined':c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
+      log(state,c,c.terms.swap?'Swap mandate declined or expired':c.terms.merchant?'Merchant processor declined':c.terms.platform?'Processing agreement declined':c.terms.ndfi?'NDFI mandate declined':c.terms.abl?'ABL contract declined':c.terms.warehouse?'Warehouse contract declined':c.terms.correspondent?'Respondent agreement declined':c.terms.wealth?.dealer?'Clearing provider declined':'issuer declined the contract',true);
       continue;
     }
     if (bars.length || !consent) {

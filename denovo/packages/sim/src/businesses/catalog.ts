@@ -412,3 +412,23 @@ export function registerTrustPools(bank:BankConfig,chart:ChartOfAccounts){
   modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',notes:'asset',financing:'liability',income:'noninterestIncome'},
   effects:[],kpis,validate(line){if(line.accounts.income!=='7185')throw Error('Expected RI 5.g');}}]])});
 }
+import {swapLines} from '@denovo/config';
+export function registerSwaps(bank:BankConfig,chart:ChartOfAccounts){
+ const q=bank.swaps,products=q.products,kpis=['volume','margin','exposure','loss','rwa'];
+ const accounts={cash:bank.coa.roles.cash,marks:'1345',posted:'1645',owed:'2375',income:'7186'};
+ const lines=swapLines.map(id=>{
+  const p=bank.authority.profiles.find(p=>p.id===id);
+  if(!p)throw Error('Missing swaps authority');
+  return {schemaVersion:1,id,name:p.note,family:'swaps',entity:p.entity,legalGates:[],approvals:[],licenses:[],
+   recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
+   delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+   products,accounts,volumeMetric:'dollars',revenueModel:{engine:'swaps',params:{initial:q.initial}},
+   staffing:{templateId:'execution'},costs:{fixed:{desk:q.platform/100},perUnit:{swap:q.monitor/100},
+   steps:[{trigger:'accounts',oneTime:0,ongoing:q.step/100}]},capital:{method:'rwa',riskWeight:q.creditWeight},
+   macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
+ });
+ return businessCatalog(lines,bank,chart,{templates:new Map([['execution',['financeOfficer','opsSpecialist']]]),
+  approvals:[],macro:[],engines:new Map([['swaps',{family:'swaps',entities:['bank','bank_sub'],
+  modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',marks:'asset',posted:'asset',owed:'liability',income:'noninterestIncome'},
+  effects:[],kpis,validate(line){if(line.accounts.income!=='7186')throw Error('Expected RI 5.l');}}]])});
+}

@@ -475,6 +475,16 @@ export function capture(
     f.accounts=s.entityBooks.boxes.reduce((v,b)=>v+b.occupied,0);
     products.set('boxes',f);
   }
+  for(const d of s.entityBooks?.swaps??[]){
+    const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
+    products.set(f.product,f);
+    if(!h||h.month!==month)continue;
+    f.transactions=h.flows.length+(h.order?.tickets?.length??0);
+    f.fte=named(s,d.id)==='customerSwaps'?h.seats:0;
+    f.payout=h.partner;f.platform=h.cost;
+    f.rwa=h.rwa;alm.rwa-=h.rwa;f.balance=h.assets+h.margin;
+    f.ftp-=round(h.margin*match.overnight/12);
+  }
   for(const d of s.entityBooks?.trusts??[]){
     const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
     products.set(f.product,f);

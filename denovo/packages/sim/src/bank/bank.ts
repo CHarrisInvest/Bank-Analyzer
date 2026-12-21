@@ -1,3 +1,4 @@
+import type {SwapPositions} from '../businesses/swaps';
 import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
 /**
@@ -26,6 +27,7 @@ import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
+  clientSwaps?:SwapPositions;
   trustPositions?:ReturnType<typeof position>[];
   merchantPayable?:number;
   rewardPayable?:number;

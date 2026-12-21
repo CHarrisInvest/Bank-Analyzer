@@ -316,6 +316,21 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   // What a dealer owes the bank on its hedges, and the cash posted with it: claims on a bank.
   const dealer = hedgeTotals(bank.hedges).gains + bank.hedges.collateral;
   items.push({ id: 'hedges', exposure: dealer, weight: catalog.config.hedges.riskWeight });
+  for(const {pair,value:v} of bank.clientSwaps??[]){
+    if(!v)throw Error('Missing client valuation');
+    const key='swap:'+pair.ticket.loan+':';
+    for(const [side,exposure,addon,weight] of [
+      ['customer',v.customer-v.cva,v.addon,catalog.config.swaps.creditWeight],
+      ['dealer',v.bank-v.dealerCva,v.potential,catalog.config.hedges.riskWeight],
+    ] as const){
+      items.push({id:key+side,exposure,weight});
+      if(addon)items.push({id:key+side+':addOn',exposure:addon,weight,offBalance:true});
+    }
+    // Remove only actual GAAP assets from the residual bucket.
+    const secured=Math.max(0,v.dealer)-v.bank+v.posted;
+    if(secured)items.push({id:key+'secured',exposure:secured,weight:0});
+    listed+=v.assets+v.posted;
+  }
   listed += dealer;
   items.push({ id: 'deferredTaxAssets', exposure: timingDtaKept, weight: rules.riskWeights.deferredTaxAssets });
   // Off the balance sheet: what borrowers may still draw, at what it counts as on it, and what the hedges might come to be worth.
@@ -433,7 +448,7 @@ export function capitalFrom(
   let cblr: CblrStatus = 'notElected';
   if (inputs.cblrElected) {
     const rule = rules.cblr;
-    const qualifies = leaf("1340")<=catalog.config.securitization.tradingLimit*total && total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
+    const qualifies = leaf("1340")+leaf("1345")-leaf("2375")<=catalog.config.securitization.tradingLimit*total && total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
     const graceLeft = inputs.cblrGraceQuartersUsed < rule.graceQuarters && bitsSet(inputs.cblrGraceHistory) < rule.graceQuartersInWindow;
     if (qualifies) cblr = 'qualifying';
     else if (leverageRatio > rule.graceMinLeverage && graceLeft) cblr = 'grace';

@@ -1,3 +1,5 @@
+import {inventory as swapInventory,registration} from './swap-book';
+import {volumes} from './swaps';
 import {inventory} from './trust-inventory';
 import {pools} from './trust-pool';
 import {shortLaunch} from './powers';
@@ -91,6 +93,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
       equipment:s.entityBooks?.leases?.find(d=>d.id===c.id)?.history.at(-1)??null,
@@ -200,6 +203,15 @@ export function businessView(
       const constraints = readiness(c, cash);
       if((c.terms.merchant||c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const swaps=state.entityBooks?.swaps?.find(d=>d.id===c.id);
+      if(c.terms.swap){
+        const h=swaps?.history.at(-1);
+        constraints.funding=!!h&&!h.unpaid&&!h.gap&&!h.arrears&&h.tape.cash>0;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.capacity=h?.capacity??0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){
         const h=trust?.history.at(-1);
@@ -236,6 +248,20 @@ export function businessView(
         constraints.capacity=h?.capacity??0;
         constraints.intake=constraints.authority&&!!h?.room;
       }
+      const swapValue=()=>{
+        const history=swaps?.history.slice(-12)??[],now=history.at(-1);
+        const facts=history.flatMap(h=>{
+          const a=state.management.history[h.month];
+          return a?allocate(unpack(catalog,a),a.method).filter(f=>f.entity>0&&f.product==='business.'+c.id):[];
+        });
+        const annual=12/Math.max(1,history.length),first=history[0]?.stock;
+        const quality=now?.stock&&!now.gap&&!now.arrears?
+          now.book.pairs.reduce((sum,x)=>sum+(x.hedge&&!x.detached?x.client.notional:0),0)/now.stock:0;
+        const price=(stress:boolean)=>indication(catalog.config.profit,
+          Math.round(annual*facts.reduce((v,f)=>v+f.noninterestIncome+f.ftp,0)),
+          Math.round(annual*facts.reduce((v,f)=>v+f.pretax,0)),quality,first&&now?now.stock/first-1:0,stress);
+        return {quality,indication:price(false),adverse:price(true),offer:c.offer??null,proceeds:0};
+      };
       const estimate=()=>{
         const history=sba?.history.slice(-12)??[];
         const facts=history.flatMap(h=>{
@@ -295,6 +321,11 @@ export function businessView(
       }
       return {
         ...c,
+        ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
+          recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
+          inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,
+          registration:registration(catalog,volumes(state,state.meta.monthIndex),state.meta.monthIndex,0,0),
+          guidance:'Review owned floating loans, remaining term and credit. Sign both sides at a firm quote. Price and utilization cap intake. Keep monitoring active and reserve cash for dealer calls. Renew separately and restart after cure. Sales cannot release contracts. Replacement needs fresh authority. Forecasts omit fresh defaults and approvals.'}}:{}),
         ...(c.terms.arranger?{securitization:{current:trust?.history.at(-1),deals:trust?.deals,policy:trust?.policy,
           advice:catalog.config.securitization.advice,inventory:Object.keys(pools).map(product=>({product,...inventory(catalog,state,product)})),
           guidance:'Select current owned cents by tier and vintage. Review staffing, monitoring, demand, rating, trustee and funding before signing. 5% vertical minimum. A failed transfer can fund only with explicit fallback. Rated notes need projected principal and coupon coverage. Retained private servicing requires an active host. Its duties last through runoff or verified handoff and final advances. Renew mandates and restart separately. Runoff preserves outstanding duties.'}}:{}),

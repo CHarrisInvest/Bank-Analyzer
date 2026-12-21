@@ -1,5 +1,5 @@
 import {beforeCards} from './pre-card-layout';
-import {beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+import {beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
 import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -450,8 +450,8 @@ describe('golden hashes', () => {
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
     // 2026-12-20 9.24, exact prior payload without three unused leaves.
-    expect(engine.hash(beforeTrust(state))).toBe('df0a2cec108db559');
-    const v95at24=beforeCorrespondent(beforeTrust(state));
+    expect(engine.hash(beforeTrust(beforeSwaps(state)))).toBe('df0a2cec108db559');
+    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(state)));
     expect(engine.hash(v95at24)).toBe('96bc19998ee0f6bb');
     const v65at24 = beforeCards(v95at24);
     expect(engine.hash(v65at24)).toBe('c2f6e439113aeb78');
@@ -485,7 +485,9 @@ describe('golden hashes', () => {
     expect(engine.hash(prior24)).toBe('ac0a8026ea54f2f9');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"1859e0e9bad264aa"`);
+    // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+    expect(engine.hash(beforeSwaps(state))).toBe('1859e0e9bad264aa');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6d0fc3979c11bd26"`);
     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
@@ -496,8 +498,8 @@ describe('golden hashes', () => {
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
     // 2026-12-20 9.24, exact prior payload without three unused leaves.
-    expect(engine.hash(beforeTrust(state))).toBe('5ad4498416c04987');
-    const v95at120=beforeCorrespondent(beforeTrust(state));
+    expect(engine.hash(beforeTrust(beforeSwaps(state)))).toBe('5ad4498416c04987');
+    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(state)));
     expect(engine.hash(v95at120)).toBe('56858e13e6a262dc');
     const v65at120 = beforeCards(v95at120);
     expect(engine.hash(v65at120)).toBe('0b22f28b99c8ee7a');
@@ -534,7 +536,9 @@ describe('golden hashes', () => {
     expect(engine.hash(prior120)).toBe('c8dbfb4a1bc4bcfd');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"7162424a807fe19b"`);
+    // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+    expect(engine.hash(beforeSwaps(state))).toBe('7162424a807fe19b');
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"6390585f5865f438"`);
   });
 });
 

@@ -1,3 +1,4 @@
+import {swaps} from './swaps';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -134,6 +135,7 @@ export interface BankConfig {
   readonly abl:typeof abl;
   readonly warehouse:typeof warehouse;
   readonly correspondent:typeof correspondent;
+  readonly swaps:typeof swaps;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
   readonly agency:typeof agencyConfig;
@@ -244,6 +246,7 @@ export const bankConfig: BankConfig = {
   abl,
   warehouse,
   correspondent,
+  swaps,
   securitization,
   equipment:equipmentConfig,
   agency:agencyConfig,

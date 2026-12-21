@@ -1,3 +1,4 @@
+import {clearSwaps,lockSwaps,costSwaps,settleSwaps} from '../../businesses/swaps';
 import {lockTrusts,costTrusts,settleTrusts} from '../../businesses/securitization';
 import {linkAccounts} from '../../businesses/merchant';
 import {clearPrograms,closePrograms} from '../../businesses/baas';
@@ -39,6 +40,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
+        if(state.entityBooks?.swaps)lockSwaps(catalog,state);
         if(state.entityBooks?.trusts)lockTrusts(catalog,state);
         if(state.entityBooks?.leases)lockEquipment(catalog,state);
         if (state.entityBooks?.sba) lockSba(catalog, state, ctx.mode === 'expectation');
@@ -56,6 +58,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     clearing: [
       (s,ctx) => {
+        if(s.entityBooks?.swaps)clearSwaps(catalog,s);
         const book = s.entityBooks?.services;
         if (book?.desks.length) compete(parts, work, s, book, plans,
           ctx.mode==='stochastic'&&!work.driven&&book.desks.some(d=>d.pool==='correspondent')?ctx.rngFor('credit',RESPONDENTS):null,
@@ -76,6 +79,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     opex: [
       (s, ctx) => {
+        if(s.entityBooks?.swaps)costSwaps(catalog,s);
         if(s.entityBooks?.trusts)costTrusts(catalog,s);
         if(s.entityBooks?.services)linkAccounts(catalog,s,work.depositPlan.inflow);
         if(work.programs)closePrograms(catalog,s);
@@ -92,6 +96,10 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     corporate: [
       (s, ctx) => {
         settleEntities(catalog, regional, s, ctx);
+        if(s.entityBooks?.swaps){
+          const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
+          settleSwaps(catalog,s,rng?()=>rng.uniform():null);
+        }
         if(s.entityBooks?.trusts){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+3):null;
           settleTrusts(catalog,s,rng?()=>rng.uniform():null);

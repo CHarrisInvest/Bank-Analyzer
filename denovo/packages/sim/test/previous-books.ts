@@ -49,3 +49,14 @@ export function beforeTrust(s: GameState) {
   return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
+
+// 21 December 2026, 9.25. Prove all four appended trading columns idle.
+export function beforeSwaps(s: GameState) {
+  const shrink=(v:Float64Array)=>{
+    if(v.slice(-4).some(n=>n!==0))throw Error('Nonzero swap ledger');
+    return v.slice(0,-4);
+  };
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}

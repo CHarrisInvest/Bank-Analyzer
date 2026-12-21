@@ -21,7 +21,7 @@ import { runoffCurve, worth } from '../kernels/cash-flows';
 import type { PlayerBank } from './bank';
 import type { Catalog } from './catalog';
 import { costOfInterestBearing, type DepositBook } from './deposit-book';
-import { HEDGE_ACCOUNTING, hedgesWorth, hedgeWorth, quoteHedge } from './hedges';
+import { clientValue,HEDGE_ACCOUNTING, hedgesWorth, hedgeWorth, quoteHedge } from './hedges';
 import { portfolioValue } from './investing';
 import type { MarketRates } from './market-rates';
 import { netAssets, totalDeposits } from './measures';
@@ -167,7 +167,15 @@ function sumIncome(catalog: Catalog, positions: readonly Position[], work: Incom
   positions.forEach((position, at) => {
     const sign = lineIsAsset(position.line) ? 1 : -1;
     let earned: number;
-    if (position.floats) {
+    if(position.client){
+      const {months,interval,first,fixed}=position.client;
+      let rate=position.rate;
+      earned=0;
+      for(let j=1;j<=Math.min(months,span);j++){
+        if(!fixed&&j>=first&&(j-first)%interval===0)rate=priced(position,moveIn(j)(position.key));
+        earned+=rate;
+      }
+    }else if (position.floats) {
       // What a deposit without a term is paid in the coming month is decided before the month's rates are known: it follows from the month after. Everything else that floats takes each month's rate.
       const set = position.assumed ? 1 : 0;
       earned = set * position.rate;
@@ -236,6 +244,10 @@ export function economicValue(catalog: Catalog, bank: PlayerBank, positions: rea
     value+=notePrice(shocked,h.grade,left,h.coupon,catalog.config.instruments).price*h.par-h.cost-h.mark;
   }
   // Hedges are valued by their own book too. Equity already holds what cash-flow hedges were last marked at; what a fair-value hedge is worth is set against the loans it hedges, which are valued here from what is owed on them, so all of it is added, and so is what one closed early left against them.
+  for(const {pair,month,value:book} of bank.clientSwaps??[])if(book){
+    value+=clientValue(catalog,shocked,pair.client,month)-book.client;
+    if(pair.hedge)value+=clientValue(catalog,shocked,pair.hedge,month)-book.dealer;
+  }
   const hedges = bank.hedges;
   if (hedges.held.length > 0 || hedges.deferred.length > 0) {
     value += hedgesWorth(catalog, hedges, shocked);

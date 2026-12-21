@@ -1,3 +1,4 @@
+// 2026-12-21 9.25 v107. Removing four zero leaves restores 7452c2fef6fe42fe / db257385cb492268.
 // 2026-12-20 9.24 v105. Three zero leaves removed reproduce 8632f71f0c34a778 and bd36ea912616414e.
 // 2026-12-20 9.18 v96. Removing only two empty leaves from every balance,
 // activity and closing reproduces 2695f9b2009f2386 / c58c467d841d4490.
@@ -27,7 +28,7 @@
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '7452c2fef6fe42fe', final: 'db257385cb492268',
+  early: 'e43cf81c3f408aa1', final: '16f33bb978fb6977',
 };
 
 export function inspectRun(output: string) {
