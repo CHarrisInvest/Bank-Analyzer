@@ -5,7 +5,7 @@ import {
   industryFailures, marketRatesFromMacro, NO_CYCLE, RESULT_AT, RESULT_LINES, RESULT_MONTHS,
 } from '../src/index';
 import { derivedRng, parseSeed } from '../src/core/rng';
-import type { IndustryAccrual } from '../src/industry/month';
+import type { IndustryAccrual, OpenIndustryMonth } from '../src/industry/month';
 import { industryFixture } from './industry-fixture';
 
 const rates = marketRatesFromMacro({
@@ -185,6 +185,29 @@ describe('industry books open through settlement', () => {
     expect(() => old.balances(0)).toThrow(/continuation/);
     expect(() => old.close(interrupted)).toThrow(/continuation/);
     tick.close(restored);
+    createIndustryMonth(model).resolve(expected, quiet);
+    expect(restored).toStrictEqual(expected);
+  });
+
+  it('blocks re-entry and releases scratch when a closing observer throws', () => {
+    const state = fresh();
+    let tick: OpenIndustryMonth;
+    let interrupt = true;
+    const month = createIndustryMonth(model, undefined, () => {
+      if (!interrupt) return;
+      interrupt = false;
+      expect(() => tick.balances(0)).toThrow(/continuation/);
+      expect(() => tick.close(state)).toThrow(/continuation/);
+      expect(() => tick.discard()).toThrow(/continuation/);
+      expect(() => month.resolve(state, quiet)).toThrow(/progress/);
+      throw new Error('Interrupted observation');
+    });
+    tick = month.open(state, quiet);
+    tick.accrue(state);
+    expect(() => tick.close(state)).toThrow(/Interrupted observation/);
+    expect(() => tick.close(state)).toThrow(/continuation/);
+    const restored = fresh(), expected = fresh();
+    month.resolve(restored, quiet);
     createIndustryMonth(model).resolve(expected, quiet);
     expect(restored).toStrictEqual(expected);
   });

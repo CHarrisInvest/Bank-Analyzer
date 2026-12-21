@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 252,
+  "sequence": 253,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:33:09.807Z"
+    "heartbeat": "2026-12-21T23:33:55.473Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "7194d47f4203a128a234c1b801db0e03eeff311e",
+  "candidate": "7051cd3ea34b80208574b7575486d1caf3e23d9f",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -84,9 +84,9 @@
     {
       "path": "denovo/packages/sim/test/industry-split.test.ts",
       "mode": "100644",
-      "blob": "fdd3a99cbfe6e89aa785c56d596440ce5bdc5fcc",
-      "bytes": 10997,
-      "sha256": "2d3ee77f2c593a17161220f236feccbfb1fe89559ac3542195c706d7201f63f9"
+      "blob": "36e81fdb08d9651079dac3bff555e9696e39f934",
+      "bytes": 12007,
+      "sha256": "bfeba8e70e2d746cbe8770e33a60b22ac34f5f589bad03b78ba677c9288e21c7"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -369,6 +369,13 @@
       "blob": "a08eb9582a5fca95d82f9a7e49e43554141d75cd",
       "bytes": 3978,
       "sha256": "4bb17dcae5f0882fd788260d51fe9b26d0bcc484f5a52b51abd96b490f065357"
+    },
+    {
+      "path": "s27-accounting-choice.md",
+      "mode": "100644",
+      "blob": "da57fc788b00ee020c9477d7a640957542708f4a",
+      "bytes": 3460,
+      "sha256": "db642ebb7a7cd7e51a6e1b44101f7d4f65abc06b64f937ed4a2bea342f06fbb0"
     },
     {
       "path": "s27-b-scope.md",
@@ -1594,6 +1601,26 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-rb-probe.json"
+      },
+      {
+        "id": "s27-c1-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/test/industry-split.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c1-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/industry-split.test.ts packages/sim/test/industry.test.ts packages/sim/test/industry-credit.test.ts packages/sim/test/industry-costs.test.ts packages/sim/test/loan-market-bank-runoff.test.ts packages/sim/test/markets.test.ts packages/sim/test/franchise.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c1-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-c1-parity",
+        "command": "node --import tsx /workspace/scratch/stage27/c1/parity.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -1627,7 +1654,8 @@
       "B2 initial build lint and sim types passed. 76/79 focused tests. Three new tests stop on period mismatch in fixture setup before sales assertions. Incomplete build, no verdict.",
       "B3 initial setup completed. Lint and sim types passed. All 79 focused tests pass on bca484e2ee9b462f853bc6a541462fd601a6f510 including signed sales in all three modes. Only B2 sales fixture changed. See s27-b3.md. C still requires journal, per-order actual review expense and validation reconciliation.",
       "rb probe exit 0 on bca484e2. 27 groups including 540 price comparisons, 100 order permutations, capital and cash boundaries. Review pooled participation face and settlement implications before verdict.",
-      "Fresh B1/B2 PASS on bca484e2ee9b462f853bc6a541462fd601a6f510. All 18 paths unchanged. 132/132 tests, lint, sim types, 27 probe groups. See s27-rb.md. C must preserve servicing even if an entire listed participation slice sells, reconcile charges by performed look and prove cross-book sales and cash, including 17."
+      "Fresh B1/B2 PASS on bca484e2ee9b462f853bc6a541462fd601a6f510. All 18 paths unchanged. 132/132 tests, lint, sim types, 27 probe groups. See s27-rb.md. C must preserve servicing even if an entire listed participation slice sells, reconcile charges by performed look and prove cross-book sales and cash, including 17.",
+      "Owner decision requested for shared matched-credit ownership, basis and recovery records before that work. See s27-accounting-choice.md. Existing timing split authorized independently."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1645,10 +1673,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C1 initial build starts with industry/month.ts split, same no-trade results, before settlement wiring. Fresh builder /workspace/scratch/stage27/c1."
+    "nextAction": "C1 timing split paused for lint, seven focused test files, sim typecheck, original close comparison on invented panels. Separate matched-loan accounting awaiting owner."
   },
-  "parent": "eef8515b6415b01aa06becf8191642c62f05deb5",
-  "event": "autosave",
-  "nonce": "5d3af990-e44b-4a2c-b58a-24712e3be860",
-  "recordedAt": "2026-12-21T23:33:09.807Z"
+  "parent": "5d59b487e1beb4123c3bc580cf994e08776d0c8b",
+  "event": "save",
+  "nonce": "e836a2bb-fd1a-428e-908f-cfae66fed2d4",
+  "recordedAt": "2026-12-21T23:33:55.473Z"
 }
