@@ -1,0 +1,21 @@
+{
+  "id": "s26-isolated-1",
+  "argv": [
+    "git",
+    "push",
+    "--no-follow-tags",
+    "origin",
+    "d41210b27f3941eea29019d0c7a3c829165bebd0:refs/heads/verify-s26-fc534b21"
+  ],
+  "cwd": "/workspace/Bank-Analyzer",
+  "tip": "8c21c1afadf8f49d36d1abfaaa99023454d06b83",
+  "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
+  "started": "2026-12-21T18:07:36.353Z",
+  "wrapperPid": 20653,
+  "pid": 20868,
+  "finished": "2026-12-21T18:07:38.234Z",
+  "exit": 0,
+  "signal": null,
+  "logSha256": "d9ea57b6caf51e8849c204e3e7a5db7e8128996b4463197f26d9718b8c4f83fc",
+  "environment": "Linux x64, Node 24.22.3, pnpm 12.26.0, Chromium 156, VITEST_MAX_WORKERS=2, 4 CPUs (400000/100000), 16 GiB. Data 2026-06-30-ba8e91da0b."
+}

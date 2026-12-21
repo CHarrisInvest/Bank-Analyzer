@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 118,
+  "sequence": 119,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:07:19.918Z"
+    "heartbeat": "2026-12-21T18:08:07.866Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -490,6 +490,13 @@
       "sha256": "b242ba5ecddb26e6815bf40e4d946bd6a68153210b4f83c24b75b0bf5d68dbcb"
     },
     {
+      "path": "s26-isolated-1.json",
+      "mode": "100644",
+      "blob": "290be9c90aa9eb3ee06e289e52f4598c9efc9f65",
+      "bytes": 724,
+      "sha256": "39595672a80bd0ab17ba30ca935c151893832f5cf5ccbe5da53c5079a2f3bec5"
+    },
+    {
       "path": "s26-rA-report.md",
       "mode": "100644",
       "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
@@ -559,6 +566,13 @@
       {
         "id": "s26-isolated-1",
         "command": "git push --no-follow-tags origin d41210b27f3941eea29019d0c7a3c829165bebd0:refs/heads/verify-s26-fc534b21",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s26-isolated-1.json"
+      },
+      {
+        "id": "s26-isolated-checks-1",
+        "command": "GitHub Actions 50865559680 job 156998549082",
         "result": "running"
       }
     ],
@@ -618,10 +632,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Check isolated branch verify-s26-fc534b21 for d41210b27f3941eea29019d0c7a3c829165bebd0 and run. Do not duplicate push or checks. If available inspect focus, I3, W13, chain, discovery and checkpoints. No publication pending gate results."
+    "nextAction": "Monitor isolated verification run 50865559680 job 156998549082, no duplicate. Inspect unchanged suites and chain before proceeding. PENDING release gates."
   },
-  "parent": "a2c23b2c15a1e7c31ea45c1e57b70f228d12e062",
+  "parent": "8c21c1afadf8f49d36d1abfaaa99023454d06b83",
   "event": "save",
-  "nonce": "e131d043-de04-4e21-ac24-ee0952f79543",
-  "recordedAt": "2026-12-21T18:07:19.918Z"
+  "nonce": "a9541938-508c-4cee-96d3-21b21a016564",
+  "recordedAt": "2026-12-21T18:08:07.866Z"
 }
