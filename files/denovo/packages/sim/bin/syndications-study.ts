@@ -96,8 +96,8 @@ export function bankOf(assets: number, rest: Omit<Resources, 'capital' | 'house'
 export function sweep(c: Catalog, bank: (assets: number) => Resources, hold: number) {
   const rows = SIZES.flatMap((assets) => TICKETS.flatMap((ticket) => FEES.flatMap((fee) => PACES.flatMap((credits) => SEATS.flatMap((staff) => [false, true].map((stress) => {
     const { z, bands } = agree(c, bank(assets), { ticket, fee, credits, staff, hold, stress });
-    const { schedule: _, curve, ...rest } = z;
-    return { assets, ...rest, curve: curve.map((row) => [row.count, row.annual, row.attainable] as const), bands };
+    // A credit's sixty monthly servicing fees are left out of the table; the curve is kept as pace, year and whether it is on offer.
+    return { assets, ...z, schedule: undefined, curve: z.curve.map((row) => [row.count, row.annual, row.attainable] as const), bands };
   }))))));
   const count = (f: (row: (typeof rows)[number]) => boolean) => rows.filter(f).length;
   const tally = (key: 'annual' | 'months') => ({ below: count((x) => x.bands[key] === 'below'), within: count((x) => x.bands[key] === 'within'), above: count((x) => x.bands[key] === 'above'), none: count((x) => x.bands[key] === null) });
