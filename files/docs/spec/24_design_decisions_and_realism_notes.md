@@ -13364,7 +13364,7 @@ ID 20 under 9.P1, after 20–21 and 25, the first stage of the
 on 21 December 2026 (Stages 26–36 on `phase-9`; one coordinator with
 fresh builders and reviewers; it resolves only the branch, authority
 and session procedures). Base da1398c5 over the Stage 25 correction.
-[Defaults 9.26.1–39](OWNER_DECISIONS.md#phase-9-stage-26--syndications).
+[Defaults 9.26.1–41](OWNER_DECISIONS.md#phase-9-stage-26--syndications).
 [Worked journal, boundaries, study and installations](../../denovo/README.md#syndications).
 `pnpm sim:run --syndications-example`. No screens. Judgment figures
 are in `config/data/businesses/syndications.json`, frozen before results.
@@ -13398,11 +13398,19 @@ note uncollected: it is a claim, collected through 2377 (9.26.6,
 advises only (9.26.18 reconsidered). The records overstated the code
 and the order in which the study was read: rewritten (9.26.28–29).
 
-**Left out, and where it lands.** Real participants and sellers,
-their failure to fund and a sell-down of a piece kept: Stage 27
-(4.9.7). One borrower's exposure across led credits is not added up
-(9.26.12). Screens: Stage 35. A desk's purchase and a sale's closing:
-Phase 10. STATUS open items 9–23. No spec requirement was changed.
+**Re-review and corrective round 2, the last.** Two portions passed;
+the third failed on one defect found new. A desk's monthly record
+refused a bank whose reported total capital is below nothing, which
+the base engine admits: the tick invariant failed and its saves were
+refused. The record now keeps the figure as reported, its limits at
+nothing (9.26.40). 9.26.41 and marks on 9.26.10 and 9.26.29 record
+what the re-review found unsaid.
+
+**Left out, and where it lands.** Real participants and sellers, a
+failure to fund and a sell-down: Stage 27 (4.9.7). One borrower's
+exposure across led credits is not added up (9.26.12). Screens:
+Stage 35. A desk's purchase and a sale's closing: Phase 10. STATUS
+open items 9–23. No spec requirement was changed.
 
 **Study.** The contribution is the line's own row. Fully allocated,
 as 9.P1 asks, 42 to 54 of 102 break-evens at the house's hold are
@@ -13416,23 +13424,20 @@ paces are conditional offers. Kept for Stage 36 and Phase 12.
 
 | Measure | Result |
 |---|---|
-| Worked credit | $15,751,458.31 asked, $1,968,932.28 kept, $13,782,526.03 placed in three parts, fee $68,912.63 |
-| Legal limit | Ten limits led with exactly $3,937,864.56 kept; one cent more is not led |
+| Worked credit; legal limit | $15,751,458.31 asked, $1,968,932.28 kept, $13,782,526.03 placed in three parts, fee $68,912.63. Ten limits led with exactly $3,937,864.56 kept; one cent more is not led |
 | Servicing and default | Six months and a payoff to the cent, 2377 zero at every close. Default: $6,064,784.49 lost by participants, the exact share of the bank's $866,397.78 |
 | A/B note | $3,368,406.17 off the parts: $1,010,521.82 collected for them in 19 months, $2,357,884.35 lost, the share of the bank's $336,840.62 to a cent |
 | Purchases | $300,000.00 bought after a $6,000.00 look. Signed outside the rule: bought as signed, $2,456,916.49 under Policy, $1,478,458.25 Delegated |
 | Wind-down | Exit 16, paid off 19, $41,000.00 notice and termination once at 20, discharged 21 |
 | Study | 2,916 cases agree with the worksheet. One sign change in each with a break-even, none reversed |
-| Allocated, hold 0.5 | Above $120M: 54 of 102 by revenue, 42 of 102 by risk weight |
-| Own costs, hold 0.5 | 108 of 108 break-evens within $30–120M. Paybacks 78 below, 22 within, 1 above 24–72 months |
-| Funded, $120M capital | 12 × $25M led. $846,591.76 on own costs in two years; −$143,419.71 / −$30,928.90 allocated |
-| Funded, $360M capital | 12 × $75M led. $3,805,428.65; $2,157,351.81 / $2,420,287.88 allocated |
+| Hold 0.5: allocated; own costs | Above $120M: 54 of 102 by revenue, 42 of 102 by risk weight. On own costs 108 of 108 break-evens within $30–120M; paybacks 78 below, 22 within, 1 above 24–72 months |
+| Funded, $120M; $360M capital | 12 × $25M led: $846,591.76 on own costs in two years; −$143,419.71 / −$30,928.90 allocated. 12 × $75M led: $3,805,428.65; $2,157,351.81 / $2,420,287.88 allocated |
 | Funded, $1.2B capital; own funnel | Nothing above its hold: −$637,000.00; −$2,908,775.63 allocated. None of the three led unprompted in two years. At $3B the desk would lead 0.53% of a product's credits at most at hold 0.5, 29.4% at 0.1 |
-| Save 109, rule 52 | Schema 1. Two empty leaves restore both old pins. Data unchanged. Compressed 25,372,781 → 25,372,829 bytes |
-| Ordered 24 / 120 | 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6; without the two accounts e43cf81c3f408aa1 / 16f33bb978fb6977 |
-| Inherited CLI | 36 run on the corrected tree. 32 identical, four with 88 empty rows only |
+| Save 109, rule 52; ordered 24 / 120 | Schema 1. Data unchanged. Compressed 25,372,781 → 25,372,829 bytes. 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6; without the two empty accounts, both old pins: e43cf81c3f408aa1 / 16f33bb978fb6977 |
+| Capital below nothing (round 2) | 17 tests, all failing before: the bank's own report at −$5,000,000, −1 cent, 0 and +1 cent, desk effective, suspended and in runoff; forecasts, packets and `playAlong`. Example unchanged, 2,864,041 bytes |
+| Inherited CLI | 36 run after round 1: 32 identical, four with 88 empty rows only. The 32 business examples again after round 2, the same |
 | Default game, before the corrective round | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
-| Focused checks | 178 syndication tests in ten files; 1,090 in 86 with neighbours, config, web, UI and schema; 10 Corporate browser tests |
+| Focused checks, after round 2 | 195 syndication tests in eleven files; 1,107 in 87 with neighbours, config, web, UI and schema. 10 Corporate browser tests after round 1 |
 
 Keep all timing history, diagnostic lines, warnings and the
 owner-machine obligations in STATUS. The chain, W13 and the checks
