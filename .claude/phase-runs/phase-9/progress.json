@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 214,
+  "sequence": 215,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:18:38.362Z"
+    "heartbeat": "2026-12-21T22:19:18.281Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -448,6 +448,13 @@
       "sha256": "b7700924bb2561126593fc15f51a3f67899ae338d1cb3803fc3e7af7b0212f12"
     },
     {
+      "path": "s27-guard5-source.txt",
+      "mode": "100644",
+      "blob": "0159d23e5b6e52f64792981bd9e36379e5497a05",
+      "bytes": 3871,
+      "sha256": "74899f3cc9dd82fae892fa3fa75cce133dca55e752abf877ab14bdeac6fc0aa6"
+    },
+    {
       "path": "s27-ra-config.json",
       "mode": "100644",
       "blob": "0008e6d01bdd7a07c519fa7c749e4e53f4c00cda",
@@ -770,6 +777,20 @@
       "sha256": "8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88"
     },
     {
+      "path": "s27-round5-start.md",
+      "mode": "100644",
+      "blob": "d178b1e90ae4ea2dfd0c1ef64db9f92c03ecb959",
+      "bytes": 1665,
+      "sha256": "5d0227dc5513de01e274ec320aade2618a051e20d1e2314efc2357ccb18a10f0"
+    },
+    {
+      "path": "s27-round5.json",
+      "mode": "100644",
+      "blob": "a3cb3a50d5bc6d147483330dc225d0cfe79a5ada",
+      "bytes": 1144,
+      "sha256": "aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66"
+    },
+    {
       "path": "s27-stop.md",
       "mode": "100644",
       "blob": "d87bcd7fa22feadc07bbdc66c80dcd01be0e31a1",
@@ -781,9 +802,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BLOCKED",
+    "status": "FIXING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "fixer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1169,7 +1190,8 @@
     "decisions": [
       "Owner approved 27C split of industry/month.ts, keeping loan origination in phase 5 and closing AI banks after 11a settlement with historical replay and all gates preserved. See s27-a1-results.md.",
       "Stage 27 owner exception used, 2026-12-21. fixAttemptsUsed=3/3 (2 standard + 1 additional). No fourth fix. See s27-round3.json SHA256 c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70.",
-      "Stage 27 growth exception used, 2026-12-21. fixAttemptsUsed=4/4 (2 standard + supplemental rounds 3 and 4). No fifth fix. See s27-round4.json SHA256 8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88."
+      "Stage 27 growth exception used, 2026-12-21. fixAttemptsUsed=4/4 (2 standard + supplemental rounds 3 and 4). No fifth fix. See s27-round4.json SHA256 8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88.",
+      "Stage 27 bank-wide runoff exception used, 2026-12-21. fixAttemptsUsed=5/5 (2 standard + supplemental rounds 3, 4 and 5). No sixth fix. See s27-round5.json SHA256 aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -1207,10 +1229,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "STOP Stage 27 A, 4/4 used. Owner decision required. Month 369 resolved, new month 345 large-bank runoff FAIL. Read s27-round4-stop.md and s27-rf4.md on fresh verified startup. No B, further corrections, merge or deployment."
+    "nextAction": "Stage 27 A correction 5/5. Fresh fix5 on bank-wide loan runoff at 345, 348, 351, then focused checks and independent review. No sixth fix."
   },
-  "parent": "8bad110dc30c19b35408bc8aa3d9d5d2f5719a99",
-  "event": "acquire",
-  "nonce": "581e5941-dd56-4dc3-bafb-e9d243f647c2",
-  "recordedAt": "2026-12-21T22:18:38.362Z"
+  "parent": "74f10f1212087ce208b12e7d9d1bb159a42322b4",
+  "event": "save",
+  "nonce": "442e921c-d87a-436a-8822-dbd6858d1ebf",
+  "recordedAt": "2026-12-21T22:19:18.281Z"
 }

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "phase": 9,
+  "stage": 27,
+  "unit": "A",
+  "approved": "2026-12-21",
+  "authority": "Complete the further correction.",
+  "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "releasedCheckpoint": "8bad110dc30c19b35408bc8aa3d9d5d2f5719a99",
+  "inputCandidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
+  "priorVerdict": "s27-rf4.md",
+  "priorVerdictSha256": "94e45a082777bcbcd245516c5f8a0c317e280ab829d4c9571eae7aa0ee3bf95a",
+  "standardAttemptsUsed": 2,
+  "additionalAttemptsAuthorized": 3,
+  "additionalAttemptsUsed": 3,
+  "fixAttemptsUsed": 5,
+  "fixAttemptsRemaining": 0,
+  "requiresFreshReview": true,
+  "scope": "One new correction in Stage 27 A. Two ordinary attempts and three supplemental attempts used. Resolve large-bank runoff, preserve refusals and accounting gates, fresh independent review before B. No sixth round, reset, merge or deployment. Stop on FAIL.",
+  "recommendation": "Reconcile actual runoff discrepancies across the bank while preserving every accounting and corruption safeguard.",
+  "priorSupplementSha256": "8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88"
+}
