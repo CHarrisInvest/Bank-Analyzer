@@ -1,0 +1,34 @@
+{
+  "tip": "fd6c907995a6cd304fab82ee344f81ba59a677d9",
+  "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-f3-f3lint",
+      "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-runoff.test.ts",
+      "exit": 0,
+      "start": "1797887317715",
+      "end": "1797887325002",
+      "ms": 7287,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-f3-f3tests",
+      "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/industry.test.ts",
+      "exit": 0,
+      "start": "1797887327980",
+      "end": "1797887373130",
+      "ms": 45150,
+      "sha256": "e75811fa9c2e00012b7a1a02fdb7191b0e5e590fc2e4e7b1cfa0852bf03503e1",
+      "summary": [
+        "Test Files  4 passed (4)",
+        "Tests  71 passed (71)",
+        "Duration  43.22s (tests 52%, import 33%, transform 15%)"
+      ]
+    }
+  ]
+}

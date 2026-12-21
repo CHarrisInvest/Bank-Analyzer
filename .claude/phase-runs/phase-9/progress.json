@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 185,
+  "sequence": 186,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:08:21.696Z"
+    "heartbeat": "2026-12-21T21:09:57.974Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -362,6 +362,13 @@
       "blob": "9e044057ae6a3a38f1bba19d105a03887c2f2cce",
       "bytes": 497,
       "sha256": "28887dad32f55ad7a5bbd3953ca2b3816b928bcfa3d2004e93a05ee1e506c9a1"
+    },
+    {
+      "path": "s27-f3-checked.json",
+      "mode": "100644",
+      "blob": "ffac3f21a3c064c6f8983e16d9be40dcea5812a8",
+      "bytes": 1178,
+      "sha256": "f8c0a2b61fa04e92d06939b0ebfe962f802501b276d10a4a3aab8e137c793b61"
     },
     {
       "path": "s27-fix1.md",
@@ -797,12 +804,16 @@
       {
         "id": "s27-f3-f3lint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-runoff.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f3-checked.json"
       },
       {
         "id": "s27-f3-f3tests",
         "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/industry.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f3-checked.json"
       },
       {
         "id": "s27-f3-sim",
@@ -844,10 +855,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 27 A round 3/3 source and new runoff tests checkpointed. Focused lint and four Vitest files one worker, then coordinator sim typecheck. Require fresh independent full A review."
+    "nextAction": "A round 3/3, 9b3ea4e3, lint and 71/71 in four files passed. Capture s27-f3-sim and verify written handoff, then fresh independent A re-review."
   },
-  "parent": "38705eb5d705ea41dbd73a7d4d3d580ad8319058",
+  "parent": "fd6c907995a6cd304fab82ee344f81ba59a677d9",
   "event": "save",
-  "nonce": "8687a8bc-98de-4bc9-86be-db8f58a91d35",
-  "recordedAt": "2026-12-21T21:08:21.696Z"
+  "nonce": "0ff3b907-c40e-4524-af2c-f2ca933b4ddb",
+  "recordedAt": "2026-12-21T21:09:57.974Z"
 }
