@@ -5,13 +5,13 @@ const count=z.int().nonnegative(),positive=count.positive(),rate=z.number().posi
 const pair=z.tuple([positive,positive]).refine(([a,b])=>a<b);
 export const classes=['auto','card','mortgage','equipment','student','personal'] as const;
 export type PoolClass=typeof classes[number];
-export const securitizationSchema=versioned(1,{
+export const securitizationSchema=versioned(2,{
  source:z.string().nonempty(),tradingLimit:z.literal(.05),minimum:z.literal(.05),floor:z.literal(.2),advice:z.tuple([z.literal(25e9),z.literal(50e9)]),
  senior:z.record(z.enum(classes),rate.min(.005).max(.01)),mezzanine:rate,residual:rate,downgrade:rate,noise:rate,stress:z.number().min(1.5).max(3),
  legal:positive,rating:positive,trustee:positive,structure:positive,placement:rate,fixed:positive,specialist:positive,monitor:positive,
  review:positive,capacity:positive,step:positive,minimumAge:positive,tiers:positive,weakShare:rate,maxLate:rate,
  baseEnhancement:rate,lossCover:positive,minimumResidual:rate,demand:positive,maxRetention:rate,capitalRate:rate,supervisory:rate,
- service:rate,collection:rate,trigger:rate,revolve:positive,cardLife:positive,arrears:rate,cure:rate,prepay:rate,duration:rate,maxLife:positive,limit:rate,
+ service:rate,collection:rate,trigger:rate,revolve:positive,cardLife:positive,arrears:rate,cure:rate,prepay:rate,duration:rate,limit:rate,
  bands:z.strictObject({volume:pair,months:pair}),horizon:positive,
  study:z.strictObject({coupon:z.tuple([rate,rate,rate]),base:rate,loss:rate,term:positive,steps:positive,seats:positive,ramp:z.tuple([positive,positive,positive]),capital:rate})
 }).refine(q=>q.residual>q.mezzanine&&q.mezzanine>Math.max(...Object.values(q.senior))&&q.revolve<q.cardLife&&q.minimumResidual<q.baseEnhancement&&q.maxRetention>q.minimum);

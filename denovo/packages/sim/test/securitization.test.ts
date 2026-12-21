@@ -14,18 +14,33 @@ const market={base:.04,stress:1,noise:0};
 it('rejects stale or duplicate picks and insufficient retention',()=>{
  for(const issue of [{...o,retain:.049999},{...o,picks:[...o.picks,...o.picks]},{...o,senior:.9},{...o,extra:1}])
   expect(absOrder.safeParse({month:20,id:1,issue}).success).toBe(false);
- for(const p of [{...q,floor:.19},{...q,senior:{...q.senior,auto:.04}},{...q,schemaVersion:2},{...q,invented:true}])
+ for(const p of [{...q,floor:.19},{...q,senior:{...q.senior,auto:.04}},{...q,schemaVersion:1},{...q,invented:true}])
   expect(securitizationSchema.safeParse(p).success).toBe(false);
 });
 it.each(classes)('reconciles %s, rating, stress and retention independently',kind=>{
  const z=originate(q,{...t,kind},o,market);
  expect(z.reason).toBe('');
- const [s,m,r]=z.pool.notes;
+ const [s,m]=z.pool.notes;
  expect(need(s).coupon).toBe(.04+q.senior[kind]);
  expect(z.cost).toBe(109500000);
  expect(z.sold).toBe(9500000000);
- expect(z.proceeds).toBe(8550000000+Math.round(950000000*need(r).price));
- expect(z.gain).toBe(z.proceeds+450000000+Math.round(50000000*need(r).price)-t.amount);
+ // Independently discount actual held and outside cash, including recoveries.
+ const cash=z.pool.notes.map(()=>({held:0,sold:0}));
+ let live=z.pool;
+ for(let month=1;live.stock+live.due;month++){
+  const step=waterfall(q,live,market);
+  step.out.forEach((x,i)=>{
+   const v=need(cash[i]),factor=(1+need(z.pool.notes[i]).yield/12)**month;
+   const kept=x.keptInterest+x.keptPrincipal;
+   v.held+=kept/factor;
+   v.sold+=(x.interest+x.principal-kept)/factor;
+  });
+  live=step.pool;
+ }
+ expect(z.pool.notes.map(x=>x.offered)).toEqual(cash.map(x=>Math.round(x.sold)));
+ expect(z.pool.notes.map(x=>x.value)).toEqual(cash.map(x=>Math.round(x.held)));
+ expect(z.proceeds).toBe(cash.reduce((n,v)=>n+Math.round(v.sold),0));
+ expect(z.gain).toBe(z.proceeds+cash.reduce((n,v)=>n+Math.round(v.held),0)-t.amount);
  expect(need(m).weight).toBeGreaterThan(need(s).weight);
  expect(need(s).weight).toBe(.2);
  const stressed=originate(q,{...t,kind},o,{...market,stress:3});
@@ -69,14 +84,14 @@ it('conserves cents at attachment boundaries including the last remittance',()=>
 const at=(code:string)=>leafOf(engine.catalog.chart,code);
 it('posts actual sale, ACL, retained, next secured and overlapping monthly distributions',()=>{
  const s=openDesk(),a=issue(s,ticket(s)),sale=need(a.placed).result;
- expect(sale).toMatchObject({proceeds:11750893,cost:100011943,gain:-202673,basis:12572036});
+ expect(sale).toMatchObject({proceeds:11474116,cost:100011943,gain:-494012,basis:12572036});
  const ledger=s.bank.ledger,record=need(ledger.periods.at(-1));
- expect(record.closing[at('1340')]).toBe(618470);
- expect(record.activity[at('7185')]).toBe(202673);
+ expect(record.closing[at('1340')]).toBe(603908);
+ expect(record.activity[at('7185')]).toBe(494012);
  expect(record.closing[at('2235')]).toBe(0);
  const entries=ledger.journal.filter(x=>x.period===17&&x.lines.some(y=>y.dims?.line==='business.1'));
  const sum=(source:string,code:string)=>entries.filter(x=>x.source===source).flatMap(x=>x.lines).reduce((n,l)=>l.account===at(code)?n+l.amount:n,0);
- expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11750893);
+ expect(sum('trust.sale',engine.catalog.roles.cash)).toBe(11474116);
  expect(sum('loans.provision',engine.catalog.roles.allowance)).toBe(218703);
  expect(sum('trust.execution',engine.catalog.roles.cash)).toBe(-100011943);
  const b=issue(s,{...ticket(s),control:true,fundInstead:true});
@@ -186,7 +201,7 @@ it('pauses monitoring, cures, restarts and keeps manual control over issuance in
 });
 
 import {funded} from '../bin/servicing';
-it('uses a funded private servicing line, strips the MSR once and keeps escrow custodial',()=>{
+function retained(){
  const s=funded(true);
  sign(s,{loanSales:{mortgageShare:{res_1st_fixed30:0}},business:{month:13,id:3,action:'launch',terms:{
    line:'securitization',arranger,route:{mode:'partner',bankShare:.7,setupCents:10000,counterparty:'arranger'}}}});
@@ -197,6 +212,10 @@ it('uses a funded private servicing line, strips the MSR once and keeps escrow c
  expect(offer.picks.length).toBeGreaterThan(0);
  sign(s,{securitization:{month:27,id:3,issue:{...offer,servicing:'retained'}}});
  play(s);
+ return s;
+}
+it('uses a funded private servicing line, strips the MSR once and keeps escrow custodial',()=>{
+ const s=retained();
  const h=need(need(need(need(s.entityBooks).trusts)[0]).history.at(-1));
  expect(h.reason).toBe('');
  expect(need(need(h.placed).rights).right).toBeGreaterThan(0);
@@ -292,9 +311,20 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
  const r={cash:284658138,capital:2496294402,collateral:52504999,setup:1e6,physical:3e10,policy:24e9,shared:2544450};
  const x=economics(q,'mortgage',.075,1,r);
  expect(x.binding).toEqual(['collateral']);
- expect(x.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
-  [28106750413,28106750414,-1,0],[30000000000,30000000001,14127478,-6272523],[30840594080,30840594081,-1,0]]);
- for(const a of x.crossings){
+ expect(x.crossings).toEqual([]);
+ expect(x.best.amount).toBe(0);
+ expect(x.comparison.map(a=>[a.target,a.firstGap,a.sustained])).toEqual(Array(3).fill([9e10,1,null]));
+ const refused=economics(q,'auto',.055,3,r);
+ expect(refused.fundable).toBe(52504999);
+ expect(refused.attainable).toBe(0);
+ expect(refused.binding).toContain('Rated cash shortfall');
+ expect(refused.attempt.proceeds).toBe(0);
+ expect(x.points.filter(p=>Math.abs(p.amount-3e10)<2).map(p=>p.net)).toEqual([-806111513,-806111514,-826511514]);
+ // Outside the frozen study, an invented higher coupon exercises both reversals.
+ const high=economics(q,'mortgage',.0935,1,r);
+ expect(high.crossings.map(a=>[a.lo.amount,a.hi.amount,a.lo.net,a.hi.net])).toEqual([
+  [28469059870,28469059871,-1,0],[30000000000,30000000001,11278534,-9121467],[31238141308,31238141309,-1,0]]);
+ for(const a of high.crossings){
   expect(a.attainable).toBe(false);
   for(const p of [a.lo,a.hi]){
    const desks=Math.ceil(p.amount/3e10);
@@ -302,7 +332,7 @@ it('reconstructs annual contribution from gross retained cash, checks adjacent c
    expect(p.net).toBe(need(p.cash)-need(p.ftp)-12*expense);
   }
  }
- for(const a of x.ramps){
+ for(const a of [...x.ramps,...high.ramps]){
   const last=a.series.filter(m=>Math.min(m.cash,m.net)<0).at(-1)?.month??0;
   expect(a.sustained).toBe(last===120?null:last+1);
   expect(a.trough).toBe(Math.min(-r.setup,...a.series.map(m=>m.net)));
@@ -320,4 +350,124 @@ it('reserves competing cash at 11a and cannot use hoped-for proceeds to pay exec
  expect(blocked.close.funding).toEqual({cash:130936931,reserved:100638972,required:100000397,gap:69702438});
  expect(blocked.outstanding).toEqual([]);
  expect(blocked.close.placed).toBeUndefined();
+});
+
+it('prices only collectible interest and refuses uncovered rated sale and debt before settlement',()=>{
+ const tape={...t,amount:9e9,coupon:.055,loss:.006,prepay:.08};
+ const shock={...market,stress:3};
+ for(const control of [true,false]){
+  const z=originate(q,tape,{...o,control,fundInstead:true},shock);
+  expect(z.pool.grade).toBe('AAA');
+  expect(z).toMatchObject({reason:'Rated cash shortfall',proceeds:0,gain:0});
+  const month=waterfall(q,z.pool,shock);
+  expect([month.f.interest,month.fee]).toEqual([40425000,1875000]);
+  expect(month.out.map(r=>[r.interest,r.short])).toEqual([[34800000,0],[3750000,6225000],[0,0]]);
+  expect(need(z.pool.notes[1]).price).toBeLessThan(1);
+  expect(need(z.pool.notes[1]).short).toBeGreaterThan(6225000);
+ }
+ const delayed=originate(q,{...tape,coupon:.065},o,shock);
+ expect(waterfall(q,delayed.pool,shock).out.map(r=>r.short)).toEqual([0,0,0]);
+ expect(delayed.reason).toBe('Rated cash shortfall');
+ const normal=originate(q,tape,o,market);
+ expect(normal.reason).toBe('');
+ const later=waterfall(q,normal.pool,shock);
+ expect(later.change).toBeLessThan(0);
+ expect(need(later.pool.notes[1]).price).toBeLessThan(need(normal.pool.notes[1]).price);
+});
+
+it('reconciles a declined live rated bid and rejects invented proceeds on reload',()=>{
+ const s=openDesk(),h=issue(s,{...ticket(s),mezzanine:.224});
+ expect(h.reason).toBe('Rated cash shortfall');
+ expect(h.placed).toBeUndefined();
+ expect(s.bank.trustPositions).toEqual([]);
+ const entries=s.bank.ledger.journal.filter(x=>x.period===17&&x.source.startsWith('trust.'));
+ expect(entries.map(x=>x.source)).toEqual(['trust.office','trust.failed']);
+ expect(entries.find(x=>x.source==='trust.failed')?.lines.map(l=>l.amount)).toEqual([-60000000,60000000]);
+ const copy=engine.load(engine.save(s));
+ need(h.declined).result.proceeds++;
+ expect(()=>engine.load(engine.save(s))).toThrow();
+ play(copy);
+ expect(copy.bank.trustPositions).toEqual([]);
+});
+
+it('retains the host through interruption, verified handoff and delayed advance recovery',()=>{
+ const s=retained();
+ play(s,5);
+ sign(s,{business:{month:33,id:2,action:'runoff'}});
+ play(s,7);
+ const host=()=>need(s.entityBooks?.servicing?.find(x=>x.id===2));
+ const close=()=>need(host().history.at(-1));
+ const receipt=()=>need(s.entityBooks?.trusts?.[0]?.history.at(-1)?.receipts[0]);
+ const discharges=()=>s.businesses.events.filter(x=>x.id===2&&x.message.includes('duties discharged')).map(x=>x.month);
+ const posted=(m:number,source:string,code:string)=>s.bank.ledger.journal.filter(x=>x.period===m&&x.source===source)
+  .flatMap(x=>x.lines).reduce((n,l)=>n+(l.account===at(code)?l.amount:0),0);
+ const cash=engine.catalog.roles.cash;
+ expect(close()).toMatchObject({month:39,stock:0,queue:0,seats:2,cost:2300000,trust:{stock:101427001,late:96723,advances:1137}});
+ expect(host().seats).toBe(2);
+ expect(receipt().flow.pool.stock).toBe(100596510);
+ expect(receipt().rights).toMatchObject({right:1194622,advances:1127,transferred:false});
+ expect(posted(39,'servicing.2',cash)).toBe(-2300000);
+ expect(posted(39,'trust.service',cash)).toBe(21131);
+ expect(discharges()).toEqual([]);
+ expect(engine.submitDecisions(s,{servicing:{month:40,id:2,transfer:true}}).ok).toBe(false);
+ sign(s,{business:{month:40,id:3,action:'runoff'}});play(s);
+ const successor={name:'buyer',acceptsArrears:true,verified:true} as const;
+ expect(engine.submitDecisions(s,{securitization:{month:41,id:3,successor:{...successor,acceptsArrears:false}}}).ok).toBe(false);
+ sign(s,{securitization:{month:41,id:3,successor}});play(s);
+ expect(close()).toMatchObject({exitCost:12471,cost:2312471,trust:{transferring:99771961}});
+ expect(receipt().rights).toMatchObject({transferred:true,right:0,escrow:0,paid:533,writeoff:28,advances:557});
+ expect(posted(41,'trust.service',cash)).toBe(0);
+ expect(posted(41,'trust.servicingRight','7160')).toBe(1182469);
+ expect(posted(41,'trust.advance',cash)).toBe(533);
+ expect(posted(41,'servicing.2',cash)).toBe(-2312471);
+ expect(discharges()).toEqual([]);
+ const copy=engine.load(engine.save(s));
+ for(const field of ['host','owner','expense','transfer','advance']){
+  const bad=structuredClone(s),desk=need(bad.entityBooks?.servicing?.find(x=>x.id===2));
+  const h=need(desk.history.at(-1)),r=need(bad.entityBooks?.trusts?.[0]?.history.at(-1)?.receipts[0]);
+  if(field==='host')desk.seats=0;
+  if(field==='expense')h.cost--;
+  if(field==='owner')need(r.rights).owner=3;
+  if(field==='transfer')r.transfer=false;
+  if(field==='advance')need(h.trust).advances=0;
+  expect(()=>engine.load(engine.save(bad))).toThrow();
+ }
+ play(s);
+ expect(close()).toMatchObject({seats:2,cost:2300000,trust:{stock:0,advances:557}});
+ expect(receipt().rights).toMatchObject({advances:0,paid:529,writeoff:28});
+ expect(posted(42,'trust.advance',cash)).toBe(529);
+ expect(discharges()).toEqual([]);
+ play(s,2);play(copy,3);
+ expect(engine.hash(copy)).toBe(engine.hash(s));
+ expect(discharges()).toEqual([43]);
+ expect(posted(43,'servicing.2',cash)).toBe(-6500000);
+ expect(close()).toMatchObject({seats:0,cost:0,queue:0});
+ expect(s.bank.trustPositions?.[0]?.stock).toBeGreaterThan(0);
+ expect(s.bank.trustPositions?.[0]?.servicer).toBeUndefined();
+ engine.load(engine.save(s));
+});
+
+import {obligations} from '../src/businesses/trust-service';
+
+it('keeps a zero-value strip and final recovery in scope and carries the host in bounded forecasts',()=>{
+ const s=retained();
+ sign(s,{business:{month:28,id:2,action:'runoff'}});
+ play(s,39);
+ const d=need(s.entityBooks?.trusts?.[0]),h=need(d.history.at(-1));
+ const a=need(s.entityBooks?.servicing?.[0]);
+ expect(a.seats).toBe(2);
+ expect(a.history.at(-1)?.trust?.stock).toBeGreaterThan(0);
+ const packet=engine.loadForecast(engine.forecastPacket(s));
+ expect(packet.entityBooks?.trusts?.[0]?.history.length).toBe(36);
+ expect(engine.forecast(packet,{months:2})).toEqual(engine.forecast(s,{months:2}));
+ engine.load(engine.save(s));
+ // Isolate the opening workload rule with a fully impaired strip.
+ const opening=need(h.receipts[0]).opening,rights=need(opening.rights);
+ rights.right=0;
+ expect(obligations(s,2,h.month,true)?.stock).toBe(opening.pool.stock);
+ opening.pool.stock=opening.pool.late=rights.advances=0;
+ opening.pool.due=1;
+ expect(obligations(s,2,h.month,true)?.due).toBe(1);
+ opening.pool.due=0;
+ expect(obligations(s,2,h.month,true)).toBeUndefined();
 });

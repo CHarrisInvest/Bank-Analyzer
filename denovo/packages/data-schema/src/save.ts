@@ -11,7 +11,7 @@ const identitySchema = z.strictObject({
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
 /** Layout 103 adds program offers, owner intervals, settlement tapes and county balances. */
-export const SAVE_VERSION = 105;
+export const SAVE_VERSION = 106;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

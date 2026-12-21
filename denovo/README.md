@@ -5477,6 +5477,7 @@ Conditional Phase 8 acceptance still requires the owner-machine Windows
 Edge, production tours, accelerated Chrome and reference-forecast checks.
 
 ## Securitization
+See the [corrective pass](#securitization-corrective-pass) for current prices, servicing duties, economics and verification.
 
 Phase 9 Stage 24, catalog 34, 21 December 2026. Run
 `pnpm sim:run --securitization-example` in `denovo/` for the signed
@@ -5995,3 +5996,374 @@ Leave industry reconciliation for 34, screens for 35, acceptance for
 reporting for 11 and general calibration for 12. Preserve conditional
 Phase 8 acceptance and the Windows Edge, production tour, accelerated
 Chrome and reference-forecast obligations. No launch or release.
+
+## Securitization corrective pass
+
+21 December 2026. This section supersedes the Stage 24 pricing,
+host discharge and resulting figures above. Keep that first record
+for comparison. [Defaults 9.24.19–25](../docs/spec/OWNER_DECISIONS.md#phase-9-stage-24--securitization-corrective-pass).
+Run `pnpm sim:run --securitization-example` for the new data.
+Use `pnpm exec vitest run packages/sim/test/securitization.test.ts`
+for the two reproductions, independent receipt checks, posting tests,
+long forecast, disruption, delayed collections and corruption cases.
+
+Started clean on local and remote `de-novo` at
+[a5278538](https://github.com/CHarrisInvest/Bank-Analyzer/commit/a52785385f697d1601fa3a9ac57f1099b0263f7b),
+parent 82b12053. All six [original jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423)
+ultimately passed. [Unit 2](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423/job/156451016336)
+timed out in Batch A at 20.924 s against 20 s. The [dependent check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423/job/156453304823)
+failed. [Failed-job retry](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423/job/156453786843)
+passed at 15.927 s on identical code. Fan 17.700 s, national plan
+8.1 s. [Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423/job/156455556575)
+found exactly one pass per case, 1,394 + 1,316 Vitest in 188 files
+and 44 + 44 Playwright in 11. Keep every earlier timing and optimization.
+
+#### Price and acceptance
+
+The 5.5% auto tape with $90M starting principal, 3× stress and
+80/10/10 structure still meets the AAA enhancement proxy. Interest
+of $404,250 less $18,750 servicing pays $348,000 senior and $37,500
+of $99,750 mezzanine. Previously it raised $80,119,052.37 despite
+the $62,250 immediate shortfall. Discounting only actual allocations
+gives an indicative $70,595,561.71. The modeled rated investors
+decline, proceeds and gain are zero, and explicit debt fallback also
+fails coverage. At 6.5% the first payment clears but later ones fail.
+
+Each quote projects the remaining monthly waterfall through delayed
+recovery, holding the current spread, stress and credit assumptions
+fixed for that quote. No uncommitted card refills. A new close or shock
+reprices remaining cash. Monthly discount factors divide by one plus
+current annual yield divided by twelve. The seller's vertical slice
+rounds up by rank. Apply actual cent allocations before discounting
+each side, then round each side's PV by rank. `price` uses outside PV
+per outside dollar, or retained PV if wholly held. `short` counts
+unpaid rank coupons while outside notes remain. `impaired` counts
+outside principal loss. Rated coverage through the last payment is
+a W8 investor criterion. The residual can lose principal. Coverage,
+rating, modeled bid, price limit and transfer conditions remain distinct.
+Unpaid coupons expire in that month. This is a simplified waterfall
+without an arrears carry feature or a stochastic forward curve.
+
+#### Independent posting bridge
+
+Index 17 auto dollars. Outside and retained PV reconstructed with a
+separate cash schedule from tape inputs, including cures, default,
+prepayments, loss order, delayed recovery and actual split rounding.
+
+| Rank | Face | Kept face | Outside PV | Kept PV | SSFA weight |
+|---|---:|---:|---:|---:|---:|
+| Senior | 94,290.27 | 4,714.52 | 89,575.76 | 4,714.52 | 20.00% |
+| Mezzanine | 18,858.05 | 942.91 | 17,914.98 | 942.93 | 197.42% |
+| Residual | 12,572.04 | 628.61 | 7,250.42 | 381.63 | 1,196.73% |
+
+Debit cash 1120 $114,741.16, retained securities 1340 $6,039.08
+and 5.g loss 7185 $4,940.12. Credit loan 1430 $125,720.36.
+Versus the first pass, proceeds fall $2,767.77 and retained
+value $145.62, increasing the loss by $2,913.39. Retained RWA
+falls from $9,114.44 to $7,371.55. Debit 1490 and credit 6110
+$2,187.03 for ACL. Execution $1,000,119.43 and office $46,000
+give net line cash −$931,378.27. At 18, $222.90 principal,
+$27.92 interest, $26.19 servicing and a $6.30 mark leave
+$6,039.08 − $222.90 + $6.30 = $5,822.48 retained.
+
+At 18 the signed secured issue retains $156,820.36 collateral and
+$3,065.27 ACL. The two rated coupons clear the full coverage test.
+Contractual par cash and debt are $134,081.39. The documentary
+PV is $134,081.17 after monthly cent splits. The $0.22 difference
+does not create trading income on a par borrowing. At 19, $5,466.03
+collateral principal repays $5,192.73 debt. $729.85 interest funds
+$539.70 coupon and $32.67 service. The separate rejected bid has
+$91,351.25 indicative PV, no placement and $600,000 paid diligence.
+The issue desk starts runoff at 22 and completes at 78.
+
+The independent check summed each dimensional journal, including
+office costs, to zero and accumulated 1340 and 2235 from inception.
+The balances agree with the actual ledger. Liability shown positive.
+
+| Index | Notes | Debt | Signed 7185 income | Net line cash |
+|---|---:|---:|---:|---:|
+| 17 | 6,039.08 | 0 | −4,940.12 | −931,378.27 |
+| 18 | 5,822.48 | 134,081.39 | 6.30 | −913,775.68 |
+| 19 | 5,607.12 | 128,888.66 | 1.29 | −659,302.04 |
+| 20 | 5,395.87 | 123,840.54 | 1.43 | −59,321.95 |
+| 21 | 5,190.21 | 118,883.30 | 1.59 | −59,339.72 |
+
+Equipment still misses pre-funding by $697,024.38 on automatic
+settings. With upfront reserves $4,179.42 basis yields $3,920.01
+outside cash and $206.32 retained, a $53.09 loss before costs.
+
+#### Retained mortgage host
+
+A funded two-seat servicer retains the trust at 27. Host runoff at
+33 blocks intake. At 39 the first pass declared discharge with no
+seats despite $1,005,965.10 principal, an $11,946.22 MSR, $11.27
+advances and $211.31 fees. Now it retains both seats. Monthly cash
+cost is $14,000 payroll plus $9,000 platform. Opening principal and
+delinquencies consume capacity even at a zero mark. Trust accounting
+still records custody, servicing fee, file expense and strip once.
+An ordinary servicing surrender conveys no trust obligations.
+
+The issuer enters runoff at 40. A successor refusing arrears cannot
+take over. Verified handoff at 41 costs $124.71 on $997,719.61
+opening principal at $25 per $200,000 file. The remaining $11,824.69
+strip is written off. There is no new bank servicing fee or escrow
+asset. Of $11.18 advances, $5.33 comes back and $0.28 is lost,
+leaving $5.57. At 42 another $5.29 returns and $0.28 is lost.
+After that verified 11a close the host pays $23,000 plus $42,000
+severance at 43. Discharge once, no payroll at 44. The notes remain
+live. Replay checks dated owners, transfers, workload and costs.
+
+#### Realized results at 21
+
+Signed dollars by allocation method. The quarter has one elapsed month.
+Line tax is zero. The compact fixture has no dated peer. The independent
+industry replay below retains the publication lag and Treasury mismatch.
+
+| Span | Method | Direct | FTP | Shared | Overhead | Net | Cash | Average RWA | Operational risk | ROE % | RAROC % |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| month | revenue | 60,032.40 | -100.60 | 26,399.00 | 18.91 | -86,283.59 | -59,339.72 | 147,291.40 | 45.05 | -6,694.88 | -6,675.43 |
+| quarter | revenue | 60,032.40 | -100.60 | 26,399.00 | 18.91 | -86,283.59 | -59,339.72 | 147,291.40 | 45.05 | -6,694.88 | -6,675.43 |
+| ytd | revenue | 1,828,234.29 | -414.29 | 105,187.71 | 62.20 | -1,935,996.48 | -1,691,739.39 | 155,632.05 | 49.43 | -35,541.64 | -35,434.46 |
+| trailing | revenue | 3,063,353.72 | -436.79 | 181,523.77 | 62.20 | -3,252,414.59 | -2,812,117.66 | 52,491.65 | 16.48 | -59,010.11 | -58,834.24 |
+| month | rwa | 60,032.40 | -100.60 | 26,399.00 | 336.34 | -86,601.02 | -59,339.72 | 147,291.40 | 45.05 | -6,719.51 | -6,699.99 |
+| quarter | rwa | 60,032.40 | -100.60 | 26,399.00 | 336.34 | -86,601.02 | -59,339.72 | 147,291.40 | 45.05 | -6,719.51 | -6,699.99 |
+| ytd | rwa | 1,828,234.29 | -414.29 | 105,187.71 | 1,540.11 | -1,937,474.39 | -1,691,739.39 | 155,632.05 | 49.43 | -35,568.77 | -35,461.51 |
+| trailing | rwa | 3,063,353.72 | -436.79 | 181,523.77 | 1,562.44 | -3,253,914.83 | -2,812,117.66 | 52,491.65 | 16.48 | -59,037.33 | -58,861.38 |
+
+#### Fixed assumptions and comparison
+
+Reused the same W8 $200–500M contribution band and 24–72 month
+payback band. $250–500M remains advice. Both allocation methods start
+at $25,444.50 shared costs per month, one physical $300M seat,
+$240M policy limit, $2,846,581.38 incremental cash and $24,962,944.02
+capital headroom. Only auto ($525,049.99, collateral bound) and mortgage
+($2,547,856.28 eligible, $1,763,461.59 after funding) can supply this
+installation. In stress both fail investor coverage. For the other four
+classes the illustration has zero available principal. Availability in
+other fixtures and the actual funded placements above still stand.
+
+Annual steady contribution in dollars at 7.5%, ordinary market.
+Each row assumes fresh eligible purchases at par and full pre-funding.
+Three seats permit the outer $900M comparison.
+
+| Class | $90M | $250M | $500M | $900M |
+|---|---:|---:|---:|---:|
+| auto | -3,517,344.86 | -6,041,808.70 | -10,190,283.56 | -16,705,443.31 |
+| card | -3,128,705.64 | -5,004,922.12 | -8,140,510.16 | -13,035,051.16 |
+| mortgage | -3,886,468.26 | -7,067,151.52 | -12,240,969.18 | -20,396,677.43 |
+| equipment | -3,763,710.75 | -6,726,158.40 | -11,558,982.87 | -19,169,102.08 |
+| student | -3,947,741.04 | -7,237,353.66 | -12,581,373.41 | -21,009,405.04 |
+| personal | -4,008,943.26 | -7,407,359.85 | -12,921,385.77 | -21,621,427.36 |
+
+No crossing or reversal among the 72 curves. Distance to a profitable
+size is undefined. All 3,936 positive ordinary points have bids, all
+4,044 positive 3× points fail rated coverage, and the other 72 points
+are no issue. Failed attempts cost $600,000 plus overhead. No issue
+still costs $857,334 annually. The $300M mortgage at 7.5% contributes
+−$8,061,115.14. One cent more costs a second seat, producing
+−$8,265,115.14. A separate invented 9.35% mortgage test preserves
+the ability to find and check adjacent signs outside the study.
+
+| First cents below / above step in dollars | Left contribution | Right contribution |
+|---|---:|---:|
+| 284,690,598.70 / .71 | −0.01 | 0.00 |
+| 300,000,000.00 / .01 | 112,785.34 | −91,214.67 |
+| 312,381,413.08 / .09 | −0.01 | 0.00 |
+
+The default ramps still compare the fundable attempt with the best
+grid choice, now zero. Keep the zero targets explicit. The former
+$900M targets on ordinary 7.5% curves are repeated separately under
+`comparison`. This preserves direct comparison with the earlier 22
+late recoveries. Every large ramp fails funding in month one. No
+conditional or funded sustained recovery occurred. Report the same
+figures for both sensitivities, in dollars. See the CLI for every month,
+target, first gap, trough and crossing.
+
+| Class | Ramp | Peak funding | Cash gap | Capital need | Capital gap | Trough | End net | End cash |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| auto | 6 | 1,074,228,942.23 | 1,071,382,360.85 | 258,347,109.53 | 233,384,165.51 | -157,714,654.03 | -157,105,553.06 | -189,513,363.80 |
+| auto | 12 | 1,073,204,753.84 | 1,070,358,172.46 | 257,061,767.06 | 232,098,823.04 | -156,429,311.56 | -155,820,210.59 | -188,489,175.41 |
+| auto | 24 | 1,067,467,623.38 | 1,064,621,042.00 | 249,757,712.25 | 224,794,768.23 | -149,125,256.75 | -148,516,155.78 | -182,752,044.95 |
+| card | 6 | 1,008,225,244.16 | 1,005,378,662.78 | 216,795,619.39 | 191,832,675.37 | -120,423,105.75 | -120,423,105.75 | -119,602,198.93 |
+| card | 12 | 1,007,321,519.91 | 1,004,474,938.53 | 215,814,142.88 | 190,851,198.86 | -119,441,629.24 | -119,441,629.24 | -118,698,474.68 |
+| card | 24 | 1,002,307,174.70 | 999,460,593.32 | 210,333,284.29 | 185,370,340.27 | -113,960,770.65 | -113,960,770.65 | -113,684,129.47 |
+| mortgage | 6 | 1,104,459,321.90 | 1,101,612,740.52 | 288,475,951.81 | 263,513,007.79 | -191,926,249.13 | -191,124,813.78 | -223,445,422.61 |
+| mortgage | 12 | 1,103,126,660.24 | 1,100,280,078.86 | 286,883,006.55 | 261,920,062.53 | -190,333,303.87 | -189,531,868.52 | -222,112,760.95 |
+| mortgage | 24 | 1,095,538,690.28 | 1,092,692,108.90 | 277,733,334.65 | 252,770,390.63 | -181,183,631.97 | -180,382,196.62 | -214,524,790.99 |
+| equipment | 6 | 1,094,405,741.98 | 1,091,559,160.60 | 278,456,151.69 | 253,493,207.67 | -180,548,627.68 | -179,811,156.67 | -212,160,792.09 |
+| equipment | 12 | 1,093,175,667.88 | 1,090,329,086.50 | 276,965,504.30 | 252,002,560.28 | -179,057,980.29 | -178,320,509.28 | -210,930,717.99 |
+| equipment | 24 | 1,086,203,223.18 | 1,083,356,641.80 | 268,429,620.14 | 243,466,676.12 | -170,522,096.13 | -169,784,625.12 | -203,958,273.29 |
+| student | 6 | 1,109,477,435.51 | 1,106,630,854.13 | 293,477,199.89 | 268,514,255.87 | -197,605,250.60 | -196,771,888.01 | -229,077,999.12 |
+| student | 12 | 1,108,093,568.59 | 1,105,246,987.21 | 291,833,193.88 | 266,870,249.86 | -195,961,244.59 | -195,127,882.00 | -227,694,132.20 |
+| student | 24 | 1,100,198,367.20 | 1,097,351,785.82 | 282,377,158.28 | 257,414,214.26 | -186,505,208.99 | -185,671,846.40 | -219,798,930.81 |
+| personal | 6 | 1,114,489,775.84 | 1,111,643,194.46 | 298,472,691.30 | 273,509,747.28 | -203,277,725.25 | -202,412,472.07 | -234,704,095.39 |
+| personal | 12 | 1,113,054,762.60 | 1,110,208,181.22 | 296,777,683.55 | 271,814,739.53 | -201,582,717.50 | -200,717,464.32 | -233,269,082.15 |
+| personal | 24 | 1,104,852,683.19 | 1,102,006,101.81 | 287,015,636.72 | 262,052,692.70 | -191,820,670.67 | -190,955,417.49 | -225,067,002.74 |
+
+Fundable-size attempts at 7.5% in ordinary markets. Subsequent annual
+orders remain conditional. FTP supplies no cash.
+
+| Class | Ramp | First gap | Peak funding | Cash gap | Capital need | Capital gap | Trough | End net | End cash |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| auto | 6 | 13 | 20,569,774.80 | 17,723,193.42 | 20,557,018.05 | 0.00 | -20,550,868.41 | -20,550,868.41 | -20,569,774.80 |
+| auto | 12 | 13 | 20,569,236.86 | 17,722,655.48 | 20,556,327.77 | 0.00 | -20,550,178.13 | -20,550,178.13 | -20,569,236.86 |
+| auto | 24 | 13 | 20,566,008.92 | 17,719,427.54 | 20,552,185.73 | 0.00 | -20,546,036.09 | -20,546,036.09 | -20,566,008.92 |
+| mortgage | 6 | 13 | 21,606,754.02 | 18,760,172.64 | 20,820,644.88 | 0.00 | -20,800,389.51 | -20,800,389.51 | -20,863,718.64 |
+| mortgage | 12 | 13 | 21,604,342.67 | 18,757,761.29 | 20,817,723.56 | 0.00 | -20,797,468.19 | -20,797,468.19 | -20,861,307.29 |
+| mortgage | 24 | 13 | 21,589,874.55 | 18,743,293.17 | 20,800,195.41 | 0.00 | -20,779,940.04 | -20,779,940.04 | -20,846,839.17 |
+
+The original average-life approximation overstated excess cash and
+discounted principal over an assumed life. Actual delinquency, fees,
+junior losses, amortization and delayed recoveries now reduce what can
+be distributed. These outcomes are conditional on the existing weighted
+tape, arrears proxy, stress multipliers, annual purchases, cost structure
+and 120-month horizon. There is no inference of market-wide inability to
+issue. Leave genuine misses for Phase 12.
+
+An independent Python calculation used forward cent collections and
+backward induction over two grade curves. It reproduced every indicative
+bid, net contribution, FTP on successful issues, peak cash need, capital
+need, first funding or execution gap and sustained recovery across 8,052
+points and 56,160 months (432 default and 36 additional comparison ramps).
+It also rebuilt the two auto issues, failed order and funded lease from
+their own tape inputs, checked eligible ownership bounds and tied line
+postings to the five ending balances. Regression cases discount realized
+receipts for all six classes and independently check transfer costs,
+severance, advance loss, exactly one discharge and negative imports.
+
+#### Batch A investigation
+
+A Node 24 CPU profile on detached a5278538 took 11.357 s in `batchA`.
+Of 11,619 samples under that function, 7,475 included `advanceMonth`,
+1,847 included `encodeSave` and 1,594 included `decodeSave`. Inclusive
+counts can overlap. The largest individual self counts included
+loan runoff 736, checksum 637 and compression 565. The fixture has
+11 earlier lines, no issued trusts, four actual save/load round trips
+and long SBA maturities. The isolated unchanged case passed in 11.563 s
+on the baseline and 10.422 s on the candidate. This pair does not
+establish a speedup. No evidence localized the GitHub timeouts to
+Stage 24. Preserve runner variability as a risk, all validation,
+the entire history and the 20 s limit.
+
+#### Stage 24 corrective W13
+
+Machine 7ea1d3f69044, Debian GNU/Linux 13, Linux 6.18.64 x86_64,
+AMD EPYC 9V74 80-Core Processor. CPU affinity 0–4, quota 400000/100000
+µs (four CPUs), 16 GiB memory limit, Node 24.22.3, pnpm 12.26.0,
+data 2026-06-30-ba8e91da0b. Same otherwise idle instance, no competing
+build, simulations or tests. One-minute load includes earlier work.
+The cgroup provides cpu.stat but no cpu.pressure file. Recorded the
+change in throttled periods for each run and checked the process list.
+
+Ran `pnpm sim:run --months 120 --budgets --strict` in alternating
+denovo trees. B is detached a5278538 in /workspace/s24 with offline
+frozen dependencies, removed afterward. C is the Stage 24 corrective implementation.
+B ordered hash db257385cb492268, C db257385cb492268. Every strict run
+printed 25.4 MB. The exact compressed counts below come from checkpoint
+replays. Milliseconds, strict mean / max quarter / forecast / preview
+limits 1,500 / 3,000 / 150 / 300, size 40,000,000 bytes, and <20%
+regression separately for forecast and preview. F and P use the middle
+of fifteen samples. Keep the original sequence, including slow samples.
+
+| Run | Mean | Max quarter | F | P | Exit | Initial load | Throttled periods |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| B1 | 216.06 | 457 | 109.32 | 133.43 | 0 | 1.73 | 0 |
+| C1 | 227.13 | 463 | 112.59 | 133.91 | 0 | 1.40 | 0 |
+| B2 | 221.2 | 486 | 109.23 | 138.45 | 0 | 1.37 | 0 |
+| C2 | 225.11 | 424 | 111.81 | 140.73 | 0 | 1.32 | 0 |
+| B3 | 221.8 | 410 | 114.3 | 138.32 | 0 | 1.36 | 0 |
+| C3 | 223.18 | 633 | 111.85 | 142.77 | 0 | 1.41 | 0 |
+
+```text
+B1 F   117.57, 115.11, 120.95, 110.77, 116.64, 112.05, 115.05, 106.89, 107.01, 105.07, 103.91, 105.05, 101.55, 109.32, 101.70
+B1 P   138.10, 148.07, 134.60, 138.94, 138.36, 127.34, 133.43, 122.02, 129.78, 145.33, 129.44, 124.58, 126.78, 123.75, 186.60
+C1 F   125.00, 136.25, 118.74, 118.49, 119.57, 112.46, 148.01, 114.02, 102.63, 110.16, 101.06, 102.77, 112.59, 103.03, 105.66
+C1 P   139.08, 140.69, 133.91, 133.53, 160.07, 125.31, 130.61, 125.89, 134.83, 128.57, 130.03, 136.49, 127.43, 139.34, 183.37
+B2 F   121.16, 120.59, 109.23, 109.63, 108.81, 113.20, 112.57, 107.94, 107.60, 114.09, 108.64, 104.30, 106.25, 105.26, 110.58
+B2 P   148.39, 143.83, 133.78, 138.45, 152.59, 132.26, 133.98, 131.67, 129.14, 131.26, 170.10, 145.74, 138.75, 136.74, 155.17
+C2 F   132.68, 122.84, 113.87, 116.97, 116.15, 111.74, 111.81, 147.53, 101.75, 108.23, 108.35, 120.47, 108.71, 108.93, 106.12
+C2 P   131.81, 154.53, 139.94, 139.13, 161.10, 136.77, 147.52, 136.95, 140.73, 167.01, 163.35, 147.45, 143.43, 131.63, 133.33
+B3 F   139.19, 132.04, 114.30, 117.64, 130.36, 117.62, 115.00, 121.27, 109.53, 109.26, 105.82, 102.66, 105.68, 107.31, 109.88
+B3 P   147.28, 134.69, 131.05, 146.54, 153.29, 142.99, 125.65, 126.31, 140.36, 126.08, 129.74, 129.50, 163.31, 143.66, 138.32
+C3 F   137.72, 133.03, 126.76, 118.10, 128.20, 114.65, 111.85, 109.20, 110.46, 111.31, 108.36, 108.71, 103.22, 109.20, 132.90
+C3 P   146.01, 149.07, 143.12, 144.14, 156.85, 127.35, 134.79, 126.83, 127.66, 135.16, 172.24, 142.77, 138.98, 142.09, 147.42
+```
+
+| Median | B | C | Change |
+|---|---:|---:|---:|
+| Mean month | 221.20 | 225.11 | +1.77% |
+| Worst quarter | 457.00 | 463.00 | +1.31% |
+| Forecast | 109.32 | 111.85 | +2.31% |
+| Preview | 138.32 | 140.73 | +1.74% |
+
+#### Corrective verification
+
+Save 105 → 106, rule 48 → 49 and securitization schema 1 → 2.
+No pre-beta migration. Removed the unused bullet-life cap. Bid,
+refusal, opening trust workload and transfer evidence now persist.
+The other business configurations, shipped data and inactive account
+layout stay fixed. Old and new ordered month 24 / 120 hashes
+`7452c2fef6fe42fe` / `db257385cb492268`, compressed 25,372,717 bytes
+on both. The three-account bridge back to Stage 23 still produces
+`8632f71f0c34a778` / `bd36ea912616414e`. No replay pin change.
+All 33 earlier CLI examples including Batch A and merchant matched
+byte for byte against a5278538. The Stage 24 CLI adds bid and
+refusal evidence, separates executable from fundable amounts and
+updates marks, reports and conditional economics as shown above.
+
+During development the initial six par-based tests, posted gain and
+old crossing expectations failed under the new cash schedule.
+Independent allocations and journal checks account for the changes.
+The first package check also caught a circular inferred type and a
+missing tape import. Corrected both before verification. The three
+affected package checks, focused lint and 98 tests across five files
+passed. Corporate and forecast Playwright passed 13/13. No history,
+timeout, assertion coverage or budget reductions.
+
+`VITEST_MAX_WORKERS=2 pnpm verify` passed all 14 steps in 921.168 s
+on the W13 machine. Steps overlap. Checked the summary and each log,
+both historical comparisons, eight layers and the pinned replay
+(all nine portable requirements).
+
+| Step | Seconds | Result |
+|---|---:|---|
+| Lint | 33.077 | Passed |
+| Typecheck | 56.348 | Six packages |
+| Vitest | 547.887 | 2,714 cases in 188 files including 26 securitization cases |
+| Agents | 16.384 | 3,973 banks matched from June 2024 to June 2026. All figures and totals held |
+| Industry | 5.048 | Simulated margin 3.26%, community 3.74%, ROA 1.31% |
+| Stress | 15.043 | Peak annualized charge-offs 3.12% |
+| Credit | 28.504 | 1985–2026 history and adverse bands held |
+| Deposits | 16.565 | Median rising / falling 0.39 / 0.24 versus filed 0.36 / 0.20 |
+| Runs | 47.662 | 19 banks with $565B. Pattern bank failed for liquidity |
+| Failures | 89.919 | 51 total, 2.0 average across 13 quiet years |
+| Operations | 96.479 | 7 of 7 years within efficiency quartiles |
+| Replay | 36.526 | 239.71 ms mean, 410 ms max quarter, five-run medians 125 / 146 ms |
+| Web | 2.584 | Index 2,110.40 kB, 1,200 kB warning retained |
+| Playwright | 277.789 | 88 passed in 11 files. FORCE_COLOR overrides NO_COLOR |
+
+Full local Batch A 12.821 s, outlook fan 10.248 s, national plan
+10.8 s. Keep all twelve marked lines. Filed community margin 3.66%
+versus 3.81%, adjusted ROA 1.27% versus 1.37%, five high ROAs of
+1.56–1.65%, 78.5% efficiency and five operations marks in four rows.
+Keep checking quote betas 0.53 / 0.42 versus filed 0.11 / 0.02,
+fee concentrations, high returns, historic liquidity failures and
+463 unresolved fiduciary-income filings totaling $328,276,000.
+
+Fresh runtime discovery with `vitest list --no-static-parse`,
+Playwright JSON listing and `node tools/partitions.ts --local`
+confirmed one pass each for all 2,714 unit and 88 browser cases.
+The separate `pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints`
+matched the first Stage 24 run's checkpoint, profitability and capital
+plan objects in full. Consumer $83,967.34 quarter, $418,219.50 release,
+$9,100,942.66 cumulative NI, $383,329,667.81 assets and $37,600,942.66
+CET1. Trailing $3,746,087.53 pretax, $325,662.03 tax, $3,420,425.50
+net, $1,256,953.28 provision and $647,503.74 expected production loss.
+FTP zero, RAROC 20.94% against 10.90% cost. Whole-bank peers 1,549
+through 116 published at 117. Both plans survived 24 months with no
+statutory failure. Severe peak planning gap $23,097,682.30 at 141.
+
+Stop after the Stage 24 corrective pass under CLAUDE §§8.2 and 8.10.
+Keep the Phase 8 conditions and deferred owner-machine checks above.
+Stage 25 Customer derivatives needs separate authorization and a fresh
+session. No acceptance, transaction, launch, deployment or merge.

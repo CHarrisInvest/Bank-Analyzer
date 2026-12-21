@@ -13172,3 +13172,62 @@ No acceptance run. Stop under CLAUDE §§8.2 and 8.10 after Stage 24.
 Stage 25 Customer derivatives requires separate owner authorization
 and a fresh session. Keep 34 industry, 35 screens, 36 acceptance,
 Phase 10 transactions, 11 wider automation and 12 calibration.
+
+### 2026-12-21 — Phase 9 Stage 24 — Securitization corrective pass
+
+Focused owner authorization under confirmed 9.P1 only.
+[Decisions 9.24.19–25](OWNER_DECISIONS.md#phase-9-stage-24--securitization-corrective-pass)
+and [worked evidence, tables and W13 samples](../../denovo/README.md#securitization-corrective-pass).
+Original [a5278538](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423)
+ultimately passed all six jobs. Batch A 20.924 s timeout then
+15.927 s on failed-job retry, fan 17.700 s and national plan 8.1 s.
+[Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50701444423/job/156455556575)
+verified 2,710 Vitest and 88 Playwright once each.
+
+The former average-life quote on $90M auto at 5.5% and 3× stress
+raised $80,119,052.37 despite an immediate $62,250 mezzanine miss.
+Discount actual monthly principal and interest after servicing, losses
+and retention through delayed recovery. Price investor and retained
+cent streams separately. Fixed current stress and yields per quote,
+no assumed future card replenishment and no unpaid coupon carry.
+$70,595,561.71 indicative value, zero proceeds. W8 investor coverage
+applies through runoff to rated outside ranks for sale and secured
+debt. Reprice existing notes through shocks. Reject altered bids.
+
+Private servicing duties follow the actual host even with no ordinary
+cohorts or a zero MSR. Reserve capacity for delinquency and retain
+payroll through final recovery or verified transfer and collection.
+At 39 keep both seats, $23,000 cost, $1,005,965.10 principal,
+$11,946.22 right, $11.27 advances and $211.31 servicing income.
+Handoff at 41 costs $124.71. Remaining $5.57 clears at 42 as
+$5.29 cash and $0.28 loss. One discharge and severance at 43.
+Trust securities continue. Import checks owners, costs and transfers.
+
+| Evidence | Corrective result |
+|---|---|
+| Index 17 sale | $114,741.16 proceeds + $6,039.08 retained − $125,720.36 basis = −$4,940.12 |
+| Execution, allowance, RWA | $1,000,119.43 cost, $2,187.03 ACL release, $7,371.55 retained RWA |
+| Index 18 secured | $156,820.36 loans, $3,065.27 ACL, $134,081.39 debt |
+| Index 19 failed | $600,000 diligence, $5,607.12 notes and $128,888.66 debt outstanding |
+| Equipment | $697,024.38 automatic gap. Reserves fund $4,179.42 basis and $3,920.01 proceeds |
+| Frozen bands | $200–500M, 24–72 months. Advice $250–500M, no size gate |
+| 72 curves | Zero crossings. Original 16 sign changes and 22 late recoveries superseded |
+| Independent | 8,052 points, 432 default ramps plus 36 matched $900M ramps, 56,160 months |
+| Recovery | No sustained recovery, even conditional. Preserve the miss for Phase 12 |
+| Inherited | All 33 CLI examples byte-identical. Both inactive plans and health matched |
+| W13 | Six strict passes. Forecast 109.32 → 111.85 ms, preview 138.32 → 140.73 ms |
+| Batch A | Profiled monthly turns and persistence. Isolated 11.563 → 10.422 s. No timeout or history change |
+| Local | 14/14 in 921.168 s, Batch A 12.821 s, fan 10.248 s, national 10.8 s |
+| Discovery | Exactly once for 2,714 Vitest in 188 files and 88 Playwright in 11 |
+| Save 105 → 106, rule 48 → 49 | Securitization schema 2. Same data and 25,372,717 compressed bytes |
+| Ordered 24 / 120 | Unchanged 7452c2fef6fe42fe / db257385cb492268 |
+| Inactive | $9,100,942.66 cumulative NI, $3,420,425.50 trailing NI and 20.94% RAROC |
+| Severe | $23,097,682.30 planning gap at 141. Both paths survived |
+
+Keep the twelve marked diagnostic lines, beta differences, fee
+concentrations, high returns, build warnings and 463 unresolved
+fiduciary filings ($328,276,000). Keep conditional Phase 8 acceptance
+and Windows Edge, production tours, accelerated Chrome and reference
+forecast work. Stop under CLAUDE §§8.2 and 8.10. Stage 25 Customer
+derivatives requires fresh owner authorization and a fresh session.
+Preserve Stages 34–36 and Phases 10–12. No release or merge.

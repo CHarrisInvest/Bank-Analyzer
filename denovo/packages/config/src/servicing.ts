@@ -137,6 +137,7 @@ const amounts = {
 };
 const close = z.strictObject({
   ...amounts,
+  trust: z.strictObject({ stock: n, late: n, due: n, advances: n, transferring: n }).optional(),
   month: n,
   reason: z.string(),
   retain: z.boolean(),

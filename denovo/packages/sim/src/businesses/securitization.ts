@@ -19,7 +19,7 @@ import {deskCash} from './service';
 import {safe} from './settle';
 import {probabilityAt} from '../credit/model';
 import {assemble,inventory,type Assignment} from './trust-inventory';
-import {exposure,originate,waterfall,collections,type Pool,type Market} from './trust-pool';
+import {exposure,originate,waterfall,collections,type Pool,type Tape,type Market} from './trust-pool';
 
 export interface Deal {rights?:Rights;issued:number;order:PoolOrder;pool:Pool}
 type Flow=ReturnType<typeof waterfall>;
@@ -29,7 +29,7 @@ export interface Receipt {rights?:Rights;opening:Deal;market:Market;transfer:boo
 export interface Close {
  month:number;seats:number;mode:string;policy:Desk['policy'];physical:number;capacity:number;reason:string;queue:number;
  funding?:{cash:number;reserved:number;required:number;gap:number};stock:number;unpaid:number;cost:number;paid:number;expires:number;successor:string;finding:boolean;
- leaseOwner?:number;placed?:Placement;order?:AbsOrder;receipts:Receipt[];failed:number;partner:number;monitor:number;
+ leaseOwner?:number;placed?:Placement;declined?:Placement;order?:AbsOrder;receipts:Receipt[];failed:number;partner:number;monitor:number;
 }
 export interface Desk {
  id:number;paid:number;expires:number;seats:number;hire?:number;exit?:number;completed?:number;successor?:string;
@@ -163,7 +163,7 @@ export function position(id:number,x:Deal){
   const amount=i===x.order.picks.length-1?rest:Math.min(rest,round(a.amount*p.stock/t.amount));
   rest-=amount;return {tier:a.tier,amount};
  });
- return {...e,id,msr:x.rights?.right??0,advances:x.rights?.advances??0,servicer:x.rights?.owner,issued:x.issued,product:t.product,loan:p.sale?0:e.balance,acl:p.acl,late:p.late,tiers,
+ return {...e,id,msr:x.rights?.right??0,advances:x.rights?.advances??0,servicer:x.rights?.transferred?undefined:x.rights?.owner,issued:x.issued,product:t.product,loan:p.sale?0:e.balance,acl:p.acl,late:p.late,tiers,
   months:Math.max(1,p.remaining),coupon:t.coupon,stock:p.stock,rate:need(p.notes[0]).coupon,
   cost:e.debt? p.notes.reduce((v,n)=>v+(n.par-n.held)*n.coupon,0)/e.debt:0};
 }
@@ -270,6 +270,7 @@ function execute(c:Catalog,s:GameState,d:Desk,h:Close,o:PoolOrder,market:Market)
  if(gap||!safe(c,s,h.month))return 'Pre-funding or capital';
  if(z.reason){
   h.failed=q.legal+q.rating;
+  h.declined={order:o,tape:a,market,result:z};
   journal(c,s.bank.ledger,d,h,'corporate')('trust.failed',[[c.roles.cash,-h.failed],[c.config.authority.books.expense,h.failed]]);
   return z.reason;
  }
@@ -342,9 +343,13 @@ import {decisionsOf} from '../game/month/parts';
 import {leafOf} from '../accounting/coa';
 import {pools} from './trust-pool';
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+function validTerm(c:Catalog,t:Tape){
+ return Number.isSafeInteger(t.remaining)&&t.remaining>=1&&t.remaining<=
+  Math.max(c.config.securitization.cardLife,...c.loanTermMonths);
+}
 function validAssignment(c:Catalog,a:Assignment,o?:PoolOrder){
  const {t,rows,stock,free,p}=a,q=c.config.securitization,loan=c.loans[p];
- if(!loan||!rows.length||!Number.isSafeInteger(stock)||!Number.isSafeInteger(free)||
+ if(!loan||!validTerm(c,t)||!rows.length||!Number.isSafeInteger(stock)||!Number.isSafeInteger(free)||
   [t.fees,t.costs,t.acl].some(v=>!Number.isSafeInteger(v)||v<0||v>t.amount)||
   new Set(rows.map(x=>x.tier+':'+x.vintage)).size!==rows.length)return false;
  const mean=(f:(x:typeof rows[number])=>number)=>rows.reduce((n,x)=>n+x.amount*f(x),0)/t.amount;
@@ -381,6 +386,8 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
       h.order&&(!absOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
       (prev||m===d.paid+1)&&(h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||
       h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.successor!==(h.order?.successor?.name??prev?.successor??'')))return true;
+   if(h.order?.successor&&(d.exit===undefined||d.exit>=m||prev?.successor||!h.receipts.length||
+      h.receipts.some(r=>r.opening.pool.late&&!h.order?.successor?.acceptsArrears)))return true;
    const review=h.policy.mode==='delegated'&&!h.policy.override||h.policy.review;
    const monitor=h.receipts.length*q.monitor;
    const payroll=h.seats*q.specialist*(d.exit===m?2:1);
@@ -397,13 +404,27 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
    totals.set(m,total);
    const active:Deal[]=[];
    for(const r of h.receipts){
+    const start=r.opening.pool;
+    if(!validTerm(c,start.t)||!Number.isSafeInteger(start.remaining)||start.remaining<0||
+       start.remaining!==Math.max(0,start.t.remaining-start.age)||start.age<0||start.remaining>start.t.remaining)return true;
     if(r.market.stress<1||r.market.stress>q.stress||r.market.noise||r.transfer!==!!h.successor||!same(waterfall(q,r.opening.pool,r.market,r.refill?.t.amount,r.stop),r.flow)||
        r.refill&&(!validAssignment(c,r.refill)||!r.refill.rows.every(x=>r.opening.order.picks.some(y=>y.tier===x.tier))||r.refill.t.product!==r.opening.pool.t.product||r.refill.t.amount!==r.flow.refill))return true;
     const p=r.flow.pool;
     total.gain+=p.sale?r.flow.change:r.flow.written;
     const v=r.rights;
-    if(!!v!==!!r.opening.rights||v&&!same(v,serviceTrust(c,p,v.owner,m,v.market,v.overnight,r.opening.rights,r.transfer)))return true;
+    if(!!v!==!!r.opening.rights||!!v!==(p.service&&p.t.kind==='mortgage')||v&&(
+       v.owner!==r.opening.rights?.owner||r.opening.rights.transferred!==(r.transfer&&!h.order?.successor)||
+       !s.entityBooks?.servicing?.some(x=>x.id===v.owner)||
+       !same(v,serviceTrust(c,p,v.owner,m,v.market,v.overnight,r.opening.rights,r.transfer))))return true;
     if(p.stock+p.due||v?.advances)active.push({...r.opening,...(v?{rights:v}:{}),pool:p});
+   }
+   if(!!h.declined!==!!h.failed)return true;
+   if(h.declined){
+    const {tape,order,market,result}=h.declined;
+    if(!h.funding||h.funding.gap||h.funding.required!==h.failed||h.declined.rights||
+       !same(h.order?.issue,order)||!validAssignment(c,tape,order)||tape.t.amount>h.capacity||
+       market.stress<1||market.stress>q.stress||Math.abs(market.noise)>2*q.noise||
+       result.reason!==h.reason||result.proceeds||result.gain||!same(originate(q,tape.t,order,market),result))return true;
    }
    if(h.placed){
     const {tape,order,market,result}=h.placed;
@@ -411,7 +432,10 @@ export function invalidTrusts(c:Catalog,s:GameState,packet:boolean,tick:boolean)
        order.trustee!==t.trustee||result.reason||tape.t.amount>h.capacity||h.failed||h.reason||h.finding||
        m>=h.expires||d.exit!==undefined&&m>=d.exit||!same(originate(q,tape.t,order,market),result))return true;
     const v=h.placed.rights;
-    if(!!v!==(result.pool.service&&tape.t.kind==='mortgage')||v&&!same(v,serviceTrust(c,result.pool,v.owner,m,v.market,v.overnight)))return true;
+    if(!!v!==(result.pool.service&&tape.t.kind==='mortgage')||v&&(!v.right||
+       !s.entityBooks?.servicing?.some(x=>x.id===v.owner&&x.paid<m&&(m<next-1||x.seats>0)&&(x.exit===undefined||x.exit>m)&&
+        (packet&&m<(x.history[0]?.month??0)||x.history.findLast(a=>a.month===m)?.retain))||
+       !same(v,serviceTrust(c,result.pool,v.owner,m,v.market,v.overnight))))return true;
     active.push({...(v?{rights:v}:{}),issued:m,order,pool:result.pool});
     total.gain+=v?.right??0;
     total.gain+=result.gain;

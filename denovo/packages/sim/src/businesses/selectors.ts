@@ -297,7 +297,7 @@ export function businessView(
         ...c,
         ...(c.terms.arranger?{securitization:{current:trust?.history.at(-1),deals:trust?.deals,policy:trust?.policy,
           advice:catalog.config.securitization.advice,inventory:Object.keys(pools).map(product=>({product,...inventory(catalog,state,product)})),
-          guidance:'Select current owned cents by tier and vintage. Review staffing, monitoring, demand, rating, trustee and funding before signing. 5% vertical minimum. A failed transfer can fund only with explicit fallback. External servicing on private mortgages. Renew mandates and restart separately. Runoff preserves outstanding duties.'}}:{}),
+          guidance:'Select current owned cents by tier and vintage. Review staffing, monitoring, demand, rating, trustee and funding before signing. 5% vertical minimum. A failed transfer can fund only with explicit fallback. Rated notes need projected principal and coupon coverage. Retained private servicing requires an active host. Its duties last through runoff or verified handoff and final advances. Renew mandates and restart separately. Runoff preserves outstanding duties.'}}:{}),
         equipment:leaseQuote(catalog,state,c,lease),
         sba:sba??null,
         sbaQuote:c.terms.line==='sba'?estimate():null,

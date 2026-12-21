@@ -32,12 +32,15 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
  const next=pricing(size+1),base=r.setup+fixed(size+1,0);
  if(size+1+next.cost+base>r.cash)binding.push('cash');
  if(round((size+1)*a.capital)+base>r.capital)binding.push('capital');
+ const offer=size?pricing(size):undefined;
+ const attainable=offer?.reason?0:size;
+ if(offer?.reason)binding.push(offer.reason);
  // Lifetime incremental cash earnings + matched funding on the retained
  // asset. In steady state one such vintage enters each year.
  function point(amount:number){
   if(!amount)return {amount,net:-12*fixed(0,0),reason:'No pool'};
   const z=pricing(amount);
-  if(z.reason)return {amount,net:-12*fixed(amount,0)-q.legal-q.rating,reason:z.reason};
+  if(z.reason)return {amount,net:-12*fixed(amount,0)-q.legal-q.rating,reason:z.reason,quote:z.quote,proceeds:0};
   let p=z.pool,net=z.gain-z.cost,months=0,cash=z.proceeds-amount-z.cost,ftp=0;
   while(p.stock+p.due){
    const cost=round(exposure(p).value*a.base/12),f=waterfall(q,p,market);
@@ -45,7 +48,7 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
    p=f.pool;months++;
   }
   if(net!==cash-ftp)throw Error('Retained cash does not realize the opening mark');
-  return {amount,net:net-12*fixed(amount,Math.ceil(months/12)),reason:'',gain:z.gain,cost:z.cost,cash,ftp};
+  return {amount,net:net-12*fixed(amount,Math.ceil(months/12)),reason:'',quote:z.quote,proceeds:z.proceeds,gain:z.gain,cost:z.cost,cash,ftp};
  }
  const grid=new Set([0,size,...q.advice,...Array.from({length:a.steps},(_,i)=>round(physical*(i+1)/a.steps))]);
  for(const boundary of [q.capacity,2*q.capacity,3*q.capacity,Math.floor(q.demand/stress/(1-q.minimum))])
@@ -60,7 +63,7 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
    const mid=point(Math.floor((lo.amount+hi.amount)/2));
    if((mid.net>=0)===(lo.net>=0))lo=mid;else hi=mid;
   }
-  crossings.push({lo,hi,distance:hi.amount-size,attainable:hi.amount<=size});
+  crossings.push({lo,hi,distance:hi.amount-attainable,attainable:hi.amount<=attainable});
  }
  const best=points.reduce((l,x)=>l.net>x.net?l:x);
  function ramp(months:number,target:number){
@@ -80,7 +83,7 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
     const z=pricing(amount);
     peak=Math.max(peak,amount+z.cost-cash);
     required=Math.max(required,round(a.capital*(amount+live.reduce((n,p)=>n+exposure(p).rwa,0)))-Math.min(net,0));
-    if(z.reason){cash-=q.legal+q.rating;net-=q.legal+q.rating;}
+    if(z.reason){firstGap??=m;cash-=q.legal+q.rating;net-=q.legal+q.rating;}
     else {cash+=z.proceeds-amount-z.cost;net+=z.gain-z.cost;live.push(z.pool);}
    }
    required=Math.max(required,round(a.capital*live.reduce((n,p)=>n+exposure(p).rwa,0))-Math.min(net,0));
@@ -95,6 +98,9 @@ export function economics(q:Rules,kind:PoolClass,coupon:number,stress:number,r:R
   return {target,months,peak,required,cashGap:Math.max(0,peak-r.cash),capitalGap:Math.max(0,required-r.capital),
     firstGap,trough,net,cash,recoveries,series,sustained,funded:firstGap?null:sustained};
  }
- return {kind,coupon,stress,physical,resources:r,binding,attainable:size,attainablePoint:point(size),best,crossings,
+ return {kind,coupon,stress,physical,resources:r,binding,fundable:size,attempt:point(size),attainable,attainablePoint:point(attainable),best,crossings,
+  // Retain the original ordinary high-coupon targets for a fixed-size comparison
+  // even when the corrected optimal size falls to zero.
+  comparison:coupon===a.coupon[2]&&stress===1?a.ramp.map(m=>ramp(m,physical)):[],
   points,ramps:a.ramp.flatMap(m=>[size,best.amount].map(v=>ramp(m,v)))};
 }

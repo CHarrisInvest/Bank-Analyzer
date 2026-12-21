@@ -1,6 +1,6 @@
 import type {PoolClass,PoolOrder,securitization} from '@denovo/config';
 import {roundHalfAway as round} from '../core/money';
-import {exp,pow} from '../core/dmath';
+import {exp} from '../core/dmath';
 
 export type Rules=typeof securitization;
 export const pools:Record<string,PoolClass>={
@@ -14,7 +14,7 @@ export interface Tape {
 }
 export interface Market {base:number;stress:number;noise:number}
 export const ranks=['senior','mezzanine','residual'] as const;
-type Rank=typeof ranks[number];
+
 const share=(n:number,f:number)=>Math.min(n,Math.ceil(n*f));
 const sum=(values:number[])=>values.reduce((n,x)=>n+x,0);
 
@@ -44,7 +44,7 @@ export function originate(q:Rules,t:Tape,o:PoolOrder,m:Market){
  const rates=yields(q,t,m,grade);
  const notes=ranks.map((rank,i)=>{
   const par=Number(face[i]),held=share(par,!sale&&rank==='residual'?1:o.retain);
-  return {rank,par,held,coupon:rank==='residual'?0:Number(rates[i]),value:0,price:1,yield:Number(rates[i]),weight:0};
+  return {rank,par,held,coupon:rank==='residual'?0:Number(rates[i]),value:0,price:0,offered:0,short:0,impaired:0,yield:Number(rates[i]),weight:0};
  });
  // Vertical slice. No relief for recourse, retained control or holding
  // half the mezzanine risk, even if accounting derecognition succeeds.
@@ -53,22 +53,25 @@ export function originate(q:Rules,t:Tape,o:PoolOrder,m:Market){
   retained:o.retain,service:sale&&o.servicing==='retained',stock:t.amount,late:0,due:0,age:0,
   revolving:t.kind==='card',remaining:t.remaining,acl:sale?0:t.acl,fees:sale?0:t.fees,costs:sale?0:t.costs};
  mark(q,pool,m);
- if(!sale)for(const x of notes){x.price=1;x.value=x.held;}
+ // Par borrowing and rated sale notes both require projected coverage.
+ // The residual is sold at its own discounted bid and has no promised coupon.
+ const uncovered=notes.some(x=>x.rank!=='residual'&&(x.short||x.impaired));
  const demand=Math.min(o.bid,Math.floor(q.demand/m.stress*(grade==='AAA'?1:q.duration)));
  const sold=sum(notes.map(x=>x.par-x.held));
- const proceeds=sum(notes.map(x=>round((x.par-x.held)*x.price)));
+ const quote=sum(notes.map(x=>x.offered));
  const cost=q.legal+q.rating+q.trustee+q.structure+round(sold*q.placement);
  const basis=t.amount-t.fees+t.costs;
- const gain=sale?proceeds+exposure(pool).value-basis:0;
+
  const reason=!senior||!mezz||need(face[2])<t.amount*q.minimumResidual?'Structure':
   grade==='none'||o.rating==='none'||o.rating==='AAA'&&grade!=='AAA'?'Rating':
-  !sale&&!o.fundInstead?'Transfer failed':!sold||sold>demand||need(rates[0])>o.limit||proceeds<=0?'Investor declined':'';
- return {pool,reason,demand,sold,proceeds,cost,gain,basis};
+  !sale&&!o.fundInstead?'Transfer failed':uncovered?'Rated cash shortfall':
+  !sold||sold>demand||need(rates[0])>o.limit||quote<=0?'Investor declined':'';
+ const proceeds=reason?0:sale?quote:sold;
+ const gain=sale&&!reason?proceeds+sum(notes.map(x=>x.value))-basis:0;
+ return {pool,reason,demand,sold,quote,proceeds,cost,gain,basis};
 }
 export type Pool=ReturnType<typeof originate>['pool'];
-type Position={t:Tape;notes:{rank:Rank;par:number;held:number;value:number;coupon:number;weight:number;price:number;yield:number}[];
- stock:number;remaining:number;due:number;late:number;sale:boolean;grade:string;transfer:boolean;fees:number;costs:number};
-export function exposure(p:Position){
+export function exposure(p:Pool){
  const value=p.sale?sum(p.notes.map(x=>x.value)):0;
  const debt=p.sale?0:sum(p.notes.map(x=>x.par-x.held));
  const balance=p.sale?value:p.stock+p.due-p.fees+p.costs;
@@ -76,26 +79,38 @@ export function exposure(p:Position){
  (p.sale?p.stock+p.due:balance)*p.t.weight+Math.max(0,p.late)*(1.5-p.t.weight);
  return {value,debt,balance,rwa};
 }
-// A bullet at estimated average life for pricing only. Use actual
-// sequential cash flows for settlement. No residual floor at par.
-export function mark(q:Rules,p:Position,m:Market){
- const total=p.stock+p.due;
- const [s,b]=p.notes;
- if(!s||!b)throw Error('Missing tranches');
- const late=p.late/Math.max(1,total);
- p.grade=rating(q,p.t,m,1-s.par/Math.max(1,total)-late);
+// Price the exact cent allocations at the current monthly clearing yields.
+// Card purchases require fresh inventory, so never project a future refill.
+function mark(q:Rules,p:Pool,m:Market){
+ const total=p.stock+p.due,late=p.late/Math.max(1,total);
+ p.grade=rating(q,p.t,m,1-need(p.notes[0]).par/Math.max(1,total)-late);
  const rates=yields(q,p.t,m,p.grade);
- const life=Math.min(q.maxLife,p.remaining*q.duration/12)/(1+p.t.prepay);
- const losses=Math.min(total,total*p.t.loss*m.stress*life+p.late*p.t.severity);
+ const shadow={...p,notes:p.notes.map(x=>({...x}))};
+ const bids=p.notes.map((_,i)=>({factor:1,rate:1+need(rates[i])/12,held:0,outside:0,short:0,impaired:0}));
+ let months=p.remaining+1; // Includes the last delayed recovery.
+ while(shadow.stock+shadow.due){
+  if(--months<0)throw Error('Unsettled projected trust');
+  const {out}=distribute(q,shadow,m,0,true);
+  for(let i=0;i<out.length;i++){
+   const v=need(bids[i]),r=need(out[i]),x=need(shadow.notes[i]);
+   v.factor/=v.rate;
+   const kept=r.keptInterest+r.keptPrincipal;
+   v.held+=kept*v.factor;
+   v.outside+=(r.interest+r.principal-kept)*v.factor;
+   // Coupons rank before the current principal distribution and write-down.
+   if(x.par+r.principal+r.loss>x.held+r.keptPrincipal+r.keptLoss)v.short+=r.short;
+   v.impaired+=r.loss-r.keptLoss;
+  }
+ }
  let below=0;
  for(let i=p.notes.length-1;i>=0;i--){
-  const x=need(p.notes[i]),y=x.yield=Number(rates[i]);
-  const principal=Math.max(0,x.par-Math.max(0,losses-below));
-  const coupon=x.rank==='residual'?Math.max(0,(p.stock-p.late)*(p.t.coupon-q.service)-s.par*s.coupon-b.par*b.coupon):x.par*x.coupon;
-  const discount=pow(1+y,-life);
-  x.price=x.par?(principal*discount+coupon*(1-discount)/Math.max(y,Number.EPSILON))/x.par:0;
-  // Senior and mezzanine float at the clearing yield on day one only.
-  x.value=round(x.held*x.price);
+  const x=need(p.notes[i]),v=need(bids[i]);
+  x.yield=need(rates[i]);
+  x.value=round(v.held);
+  x.offered=round(v.outside);
+  x.price=x.par>x.held?v.outside/(x.par-x.held):x.par?v.held/x.par:0;
+  x.short=v.short;
+  x.impaired=v.impaired;
   x.weight=total?ssfa(q,below/total,(below+x.par)/total,p.t.weight,late):0;
   below+=x.par;
  }
@@ -111,8 +126,8 @@ export function collections(q:Rules,p:Pool,m:Market){
  const recovery=round(defaults*Math.max(0,1-p.t.severity*m.stress));
  return {scheduled,prepaid,cured,missed,defaults,recovery,received:p.due,interest:round(current*p.t.coupon/12)};
 }
-export function waterfall(q:Rules,opening:Pool,m:Market,available=0,terminate=false){
- const p=structuredClone(opening),f=collections(q,p,m);
+function distribute(q:Rules,p:Pool,m:Market,available:number,terminate:boolean){
+ const f=collections(q,p,m);
  const fee=Math.min(f.interest,round(p.stock*q.service/12));
  const gross=f.scheduled+f.prepaid;
  const trigger=terminate||p.age>=q.revolve||p.late>p.stock*q.trigger||p.grade==='none'||m.stress>=q.stress||available<gross;
@@ -147,6 +162,11 @@ export function waterfall(q:Rules,opening:Pool,m:Market,available=0,terminate=fa
   r.keptPrincipal=x.held-held;x.held=held;
  }
  if(principal||loss||sum(p.notes.map(x=>x.par))!==p.stock+p.due)throw Error('Unbalanced trust');
+ return {out,f,fee,refill};
+}
+export function waterfall(q:Rules,opening:Pool,m:Market,available=0,terminate=false){
+ const p=structuredClone(opening);
+ const {out,f,fee,refill}=distribute(q,p,m,available,terminate);
  const scale=p.stock/Math.max(1,opening.stock);
  p.acl=p.sale?0:Math.min(p.stock,round(opening.acl*scale*m.stress/Math.max(1,openingStress(opening,q))));
  p.fees=round(p.fees*scale);p.costs=round(p.costs*scale);

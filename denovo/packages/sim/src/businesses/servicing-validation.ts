@@ -1,8 +1,10 @@
+import { obligations } from './trust-service';
+import { roundHalfAway as round } from '../core/money';
 import { servicingBook } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import type { GameState } from '../game/state';
-import { arrears } from './servicing-economics';
+import { arrears, fixed } from './servicing-economics';
 
 export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick: boolean) {
   const ds = s.entityBooks?.servicing,
@@ -129,6 +131,25 @@ export function servicingProblem(c: Catalog, s: GameState, packet: boolean, tick
         a.late > a.stock
       )
         return true;
+      if (a.trust || s.entityBooks?.trusts) {
+        const work = obligations(s, d.id, a.month, true);
+        if (JSON.stringify(a.trust) !== JSON.stringify(work)) return true;
+        if (work || prev?.trust) {
+          const q = c.config.servicing, route = b.terms.route;
+          const seats = 'producers' in route ? route.producers : 1;
+          const done = d.exit !== undefined && d.exit <= a.month && !a.stock && !a.claim && !a.advances && !work;
+          if (a.seats !== seats || (h === a && d.seats !== (done ? 0 : seats))) return true;
+          if (prev) {
+            const salary = route.mode === 'partner' ? 0 : seats * q.seat;
+            const platform = route.mode === 'partner' ? 0 : fixed(q, 0, prev.files + (work?.stock ?? 0) / q.ticket);
+            const exit = (d.exit === a.month ? q.termination : 0) + (a.transfer ? round(prev.files * q.transfer) : 0)
+              + round(((work?.transferring ?? 0) / q.ticket) * q.transfer);
+            const severance = done ? round(salary * c.config.staffing.hiring.severanceMonths) : 0;
+            if (a.exitCost !== exit || a.penalty !== a.queue * q.overload ||
+                a.cost !== platform + salary + severance + a.variable + a.partner + a.penalty + exit) return true;
+          }
+        }
+      }
       if (prev || a.month === d.paid + 1) {
         if (
           a.beginning !== (prev?.stock ?? 0) ||

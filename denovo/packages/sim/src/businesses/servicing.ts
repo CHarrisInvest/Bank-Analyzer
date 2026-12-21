@@ -1,3 +1,4 @@
+import { obligations } from './trust-service';
 import {
   servicingOrder,
   servicingRow,
@@ -84,14 +85,16 @@ export function lockServicing(c: Catalog, s: GameState) {
     h.seats = d.seats;
     const ramp = 'rampMonths' in r ? Math.min(1, (month - d.paid) / r.rampMonths) : 1;
     const files = last?.files ?? 0;
-    const trustWork=(s.bank.trustPositions??[]).reduce((n,x)=>n+(x.servicer===d.id&&x.msr?x.stock:0),0);
-    const workload = trustWork/q.ticket+
+    const trust = obligations(s, d.id, month);
+    if (trust) h.trust = trust;
+    const trustWork = trust?.stock ?? 0;
+    const workload = (trustWork + (trust?.late ?? 0) * (q.delinquent / q.performing - 1)) / q.ticket +
       files * (1 + ((last?.late ?? 0) / (h.beginning || 1)) * (q.delinquent / q.performing - 1));
     h.capacity = Math.floor(d.seats * q.capacity * ramp);
     h.queue = Math.ceil(Math.max(0, workload - h.capacity));
     const funding =
       deskCash(c, s, d) - round(trustWork*q.reserve) -
-      (partner ? round((files * q.outsourced) / 12) : fixed(q, seats, files)) -
+      (partner ? round((files * q.outsourced) / 12) : fixed(q, seats, files + trustWork / q.ticket)) -
       round(d.cohorts.reduce((n, x) => n + (x.channel === 'external' ? 0 : x.par), 0) * q.reserve);
     const capital = s.bank.capital,
       group = s.organization.parent?.review;
@@ -314,12 +317,14 @@ export function postServicing(c: Catalog, s: GameState, phase: 'feesAndCustomers
     h.penalty = h.queue * q.overload;
     if (d.exit === month) h.exitCost = q.termination;
     if (h.transfer) h.exitCost += round(files * q.transfer);
-    const done = d.exit !== undefined && !h.stock && !h.claim && !h.advances;
+    if (h.trust) h.exitCost += round((h.trust.transferring / q.ticket) * q.transfer);
+    // The 11a remittance is later than payroll. Verify its close before release.
+    const done = d.exit !== undefined && !h.stock && !h.claim && !h.advances && !h.trust;
     const payroll = r.mode === 'partner' ? 0 : h.seats * q.seat;
     const severance = done ? round(payroll * c.config.staffing.hiring.severanceMonths) : 0;
     if (done) d.seats = 0;
     const platform =
-      r.mode === 'partner' || (d.exit !== undefined && d.exit < month && !h.seats) ? 0 : fixed(q, 0, files);
+      r.mode === 'partner' || (d.exit !== undefined && d.exit < month && !h.seats) ? 0 : fixed(q, 0, files + (h.trust?.stock ?? 0) / q.ticket);
     h.cost = platform + payroll + severance + h.variable + h.partner + h.penalty + h.exitCost;
     const salary = c.config.opex.lines.find((l) => l.id === c.config.staffing.line)?.account;
     if (!salary) throw Error('Missing payroll account');
@@ -337,7 +342,7 @@ export function postServicing(c: Catalog, s: GameState, phase: 'feesAndCustomers
       h.loss ||
       h.unpaid ||
       h.queue ||
-      (done && (last?.stock || last?.advances || last?.claim || last?.unpaid))
+      (done && (last?.trust || last?.stock || last?.advances || last?.claim || last?.unpaid))
     ) {
       const message =
         'Servicing #' +
@@ -353,6 +358,7 @@ export function postServicing(c: Catalog, s: GameState, phase: 'feesAndCustomers
         ', unpaid ' +
         h.unpaid +
         ' cents' +
+        (h.trust ? ', opening trust principal ' + h.trust.stock + ', advances ' + h.trust.advances + ' cents' : '') +
         (done && !h.unpaid ? ' / duties discharged' : '');
       s.businesses.events.push({ month, id: d.id, message });
       if (h.unpaid || h.loss || h.queue)
