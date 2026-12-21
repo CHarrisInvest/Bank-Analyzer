@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 117,
+  "sequence": 118,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:01:38.045Z"
+    "heartbeat": "2026-12-21T18:07:19.918Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -555,7 +555,13 @@
     "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
-    "checks": [],
+    "checks": [
+      {
+        "id": "s26-isolated-1",
+        "command": "git push --no-follow-tags origin d41210b27f3941eea29019d0c7a3c829165bebd0:refs/heads/verify-s26-fc534b21",
+        "result": "running"
+      }
+    ],
     "decisions": [
       "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)",
       "Builder 2 defaults 9.26.15-27 proposed in evidence/s26-b2-handoff.md",
@@ -564,7 +570,8 @@
       "Coordinator: rB F2 is resolved by the course the owner already confirmed in 9.P1d and 4.10.1 (the rule proposes, the player authorizes each purchase; a signed order is not refused by the rule). The stricter veto is not taken; it stays available to the owner. No new owner decision is needed for the conforming course",
       "Owner instruction 2026-12-21 (after resume): continue until Stage 26 is complete",
       "Coordinator recorded rA2 non-blocking findings in STATUS open items 18, 22, 23 and corrected the timing wording in OWNER_DECISIONS 9.26.35 (records only, before re-reviews B2 and C2; C2 reviews the records as they now stand)",
-      "Owner requests completion through Stage 26 only, Codex mobile handoff preserving sub-agents and one merge to de-novo after verification. No Stage 27 work."
+      "Owner requests completion through Stage 26 only, Codex mobile handoff preserving sub-agents and one merge to de-novo after verification. No Stage 27 work.",
+      "Owner approved an isolated GitHub Actions verification-only branch if needed due to VM contention. No merge of that branch. Unmodified candidate fc534b21 from checkpoint 116. Only verification workflow changes."
     ],
     "assumptions": [
       "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
@@ -611,10 +618,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Clear infrastructure blocker by passing untouched focused suite on a machine without contention. Then confirm independent verdict, inherited checks, W13, one chain, discovery and checkpoints. Preserve original failures. No Stage 27."
+    "nextAction": "Check isolated branch verify-s26-fc534b21 for d41210b27f3941eea29019d0c7a3c829165bebd0 and run. Do not duplicate push or checks. If available inspect focus, I3, W13, chain, discovery and checkpoints. No publication pending gate results."
   },
-  "parent": "cf4dd56d2bbc15bf9b044960bd4fd5029eb761a0",
+  "parent": "a2c23b2c15a1e7c31ea45c1e57b70f228d12e062",
   "event": "save",
-  "nonce": "279ea3cf-ffdb-4164-ab6d-2e875bd2c1cc",
-  "recordedAt": "2026-12-21T18:01:38.045Z"
+  "nonce": "e131d043-de04-4e21-ac24-ee0952f79543",
+  "recordedAt": "2026-12-21T18:07:19.918Z"
 }
