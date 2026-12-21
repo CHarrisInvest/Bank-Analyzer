@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 116,
+  "sequence": 117,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:49:22.657Z"
+    "heartbeat": "2026-12-21T18:01:38.045Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -530,15 +530,29 @@
       "blob": "428c2430c9b8002d1cf233f562633811bb649007",
       "bytes": 31372,
       "sha256": "6419193d4e51ab1502084bdd1394c1998ab2c4e796adb0dd73ebb4dc4f30e1ff"
+    },
+    {
+      "path": "s26-recomputed.txt",
+      "mode": "100644",
+      "blob": "5f51bb93d4b1264b1e60cb493c68246eb2311df2",
+      "bytes": 412,
+      "sha256": "b761aec06cf142c1930ec181b85d30f3b6272fdea134504720b076c5544c9ae0"
+    },
+    {
+      "path": "s26-review-final.md",
+      "mode": "100644",
+      "blob": "b19eea19d4e8b4264eb10294c69d8cc41f959d9a",
+      "bytes": 10439,
+      "sha256": "5936b3ec27f8ed2b7cbe2b81abe591d7e6d7cce33c1b4540f4b6afcb6a535fd1"
     }
   ],
   "progress": {
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "REVIEWING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "26-final",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [],
@@ -578,7 +592,8 @@
       "rC non-blocking N1-N7: band is close to a restatement of own costs; servicing revenue the old overline earns anyway; $300k floor light vs 12 s4.6 (Stage 36/Phase 12); one-cent float rounding in study schedule; approval paragraph omits three parts; two stale STATUS lines; four open items lack a closure check; handoff test count off by one. Study, CLI, I2, I3, I4, I5-I6 PASS on rC recomputation; union of portions covers all 51 files and every checklist item",
       "rA2 PASS (evidence/s26-rA2-report.md): rA B1/rB F1, rA B2, N1, N2, rB N1, rB N2 closed with independent probes; R1-R5, C1-C3, C5 timing, C11, I1, I2, I4, I5 pass. Non-blocking NB1 held late piece makes projections materially off (90-day case; open item 23 reworded with figures; owner to reconsider 9.26.34), NB2 no participant interest in the falling and cure months (open item 18 widened; Stage 27), NB3 record wording on note timing (9.26.35 and open item 22 corrected)",
       "rB2 FAIL (evidence/s26-rB2-report.md): earlier F2/C-3, F1 (C10 side), N1, N2 closed; R6-R9, C4-C7, C9-C11 pass. NEW B2-1 BLOCKING: a desk close records total capital as last reported unclamped (syndications.ts:175) and validation requires it >= 0 (:482-484): an open bank with negative reported total capital throws Invalid syndication close with invariants on and its save is refused on load; untested. Non-blocking: wording of outside-the-rule log lines when nothing is proposed; raw cents in log/change-list lines (Stage 35)",
-      "rC2 portion PASS, stage FAIL (evidence/s26-rC2-report.md): study, CLI, I2-I7, D1-D4 hold; C-1..C-3 closed. B2-1 confirmed independently and wider: also in runoff, and persists after capital recovers (every close re-read on load). Sibling search found no second defect. Non-blocking record additions C2-1..C2-5 and rB2 two wording points required in the same records edit"
+      "rC2 portion PASS, stage FAIL (evidence/s26-rC2-report.md): study, CLI, I2-I7, D1-D4 hold; C-1..C-3 closed. B2-1 confirmed independently and wider: also in runoff, and persists after capital recovers (every close re-read on load). Sibling search found no second defect. Non-blocking record additions C2-1..C2-5 and rB2 two wording points required in the same records edit",
+      "Fresh final review after round 2, fc534b210266101a8f58c03e0d1eb2cc161ecfcb: software PASS, verification FAIL only on test timeouts. B2-1 and C2-1..5 closed. Lint, tsc, CLI, 2916 independent cases pass. See s26-review-final.md and s26-recomputed.txt. Capital file 14/17 twice on isolated VM, different timeouts only (25-33% mean steal). No assertion failures after correction. No further fixes indicated."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -589,15 +604,17 @@
       "Batch A 20 s CI timeout history: retain, no timeout change",
       "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)"
     ],
-    "blockers": [],
+    "blockers": [
+      "No clean pass of the capital file in this host despite all 17 passing separately. Timeouts only. W13 and chain unspent."
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh independent verdict on cumulative evidence and delta since checkpoint 100. Investigate focused test timeout on unchanged code. No W13 or chain until review passes."
+    "nextAction": "Clear infrastructure blocker by passing untouched focused suite on a machine without contention. Then confirm independent verdict, inherited checks, W13, one chain, discovery and checkpoints. Preserve original failures. No Stage 27."
   },
-  "parent": "c5588e3d5deb3709f00cf7f4a2e472004c5b6118",
+  "parent": "cf4dd56d2bbc15bf9b044960bd4fd5029eb761a0",
   "event": "save",
-  "nonce": "b14bc908-2788-45bc-b0eb-b9910a03afbb",
-  "recordedAt": "2026-12-21T17:49:22.657Z"
+  "nonce": "279ea3cf-ffdb-4164-ab6d-2e875bd2c1cc",
+  "recordedAt": "2026-12-21T18:01:38.045Z"
 }
