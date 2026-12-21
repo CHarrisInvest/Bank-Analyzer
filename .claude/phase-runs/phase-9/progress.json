@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 150,
+  "sequence": 151,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:08:52.315Z"
+    "heartbeat": "2026-12-21T20:10:52.926Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
@@ -313,6 +313,13 @@
       "blob": "b6deb7cd48076128fdbcb7b9626a0f6fcea6e2e6",
       "bytes": 945,
       "sha256": "85495848bfc7bb785b3ab814ec3cfd288f778ddf2d95333236437af45f516d78"
+    },
+    {
+      "path": "s27-ra-sim.json",
+      "mode": "100644",
+      "blob": "49ef006fcf86a0ee172c47daee08797bc557fe71",
+      "bytes": 497,
+      "sha256": "4d42a2f15c1a9952ec740d1cbbf492c33180dbff63b2ed7e293c60e8bd3c68b3"
     }
   ],
   "progress": {
@@ -405,7 +412,9 @@
       {
         "id": "s27-ra-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-ra-sim.json"
       },
       {
         "id": "s27-ra2-eslint",
@@ -425,7 +434,9 @@
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
       "A1 W8 lock before file edits or results. Prior filing mix × current total loans, 105% upper appetite, 25% excess or room per quarter, shared purchase budget 10% opening cash divided by prior spread stress with existing legal and PCA headroom. Bank risk appetite only. Same-month activity, no historical mandates. No supplied games, pin or chain consumed."
     ],
-    "reviewFindings": [],
+    "reviewFindings": [
+      "A review of 7c45daa8 found two blockers, clean invented industry books crash on minute negative runoff after month 57 and natural Float32 accumulation after 306 months. Preserve cases in corrective tests. Await complete report."
+    ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
       "9.25.3 swap registration source check outstanding: owner",
@@ -442,10 +453,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "27 A replacement review, 7c45daa8. Config typecheck passed. Next capture s27-ra-sim. Await independent probes and report, verify candidate after review."
+    "nextAction": "27 A fresh reviewer found blocking errors in independent edge cases despite 97 focused tests passing. Await complete findings, inspect candidate and record verdict. No B. W8 games/chain/pin unused."
   },
-  "parent": "b7881747e2f9cec33b6fd6979c28af11e15bb3f5",
+  "parent": "04ebb5a5e8198ad15422ebb09f0006ee7001ba51",
   "event": "save",
-  "nonce": "ff93c4ca-cbe1-4086-855a-1740cabfb661",
-  "recordedAt": "2026-12-21T20:08:52.315Z"
+  "nonce": "1e7fee81-e7f7-4fc5-87bb-4dc72c71ec11",
+  "recordedAt": "2026-12-21T20:10:52.926Z"
 }
