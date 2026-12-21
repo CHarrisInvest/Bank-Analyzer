@@ -12,9 +12,9 @@ import type { GameState } from '../game/state';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
 
-const loanInvestment = new Set(['equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
+const loanInvestment = new Set(['trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
   'loans.sold', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
-const investments = new Set(['correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
+const investments = new Set(['trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
   'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
 const facilities = new Set(['premises.bought', 'software.bought', 'premises.sold', 'premises.closed']);
@@ -74,7 +74,7 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     } else if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) financing.borrowings += money;
     else if (equity.has(source) || source === 'entity.equity') financing.capitalAndDistributions += money;
     else {
-      if (source === 'loans.provision' || source === 'equipment.provision') adj.provision += operating;
+      if (source === 'loans.provision' || source === 'equipment.provision'||source==='trust.provision') adj.provision += operating;
       else if (source === 'operations.paid') adj.depreciation += operating;
       else if (source === 'tax.deferred') adj.deferred += operating;
       else if (source === 'parent.equityMethod' || source === 'entity.pickup') adj.equityMethod += operating;
@@ -128,6 +128,22 @@ function bankDetail(catalog: Catalog, state: GameState) {
       undrawn: undrawn[i] as number, chargedOff: loans.chargedOff[i] as number, recovered: loans.recovered[i] as number,
       provision: loans.provision[i] as number, allowance: loans.allowance[i] as number, unfunded: loans.unfunded[i] as number };
   });
+  // Segregated collateral backing debt remains bank credit. Sold pools
+  // contribute no loan arrears or ACL, even without capital relief.
+  for(const d of state.entityBooks?.trusts??[]){
+    const h=d.history.at(-1);
+    if(!h||h.month!==state.meta.monthIndex)continue;
+    const add=(id:string,acl:number,late:number,provision:number,charged=0,recovered=0)=>{
+      const row=credit.find(x=>x.id===id);
+      if(!row)throw Error('Missing pool product');
+      row.days30+=late;row.allowance+=acl;row.provision+=provision;
+      row.chargedOff+=charged;row.recovered+=recovered;
+    };
+    const p=h.placed?.result.pool;
+    if(p&&!p.sale)add(p.t.product,p.acl,0,p.acl);
+    for(const {flow:f} of h.receipts)if(!f.pool.sale)
+      add(f.pool.t.product,f.pool.acl,f.pool.late,f.provision,f.f.defaults,f.f.recovery);
+  }
   // summarize has already totaled the closing ladders.
   const holdings = catalog.securities.map((s,i) => ({ id: s.id, afs: securities.par[securityLadder(i,'afs')] as number,
     htm: securities.par[securityLadder(i,'htm')] as number }));

@@ -190,6 +190,7 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --securitization-example follows bank-owned pools through placement and runoff.",
   "  --merchant-example reconciles acquiring, sponsor and referral contracts through settlement.",
   "  --baas-example checks sponsor deposits, prepaid and payroll payments and HSA custody.",
   "  --ndfi-example checks LP calls, specialty draws, funded costs and recoveries.",
@@ -392,6 +393,7 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "securitization-example":{type:"boolean",default:false},
     "merchant-example":{type:"boolean",default:false},
     "baas-example":{type:"boolean",default:false},
     "ndfi-example":{type:"boolean",default:false},
@@ -470,6 +472,7 @@ if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./b
 if(args["dealer-corrections"]){const {dealerCorrections}=await import("./dealer-corrections");console.log(JSON.stringify(dealerCorrections()));process.exit(0);}
 if(args["correspondent-corrections"]){const {corrections,attainable}=await import("./correspondent-corrections");console.log(JSON.stringify({evidence:corrections(),study:attainable()}));process.exit(0);}
 if(args["warehouse-corrections"]){const {corrections}=await import("./warehouse-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
+if(args["securitization-example"]){const {example}=await import("./securitization");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["baas-example"]){const {example}=await import("./baas");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["ndfi-example"]){const {example}=await import("./ndfi");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["abl-example"]){const {example}=await import("./abl");console.log(JSON.stringify(example()));process.exit(0);}
@@ -1170,6 +1173,10 @@ while (ran < months && state.status === 'active') {
   if (args.checkpoints && (ran === 24 || ran === 120)) {
     const start = performance.now();
     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+    if(!state.businesses.cases.length) {
+      const {beforeTrust}=await import("../test/previous-books");
+      console.log("Without trust accounts",ran,engine.hash(beforeTrust(state)));
+    }
     if (!state.businesses.cases.length) {
       const prior = { ...state };
       Reflect.deleteProperty(prior,"management");console.log("Without management",ran,engine.hash(prior));

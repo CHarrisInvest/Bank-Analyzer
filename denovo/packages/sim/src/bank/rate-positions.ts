@@ -189,6 +189,11 @@ export function ratePositions(catalog: Catalog, bank: PlayerBank, rates: MarketR
   atCall(LINE.homeLoanBankStock, bank.borrowings.membershipStock + bank.borrowings.activityStock, dividendRate(catalog, rates), benchmarkKey(borrowing.homeLoanBank.dividend.benchmark));
 
   addSecurities(catalog, bank, rates, reinvestMonths, add);
+  for(const x of bank.trustPositions??[]){
+    const until=x.months,key=curveKey(until);
+    for(const [line,amount,rate] of [[LINE.securities,x.value,x.rate],[LINE['loans.specialty'],x.loan,x.coupon],[LINE.advances,x.debt,x.cost]] as const)
+      if(amount)add({line,amount,rate,payments:until,quiet:0,smm:0,until,floats:false,reset:rate,key,passUp:1,passDown:1,floor:0,discount:rate,discountKey:key,valued:true,cell:-1,assumed:false});
+  }
   // Named AFS exposure is low-liquidity and carries its own market mark.
   for(const h of bank.finance.holdings){
     const until=Math.max(0,h.due-nextMonth+1);

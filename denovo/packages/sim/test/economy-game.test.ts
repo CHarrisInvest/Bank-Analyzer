@@ -1,5 +1,5 @@
 import {beforeCards} from './pre-card-layout';
-import {beforeCorrespondent,previousBooks} from './previous-books';
+import {beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
 import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
@@ -298,7 +298,9 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
-    const v95at24=beforeCorrespondent(state);
+    // 2026-12-20 9.24, exact prior payload without three unused leaves.
+    expect(engine.hash(beforeTrust(state))).toBe('443c4ac310a51528');
+    const v95at24=beforeCorrespondent(beforeTrust(state));
     expect(engine.hash(v95at24)).toBe('ac55b6b3e9439ff5');
     const v65at24 = beforeCards(v95at24);
     expect(engine.hash(v65at24)).toBe('697710a90a4f77f2');
@@ -332,7 +334,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior24)).toBe('147c2d600c5b6e18');
     Reflect.deleteProperty(prior24, 'organization');
     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"443c4ac310a51528"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"29f46ab9a9e11f49"`);
     engine.advance(state, { target: { months: 96 }, stopOn: [] });
     expect(state.meta.monthIndex).toBe(120);
     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
@@ -340,7 +342,9 @@ describe('golden hashes, with an economy', () => {
     // 2026-12-17, 8.10, v67. Remove only the unused common book to verify v66.
     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
-    const v95at120=beforeCorrespondent(state);
+    // 2026-12-20 9.24, exact prior payload without three unused leaves.
+    expect(engine.hash(beforeTrust(state))).toBe('6c666d5cec736fb9');
+    const v95at120=beforeCorrespondent(beforeTrust(state));
     expect(engine.hash(v95at120)).toBe('4ae6e0022eca71d5');
     const v65at120 = beforeCards(v95at120);
     expect(engine.hash(v65at120)).toBe('7ab1e770a601a958');
@@ -374,7 +378,7 @@ describe('golden hashes, with an economy', () => {
     expect(engine.hash(prior120)).toBe('c6661f430dd6139e');
     Reflect.deleteProperty(prior120, 'organization');
     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"6c666d5cec736fb9"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"59be3dbec5abde9a"`);
   });
 });
 

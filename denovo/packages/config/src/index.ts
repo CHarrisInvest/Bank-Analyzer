@@ -139,3 +139,4 @@ export * from './treasury';
 export * from './cards';
 export * from './issuing';
 export * from './trust';
+export * from './securitization';

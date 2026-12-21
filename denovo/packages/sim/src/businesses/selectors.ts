@@ -1,3 +1,5 @@
+import {inventory} from './trust-inventory';
+import {pools} from './trust-pool';
 import {shortLaunch} from './powers';
 import {equipmentLines} from '@denovo/config';
 import {leaseQuote,leaseCurves,installation} from './lease-economics';
@@ -89,6 +91,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
+      ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
       equipment:s.entityBooks?.leases?.find(d=>d.id===c.id)?.history.at(-1)??null,
       sba:s.entityBooks?.sba?.find(d=>d.id===c.id)?.history.at(-1)??null,
@@ -197,6 +200,15 @@ export function businessView(
       const constraints = readiness(c, cash);
       if((c.terms.merchant||c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&!state.entityBooks?.services?.desks.some(d=>d.id===c.id))constraints.funding=false;
       if (entity) constraints.funding = entity.committed !== null || exposure(c.terms.route) === 0;
+      const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
+      if(c.terms.arranger){
+        const h=trust?.history.at(-1);
+        constraints.funding=!!trust&&!h?.unpaid;
+        constraints.staffing=!!h?.seats;
+        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
+        constraints.capacity=h?.capacity??0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      }
       const lease=state.entityBooks?.leases?.find(d=>d.id===c.id);
       if(c.terms.lease){
         const h=lease?.history.at(-1);
@@ -283,6 +295,9 @@ export function businessView(
       }
       return {
         ...c,
+        ...(c.terms.arranger?{securitization:{current:trust?.history.at(-1),deals:trust?.deals,policy:trust?.policy,
+          advice:catalog.config.securitization.advice,inventory:Object.keys(pools).map(product=>({product,...inventory(catalog,state,product)})),
+          guidance:'Select current owned cents by tier and vintage. Review staffing, monitoring, demand, rating, trustee and funding before signing. 5% vertical minimum. A failed transfer can fund only with explicit fallback. External servicing on private mortgages. Renew mandates and restart separately. Runoff preserves outstanding duties.'}}:{}),
         equipment:leaseQuote(catalog,state,c,lease),
         sba:sba??null,
         sbaQuote:c.terms.line==='sba'?estimate():null,

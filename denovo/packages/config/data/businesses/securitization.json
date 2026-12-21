@@ -1,0 +1,15 @@
+{
+ "schemaVersion":1,
+ "source":"07 §12 and 12 ID 34 retention and advice, 10 §3 floor, B §5 senior 50–100 bp, 1.5–3x stress. Auto and card senior use securities.json proxies. Other spreads, costs (cents), eligibility, stress, retention test, demand, runoff and bands are W8 judgments. Bands frozen before trials: fixed execution near $1M against 20–50 bp, two to six annual cycles.",
+ "tradingLimit":0.05,"minimum":0.05,"floor":0.2,"advice":[25000000000,50000000000],
+ "senior":{"auto":0.006,"card":0.0055,"mortgage":0.009,"equipment":0.008,"student":0.0095,"personal":0.01},
+ "mezzanine":0.025,"residual":0.105,"downgrade":0.012,"noise":0.002,"stress":3,
+ "legal":30000000,"rating":30000000,"trustee":8000000,"structure":32000000,"placement":0.001,
+ "fixed":2400000,"specialist":1700000,"monitor":200000,"review":500000,"capacity":30000000000,"step":1000000,
+ "minimumAge":3,"tiers":3,"weakShare":0.35,"maxLate":0.08,"baseEnhancement":0.08,"lossCover":2,"minimumResidual":0.025,
+ "demand":120000000000,"maxRetention":0.5,"capitalRate":0.08,"supervisory":0.5,
+ "service":0.0025,"collection":0.006,"trigger":0.06,"revolve":18,"cardLife":36,
+ "arrears":0.15,"cure":0.45,"prepay":0.08,"duration":0.5,"maxLife":5,"limit":0.8,
+ "bands":{"volume":[20000000000,50000000000],"months":[24,72]},"horizon":120,
+ "study":{"coupon":[0.055,0.065,0.075],"base":0.04,"loss":0.006,"term":48,"steps":100,"seats":3,"ramp":[6,12,24],"capital":0.12}
+}

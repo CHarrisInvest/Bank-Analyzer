@@ -1,7 +1,8 @@
+import {submitTrust} from '../businesses/securitization';
 import {submitLease} from '../businesses/equipment';
 import {editTreasury} from '../businesses/treasury';
 import {submitSba} from '../businesses/sba';
-import {registerMerchants,registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
+import {registerTrustPools,registerMerchants,registerPrograms,registerNdfi,registerAbl,registerWarehouse,registerCorrespondent,registerEquipment,registerMortgages,registerServicing,registerAgency,registerTrust,registerWealth} from "../businesses/catalog";
 import {submitServicing} from '../businesses/servicing';
 import {submitMortgage} from '../businesses/mortgage';
 import {profitability,type ProfitRequest} from '../businesses/health';
@@ -345,6 +346,7 @@ export interface Engine {
   distributions(state: GameState, amount?: number): ReturnType<typeof distributionView>;
   entityStatements(state: GameState,id:number,span?:Parameters<typeof entityStatements>[4],to?:number):ReturnType<typeof entityStatements>;
   profitability(state:GameState,request?:ProfitRequest):ReturnType<typeof profitability>;
+  previewSecuritization(state:GameState,order:NonNullable<DecisionPatch['securitization']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
   previewLease(state:GameState,lease:NonNullable<DecisionPatch["lease"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewSba(state:GameState,sba:NonNullable<DecisionPatch["sba"]>,request?:ForecastRequest):ReturnType<Engine["previewService"]>;
   previewAgencyTransfer(state:GameState,order:NonNullable<DecisionPatch['agencyTransfer']>,request?:ForecastRequest):ReturnType<Engine['previewService']>;
@@ -387,6 +389,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   registerMortgages(config,catalog.chart);
   registerServicing(config,catalog.chart);
   registerWealth(config,catalog.chart);
+  registerTrustPools(config,catalog.chart);
   registerMerchants(config,catalog.chart);
   registerPrograms(config,catalog.chart);
   registerNdfi(config,catalog.chart);
@@ -550,7 +553,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     // operating desk. Keep only the player's footprint in either projection.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
       const terms=copy.businesses.cases.find(x=>x.id===o.id)?.terms;
-      return o.action==='commit'&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
+      return o.action==='commit'&&!terms?.arranger&&!terms?.lease&&!terms?.mortgage&&!terms?.servicing&&terms?.line!=='sba';
     })&&state.industry&&industry&&markets){
       const current=state.industry;
       copy.entityBooks.services={desks:[],markets:(copy.franchise?.counties??[]).flatMap(k=>countyPools(config.service,markets,industry,current,k))};
@@ -720,12 +723,19 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       if(settings.poolSales.some(o=>catalog.loans[o.product]?.id==='sba_7a')&&state.bank.loans.sba?.some(x=>x.sold)||
         settings.loanActions.some(o=>['sell','participate','restructure'].includes(o.action)&&state.bank.loans.material.loans.some(l=>l.id===o.loan&&l.sbaSold)))
         return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};
+      if(settings.poolSales.some(o=>[patch.securitization?.issue?.product,...(state.entityBooks?.trusts??[]).map(d=>d.pending?.issue?.product)].includes(catalog.loans[o.product]?.id)))
+        return {ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
+      if(draft.entityBooks?.trusts&&(patch.style||patch.modes?.staffing)){
+        draft.entityBooks={...draft.entityBooks,trusts:draft.entityBooks.trusts.map(d=>d.exit!==undefined?d:
+          {...d,policy:{...d.policy,mode:settings.modes.staffing}})};
+      }
       const veto = submitBoard(catalog, markets, draft, settings, patch, calendar.isYearEnd(state.meta.monthIndex))
         ?? (patch.business !== undefined ? submitBusiness(catalog,regional,draft,patch.business) : null)
         ?? (patch.entityOrders !== undefined ? submitEntities(catalog,regional,draft,patch.entityOrders) : null)
         ?? (patch.mortgage!==undefined?submitMortgage(catalog,draft,patch.mortgage):null)
+        ?? (patch.securitization!==undefined?submitTrust(catalog,draft,patch.securitization):null)
         ?? (patch.lease!==undefined?submitLease(draft,patch.lease):null)
         ?? (patch.sba!==undefined?submitSba(draft,patch.sba):null)
         ?? (patch.servicing!==undefined?submitServicing(catalog,draft,patch.servicing):null)
@@ -848,6 +858,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     },
     previewTreasury(state,treasury,request={months:config.game.budgets.forecastMonths}){
       const copy={...state};const result=this.submitDecisions(copy,{treasury});
+      return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
+    },
+    previewSecuritization(state,securitization,request={months:config.game.budgets.forecastMonths}){
+      const copy={...state};const result=this.submitDecisions(copy,{securitization});
       return result.ok?{result,baseline:forecast(state,request),forecast:forecast(copy,request)}:{result,baseline:null,forecast:null};
     },
     previewLease(state,lease,request={months:config.game.budgets.forecastMonths}){

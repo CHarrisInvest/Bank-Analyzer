@@ -1,5 +1,5 @@
 import {heldByBank} from './merchant';
-import {leaseGain,leaseTiming} from './books';
+import {trustAssets,leaseGain,leaseTiming} from './books';
 import {trustClaims} from './trust';
 import {cardReceivable} from './cards';
 import {invalidTreasury} from './treasury-validation';
@@ -124,6 +124,12 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         return invalid;
       count++;
     }
+  for(const d of books.trusts??[]){
+    const b=s.businesses.cases.find(x=>x.id===d.id);
+    if(!b?.terms.arranger||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
+    if(b.terms.line==='securitization')count++;
+    else if(!books.children.some(x=>x.scope===d.id&&x.committed===d.paid))return invalid;
+  }
   for(const d of books.leases??[]){
     const b=s.businesses.cases.find(x=>x.id===d.id);
     if(!b?.terms.lease||(!packet&&!authorized({month:d.paid,id:d.id,action:'commit',amount:exposure(b.terms.route)},false)))return invalid;
@@ -241,7 +247,9 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       const loan = o?.action === 'advance' ? o.amount : 0;
       const lease=books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m);
       const variable=lease?lease.cost-lease.support*c.config.equipment.supportCost-lease.seats*c.config.equipment.producerCost*(b.status==='runoff'&&books.leases?.find(d=>d.id===x.scope)?.exit===m?2:1):0;
-      const expense = variable+row.fee + (o?.action === 'commit' ? o.amount : 0);
+      const desk=books.trusts?.find(d=>d.id===x.scope),trust=desk?.history.findLast(h=>h.month===m);
+      const office=trust?trust.cost-trust.seats*c.config.securitization.specialist*(desk?.exit===m?2:1):0;
+      const expense = office+variable+row.fee + (o?.action === 'commit' ? o.amount : 0);
       const service = books.services?.desks
         .find((d) => d.id === x.scope)
         ?.history.findLast((h) => h.month === m);
@@ -257,7 +265,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         r.activity.length !== chart.leaves.length ||
         r.closing.some((v) => !Number.isSafeInteger(v)) ||
         r.activity.some((v) => !Number.isSafeInteger(v)) ||
-        r.closing[at(roles.accruedExpenses)] !== -loan - (service?.merchant?.restricted??0) - (lease?.unpaid??0) - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
+        r.closing[at(roles.accruedExpenses)] !== -loan - (trust?.unpaid??0) - (service?.merchant?.restricted??0) - (lease?.unpaid??0) - (service?.unpaid ?? 0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===m)?.unpaid??0) ||
         Number(r.closing[at(roles.cash)]) < loan ||
         r.activity[at(codes.expense)] !== expense ||
         income.netIncome !== r.netIncome ||
@@ -311,7 +319,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
       s.mortgages?.reduce((v, d) => v + (d.history.findLast((r) => r.month === m)?.claim ?? 0), 0) ?? 0;
     if ((books.insuredReceivables?.findLast((r) => r.month === m)?.amount ?? 0) !== claim) return invalid;
     if (
-      bank.closing[at(codes.investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + heldByBank(books.services,m) + trustClaims(books.services,m) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
+      bank.closing[at(codes.investment)] !== trustAssets(books,m)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===m)?.right??0),0) + heldByBank(books.services,m) + trustClaims(books.services,m) + cardReceivable(books.services,m) + servicingAssets(books.servicing,m) + basis.carrying + basis.claims + claim ||
       bank.activity[at(codes.pickup)] !== -basis.pickup - basis.fee - external(books.services, m)-rentIncome(books.boxes,m)-leaseGain(books,m)
     )
       return invalid;

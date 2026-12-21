@@ -1,3 +1,4 @@
+import type {position} from '../businesses/securitization';
 import {openingFinance,type Finance} from '../corporate/terms';
 /**
  * One player bank: its ledger and the books behind it, and the checks that tie them together
@@ -25,6 +26,7 @@ import { createRateRiskBook, type RateRiskBook } from './rate-risk';
 import { createHedgeBook, hedgeProblems, hedgeTotals, type HedgeBook } from './hedges';
 
 export interface PlayerBank {
+  trustPositions?:ReturnType<typeof position>[];
   merchantPayable?:number;
   rewardPayable?:number;
   msr?: number;
@@ -162,6 +164,7 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
       if (held < 0 || !Number.isSafeInteger(held)) failures.push(`${bank.name}: a ${p.id} cohort holds ${held} cents`);
       balance += held;
     }
+    if(bank.trustPositions)for(const x of bank.trustPositions)if(x.product===p.id)balance+=x.loan;
     if(grid.ndfi?.product===product)balance+=grid.ndfi.balance;
     if(grid.abl?.product===product)balance+=grid.abl.balance;
     if(grid.warehouse?.product===product)balance+=grid.warehouse.balance;
@@ -171,7 +174,9 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     if ((loans.allowance[product] as number) < 0) failures.push(`${bank.name}: allowance for ${p.id} is negative (${loans.allowance[product]} cents)`);
   });
   for (const [account, balance] of loanAccounts) tie('loans', balance, account, 1);
-  tie('allowance for credit losses', total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
+  tie('trust securities',bank.trustPositions?.reduce((n,x)=>n+x.value,0)??0,'1340',1);
+  tie('trust debt',bank.trustPositions?.reduce((n,x)=>n+x.debt,0)??0,'2235',-1);
+  tie('allowance for credit losses', (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+total(loans.allowance)+(loans.equipment?.acl??0), catalog.roles.allowance, -1);
   tie('reserve for unfunded commitments', total(loans.unfunded), catalog.roles.unfundedReserve, -1);
   // Loans that are behind are part of their cohort, and the allowance rolls forward: what it was, with the month's provision for loans and recoveries, less what was charged off.
   const { late } = grid;

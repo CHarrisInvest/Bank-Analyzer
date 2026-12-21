@@ -31,8 +31,9 @@ export function sign(s: GameState, patch: DecisionPatch) {
   if (!result.ok)
     throw Error(JSON.stringify([patch, result, s.businesses.cases, s.businesses.events.at(-1)]));
 }
-export function openLease(terms: BusinessTerms = { line: 'equipment', lease, route }) {
+export function openLease(terms: BusinessTerms = { line: 'equipment', lease, route }, opening?:DecisionPatch) {
   const s = engine.newGame(setup);
+  if(opening)sign(s,opening);
   play(s);
   sign(s, { business: { month: 1, id: 1, action: 'launch', terms }, modes: { loanPricing: 'manual' } });
   play(s, 9);

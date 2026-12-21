@@ -125,7 +125,7 @@ export function taxRate(catalog: Catalog): number {
 
 /** The allowance for loans, the reserve for unfunded commitments, and what property taken in foreclosure has been written down since: none is deductible until the loss it is for is taken. */
 function sumAllowance(bank: PlayerBank): number {
-  let total = (bank.loans.equipment?.feeBasis??0)+(bank.loans.equipment?.acl??0)+propertyWrittenDown(bank.loans.workouts) + (bank.msrReserve ?? 0);
+  let total = (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+(bank.loans.equipment?.feeBasis??0)+(bank.loans.equipment?.acl??0)+propertyWrittenDown(bank.loans.workouts) + (bank.msrReserve ?? 0);
   for (let i = 0; i < bank.loans.allowance.length; i++) total += (bank.loans.allowance[i] as number) + (bank.loans.unfunded[i] as number);
   return total;
 }

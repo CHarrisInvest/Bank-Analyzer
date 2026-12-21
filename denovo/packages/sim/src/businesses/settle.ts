@@ -1,3 +1,4 @@
+import {trustDesk} from './securitization';
 import {supervisedPrograms} from '../game/compliance';
 import {leaseDesk} from './equipment';
 import {agencyBars,licenseExpiry} from './agency';
@@ -45,7 +46,7 @@ export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder)
 export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
   if(o.action==='capitalize'&&b.terms.wealth?.dealer&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
-  const desk=b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
+  const desk=b.terms.arranger?s.entityBooks.trusts?.find(d=>d.id===b.id):b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
     b.terms.merchant||b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
   const prior=desk?.history.findLast(h=>h.month<o.month);
   return !!prior&&prior.unpaid>=o.amount&&o.amount>0;
@@ -60,6 +61,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
     (o.action==='commit'&&b.terms.lease&&b.terms.route.mode==='partner'&&b.terms.line!=='leasingCompany'&&
       supervisedPrograms(s)>=c.config.programs.partners.mostPrograms) ||
     b.pending ||
+    (!cure&&b.terms.arranger&&(!b.terms.arranger.accepted||!b.terms.arranger.approved||b.terms.arranger.expires<=o.month+1||s.entityBooks?.trusts?.some(d=>d.id===b.id)))||
     (!cure&&b.terms.merchant&&(!b.terms.merchant.accepted||(s.entityBooks?.services?.desks.find(d=>d.id===o.id)?.history.at(-1)?.merchant?.carry.expires??b.terms.merchant.expires)<=o.month+1))||
     (b.terms.platform&&(!b.terms.platform.accepted||s.entityBooks?.services?.desks.some(d=>
       d.pool==='programs'&&d.completed===undefined&&s.businesses.cases.some(other=>other.id===d.id&&
@@ -103,7 +105,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   if (powers(c, regional, s, p, b.terms.route.mode).length) return;
   if (p.entity === 'bank')
     return o.action === 'commit' &&
-      ((b.terms.lease&&!s.entityBooks?.leases?.some(d=>d.id===o.id))||trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
+      ((b.terms.arranger||b.terms.lease&&!s.entityBooks?.leases?.some(d=>d.id===o.id))||trustHost(s,b)||canAttach(c,s,b.id,p.id)||serviceRoutes[p.id] || (p.id==='sba'&&!s.entityBooks?.sba?.some(d=>d.id===b.id)) || (b.terms.servicing && !s.entityBooks?.servicing?.some(d=>d.id===b.id)) || (b.terms.mortgage && !s.mortgages?.some((d) => d.id === b.id))) &&
       o.amount === exposure(b.terms.route) &&
       !s.entityBooks?.services?.desks.some((d) => d.id === o.id)
       ? b
@@ -118,7 +120,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
   }
   if (
     o.action === 'commit' &&
-    ((!o.amount && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
+    ((!o.amount && !b.terms.arranger && !b.terms.lease && !serviceRoutes[p.id] && !b.terms.mortgage && !b.terms.servicing) ||
       x?.committed !== null ||
       o.amount !== exposure(b.terms.route))
   )
@@ -189,7 +191,7 @@ function entry(
   });
 }
 
-function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
+export function safe(c: Catalog, s: GameState, month: number, register?: Covered[]) {
   const review = s.organization.parent?.review;
   if (
     review &&
@@ -403,6 +405,7 @@ export function settleEntities(
       if (!m || o.month !== month || !currentConsent(c, s, m, p) || !permitted(c, regional, s, o))
         return 'Authority unavailable';
       if (o.action === 'commit') {
+        if(b.terms.arranger)draft.trusts=[...(draft.trusts??[]),trustDesk(b,month,s.settings.modes.staffing)];
         if(b.terms.lease)draft.leases=[...(draft.leases??[]),leaseDesk(b.id,month)];
         const d = startDesk(c, b, month, s.settings.modes.staffing);
         if(b.terms.line==='sba')draft.sba=[...(draft.sba??[]),{id:b.id,paid:month,seats:0,portable:false,policy:{share:0,fee:c.config.sba.minimum,utilization:1},history:[]}];
@@ -420,7 +423,7 @@ export function settleEntities(
           draft.services={...draft.services,desks:draft.services.desks.map(t=>t.id===host.id?
            {...t,modules:[...(t.modules??[]),{id:b.id,name,paid:month}]}:t)};
         }
-        if (b.terms.line==="equipment" || d || addon || name || b.terms.line==='sba' || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
+        if (b.terms.line==="securitization" || b.terms.line==="equipment" || d || addon || name || b.terms.line==='sba' || b.terms.line === 'mortgage' || b.terms.line==='servicing') {
           if (d)
             draft.services = {
               ...draft.services,

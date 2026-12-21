@@ -1,5 +1,12 @@
+import type {Desk as TrustDesk} from './securitization';
 import {heldByBank} from './merchant';
 import type {LeaseDesk} from "./equipment";
+export function trustAssets(books:EntityBooks,m:number){
+ return (books.trusts??[]).reduce((n,d)=>{
+  const h=d.history.findLast(x=>x.month===m);
+  return n+(h?.placed?.rights?.right??0)+(h?.receipts.reduce((v,r)=>v+(r.rights?.right??0)+(r.rights?.advances??0),0)??0);
+ },0);
+}
 export function leaseTiming(books:EntityBooks,id:number,m:number){
  const h=books.leases?.find(x=>x.id===id)?.history.findLast(x=>x.month===m);
  return h?h.face+h.returned-h.stock:0;
@@ -68,6 +75,7 @@ export interface EntityBooks {
   boxes?:BoxBook[];
   insuredReceivables?: {month:number;amount:number}[];
   servicing?: Servicer[];
+  trusts?:TrustDesk[];
   leases?:LeaseDesk[];
   sba?: SbaDesk[];
   services?: Services;
@@ -96,6 +104,7 @@ export function compactEntities(b: EntityBooks, keep: number): EntityBooks {
   return {
     pending: b.pending,
     ...(b.boxes?{boxes:b.boxes.map(x=>({...x,history:x.history.slice(-keep)}))}:{}),
+    ...(b.trusts?{trusts:b.trusts.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
     ...(b.leases?{leases:b.leases.map(d=>({...d,history:d.history.slice(-keep),evidence:d.evidence.slice(-keep-101)}))}:{}),
     ...(b.sba?{sba:b.sba.map(d=>({...d,history:d.history.slice(-12)}))}:{}),
     ...(b.servicing?{servicing:b.servicing.map(d=>({...d,history:d.history.slice(-keep)}))}:{}),
@@ -238,7 +247,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
   const parent = interests(c, books, record.period, 2);
   const at = (code: string) => leafOf(c.chart, code);
   if (
-    closing[at(investment)] !== (books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
+    closing[at(investment)] !== trustAssets(books,record.period)+(books.sba??[]).reduce((v,d)=>v+(d.history.findLast(x=>x.month===record.period)?.right??0),0) + heldByBank(books.services,record.period) + trustClaims(books.services,record.period) + cardReceivable(books.services,record.period) + servicingAssets(books.servicing,record.period) + bank.carrying + parent.carrying + bank.claims + (books.insuredReceivables?.findLast(x=>x.month===record.period)?.amount??0) ||
     activity[at(pickup)] !== -bank.pickup - parent.pickup - bank.fee - external(books.services, record.period)-rentIncome(books.boxes,record.period)-leaseGain(books,record.period)
   )
     throw Error('Unmatched subsidiary investment or pickup');
@@ -249,7 +258,7 @@ export function eliminate(c: Catalog, record: PeriodRecord, books: EntityBooks |
     const loan = order?.action === 'advance' ? order.amount : 0;
     if (
       r.closing[at(c.roles.accruedExpenses)] !==
-        -loan - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
+        -loan - (books.trusts?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.services?.desks.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.merchant?.restricted??0) - (books.leases?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) - (books.servicing?.find(d=>d.id===x.scope)?.history.findLast(h=>h.month===record.period)?.unpaid??0) -
           (books.services?.desks.find((d) => d.id === x.scope)?.history.findLast((h) => h.month === record.period)
             ?.unpaid ?? 0) ||
       Number(r.activity[at(expense)]) < fee

@@ -233,7 +233,8 @@ export function financeProblem(
           const k = leafOf(chart, code);
           if (Number(after.closing[k]) - Number(before.closing[k]) !== netDebit(rows, code)) return bad;
         }
-        if (after.activity[leafOf(chart, '5240')] !== netDebit(rows, '5240')) return bad;
+        const trust=id===1?s.entityBooks?.trusts?.reduce((sum,d)=>sum+(d.history.findLast(h=>h.month===m)?.receipts.reduce((n,r)=>n+(r.opening.pool.sale?0:r.flow.expense),0)??0),0)??0:0;
+        if (after.activity[leafOf(chart, '5240')] !== netDebit(rows, '5240')+trust) return bad;
       }
   }
   if (

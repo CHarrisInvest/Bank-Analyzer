@@ -136,7 +136,7 @@ export function openIssue(
       reversals: 0,
       qualifying: 0,
       payments: 0,
-      balance: 0,
+      balance: 0, ...({} as {assigned?:number;pooled?:number}),
       available: 0,
       utilization: 0,
       late: 0,
@@ -255,7 +255,7 @@ export function authorize(c: Catalog, s: GameState, x: Closings, calendarMonth: 
       );
       s.bank.loans.approved[row] = round(v.initial * f * (r.approvals + r.converted) * Number(weights[k]));
       s.bank.loans.booked[row] = v.added;
-      let held = 0;
+      let held = (s.bank.trustPositions??[]).filter(x=>x.product===b.id).reduce((n,x)=>n+(x.tiers.reduce((v,t)=>v+(t.tier===k?t.amount:0),0)),0);
       for (let j = row * g.buckets; j < (row + 1) * g.buckets; j++) {
         held += Number(g.balance[j]);
         if (g.balance[j]) {

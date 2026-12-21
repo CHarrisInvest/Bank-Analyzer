@@ -127,7 +127,7 @@ const leaseClose = z.strictObject({
   disputed: n,
   reviewed: n,
   opening: n,
-  stock: n,
+  stock: n, assigned:n.optional(),
   face: n,
   residual: n,
   files: z.number().nonnegative(),
@@ -166,6 +166,7 @@ export const leaseBooks = z
           shock: z.number(),
           stress: z.number(),
           modify: z.boolean(),
+          assigned:z.array(z.strictObject({month:n,tier:n,amount:n.positive()})).optional(),
           signed: z.array(
             leaseVintage.pick({
               month: true,

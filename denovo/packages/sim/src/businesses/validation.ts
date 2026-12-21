@@ -1,3 +1,4 @@
+import {invalidTrusts} from './securitization';
 import {dealerStanding} from './dealer';
 import {brokerProgram} from '@denovo/config';
 import {supervisedPrograms} from '../game/compliance';
@@ -31,6 +32,7 @@ export function compactBusinesses(catalog: Catalog, state: GameState) {
 }
 
 export function businessProblem(catalog: Catalog, state: GameState, projection = false, tick = false) {
+  if(invalidTrusts(catalog,state,projection,tick))return 'Invalid trust assignment, placement or distribution';
   if(invalidEquipment(catalog,state,projection,tick))return 'Invalid lease schedules, settlement or mandate';
   if(state.entityBooks?.leases&&supervisedPrograms(state)>catalog.config.programs.partners.mostPrograms)return "Partner limit exceeded";
   if((state.entityBooks?.sba||state.bank.loans.sba)&&invalidSba(catalog,state,projection,tick))return 'Invalid SBA loan, servicing or settlement';
@@ -64,7 +66,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.granted&&(c.officer===undefined||c.officer>r.due)))return invalid;
     last = c.id;
     if (c.offer) {
-      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
+      const desk = state.entityBooks?.services?.desks.find(d => d.id === c.id)??state.entityBooks?.trusts?.find(d=>d.id===c.id)??state.entityBooks?.leases?.find(d=>d.id===c.id)??state.entityBooks?.sba?.find(d=>d.id===c.id)??state.mortgages?.find(d=>d.id===c.id)??state.entityBooks?.servicing?.find(d=>d.id===c.id);
       const o = c.offer;
       if (!desk || o.month <= desk.paid + 1 || o.month > next) return invalid;
       if ((!projection && !tick) || o.month === next) {
@@ -79,9 +81,9 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
       if(upgrade&&(upgrade!==source?.id||c.terms.route.mode==='buy'||
         source.terms.merchant?.model!==(c.terms.merchant?.model==='iso'?'referral':'iso')))return invalid;
       if(!source||source.id>=c.id||(source.terms.line!==p.id&&!(source.terms.line==='privateBanking'&&p.id==='networking'&&!lines.has(p.id)))||(!upgrade&&(source.terms.route.mode==='partner'||c.terms.route.mode!=='partner'||(source.terms.merchant&&c.terms.merchant?.model!=='referral')))||
-        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
+        ![...(state.entityBooks?.services?.desks.filter(d=>d.bank||source.terms.merchant||source.terms.agency)??[]),...(state.entityBooks?.trusts??[]),...(state.entityBooks?.leases??[]),...(state.entityBooks?.sba??[]),...(state.mortgages??[]),...(state.entityBooks?.servicing??[])].some(d=>d.id===source.id&&(d.exit===c.signed||source.pending==='runoff'&&c.signed===next))||
         b.cases.some(other=>other.id<c.id&&other.converts===source.id))return invalid;
-    }else if (lines.has(p.id)&&(!(c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
+    }else if (lines.has(p.id)&&(!(c.terms.arranger||c.terms.merchant||c.terms.platform||c.terms.agency||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.lease||c.terms.correspondent)||b.cases.some(x=>x.id<c.id&&x.terms.line===p.id&&
       !['cancelled','refused'].includes(x.status)&&!discharged(state,x,c.signed)))) return invalid;
     if (!['cancelled','refused'].includes(c.status)) lines.add(p.id);
     if (c.filed === null) {
@@ -98,7 +100,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
         ids.add(r.id);
       }
       const failed = c.reviews.some(r => r.granted === false) ||
-        (((!!c.terms.merchant&&!c.terms.merchant.accepted)||(!!c.terms.platform&&!c.terms.platform.accepted)||(!!c.terms.ndfi&&!c.terms.ndfi.accepted)||(!!c.terms.abl&&!c.terms.abl.accepted)||(!!c.terms.warehouse&&!c.terms.warehouse.accepted)||(!!c.terms.correspondent&&!c.terms.correspondent.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
+        (((!!c.terms.arranger&&(!c.terms.arranger.accepted||!c.terms.arranger.approved||c.terms.arranger.expires<=expected.earliest))||(!!c.terms.merchant&&!c.terms.merchant.accepted)||(!!c.terms.platform&&!c.terms.platform.accepted)||(!!c.terms.ndfi&&!c.terms.ndfi.accepted)||(!!c.terms.abl&&!c.terms.abl.accepted)||(!!c.terms.warehouse&&!c.terms.warehouse.accepted)||(!!c.terms.correspondent&&!c.terms.correspondent.accepted)||(!!c.terms.lease?.vendor&&(!c.terms.lease.vendor.accepted||c.effective===null&&c.terms.lease.vendor.expires<=Math.max(c.consent,expected.earliest)&&c.consent<next))||(!!c.terms.agency&&!c.terms.agency.accepted)||(!!c.terms.wealth?.dealer&&!c.terms.wealth.dealer.accepted)||(!!c.terms.wealth?.network&&!c.terms.wealth.network.accepted)||(!!c.terms.issuing&&!c.terms.issuing.accepted)||(!!c.terms.cards && !c.terms.cards.accepted)) && expected.earliest<next && c.status!=='cancelled');
       if (failed !== (c.status === 'refused')) return invalid;
       if (!failed && c.status !== 'cancelled') {
         if (c.reviews.some(r => r.granted === null && r.due < next) ||

@@ -1,3 +1,4 @@
+import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
 import {ndfi} from './ndfi';
@@ -133,6 +134,7 @@ export interface BankConfig {
   readonly abl:typeof abl;
   readonly warehouse:typeof warehouse;
   readonly correspondent:typeof correspondent;
+  readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
   readonly agency:typeof agencyConfig;
   readonly wealth:typeof wealthConfig;
@@ -242,6 +244,7 @@ export const bankConfig: BankConfig = {
   abl,
   warehouse,
   correspondent,
+  securitization,
   equipment:equipmentConfig,
   agency:agencyConfig,
   wealth:wealthConfig,

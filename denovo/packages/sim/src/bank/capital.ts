@@ -229,6 +229,10 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   const cash = leaf(catalog.roles.cash);
   items.push({ id: 'cash', exposure: cash, weight: rules.riskWeights.cash });
   let listed = cash;
+  for(const x of bank.trustPositions??[]){
+    items.push({id:'trust:'+x.id+':'+x.issued,exposure:x.balance||x.rwa,weight:x.balance?x.rwa/x.balance:1,...(!x.balance?{offBalance:true}:{})});
+    listed+=x.balance;
+  }
   const placement=leaf(catalog.config.correspondent.asset);
   if(placement){
     items.push({id:'dueFrom',exposure:placement,weight:catalog.config.correspondent.weight});
@@ -331,7 +335,7 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   if (operating) items.push({ id: "operatingCash", exposure: operating, weight: rules.riskWeights.cash });
   const financial = bank.financialInvestment ?? 0;
   if (financial) items.push({ id: "financialSubsidiaries", exposure: 0, weight: 0, grossInvestment: financial });
-  const rights=bank.msr??0;
+  const rights=(bank.msr??0)+(bank.trustPositions?.reduce((n,x)=>n+x.msr,0)??0);
   if(rights)items.push({id:'mortgageServicingRights',grossInvestment:rights,exposure:rights,weight:rules.riskWeights.deferredTaxAssets});
   const other = totalAssets(catalog, closing) - rights + allowance - unrealized - ociDta - deductedDta - timingDtaKept - listed - financial - operating;
   items.push({ id: 'otherAssets', exposure: other, weight: rules.riskWeights.otherAssets });
@@ -429,7 +433,7 @@ export function capitalFrom(
   let cblr: CblrStatus = 'notElected';
   if (inputs.cblrElected) {
     const rule = rules.cblr;
-    const qualifies = total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
+    const qualifies = leaf("1340")<=catalog.config.securitization.tradingLimit*total && total < rule.maxTotalAssets * 100 && offBalanceSheet <= rule.maxOffBalanceShareOfAssets * total && leverageRatio > rule.minLeverage;
     const graceLeft = inputs.cblrGraceQuartersUsed < rule.graceQuarters && bitsSet(inputs.cblrGraceHistory) < rule.graceQuartersInWindow;
     if (qualifies) cblr = 'qualifying';
     else if (leverageRatio > rule.graceMinLeverage && graceLeft) cblr = 'grace';
@@ -500,7 +504,7 @@ function netDta(bank: PlayerBank, optOut: boolean): { lossCarryforward: number; 
 }
 
 function allowanceOf(bank: PlayerBank): number {
-  let total = bank.loans.equipment?.acl??0;
+  let total = (bank.trustPositions?.reduce((n,x)=>n+x.acl,0)??0)+(bank.loans.equipment?.acl??0);
   for (let i = 0; i < bank.loans.allowance.length; i++) total += bank.loans.allowance[i] as number;
   return total;
 }

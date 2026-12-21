@@ -291,6 +291,9 @@
     {"code": "2245", "name": "Other subordinated principal", "callReport": {"line": "RC 19"}, "y9c": {"line": "HC 19"}},
     {"code": "2240", "name": "Qualifying subordinated notes", "callReport": {"line": "RC 19"}, "y9c": {"line": "HC 19"}},
     { "code": "1130", "name": "Interest-bearing due from domestic banks", "callReport": { "line": "RC 1.b", "mdrm": ["RCON0071"] }, "y9c": { "line": "HC 1.b" } },
+    {"code":"1340","name":"Retained trust securities at fair value","callReport":{"line":"RC 5"},"y9c":{"line":"HC 5"}},
+    {"code":"2235","name":"Secured trust financing","callReport":{"line":"RC 16"},"y9c":{"line":"HC 16"}},
+    {"code":"7185","name":"Net securitization income","callReport":{"line":"RI 5.g"},"y9c":{"line":"HI 5.g"}},
     { "code": "4215", "name": "Interest on balances at domestic banks", "callReport": { "line": "RI 1.c", "mdrm": ["RIAD4115"] }, "y9c": { "line": "HI 1.c" } }
   ]
 }

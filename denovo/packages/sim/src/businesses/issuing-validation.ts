@@ -68,7 +68,7 @@ const record = z.strictObject({
         reversals: cents,
         qualifying: cents,
         payments: cents,
-        balance: cents,
+        balance: cents,assigned:cents.optional(),pooled:cents.optional(),
         available: cents,
         utilization: count,
         late: cents,
@@ -205,9 +205,9 @@ export function invalidIssuing(
           v.added !== round(v.initial * Number(weights[k]) * h.won * f),
       ) ||
       b.qualifying !== b.purchases - b.reversals ||
-      b.balance !== b.opening + b.qualifying - b.payments - b.chargedOff ||
-      b.utilization !== (b.limit ? b.balance / b.limit : 0) ||
-      b.available !== (h.authority ? Math.max(0, b.limit - b.balance) : 0) ||
+      b.balance !== b.opening + b.qualifying - b.payments - b.chargedOff - (b.assigned??0) ||
+      b.utilization !== (b.limit ? (b.balance+(b.pooled??0)) / b.limit : 0) ||
+      b.available !== (h.authority ? Math.max(0, b.limit - b.balance - (b.pooled??0)) : 0) ||
       ((old || first) &&
         (b.opening !== (old?.balance ?? 0) ||
           b.allowance !== (old?.allowance ?? 0) + b.provision + b.recovered - b.chargedOff))

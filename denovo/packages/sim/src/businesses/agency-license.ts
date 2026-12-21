@@ -179,6 +179,10 @@ export function invalidLicenses(c: Catalog, s: GameState, b: BusinessCase, next:
   return !!latest && b.status === 'effective' && latest.restarted === null;
 }
 export function discharged(s: GameState, b: BusinessCase, month: number) {
+  if(b.terms.arranger&&b.status==='runoff'){
+    const d=s.entityBooks?.trusts?.find(x=>x.id===b.id);
+    return d?d.completed!==undefined&&d.completed<month:b.effective!==null&&b.effective<month;
+  }
   if (b.terms.lease && b.status === 'runoff') {
     const desk = s.entityBooks?.leases?.find(d=>d.id===b.id);
     // An uncommitted mandate cannot accrue obligations or a desk close.

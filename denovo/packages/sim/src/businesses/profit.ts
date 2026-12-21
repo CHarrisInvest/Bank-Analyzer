@@ -475,6 +475,22 @@ export function capture(
     f.accounts=s.entityBooks.boxes.reduce((v,b)=>v+b.occupied,0);
     products.set('boxes',f);
   }
+  for(const d of s.entityBooks?.trusts??[]){
+    const f=row(named(s,d.id),'business.'+d.id),h=d.history.at(-1);
+    products.set(f.product,f);
+    if(!h||h.month!==month)continue;
+    f.transactions=h.receipts.length+Number(!!h.placed);
+    f.fte=named(s,d.id)==='securitization'?h.seats:0;
+    f.payout=h.partner;f.platform=h.cost;
+    for(const x of b.trustPositions??[])if(x.id===d.id){
+      const rights=b.capital?.items.find(i=>i.id==='mortgageServicingRights');
+      const share=rights?.grossInvestment?rights.exposure/rights.grossInvestment:1;
+      const rwa=x.rwa+x.msr*share*c.config.capital.riskWeights.deferredTaxAssets+x.advances*c.config.capital.riskWeights.otherAssets;
+      f.deduction+=round(x.msr*(1-share));
+      f.rwa+=rwa;alm.rwa-=rwa;f.balance+=x.balance+x.msr+x.advances;
+      f.ftp-=round(((x.balance+x.msr-x.debt)*match.curve(Math.max(1,x.months/2))+x.advances*match.overnight)/12);
+    }
+  }
   for(const d of s.entityBooks?.leases??[]){
     if(named(s,d.id)!=='equipment'&&d.history.at(-1)?.campaign)
       products.set('business.'+d.id,row('referrals','referrals.'+d.id));

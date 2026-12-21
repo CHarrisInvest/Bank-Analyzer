@@ -38,3 +38,14 @@ export function beforeCorrespondent(s: GameState) {
   return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
+
+// 20 December 2026, 9.24. A comparison is valid only with no trust balances or activity.
+export function beforeTrust(s: GameState) {
+  const shrink=(v:Float64Array)=>{
+    if(v.slice(-3).some(n=>n!==0))throw Error('Nonzero trust ledger');
+    return v.slice(0,-3);
+  };
+  const {ledger}=s.bank;
+  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
+    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
+}

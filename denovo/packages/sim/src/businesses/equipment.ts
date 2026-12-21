@@ -37,7 +37,7 @@ export function leaseRow(month: number) {
     disputed: 0,
     reviewed: 0,
     opening: 0,
-    stock: 0,
+    stock: 0, ...({} as {assigned?:number}),
     face: 0,
     residual: 0,
     files: 0,
@@ -58,6 +58,7 @@ export function leaseRow(month: number) {
 }
 type Row = ReturnType<typeof leaseRow>;
 export interface LeaseEvidence {
+  assigned?:{month:number;tier:number;amount:number}[];
   month: number;
   signed: Pick<Vintage, 'month' | 'tier' | 'cost' | 'coupon' | 'fee' | 'risk' | 'severity'>[];
   shock: number;
@@ -324,6 +325,7 @@ export function settleSchedule(
   }
   h.life = h.stock ? h.life / h.stock : 0;
   h.stock += h.returned;
+  if(observation.assigned)assignEquipment(cohorts,h,observation.assigned);
   h.provision = h.acl - (prior?.acl ?? 0) + h.chargeOff - h.recovered;
 }
 export function leaseExpense(
@@ -455,4 +457,22 @@ export function postEquipment(c: Catalog, s: GameState, phase: 'feesAndCustomers
     }
   }
   s.bank.loans.equipment = { investment, acl, late, positions, feeBasis };
+}
+
+// Assign only performing slices. The original signed terms and arrears
+// remain immutable. Replay applies the same instruction after collection.
+export function assignEquipment(cohorts:Vintage[],h:Row,assignments:NonNullable<LeaseEvidence['assigned']>){
+ for(const a of assignments){
+  const x=cohorts.find(x=>x.month===a.month&&x.tier===a.tier);
+  if(!x)throw Error('Unknown equipment vintage');
+  const v=performing(x);
+  if(a.amount>v.basis)throw Error('Assigned lease arrears');
+  const ratio=a.amount/v.basis,fee=round(v.fee*ratio),residual=round(v.residual*ratio);
+  const acl=round(h.acl*(a.amount/h.stock));
+  h.assigned=(h.assigned??0)+a.amount;
+  h.acl-=acl;h.provision-=acl;
+  h.stock-=a.amount;h.face-=a.amount+fee;h.residual-=residual;
+  x.investment-=a.amount;x.principal-=a.amount+fee;x.residual-=residual;
+  x.rent-=round(v.rent*ratio);x.units=Math.max(0,x.units-v.units*ratio);
+ }
 }

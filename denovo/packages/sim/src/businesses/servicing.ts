@@ -84,12 +84,13 @@ export function lockServicing(c: Catalog, s: GameState) {
     h.seats = d.seats;
     const ramp = 'rampMonths' in r ? Math.min(1, (month - d.paid) / r.rampMonths) : 1;
     const files = last?.files ?? 0;
-    const workload =
+    const trustWork=(s.bank.trustPositions??[]).reduce((n,x)=>n+(x.servicer===d.id&&x.msr?x.stock:0),0);
+    const workload = trustWork/q.ticket+
       files * (1 + ((last?.late ?? 0) / (h.beginning || 1)) * (q.delinquent / q.performing - 1));
     h.capacity = Math.floor(d.seats * q.capacity * ramp);
     h.queue = Math.ceil(Math.max(0, workload - h.capacity));
     const funding =
-      deskCash(c, s, d) -
+      deskCash(c, s, d) - round(trustWork*q.reserve) -
       (partner ? round((files * q.outsourced) / 12) : fixed(q, seats, files)) -
       round(d.cohorts.reduce((n, x) => n + (x.channel === 'external' ? 0 : x.par), 0) * q.reserve);
     const capital = s.bank.capital,

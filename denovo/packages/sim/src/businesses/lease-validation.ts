@@ -34,6 +34,7 @@ function invalidRights(c: Catalog, d: LeaseDesk, t: LeaseContract, next: number,
     const booked = d.history[record.month - next + d.history.length];
     if (booked)
       for (const k of [
+        'assigned',
         'opened',
         'fees',
         'stock',
@@ -233,7 +234,7 @@ export function invalidEquipment(c: Catalog, s: GameState, packet: boolean, tick
         a.opened > a.capacity * t.ticket ||
         (a.opened && (a.reason || (d.exit !== undefined && d.exit <= a.month))) ||
         a.stock !==
-          a.opening +
+          a.opening - (a.assigned??0) +
             a.opened -
             a.fees -
             a.principal -

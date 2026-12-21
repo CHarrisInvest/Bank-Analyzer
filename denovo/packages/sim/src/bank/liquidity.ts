@@ -253,6 +253,10 @@ export function liquidityMeasures(catalog: Catalog, bank: PlayerBank, rates: Mar
         loanBalances(bank.loans, byProduct);
         let fundingForLoans = 0;
         catalog.loans.forEach((p, i) => (fundingForLoans += (byProduct[i] as number) * (p.family === 'residential' ? required.residentialLoans : required.loans)));
+        for(const x of bank.trustPositions??[])if(x.loan){
+          const mortgage=catalog.loans.find(p=>p.id===x.product)?.family==='residential';
+          fundingForLoans+=x.loan*(mortgage?required.residentialLoans:required.loans);
+        }
         const otherAssets = Math.max(0, assets - cash - fedFundsSold - loans - worth);
         const needed = fundingForLoans + fundingForSecurities + otherAssets * required.otherAssets + undrawn * required.commitments;
         return { netOutflows, available, needed };

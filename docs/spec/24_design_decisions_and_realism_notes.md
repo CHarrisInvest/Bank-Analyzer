@@ -13102,3 +13102,73 @@ No acceptance run. Stop under CLAUDE §§8.2 and 8.10. Stage 24
 Securitization needs separate authorization and a fresh session.
 Preserve 34–36 for industry, screens and acceptance, Phase 10 for
 transactions, 11 for wider automation and reporting, 12 for calibration.
+
+### 2026-12-21 — Phase 9 Stage 24 — Securitization
+
+Confirmed 9.P1, catalog 34, after 1–5, 6–7, 11 and 16 including
+corrections. [Defaults 9.24.1–18](OWNER_DECISIONS.md#phase-9-stage-24--securitization)
+and [worked examples, sensitivity tables and all timings](../../denovo/README.md#securitization).
+Use `pnpm sim:run --securitization-example` for JSON evidence.
+
+The clean cloud branch lagged at 5873b5ec. Fetched and verified
+82b12053 over 7abc48b2 on de-novo. [Stage 23](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50694801779)
+passed all six jobs after Batch A timed out at 21.054 s and passed
+at 16.266 s on retry. The unchanged 20 s limit and full coverage
+remain. 2,688 Vitest, 88 Playwright once each. Keep the Stage 21
+22.005 / 16.988 s history and Stage 22 first-attempt success.
+
+Under 07 §12 and 12 §§1–7 an operating subsidiary can arrange, with
+bank sponsorship and separate capital, costs, return and eliminations.
+Require signed parties, approvals, explicit strategic actions, funded
+commitment and effective common authority. No extra license clock.
+Staffing, technology, monitoring and funding limit a reviewed desk.
+Partner conversion, suspension and runoff preserve the old obligations.
+Buy remains a proposal. Explicit renewal and restart remain separate.
+
+Owned performing tier/vintage slices, with eligibility checked again
+at 11a after credit and competing claims. Direct and indirect auto,
+own-card master trust, private mortgages, equipment lease investment,
+student and personal loans. Tested actual partner production for both
+student and personal. Replenish only from eligible owned card balances.
+The study assumes no additional card inventory. No new deposit, loan,
+county pool, ABS purchase or attributed filing yield.
+
+Stress changes rating, bid, spreads, prepayments, arrears and losses.
+Price discounted principal and coupon over estimated life. Allocate
+principal senior first and losses junior first. Preserve vertical 5%
+minimum, servicing, custody and delayed advances. Separate accounting
+transfer, significant transfer and simplified SSFA with 20% floor.
+Untransferred risk stays on underlying RWA. Secured debt and loans
+remain gross. Schedules include principal, costs, provision, retained
+marks, funding, FTP, tax, liquidity, NII/EVE and regulatory detail.
+Weighted terms, single arrears bucket, servicing and legal evidence
+are approximations. No guaranteed liquidity or relief.
+
+| Evidence | Result |
+|---|---|
+| Index 17 | $125,720.36 basis, $117,508.93 proceeds, $6,184.70 retained, −$2,026.73 gain |
+| Costs and reserve | $1,000,119.43 paid, $2,187.03 ACL released, $9,114.44 retained RWA |
+| Index 18 | $156,820.36 collateral, $134,081.39 financing, $3,065.27 ACL |
+| Index 19 | Failed placement costs $600,000. Retained $5,741.52, debt $128,888.66 |
+| Exit | Index 22 runoff, 78 complete |
+| Lease | Automatic shortfall $697,024.38. Upfront reserves permit $4,179.42 pool |
+| Frozen W8 | $200–500M, 24–72 months. Advice $250–500M only |
+| Both methods | 72 curves, 16 sign changes, none attainable. Second seat reverses mortgage contribution |
+| 432 ramps | 22 conditional recoveries, 98–120 months. No funded sustained recovery |
+| Independent | 8,084 price points and endpoints, 51,840 monthly cash and contribution checks |
+| Inherited examples | 29 byte-identical, 4 with only new zero statement and schedule rows |
+| W13 | Six strict passes. Forecast 113.85 → 110.30 ms, preview 140.68 → 142.15 ms |
+| Verification | 14/14 in 913.476 s. Fresh 2,710 Vitest in 188 files and 88 Playwright in 11 exactly once |
+| Local Batch A / outlook fan / national plan | 11.498 / 8.630 / 10.3 s |
+| Save 104 → 105, rule 47 → 48 | Securitization schema 1. Compressed 25,372,385 → 25,372,717 bytes |
+| Month 24 / 120 | 7452c2fef6fe42fe / db257385cb492268. Removing three zero leaves restores 8632f71f0c34a778 / bd36ea912616414e |
+| Inactive | Unchanged $9,100,942.66 cumulative NI, $3,420,425.50 trailing NI and 20.94% RAROC |
+| Severe plan | $23,097,682.30 peak gap at 141. Both 24-month paths survived |
+
+Preserve 12 marked lines, build warnings, beta differences, fee
+concentrations, earlier misses, 463 unresolved fiduciary filings
+($328,276,000), conditional Phase 8 acceptance and owner-machine checks.
+No acceptance run. Stop under CLAUDE §§8.2 and 8.10 after Stage 24.
+Stage 25 Customer derivatives requires separate owner authorization
+and a fresh session. Keep 34 industry, 35 screens, 36 acceptance,
+Phase 10 transactions, 11 wider automation and 12 calibration.

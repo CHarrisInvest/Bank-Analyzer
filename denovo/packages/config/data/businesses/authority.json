@@ -50,6 +50,8 @@
     {"id": "custody", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
     {"id": "institutional", "entity": "bank", "addonOf": "custody", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
     {"id": "retirement", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
-    {"id": "collective", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."}
+    {"id": "collective", "entity": "bank", "addonOf": "trust", "modes": ["build"], "power": "ordinary", "note": "Internal trust service on the funded bank platform. No separate provider, book purchase or team."},
+    {"id":"securitization","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"34. ABS issuance. $250–500M advice. Bank owns collateral and signs each issue."},
+    {"id":"securitizationOffice","entity":"bank_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"34. Bank subsidiary arranges. Bank retains sponsor obligations. $250–500M advice."}
   ]
 }
