@@ -1,0 +1,19 @@
+{
+  "id": "s27-c1-baseinstall",
+  "argv": [
+    "pnpm",
+    "install",
+    "--offline",
+    "--frozen-lockfile"
+  ],
+  "cwd": "/workspace/scratch/stage27/c1-control/denovo",
+  "tip": "e192c18c9053a6b114599558fd47b936a3d006e9",
+  "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
+  "started": "2026-12-21T23:44:06.208Z",
+  "wrapperPid": 169863,
+  "pid": 170252,
+  "finished": "2026-12-21T23:44:07.395Z",
+  "exit": 0,
+  "signal": null,
+  "logSha256": "56871da9b957a2c1729661bcfd3d4d73c4078f73bab10d49a3ec1e673c33d552"
+}

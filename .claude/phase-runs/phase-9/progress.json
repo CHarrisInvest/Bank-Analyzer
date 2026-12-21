@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 259,
+  "sequence": 260,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:43:37.593Z"
+    "heartbeat": "2026-12-21T23:44:17.894Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -453,6 +453,13 @@
       "blob": "c8725c4fce005b39af77924525fa0b78511c80f1",
       "bytes": 1655,
       "sha256": "e706639c47487af650fcccd8f9861c7800628268a0adc34cfab9255ddd328a90"
+    },
+    {
+      "path": "s27-c1-baseinstall.json",
+      "mode": "100644",
+      "blob": "9565c4cb3504ea41ed1b6ecd28d592a15d3e4cbc",
+      "bytes": 525,
+      "sha256": "c893db01e36da73977db4ee0c97872e093b1881a4c57adba781e93e18030bab1"
     },
     {
       "path": "s27-c1-franchise.json",
@@ -1717,7 +1724,9 @@
       {
         "id": "s27-c1-baseinstall",
         "command": "pnpm install --offline --frozen-lockfile",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1-baseinstall.json"
       },
       {
         "id": "s27-c1-basefranchise",
@@ -1782,10 +1791,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run offline frozen install then franchise diagnostic on detached official Stage 26 HEAD under original limits, remove only own clean worktree. C1 paused."
+    "nextAction": "Control worktree clean with original Stage 26 tree 080a84febcbdd0fe9e465adb798176ed5d1e389d, same franchise file and config, offline frozen install exit 0. Capture single-worker full franchise file on control."
   },
-  "parent": "34ce9bb779baef7fab4065cdd8c7175b0ab22010",
+  "parent": "e192c18c9053a6b114599558fd47b936a3d006e9",
   "event": "save",
-  "nonce": "564e4985-5a6c-4495-bd9b-9e37f01f9b71",
-  "recordedAt": "2026-12-21T23:43:37.593Z"
+  "nonce": "1551a763-d169-43a2-ab6a-df27dd6eea57",
+  "recordedAt": "2026-12-21T23:44:17.894Z"
 }
