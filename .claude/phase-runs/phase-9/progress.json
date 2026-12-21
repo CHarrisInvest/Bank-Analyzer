@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 63,
+  "sequence": 64,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T09:59:46.368Z"
+    "heartbeat": "2026-12-21T10:09:54.217Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
@@ -469,8 +469,8 @@
     "ciCheck": null,
     "nextAction": "Reviewers A and B FAILED candidate 32e725d7. Run reviewer C (study, CLI example, inherited equivalence, records, integration boundaries) on the same candidate, then ONE corrective round: fix rA B1/rB F1, rA B2, and take the conforming course for 9.26.18-20 (rule advises only, per 9.P1d); then fresh re-review and final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "fcdbcc00145a5c3e8b1857c238e82c09aadb1d9d",
-  "event": "save",
-  "nonce": "1ab5940a-a767-4973-9a09-5e6b2d813075",
-  "recordedAt": "2026-12-21T09:59:46.368Z"
+  "parent": "2a2a3283ca965b8e194cfcf55409aea58dca4322",
+  "event": "heartbeat",
+  "nonce": "aeab47e2-7287-4db2-88ec-e6894cdd27cd",
+  "recordedAt": "2026-12-21T10:09:54.217Z"
 }
