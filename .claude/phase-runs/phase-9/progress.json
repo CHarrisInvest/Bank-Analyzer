@@ -2,15 +2,23 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 130,
+  "sequence": 131,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:38:33.322Z"
+    "heartbeat": "2026-12-21T18:45:48.377Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "080a84febcbdd0fe9e465adb798176ed5d1e389d",
-  "files": [],
+  "candidate": "fc494f7590b318a9b7ad895cfe974792f9491d66",
+  "files": [
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "3dff3b6941c6434c1c77978f578282baf1877334",
+      "bytes": 237089,
+      "sha256": "72474bf74c027c808ec651763d8bba57aa3384938db3391256687cd81b3e4f92"
+    }
+  ],
   "evidence": [
     {
       "path": "s26-attempt-1.txt",
@@ -46,6 +54,13 @@
       "blob": "9cd2cf3be85b31051b781453a01e95a44df721bd",
       "bytes": 11873,
       "sha256": "0b41b465fcfe5971231f44d4ee5ee9f441edd3e94721bbc737d2c48e09d9d4e9"
+    },
+    {
+      "path": "s26-ci.md",
+      "mode": "100644",
+      "blob": "b0c7e21e4cdbbc6ff64d4932bc7096a56333e878",
+      "bytes": 1331,
+      "sha256": "b5cff6a888cd39c0e7d58890e627014ad7e54ca360a1c039d7e38288391d29d9"
     },
     {
       "path": "s26-design.md",
@@ -177,8 +192,8 @@
   "progress": {
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
-    "lastApprovedStage": 25,
-    "status": "PENDING_CI",
+    "lastApprovedStage": 26,
+    "status": "DONE",
     "unit": "26-evidence",
     "role": "coordinator",
     "completedUnits": [
@@ -257,7 +272,8 @@
       "rB2 FAIL (evidence/s26-rB2-report.md): earlier F2/C-3, F1 (C10 side), N1, N2 closed; R6-R9, C4-C7, C9-C11 pass. NEW B2-1 BLOCKING: a desk close records total capital as last reported unclamped (syndications.ts:175) and validation requires it >= 0 (:482-484): an open bank with negative reported total capital throws Invalid syndication close with invariants on and its save is refused on load; untested. Non-blocking: wording of outside-the-rule log lines when nothing is proposed; raw cents in log/change-list lines (Stage 35)",
       "rC2 portion PASS, stage FAIL (evidence/s26-rC2-report.md): study, CLI, I2-I7, D1-D4 hold; C-1..C-3 closed. B2-1 confirmed independently and wider: also in runoff, and persists after capital recovers (every close re-read on load). Sibling search found no second defect. Non-blocking record additions C2-1..C2-5 and rB2 two wording points required in the same records edit",
       "Fresh final review after round 2, fc534b210266101a8f58c03e0d1eb2cc161ecfcb: software PASS, verification FAIL only on test timeouts. B2-1 and C2-1..5 closed. Lint, tsc, CLI, 2916 independent cases pass. See s26-review-final.md and s26-recomputed.txt. Capital file 14/17 twice on isolated VM, different timeouts only (25-33% mean steal). No assertion failures after correction. No further fixes indicated.",
-      "Independent software PASS condition met. Clean unchanged focused gates passed on isolated hosted job 156999639672, including all 17 capital cases and corporate browser suite, after exact candidate match. Host-specific timeouts retained."
+      "Independent software PASS condition met. Clean unchanged focused gates passed on isolated hosted job 156999639672, including all 17 capital cases and corporate browser suite, after exact candidate match. Host-specific timeouts retained.",
+      "Final receipt s26-ci.md: 6/6 on attempt one; Vitest 2935, Playwright 88, exactly once. Stage 26 complete."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -266,17 +282,18 @@
       "Five-bank fee concentrations 82.94% and 83.032%: explain at Stage 34",
       "W12 Edge references, accelerated Chrome, forecast investigation: Phase 12 under 8.15.11",
       "Batch A 20 s CI timeout history: retain, no timeout change",
-      "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)"
+      "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)",
+      "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat."
     ],
     "blockers": [],
     "wholeStagePass": true,
     "localGatesPass": true,
     "ciRun": "50871374251",
-    "ciCheck": null,
-    "nextAction": "Monitor phase-9 workflow_dispatch run 50871374251 for c5c44b2dd960b032f30c1cddab0eb51599da1766. Check six jobs and consolidated log. On success save DONE, release, merge to de-novo per owner and stop."
+    "ciCheck": "157022682903",
+    "nextAction": "STOP after Stage 26. Owner authorized this stage only to merge to de-novo. On a new explicit Codex invocation verify this receipt, restore STATUS, consult docs/spec/CODEX_PHASE_9.md and carry forward all STATUS open items. No automatic continuation."
   },
-  "parent": "464ff832e38beaa1c89e3ff897da0f6a713ec0c6",
+  "parent": "97b2e7920b6776bc1522b079d90a6f7ffde51d66",
   "event": "save",
-  "nonce": "f5aaa04f-fc61-4f0c-8e6d-9f7546feb8c7",
-  "recordedAt": "2026-12-21T18:38:33.322Z"
+  "nonce": "80a208c3-7d63-4cda-a61f-2db7d471cbc4",
+  "recordedAt": "2026-12-21T18:45:48.377Z"
 }
