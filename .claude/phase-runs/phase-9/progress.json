@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 60,
+  "sequence": 61,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T09:31:34.945Z"
+    "heartbeat": "2026-12-21T09:40:10.192Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
@@ -404,6 +404,13 @@
       "blob": "6ffae3fe47876538d7feadc5b3a672be7107e477",
       "bytes": 11850,
       "sha256": "72b115bcc6578df929ab06a37b9fb56ea9eb00d7b423be8818cd4e24a053d3c1"
+    },
+    {
+      "path": "s26-rA-report.md",
+      "mode": "100644",
+      "blob": "f61ffaeff1245e0d7d12c532bedfbb134761f438",
+      "bytes": 15464,
+      "sha256": "ff5259e1dbdb9eb8a87db9cd8033ea4b55bb1409233862ab6b418eefdb6d6498"
     }
   ],
   "progress": {
@@ -411,7 +418,7 @@
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
     "status": "REVIEWING",
-    "unit": "26-review-A",
+    "unit": "26-review-B",
     "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
@@ -430,7 +437,11 @@
       "Whole-stage diff is 51 files, 5,965 insertions: split across three fresh reviewers with a final combined verdict (run-phase whole-stage review rule)",
       "Reviewer A attempt 1 was cut off about a minute after start (07:51 UTC) by the account usage limit (HTTP 429, reset 08:30 UTC): no verdict, no findings, candidate tree unchanged at 32e725d7; lease kept by supervised heartbeats to 09:20 UTC. A fresh reviewer A started 09:22 UTC"
     ],
-    "reviewFindings": [],
+    "reviewFindings": [
+      "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
+      "rA B2 BLOCKING an A/B-note workout on a led piece is not shared pro rata: participants written down in full and receive none of the B-note collections (bank/material.ts:688-696, syndication-book.ts:194, syndications.ts:383); 9.26.6 does not disclose it",
+      "rA non-blocking N1-N5: no test of a build effective at exactly six turns; no led CRE credit through the real runner; opening-month half accrual asymmetry (9.26.13 recorded); desk close history grows months x credits; literal 2 for last-month payroll as in swaps"
+    ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
       "9.25.3 swap registration source check outstanding: owner",
@@ -445,10 +456,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh reviewer A (attempt 2) running on candidate 32e725d7; then reviewers B and C serially. OWNER INSTRUCTION 2026-12-21: stop at the end of Stage 26; do not start Stage 27"
+    "nextAction": "Reviewer A FAILED on candidate 32e725d7 (B1, B2). Run reviewers B and C on the same candidate to collect all findings, then ONE corrective round (increment fixAttemptsUsed first) with a fresh builder and fresh re-review. OWNER INSTRUCTION 2026-12-21: stop at the end of Stage 26"
   },
-  "parent": "9fdb7955df6a577a56245dcfc0023bd17c3544ec",
-  "event": "heartbeat",
-  "nonce": "2dcef663-ec3c-4c0a-a079-06e4858cb4b7",
-  "recordedAt": "2026-12-21T09:31:34.945Z"
+  "parent": "8c540b38419a02a82babab843b2c5a181d86bdb5",
+  "event": "save",
+  "nonce": "28b4e3b5-7956-4af7-a856-5af31364b3e9",
+  "recordedAt": "2026-12-21T09:40:10.192Z"
 }
