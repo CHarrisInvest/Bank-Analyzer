@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 33,
+  "sequence": 34,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:05:15.183Z"
+    "heartbeat": "2026-12-21T07:05:18.225Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "dcce21296a0d7236cfbc75b238c152f733b86d4d",
@@ -333,9 +333,9 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "BUILD_CHECKPOINT",
-    "unit": "26-build-2",
-    "role": "coordinator",
+    "status": "BUILDING",
+    "unit": "26-build-3",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -364,10 +364,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Start builder 3 of 3 (independent C8 study, pnpm sim:run example, remaining CLI comparisons, records D1-D4) from evidence s26-design.md, s26-b1-handoff.md, s26-b2-handoff.md; then one independent whole-stage review"
+    "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "322c477dc1b6cfcdc2ceebe7fb845894915b6277",
+  "parent": "4d052cc0a29c8c258d4009d2a31494aeae602ae1",
   "event": "save",
-  "nonce": "e7860d37-2a83-48c8-afe8-fc36973eefb1",
-  "recordedAt": "2026-12-21T07:05:15.183Z"
+  "nonce": "d0fdcdf6-9b0f-4e5a-89f0-acd391af94c4",
+  "recordedAt": "2026-12-21T07:05:18.225Z"
 }
