@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 255,
+  "sequence": 256,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:38:05.696Z"
+    "heartbeat": "2026-12-21T23:39:01.481Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -467,6 +467,13 @@
       "blob": "074d1e91a78c42f1aa5251eb1ef6e365ec5a184d",
       "bytes": 1511,
       "sha256": "1c4b26d9a42e4d0d81db2f12f29c2ca0828dc18751be3cbb14c05c11246f545d"
+    },
+    {
+      "path": "s27-c1a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "f8984e1674e64619a4533f0bf955991a4860bf63",
+      "bytes": 1250,
+      "sha256": "585ac5f035a50ccfd87cdb6e9f042a2ddc4a574ef4e1d81aeaf2aff49841c1e8"
     },
     {
       "path": "s27-checklist.md",
@@ -1643,12 +1650,16 @@
       {
         "id": "s27-c1a-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/test/industry-split.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1a-lint-vitest.json"
       },
       {
         "id": "s27-c1a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/industry-split.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1a-lint-vitest.json"
       },
       {
         "id": "s27-c1-franchise",
@@ -1707,10 +1718,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C1 initial test declaration complete. Lint and all ten new tests, then isolated inherited franchise with original timeout, sim types and parity capture."
+    "nextAction": "Initial lint and 10 split tests passed after single const edit. Run isolated franchise file VITEST_MAX_WORKERS=1 with original 20s limit, then types and parity."
   },
-  "parent": "4b753ffc767d0bb7f60c2b8f7af1574678ef3718",
+  "parent": "217999ed7f7c978db9abe6bd3e5d0396c5a19f24",
   "event": "save",
-  "nonce": "0531da13-e83a-46ed-822c-71fa4c3d1bc2",
-  "recordedAt": "2026-12-21T23:38:05.696Z"
+  "nonce": "cc532344-0f5d-438d-afec-8ec10698a316",
+  "recordedAt": "2026-12-21T23:39:01.481Z"
 }

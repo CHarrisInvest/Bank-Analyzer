@@ -1,0 +1,36 @@
+{
+  "tip": "217999ed7f7c978db9abe6bd3e5d0396c5a19f24",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
+  "patchSha256": "a8ec5d21748a4820aab2c3935e496f63533cc8a772399f8141ccd0268ce1b0ba",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c1a-eslint",
+      "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/test/industry-split.test.ts",
+      "start": "2026-12-21T23:38:17.890+00:00",
+      "end": "2026-12-21T23:38:24.685+00:00",
+      "ms": 6794,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c1a-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/industry-split.test.ts",
+      "start": "2026-12-21T23:38:26.749+00:00",
+      "end": "2026-12-21T23:38:39.604+00:00",
+      "ms": 12852,
+      "exit": 0,
+      "sha256": "aa4ffccbb9a937a5e6e648e7c9f2b3b56b1fee3b8a59345d1d84ab433250224d",
+      "summary": [
+        "Test Files  1 passed (1)",
+        "Tests  10 passed (10)",
+        "Duration  11.19s (transform 49%, import 38%, tests 13%)"
+      ]
+    }
+  ]
+}
