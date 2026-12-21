@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 265,
+  "sequence": 266,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-21T23:58:12.094Z"
+    "heartbeat": "2026-12-21T23:59:01.131Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -1762,6 +1762,11 @@
         "result": "failed",
         "exit": 1,
         "evidence": "s27-c1-basefranchise.json"
+      },
+      {
+        "id": "s27-c1-idlefranchise",
+        "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -1804,7 +1809,8 @@
       "C1 types and parity passed 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. HEAD month.ts original SHA256 754e72e97c2ba4dd7ac1053c7149481974edfa63b53bbcfc5af90f15c8039509 with only 18 imports relocated in scratch. Strict deep equality of original resolve, current resolve and split state, flows, runoff, accrual traces, brokered runoff and payout arrays over 4 x 600 months x 4 invented banks. See s27-c1-parity*. No trade or live wiring tested.",
       "Control c5c44b2d repeated franchise:451 timeout 21571 ms, 26/27, on original Stage 26 tree. See s27-franchise-diagnostic.md. No changed gate or extra W8 use.",
       "C1 bounded handoff verified on 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. No C verdict. Clean detached Stage 26 control removed. See s27-c1-stop.md. Preserve all five spent attempts.",
-      "The owner decision requested at C1 is resolved by s27-matched-approval.md. The inherited timing failure still requires investigation."
+      "The owner decision requested at C1 is resolved by s27-matched-approval.md. The inherited timing failure still requires investigation.",
+      "On resumption, checks for competing processes and vmstat 2 5 after startup show an idle window, 98.6% idle, 1.2% host steal, zero additional cgroup throttling. New diagnostic verifies the full franchise file on unchanged 32e7dbf0 with simultaneous steal measurements. Original 20s limit, VITEST_MAX_WORKERS=1. No chain or supplied games."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1824,10 +1830,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Owner approval recorded. Check idle host, throttle and steal before franchise verification. No changes to the 20s gate. Preserve all prior results."
+    "nextAction": "Capture full franchise file after idle preflight with host time and CPU measurements. Hold implementation pending test result."
   },
-  "parent": "5eeab8e5ee9e46268741affc9f7b4d1a1f0aa88e",
+  "parent": "792a4bac4e6801ec808600aa2af94e8afda57799",
   "event": "save",
-  "nonce": "b34b001b-f897-4295-8887-0fcf8259a72e",
-  "recordedAt": "2026-12-21T23:58:12.094Z"
+  "nonce": "b6e9a074-08e9-499c-b2e9-26e5cb379fc2",
+  "recordedAt": "2026-12-21T23:59:01.131Z"
 }
