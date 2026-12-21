@@ -12,7 +12,7 @@ import { ask, desk, engine, last, mandate, need, openDesk, play, sign } from './
 
 const c = engine.catalog;
 const leaf = (code: string) => leafOf(c.chart, code);
-const CASH = leaf(c.roles.cash), CUSTODY = leaf('2377'), FEES = leaf('7187'), SERVICING = leaf(c.roles.loanServicingFees);
+const CASH = leaf(c.roles.cash), CUSTODY = leaf('2377'), FEES = leaf('7187');
 const BOUGHT = c.loans.findIndex((l) => l.id === 'participation_purchased_ci');
 const clone = (s: GameState) => engine.load(engine.save(s));
 const month = (s: GameState) => s.meta.monthIndex;
@@ -96,8 +96,9 @@ describe('line and entity views over closed spans (C7)', () => {
       if (scope !== 'parent') {
         // Shared operations are charged out in full under either allocation.
         const shared = need(r.health.find((row) => row.name === 'shared'));
+        expect(shared.direct).toBeGreaterThan(0);
         expect(shared.pretax).toBe(0);
-        expect(shared.allocated).toBe(-shared.direct);
+        expect(shared.fees - shared.direct - shared.allocated - shared.overhead).toBe(0);
       }
       // Equity: what the span opened with, plus its income and every other entry, is what it closed with.
       const rows = r.statement.equity.rows, total = (key: string) => need(rows.find((x) => x.key === key)).total;
@@ -141,20 +142,33 @@ describe('line and entity views over closed spans (C7)', () => {
     const h = last(s);
     expect(h).toMatchObject({ month: 26, partner: 0 });
     expect(h.fee).toBeGreaterThan(0);
+    // The chart's own mapping to the reports: every account filed on a line, added up again from the month's ledger.
+    const filed = (line: string) => c.config.coa.accounts.filter((a) => a.callReport?.line === line).map((a) => a.code);
+    expect(filed('RI 5.l')).toContain('7187');
+    expect(filed('RI 5.f')).toContain(c.roles.loanServicingFees);
+    expect(c.config.coa.accounts.find((a) => a.code === '2377')?.callReport?.line).toBe('RC 20');
+    const record = periodRecord(s.bank.ledger, 26);
+    const earned = (line: string) => filed(line).reduce((n, code) => n - Number(record.activity[leaf(code)]), 0);
+    expect(-Number(record.activity[FEES])).toBe(h.fee);
     for (const [scope, prefix] of [['bank', 'R'], ['consolidated', 'H']] as const) {
       const r = engine.profitability(s, { span: 'month', scope });
       if (!('schedules' in r.statement)) throw Error('Missing schedules');
       const form = need(r.statement.schedules);
-      const detail = (account: string) => form.detail.filter((x) => x.account === account).map((x) => [x.line, x.amount]);
-      expect(detail('7187')).toEqual([[prefix + 'I 5.l', h.fee]]);
-      expect(detail('2377')).toEqual([[prefix + 'C 20', 0]]);
-      // Servicing fees: the desk's skim and the old product skim on overlines no desk leads, in one line.
-      const servicing = -Number(periodRecord(s.bank.ledger, 26).activity[SERVICING]);
-      expect(detail(c.roles.loanServicingFees)).toEqual([[prefix + 'I 5.f', servicing]]);
-      expect(servicing).toBeGreaterThanOrEqual(h.skim);
-      // 5.l as filed holds the agent fee whole.
-      expect(need(form.lines.find((x) => x.line === prefix + 'I 5.l')).amount).toBeGreaterThanOrEqual(h.fee);
+      const line = (name: string) => need(form.lines.find((x) => x.line === prefix + name)).amount;
+      // 5.l holds the agent fee whole beside the bank's other income of that line; 5.f the desk's skim beside the old product skim.
+      expect(line('I 5.l')).toBe(earned('RI 5.l'));
+      expect(line('I 5.l')).toBeGreaterThanOrEqual(h.fee);
+      expect(line('I 5.f')).toBe(earned('RI 5.f'));
+      expect(line('I 5.f')).toBeGreaterThanOrEqual(h.skim);
+      // The agent holds nobody's money at the close: the custody account is filed, at nothing.
+      expect(form.detail.filter((x) => x.account === '2377').map((x) => [x.line, x.amount])).toEqual([[prefix + 'C 20', 0]]);
     }
+    // Without the fee the month's 5.l would be smaller by exactly the fee: it is in the line once.
+    const before = engine.profitability(s, { span: 'month', scope: 'bank', to: 25 });
+    if (!('schedules' in before.statement)) throw Error('Missing schedules');
+    const prior = periodRecord(s.bank.ledger, 25);
+    expect(need(need(before.statement.schedules).lines.find((x) => x.line === 'RI 5.l')).amount).toBe(filed('RI 5.l').reduce((n, code) => n - Number(prior.activity[leaf(code)]), 0));
+    expect(Number(prior.activity[FEES])).toBe(0);
   });
 
   it('leaves the pieces kept and the part bought with their loan products, and the look with loan review', () => {
@@ -195,7 +209,12 @@ describe('forecasts and previews (C10)', () => {
       expect(h.remitted).toBe(h.collected - h.skim);
       expect(h.collected).toBe(h.principal + h.interest + h.proceeds);
       expect(h.stock).toBe(stock - h.principal - h.loss - h.inKind);
+      // Serviced with their cohorts, month by month: the participants are not paid off by the projection, and their pieces stay on record.
       expect(h.stock).toBeLessThan(stock);
+      expect(h.stock).toBeGreaterThan(stock * 0.9);
+      expect(h.book.credits).toHaveLength(3);
+      expect(h.tape.readings).toHaveLength(3);
+      expect(h.rows.every((x) => x.paying && x.loss === 0 && x.principal > 0 && x.interest > x.skim && x.skim > 0)).toBe(true);
       // People, platform and three credits administered, as in the game.
       expect(h.cost).toBe(1_600_000 + 900_000 + 3 * 15_000);
       // Nothing is bought that was not signed.

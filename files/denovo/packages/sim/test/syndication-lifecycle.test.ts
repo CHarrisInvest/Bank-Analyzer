@@ -459,6 +459,24 @@ describe('the desk’s life: idle, overloaded, in a strained market (C6)', () =>
     expect(leadTerms(kept + cut + 1, { ...limits, room: cut })).toEqual({ led: false, reason: 'Panel' });
     expect(strained.bank.loans.material.loans.some((x) => x.agent !== undefined)).toBe(false);
     expect(Number(periodRecord(strained.bank.ledger, at).activity[FEES])).toBe(0);
+    // The credit the calm month led, carried through two months of the strained path: an economy made to follow a path
+    // draws no loan one by one, and the participants are neither paid off nor forgotten. They are serviced with the cohort.
+    const stock = last(calm).stock;
+    panel.playAlong(calm, { ...wide, start: wide.start + 1 }, 2);
+    const driven = need(calm.entityBooks?.syndications?.[0]).history.slice(-2);
+    expect(driven.map((h) => [h.month, h.stress, h.led.length, h.rows.length, h.fee])).toEqual([[at + 1, 3, 0, 1, 0], [at + 2, 3, 0, 1, 0]]);
+    expect(need(driven[1]).stock).toBeLessThan(stock);
+    expect(need(driven[1]).stock).toBeGreaterThan(stock * 0.9);
+    for (const h of driven) {
+      expect(need(h.rows[0])).toMatchObject({ loss: 0, proceeds: 0, inKind: 0, forgiven: 0, paying: true });
+      expect(h.remitted).toBe(h.collected - h.skim);
+      expect(periodRecord(calm.bank.ledger, h.month).closing[CUSTODY]).toBe(0);
+    }
+    expect(calm.bank.loans.material.loans.filter((x) => x.agent === 1)).toHaveLength(1);
+    // Back in its own economy the game goes on, and saves.
+    panel.advance(calm, { target: { months: 2 }, stopOn: [] });
+    expect(need(calm.entityBooks?.syndications?.[0]).book.credits).toHaveLength(1);
+    panel.load(panel.save(calm));
   });
 });
 
@@ -740,7 +758,7 @@ describe('control modes at the lock (C9)', () => {
       order(s, { policy: { mode, lead: true, hold: 0.5, fee: 0.005 } });
       ask(s, 'ci_term', 4 * legalOf(s));
       // An invented weakness in the last report.
-      need(s.bank.capital).wellCapitalized = false;
+      (need(s.bank.capital) as { wellCapitalized: boolean }).wellCapitalized = false;
       play(s);
       return last(s);
     };

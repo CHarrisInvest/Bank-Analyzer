@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 27,
+  "sequence": 28,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:46:29.886Z"
+    "heartbeat": "2026-12-21T06:48:32.858Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "85fa18271c0d1a1eba6efae291f7570f7587cc09",
+  "candidate": "00d1ff1f9d99f986fde387cbdcf0d1500e1a8af6",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -259,23 +259,23 @@
     {
       "path": "denovo/packages/sim/test/syndication-lifecycle.test.ts",
       "mode": "100644",
-      "blob": "f5e0d650fdae8b73ab437186b8e227f64e4cf8a6",
-      "bytes": 51802,
-      "sha256": "cba440df8dade7ca590352c5a552ad81698e4c0b73c6a2a6f8881c61400dff15"
+      "blob": "392f6c7aedbd4f882b5f905753206e91da78ac0b",
+      "bytes": 53133,
+      "sha256": "678c6b135fa54593e90a7d41bbe6468971466b91cb40668b6f76b7cc8c3039a5"
     },
     {
       "path": "denovo/packages/sim/test/syndication-purchases.test.ts",
       "mode": "100644",
-      "blob": "8d55974a68b752804f1e2741341b02978c03955c",
-      "bytes": 47103,
-      "sha256": "efb6babcda4002405f9d0f1aada241826141e55c635623f336360a087261844b"
+      "blob": "949609cfb522c2c65ad4371cfa44f3aba9fd2d24",
+      "bytes": 47166,
+      "sha256": "b360f8c65f5f3f14e6bc7e85083238cd03d447881bf2fdb1786e8d99668cf9cd"
     },
     {
       "path": "denovo/packages/sim/test/syndication-reconciliation.test.ts",
       "mode": "100644",
-      "blob": "9d8ee13bcb5d9d3f43031804a8b8b67829beb0ed",
-      "bytes": 24987,
-      "sha256": "b5f2a9c77d5253bc8e4e3dafdb0b2c4ff8fa84c650c68fc4eccd9bbf2ff33336"
+      "blob": "5df2ac101c0a601ec3bf5e10d79e2f106585c2a0",
+      "bytes": 26588,
+      "sha256": "4272fbc902133df9739a9604e03cc2fd661f3251ec5adbe5b9fe11dd60946741"
     },
     {
       "path": "denovo/packages/sim/test/syndications.test.ts",
@@ -357,8 +357,8 @@
     "ciCheck": null,
     "nextAction": "Builder 2 of 3 running (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save C11). On handoff: stop watch, save BUILD_CHECKPOINT, start builder 3 (C8 study, CLI example, records)"
   },
-  "parent": "bbe64f287c72a64a3b520fc0c38693635846530d",
+  "parent": "af911285ba1755f3f398267e1aa1a32f7376ee95",
   "event": "autosave",
-  "nonce": "f1895e0c-a616-4d94-b7a8-5ec8f48f6608",
-  "recordedAt": "2026-12-21T06:46:29.886Z"
+  "nonce": "e5cea662-30cf-47a0-898b-5df64bc29f59",
+  "recordedAt": "2026-12-21T06:48:32.858Z"
 }

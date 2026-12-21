@@ -546,7 +546,7 @@ describe('recommendations and authority in every mode (R9)', () => {
       () => order(s, { rule: WIDE }),
       () => order(s, { policy: { mode: 'delegated', lead: true, hold: 0.5, fee: 0.005 } }),
       // An order written into last month's decisions and never signed: the month's decisions are made afresh from the player's settings.
-      () => { need(s.decisions).participationOrders = [{ offer: 901, amount: 1_000_000, diligence: 0 }] as never; },
+      () => { (need(s.decisions) as { participationOrders: unknown }).participationOrders = [{ offer: 901, amount: 1_000_000, diligence: 0 }]; },
     ];
     for (const attempt of tries) {
       put(s, offers());
@@ -584,7 +584,7 @@ describe('recommendations and authority in every mode (R9)', () => {
     const short = (mode: 'manual' | 'delegated') => {
       const g = inMode(mode);
       buy(g, [{ offer: 900, amount: 1_000_000, diligence: 'thorough' }]);
-      need(g.bank.capital).wellCapitalized = false;
+      (need(g.bank.capital) as { wellCapitalized: boolean }).wellCapitalized = false;
       return g;
     };
     const weak = short('delegated');
