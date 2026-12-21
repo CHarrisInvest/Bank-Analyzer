@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 34,
+  "sequence": 35,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:05:18.225Z"
+    "heartbeat": "2026-12-21T07:13:39.681Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "dcce21296a0d7236cfbc75b238c152f733b86d4d",
+  "candidate": "cfd0be3148395a3acd8e6a6b9c4a45109dbda2c4",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -164,6 +164,13 @@
       "blob": "e0c5181065ad00b779f2413e50120330b6afdcc2",
       "bytes": 10249,
       "sha256": "5367ddf91e30ca2db187a45a163ea1d1efde7fb2773787b31c322078d39368f4"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/syndication-economics.ts",
+      "mode": "100644",
+      "blob": "6c88fef6d433d3a73c2d7d1d90d9e7d6b70a0bc3",
+      "bytes": 6928,
+      "sha256": "052f265b563f4340a2a07601b25dfef545db13789b0ad24f73cbcc884165896c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-routes.ts",
@@ -366,8 +373,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "4d052cc0a29c8c258d4009d2a31494aeae602ae1",
-  "event": "save",
-  "nonce": "d0fdcdf6-9b0f-4e5a-89f0-acd391af94c4",
-  "recordedAt": "2026-12-21T07:05:18.225Z"
+  "parent": "baa371fbfc068446b994aae35dc62be5bfb112af",
+  "event": "autosave",
+  "nonce": "00068a78-6120-4f81-94c7-c53033c1c677",
+  "recordedAt": "2026-12-21T07:13:39.681Z"
 }
