@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 179,
+  "sequence": 180,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:53:22.671Z"
+    "heartbeat": "2026-12-21T20:54:04.170Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
@@ -502,13 +502,20 @@
       "blob": "cbd396e151732637977cde1dc69f36207c242e83",
       "bytes": 13203,
       "sha256": "ccc618e1f5dd0be8b314a61b4c86f4e2ea418a567c6027c4fcb544f277690c79"
+    },
+    {
+      "path": "s27-stop.md",
+      "mode": "100644",
+      "blob": "d87bcd7fa22feadc07bbdc66c80dcd01be0e31a1",
+      "bytes": 4366,
+      "sha256": "393e8157fa02ea58af66add0ee058582f22dc72d732f613ea877c2889b2482aa"
     }
   ],
   "progress": {
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEW_FAILED",
+    "status": "BLOCKED",
     "unit": "A",
     "role": "coordinator",
     "completedUnits": [],
@@ -786,10 +793,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "STOP. Independent FAIL after both Stage 27 rounds at Unit A. No further corrections, Unit B, publication or CI under current authority. Preserve latest handoff and release."
+    "nextAction": "STOP Phase 9 at Stage 27 A. Two corrections exhausted, final independent FAIL, no unfinished command. Owner must resolve the stop rule and compatible recovery procedure before additional work. Preserve attempts. Read s27-stop.md and s27-rf2.md. Fresh startup required. No B, publish, merge or deploy."
   },
-  "parent": "e4c2825b42714b944faf260f8dc00f72329660b5",
+  "parent": "9ff026f8eb2c853a21a9f8ad8ac73e1a72d21b2a",
   "event": "save",
-  "nonce": "e4acfef2-c139-4196-8898-7bb3b6aefd2c",
-  "recordedAt": "2026-12-21T20:53:22.671Z"
+  "nonce": "93ae48f6-1f37-45df-845c-3bd78ee7192c",
+  "recordedAt": "2026-12-21T20:54:04.170Z"
 }
