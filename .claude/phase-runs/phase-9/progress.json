@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 152,
+  "sequence": 153,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:12:03.074Z"
+    "heartbeat": "2026-12-21T20:12:21.907Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c45daa8b7e0d2de957f2ce84b549d849e4a1563",
@@ -340,11 +340,11 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEW_FAILED",
+    "status": "FIXING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "fixer",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [
       {
         "id": "s27-a1-eslint",
@@ -475,10 +475,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A independent FAIL on 7c45daa8. Two blocking exceptions. Begin round 1/2 with fresh fixer, read s27-ra2.md and preserve negative controls on prior candidate. No other unit started. W8 games/chain/pin unused."
+    "nextAction": "Round 1/2 for Stage 27 A on 7c45daa8. Fresh fixer address both s27-ra2.md blockers and regression coverage then independent re-review. Prior failures retained. No W8 games/chain/pin used."
   },
-  "parent": "735613b06e875165ecefe3923037e0907e41a529",
+  "parent": "5e5f8a8dd7919bd3210c00ad7584947def1212dc",
   "event": "save",
-  "nonce": "77af05a3-f41f-479b-9bf0-ee60cc2cc2c5",
-  "recordedAt": "2026-12-21T20:12:03.074Z"
+  "nonce": "8e2bf283-91dd-47a4-b85d-161e866dadd5",
+  "recordedAt": "2026-12-21T20:12:21.907Z"
 }
