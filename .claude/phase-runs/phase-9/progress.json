@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 141,
+  "sequence": 142,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:53:03.422Z"
+    "heartbeat": "2026-12-21T19:54:26.802Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "6ef63f9bd530604fff0e48dff092ee7c067b6f27",
@@ -252,6 +252,20 @@
       "sha256": "5404948ce1e0fc4d15bbf55376b5617fe0e112775c94c9a16fcdec94bbde312b"
     },
     {
+      "path": "s27-a1-results.md",
+      "mode": "100644",
+      "blob": "dcd905774e343bd1e92443ab7eb18a28a992db1a",
+      "bytes": 1862,
+      "sha256": "398f9dc4f685e10dcf0df53be273b0354ca90d409e013a381bcfaabdb46edd3c"
+    },
+    {
+      "path": "s27-a1-sales.json",
+      "mode": "100644",
+      "blob": "ca3f4b82bd0070e3748b56eed22c1044667e4698",
+      "bytes": 523,
+      "sha256": "8836fdd46c2b4adb96c21d49be2858a78bf1e0e4547e4667535254c7abd5b4e4"
+    },
+    {
       "path": "s27-a1-sim.json",
       "mode": "100644",
       "blob": "954f8b4f3dee1b86d1edf7fa578d14cef617fdde",
@@ -277,9 +291,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [
@@ -314,10 +328,14 @@
       {
         "id": "s27-a1-sales",
         "command": "pnpm exec vitest run packages/sim/test/sales.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-a1-sales.json"
       }
     ],
-    "decisions": [],
+    "decisions": [
+      "Owner approved 27C split of industry/month.ts, keeping loan origination in phase 5 and closing AI banks after 11a settlement with historical replay and all gates preserved. See s27-a1-results.md."
+    ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
       "A1 W8 lock before file edits or results. Prior filing mix × current total loans, 105% upper appetite, 25% excess or room per quarter, shared purchase budget 10% opening cash divided by prior spread stress with existing legal and PCA headroom. Bank risk appetite only. Same-month activity, no historical mandates. No supplied games, pin or chain consumed."
@@ -339,10 +357,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A1 builder checkpoint, 6ef63f9b. Sim typecheck exit 1 TS18047 loan-market.ts:142 well.cet1, tier1, total nullable. Keep failure. Next run isolated sales file unchanged. Require fresh agent for unfinished build and fresh independent review. W8 unused. Before C resolve architecture question."
+    "nextAction": "A2 fresh builder continue incomplete initial A from 6ef63f9b. Resolve nullable thresholds TS18047 with boundaries, check A1–3, run focused tests and complete handoff. Sales passed isolated 15/15. No review verdict. See s27-a1-results.md for approved C timing. W8 games/pin/chain unused."
   },
-  "parent": "a3ea84950d9c1af71d137eb0cb32a8b9472bbee3",
+  "parent": "0c47f2ef43d86989266b0e5522425aa4f0bba90b",
   "event": "save",
-  "nonce": "4e7631cd-b55f-419c-b0a5-77b80546c332",
-  "recordedAt": "2026-12-21T19:53:03.422Z"
+  "nonce": "301f78b5-5737-4f1c-a0e3-2250a2cadd2c",
+  "recordedAt": "2026-12-21T19:54:26.802Z"
 }

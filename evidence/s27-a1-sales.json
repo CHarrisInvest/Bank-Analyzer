@@ -1,0 +1,20 @@
+{
+  "id": "s27-a1-sales",
+  "argv": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "packages/sim/test/sales.test.ts"
+  ],
+  "cwd": "/workspace/Bank-Analyzer/denovo",
+  "tip": "0c47f2ef43d86989266b0e5522425aa4f0bba90b",
+  "candidate": "6ef63f9bd530604fff0e48dff092ee7c067b6f27",
+  "started": "2026-12-21T19:53:16.345Z",
+  "wrapperPid": 18166,
+  "pid": 18309,
+  "finished": "2026-12-21T19:53:47.364Z",
+  "exit": 0,
+  "signal": null,
+  "logSha256": "105330e83687d455c9dcab7c6f8382fdc3d41149ee1ff84be5c12a0e01b6fc90"
+}
