@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 122,
+  "sequence": 123,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:12:47.542Z"
+    "heartbeat": "2026-12-21T18:21:58.339Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "fc534b210266101a8f58c03e0d1eb2cc161ecfcb",
@@ -629,7 +629,8 @@
       "Fixer 1c READY (handoff, not PASS; evidence/s26-f1c-handoff.md): records verified and finished; four decision cells restored; focused batch 86 files 1,090 tests; example 2,864,041 bytes twice; 36 inherited examples re-measured",
       "Codex recovered the interrupted second fixer from 108, all 56 paths exactly matched 0c1ab2c3597bf8d233a17ab542b957a28823ebe7. Owner reported interruption, bounded watcher ended, no live process here, no further remote changes. Lease expired, acquired at 109. Drills 12/12, Node 24.22.3, pnpm 12.26.0. Default game only, no further supplied-data scenarios or chain discovered.",
       "Interrupted second correction reconciled, see s26-fix2-progress.md. Measured 43-72% VM steal during parallel diagnostics. Expanded focused check interrupted at 56 passes, preserving log, no pass. 17/17 negative controls reproduce on prior code. No chain/W13 or new supplied game.",
-      "Second correction resumed. See s26-fix2-handoff.md, s26-fix2-arithmetic.json. Original error on 17/17 before fix, 16 pass and 1 timeout (20.263s vs 20s) after. Typechecks, lint and two examples passed. Frozen install confirmed. Codex runbook restore guard passed at 115. Owner confirms no intention of continuing Claude."
+      "Second correction resumed. See s26-fix2-handoff.md, s26-fix2-arithmetic.json. Original error on 17/17 before fix, 16 pass and 1 timeout (20.263s vs 20s) after. Typechecks, lint and two examples passed. Frozen install confirmed. Codex runbook restore guard passed at 115. Owner confirms no intention of continuing Claude.",
+      "Hosted exact-tree verification run 50865867083: comparisons of 36 examples and W13 finished successfully at workflow step level. Single VITEST_MAX_WORKERS=2 pnpm verify running. W8 chain in use. Check logs including strict exits after completion."
     ],
     "reviewFindings": [
       "rA attempt 2 FAIL (evidence/s26-rA-report.md): B1 BLOCKING a non-drawn month (playAlong/forecast) with a led piece behind breaks books-tie-to-ledger and save/reload (game/month/lending.ts:69, bank/loan-book.ts:662-669)",
@@ -661,10 +662,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Monitor isolated run 50865867083, job 156999639672. Do not repeat a running command. Confirm comparisons, W13, chain and discovery. No stage advance."
+    "nextAction": "Monitor job 156999639672 to completion. Do not repeat W13, verification chain or any check with uncertain outcome. Inspect every result and live CI."
   },
-  "parent": "29858647c1fc71b363bbf352266601df4e04ba15",
+  "parent": "3bd5f4167b607c640d4a805ddff707dd438b65af",
   "event": "save",
-  "nonce": "c8ac428e-1f1e-4535-b2a3-9718f240235c",
-  "recordedAt": "2026-12-21T18:12:47.542Z"
+  "nonce": "a49d22df-663c-48fd-b4f1-91e79f1c4af8",
+  "recordedAt": "2026-12-21T18:21:58.339Z"
 }
