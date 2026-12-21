@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 161,
+  "sequence": 162,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:25:39.207Z"
+    "heartbeat": "2026-12-21T20:26:28.816Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -376,6 +376,13 @@
       "blob": "69aa2553f0fb8eceff447be4ff06ead9cc88d128",
       "bytes": 1540,
       "sha256": "8b85ad4df5a82376090ed0b3f885198b9e3e9d7b819ba713dfe2bd2f7558cc25"
+    },
+    {
+      "path": "s27-rf1-config.json",
+      "mode": "100644",
+      "blob": "ef23931a0f211e0ca72d617e1434194d6a88cf7a",
+      "bytes": 504,
+      "sha256": "c9c1e2563862a564ce202d5d8bcb3c68cd12cfb8452c458d6c62f6a4e069e30d"
     }
   ],
   "progress": {
@@ -538,7 +545,9 @@
       {
         "id": "s27-rf1-config",
         "command": "pnpm --filter @denovo/config typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf1-config.json"
       },
       {
         "id": "s27-rf1-sim",
@@ -576,10 +585,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A re-review round 1 still open, verified 102/102 and lint. Capture s27-rf1-config then s27-rf1-sim. Independent probes and full verdict pending."
+    "nextAction": "Config typecheck passed. Capture s27-rf1-sim for independent review on efa67166, then require probes, actual results, unchanged diff and fresh verdict before B."
   },
-  "parent": "f67fecb46e219d49dc68be7be7686cfc421b4610",
+  "parent": "438fb4945617d2fd6694d9401fe2c63fdec107c4",
   "event": "save",
-  "nonce": "ddda832e-127a-4b1d-9f0c-fb5e0b7c5dd1",
-  "recordedAt": "2026-12-21T20:25:39.207Z"
+  "nonce": "afd034f6-8cfd-4fb8-9a82-d58c71329a0d",
+  "recordedAt": "2026-12-21T20:26:28.816Z"
 }
