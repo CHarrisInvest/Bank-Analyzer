@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 168,
+  "sequence": 169,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:32:05.811Z"
+    "heartbeat": "2026-12-21T20:36:22.711Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
+  "candidate": "26cc862ab91f4044fa7f9cfda21734e7ef6b6a81",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -49,9 +49,9 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
       "mode": "100644",
-      "blob": "2533b79272b8491c5fd3c15174181a305925765a",
-      "bytes": 7744,
-      "sha256": "d007da361c1667cd3496bc2feba2dc4ebf5f5bc0ff56ace06bc101919c049e21"
+      "blob": "f887c7faade86dca3e2e102c2c89b8897447e2b2",
+      "bytes": 9721,
+      "sha256": "2b88f83e18be597d3d65e1e67d4655f51c9f087dee8b453b11d541787e74a2aa"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -646,8 +646,8 @@
     "ciCheck": null,
     "nextAction": "Stage 27 A correction 2 of 2. Fresh fixer correct per-product collateral using exact existing floors and protect scratch in playerLots, real pledge regression including indivisible and combined reservations, then checks and fresh full A re-review. No further corrective rounds."
   },
-  "parent": "046bf3a2668bdd4001ea757213527f234af85034",
-  "event": "save",
-  "nonce": "81a9de7b-93ac-4571-9e09-c951930a6cf6",
-  "recordedAt": "2026-12-21T20:32:05.811Z"
+  "parent": "ac3e3a8a44373d517cc89394d713a956381b8dab",
+  "event": "autosave",
+  "nonce": "6a175874-9488-4a59-87fe-2323f14d8641",
+  "recordedAt": "2026-12-21T20:36:22.711Z"
 }

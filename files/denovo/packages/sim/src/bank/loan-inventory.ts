@@ -6,15 +6,76 @@ import { others } from '../businesses/syndication-book';
 import { roundHalfAway } from '../core/money';
 import type { GameState } from '../game/state';
 import { marketBook, type LoanLot } from '../industry/loan-market';
-import { lateIn, LATE_SLOTS } from '../kernels/loan-grid';
+import { LATE, lateIn, LATE_SLOTS } from '../kernels/loan-grid';
+import type { PlayerBank } from './bank';
+import { advancesOwed } from './borrowing';
 import type { Catalog } from './catalog';
 import type { PoolSale } from './loan-book';
 import { cellOf, loansApart, materialProblem, PAYING, type LoanAction } from './material';
-import { loanCollateral, securedBorrowing } from './pledging';
+import { loanCollateral } from './pledging';
 
 function cents(n: number) {
   if (!Number.isSafeInteger(n) || n < 0) throw new RangeError('Invalid player loan inventory');
   return n;
+}
+
+/** Reserve loan collateral across both kinds of signed sale. Do not pledge
+ * additional securities to support a sale. Each lender shares room across
+ * its products, but loanCollateral floors each product separately (5.5.6).
+ */
+function saleCapacity(c: Catalog, bank: PlayerBank, reserved: ReadonlyMap<number, number>) {
+  const { borrowings: b, loans: book } = bank, g = book.grid;
+  // Totalling the advance ladder writes both scratch arrays.
+  const owed = {
+    homeLoanBank: cents(advancesOwed({ ...b, due: b.due.slice(), weighted: b.weighted.slice() })),
+    discountWindow: cents(b.discountWindow),
+  };
+  const room = loanCollateral(c, book);
+  for (const lender of LOAN_LENDERS) room[lender] = cents(room[lender]) - owed[lender];
+
+  const good = new Float64Array(g.products), width = g.tiers * g.buckets;
+  for (let p = 0; p < g.products; p++) {
+    const lender = LOAN_LENDERS[Number(c.loanLender[p])], rate = Number(c.loanLendable[p]);
+    if (!lender || !rate || !owed[lender]) continue;
+    // Prior reservations consume collateral even if this product is not
+    // offered again. Early arrears are collateral but cannot be sold.
+    let held = 0, claimed = 0;
+    for (let cell = p * width; cell < (p + 1) * width; cell++) {
+      const balance = cents(Number(g.balance[cell]));
+      const at = cell * LATE_SLOTS;
+      const ineligible = cents(Number(g.late?.[at + LATE.days90])) + cents(Number(g.late?.[at + LATE.liquidation]));
+      held += cents(balance - ineligible);
+      claimed += cents(reserved.get(cell) ?? 0);
+    }
+    const remaining = cents(held) - cents(claimed);
+    good[p] = cents(remaining);
+    room[lender] -= Math.floor(held * rate) - Math.floor(remaining * rate);
+  }
+
+  return (p: number, requested: number, indivisible: boolean) => {
+    cents(requested);
+    const lender = LOAN_LENDERS[Number(c.loanLender[p])], rate = Number(c.loanLendable[p]);
+    if (!lender || !rate || !owed[lender]) return requested;
+    if (room[lender] < 0) return 0;
+    const held = Number(good[p]), before = Math.floor(held * rate);
+    const cost = (n: number) => before - Math.floor((held - n) * rate);
+    let n = Math.min(requested, held);
+    if (cost(n) > room[lender]) {
+      if (indivisible) return 0;
+      // Inverting the haircut can miss the last cent at a rounding boundary.
+      let low = 0, high = n;
+      while (high - low > 1) {
+        const mid = low + Math.floor((high - low) / 2);
+        if (cost(mid) <= room[lender]) low = mid;
+        else high = mid;
+      }
+      n = low;
+    }
+    if (indivisible && n < requested) return 0;
+    room[lender] -= cost(n);
+    good[p] = held - n;
+    return n;
+  };
 }
 
 /** Read only the prior close. A later pass must remap vintages after the
@@ -34,19 +95,7 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
     g.scheme.kind !== 'vintage' || g.buckets !== c.config.cohorts.playerVintageQuarters + 1) throw new RangeError('Invalid loan inventory grid');
   const pending = s.entityBooks?.trusts ?? [];
   const eligible = (p: number) => marketBook(c, p) && !pending.some((d) => d.pending?.issue?.product === c.loans[p]?.id);
-  const pledged = securedBorrowing(bank), collateral = loanCollateral(c, book);
-  const room = { homeLoanBank: collateral.homeLoanBank - pledged.advances, discountWindow: collateral.discountWindow - pledged.discountWindow };
-
-  // Reserve collateral once, in instruction order, across all products of a lender.
-  function available(p: number, requested: number, indivisible: boolean) {
-    cents(requested);
-    const lender = LOAN_LENDERS[Number(c.loanLender[p])], rate = Number(c.loanLendable[p]);
-    if (!lender || !rate || !(lender === 'homeLoanBank' ? pledged.advances : pledged.discountWindow)) return requested;
-    const n = Math.min(requested, Math.floor(Math.max(0, room[lender]) / rate));
-    if (indivisible && n < requested) return 0;
-    room[lender] -= Math.ceil(n * rate);
-    return n;
-  }
+  const available = saleCapacity(c, bank, reserved);
   function terms(cell: number) {
     const coupon = Number(g.coupon[cell]), remaining = Number(g.remTerm[cell]);
     if (!Number.isFinite(coupon) || !Number.isFinite(remaining) || coupon < 0 || remaining < 0) throw new RangeError('Invalid loan terms');
