@@ -2,15 +2,22 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 45,
+  "sequence": 46,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:36:14.708Z"
+    "heartbeat": "2026-12-21T07:42:21.721Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "f448878f87196b85acb161dc9c8e79b4361e6db2",
+  "candidate": "8ca6f3f7da28cc9177dd4a5e2abb652cfba6e95f",
   "files": [
+    {
+      "path": "denovo/README.md",
+      "mode": "100644",
+      "blob": "8717ede1daf133352d8d4beb789904cd0e3baed4",
+      "bytes": 493679,
+      "sha256": "2c445d99b609f35e762a2e19df67e27f9ab268034a1b0757974ccb1937e0e366"
+    },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
       "mode": "100644",
@@ -415,8 +422,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "b1137a55284a01e335fff5db0acbfe475e03dac5",
-  "event": "save",
-  "nonce": "33d9ba38-3d74-44ae-b5d5-0c3412ee7b72",
-  "recordedAt": "2026-12-21T07:36:14.708Z"
+  "parent": "d681b94697c3324edb04cd64ea2f953736d084ba",
+  "event": "autosave",
+  "nonce": "ccffb2ef-b239-40ec-bbc0-993cbdc0b5ac",
+  "recordedAt": "2026-12-21T07:42:21.721Z"
 }
