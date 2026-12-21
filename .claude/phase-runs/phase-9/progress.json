@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 17,
+  "sequence": 18,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T06:09:34.594Z"
+    "heartbeat": "2026-12-21T06:13:41.715Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "e32273bd0fcc7bb6703e4cebb342bc76f4453ad3",
@@ -259,26 +259,43 @@
   ],
   "evidence": [
     {
+      "path": "s26-b1-handoff.md",
+      "mode": "100644",
+      "blob": "a2be746383b278386ee677e06a03d60f35a93857",
+      "bytes": 11560,
+      "sha256": "1b39672fd481fe9ef06310ef37b7a8b3f5044b41ceb840fe21a61d5605cad53b"
+    },
+    {
       "path": "s26-checklist.md",
       "mode": "100644",
       "blob": "9cd2cf3be85b31051b781453a01e95a44df721bd",
       "bytes": 11873,
       "sha256": "0b41b465fcfe5971231f44d4ee5ee9f441edd3e94721bbc737d2c48e09d9d4e9"
+    },
+    {
+      "path": "s26-design.md",
+      "mode": "100644",
+      "blob": "6ffae3fe47876538d7feadc5b3a672be7107e477",
+      "bytes": 11850,
+      "sha256": "72b115bcc6578df929ab06a37b9fb56ea9eb00d7b423be8818cd4e24a053d3c1"
     }
   ],
   "progress": {
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "26-build-1",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
-    "decisions": [],
+    "decisions": [
+      "Builder 1 defaults 9.26.1-14 proposed in evidence/s26-design.md (to be recorded in OWNER_DECISIONS by builder 3, reviewed at whole-stage review)"
+    ],
     "assumptions": [
-      "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)"
+      "Stage 26 is one unit: one builder, one independent reviewer whose review serves as the whole-stage review (run-phase work breakdown)",
+      "Builder 1 READY for its scope (handoff, not PASS): SAVE 108->109, RULE 51->52, pins re-pinned once after reproducing Stage 25 values by removing two zero leaves (2377, 7187); one supplied-data game played (default, 120 months)"
     ],
     "reviewFindings": [],
     "openItems": [
@@ -288,17 +305,18 @@
       "Five-bank fee concentrations 82.94% and 83.032%: explain at Stage 34",
       "W12 Edge references, accelerated Chrome, forecast investigation: Phase 12 under 8.15.11",
       "Batch A 20 s CI timeout history: retain, no timeout change",
-      "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)"
+      "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)",
+      "Stage 26 review must compare --business-profit, --business-demand, --entity-books and --business-authority CLI outputs against the base (not captured by builder 1)"
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
+    "nextAction": "Start builder 2 of 3 (purchase side R6-R9, modes C9, routes and lifecycle C4-C6, forecasts C10, save interruption C11) from evidence/s26-design.md and s26-b1-handoff.md; then builder 3 (C8 study, CLI example, records D1-D4); then one independent whole-stage review"
   },
-  "parent": "3e205469705655d79db2769791c69ac462078bf4",
-  "event": "autosave",
-  "nonce": "5cb79134-bad7-462f-bcbb-a5862e2510c7",
-  "recordedAt": "2026-12-21T06:09:34.594Z"
+  "parent": "20bdd240c19804b2cc22110d9b8bb4d521792d4a",
+  "event": "save",
+  "nonce": "31bfa99c-79e1-4cb7-b3b8-9ce901cba393",
+  "recordedAt": "2026-12-21T06:13:41.715Z"
 }
