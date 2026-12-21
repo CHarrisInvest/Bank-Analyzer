@@ -1,0 +1,5 @@
+Stage 27 A correction 1 checkpoint 8b6500076cc007c21ed9672eb53dd29a617c0e67. From denovo on Node 24.22.3 and pnpm 12.26.0. Logs, UTC starts, ends, elapsed ms and exits under lint.* and vitest.* in fix1.
+
+- pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-history.test.ts passed in 4.760s.
+- VITEST_MAX_WORKERS=1 pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts exited 1 in 19.264s, Vitest 18.35s, 26/27. Cases at 306 and 348, resolution, malformed weights and all 22 prior tests passed. The 57-month history reached the corrupt sheet loop. An added refusal check failed at loan-market-history.test.ts:72. A nonfinite sheet can cause totalCapital to be NaN before the inventory check. The plan treats it like nonpositive capital and skips the bank. Recommend validating book balances before reading capital for eligible banks, keeping all test expectations.
+- No approval or full stage verification. Paused for coordinator.

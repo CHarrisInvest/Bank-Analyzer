@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 155,
+  "sequence": 156,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:17:28.663Z"
+    "heartbeat": "2026-12-21T20:18:41.360Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8b6500076cc007c21ed9672eb53dd29a617c0e67",
@@ -308,6 +308,13 @@
       "sha256": "a44be1d731ea5c36bd2998646d18a4fd6875e4c8626c2575837c01493b9b6d47"
     },
     {
+      "path": "s27-f1-focused.md",
+      "mode": "100644",
+      "blob": "73e488c66fd9e5c97257a3181e776c52caed41b7",
+      "bytes": 1018,
+      "sha256": "3ce9343ef6b8f98840d5bf37faa8fd0d96c549ae0e4c84f6d94353f87b8b351b"
+    },
+    {
       "path": "s27-ra-config.json",
       "mode": "100644",
       "blob": "0008e6d01bdd7a07c519fa7c749e4e53f4c00cda",
@@ -454,12 +461,16 @@
       {
         "id": "s27-f1-f1lint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-history.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f1-focused.md"
       },
       {
         "id": "s27-f1-f1tests",
         "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-f1-focused.md"
       },
       {
         "id": "s27-f1-sim",
@@ -497,10 +508,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A correction 1 source and new history tests ready. Fixer runs recorded lint and two Vitest files (one worker). Coordinator captures sim typecheck. Reconcile all findings before fresh review."
+    "nextAction": "Still in A correction 1, new corruption regression failed before handoff. Validate stock before capital exclusion and rerun unchanged focused checks. s27-f1-sim has not started, reserved for finished edits."
   },
-  "parent": "bb2634ca1b4453270079523e5f7c39b987a77985",
+  "parent": "fc4ca013615e0f06991e06acb63ec8019b5bda7f",
   "event": "save",
-  "nonce": "243a51b9-0a54-4739-bb76-89c69c1e1eda",
-  "recordedAt": "2026-12-21T20:17:28.663Z"
+  "nonce": "2ff2e5d6-77c7-410f-8395-d3fecf334c45",
+  "recordedAt": "2026-12-21T20:18:41.360Z"
 }
