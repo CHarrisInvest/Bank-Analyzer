@@ -43,7 +43,8 @@ export const syndicationPolicy=z.strictObject({mode:z.enum(['manual','policy','d
  * part as a share of the legal lending limit, `grade` the weakest credit tier bought (0 the
  * strongest), `diligence` the least level of looking, by its id, and `concentration` the most
  * that parts bought may come to, outstanding, as a share of total capital. The rule proposes
- * terms and bounds what the player signs. It is no order to buy.
+ * terms inside these limits and says where an order the player signs lies outside them. It is
+ * no order to buy, and it stops none.
  */
 export const purchaseRule=z.strictObject({amount:share,grade:tier,diligence:level,concentration:z.number().min(0).max(10)});
 export const syndicationOrder=z.strictObject({month:count,id:pos,policy:syndicationPolicy.optional(),

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 73,
+  "sequence": 74,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:38:06.927Z"
+    "heartbeat": "2026-12-21T10:40:10.290Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "ba9abbc8ed75ebcb03b4baa30577a5b5de65bca7",
+  "candidate": "563c715de059ec56d25559b1180237e98cab5792",
   "files": [
     {
       "path": "denovo/README.md",
@@ -35,9 +35,9 @@
     {
       "path": "denovo/packages/config/data/businesses/syndications.json",
       "mode": "100644",
-      "blob": "784e4e760caf0bb64593bc3bb69b6711350e9a0e",
-      "bytes": 2230,
-      "sha256": "ed463c325b1cd2a56782e335c533769b7c13a78cf47259188ef84e05a5263798"
+      "blob": "fa1d720000ebfc99806237fd6f83001b36a8fee0",
+      "bytes": 2305,
+      "sha256": "24150b0c6b26dc3331a145fc77a634139ad8006ec0c670cdb63aca6ce09f7991"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -63,9 +63,9 @@
     {
       "path": "denovo/packages/config/src/syndications.ts",
       "mode": "100644",
-      "blob": "d52d1330ce4386526b401aba840a952df2a7d002",
-      "bytes": 3959,
-      "sha256": "45db1f94851b4f952a48c7fbbf95c88715c5b4152aa23c2cfdc2297531efa167"
+      "blob": "0bf31fa9735d6ec88e5ae64730d4e10b832be475",
+      "bytes": 4027,
+      "sha256": "6e16acc57fc9f5e01f89a991162123a24159b63fedd4b653390cd134030bbf92"
     },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -133,9 +133,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
       "mode": "100644",
-      "blob": "d552b456848a211626919faebc83509a7e296293",
-      "bytes": 38328,
-      "sha256": "7a7fe3c75f28736637935f6166496c35a0544aa29016c3441fb586fea3b1148f"
+      "blob": "a56709aa9f4838f8a82425bef2b5bdcc51af1470",
+      "bytes": 38621,
+      "sha256": "7a2bf823a155ea01fd3bef841d9c82e8070b8758a02bcfea3c4855869f38d6ac"
     },
     {
       "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
@@ -507,8 +507,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "11da602a1a17ef5fd54cd39e28edcaadc5d80e78",
+  "parent": "e12f97ce9a665a37c7e4c66f6f9574082a6eac3b",
   "event": "autosave",
-  "nonce": "6543bff7-3990-4a48-b4f2-9387ed12f98a",
-  "recordedAt": "2026-12-21T10:38:06.927Z"
+  "nonce": "a0e208b7-bed9-4d88-9ec0-77dc9fbaff75",
+  "recordedAt": "2026-12-21T10:40:10.290Z"
 }
