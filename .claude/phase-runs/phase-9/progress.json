@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 172,
+  "sequence": 173,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:41:41.770Z"
+    "heartbeat": "2026-12-21T20:43:13.185Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
@@ -343,11 +343,25 @@
       "sha256": "2bdfa7617c91d46ed3426003bedad8e14040b728994ee6bdaf912b93c9eed062"
     },
     {
+      "path": "s27-f2-sim.json",
+      "mode": "100644",
+      "blob": "9e044057ae6a3a38f1bba19d105a03887c2f2cce",
+      "bytes": 497,
+      "sha256": "28887dad32f55ad7a5bbd3953ca2b3816b928bcfa3d2004e93a05ee1e506c9a1"
+    },
+    {
       "path": "s27-fix1.md",
       "mode": "100644",
       "blob": "82785d2fbc68ed94644c734b560f113cc0b9361b",
       "bytes": 4934,
       "sha256": "dd2905410e4a4d2c8c3fee195ff8353582654fda7e51c0d1802980c8e288b775"
+    },
+    {
+      "path": "s27-fix2.md",
+      "mode": "100644",
+      "blob": "fd8a672899561af805a0db557f32cff4758d9bea",
+      "bytes": 5325,
+      "sha256": "c393d8bcdfa9975c72bbc319c0d65e94334e25381555a1e632a821fac74b0b0b"
     },
     {
       "path": "s27-ra-config.json",
@@ -445,9 +459,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "FIXING",
+    "status": "BUILD_COMPLETE",
     "unit": "A",
-    "role": "fixer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -643,7 +657,9 @@
       {
         "id": "s27-f2-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-f2-sim.json"
       }
     ],
     "decisions": [
@@ -677,10 +693,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A round 2 candidate 65d97aa8. 58/58 in 3 files and clean lint. Capture s27-f2-sim, confirm handoff, require fresh independent review of all A. No more corrections."
+    "nextAction": "A correction 2 of 2 READY on 65d97aa87e0eedf634d70641138fdfd8df35abc7, s27-fix2.md. Fresh independent complete A review required. No further rounds. Stop phase on any FAIL."
   },
-  "parent": "96266254434a5585807e73bf383ab0906f2d1f4f",
+  "parent": "751d9611d878b50291bf0a1cf347ca272b0ddf71",
   "event": "save",
-  "nonce": "88cb41d6-e4e3-4abb-bea0-52d42ccf37e5",
-  "recordedAt": "2026-12-21T20:41:41.770Z"
+  "nonce": "64c7394e-ca19-45d4-a69f-ee8fa8aff146",
+  "recordedAt": "2026-12-21T20:43:13.185Z"
 }
