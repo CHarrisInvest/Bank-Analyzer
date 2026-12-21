@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 140,
+  "sequence": 141,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:51:32.850Z"
+    "heartbeat": "2026-12-21T19:53:03.422Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "6ef63f9bd530604fff0e48dff092ee7c067b6f27",
@@ -252,6 +252,13 @@
       "sha256": "5404948ce1e0fc4d15bbf55376b5617fe0e112775c94c9a16fcdec94bbde312b"
     },
     {
+      "path": "s27-a1-sim.json",
+      "mode": "100644",
+      "blob": "954f8b4f3dee1b86d1edf7fa578d14cef617fdde",
+      "bytes": 497,
+      "sha256": "18250f294c963d448fa6934f860cf77c2f64c6a09aff2ed3d44e98d3b31b8c38"
+    },
+    {
       "path": "s27-a1.md",
       "mode": "100644",
       "blob": "3279799ff2d22d34464dd5332a5c45acde653caa",
@@ -300,7 +307,9 @@
       {
         "id": "s27-a1-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-a1-sim.json"
       },
       {
         "id": "s27-a1-sales",
@@ -330,10 +339,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "A1 6ef63f9b handoff, no verdict. Config typecheck and lint passed. 89/90 includes 15 new sim and 1 config pass. sales.test.ts:402 timeout 33180ms during 31–41% CPU steal. Preserve failure. Capture sim typecheck, then unchanged sales file in isolation. Finish A with fresh agent, no W8 used. Owner question before C remains."
+    "nextAction": "A1 builder checkpoint, 6ef63f9b. Sim typecheck exit 1 TS18047 loan-market.ts:142 well.cet1, tier1, total nullable. Keep failure. Next run isolated sales file unchanged. Require fresh agent for unfinished build and fresh independent review. W8 unused. Before C resolve architecture question."
   },
-  "parent": "88fee5caca74e0b45bfd1a72664aed717f6ef9d9",
+  "parent": "a3ea84950d9c1af71d137eb0cb32a8b9472bbee3",
   "event": "save",
-  "nonce": "9991a941-5d5a-4d85-bf74-ca0b962403d6",
-  "recordedAt": "2026-12-21T19:51:32.850Z"
+  "nonce": "4e7631cd-b55f-419c-b0a5-77b80546c332",
+  "recordedAt": "2026-12-21T19:53:03.422Z"
 }
