@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 192,
+  "sequence": 193,
   "lock": {
     "id": "cf6c692de49bff4000f790e173c07ea90a37ea3f2d8e67c3c29c532bacdecac3",
     "started": "2026-12-21T21:00:24.596Z",
-    "heartbeat": "2026-12-21T21:20:35.275Z"
+    "heartbeat": "2026-12-21T21:21:48.256Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a",
@@ -588,6 +588,20 @@
       "sha256": "754baf26c7b3667470f28cc6b32740fdc0de469a91efee6ed4bb752e8b485165"
     },
     {
+      "path": "s27-rf3-staggered.md",
+      "mode": "100644",
+      "blob": "e71164580915be6aafa24891b33d934bd4c688a9",
+      "bytes": 826,
+      "sha256": "83ad92fd67f6b5612e7922ff8df7606951233aeda14a51f3b060cc27f8a4f5d0"
+    },
+    {
+      "path": "s27-rf3-staggered.txt",
+      "mode": "100644",
+      "blob": "20ff4a0dd361d8062189d115575639f898ff357e",
+      "bytes": 4878,
+      "sha256": "c8d58126c1a64b7abbe137eb48ce71024ed696c335f7b7af9e94c7d4cac9389c"
+    },
+    {
       "path": "s27-round3.json",
       "mode": "100644",
       "blob": "ac3c7fb9223ceeafa99033427c5605dd162e2251",
@@ -909,6 +923,13 @@
       {
         "id": "s27-rf3-extra",
         "command": "node --import tsx /workspace/scratch/stage27/rf3/staggered.ts",
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-rf3-staggered.md"
+      },
+      {
+        "id": "s27-rf3-solvent",
+        "command": "node --import tsx /workspace/scratch/stage27/rf3/solvent.ts",
         "result": "running"
       }
     ],
@@ -946,10 +967,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Independent five 600-month histories and lender checks passed. Run bounded staggered originations probe, then A report and full patch comparison."
+    "nextAction": "Staggered growth/withdrawal probe failed on 12/36/60/96-month histories. Check well-capitalized fixture to isolate cause, complete A verdict, preserve all evidence and stop on FAIL."
   },
-  "parent": "9d4d9ba083d22cbc46c5f6b61d9d0b1eb5b7bd39",
+  "parent": "63d46e63dd3b56ea2f265d53ba3cf9dc2f06153a",
   "event": "save",
-  "nonce": "5df01276-6c19-4bc3-b6d6-0534c059587c",
-  "recordedAt": "2026-12-21T21:20:35.275Z"
+  "nonce": "b05551be-108c-451a-b374-e0184833f372",
+  "recordedAt": "2026-12-21T21:21:48.256Z"
 }
