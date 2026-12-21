@@ -261,12 +261,12 @@ describe('a desk on a bank whose own report of total capital is below nothing (I
   }
 
   it('refuses a saved close that gives a limit on capital at or below nothing, or a figure that is not whole cents', () => {
-    const s = through('runoff', -1);
-    const bytes = engine.save(s);
+    const run = shipped.run, s = through('runoff', -1);
+    const bytes = run.save(s);
     const broken = (change: (g: GameState) => void) => () => {
-      const g = engine.load(bytes);
+      const g = run.load(bytes);
       change(g);
-      engine.load(engine.save(g));
+      run.load(run.save(g));
     };
     type Loose = { capital: number; legal: number; house: number };
     const fell = (g: GameState) => need(need(deskOf(g).history.find((h) => need(h.purchase).capital === -1)).purchase) as unknown as Loose;
@@ -281,27 +281,31 @@ describe('a desk on a bank whose own report of total capital is below nothing (I
 });
 
 describe('the leading side on a legal limit of nothing', () => {
-  it('leads nothing and turns the credit away exactly as a bank with no desk does, with no close refused', () => {
-    const asked = 4 * legalOf(led);
-    const lent = (s: GameState, at: number) => ({ made: made(s, at, TERM), refused: refused(s, at) >= asked, waiting: Number(s.bank.loans.material.pending[TERM]) < asked });
+  it('leads nothing, and the credit waits or is turned away exactly as at a bank with no desk, with no close refused', () => {
+    const asked = 4 * legalOf(shipped.led);
+    /** What became of the credit asked: lent, turned away as over the bank's limit, or still waiting for closings to make it up. */
+    const lent = (s: GameState, at: number) => ({ made: made(s, at, TERM), turnedAway: refused(s, at) >= asked, waiting: Number(s.bank.loans.material.forming[TERM]) === asked });
     // The desk as it stands, on its real capital: free to lead, and it leads the credit asked.
-    const sound = copy(engine, led);
-    ask(sound, 'ci_term', asked);
-    go(engine, sound);
+    const sound = copy(shipped.run, shipped.led);
+    shipped.ask(sound, 'ci_term', asked);
+    go(shipped.run, sound);
     expect(lastOf(sound)).toMatchObject({ reason: '', led: [{ asked }] });
     expect(lastOf(sound).fee).toBeGreaterThan(0);
+    expect(leadTerms(asked, { legal: 0, house: 0, hold: 0.5, skin: c.config.syndications.skin, room: Number.MAX_SAFE_INTEGER, slots: 1 })).toEqual({ led: false, reason: 'Lending limit' });
 
-    // The reported figure set by hand, the desk effective and the bank still counted well capitalized: only the limit of nothing stands between the desk and the credit.
-    for (const figure of [-1, 0, 1, -500_000_000]) {
-      const s = copy(engine, led), twin = copy(engine, none), at = month(s);
+    // The reported figure set by hand under the shipped rules, the desk effective and the bank still counted well capitalized: only the limit of nothing stands between the desk and the credit.
+    // With lending run by policy, as the bank opens, nothing closes for a bank short of its capital targets and the credit waits. With lending by hand it reaches the lenders and is turned away.
+    for (const lending of ['policy', 'manual'] as const) for (const figure of [-1, 0, 1, -500_000_000]) {
+      const { run, led, none, ask } = shipped;
+      const s = copy(run, led), twin = copy(run, none), at = month(s);
       for (const g of [s, twin]) {
+        if (lending === 'manual') submit(run, g, { modes: { loanPricing: 'manual' } });
         (report(g) as { totalCapital: number }).totalCapital = figure;
         ask(g, 'ci_term', asked);
       }
       expect(lendingLimits(c.config.material, figure, defaultMaterialSettings(c))).toEqual({ legal: 0, house: 0 });
-      expect(leadTerms(asked, { legal: 0, house: 0, hold: 0.5, skin: c.config.syndications.skin, room: Number.MAX_SAFE_INTEGER, slots: 1 })).toEqual({ led: false, reason: 'Lending limit' });
-      go(engine, s);
-      go(engine, twin);
+      go(run, s);
+      go(run, twin);
       const h = lastOf(s);
       // Free to lead (no reason, a slot and the panel's room), and nothing led: no fee, no agent loan beyond the one it had, nothing in custody.
       expect(h).toMatchObject({ month: at, reason: '', legal: 0, house: 0, led: [], opened: [], fee: 0, placed: 0 });
@@ -311,30 +315,33 @@ describe('the leading side on a legal limit of nothing', () => {
       expect(s.bank.loans.material.loans.filter((l) => l.agent === 1)).toHaveLength(1);
       expect(s.bank.ledger.journal.filter((e) => e.period === at && e.source === 'syndications.agentFee')).toEqual([]);
       expect(periodRecord(s.bank.ledger, at).closing[CUSTODY]).toBe(0);
-      // The credit is turned away, as every loan made one at a time is by a bank with no capital to lend against: the same with no desk.
-      expect(lent(s, at)).toEqual({ made: 0, refused: true, waiting: true });
+      // A bank with no capital to lend against makes no loan one at a time: the same with a desk and with none.
+      expect(lent(s, at)).toEqual(lending === 'manual' ? { made: 0, turnedAway: true, waiting: false } : { made: 0, turnedAway: false, waiting: true });
       expect(lent(twin, at)).toEqual(lent(s, at));
       // The close is good on a load, with the month in the desk's history, and the game goes on the same.
-      const reloaded = copy(engine, s);
-      expect(engine.hash(reloaded)).toBe(engine.hash(s));
-      go(engine, s, 2);
-      go(engine, reloaded, 2);
-      expect(engine.hash(reloaded)).toBe(engine.hash(s));
+      const reloaded = copy(run, s);
+      expect(run.hash(reloaded)).toBe(run.hash(s));
+      go(run, s, 2);
+      go(run, reloaded, 2);
+      expect(run.hash(reloaded)).toBe(run.hash(s));
       expect(deskOf(s).history.at(-3)?.purchase?.capital).toBe(figure);
     }
 
-    // The engine's own report at and below nothing, the desk's standing put back to effective: the bank is not well capitalized and the desk leads nothing for that reason; the credit is turned away the same.
+    // The engine's own report at and below nothing, the desk effective under the invented rule book: the bank is not well capitalized, the desk leads nothing for that reason, and the credit is turned away the same.
     for (const target of [-1, 0]) {
-      const { s } = fallen(engine, led, 'effective', target);
+      const { run, led, twinAt, ask } = lenient;
+      const { s } = fallen(run, led, 'effective', target);
       const twin = twinAt(target), at = month(s);
-      ask(s, 'ci_term', asked);
-      ask(twin, 'ci_term', asked);
-      go(engine, s);
-      go(engine, twin);
+      for (const g of [s, twin]) {
+        submit(run, g, { modes: { loanPricing: 'manual' } });
+        ask(g, 'ci_term', asked);
+      }
+      go(run, s);
+      go(run, twin);
       expect(lastOf(s)).toMatchObject({ reason: 'Capital', slots: 0, room: 0, legal: 0, house: 0, led: [], fee: 0, placed: 0 });
-      expect(lent(s, at)).toEqual({ made: 0, refused: true, waiting: true });
+      expect(lent(s, at)).toEqual({ made: 0, turnedAway: true, waiting: false });
       expect(lent(twin, at)).toEqual(lent(s, at));
-      expect(engine.hash(copy(engine, s))).toBe(engine.hash(s));
+      expect(run.hash(copy(run, s))).toBe(run.hash(s));
     }
   });
 });
@@ -342,12 +349,13 @@ describe('the leading side on a legal limit of nothing', () => {
 describe('a forecast whose own projected capital falls below nothing (C10)', () => {
   for (const standing of ['effective', 'suspended', 'runoff'] as const) {
     it(`projects the months below nothing with the desk ${standing}, the same from a packet, and the game then plays them`, () => {
+      const { run, led } = bankFor(standing);
       // The month opens on a report of $50,000: a small legal limit. The invented bank loses more than that in a month.
-      const { s } = fallen(engine, led, standing, 5_000_000);
-      const hash = engine.hash(s);
-      const direct = engine.forecast(s, { months: 6 });
-      expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 6 })).toEqual(direct);
-      expect(engine.hash(s)).toBe(hash);
+      const { s } = fallen(run, led, standing, 5_000_000);
+      const hash = run.hash(s);
+      const direct = run.forecast(s, { months: 6 });
+      expect(run.forecast(run.loadForecast(run.forecastPacket(s)), { months: 6 })).toEqual(direct);
+      expect(run.hash(s)).toBe(hash);
       expect(direct.failure).toBeNull();
       const projected = direct.businesses.map((m) => need(need(need(m.find((x) => x.id === 1)).syndications).purchase));
       expect(projected).toHaveLength(6);
@@ -359,23 +367,23 @@ describe('a forecast whose own projected capital falls below nothing (C10)', () 
         expect(p.proposed.every((x) => x.amount === 0)).toBe(true);
       }
       // The game then opens its second month on a report below nothing too, and plays, saves and reloads.
-      go(engine, s);
+      go(run, s);
       expect(buying(s)).toMatchObject({ capital: 5_000_000, legal: 750_000 });
       expect(report(s).totalCapital).toBeLessThan(0);
-      go(engine, s);
+      go(run, s);
       expect(buying(s).capital).toBeLessThan(0);
       expect(buying(s)).toMatchObject({ legal: 0, house: 0 });
-      expect(engine.hash(copy(engine, s))).toBe(engine.hash(s));
+      expect(run.hash(copy(run, s))).toBe(run.hash(s));
     });
   }
 });
 
 describe('an economy made to follow a path, from a report below nothing (I1, C10, C11)', () => {
   const assets = { ...fixtureAssets(), industry: industryFixture(), markets };
-  const live = createEngine(bankConfig, { assets, checkInvariants: true });
   const partner: BusinessTerms = { line: 'syndications', syndication: mandate, route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
-  // A bank in three invented counties with an invented economy: a partner desk that leads one business term loan of four legal limits.
-  const opened = (() => {
+  /** A bank in three invented counties with an invented economy, under a rule book: a partner desk that leads one business term loan of four legal limits. */
+  function economyOf(config: BankConfig) {
+    const live = createEngine(config, { assets, checkInvariants: true });
     const s = live.newGame(national);
     submit(live, s, { modes: { securities: 'manual' } });
     go(live, s);
@@ -392,12 +400,14 @@ describe('an economy made to follow a path, from a report below nothing (I1, C10
     s.bank.loans.material.pending[TERM] = 4 * legalOf(s);
     go(live, s);
     if (lastOf(s).led.length !== 1) throw Error('No credit was led');
-    return s;
-  })();
+    return { live, opened: s };
+  }
+  const economies = { shipped: economyOf(bankConfig), lenient: economyOf(LENIENT) };
 
   for (const standing of ['effective', 'suspended', 'runoff'] as const) {
     for (const options of [undefined, { failures: true }] as const) {
       it(`keeps its books and its save with the desk ${standing}${options ? ', with failures' : ''}`, () => {
+        const { live, opened } = economies[standing === 'effective' ? 'lenient' : 'shipped'];
         const { s } = fallen(live, opened, standing, -500_000_000);
         const path = consensusPath(need(s.macro).outlook);
         // Three months on the path, one at a time, every invariant checked each month.
@@ -407,7 +417,7 @@ describe('an economy made to follow a path, from a report below nothing (I1, C10
           expect(opening).toBeLessThan(0);
           expect(buying(s)).toMatchObject({ month: at, capital: opening, legal: 0, house: 0, bought: 0 });
           expect(lastOf(s)).toMatchObject({ led: [], fee: 0 });
-          expect(periodRecord(s.bank.ledger, at).closing[leafOf(live.catalog.chart, '2377')]).toBe(0);
+          expect(periodRecord(s.bank.ledger, at).closing[CUSTODY]).toBe(0);
         }
         expect(s.status).toBe('active');
         // Saved and reloaded, it goes on in its own economy the same.
