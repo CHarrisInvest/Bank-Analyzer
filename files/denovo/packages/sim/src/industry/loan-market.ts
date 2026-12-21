@@ -1,0 +1,212 @@
+/** Quarterly loan market (14 §§2,4). Internal plans only, never public competitor data.
+ * Read at lock, before credit, clearing and new lending. No cash or exposure moves here.
+ */
+import type { LoanMarketConfig } from '@denovo/config';
+import type { Catalog } from '../bank/catalog';
+import { instId, type InstId } from '../core/ids';
+import { MONTHS_PER_QUARTER } from '../core/time';
+import { LATE_SLOTS } from '../kernels/loan-grid';
+import type { IndustryModel } from './model';
+import type { IndustryRuns } from './runs';
+import { TIE_TOLERANCE, type IndustryState } from './state';
+
+function amount(n: number) {
+  if (!Number.isFinite(n) || n < 0) throw new RangeError('Invalid industry loan amount');
+  return n;
+}
+
+/** Never offer the fractional cent left with an AI holder. */
+function cents(dollars: number) {
+  const n = Math.floor(amount(dollars) * 100);
+  if (!Number.isSafeInteger(n)) throw new RangeError('Unsafe loan principal');
+  return n / 100 > dollars ? n - 1 : n;
+}
+
+/** A right is either on a whole loan or a participation in it, never both at once.
+ * Principal, limits and reservations are integer cents. Rates are annual decimals.
+ * The cell is local to its grid. A pooled AI cell has separate tier slices.
+ */
+export interface LoanLot {
+  readonly owner: InstId | 'player';
+  readonly product: number;
+  readonly tier: number;
+  readonly cell: number;
+  readonly bucket: number;
+  readonly coupon: number;
+  readonly remaining: number;
+  readonly principal: number;
+  readonly whole: boolean;
+  /** Most saleable as a part, inclusive of all simultaneous bids. */
+  readonly partial: number;
+  readonly material?: number;
+  readonly agent?: number;
+}
+
+export function canTrade(lot: LoanLot, buyer: LoanLot['owner']) {
+  return buyer !== lot.owner;
+}
+
+/** Follow the loan, not the deposits. Process each resolution when it happens.
+ * A pruned failure history is insufficient to prove ownership of an old claim.
+ */
+export function successor(state: IndustryState, bank: InstId): InstId | null {
+  let at = bank;
+  for (let hops = 0; hops < state.closed.length; hops++) {
+    const closed = state.closed[at];
+    if (closed === -1) return at;
+    const sale = state.failures.find((x) => x.bank === at && x.month === closed);
+    if (!sale || sale.kind !== 'wholeBank' || sale.buyer < 0) return null;
+    at = instId(sale.buyer);
+  }
+  throw new RangeError('Circular loan assumption');
+}
+
+/** Domestic installment books with a like-for-like industry product. The foreign
+ * office proxy also uses ci_term but cannot deliver a domestic business loan.
+ */
+export function marketBook(c: Catalog, product: number): string | undefined {
+  const p = c.loans[product];
+  if (!p || p.guarantee) return;
+  if (p.id === 'auto_direct' || p.id === 'auto_indirect') return 'auto';
+  if (p.id === 'student_private' || p.id === 'personal_installment') return 'personal';
+  if (['res_1st_fixed30', 'res_1st_fixed15', 'res_jumbo', 'res_1st_arm'].includes(p.id)) return 'mortgage';
+  if (c.config.syndications.products.includes(p.id)) {
+    return Object.keys(c.config.industry.books).sort().find((id) =>
+      id !== 'foreignOffice' && c.config.industry.books[id]?.product === p.id);
+  }
+}
+
+/** Current book and tolerance in dollars. Work only part of the imbalance
+ * for the whole quarter. Do not start an unfamiliar book on a zero weight.
+ */
+export function concentrationOrder(q: LoanMarketConfig, share: number, total: number, held: number) {
+  if (amount(share) > 1 || amount(held) > amount(total)) throw new RangeError('Invalid book mix');
+  const limit = Math.min(total, total * share * (1 + q.margin));
+  const size = cents(Math.abs(limit - held) * q.adjustment);
+  return { limit, sell: held > limit ? size : 0, buy: held < limit ? size : 0 };
+}
+
+export interface BookOrder {
+  readonly book: number;
+  readonly product: number;
+  readonly cre: boolean;
+  readonly sell: number;
+  readonly buy: number;
+}
+export interface BankOrders {
+  readonly bank: InstId;
+  /** Exclusive bounds on time. All limits are shared across the orders. */
+  readonly from: number;
+  readonly expires: number;
+  readonly cash: number;
+  readonly principal: number;
+  readonly perBorrower: number;
+  readonly creRoom: number;
+  readonly saleRoom: number;
+  readonly orders: BookOrder[];
+}
+
+/** Quarter starts alone replace mandates. In intervening game months keep
+ * unspent limits, never regenerate them. Recheck both parties at every fill.
+ */
+export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns,
+  month: number, mode: 'game' | 'forecast' | 'replay', stress: number): BankOrders[] {
+  if (!Number.isSafeInteger(month) || month < 0) throw new RangeError('Invalid loan market month');
+  if (mode !== 'game' || month % MONTHS_PER_QUARTER) return [];
+  if (!(stress >= 1 && Number.isFinite(stress))) throw new RangeError('Invalid prior spread stress');
+  const { books, sheet } = model, q = c.config.loanMarket;
+  const well = c.config.capital.pca.find((x) => x.category === 'wellCapitalized');
+  if (!well) throw new RangeError('Missing well-capitalized thresholds');
+  const plan: BankOrders[] = [];
+  const lines = books.map(({ line }) => model.column(String(sheet.columns[line])));
+  const routes = books.map(({ id }) => {
+    const product = c.loans.findIndex((p) => p.id === model.config.books[id]?.product);
+    return { product: marketBook(c, product) === id ? product : -1,
+      cre: c.config.exams.otherBanks.commercialRealEstateBooks.includes(id) };
+  });
+  for (let b = 0; b < model.count; b++) {
+    if (model.filed[b] !== 1 || s.closed[b] !== -1 || s.marketed[b] !== -1 ||
+      s.enforcement[b] !== 0 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) continue;
+    const cap = runs.capital.measure(s, b);
+    if (!cap.reported || !(cap.totalCapital > 0)) continue;
+    const balance = (line: number) => amount(Number(s.sheet[b * sheet.count + line]));
+    let filed = 0, held = 0, cre = 0;
+    books.forEach(({ line }, k) => {
+      filed += amount(Number(lines[k]?.[b]));
+      held += balance(line);
+      if (routes[k]?.cre) cre += balance(line);
+    });
+    if (!filed || !held) continue;
+    // Internal appetite at 100% incremental RWA. At settlement measure the actual
+    // funded book including calibrated weights, ACL, premium and any capital hit.
+    const room = Math.min(cap.cet1 / well.cet1, cap.tier1 / well.tier1, cap.totalCapital / well.total) - cap.riskWeightedAssets;
+    const perBorrower = cents(cap.totalCapital * c.config.material.lendingLimit.shareOfCapital);
+    const cash = cents(balance(sheet.cash) * q.cashShare / stress);
+    const principal = cash && cap.category === 'wellCapitalized' && perBorrower ? cents(Math.max(0, room)) : 0;
+    const creRoom = cents(Math.max(0, cap.totalCapital * c.config.credit.concentration.commercialRealEstate.ofCapital - cre));
+    const owed = sheet.borrowings.reduce((n, line) => n + balance(line), 0);
+    // Conservatively reserve a full dollar of collateral for each dollar sold.
+    const saleRoom = cents(Math.min(held, Math.max(0, runs.capacity(s, b, cap.totalAssets, false) - owed)));
+    const orders: BookOrder[] = [];
+    books.forEach(({ line }, book) => {
+      const route = routes[book];
+      if (!route || route.product < 0) return;
+      const order = concentrationOrder(q, Number(lines[book]?.[b]) / filed, held, balance(line));
+      const buy = Math.min(order.buy, principal, route.cre ? creRoom : principal);
+      const sell = Math.min(order.sell, saleRoom);
+      if (sell || buy) orders.push({ ...route, book, buy, sell });
+    });
+    if (orders.length) plan.push({ bank: instId(b), from: month, expires: month + MONTHS_PER_QUARTER,
+      cash, perBorrower, principal, creRoom, saleRoom, orders });
+  }
+  return plan;
+}
+
+/** Available paying slices of one sell order, in book/bucket/tier order.
+ * Book-wide arrears are pro rata, as in industry/credit. Deduct existing
+ * encumbrances per cell and tier, including transferred interests still
+ * represented in the grid. The caller supplies a fresh map at settlement.
+ */
+export type Claims = ReadonlyMap<number, ReadonlyMap<number, number>>;
+export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState, plan: BankOrders,
+  book: number, month: number, claims: Claims): LoanLot[] {
+  const b = plan.bank, order = plan.orders.find((x) => x.book === book), source = model.books[book];
+  if (!order?.sell || !source || month < plan.from || month >= plan.expires || s.closed[b] !== -1 ||
+    s.enforcement[b] !== 0 || s.marketed[b] !== -1 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) return [];
+  const g = s.loans, bp = b * model.books.length + book, start = bp * g.tiers * g.buckets;
+  if (marketBook(c, order.product) !== source.id || g.tiers !== model.cohortTiers ||
+      g.buckets !== model.buckets || g.products !== model.books.length || g.banks !== model.count ||
+      !Number.isSafeInteger(order.sell) || order.sell < 0) throw new RangeError('Invalid market book');
+  const stock = amount(Number(s.sheet[b * model.sheet.count + source.line]));
+  let total = 0, behind = 0, fresh = 0;
+  for (let cell = start; cell < start + g.tiers * g.buckets; cell++) {
+    total += amount(Number(g.balance[cell]));
+    if (cell % g.buckets === 0) fresh += amount(Number(g.fresh[cell / g.buckets]));
+  }
+  for (let i = 0; i < LATE_SLOTS; i++) behind += amount(Number(s.late[bp * LATE_SLOTS + i]));
+  if (!(Math.abs(stock - total) < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
+  const base = Math.min(stock, total) - fresh;
+  if (base <= behind) return [];
+  const paying = (base - behind) / (total - fresh);
+  const pooled = g.tiers === 1;
+  const mix = pooled ? Array.from(s.tierMix.subarray(bp * model.tiers, (bp + 1) * model.tiers), amount) : [];
+  const weight = mix.reduce((a, x) => a + x, 0);
+  if (pooled && (mix.length !== model.tiers || Math.abs(weight - 1) > model.tiers * (1 / 16777216))) throw new RangeError('Invalid tier weights');
+  const lots: LoanLot[] = [];
+  let left = Math.min(order.sell, plan.saleRoom, cents(base - behind));
+  for (let k = 0; k < g.buckets && left; k++) for (let t = 0; t < model.tiers && left; t++) {
+    const cell = start + (pooled ? 0 : t * g.buckets) + k;
+    const held = Number(g.balance[cell]) - (k ? 0 : Number(g.fresh[cell / g.buckets]));
+    const blocked = amount(claims.get(cell)?.get(t) ?? 0);
+    if (!Number.isSafeInteger(blocked)) throw new RangeError('Invalid loan claim');
+    const available = cents(amount(held) * paying * (pooled ? Number(mix[t]) / weight : 1)) - blocked;
+    const principal = Math.min(left, available);
+    if (principal <= 0) continue;
+    const coupon = amount(Number(g.coupon[cell])), remaining = amount(Number(g.remTerm[cell]));
+    if (!remaining) continue;
+    lots.push({ owner: b, product: order.product, tier: t, cell, bucket: k, coupon, remaining,
+      principal, whole: true, partial: c.config.syndications.products.includes(String(c.loans[order.product]?.id)) ? principal : 0 });
+    left -= principal;
+  }
+  return lots;
+}

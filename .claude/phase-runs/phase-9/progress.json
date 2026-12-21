@@ -2,15 +2,57 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 136,
+  "sequence": 137,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:43:40.529Z"
+    "heartbeat": "2026-12-21T19:45:53.136Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "fc494f7590b318a9b7ad895cfe974792f9491d66",
+  "candidate": "519db08e39afc7b501989078f4d7eeb39fb608b2",
   "files": [
+    {
+      "path": "denovo/packages/config/data/industry/loan-market.json",
+      "mode": "100644",
+      "blob": "0d779773a2a10b3609f74e7055c0f3caa5b0fdf8",
+      "bytes": 444,
+      "sha256": "5c311f300def1c215ac048950e3d691f90719447972466fab77e6cf13b115ddb"
+    },
+    {
+      "path": "denovo/packages/config/src/bank.ts",
+      "mode": "100644",
+      "blob": "747b7f00e9ee6940653362e3292cca25ec3a00f1",
+      "bytes": 14424,
+      "sha256": "86c07b24ce150ae33602e5771daa298903f904fadd9d7f89797045281b4403d9"
+    },
+    {
+      "path": "denovo/packages/config/src/index.ts",
+      "mode": "100644",
+      "blob": "b577b3b75125d8bfbc9fe3209323ae6af3bd40ff",
+      "bytes": 9665,
+      "sha256": "5f74dbdfac79e6e7e8b4a6a72aeb4f45073343abb2c4f4fd444234ba89cc9274"
+    },
+    {
+      "path": "denovo/packages/config/src/loan-market.ts",
+      "mode": "100644",
+      "blob": "6ff260cc54fd0399fb0ec1e05a3f64935f3237ff",
+      "bytes": 515,
+      "sha256": "b0404a28fda72ba7019a3de92f7f61aa92b096053b05427238efae0bf1e543da"
+    },
+    {
+      "path": "denovo/packages/config/test/loan-market.test.ts",
+      "mode": "100644",
+      "blob": "0a2335077b598b1894b88f5edada418115d64305",
+      "bytes": 604,
+      "sha256": "db67bcc47b0dadd70ca5eeb3054400327c9839c4c9ab6222f254901bd3aa7a65"
+    },
+    {
+      "path": "denovo/packages/sim/src/industry/loan-market.ts",
+      "mode": "100644",
+      "blob": "dcd20a7d284dc5327702df733d4230379d5c2a55",
+      "bytes": 11073,
+      "sha256": "71d1f1475f17232c66a46ce83477dbd63cfb2522183e41091f6f400991293c5e"
+    },
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
@@ -230,8 +272,8 @@
     "ciCheck": null,
     "nextAction": "27 A initial builder a1, base c5c44b2d, start fc494f75 receipt only. Inventory, ownership and quarterly AI concentration A1–3. See s27-checklist.md. Require handoff and focused checks before fresh independent review. W8 unused."
   },
-  "parent": "601b6927fbec9f516b369cda48aebbc2a853f229",
-  "event": "save",
-  "nonce": "fe1b119f-85d8-4f1b-b280-fa5eb228fb17",
-  "recordedAt": "2026-12-21T19:43:40.529Z"
+  "parent": "bab003f04a39970a5ac8ed0c1932d1993d3624c8",
+  "event": "autosave",
+  "nonce": "a2da1026-656b-4d02-9be0-5162141876f3",
+  "recordedAt": "2026-12-21T19:45:53.136Z"
 }
