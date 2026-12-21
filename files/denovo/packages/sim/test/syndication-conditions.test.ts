@@ -72,7 +72,7 @@ describe('a run on the bank’s deposits', () => {
     expect(need(run.businesses.cases[0]).status).toBe('effective');
   });
 
-  it('leaves buying to the player by hand and closes it under a department head while the run lasts', () => {
+  it('leaves buying to the player in every mode: under a department head the rule proposes nothing while the run lasts, and stops no signed order', () => {
     // By hand the rule is the player's and a purchase is the player's signature: the run changes neither.
     expect(need(h.purchase).open).toBe('');
     const headed = clone(led);
@@ -87,10 +87,12 @@ describe('a run on the bank’s deposits', () => {
     play(headed);
     play(calm);
     const closed = need(last(headed).purchase), open = need(last(calm).purchase);
-    expect(closed).toMatchObject({ open: 'Funding interruption', bought: 0, diligence: 0, signed: [{ offer: 950, reason: 'Funding interruption' }] });
+    // The department head recommends nothing in a run. The order is the player's own (4.10.1): it is looked into and, with the cash to hand, bought.
+    expect(closed).toMatchObject({ open: 'Funding interruption', diligence: 600_000, signed: [{ offer: 950, amount: 20_000_000, outside: 'Funding interruption' }] });
     expect(closed.proposed.every((x) => x.amount === 0 && x.reason === 'Funding interruption')).toBe(true);
-    // The same order in a calm month is inside the house's rule and is looked into.
-    expect(open).toMatchObject({ open: '', signed: [{ offer: 950, reason: '' }], diligence: 600_000 });
+    expect(closed.bought + closed.declined).toBeLessThanOrEqual(20_000_000);
+    // The same order in a calm month is inside the house's rule, and is looked into in the same way.
+    expect(open).toMatchObject({ open: '', signed: [{ offer: 950, outside: '' }], diligence: 600_000, bought: 20_000_000 });
     engine.load(engine.save(headed));
   });
 

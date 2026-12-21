@@ -97,7 +97,7 @@ describe('the worked desk', () => {
     expect(v.totals.skim).toBeLessThanOrEqual(v.totals.interest);
   });
 
-  it('buys only what the player signed, inside the rule in force, after the look paid for', () => {
+  it('buys only what the player signed, as signed in every mode, after the look paid for; the rule proposes inside its bounds and says what lies outside', () => {
     const v = purchases(staffed);
     // 12 bad parts in 100, each e^1.5 times as likely to default; a lead dealt with five times offers 3 in 100.
     const uplift = (bad: number) => Math.log(1 + bad * (Math.exp(1.5) - 1));
@@ -108,7 +108,7 @@ describe('the worked desk', () => {
     expect(v.adverse.byLook.map((x) => [x.id, x.cost])).toEqual([['none', 0], ['standard', 600_000], ['thorough', 1_800_000]]);
     expect(v.adverse.byLook[1]?.uplift).toBeCloseTo(uplift(6 / 94), 9);
     expect(v.adverse.byLook[2]?.uplift).toBeCloseTo(uplift(1.8 / 89.8), 9);
-    expect(v.signed).toMatchObject({ bought: 30_000_000, diligence: 600_000, declined: 0, judged: [{ offer: 700, amount: 30_000_000, reason: '' }] });
+    expect(v.signed).toMatchObject({ bought: 30_000_000, diligence: 600_000, declined: 0, judged: [{ offer: 700, amount: 30_000_000, outside: '' }] });
     expect(v.signed.looks).toEqual([{ source: 'loans.diligence', phase: 'originations', lines: [['8330', 600_000], ['1120', -600_000]] }]);
     const inForce = { manual: { amount: 1, grade: 4, diligence: 0, concentration: 2 }, policy: { amount: 0.5, grade: 3, diligence: 1, concentration: 0.5 }, delegated: { amount: 0.25, grade: 2, diligence: 1, concentration: 0.25 } };
     expect(v.modes.map((m) => m.mode)).toEqual(['manual', 'policy', 'delegated']);
@@ -125,13 +125,16 @@ describe('the worked desk', () => {
       expect(sum(m.proposed.map((x) => x.amount))).toBeLessThanOrEqual(Math.floor(m.capital * rule.concentration));
       // Unsigned, nothing is bought in any mode.
       expect(m.unsigned).toMatchObject({ signed: 0, bought: 0, diligence: 0 });
-      if (m.mode === 'manual') expect(m.outsideTheRule).toMatchObject({ signed: [{ offer: 903, reason: '' }, { offer: 904, reason: '' }], bought: 50_000_000 + m.legal, refusals: [] });
-      else {
-        expect(m.outsideTheRule).toMatchObject({ signed: [{ offer: 903, reason: 'Grade' }, { offer: 904, amount: Math.floor(m.legal * rule.amount) + 1, reason: 'Amount' }], bought: 0, diligence: 0, looks: [] });
-        expect(m.outsideTheRule.refusals).toHaveLength(2);
-      }
+      // Signed outside the rule in force, the order is the player's own: bought as signed after the one look it named ($18,000.00), in every mode.
+      const second = Math.floor(m.legal * rule.amount) + (m.mode === 'manual' ? 0 : 1);
+      expect(m.outsideTheRule).toMatchObject({ signed: [{ offer: 903, amount: 50_000_000, outside: m.mode === 'manual' ? '' : 'Grade' }, { offer: 904, amount: second, outside: m.mode === 'manual' ? '' : 'Amount' }],
+        bought: 50_000_000 + second, diligence: 1_800_000 });
+      expect(m.outsideTheRule.looks).toEqual([{ source: 'loans.diligence', phase: 'originations', lines: [['8330', 1_800_000], ['1120', -1_800_000]] }]);
+      expect(m.outsideTheRule.told).toHaveLength(m.mode === 'manual' ? 0 : 2);
+      for (const text of m.outsideTheRule.told) expect(text).toMatch(/It is the player’s own and is carried out as signed/);
     }
-    expect(v.authority).toMatch(/The rule orders nothing/);
+    expect(v.authority).toMatch(/The rule advises\. It orders nothing/);
+    expect(v.authority).toMatch(/It refuses nothing/);
   });
 
   it('winds down: no intake, the credit serviced to nothing, notice and termination once, then discharge', () => {

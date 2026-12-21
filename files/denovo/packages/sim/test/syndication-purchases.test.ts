@@ -1,8 +1,10 @@
 /**
  * Catalog 20, the purchase side (Phase 9 stage 26; 07 §15, 4.10.1, 9.P1d): parts of other
- * banks' loans bought under the desk's purchase rule. The marketplace's counterparties are
- * made up here. Expected figures are worked out from counted populations and whole-number
- * arithmetic, not from the engine's own formulas.
+ * banks' loans, and the desk's purchase rule. The rule advises: it proposes terms inside its
+ * four limits and says where an order the player signed lies outside them; it buys nothing, and
+ * it neither refuses nor changes the player's own order in any mode. The marketplace's
+ * counterparties are made up here. Expected figures are worked out from counted populations and
+ * whole-number arithmetic, not from the engine's own formulas.
  */
 import { bankConfig, DECISION_AREAS, purchaseRule, syndicationOrder, syndicationSchema } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
@@ -166,31 +168,39 @@ describe('the rule itself, on what the bank knows', () => {
     expect(proposeTerms(house, { ...facts, legal: 0, house: 0 }, [offer(1, 0, 60_000_000)])).toMatchObject([{ amount: 0, reason: 'Amount' }]);
   });
 
-  it('judges a signed order at the edge of each bound: on it is filled as signed, a step past it not at all', () => {
+  it('says at the edge of each bound whether a signed order is inside the rule: on it inside, a step past it outside', () => {
     const offers = [offer(1, 2, 500_000_000), offer(2, 3, 500_000_000), offer(3, 2, 97_500_000)];
-    const reason = (o: { offer: number; amount: number; diligence: number }, f: BuyFacts = facts, rule = house) => judgeOrders(rule, f, [o], offers)[0]?.reason;
+    const outside = (o: { offer: number; amount: number; diligence: number }, f: BuyFacts = facts, rule = house) => judgeOrders(rule, f, [o], offers)[0]?.outside;
     // Amount: $975,000.00 and one cent more.
-    expect(reason({ offer: 1, amount: 97_500_000, diligence: 1 })).toBe('');
-    expect(reason({ offer: 1, amount: 97_500_001, diligence: 1 })).toBe('Amount');
+    expect(outside({ offer: 1, amount: 97_500_000, diligence: 1 })).toBe('');
+    expect(outside({ offer: 1, amount: 97_500_001, diligence: 1 })).toBe('Amount');
     // Grade: the third tier (2) and the fourth (3).
-    expect(reason({ offer: 2, amount: 1, diligence: 2 })).toBe('Grade');
-    expect(reason({ offer: 2, amount: 1, diligence: 2 }, facts, { ...house, grade: 3 })).toBe('');
+    expect(outside({ offer: 2, amount: 1, diligence: 2 })).toBe('Grade');
+    expect(outside({ offer: 2, amount: 1, diligence: 2 }, facts, { ...house, grade: 3 })).toBe('');
     // Diligence: the standard look, a lighter one and a harder one.
-    expect(reason({ offer: 1, amount: 1, diligence: 0 })).toBe('Diligence');
-    expect(reason({ offer: 1, amount: 1, diligence: 1 })).toBe('');
-    expect(reason({ offer: 1, amount: 1, diligence: 2 })).toBe('');
+    expect(outside({ offer: 1, amount: 1, diligence: 0 })).toBe('Diligence');
+    expect(outside({ offer: 1, amount: 1, diligence: 1 })).toBe('');
+    expect(outside({ offer: 1, amount: 1, diligence: 2 })).toBe('');
     // Concentration: $6,500,000.00 in all; with $5,525,000.00 held there is room for exactly $975,000.00.
-    expect(reason({ offer: 1, amount: 97_500_000, diligence: 1 }, { ...facts, outstanding: 552_500_000 })).toBe('');
-    expect(reason({ offer: 1, amount: 97_500_000, diligence: 1 }, { ...facts, outstanding: 552_500_001 })).toBe('Concentration');
-    // Orders are judged in the order signed, and one filled uses up the room of the next.
+    expect(outside({ offer: 1, amount: 97_500_000, diligence: 1 }, { ...facts, outstanding: 552_500_000 })).toBe('');
+    expect(outside({ offer: 1, amount: 97_500_000, diligence: 1 }, { ...facts, outstanding: 552_500_001 })).toBe('Concentration');
+    // Orders are read in the order signed, and each uses up the room of the next.
     const two = judgeOrders(house, { ...facts, outstanding: 500_000_000 }, [{ offer: 1, amount: 97_500_000, diligence: 1 }, { offer: 3, amount: 52_500_001, diligence: 1 }, { offer: 3, amount: 52_500_000, diligence: 1 }], offers);
-    expect(two.map((x) => x.reason)).toEqual(['', 'Concentration', 'Offer']);
-    expect(judgeOrders(house, { ...facts, outstanding: 500_000_000 }, [{ offer: 1, amount: 97_500_000, diligence: 1 }, { offer: 3, amount: 52_500_000, diligence: 1 }], offers).map((x) => x.reason)).toEqual(['', '']);
-    // No such part, more than is on offer, nothing at all, or a rule that is closed.
-    expect(reason({ offer: 9, amount: 1, diligence: 1 })).toBe('Offer');
-    expect(reason({ offer: 3, amount: 97_500_001, diligence: 1 })).toBe('Offer');
-    expect(reason({ offer: 3, amount: 0, diligence: 1 })).toBe('Offer');
-    expect(reason({ offer: 1, amount: 1, diligence: 1 }, { ...facts, open: 'Capital' })).toBe('Capital');
+    expect(two.map((x) => x.outside)).toEqual(['', 'Concentration', 'Offer']);
+    expect(judgeOrders(house, { ...facts, outstanding: 500_000_000 }, [{ offer: 1, amount: 97_500_000, diligence: 1 }, { offer: 3, amount: 52_500_000, diligence: 1 }], offers).map((x) => x.outside)).toEqual(['', '']);
+    // An order outside the rule is bought all the same, so it too uses the room: after a weaker credit of $975,000.00, $525,000.00 is left and a cent more is outside.
+    const after = (amount: number) => judgeOrders(house, { ...facts, outstanding: 500_000_000 }, [{ offer: 2, amount: 97_500_000, diligence: 1 }, { offer: 3, amount, diligence: 1 }], offers).map((x) => x.outside);
+    expect(after(52_500_000)).toEqual(['Grade', '']);
+    expect(after(52_500_001)).toEqual(['Grade', 'Concentration']);
+    // The rule changes no order: what was signed is told back as signed, with the seller's grade and what is on offer.
+    expect(judgeOrders(house, facts, [{ offer: 2, amount: 400_000_000, diligence: 0 }], offers)).toEqual([{ offer: 2, tier: 3, offered: 500_000_000, amount: 400_000_000, diligence: 0, outside: 'Grade' }]);
+    // No such part, or nothing at all: the marketplace passes the order over. More than is on offer is filled up to the offer, and read as that.
+    expect(outside({ offer: 9, amount: 1, diligence: 1 })).toBe('Offer');
+    expect(outside({ offer: 3, amount: 0, diligence: 1 })).toBe('Offer');
+    expect(outside({ offer: 3, amount: 97_500_001, diligence: 1 })).toBe('');
+    expect(outside({ offer: 1, amount: 900_000_000, diligence: 1 })).toBe('Amount');
+    // In a month the rule proposes nothing, every signed order is outside it, and says why.
+    expect(outside({ offer: 1, amount: 1, diligence: 1 }, { ...facts, open: 'Capital' })).toBe('Capital');
   });
 
   it('reads nothing of an offer that the seller’s file does not show', () => {
@@ -312,25 +322,25 @@ describe('diligence (R7)', () => {
     expect(need(got[1]).share).toBeLessThan(need(got[0]).share);
   });
 
-  it('pays for each look once, in the month it is made, and never for an order the rule refused', () => {
+  it('pays for each look once, in the month it is made, for every part signed for and for no other', () => {
     const s = byHand({ amount: 1, grade: 2, diligence: 'none', concentration: 2 });
-    put(s, [part({ id: 700, amount: 30_000_000 }), part({ id: 701, amount: 20_000_000 }), part({ id: 702, tier: 3, amount: 20_000_000 })]);
+    put(s, [part({ id: 700, amount: 30_000_000 }), part({ id: 701, amount: 20_000_000 }), part({ id: 702, tier: 3, amount: 20_000_000 }), part({ id: 703, amount: 20_000_000 })]);
     buy(s, [{ offer: 700, amount: 30_000_000, diligence: 'thorough' }, { offer: 701, amount: 20_000_000, diligence: 'standard' }, { offer: 702, amount: 20_000_000, diligence: 'thorough' }]);
     const at = month(s), cash = Number(s.bank.ledger.balances[CASH]);
     play(s);
-    // $18,000.00 and $6,000.00: one entry, to loan review expense, out of cash. The part the rule refused was never looked into.
-    expect(purchase(s).signed.map((x) => x.reason)).toEqual(['', '', 'Grade']);
-    expect(looks(s, at).map((e) => e.lines.map((l) => [l.account, l.amount]))).toEqual([[[REVIEW, 2_400_000], [CASH, -2_400_000]]]);
-    expect(purchase(s)).toMatchObject({ bought: 50_000_000, diligence: 2_400_000, declined: 0 });
+    // $18,000.00, $6,000.00 and $18,000.00: one entry, to loan review expense, out of cash. The third part is weaker than the rule's grade:
+    // the rule says so and the look is made and paid for all the same, because the player signed for it.
+    expect(purchase(s).signed.map((x) => x.outside)).toEqual(['', '', 'Grade']);
+    expect(looks(s, at).map((e) => e.lines.map((l) => [l.account, l.amount]))).toEqual([[[REVIEW, 4_200_000], [CASH, -4_200_000]]]);
+    expect(purchase(s)).toMatchObject({ bought: 70_000_000, diligence: 4_200_000, declined: 0 });
     expect(held(s)).toBeGreaterThan(0);
     expect(cash).toBeGreaterThan(0);
-    // The parts bought are gone from the market: there is nothing left to look into a second time.
-    expect(s.programs.participations.offers.some((x) => x.id === 700 || x.id === 701)).toBe(false);
-    expect(s.programs.participations.offers.some((x) => x.id === 702)).toBe(true);
+    // The parts bought are gone from the market: there is nothing left to look into a second time. The part nobody signed for was not looked into.
+    expect(s.programs.participations.offers.filter((x) => x.id >= 700 && x.id <= 703).map((x) => x.id)).toEqual([703]);
     expect(s.settings.participationOrders).toEqual([]);
     play(s, 3);
     for (let m = at + 1; m <= at + 3; m++) expect(looks(s, m)).toEqual([]);
-    expect(desk(s).history.reduce((n, h) => n + (h.purchase?.diligence ?? 0), 0)).toBe(2_400_000);
+    expect(desk(s).history.reduce((n, h) => n + (h.purchase?.diligence ?? 0), 0)).toBe(4_200_000);
   });
 
   it('pays for a look that finds a bad part, buys nothing of it and cannot look again', () => {
@@ -354,87 +364,109 @@ describe('diligence (R7)', () => {
 });
 
 describe('each bound of the rule in the game, at the cent (R8)', () => {
-  /** Signs the orders in a copy of a game by hand under `rule`, plays the month and returns what the rule made of them. */
+  /** Signs the orders in a copy of a game by hand under `rule`, plays the month and returns what the rule proposed, what it said of the orders, and what was bought. */
   function month1(rule: object, offers: ParticipationOffer[], orders: (s: GameState) => { offer: number; amount: number; diligence?: string }[]) {
     const s = byHand(rule);
     put(s, offers);
+    const proposed = view(s).proposed;
     const signed = orders(s);
     buy(s, signed);
+    const judged = view(s).judged;
     const at = month(s), before = held(s);
     play(s);
-    return { s, at, signed, bought: held(s) - before, p: purchase(s) };
+    // What the lock recorded is what the view said beforehand, of the proposals and of the orders.
+    expect(purchase(s).proposed).toEqual(proposed);
+    expect(purchase(s).signed).toEqual(judged);
+    return { s, at, signed, proposed, bought: held(s) - before, p: purchase(s) };
   }
+  const outsideLog = (s: GameState, at: number) => s.businesses.events.filter((e) => e.month === at && /lies outside the purchase rule in force/.test(e.message)).map((e) => /in force: ([\w ]+)\./.exec(e.message)?.[1]);
 
-  it('amount: a part of exactly the rule’s share of the legal limit is bought, and one a cent larger is not', () => {
+  it('amount: the rule proposes exactly its share of the legal limit of one part, and says a cent more is outside it', () => {
     const rule = { amount: 0.25, grade: 4, diligence: 'none', concentration: 2 };
     const cap = (s: GameState) => Number(BigInt(legalOf(s)) / 4n);
     const on = month1(rule, [part({ id: 800, amount: 900_000_000 })], (s) => [{ offer: 800, amount: cap(s), diligence: 'none' }]);
-    expect(on.p).toMatchObject({ legal: legalOf(byHand(rule)), bought: need(on.signed[0]).amount, signed: [{ offer: 800, reason: '' }] });
     expect(on.p.legal).toBe(Math.floor(on.p.capital * c.config.material.lendingLimit.shareOfCapital));
+    // The recommendation, at its edge: a quarter of the legal limit to the cent, of $9,000,000.00 on offer.
+    expect(on.proposed).toMatchObject([{ offer: 800, offered: 900_000_000, cap: Number(BigInt(on.p.legal) / 4n), amount: Number(BigInt(on.p.legal) / 4n), reason: '' }]);
     expect(need(on.signed[0]).amount).toBe(Number(BigInt(on.p.legal) / 4n));
+    expect(on.p).toMatchObject({ bought: need(on.signed[0]).amount, signed: [{ offer: 800, outside: '' }] });
     expect(originated(on.s, on.at)).toBe(need(on.signed[0]).amount);
+    expect(outsideLog(on.s, on.at)).toEqual([]);
+    // A cent more: the rule says so, and the player's order is carried out as signed.
     const over = month1(rule, [part({ id: 800, amount: 900_000_000 })], (s) => [{ offer: 800, amount: cap(s) + 1, diligence: 'none' }]);
-    expect(over.p).toMatchObject({ bought: 0, diligence: 0, signed: [{ offer: 800, reason: 'Amount' }] });
-    expect(over.bought).toBe(0);
-    expect(originated(over.s, over.at)).toBe(0);
-    // The refused part is still on offer: refusing it took nothing from the market.
-    expect(over.s.programs.participations.offers.some((x) => x.id === 800)).toBe(true);
+    expect(over.p).toMatchObject({ bought: need(on.signed[0]).amount + 1, diligence: 0, signed: [{ offer: 800, amount: need(on.signed[0]).amount + 1, outside: 'Amount' }] });
+    expect(originated(over.s, over.at)).toBe(need(on.signed[0]).amount + 1);
+    expect(outsideLog(over.s, over.at)).toEqual(['Amount']);
+    expect(over.s.programs.participations.offers.some((x) => x.id === 800)).toBe(false);
   });
 
-  it('grade: a credit of the rule’s weakest tier is bought, and one a tier weaker is not', () => {
+  it('grade: the rule proposes a credit of its weakest tier and none a tier weaker, and says the weaker one signed for is outside it', () => {
     const got = month1({ amount: 1, grade: 2, diligence: 'none', concentration: 2 }, [part({ id: 810, tier: 2, amount: 25_000_000 }), part({ id: 811, tier: 3, amount: 25_000_000 })],
       () => [{ offer: 810, amount: 25_000_000, diligence: 'none' }, { offer: 811, amount: 25_000_000, diligence: 'none' }]);
-    expect(got.p.signed.map((x) => [x.offer, x.tier, x.reason])).toEqual([[810, 2, ''], [811, 3, 'Grade']]);
-    expect(got.p.bought).toBe(25_000_000);
+    expect(got.proposed.map((x) => [x.offer, x.tier, x.amount, x.reason])).toEqual([[810, 2, 25_000_000, ''], [811, 3, 0, 'Grade']]);
+    expect(got.p.signed.map((x) => [x.offer, x.tier, x.outside])).toEqual([[810, 2, ''], [811, 3, 'Grade']]);
+    // Both were signed for, and both are bought.
+    expect(got.p.bought).toBe(50_000_000);
     const { grid } = got.s.bank.loans;
     const inTier = (tier: number) => Array.from({ length: grid.buckets }, (_, b) => Number(grid.balance[(BOUGHT * T + tier) * grid.buckets + b])).reduce((a, b) => a + b, 0);
     expect(inTier(2)).toBeGreaterThan(0);
-    expect(inTier(3)).toBe(0);
+    expect(inTier(3)).toBeGreaterThan(0);
+    expect(outsideLog(got.s, got.at)).toEqual(['Grade']);
   });
 
-  it('diligence: the rule’s least look or a harder one is accepted, and a lighter one is not', () => {
+  it('diligence: the rule proposes its least look, and says a lighter one signed for is outside it', () => {
     const got = month1({ amount: 1, grade: 4, diligence: 'standard', concentration: 2 }, [part({ id: 820, amount: 20_000_000 }), part({ id: 821, amount: 20_000_000 }), part({ id: 822, amount: 20_000_000 })],
       () => [{ offer: 820, amount: 20_000_000, diligence: 'none' }, { offer: 821, amount: 20_000_000, diligence: 'standard' }, { offer: 822, amount: 20_000_000, diligence: 'thorough' }]);
-    expect(got.p.signed.map((x) => [x.offer, x.diligence, x.reason])).toEqual([[820, LEVEL.none, 'Diligence'], [821, LEVEL.standard, ''], [822, LEVEL.thorough, '']]);
-    expect(got.p).toMatchObject({ bought: 40_000_000, diligence: COST.standard + COST.thorough });
+    expect(got.proposed.map((x) => [x.offer, x.diligence, x.reason])).toEqual([[820, LEVEL.standard, ''], [821, LEVEL.standard, ''], [822, LEVEL.standard, '']]);
+    expect(got.p.signed.map((x) => [x.offer, x.diligence, x.outside])).toEqual([[820, LEVEL.none, 'Diligence'], [821, LEVEL.standard, ''], [822, LEVEL.thorough, '']]);
+    // All three are bought, each after the look its order named: none, $6,000.00 and $18,000.00.
+    expect(got.p).toMatchObject({ bought: 60_000_000, diligence: COST.standard + COST.thorough });
     expect(looks(got.s, got.at).flatMap((e) => e.lines.map((l) => l.amount))).toEqual([COST.standard + COST.thorough, -(COST.standard + COST.thorough)]);
+    expect(outsideLog(got.s, got.at)).toEqual(['Diligence']);
   });
 
-  it('concentration: parts bought may come to exactly the rule’s share of capital, and not a cent more', () => {
+  it('concentration: the rule proposes parts up to exactly its share of capital and not a cent more, and says what is signed past it is outside', () => {
     // An eighth of capital in all: less than the legal limit on one borrower, so one part can reach it.
     const rule = { amount: 1, grade: 4, diligence: 'none', concentration: 0.125 };
     const limit = (s: GameState) => Number(BigInt(need(s.bank.capital).totalCapital) / 8n);
     const offers = [part({ id: 830, amount: 900_000_000 }), part({ id: 831, amount: 900_000_000, lead: 'nearby:2' })];
     const on = month1(rule, offers, (s) => [{ offer: 830, amount: limit(s), diligence: 'none' }]);
-    expect(on.p).toMatchObject({ outstanding: 0, signed: [{ reason: '' }], bought: need(on.signed[0]).amount });
+    // The recommendation, at its edge: the first part up to the whole limit, and nothing of the second.
+    expect(on.proposed.map((x) => [x.offer, x.amount, x.reason])).toEqual([[830, Number(BigInt(on.p.capital) / 8n), ''], [831, 0, 'Concentration']]);
+    expect(on.p).toMatchObject({ outstanding: 0, signed: [{ outside: '' }], bought: need(on.signed[0]).amount });
     expect(need(on.signed[0]).amount).toBeLessThan(on.p.legal);
     const over = month1(rule, offers, (s) => [{ offer: 830, amount: limit(s) + 1, diligence: 'none' }]);
-    expect(over.p).toMatchObject({ signed: [{ reason: 'Concentration' }], bought: 0 });
-    // Two orders that fit one at a time and not together: the first is filled, the second is not.
+    expect(over.p).toMatchObject({ signed: [{ outside: 'Concentration' }], bought: need(on.signed[0]).amount + 1 });
+    // Two orders that fit one at a time and not together: the second is outside the rule, and both are bought.
     const both = month1(rule, offers, (s) => [{ offer: 830, amount: limit(s) - 10_000_000, diligence: 'none' }, { offer: 831, amount: 10_000_001, diligence: 'none' }]);
-    expect(both.p.signed.map((x) => x.reason)).toEqual(['', 'Concentration']);
-    // Capital fell in the month and the limit with it: the bank now holds more than the rule allows, and not a cent more is bought.
+    expect(both.p.signed.map((x) => x.outside)).toEqual(['', 'Concentration']);
+    expect(both.p.bought).toBe(need(on.signed[0]).amount + 1);
+    expect(outsideLog(both.s, both.at)).toEqual(['Concentration']);
+    // Capital fell in the month and the limit with it: the bank now holds more than the rule allows. The rule proposes nothing more, and says a cent more is outside it.
     const full = clone(on.s);
     expect(limit(full) - held(full)).toBeLessThan(0);
+    expect(view(full).proposed.every((x) => x.amount === 0 && x.reason === 'Concentration')).toBe(true);
     buy(full, [{ offer: 831, amount: 1, diligence: 'none' }]);
     play(full);
-    expect(purchase(full)).toMatchObject({ signed: [{ reason: 'Concentration' }], bought: 0 });
+    expect(purchase(full)).toMatchObject({ signed: [{ outside: 'Concentration' }], bought: 1 });
     expect(purchase(full).proposed.every((x) => x.amount === 0 && x.reason === 'Concentration')).toBe(true);
-    // Half the limit bought. A month on, the room is what the limit leaves over what the books hold of parts bought: that much and not a cent more.
+    // Half the limit bought. A month on, the rule's room is what the limit leaves over what the books hold of parts bought: it proposes that much and not a cent more.
     const half = month1(rule, offers, (s) => [{ offer: 830, amount: Math.floor(limit(s) / 2), diligence: 'none' }]);
     const next = (extra: number) => {
       const s = clone(half.s);
       const room = limit(s) - held(s);
       expect(room).toBeGreaterThan(0);
       expect(partsOutstanding(c, s)).toBe(held(s));
+      expect(view(s).proposed).toMatchObject([{ offer: 831, room, amount: room, reason: '' }]);
       buy(s, [{ offer: 831, amount: room + extra, diligence: 'none' }]);
       play(s);
       return { p: purchase(s), room };
     };
     const fits = next(0);
-    expect(fits.p).toMatchObject({ signed: [{ reason: '' }], bought: fits.room });
+    expect(fits.p).toMatchObject({ signed: [{ outside: '' }], bought: fits.room });
     expect(fits.p.outstanding + fits.room).toBe(Number(BigInt(fits.p.capital) / 8n));
-    expect(next(1).p).toMatchObject({ signed: [{ reason: 'Concentration' }], bought: 0 });
+    const past = next(1);
+    expect(past.p).toMatchObject({ signed: [{ outside: 'Concentration' }], bought: past.room + 1 });
   });
 });
 
@@ -488,12 +520,12 @@ describe('recommendations and authority in every mode (R9)', () => {
       // The proposal is in the month's change list under the desk's mode, and says it is no order.
       const noted = need(s.changes.find((x) => x.month === at && x.control === 'business.syndications.1.purchases'));
       expect(noted).toMatchObject({ area: 'corporate', mode, kind: 'action' });
-      expect(noted.to).toMatch(/Nothing is bought without the player’s order/);
+      expect(noted.to).toMatch(/The rule advises: nothing is bought without the player’s order/);
       // Signed for one part on the terms proposed, that part is bought and no other.
       const pick = need(view(s).proposed.find((x) => x.offer === 901));
       buy(s, [{ offer: 901, amount: pick.amount, diligence: need(market.diligence[pick.diligence]).id }]);
       play(s);
-      expect(purchase(s)).toMatchObject({ signed: [{ offer: 901, amount: pick.amount, reason: '' }], bought: pick.amount });
+      expect(purchase(s)).toMatchObject({ signed: [{ offer: 901, amount: pick.amount, outside: '' }], bought: pick.amount });
       expect(s.programs.participations.bought).toEqual([{ lead: 'nearby:0', count: 1 }]);
       expect(s.changes.filter((x) => x.month === at + 1 && x.control === 'participation.bought')).toHaveLength(1);
       // The signature was for that month only: the next month buys nothing more.
@@ -504,26 +536,29 @@ describe('recommendations and authority in every mode (R9)', () => {
       expect(held(s)).toBeLessThanOrEqual(mark);
     });
 
-    it(mode + ': a signed order outside the rule in force is refused whole, and no automation signs one', () => {
+    it(mode + ': a signed order outside the rule in force is carried out as signed and said to be outside it, and no automation signs one', () => {
       const s = inMode(mode);
       const rule = expected[mode], legal = legalOf(s);
-      // Signed for the weakest credit on offer at the lightest look: inside the player's own rule, outside the house's.
-      buy(s, [{ offer: 903, amount: 50_000_000, diligence: 'none' }, { offer: 904, amount: Math.floor(legal * rule.amount) + (mode === 'manual' ? 0 : 1), diligence: 'thorough' }]);
+      // Signed for the weakest credit on offer at the lightest look, and for a cent more of one part than the rule in force allows: inside the player's own rule, outside the house's.
+      const second = Math.floor(legal * rule.amount) + (mode === 'manual' ? 0 : 1);
+      buy(s, [{ offer: 903, amount: 50_000_000, diligence: 'none' }, { offer: 904, amount: second, diligence: 'thorough' }]);
+      // Before the month the view says where each order stands beside the rule: information, not a gate.
+      expect(view(s).judged.map((x) => x.outside)).toEqual(mode === 'manual' ? ['', ''] : ['Grade', 'Amount']);
+      expect(view(s).authority).toMatch(/It refuses nothing: an order the player signs outside the rule is carried out as signed/);
       const at = month(s);
       play(s);
-      expect(purchase(s).signed.map((x) => x.reason)).toEqual(mode === 'manual' ? ['', ''] : ['Grade', 'Amount']);
-      if (mode !== 'manual') {
-        expect(purchase(s)).toMatchObject({ bought: 0, diligence: 0 });
-        expect(held(s)).toBe(0);
-        expect(looks(s, at)).toEqual([]);
-        // Cause and effect are in the business log and the change list.
-        const refused = s.businesses.events.filter((e) => e.month === at && /refused by the purchase rule/.test(e.message));
-        expect(refused.map((e) => /: (\w+)\./.exec(e.message)?.[1])).toEqual(['Grade', 'Amount']);
-        expect(engine.businesses(s).digest.some((x) => x.month === at && x.control === 'business.syndications.1.purchases' && /Signed 2, refused 2/.test(x.to as string))).toBe(true);
-      } else {
-        expect(purchase(s).bought).toBe(50_000_000 + legal);
-        expect(s.businesses.events.some((e) => e.month === at && /Bought \d+ cents of parts the player signed for/.test(e.message))).toBe(true);
-      }
+      expect(purchase(s).signed.map((x) => [x.offer, x.amount, x.diligence, x.outside])).toEqual([[903, 50_000_000, LEVEL.none, mode === 'manual' ? '' : 'Grade'], [904, second, LEVEL.thorough, mode === 'manual' ? '' : 'Amount']]);
+      // In every mode the player's signature is carried out whole: both parts bought for what was signed, after the one look paid for.
+      expect(purchase(s)).toMatchObject({ bought: 50_000_000 + second, diligence: COST.thorough, declined: 0 });
+      expect(originated(s, at)).toBe(50_000_000 + second);
+      expect(looks(s, at).map((e) => e.lines.map((l) => [l.account, l.amount]))).toEqual([[[REVIEW, COST.thorough], [CASH, -COST.thorough]]]);
+      expect(s.programs.participations.offers.some((x) => x.id === 903 || x.id === 904)).toBe(false);
+      expect(s.businesses.events.some((e) => e.month === at && /Bought \d+ cents of parts the player signed for/.test(e.message))).toBe(true);
+      // Cause and effect are in the business log and the change list: which limit, and that the order stood.
+      const told = s.businesses.events.filter((e) => e.month === at && /lies outside the purchase rule in force/.test(e.message));
+      expect(told.map((e) => /in force: (\w+)\./.exec(e.message)?.[1])).toEqual(mode === 'manual' ? [] : ['Grade', 'Amount']);
+      for (const e of told) expect(e.message).toMatch(/It is the player’s own and is carried out as signed/);
+      expect(engine.businesses(s).digest.some((x) => x.month === at && x.control === 'business.syndications.1.purchases' && new RegExp('The player signed 2, of which ' + (mode === 'manual' ? 0 : 2) + ' outside the rule').test(x.to as string))).toBe(true);
       // Nothing but the player's own order of the month reaches the month's decisions, whatever the mode of any area.
       const settings = { ...s.settings, participationOrders: [{ offer: 902, amount: 1, diligence: 0 }] };
       for (const all of ['manual', 'policy', 'delegated'] as const) {
@@ -573,13 +608,13 @@ describe('recommendations and authority in every mode (R9)', () => {
     buy(s, [{ offer: 900, amount: 60_000_000, diligence: 'none' }]);
     const signed = engine.hash(s);
     const withOrder = engine.forecast(engine.loadForecast(engine.forecastPacket(s)), { months: 2 });
-    expect(need(withOrder.businesses[0]).find((x) => x.id === 1)?.syndications?.purchase).toMatchObject({ signed: [{ offer: 900, reason: '' }], bought: 60_000_000 });
+    expect(need(withOrder.businesses[0]).find((x) => x.id === 1)?.syndications?.purchase).toMatchObject({ signed: [{ offer: 900, outside: '' }], bought: 60_000_000 });
     expect(need(withOrder.businesses[1]).find((x) => x.id === 1)?.syndications?.purchase).toMatchObject({ signed: [], bought: 0 });
     expect(engine.hash(s)).toBe(signed);
     expect(held(s)).toBe(0);
   });
 
-  it('closes buying while the bank is short of capital under a department head, and whenever the desk has no authority', () => {
+  it('proposes nothing while the bank is short of capital under a department head or the desk has no authority, and still carries out what the player signs', () => {
     // An invented weakness: the bank as last reported is not well capitalized. The lock reads that report.
     const short = (mode: 'manual' | 'delegated') => {
       const g = inMode(mode);
@@ -589,25 +624,68 @@ describe('recommendations and authority in every mode (R9)', () => {
     };
     const weak = short('delegated');
     expect(view(weak).proposed.every((x) => x.amount === 0 && x.reason === 'Capital')).toBe(true);
+    expect(view(weak).judged).toMatchObject([{ offer: 900, outside: 'Capital' }]);
     const then = month(weak);
     play(weak);
-    expect(purchase(weak)).toMatchObject({ open: 'Capital', signed: [{ offer: 900, reason: 'Capital' }], bought: 0, diligence: 0 });
-    expect(looks(weak, then)).toEqual([]);
-    // By hand the same bank's rule is its player's own: the order stands.
+    // The department head recommends nothing. The order is the player's own (4.10.1): it is looked into and bought as signed.
+    expect(purchase(weak)).toMatchObject({ open: 'Capital', signed: [{ offer: 900, outside: 'Capital' }], bought: 1_000_000, diligence: COST.thorough });
+    expect(purchase(weak).proposed.every((x) => x.amount === 0 && x.reason === 'Capital')).toBe(true);
+    expect(looks(weak, then)).toHaveLength(1);
+    expect(need(weak.changes.find((x) => x.month === then && x.control === 'business.syndications.1.purchases')).to).toMatch(/^The rule proposes nothing: Capital\./);
+    // By hand the same bank's rule is its player's own figures: it goes on proposing.
     const own = short('manual');
     expect(view(own).proposed.some((x) => !x.reason)).toBe(true);
     play(own);
-    expect(purchase(own)).toMatchObject({ open: '', signed: [{ offer: 900, reason: '' }], bought: 1_000_000, diligence: COST.thorough });
-    // A desk told to run off stops buying with its other intake.
-    const leaving = inMode('manual');
-    sign(leaving, { business: { month: month(leaving), id: 1, action: 'runoff' } });
-    buy(leaving, [{ offer: 900, amount: 1_000_000, diligence: 'none' }]);
-    const at = month(leaving);
-    play(leaving);
-    expect(need(leaving.businesses.cases[0]).status).toBe('runoff');
-    expect(purchase(leaving)).toMatchObject({ open: 'runoff', signed: [{ offer: 900, reason: 'runoff' }], bought: 0, diligence: 0 });
-    expect(purchase(leaving).proposed.every((x) => x.amount === 0 && x.reason === 'runoff')).toBe(true);
-    expect(looks(leaving, at)).toEqual([]);
+    expect(purchase(own)).toMatchObject({ open: '', signed: [{ offer: 900, outside: '' }], bought: 1_000_000, diligence: COST.thorough });
+    // A desk told to run off proposes nothing, in every mode; a desk suspended likewise. Neither stands between the player and the marketplace.
+    for (const mode of ['manual', 'policy', 'delegated'] as const) {
+      const leaving = inMode(mode);
+      sign(leaving, { business: { month: month(leaving), id: 1, action: 'runoff' } });
+      buy(leaving, [{ offer: 903, amount: 1_000_000, diligence: 'none' }]);
+      const at = month(leaving);
+      play(leaving);
+      expect(need(leaving.businesses.cases[0]).status).toBe('runoff');
+      expect(purchase(leaving)).toMatchObject({ open: 'runoff', signed: [{ offer: 903, outside: 'runoff' }], bought: 1_000_000, diligence: 0 });
+      expect(purchase(leaving).proposed.every((x) => x.amount === 0 && x.reason === 'runoff')).toBe(true);
+      expect(originated(leaving, at)).toBe(1_000_000);
+      const stopped = inMode(mode);
+      need(stopped.businesses.cases[0]).status = 'suspended';
+      buy(stopped, [{ offer: 903, amount: 1_000_000, diligence: 'standard' }]);
+      expect(view(stopped).proposed.every((x) => x.amount === 0 && x.reason === 'suspended')).toBe(true);
+      play(stopped);
+      expect(purchase(stopped)).toMatchObject({ open: 'suspended', signed: [{ offer: 903, outside: 'suspended' }], bought: 1_000_000, diligence: COST.standard });
+    }
+  });
+
+  it('treats a signed order exactly as a bank with no desk does, whatever the desk’s mode or standing', () => {
+    // The same order for the same three parts: the weakest credit at no look, a part for more than is on offer, and a part that is not on offer.
+    const parts = () => [part({ id: 960, tier: 4, amount: 50_000_000 }), part({ id: 961, tier: 1, amount: 30_000_000, lead: 'nearby:2' })];
+    const orders = [{ offer: 960, amount: 50_000_000, diligence: 'none' }, { offer: 961, amount: 45_000_000, diligence: 'standard' }];
+    const outcome = (s: GameState, run: typeof engine = engine) => {
+      put(s, parts());
+      sign(s, { participationOrders: orders });
+      const at = month(s);
+      run.advance(s, { target: { months: 1 }, stopOn: [] });
+      return { looks: looks(s, at).map((e) => e.lines.map((l) => [l.account, l.amount])), bought: originated(s, at), left: s.programs.participations.offers.filter((x) => x.id === 960 || x.id === 961).map((x) => x.id),
+        dealt: s.programs.participations.bought, notes: s.changes.filter((x) => x.month === at && x.control.startsWith('participation.')).map((x) => [x.control, x.to, x.mode]),
+        month: s.programs.participations.month };
+    };
+    // A bank that never opened a desk: the Phase 4 marketplace alone. Everything on offer for the orders is bought, the larger order up to what is on offer.
+    const none = engine.newGame(setup);
+    sign(none, { modes: { securities: 'manual', funding: 'manual' }, spareCash: 'reserves', securitiesPolicy: { targetCashShareOfAssets: 0.25 } });
+    play(none, month(hand));
+    expect(none.entityBooks?.syndications).toBeUndefined();
+    const plain = outcome(none);
+    expect(plain).toMatchObject({ bought: 80_000_000, left: [], looks: [[[REVIEW, COST.standard], [CASH, -COST.standard]]], dealt: [{ lead: 'nearby:0', count: 1 }, { lead: 'nearby:2', count: 1 }] });
+    expect(plain.notes).toEqual([['participation.bought', 'Invented Borrower 960', 'manual'], ['participation.bought', 'Invented Borrower 961', 'manual']]);
+    // The same with a desk, in each mode and with the desk suspended or running off: not one figure differs.
+    for (const mode of ['manual', 'policy', 'delegated'] as const) for (const standing of ['effective', 'suspended', 'runoff'] as const) {
+      const s = inMode(mode);
+      if (standing === 'suspended') need(s.businesses.cases[0]).status = 'suspended';
+      if (standing === 'runoff') sign(s, { business: { month: month(s), id: 1, action: 'runoff' } });
+      expect(outcome(s)).toEqual(plain);
+      expect(purchase(s)).toMatchObject({ bought: 80_000_000, diligence: COST.standard, signed: [{ offer: 960, amount: 50_000_000 }, { offer: 961, amount: 45_000_000, offered: 30_000_000 }] });
+    }
   });
 
   it('saves a month’s buying with its rule and refuses a close whose buying does not follow from it', () => {
@@ -619,21 +697,24 @@ describe('recommendations and authority in every mode (R9)', () => {
     play(s);
     play(interrupted);
     expect(engine.hash(interrupted)).toBe(engine.hash(s));
-    expect(purchase(s)).toMatchObject({ bought: 30_000_000, diligence: COST.standard, signed: [{ reason: '' }, { reason: 'Grade' }] });
+    expect(purchase(s)).toMatchObject({ bought: 60_000_000, diligence: COST.standard, signed: [{ outside: '' }, { outside: 'Grade' }] });
     const bytes = engine.save(s);
     const broken = (change: (g: GameState) => void) => () => {
       const g = engine.load(bytes);
       change(g);
       engine.load(engine.save(g));
     };
-    type Loose = { bought: number; diligence: number; signed: { reason: string; amount: number }[]; proposed: { amount: number }[]; rule: { grade: number; amount: number }; outstanding: number };
+    type Loose = { bought: number; diligence: number; signed: { outside: string; amount: number }[]; proposed: { amount: number }[]; rule: { grade: number; amount: number }; outstanding: number };
     const p = (g: GameState) => purchase(g) as unknown as Loose;
     expect(broken(() => undefined)).not.toThrow();
-    expect(broken((g) => { need(p(g).signed[1]).reason = ''; })).toThrow();
-    expect(broken((g) => { need(p(g).signed[0]).reason = 'Grade'; })).toThrow();
+    expect(broken((g) => { need(p(g).signed[1]).outside = ''; })).toThrow();
+    expect(broken((g) => { need(p(g).signed[0]).outside = 'Grade'; })).toThrow();
+    // An order the rule is said to have taken away, or one it is said to have added: the rule does neither.
+    expect(broken((g) => { p(g).signed.pop(); })).toThrow();
+    expect(broken((g) => { p(g).signed.push({ ...need(p(g).signed[0]) }); })).toThrow();
     expect(broken((g) => { p(g).diligence = 0; })).toThrow();
     expect(broken((g) => { p(g).diligence += 1; })).toThrow();
-    expect(broken((g) => { p(g).bought = 30_000_001; })).toThrow();
+    expect(broken((g) => { p(g).bought = 60_000_001; })).toThrow();
     expect(broken((g) => { p(g).rule.grade = 3; })).toThrow();
     expect(broken((g) => { p(g).rule.amount = 2; })).toThrow();
     expect(broken((g) => { need(p(g).proposed[0]).amount += 1; })).toThrow();

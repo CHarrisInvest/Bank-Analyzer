@@ -217,8 +217,9 @@ export function purchases(base: GameState) {
     const p = need(last(s).purchase);
     return { mode, legal, capital: v.facts.capital, own: v.own, inForce: v.rule, proposed: v.proposed.map((x) => ({ offer: x.offer, tier: x.tier, offered: x.offered, amount: x.amount, diligence: x.diligence, reason: x.reason })),
       unsigned: { signed: unsigned.signed.length, bought: unsigned.bought, diligence: unsigned.diligence, offersLeft: idle.programs.participations.offers.length },
-      outsideTheRule: { signed: p.signed.map((x) => ({ offer: x.offer, amount: x.amount, reason: x.reason })), bought: p.bought, diligence: p.diligence, looks: looks(s, month),
-        refusals: s.businesses.events.filter((e) => e.month === month && /refused by the purchase rule/.test(e.message)).map((e) => e.message) } };
+      // The rule advises: it says which limit each order lies outside, and the player's own order is carried out as signed in every mode.
+      outsideTheRule: { signed: p.signed.map((x) => ({ offer: x.offer, amount: x.amount, outside: x.outside })), bought: p.bought, diligence: p.diligence, looks: looks(s, month),
+        told: s.businesses.events.filter((e) => e.month === month && /lies outside the purchase rule in force/.test(e.message)).map((e) => e.message) } };
   });
   return { rule: { own: WIDE, bounds: view(hand).bounds, levels: view(hand).levels }, adverse, signed, modes, authority: view(hand).authority };
 }
