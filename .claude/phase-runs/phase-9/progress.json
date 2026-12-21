@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 164,
+  "sequence": 165,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:29:13.712Z"
+    "heartbeat": "2026-12-21T20:29:32.247Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "efa67166a5870618183460cdaed092ebd84108ca",
@@ -583,6 +583,11 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-rf1-measured.md"
+      },
+      {
+        "id": "s27-rf1-pledge",
+        "command": "node --import tsx /workspace/scratch/stage27/rf1/pledge.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -615,10 +620,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf1 probe verified new pledge blocker. Await final report and compare every file, record A review failure before any second correction."
+    "nextAction": "Additional rf1 pledge check on invariant-checked invented bank, then reconcile all findings and compare unchanged tree before verdict."
   },
-  "parent": "d991a8e794c773bc5dc90785bc47168fb4bb841f",
+  "parent": "ebbb70ca8900db1150a35f90d45677616d6595bc",
   "event": "save",
-  "nonce": "f5ef75e7-2542-4293-a546-45124c4bc2e0",
-  "recordedAt": "2026-12-21T20:29:13.712Z"
+  "nonce": "c5d3b9a6-5078-42f4-aac2-8e9c5ba02d9b",
+  "recordedAt": "2026-12-21T20:29:32.247Z"
 }
