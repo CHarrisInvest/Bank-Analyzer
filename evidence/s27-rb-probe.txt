@@ -1,0 +1,255 @@
+import {strict as a} from 'node:assert';
+import {engine,setup,sign,play} from '/workspace/Bank-Analyzer/denovo/packages/sim/bin/servicing.ts';
+import {FIXTURE_BANKS,industryFixture} from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts';
+import {buildIndustryModel,industryCreditParts} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/model.ts';
+import {createIndustryState,industryFailures} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/state.ts';
+import {createIndustryRuns} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts';
+import {quarterlyLoanMarket,industryLots} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts';
+import {clearLoanBids,loanQuote} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-bids.ts';
+import {lockLoanOrders,postLoanOffer,loanClearing,loanOfferTerms} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/loan-orders.ts';
+import {assembleDecisions,settleSettings} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/decisions/index.ts';
+import {createLoanBook} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-book.ts';
+import {derivedRng,Rng} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/core/rng.ts';
+import {PARTICIPATION_BUYS,PARTICIPATION_OFFERS} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/month/parts.ts';
+const c = engine.catalog, q = c.config, month=3;
+const rates = {fedFunds:.04,iorb:.04,sofr:.04,prime:.07,mortgage30y:.06,curveMonths:[3,360],curveYields:[.04,.04]};
+const banks=['One','Two','Three','Four'].map(name=>({...FIXTURE_BANKS[0],name}));
+const cleanState=engine.newGame(setup);
+play(cleanState, month);
+cleanState.programs.participations.offers=[];
+const start=()=>structuredClone(cleanState);
+function make(pooled=true,book='ci'){
+ const model=buildIndustryModel(q.industry,q.tiers,q.cohorts.aiSeasoningBucketMonths,industryFixture({banks}),industryCreditParts(q),pooled);
+ const s=createIndustryState(model,rates);
+ const runs=createIndustryRuns(model,{runs:q.runs,capital:q.capital,borrowing:q.borrowing,loans:q.loanProducts});
+ const index=(name:string)=>model.books.findIndex(v=>v.id===name), k=index(book);
+ for(const b of [0,3]) for(const i of [k,index('mortgage')]) {
+   const j=b*model.sheet.count+model.books[i].line, before=s.sheet[j];
+   const width=model.buckets*s.loans.tiers;
+   const first=width*(b*model.books.length+i);
+   s.sheet[j]+=(i===k?1:-1)*20e6;
+   for(let n=first;n<first+width;n++)s.loans.balance[n]*=s.sheet[j]/before;
+ }
+ a.deepEqual(industryFailures(model,s),[]);
+ const plans=quarterlyLoanMarket(c,model,s,runs,month,'game',1), claims=new Map();
+ const lot=(b:number)=>industryLots(c,model,s,plans.find(p=>p.bank===b),k,month,claims)[0];
+ const listings=[0,3].map(b=>({month,lot:lot(b),borrower:'Test '+b,right:'part',monthlyLoss:0,outside:false}));
+ const market={month,rates,market:{margin:.01,stress:1},listings,room:{plans,player:{cash:3e6,principal:5e6,perBorrower:5e6}},claims};
+ const clear=(override={})=>clearLoanBids(c,model,s,runs,{...market,...override});
+ const post=(state,i=0,rng=draw(PARTICIPATION_OFFERS,.15,1))=>{
+  const x=listings[i];
+  const p=postLoanOffer(c,model,s,runs,state.programs,market,x,{kind:book==='ci'?1:2, industry:book==='ci'?1:-1, amount:x.right==='whole'?x.lot.principal:Math.floor(x.lot.partial/2)},rng);
+  a.ok(p);return p;
+ };
+ const auction=(lock,rng=null,override={})=>loanClearing(c,model,s,runs,{...market,...override},lock,rng);
+ return {model,s,runs,k,plans,listings,market,clear,post,auction};
+}
+function lock(state,files=[]){
+ state.decisions=assembleDecisions(c,state.settings,state.rates,state.meta.monthIndex,null,state.automation);
+ const l=lockLoanOrders(c,state,files,new Map());
+ a.ok(l);settleSettings(state.settings,state.decisions);return l;
+}
+function draw(id,l,h){
+ for(let i=0n;i<5000n;i++){
+  const r=derivedRng(i,'credit',id,month), v=new Rng(r.state()).uniform();
+  if(v>=l&&v<h)return r;
+ }
+ throw Error('draw missing');
+}
+function check(name,fn){
+ try{console.log('PASS',name,JSON.stringify(fn()));}
+ catch(e){console.error('FAIL',name,e);process.exitCode=1;}
+}
+const ci=(coupon,months,tier,stress=1,posture=0,part=true,extra=0)=>{
+ const years=1/(24/months + 12*(1-Math.pow(.90,1/12)));
+ const market=.0675+[-.005,-.0025,0,.0075,.0175][tier]+.005*posture;
+ const pv=1+years*(coupon-(part?.0025:0)-market-18*extra)-.02*stress;
+ return Math.min(1.05,Math.max(.50,pv));
+};
+const near=(x,y)=>a.ok(Math.abs(x-y)<1e-11, JSON.stringify([x,y]));
+for (const pooled of [true,false]) {
+ check('pricing '+pooled,()=>{
+  const {model,k,listings,market}=make(pooled),x=listings[0];
+  let n=0;
+  for(const right of ['whole','part']) for(let t=0;t<5;t++) for(const stress of [1,2,3]) for(const d of [0,.001,.025]){
+   const lot={...x.lot,tier:t,coupon:.075,remaining:60};
+   const credit=model.credit, age=k*credit.buckets+lot.bucket;
+   const lp=credit.intercept[k*credit.tiers+t]+credit.seasoning[age];
+   const hazard=1-Math.pow(1-1/(1+Math.exp(-lp)),1/12), base=hazard*credit.ordinaryLoss[age];
+   const quote=loanQuote(c,model,{...x,lot,right,monthlyLoss:base+d},rates,{...market.market,stress});
+   near(quote.ordinary,base);
+   near(quote.reserve,ci(.075,60,t,stress,0,right==='part',d));
+   for(const p of [-1,0,1]) {near(quote.price(p),ci(.075,60,t,stress,p,right==='part',d));n++;}
+  }
+  return {n,whole:ci(.075,60,2,1,0,false),part:ci(.075,60,2,2,0,true,.001)};
+ });
+}
+for (const pooled of [true,false]) {
+ check('bids '+pooled,()=>{
+  const {s,listings,plans,clear}=make(pooled),x=listings[0],l=x.lot;
+  const t=structuredClone(plans);
+  t[1].principal=8500;t[2].principal=3000;s.loanPosture[2]=-1;
+  const args={room:{plans:t},listings:[x]};
+  const found=clear(args),m=found.matches[0], cost=(p,n)=>Math.round(n*ci(l.coupon,l.remaining,l.tier,1,p));
+  a.deepEqual(m.fills.map(f=>[f.buyer,f.principal,f.consideration]),[[2,3000,cost(-1,3000)],[1,8500,cost(0,8500)]]);
+  a.equal(m.unfilled,l.partial-11500);
+  a.deepEqual(found,clear({...args,room:{plans:[...t].reverse()}}));
+  a.deepEqual(clear({...args,failed:new Set([2])}).matches[0].fills,m.fills.slice(1));
+  a.deepEqual(clear({...args,room:found.remaining}).matches[0].fills,[]);
+  a.deepEqual(clear({...args,failed:new Set([1,2])}).matches[0].fills,[]);
+  a.deepEqual(clear({...args,listings:[{...x,right:'whole',outside:true}]}).matches[0].fills.map(f=>f.buyer),[2,1,'outside']);
+  a.throws(()=>clear({...args,listings:[x,{...x,right:'whole'}]}));
+  return m;
+ });
+}
+function submit(state,files,diligences){
+ const signed=files.map((f,i)=>({offer:f.id,amount:5000,diligence:diligences[i]}));
+ sign(state,{participationOrders:signed});
+ return lock(state,files);
+}
+for(const book of ['ci','creOffice']) for(const whole of [false,true])check('cash '+book+whole,()=>{
+ const {listings,post,auction,market}=make(true,book), state=start();
+ if(whole)listings[0].right='whole';
+ const f=post(state),l=submit(state,[f],['standard']), rows=[];
+ a.equal(l.offers.length,1);
+ const run=(cash,principal=1e6,perBorrower=1e6,exposure=0)=>auction(l,null,{room:{...market.room,player:{cash,principal,perBorrower},exposure:[{buyer:'player',borrower:listings[0].borrower,principal:exposure}]}})();
+ for(const cash of [599999,600000,600001,600010,601000,605300]){
+  const out=run(cash), fee=cash>=6e5?6e5:0;
+  let n=0;
+  if(fee)while(n<5e3&&Math.round((n+1)*f.price)+fee<=cash)n++;
+  a.equal(out.purchases.bought,n);
+  a.equal(out.purchases.diligence,fee);
+  a.equal(out.remaining.player.cash,cash-fee-Math.round(f.price*n));
+  rows.push([cash,fee,n,out.remaining.player.cash]);
+ }
+ a.equal(run(9e5,3578,3234,3011).purchases.bought,223);
+ a.equal(run(9e5,17,1234,1).purchases.bought,17);
+ return {price:f.price,rows};
+});
+check('rerun retains costs, stable simultaneous signatures',()=>{
+ const {post,auction,market,s,listings}=make(), state=start();
+ s.loanPosture[1]=-1;s.loanPosture[2]=1;
+ const files=[post(state,0),post(state,1)],rng=draw(PARTICIPATION_BUYS,.1,.5);
+ const l=submit(state,files,['none','standard']);
+ const room={...market.room,player:{cash:601000,principal:1e5,perBorrower:2e5}};
+ const run=auction(l,rng,{room}),first=run();
+ a.equal(first.purchases.diligence,6e5);a.equal(first.orders[0].look,null);
+ const restored=run(new Set([1]));
+ a.equal(restored.purchases.diligence,6e5);
+ a.equal(restored.orders[1].purchase,null);
+ a.ok(restored.orders[0].purchase);
+ const before=rng.state();
+ a.deepEqual(run(new Set([1])),restored);
+ const last=run(new Set([1,'player']));
+ a.equal(last.remaining.player.cash,1000);
+ a.deepEqual(last.orders.map(o=>o.look),restored.orders.map(o=>o.look));
+ a.equal(last.purchases.bought,0);
+ a.deepEqual(before,rng.state());
+ return [first,restored,last].map(r=>[r.orders.map(o=>o.purchase?.fill.principal),r.purchases.diligence,r.remaining.player.cash]);
+});
+for(const mode of ['manual','policy','delegated']){
+ check('actual signed sales '+mode,()=>{
+  const {auction,market}=make(),state=start();
+  state.bank.loans=createLoanBook(c);
+  const g=state.bank.loans.grid,tier=2,product=c.loans.findIndex(p=>p.id==='ci_term'),cell=(g.tiers*product+tier)*g.buckets;
+  g.balance[cell]=30000;g.remTerm[cell]=36;g.coupon[cell]=.1;
+  for(const id of [1,2])state.bank.loans.material.loans.push({id,borrower:'L'+id,product,tier,share:1,lead:'',balance:10000,lent:10000,stage:-1,cohort:0,made:1,rating:2,health:0,cover:1,reviewed:0,watch:false,secured:false,exit:false,modified:false,participated:0,loanToValue:0,debtService:0,industry:0,county:0});
+  sign(state,{modes:{materialLoans:mode,mortgageSales:mode},loanActions:[{loan:1,action:'sell'},{loan:2,action:'participate',share:.5}],poolSales:[{kind:'paying',product:'ci_term',share:.25}]});
+  const l=lock(state),listings=l.lots.map(lot=>({lot,month,right:lot.whole?'whole':'part',borrower:lot.material?'L'+lot.material:'Pool',grade:tier,outside:false,monthlyLoss:0}));
+  a.equal(listings.length,3);
+  const out=auction(l,null,{listings})(),fills=out.matches.flatMap(m=>m.fills);
+  const rows=fills.map(f=>[f.buyer,f.principal,f.consideration]);
+  a.deepEqual(rows,[[1,2500,2555],[1,10000,10221],[1,5000,5094]]);
+  const price=ci(Math.fround(.1),36,2,1,0,false);
+  near(fills[0].price,price);near(fills[1].price,price);near(fills[2].price,ci(Math.fround(.1),36,2));
+  a.equal(out.remaining.plans.find(p=>p.bank===1).cash,4e8-17870);
+  for(const badLock of [null,lock(state),{...l,month:month-1}]){
+   const no=auction(badLock,null,{listings})();a.equal(no.matches.flatMap(m=>m.fills).length,0);
+  }
+  const r={...market.room,plans:market.room.plans.map(p=>({...p,principal:9000}))};
+  const lost=auction(l,null,{listings,room:r})();
+  a.equal(lost.matches.find(m=>m.listing.lot.material===1).unfilled,10000);
+  return fills;
+ });
+}
+for(const n of [0,2,5,20]) for(const diligence of ['none','standard','thorough'])check('hidden risk '+n+diligence,()=>{
+ const {post,auction}=make(),state=start();
+ state.programs.participations.bought.push({lead:'bank:0',count:n});
+ const f=post(state,0,draw(PARTICIPATION_OFFERS,.045,.055));
+ const odds=.12*Math.max(.25,1-.15*n);
+ near(f.file.odds,odds);
+ a.equal(f.file.lemon,n<5);
+ const terms=loanOfferTerms(c,make().model,f);
+ for(const field of ['lemon','odds','monthlyLoss','cell','grade','file'])a.ok(!(field in terms));
+ const l=submit(state,[f],[diligence]);
+ const rng=draw(PARTICIPATION_BUYS,.6,.8),expected=new Rng(rng.state());
+ const run=auction(l,rng), out=run(),p=out.orders[0].purchase;
+ expected.uniform();
+ const catches=diligence==='none'?0:diligence==='standard'?.5:.85;
+ a.equal(out.purchases.diligence,catches===0?0:catches===.5?6e5:18e5);
+ if(catches===.85&&n<5){a.equal(p,null);a.equal(out.purchases.declined,5000);}
+ else{
+  const bad=odds*(1-catches),good=1-odds;
+  const risk=Math.log((bad*Math.exp(1.5)+good)/(bad+good));
+  near(p.risk,risk);
+  const sd=q.material.health.sd;
+  near(p.health,sd*expected.normal()-.5*sd*sd+(n<5?1.5:0)-risk);
+ }
+ a.deepEqual(out,run());a.deepEqual(rng.state(),expected.state());
+ return [odds,out.purchases.diligence,p?.risk||null,out.purchases.declined];
+});
+check('simultaneous competing signatures, permutation, stale, prior exposure and treasury invariance',()=>{
+ const {s,listings,post,auction,market,plans}=make();
+ const state=start();
+ listings[1].borrower=listings[0].borrower;
+ const files=[post(state,1),post(state,0)];
+ const l=submit(state,files,['standard','standard']);
+ const prior=structuredClone(s);
+ let n=0;
+ for(const credit of [0,1,5000,8888,100000])for(const limit of [0,2000,2001,4851,13857])for(const cash of [600001,600340,1200000,1500000]){
+  const room={plans,player:{cash,principal:credit,perBorrower:limit},exposure:[{buyer:'player',borrower:listings[0].borrower,principal:2000}]};
+  const x=auction(l,null,{room})(),rev=auction(l,null,{room:{...room,plans:[...plans].reverse()},listings:[...listings].reverse()})();
+  a.deepEqual(x,rev);
+  let budget=cash,ceiling=Math.min(credit,Math.max(0,limit-2000));
+  for(const row of x.orders){
+   let want=0;
+   if(budget>=6e5){
+    budget-=6e5;
+    const price=files.find(f=>row.order.offer===f.id).price;
+    while(want<Math.min(5000,ceiling)&&Math.round(price*(want+1))<=budget)want++;
+    budget-=Math.round(price*want);ceiling-=want;
+   }
+   a.equal(row.purchase?.fill.principal??0,want);
+  }
+  a.equal(x.remaining.player.cash,budget);
+  n++;
+ }
+ a.deepEqual(s,prior);
+ const stale=auction({...l,month:month-1})();
+ a.equal(stale.purchases.bought+stale.purchases.diligence,0);
+ const claimed=new Map(listings.map(x=>[x.lot.cell,new Map([[x.lot.tier,1e12]])]));
+ a.equal(auction(l,null,{claims:claimed})().purchases.bought,0);
+ return n;
+});
+check('signed through reported capital edge',()=>{
+ const {post,auction}=make();
+ const rows=[];
+ for(const cap of [-1000000,-1,0,1,10000]){
+  const state=start(),f=post(state);
+  sign(state,{participationOrders:[{offer:f.id,amount:5000,diligence:'standard'}]});
+  state.bank.capital={...state.bank.capital,totalCapital:cap};
+  const l=lock(state,[f]),x=auction(l)();
+  a.equal(x.purchases.diligence,6e5);
+  a.equal(x.purchases.bought,Math.min(5000,l.house));
+  if(cap<2)a.equal(l.house,0);
+  rows.push([cap,l.house,x.purchases.bought,x.purchases.overLimit]);
+ }
+ return rows;
+});
+check('observations for C',()=>{
+ const {post,auction,listings}=make();
+ const state=start(),f=post(state),l=submit(state,[f],['none']);
+ const m=auction(l)().matches.find(m=>m.listing.lot.owner===0);
+ const sold=m.fills.reduce((sum,f)=>sum+f.principal,0);
+ return {principal:f.listing.lot.principal,partial:f.listing.lot.partial,ticket:f.amount,share:f.file.share,fills:m.fills,sold,unfilled:m.unfilled};
+});

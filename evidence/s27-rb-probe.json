@@ -1,0 +1,23 @@
+{
+  "tip": "fda27461bbc496675089b77aecb870cd5815681d",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "bca484e2ee9b462f853bc6a541462fd601a6f510",
+  "patchSha256": "769466ebbea8d5e5c95a1bf0b173d2202f0a7c8e8a44cc4c153cb09ec81810ad",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-rb-probe",
+      "command": "node --import tsx /workspace/scratch/stage27/rb/probe.ts",
+      "start": "2026-12-21T23:23:06.933+00:00",
+      "end": "2026-12-21T23:23:20.673+00:00",
+      "ms": 13738,
+      "exit": 0,
+      "probeSha256": "a1ebf2da6cc68607cbd116ceab009b38770c8f4e0518a39cb6c670684a8c8eb5",
+      "sha256": "26ae07f147e24e2a538ca5a7c2e0e649ebd4161a34c9156bf06c78a5044bdb92",
+      "summary": []
+    }
+  ]
+}
