@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 211,
+  "sequence": 212,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T22:10:30.403Z"
+    "heartbeat": "2026-12-21T22:11:16.508Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -756,6 +756,13 @@
       "sha256": "954289f74385398cee301b16d6a7f9dd7d54d8a36051ffa6e3f2473e75a0fbe4"
     },
     {
+      "path": "s27-round4-stop.md",
+      "mode": "100644",
+      "blob": "41fef07e34222c0cfa712b891f0a5e122079ba88",
+      "bytes": 4853,
+      "sha256": "fa48f5fafb37a4ae966b7a05b006f4cda30a27cc1aee50a9ca4e7b6c54414b98"
+    },
+    {
       "path": "s27-round4.json",
       "mode": "100644",
       "blob": "1c4fbb75b89fbbb2a3eeea14c47a35504433db05",
@@ -774,7 +781,7 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEW_FAILED",
+    "status": "BLOCKED",
     "unit": "A",
     "role": "coordinator",
     "completedUnits": [],
@@ -1200,10 +1207,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "FAIL A1/A2 on 8780033d. Stop under the 4/4 limit. Preserve s27-rf4.md and probe3, save exact handoff, release lease. No B or further implementation."
+    "nextAction": "STOP Stage 27 A, 4/4 used. Owner decision required. Month 369 resolved, new month 345 large-bank runoff FAIL. Read s27-round4-stop.md and s27-rf4.md on fresh verified startup. No B, further corrections, merge or deployment."
   },
-  "parent": "b6571d42b51d1bbd6791f29e0cda3fc1ff62d110",
+  "parent": "0d0435180ac93802a070b621465becaa9f0cd96b",
   "event": "save",
-  "nonce": "f4ba343c-3d9e-4de3-bbb3-d7307f9a8b27",
-  "recordedAt": "2026-12-21T22:10:30.403Z"
+  "nonce": "3c4db94b-d075-4736-9d88-7c0dc67ecf6a",
+  "recordedAt": "2026-12-21T22:11:16.508Z"
 }
