@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 203,
+  "sequence": 204,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T21:59:12.937Z"
+    "heartbeat": "2026-12-21T21:59:34.896Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -697,9 +697,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_COMPLETE",
+    "status": "REVIEWING",
     "unit": "A",
-    "role": "coordinator",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1031,6 +1031,31 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-f4-sim.json"
+      },
+      {
+        "id": "s27-rf4-eslint",
+        "command": "pnpm exec eslint packages/config/src/bank.ts packages/config/src/index.ts packages/config/src/loan-market.ts packages/config/test/loan-market.test.ts packages/sim/src/industry/loan-market.ts packages/sim/src/bank/loan-inventory.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/loan-market-growth.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf4-vitest",
+        "command": "pnpm exec vitest run packages/config/test/loan-market.test.ts packages/config/test/catalog.test.ts packages/config/test/credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/industry.test.ts packages/sim/test/sales.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/funding.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/loan-market-growth.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf4-config",
+        "command": "pnpm --filter @denovo/config typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf4-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
+      },
+      {
+        "id": "s27-rf4-probe",
+        "command": "node --import tsx /workspace/scratch/stage27/rf4/probe.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -1070,10 +1095,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "4/4 builder READY. Fresh independent full Unit A review of 8780033d required. Retain prior FAILs and blocker until PASS. No B yet."
+    "nextAction": "Fresh rf4 independent review of every Stage 27 A criterion, including fourth correction. Coordinator captures config then sim types. Reviewer derives expectations, runs lint, focused tests and independent probe. No B until PASS."
   },
-  "parent": "a2b8ce7cc6880ec04aa0f154355fd466e9971136",
+  "parent": "a09c2b691521b4de128388b64311e31652a06e9c",
   "event": "save",
-  "nonce": "e5ee973e-4d0c-4994-92e8-1777f3d2d5bd",
-  "recordedAt": "2026-12-21T21:59:12.937Z"
+  "nonce": "bcfa7904-5073-43ef-8c29-a6c1020c9ed0",
+  "recordedAt": "2026-12-21T21:59:34.896Z"
 }
