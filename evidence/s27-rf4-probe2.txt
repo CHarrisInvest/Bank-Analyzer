@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import {bankConfig,loanMarketSchema} from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import * as x from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import {playerLots} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-inventory.ts'
+import * as deskFixture from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-fixture.ts'
+
+const failed:string[]=[]
+function part(label:string,fn:()=>unknown){
+ try{console.log('ok',label,JSON.stringify(fn()))}
+ catch(error){failed.push(label);console.error('FAIL',label,error)}
+}
+const cfg=bankConfig, cat=x.buildCatalog(cfg)
+const product=(id:string)=>cat.loans.findIndex(l=>l.id===id)
+const sum=(v:ArrayLike<number>)=>Array.from(v).reduce((a,b)=>a+b,0)
+const face=(v:any[])=>sum(v.map(l=>l.principal))
+part('player claims and material title',()=>{
+ const b=x.createPlayerBank(cat,'Fixture 1'),g=b.loans.grid,auto=product('auto_direct')
+ const row=auto*g.tiers+2,pos=row*g.buckets, order={kind:'paying',product:auto,share:.5}
+ const p=(claims:number,orders=[order,order],extra={})=>playerLots(cat,{bank:b,meta:{monthIndex:5},...extra},{poolSales:orders,loanActions:[]},new Map([[pos,claims]]))
+ g.balance[pos]=5000;g.fresh[row]=500;g.late![pos*x.LATE_SLOTS+x.LATE.days60]=200;g.modified![pos]=300;g.remTerm[pos]=20;g.coupon[pos]=.04
+ assert.equal(face(p(100)),1950);assert.equal(face(p(0,[])),0);assert.equal(face(p(3900)),50);assert.equal(face(p(4000)),0)
+ assert.equal(face(p(100,[order],{entityBooks:{trusts:[{pending:{issue:{product:'auto_direct'}}}]}})),0)
+ for(const n of [-1,1.5,Infinity,NaN])assert.throws(()=>p(n))
+ const d=deskFixture, game=d.openDesk()
+ d.sign(game,{modes:{staffing:'manual',materialLoans:'manual'}});d.play(game,3)
+ const asked=2*Math.floor(game.bank.capital!.totalCapital*.15), id=d.ask(game,'ci_term',asked);d.play(game)
+ const entry=d.desk(game).book.credits[0],loan=game.bank.loans.material.loans.find(l=>l.id===entry.loan)!
+ const action={action:'participate',loan:loan.id,share:.99}
+ const list=()=>playerLots(d.engine.catalog,game,{loanActions:[action,action],poolSales:[{kind:'paying',share:1,product:id}]},new Map())
+ const bytes=d.engine.save(game),offers=list(),held=offers.filter(l=>l.material===loan.id)
+ assert.equal(held.length,1);assert.equal(held[0].principal,entry.retained-Math.ceil(asked/10))
+ assert(!offers.some(l=>l.cell===held[0].cell&&!l.material));assert.deepEqual(bytes,d.engine.save(game))
+ let orig=loan.agent;delete loan.agent;assert.throws(list);loan.agent=orig;loan.balance-=1;assert.throws(list)
+ return {claims:[100,3900,4000].map(amount=>[amount,face(p(amount))]),asked,kept:entry.retained,offered:held[0].principal}
+})
+assert.deepEqual(failed,[])
