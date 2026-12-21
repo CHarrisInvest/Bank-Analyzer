@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 232,
+  "sequence": 233,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:51:42.363Z"
+    "heartbeat": "2026-12-21T22:53:42.853Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e6b358dccd65fbb0b8ce16e8a84beeeb62a4d659",
@@ -355,6 +355,20 @@
       "blob": "5fb469af2ff591f1b726ede6acf4abdf2bd4e7e7",
       "bytes": 1292,
       "sha256": "27f92eebbca2f18c92e154f73574b33268da6d0cc290f712e6dc7cd26122aa24"
+    },
+    {
+      "path": "s27-b1-sim.json",
+      "mode": "100644",
+      "blob": "5c79b9d0841b10422ed3012a059f213a3d3a39c5",
+      "bytes": 499,
+      "sha256": "6f91ffc9adb72459f28e4aa23e6dfa0bba67b305c9fb06cf4dadab16c0f7e260"
+    },
+    {
+      "path": "s27-b1.md",
+      "mode": "100644",
+      "blob": "4fefe9663f3333fe22775183a1d9ef73e056475f",
+      "bytes": 5965,
+      "sha256": "d791a9188028a0a180c9b36629684d38df00c19a787f1d9cc69670d7f377908f"
     },
     {
       "path": "s27-checklist.md",
@@ -921,9 +935,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "B",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [
       "A"
     ],
@@ -1387,14 +1401,17 @@
       {
         "id": "s27-b1-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b1-sim.json"
       }
     ],
     "decisions": [
       "Owner approved 27C split of industry/month.ts, keeping loan origination in phase 5 and closing AI banks after 11a settlement with historical replay and all gates preserved. See s27-a1-results.md.",
       "Stage 27 owner exception used, 2026-12-21. fixAttemptsUsed=3/3 (2 standard + 1 additional). No fourth fix. See s27-round3.json SHA256 c7a9201f840c506786c7d23d7e8160631bf73401a27fb1b422bff75e62f62e70.",
       "Stage 27 growth exception used, 2026-12-21. fixAttemptsUsed=4/4 (2 standard + supplemental rounds 3 and 4). No fifth fix. See s27-round4.json SHA256 8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88.",
-      "Stage 27 bank-wide runoff exception used, 2026-12-21. fixAttemptsUsed=5/5 (2 standard + supplemental rounds 3, 4 and 5). No sixth fix. See s27-round5.json SHA256 aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66."
+      "Stage 27 bank-wide runoff exception used, 2026-12-21. fixAttemptsUsed=5/5 (2 standard + supplemental rounds 3, 4 and 5). No sixth fix. See s27-round5.json SHA256 aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66.",
+      "B initial defaults for integration, see s27-b1.md. Existing pool pricing, prior posture, first price then player, AI ID, outside. Preserve signature order and paid funded looks. Recheck shared current and quarterly amounts across batches. No new W8 figures."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -1433,10 +1450,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "B1 initial lint and 51/51 tests passed. Capture sim typecheck against e6b358dc and preserve B1 handoff for B2."
+    "nextAction": "B1 initial build checkpoint e6b358dc passed lint, 51 tests and sim types. Next fresh B2 builder for player signature and review adapter, diligence risk, modes and item 17, then independent review of B. No approvals beyond A."
   },
-  "parent": "4dacdfb7b76b5839f512ce3ca78ea49932d18bf4",
+  "parent": "c750fbd06b041a70565e3f5cbb9d18065dfe175c",
   "event": "save",
-  "nonce": "7cfcba0d-dd44-4af3-9988-1e965fd06abd",
-  "recordedAt": "2026-12-21T22:51:42.363Z"
+  "nonce": "f71d3bc4-8664-4258-a144-e3d903f75310",
+  "recordedAt": "2026-12-21T22:53:42.853Z"
 }
