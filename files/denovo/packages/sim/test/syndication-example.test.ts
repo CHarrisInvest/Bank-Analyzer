@@ -4,7 +4,7 @@
  * numbers from the bank's capital as last reported and the frozen figures, and compared to the cent.
  */
 import { describe, expect, it } from 'vitest';
-import { boundary, defaulted, funnel, installation, lead, openDesk, purchases, rows, servicing, timing, unprompted, windDown } from '../bin/syndications';
+import { boundary, defaulted, funnel, installation, lead, openDesk, purchases, rows, servicing, timing, unprompted, windDown, workout } from '../bin/syndications';
 
 const floorOf = (a: number, b: number, d: number) => Number((BigInt(a) * BigInt(b)) / BigInt(d));
 /** round(amount × bps / 10,000), half away from zero, in whole numbers. */
@@ -95,6 +95,43 @@ describe('the worked desk', () => {
     expect(v).toMatchObject({ custodyMost: 0, custodyNow: 0, pieceLeft: false });
     // No servicing fee is kept on a credit that pays no interest.
     expect(v.totals.skim).toBeLessThanOrEqual(v.totals.interest);
+  });
+
+  it('shares a workout that splits a led loan on property in two: the loss pro rata, and each later collection through custody', () => {
+    const v = workout(staffed), { retained, placed } = v.led;
+    expect(v.product).toBe('cre_nonowner_office');
+    expect(v.program).toMatchObject({ id: 'abNote', forgiven: 0.25, recovered: 0.3, families: ['cre'] });
+    expect(v.recoveries).toEqual({ fromMonth: 6, toMonth: 24 });
+    // The bank keeps half its legal limit of four limits asked for.
+    expect(v.led).toMatchObject({ asked: 4 * v.led.legal, retained: Math.floor(v.led.legal / 2), placed: 4 * v.led.legal - Math.floor(v.led.legal / 2) });
+    // A quarter of the piece written off, and three tenths of that still expected, each to its cent.
+    const { piece, writtenOff, expectedBack, participants } = v.split;
+    expect(writtenOff).toBe(Number((BigInt(piece) * 25n + 50n) / 100n));
+    expect(Math.abs(expectedBack * 10 - writtenOff * 3)).toBeLessThanOrEqual(5);
+    expect(v.split.journal).toMatchObject([{ source: 'loans.forgiven', lines: [[expect.any(String), -writtenOff], [expect.any(String), writtenOff]] }]);
+    // The participants: what came off their parts, less their share of what is still to be collected, is all they are said to lose. No cash that month for either.
+    expect(participants.cameOffTheirParts).toBe(floorOf(placed, piece, retained) - floorOf(placed, piece - writtenOff, retained));
+    expect(participants.stillToCollect).toBe(floorOf(placed, expectedBack, retained));
+    expect(participants.forgiven).toBe(participants.cameOffTheirParts - participants.stillToCollect);
+    expect(participants.cash).toBe(0);
+    expect(Math.abs(participants.forgiven - v.split.proRataOfTheBanksNetLoss)).toBeLessThanOrEqual(2);
+    // Months 6 to 24: nineteen equal collections by the bank on its own share, the odd cents last; the participants get floor(placed × all due ÷ kept) less what they had.
+    const each = Math.floor(expectedBack / 19);
+    let due = 0;
+    for (const x of v.collections) {
+      const bank = x.age < 6 || x.age > 24 ? 0 : x.age === 24 ? expectedBack - 18 * each : each;
+      expect(x.bank).toBe(bank);
+      expect(x.participants).toBe(floorOf(placed, due + bank, retained) - floorOf(placed, due, retained));
+      due += bank;
+      expect(x.stillToCollect).toBe(participants.stillToCollect - floorOf(placed, due, retained));
+      expect(x.custody).toBe(0);
+    }
+    expect(v.collections.map((x) => x.age)).toEqual(Array.from({ length: 25 }, (_, k) => k + 1));
+    expect(v.totals).toEqual({ bank: expectedBack, participants: participants.stillToCollect });
+    // Every cent placed is accounted for once, nothing is held overnight, and the note is closed.
+    expect(v.accounted).toBe(placed);
+    expect(v.custodyMost).toBe(0);
+    expect(v.noteLeft).toEqual([]);
   });
 
   it('buys only what the player signed, as signed in every mode, after the look paid for; the rule proposes inside its bounds and says what lies outside', () => {

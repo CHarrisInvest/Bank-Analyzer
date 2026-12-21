@@ -1,9 +1,10 @@
 /**
  * `pnpm sim:run --syndications-example`: catalog 20 worked through the real month runner on an
  * invented bank (Phase 9 stage 26). Launch timing, a led credit and its journal, the legal
- * limit at the cent, servicing through payoff and default, buying under the purchase rule in
- * each mode, wind-down to discharge, the line's rows, and the break-even study beside funded
- * installations. Cents throughout; nothing here reads shipped data.
+ * limit at the cent, servicing through payoff and default, a workout that splits a led loan on
+ * property in two (an A/B note) shared with the participants as it is collected, buying beside
+ * the purchase rule in each mode, wind-down to discharge, the line's rows, and the break-even
+ * study beside funded installations. Cents throughout; nothing here reads shipped data.
  */
 import { bankConfig, type BusinessTerms } from '@denovo/config';
 import { createEngine, money, purchaseRisk, relationshipWith, type DecisionPatch, type GameState, type ParticipationOffer } from '../src/index';
@@ -19,6 +20,10 @@ export const engine = createEngine(bankConfig, { checkInvariants: true });
 const c = engine.catalog, q = c.config.syndications, market = c.config.programs.participations;
 /** An invented certainty: a borrower asked for more collateral always takes the loan elsewhere, so a payoff can be shown. */
 const leaving = createEngine({ ...bankConfig, material: { ...bankConfig.material, actions: { ...bankConfig.material.actions, secure: { ...bankConfig.material.actions.secure, leaves: 1 } } } }, { checkInvariants: true });
+/** An invented county: its borrowers also ask for loans on office buildings, which the stand-in county of the config does not, so that a credit on commercial real estate can be led. */
+const OFFICE = 'cre_nonowner_office';
+const property = createEngine({ ...bankConfig, standin: { ...bankConfig.standin, loans: { ...bankConfig.standin.loans,
+  annualDemandShareOfDeposits: { ...bankConfig.standin.loans.annualDemandShareOfDeposits, [OFFICE]: 0.05 } } } }, { checkInvariants: true });
 export const play = (s: GameState, months = 1, with_ = engine) => with_.advance(s, { target: { months }, stopOn: [] });
 export function sign(s: GameState, o: DecisionPatch) {
   const r = engine.submitDecisions(s, o);
@@ -165,6 +170,56 @@ export function defaulted(led: ReturnType<typeof lead>) {
   const exact = Number((BigInt(bankLoss) * BigInt(credit.placed)) / BigInt(credit.retained));
   return { placed: credit.placed, retained: credit.retained, months, events, totals, accounted: totals.principal + totals.proceeds + totals.loss + totals.forgiven + totals.inKind,
     bankLoss, participantsShareOfLoss: exact, roundingCents: Math.abs(totals.loss - exact), custodyMost, custodyNow: Number(s.bank.ledger.balances[CUSTODY]), pieceLeft: s.bank.loans.material.loans.some((x) => x.id === credit.loan) };
+}
+
+/**
+ * A workout on a led loan on an office building (07 §8.4): at sixty days late the player splits it
+ * in two. A quarter of the piece is written off, of which three tenths is still expected in months
+ * 6 to 24. The participants' parts are written down by their share of what is truly forgiven, and
+ * their share of each later collection is collected for them and remitted through custody.
+ */
+export function workout(base: GameState) {
+  const s = clone(base), P = c.loans.findIndex((l) => l.id === OFFICE);
+  const go = (months = 1) => play(s, months, property);
+  sign(s, { modes: { materialLoans: 'manual' } });
+  // Three months for the county's office borrowers to reach the bank's closings, then a credit of four legal limits.
+  go(3);
+  const month = s.meta.monthIndex, legal = legalOf(s);
+  sign(s, { syndications: { month, id: 1, policy: byHand(q.hold.standard, q.fees[1]) } });
+  ask(s, 4 * legal, OFFICE);
+  go();
+  const made = need(last(s).led.find((x) => x.asked === 4 * legal)), credit = need(desk(s).book.credits.find((x) => x.loan === made.loan));
+  const piece = () => s.bank.loans.material.loans.find((x) => x.id === made.loan);
+  // An invented borrower in certain trouble until it is sixty days late (stage 2), and sound again once its loan is split.
+  for (let k = 0; k < 12 && need(piece()).stage !== 2; k++) {
+    need(piece()).health = 30;
+    go();
+  }
+  const at = s.meta.monthIndex, before = need(piece()).balance;
+  sign(s, { loanActions: [{ loan: made.loan, action: 'restructure', program: 'abNote' }] });
+  const rowOf = () => need(last(s).rows.find((x) => x.loan === made.loan));
+  const mend = () => { const l = piece(); if (l) l.health = -30; };
+  mend();
+  go();
+  const event = need(last(s).tape.events.find((e) => e.loan === made.loan && e.kind === 'forgiven')), first = rowOf();
+  const theirs = (ofThePiece: number) => Number((BigInt(credit.placed) * BigInt(ofThePiece)) / BigInt(credit.retained));
+  const split = { month: at, piece: before, writtenOff: event.amount, expectedBack: event.back ?? 0, journal: journal(s, at, 'loans.forgiven'),
+    participants: { cameOffTheirParts: first.forgiven + first.noted, stillToCollect: first.noted, forgiven: first.forgiven, cash: first.proceeds + first.recovered },
+    proRataOfTheBanksNetLoss: theirs(event.amount - (event.back ?? 0)) };
+  const collections: { month: number; age: number; bank: number; participants: number; stillToCollect: number; custody: number }[] = [];
+  let custodyMost = Math.abs(custody(s, at));
+  for (let age = 1; age <= c.credit.config.recoveries.toMonth + 1; age++) {
+    mend();
+    go();
+    const row = rowOf(), m = s.meta.monthIndex - 1;
+    custodyMost = Math.max(custodyMost, Math.abs(custody(s, m)));
+    collections.push({ month: m, age, bank: Number(s.bank.loans.recovered[P]), participants: row.recovered, stillToCollect: row.claims, custody: custody(s, m) });
+  }
+  const rows = desk(s).history.flatMap((h) => h.rows).filter((r) => r.loan === made.loan);
+  const now = desk(s).book.credits.find((x) => x.loan === made.loan);
+  return { product: OFFICE, led: { month, legal, asked: made.asked, retained: made.retained, placed: made.placed }, program: need(c.config.workouts.programs.find((x) => x.id === 'abNote')), recoveries: c.credit.config.recoveries,
+    split, collections, totals: { bank: collections.reduce((n, x) => n + x.bank, 0), participants: collections.reduce((n, x) => n + x.participants, 0) },
+    accounted: rows.reduce((n, r) => n + r.principal + r.proceeds + r.loss + r.forgiven + r.inKind + r.recovered, 0) + (now ? theirs(now.balance) : 0) + (rows.at(-1)?.claims ?? 0), custodyMost, noteLeft: now?.notes ?? [] };
 }
 
 /** A part on offer, made up: an overline of a business loan from a nearby bank. */
@@ -368,6 +423,7 @@ export function example() {
     boundary: boundary(staffed),
     servicing: servicing(led),
     default: defaulted(led),
+    workout: workout(staffed),
     purchases: purchases(staffed),
     windDown: windDown(led),
     profitability: rows(led),

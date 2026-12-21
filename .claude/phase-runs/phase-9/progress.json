@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 77,
+  "sequence": 78,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T10:46:19.679Z"
+    "heartbeat": "2026-12-21T10:48:22.959Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "8eb76e1f88e494202821fef620befd478f9994e2",
+  "candidate": "63e555bbe412884ebf1f79300bcb1c27d15ad8ef",
   "files": [
     {
       "path": "denovo/README.md",
@@ -91,9 +91,9 @@
     {
       "path": "denovo/packages/sim/bin/syndications.ts",
       "mode": "100644",
-      "blob": "42d65c0459cc7c17152b09d75f4cb92ab25afc1b",
-      "bytes": 27126,
-      "sha256": "c2bc4239dcf748dd5463ed55d8a4403477a78df12b2fd0953b805bfa92aa13d2"
+      "blob": "a7e2023c10f220f38f29228d7709f5d660b3b514",
+      "bytes": 31428,
+      "sha256": "4535d1364610b856dc47c48f444b7cdc349842a8fe1678df9307db354c0bd576"
     },
     {
       "path": "denovo/packages/sim/src/agents/syndication-policy.ts",
@@ -301,9 +301,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-example.test.ts",
       "mode": "100644",
-      "blob": "cb7bb764ef1ba57c89e29b775b4f7d14a65f4551",
-      "bytes": 16008,
-      "sha256": "c32efda5396364ee8feae47a1943251a2750b59d7a8676c1baa88d112867f49d"
+      "blob": "52ae3b6e525f772293630877f1050a3e1e04be81",
+      "bytes": 18848,
+      "sha256": "d60d15aa975f0bd11f1ed500c3aeee94b4bada4cab86555f503e9e417dd29655"
     },
     {
       "path": "denovo/packages/sim/test/syndication-fixture.ts",
@@ -507,8 +507,8 @@
     "ciCheck": null,
     "nextAction": "Corrective round 1: fixer 1a (engine: rA B1/rB F1 late led piece in non-drawn months; rA B2 A/B-note sharing; rB F2 conform 9.26.18-20 to 9.P1d; tests; CLI example) running; then fixer 1b (records C-1..C-3, cheap non-blockers, final focused verification); then fresh re-reviews A2, B2, C2 with final verdict. OWNER INSTRUCTION: stop at the end of Stage 26"
   },
-  "parent": "89e3d70924dbaf46cd4b6434da8186ecfc0bd245",
+  "parent": "f0b408d8bcf9c928367bd874dc1aafe69e18aab0",
   "event": "autosave",
-  "nonce": "06a886ff-6348-4135-9d90-5609e6e56621",
-  "recordedAt": "2026-12-21T10:46:19.679Z"
+  "nonce": "d94b2948-7b19-423b-807d-9e9015b0b6ef",
+  "recordedAt": "2026-12-21T10:48:22.959Z"
 }
