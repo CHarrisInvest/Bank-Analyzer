@@ -269,7 +269,7 @@ export function installation(assets: number) {
   const cash = Number(s.bank.ledger.balances[CASH]), headroom = Math.max(0, capital.totalCapital - Math.ceil(capital.riskWeightedAssets * q.study.capital));
   const ticket = [...q.study.tickets].reverse().find((t) => study(c, { capital: capital.totalCapital, house: 1, cash, headroom, shared: 0, setup: before }, { ...base, ticket: t }).terms.led) ?? null;
   sign(s, { syndications: { month: start, id: 1, policy: byHand(base.hold, base.fee) } });
-  const months = [];
+  const months: { month: number; legal: number; led: number; placed: number; fee: number; servicingFee: number; cost: number; credits: number; stock: number; kept: number; reason: string; direct: number; allocated: number[] }[] = [];
   const cumulative = METHODS.map(() => -before), sharedCosts = METHODS.map(() => 0);
   let direct = -before, exact = true, asked = 0;
   for (let k = 0; k < 24; k++) {

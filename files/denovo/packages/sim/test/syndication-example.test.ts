@@ -17,9 +17,9 @@ describe('the worked desk', () => {
     const t = timing();
     // Filed in month 1, reviewed for two months, six turns to build: month 9. The consent then needs renewing, and the commitment is accepted the month after.
     expect(t.build).toMatchObject({ filed: 1, earliest: 9, lastBlocked: 10, firstAccepted: 11, funded: 11, producer: 15 });
-    expect(t.build.earliest - t.build.filed - 2).toBe(6);
+    expect(Number(t.build.earliest) - Number(t.build.filed) - 2).toBe(6);
     expect(t.partner).toMatchObject({ filed: 1, earliest: 6, lastBlocked: 6, firstAccepted: 7, funded: 7, producer: 8 });
-    expect(t.partner.earliest - t.partner.filed - 2).toBe(3);
+    expect(Number(t.partner.earliest) - Number(t.partner.filed) - 2).toBe(3);
     // No commitment is accepted before the business is effective, and none is needed twice.
     for (const route of [t.build, t.partner]) {
       expect(route.trace.filter((x) => x.commitment === 'accepted')).toHaveLength(1);
