@@ -454,6 +454,10 @@ export function registerSyndications(bank:BankConfig,chart:ChartOfAccounts){
   modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',custody:'liability',fees:'noninterestIncome',servicing:'noninterestIncome'},
   effects:[],kpis,validate(line){
    if(line.accounts.fees!=='7187'||bank.coa.accounts.find(a=>a.code==='7187')?.callReport?.line!=='RI 5.l')throw Error('Expected RI 5.l');
+   // The purchase rule's bounds name levels of looking and credit tiers the game has, the house's own inside what a policy may do.
+   const levels=bank.programs.participations.diligence.map(x=>x.id),buy=q.purchase;
+   const least=levels.indexOf(buy.diligence.least),standard=levels.indexOf(buy.diligence.standard);
+   if(least<0||standard<least||buy.grade.most>=bank.tiers.labels.length)throw Error('Unsupported purchase rule bounds');
    for(const id of line.products){
     const p=bank.loanProducts.find(x=>x.id===id);
     // A led credit is repaid by level payments and recovered from collateral: nothing drawn later, no pooled collections.

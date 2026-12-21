@@ -18,7 +18,7 @@ import { fundingMix, lendingWithinLimits } from '../../bank/liquidity';
 import { collateralPosition } from '../../bank/pledging';
 import type { LiquidityLimit } from '@denovo/config';
 import { formLoans } from '../../bank/material';
-import { leadingDesk } from '../../businesses/syndications';
+import { leadingDesk, recordPurchases, ruledPurchases } from '../../businesses/syndications';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { loanRetention } from '../satisfaction';
 import { actOnMaterialLoans, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
@@ -188,12 +188,15 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
         const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
         let spare = principalRoom - closes;
-        if (chosen.participationOrders.length > 0) {
-          spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
+        // Under a syndications desk its purchase rule bounds what was signed; it adds no order (4.10.1, 9.P1d).
+        const signed = state.entityBooks?.syndications ? ruledPurchases(state, chosen.participationOrders) : chosen.participationOrders;
+        if (signed.length > 0) {
+          spare = buyParticipations(catalog, state.programs, bank.loans.material, signed, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
           payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
           state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
           if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
           turnedAway += purchases.unfunded;
+          if (state.entityBooks?.syndications) recordPurchases(state, purchases);
         }
         if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
         const files:File[]=[];
