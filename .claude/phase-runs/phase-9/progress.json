@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 238,
+  "sequence": 239,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T23:04:54.249Z"
+    "heartbeat": "2026-12-21T23:07:08.485Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "76ab5dff8ee2c6de1f4f54f2e9f642d0470aafb6",
@@ -383,6 +383,13 @@
       "blob": "4fefe9663f3333fe22775183a1d9ef73e056475f",
       "bytes": 5965,
       "sha256": "d791a9188028a0a180c9b36629684d38df00c19a787f1d9cc69670d7f377908f"
+    },
+    {
+      "path": "s27-b2-lint-vitest.json",
+      "mode": "100644",
+      "blob": "a31a8a8187166a0af486286d0d5c6eb3e0a0f787",
+      "bytes": 1403,
+      "sha256": "b1392a3d5818d1f7f4ad1184070994851cd6669b8252fa0071c832e8b1074640"
     },
     {
       "path": "s27-checklist.md",
@@ -1422,12 +1429,16 @@
       {
         "id": "s27-b2-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-orders.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b2-lint-vitest.json"
       },
       {
         "id": "s27-b2-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-bids.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/programs.test.ts packages/sim/test/syndication-purchases.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-b2-lint-vitest.json"
       },
       {
         "id": "s27-b2-sim",
@@ -1479,10 +1490,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "b2 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "Incomplete B2 build. Lint passed, 76/79 tests passed. New sales setup at month 12 uses period 0 ledger. Preserve failure, capture sim types, then finish the initial fixtures under fresh bounded handoff. No verdict."
   },
-  "parent": "24361a2d442560afc0fbb79aecbea3bbc8d15584",
+  "parent": "03a71de5b227c86423d57e722fed648cdd371e63",
   "event": "save",
-  "nonce": "aeae282d-9d57-4197-a077-869c74a027b8",
-  "recordedAt": "2026-12-21T23:04:54.249Z"
+  "nonce": "8f6ae940-6c38-4f20-b0bc-79ce872d6a8c",
+  "recordedAt": "2026-12-21T23:07:08.485Z"
 }
