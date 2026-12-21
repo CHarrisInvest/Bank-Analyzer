@@ -13,6 +13,17 @@ export interface Part {
   readonly original: number;
 }
 
+/**
+ * What is still to be collected of an amount written off a led credit in a workout (an A/B note,
+ * 07 §8.4): the month it was written off, the bank's own collectible share of its piece then, and
+ * what of that has come due since. The participants' share of each collection is theirs.
+ */
+export interface Note {
+  readonly month: number;
+  readonly back: number;
+  readonly collected: number;
+}
+
 /** A credit the desk leads. `loan` is the retained piece among the loans kept one by one. */
 export interface Credit {
   readonly loan: number;
@@ -29,6 +40,8 @@ export interface Credit {
   balance: number;
   paying: boolean;
   rate: number;
+  /** Amounts written off in a workout that are still being collected; absent where there is none. A credit stays on the desk's book until they are, even after its piece is gone. */
+  notes?: readonly Note[];
 }
 
 /** What happened to a retained piece inside a month, in the order it happened. Cents of the bank's piece. */
@@ -42,6 +55,8 @@ export interface AgentEvent {
   readonly months?: number;
   /** The monthly rate missed interest is caught up at. */
   readonly monthly?: number;
+  /** For `forgiven`: what of the amount written off the piece the bank still expects to collect (the second note of an A/B split). */
+  readonly back?: number;
 }
 
 const big = (n: number) => {
@@ -58,6 +73,16 @@ export function mulDivCeil(a: number, b: number, c: number): number {
   if (!(c > 0)) throw new RangeError('A share needs a positive whole');
   const n = big(a) * big(b), d = big(c);
   return Number((n + d - 1n) / d);
+}
+
+/** The participants' share of `amount` cents of the bank's own piece, in the proportion the credit closed at: whole cents, never more than the exact share. */
+export function alongside(credit: Pick<Credit, 'placed' | 'retained'>, amount: number): number {
+  return mulDivFloor(credit.placed, amount, credit.retained);
+}
+
+/** What the participants are still to be paid on the amounts written off in a workout: their share of what the bank has yet to collect. */
+export function claims(credit: Pick<Credit, 'placed' | 'retained' | 'notes'>): number {
+  return (credit.notes ?? []).reduce((n, note) => n + alongside(credit, note.back) - alongside(credit, note.collected), 0);
 }
 
 /** What all the participants hold while the retained piece owes `balance`. */
@@ -139,20 +164,35 @@ export interface Serviced {
   readonly principal: number;
   readonly interest: number;
   readonly proceeds: number;
-  /** Written off their parts, forgiven in a workout, and their share of property taken, which is theirs in kind: no cash. */
+  /** Written off their parts, forgiven in a workout for good, and their share of property taken, which is theirs in kind: no cash. */
   readonly loss: number;
   readonly forgiven: number;
   readonly inKind: number;
+  /**
+   * Of what a workout wrote off their parts this month, their share of what is still to be
+   * collected (no cash yet, and not a loss); cash collected for them this month on such amounts;
+   * and what they are still to be paid on them at the close.
+   */
+  readonly noted: number;
+  readonly recovered: number;
+  readonly claims: number;
   /** The agent's servicing fee, kept out of the interest collected. */
   readonly skim: number;
   /** What they hold at the close, and by part what each was sent and holds. */
   readonly outstanding: number;
   readonly remitted: readonly number[];
   readonly holding: readonly number[];
-  /** The retained piece at the close. */
+  /** The retained piece at the close, and the amounts written off it that are still being collected. */
   readonly balance: number;
   readonly paying: boolean;
   readonly rate: number;
+  readonly notes: readonly Note[];
+}
+
+/** The month being serviced, and what comes due in it of an amount written off `age` months before (`recoveryDue`). */
+export interface Collections {
+  readonly month: number;
+  readonly due: (amount: number, age: number) => number;
 }
 
 /**
@@ -162,14 +202,29 @@ export interface Serviced {
  * the loan paid through, at the rate known at the open; a loan that catches up pays what it
  * missed instead. The agent keeps `servicingFee` a year of the same base, never more than the
  * interest. Returns what to collect, keep and remit, and the credit as it now stands.
+ *
+ * A workout that writes part of the credit off and expects some of it back (an A/B note) is
+ * shared as everything else is: of what comes off the participants' parts, their share of what
+ * is still to be collected is a claim, not a loss, and as the bank's own share comes due month
+ * by month (`collections.due`) theirs is collected for them and remitted, to the cent: at any
+ * time they have been paid floor(placed × what has come due of the bank's ÷ the piece kept).
  */
-export function service(credit: Credit, events: readonly AgentEvent[], close: { balance: number; paying: boolean; rate: number }, servicingFee: number): Serviced {
+export function service(credit: Credit, events: readonly AgentEvent[], close: { balance: number; paying: boolean; rate: number }, servicingFee: number, collections?: Collections): Serviced {
   let balance = credit.balance;
   let holding = held(credit, balance);
   const sums = { principal: 0, proceeds: 0, loss: 0, forgiven: 0, inKind: 0 };
   const byPart = credit.parts.map(() => 0);
   const open = holding.reduce((a, b) => a + b, 0);
-  let interest = 0, skim = 0, caughtUp = false;
+  let interest = 0, skim = 0, caughtUp = false, eased = false, noted = 0, recovered = 0;
+  // What came due this month of the amounts written off earlier: the participants' share is collected for them.
+  const notes: Note[] = [];
+  for (const note of credit.notes ?? []) {
+    if (!collections) throw new RangeError('A credit with an amount still to be collected needs the month it is serviced in');
+    const collected = note.collected + collections.due(note.back, collections.month - note.month);
+    if (collected > note.back || collected < note.collected) throw new RangeError('More was collected than was written off');
+    recovered += alongside(credit, collected) - alongside(credit, note.collected);
+    if (collected < note.back) notes.push({ ...note, collected });
+  }
   const move = (to: number, into: keyof typeof sums, cash: boolean) => {
     if (to > balance || to < 0) throw new RangeError('A retained piece moved the wrong way');
     const next = held(credit, to);
@@ -192,18 +247,32 @@ export function service(credit: Credit, events: readonly AgentEvent[], close: { 
       skim += Math.min(paid, round(base * servicingFee));
       caughtUp = true;
     } else move(e.before - e.amount, e.kind === 'charged' ? 'loss' : e.kind === 'forgiven' ? 'forgiven' : e.kind === 'sold' ? 'proceeds' : 'inKind', e.kind === 'sold');
+    if (e.kind === 'forgiven') {
+      eased = true;
+      const back = e.back ?? 0;
+      if (back > 0) {
+        if (!collections || back > e.amount) throw new RangeError('More is expected back than was written off');
+        // Their share of what is still to be collected is no loss: floor(a) − floor(b) ≥ floor(a − b), so it is never more than came off their parts.
+        const claim = alongside(credit, back);
+        sums.forgiven -= claim;
+        noted += claim;
+        notes.push({ month: collections.month, back, collected: 0 });
+      }
+    }
   }
   if (close.balance !== balance) move(close.balance, 'principal', true);
   const outstanding = holding.reduce((a, b) => a + b, 0);
   // A month paid through: paying at the open, and at the close or paid off in full without a loss.
-  const through = credit.paying && !caughtUp && !sums.loss && !sums.inKind && !sums.proceeds && !sums.forgiven && (close.paying || close.balance === 0);
+  const through = credit.paying && !caughtUp && !eased && !sums.loss && !sums.inKind && !sums.proceeds && (close.paying || close.balance === 0);
   if (through) {
     const base = (open + outstanding) / 24;
     const paid = round(base * credit.rate);
     interest += paid;
     skim += Math.min(paid, round(base * servicingFee));
   }
-  // Interest net of the agent's fee goes to the parts in the proportion they closed at.
+  // Interest net of the agent's fee, and what was collected on amounts written off, go to the parts in the proportion they closed at.
   shared(credit, interest - skim).forEach((x, j) => (byPart[j] = (byPart[j] as number) + x));
-  return { loan: credit.loan, ...sums, interest, skim, outstanding, remitted: byPart, holding, balance, paying: close.paying, rate: close.rate };
+  if (recovered > 0) shared(credit, recovered).forEach((x, j) => (byPart[j] = (byPart[j] as number) + x));
+  const standing = { placed: credit.placed, retained: credit.retained, notes };
+  return { loan: credit.loan, ...sums, noted, recovered, claims: claims(standing), interest, skim, outstanding, remitted: byPart, holding, balance, paying: close.paying, rate: close.rate, notes };
 }

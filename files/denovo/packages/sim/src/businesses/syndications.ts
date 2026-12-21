@@ -32,7 +32,8 @@ import type { GameState } from '../game/state';
 import { technologyEffects } from '../game/technology';
 import type { PurchaseResults } from '../game/programs';
 import { log } from './lifecycle';
-import { allocate, held, others, service, type AgentEvent, type Credit, type Serviced } from './syndication-book';
+import { recoveryDue } from '../credit/delinquency';
+import { allocate, alongside, held, others, service, type AgentEvent, type Credit, type Serviced } from './syndication-book';
 
 export const CUSTODY = '2377';
 export const AGENT_FEES = '7187';
@@ -356,11 +357,17 @@ export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book) {
   const q = c.config.syndications;
   const rows: Serviced[] = [];
   const credits: Credit[] = [];
+  // What comes due this month of an amount written off in a workout: the schedule the bank's own share is collected on.
+  const collections = { month: p.month, due: (amount: number, age: number) => recoveryDue(c.credit, amount, age) };
   for (const old of opening.credits) {
     const seen = tape.readings.find((r) => r.loan === old.loan);
-    const row = service(old, tape.events.filter((e) => e.loan === old.loan), seen ?? { balance: 0, paying: false, rate: old.rate }, tape.servicingFee);
+    const row = service(old, tape.events.filter((e) => e.loan === old.loan), seen ?? { balance: 0, paying: false, rate: old.rate }, tape.servicingFee, collections);
     rows.push(row);
-    if (row.balance > 0) credits.push({ ...old, balance: row.balance, paying: row.paying, rate: row.rate });
+    // A credit is serviced until its piece is gone and nothing written off it is still to be collected.
+    if (!(row.balance > 0) && !row.notes.length) continue;
+    const now: Credit = { ...old, balance: row.balance, paying: row.paying, rate: row.rate, notes: row.notes };
+    if (!row.notes.length) delete now.notes;
+    credits.push(now);
   }
   let placed = 0, fee = 0;
   const opened: Credit[] = [];
@@ -376,11 +383,12 @@ export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book) {
   }
   const partner = round(fee * (1 - tape.share));
   const sum = (f: (r: Serviced) => number) => rows.reduce((n, r) => n + f(r), 0);
-  const collected = sum((r) => r.principal + r.interest + r.proceeds), skim = sum((r) => r.skim);
+  const collected = sum((r) => r.principal + r.interest + r.proceeds + r.recovered), skim = sum((r) => r.skim);
   const book: Book = { credits: [...credits, ...opened] };
   return { tape, book, rows, opened: opened.map((x) => x.loan), placed, fee, partner, collected, skim, remitted: collected - skim,
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
-    loss: sum((r) => r.loss + r.forgiven), inKind: sum((r) => r.inKind),
+    // What a workout wrote off for good is a loss with the rest; what it wrote off and still expects is a claim until it is collected.
+    loss: sum((r) => r.loss + r.forgiven), inKind: sum((r) => r.inKind), recovered: sum((r) => r.recovered), claims: sum((r) => r.claims),
     stock: book.credits.reduce((n, x) => n + others(x, x.balance), 0), retained: book.credits.reduce((n, x) => n + x.balance, 0),
     // A bank desk pays its costs in cash each month and services every credit it leads: nothing waits and nothing is owed.
     queue: 0, unpaid: 0, revenue: fee - partner + skim };
@@ -433,6 +441,8 @@ export function settleSyndications(c: Catalog, s: GameState) {
     post2('syndications.servicing', [[CUSTODY, h.skim], [c.roles.loanServicingFees, -h.skim]]);
     if (h.placed || h.loss || h.inKind)
       log(s, b, 'Led ' + h.opened.length + ' credits, placed ' + h.placed + ' cents for a fee of ' + (h.fee - h.partner) + '. Participants lost ' + h.loss + ' and took ' + h.inKind + ' in kind.', h.loss > 0);
+    const noted = h.rows.reduce((n, r) => n + r.noted, 0);
+    if (noted) log(s, b, 'A workout wrote ' + noted + ' cents off the participants’ parts that is still to be collected. Their share of each collection is remitted as it comes in.', true);
     if (d.exit !== undefined && !d.book.credits.length && !h.cost) d.completed = p.month;
   }
 }
@@ -509,10 +519,12 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
       return true;
     for (const x of d.book.credits) {
       const loan = agents.find((y) => y.id === x.loan);
-      // Each credit is serviced by its own retained piece, as the books hold it now.
-      if (led.has(x.loan) || !loan || loan.agent !== d.id || loan.balance !== x.balance || loan.lent !== x.retained || loan.participated !== x.placed ||
-        x.asked !== x.retained + x.placed || x.parts.reduce((n, y) => n + y.original, 0) !== x.placed || x.balance > x.retained || x.balance <= 0 ||
+      if (led.has(x.loan) || x.asked !== x.retained + x.placed || x.parts.reduce((n, y) => n + y.original, 0) !== x.placed || !Number.isSafeInteger(x.balance) || x.balance > x.retained || x.balance < 0 ||
         held(x, x.balance).some((v) => v < 0)) return true;
+      // Each credit is serviced by its own retained piece, as the books hold it now. One whose piece is gone is on the book only while something written off it is still to be collected.
+      if (x.balance > 0 ? !loan || loan.agent !== d.id || loan.balance !== x.balance || loan.lent !== x.retained || loan.participated !== x.placed : !!loan || !x.notes) return true;
+      if (x.notes && (!x.notes.length || x.notes.some((n) => ![n.month, n.back, n.collected].every((v) => Number.isSafeInteger(v) && v >= 0) || n.month < x.opened || n.month >= next || n.back > x.retained || n.collected >= n.back ||
+        alongside(x, n.back) > x.placed))) return true;
       led.add(x.loan);
     }
     const rows = tick ? d.history.slice(-2) : d.history;

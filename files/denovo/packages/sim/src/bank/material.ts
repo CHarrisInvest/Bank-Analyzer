@@ -702,7 +702,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
           out.forgiven[loan.product] = (out.forgiven[loan.product] as number) + written;
           out.recoverable[loan.product] = (out.recoverable[loan.product] as number) + back;
           if (grid.lost) grid.lost[cell] = (grid.lost[cell] as number) + (written - back);
-          if (loan.agent !== undefined) book.agentEvents?.push({ loan: loan.id, kind: 'forgiven', before: loan.balance, amount: written });
+          // The desk of a led credit is told what was written off its piece and what of that is still to be collected: both are shared with the participants.
+          if (loan.agent !== undefined) book.agentEvents?.push({ loan: loan.id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) });
           takeOut(grid, book, loan, written);
           loan.balance -= written;
           if (loan.balance === 0) break;
