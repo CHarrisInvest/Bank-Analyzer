@@ -1,6 +1,7 @@
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
-import {retainedPieces} from './syndications';
+import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
+import {syndicationRoutes,syndicationValuation} from './syndication-routes';
 import {held} from './syndication-book';
 import {inventory} from './trust-inventory';
 import {pools} from './trust-pool';
@@ -138,6 +139,7 @@ export function businessView(
       recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.treasury.thresholdAssets*100||
         Number(state.customers.count[CUSTOMER_KINDS.indexOf('commercial')])>=catalog.config.treasury.thresholdClients},
 
+    syndications:syndicationRoutes(catalog,regional,state),
     allocation: { method: state.management.method, pending: state.management.pending },
     products: productAttribution(catalog, state),
     guidance: {
@@ -339,6 +341,12 @@ export function businessView(
           advice:catalog.config.syndications.advice,recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.syndications.advice,
           dependency:{line:catalog.config.syndications.dependency,active:state.businesses.cases.some(x=>x.terms.line===catalog.config.syndications.dependency&&x.status==='effective'&&!x.pending),lock:false},
           bounds:{hold:catalog.config.syndications.hold,skin:catalog.config.syndications.skin,fees:catalog.config.syndications.fees},
+          valuation:syndicationValuation(catalog,state,c,agent),
+          // The rule proposes terms for what is on offer and bounds what is signed. A purchase is the player's own order for that part, every month, in every mode.
+          purchase:agent&&agent.completed===undefined?{governs:governingDesk(state)?.id===agent.id,own:agent.rule??null,bounds:purchaseBounds(catalog),
+            levels:catalog.config.programs.participations.diligence.map(x=>x.id),...purchaseProposals(catalog,state,agent),
+            signed:(state.settings.participationOrders??[]).map(x=>({...x})),month:agent.history.at(-1)?.purchase??null,
+            authority:'The rule orders nothing. Each purchase needs the player’s own order for that part in that month, in every mode.'}:null,
           guidance:'The desk leads a credit larger than the bank will hold. The bank keeps its hold out of the legal lending limit and the panel takes the rest at closing. The agent fee is earned once on what is placed. The piece kept stays a loan of the bank, with its allowance and capital. The desk collects for the participants and remits each month less the servicing fee. Losses are shared in proportion. A smaller hold places more and earns more fees on less balance sheet. Size advice and the customer derivatives link lock nothing. Renew the agreement separately and restart after a suspension. Forecasts lead no new credit.'}}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
