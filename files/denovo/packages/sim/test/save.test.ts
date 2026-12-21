@@ -542,7 +542,7 @@ describe('golden hashes', () => {
     expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('7162424a807fe19b');
     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
     expect(engine.hash(beforeSyndications(state))).toBe('6390585f5865f438');
-    expect(engine.hash(state)).toMatchInlineSnapshot(`"PENDING-6390585f5865f438"`);
+    expect(engine.hash(state)).toMatchInlineSnapshot(`"577a22e89655d60d"`);
   });
 });
 
