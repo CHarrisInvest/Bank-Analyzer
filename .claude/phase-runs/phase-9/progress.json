@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 263,
-  "lock": null,
+  "sequence": 264,
+  "lock": {
+    "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
+    "started": "2026-12-21T23:57:22.062Z",
+    "heartbeat": "2026-12-21T23:57:24.556Z"
+  },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
   "files": [
@@ -1814,8 +1818,8 @@
     "ciCheck": null,
     "nextAction": "Stage 27 C1. See s27-c1-stop.md. Resolve inherited franchise timeout under 20s gate and obtain shared matched-loan accounting decision. Fresh C continuation only after both. Five fixes spent."
   },
-  "parent": "9516ddef136111439d2414d54ad1556cd6ebae37",
-  "event": "release",
-  "nonce": "32a751a1-f1fd-4a23-9c40-a55cebd13205",
-  "recordedAt": "2026-12-21T23:48:13.411Z"
+  "parent": "3ff58bbb62790fde9e78f5889bf42316187b7668",
+  "event": "acquire",
+  "nonce": "e87dbff3-b7b9-4a80-8e96-9989861ead07",
+  "recordedAt": "2026-12-21T23:57:24.556Z"
 }
