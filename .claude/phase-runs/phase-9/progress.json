@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 210,
+  "sequence": 211,
   "lock": {
     "id": "304c0e73759e2d9c1a3c0739ea80fff661c95fc71898f0b77a590b196f6b2c8b",
     "started": "2026-12-21T21:50:04.828Z",
-    "heartbeat": "2026-12-21T22:09:11.108Z"
+    "heartbeat": "2026-12-21T22:10:30.403Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "8780033da3a4d5e40a2c33dcf03801b6dbb0b943",
@@ -728,6 +728,13 @@
       "sha256": "4f44bad11f84eff122938e04933aef1318f0240d8c51c5d6badbd6cd2ad20c00"
     },
     {
+      "path": "s27-rf4.md",
+      "mode": "100644",
+      "blob": "aff78f33d001e1e6480d8dcc4be9da86a125fac8",
+      "bytes": 10604,
+      "sha256": "94e45a082777bcbcd245516c5f8a0c317e280ab829d4c9571eae7aa0ee3bf95a"
+    },
+    {
       "path": "s27-round3-stop.md",
       "mode": "100644",
       "blob": "35b1d7af3e7a1e1c5b2e434d2aaa380369b4e2f1",
@@ -767,9 +774,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "A",
-    "role": "reviewer",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1172,7 +1179,8 @@
       "Independent FAIL after supplemental round 3 at 9b3ea4e3944702a3bd2b71e04f43614d9d5a1d7a. A1 and A2 blocked by mortgage growth then runoff. A3 passes. Month 351 and 141 focused tests, lint, typechecks and first independent histories passed. Both staggered probes exit 1. Unchanged patch before and after. See s27-rf3.md and s27-rf3-results.json.",
       "rf4 independent probe exit 1. Scratch probe.ts:119 incorrectly expected zero from (5000 - 500 fresh - 200 late - 300 modified - 3900 reserved) / 2. Actual 50 cents agrees with independent arithmetic. 18 other groups including twelve 600-month histories completed. Preserve first probe. Finish interrupted claims group under distinct probe2 receipt with 3900 and 4000 reserved. No repository change or verdict.",
       "rf4 probe2 exit 0. At 100, 3900 and 4000 reserved the signed half sells 1950, 50 and 0 cents. Material and title checks passed. Initial 12 long histories each completed. Month 345 on the $828B mortgage book had a $0.00031569290076963554 gap, close to $0.0004. Reviewer to check larger invented balance sheets independently.",
-      "rf4 probe3 exit 1 on 8780033d. Month 345 large bank runoff crosses the $0.0004 local limit. Seven pairs of exceptions in five 600-close histories despite 3000 valid industry checks. See s27-rf4-probe3.json. Fourth round exhausted."
+      "rf4 probe3 exit 1 on 8780033d. Month 345 large bank runoff crosses the $0.0004 local limit. Seven pairs of exceptions in five 600-close histories despite 3000 valid industry checks. See s27-rf4-probe3.json. Fourth round exhausted.",
+      "Independent review of all 13 files on 8780033da3a4d5e40a2c33dcf03801b6dbb0b943, unchanged before/after. FAIL A1/A2 at 345, PASS A3. Prior 369 growth blocker fixed. See s27-rf4.md and s27-rf4-probe3.json. Effective Stage 27 count 4/4 spent, no fifth fix or Unit B."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1186,16 +1194,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "A1/A2 mortgage growth followed by runoff at 369 throws in quarterlyLoanMarket and industryLots. All 3 Stage 27 corrections used. Phase stopped."
+      "A1/A2 at month 345 and again 348 and 351. The per-book cutoff rejects legitimate large-bank runoff before checking numeric history. Both planning and delivery throw and block a healthy peer. Stop after 4/4 corrections."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "rf4 probe3 failed. No edits or additional rounds. Collect final independent FAIL report, verify unchanged candidate, record stop and release before B."
+    "nextAction": "FAIL A1/A2 on 8780033d. Stop under the 4/4 limit. Preserve s27-rf4.md and probe3, save exact handoff, release lease. No B or further implementation."
   },
-  "parent": "db2165095ab8d1e0d796b8f118b4a68d47bdcaf6",
+  "parent": "b6571d42b51d1bbd6791f29e0cda3fc1ff62d110",
   "event": "save",
-  "nonce": "ebbe1ee6-96b2-4bfd-b4fa-7d6de43b4134",
-  "recordedAt": "2026-12-21T22:09:11.108Z"
+  "nonce": "f4ba343c-3d9e-4de3-bbb3-d7307f9a8b27",
+  "recordedAt": "2026-12-21T22:10:30.403Z"
 }
