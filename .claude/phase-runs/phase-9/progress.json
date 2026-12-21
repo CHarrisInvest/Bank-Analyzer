@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 4,
+  "sequence": 5,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T05:35:20.773Z"
+    "heartbeat": "2026-12-21T05:36:44.288Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "649565f8517d0c615be4d157e47b4183a30e9609",
@@ -24,9 +24,9 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "PLANNED",
-    "unit": "26",
-    "role": "coordinator",
+    "status": "BUILDING",
+    "unit": "26-build-1",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -49,10 +49,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Start one fresh builder for Stage 26 Syndications against evidence/s26-checklist.md; run watch while it edits"
+    "nextAction": "Builder 1 of 3 (design, config, state, agent side: overlines, sell-down, participation servicing, agent fee, retained piece, legal limit). On its handoff: stop watch, save BUILD_CHECKPOINT, start builder 2 (purchase side, rule, modes, lifecycle)"
   },
-  "parent": "da418f7029f5a2587c162fabf2b5fa82bd127bad",
+  "parent": "0562f8b5145a109e5fac61d270bf828c5ac688da",
   "event": "save",
-  "nonce": "cdf90929-e942-48f0-8e9c-1c98c04f98d0",
-  "recordedAt": "2026-12-21T05:35:20.773Z"
+  "nonce": "5e7d5220-04df-48a5-9951-52caca9c3373",
+  "recordedAt": "2026-12-21T05:36:44.288Z"
 }
