@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 175,
+  "sequence": 176,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:47:15.979Z"
+    "heartbeat": "2026-12-21T20:47:56.407Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "65d97aa87e0eedf634d70641138fdfd8df35abc7",
@@ -460,6 +460,13 @@
       "blob": "e9344dc9750cf34f6aff908f22982ec3338c8f99",
       "bytes": 1668,
       "sha256": "3059f9e738c237ee6ed61b3d221b375b4700275cfc15248e9584d406c1593f9a"
+    },
+    {
+      "path": "s27-rf2-config.json",
+      "mode": "100644",
+      "blob": "5f09a26eaf9e0171fb216f746f43a257a8caf033",
+      "bytes": 504,
+      "sha256": "bf06f9ce74e93a7e384a204bccff8621ef6fc2e1e2b754db1414db17a1606b08"
     }
   ],
   "progress": {
@@ -685,7 +692,9 @@
       {
         "id": "s27-rf2-config",
         "command": "pnpm --filter @denovo/config typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-rf2-config.json"
       },
       {
         "id": "s27-rf2-sim",
@@ -729,10 +738,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Round 2 full A re-review. 138/138 and lint passed. Capture config then sim for reviewer, then independent rf2 probe, report and full diff check before any next action."
+    "nextAction": "rf2 config passed. Capture s27-rf2-sim. Independent probes, handoff and comparison against 65d97aa8 pending prior to verdict."
   },
-  "parent": "03a29968b41f96474d5babbcd14a415e3e8214f6",
+  "parent": "c2c40b46f99cefa7ef69f063605e90955e26171c",
   "event": "save",
-  "nonce": "8dd54130-d16a-4fd3-b998-2fb88de7cb4e",
-  "recordedAt": "2026-12-21T20:47:15.979Z"
+  "nonce": "05b96c90-7ae3-4f09-9c54-571e94b8fe00",
+  "recordedAt": "2026-12-21T20:47:56.407Z"
 }
