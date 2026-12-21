@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 110,
+  "sequence": 111,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T17:29:00.410Z"
+    "heartbeat": "2026-12-21T17:31:15.225Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "0c1ab2c3597bf8d233a17ab542b957a28823ebe7",
+  "candidate": "7345fcbfac8c38dad60b63164bbb14679bcda0fa",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "46ab2933f7c8e58387bca2df0caafaa145b209e8",
-      "bytes": 509559,
-      "sha256": "44c2a86c8f854f806fc5557a67bdcc43636b070cd6da9b6922110b68fda7f37a"
+      "blob": "987e54749275c7db089b9e88cd1e65a44751cd93",
+      "bytes": 509678,
+      "sha256": "fb56bb09dbb92604b0cf647916d1330c424c5e692f97ea534627dd54f3cffa3d"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -390,6 +390,13 @@
       "sha256": "e2fa88396b180a0e3a2fad56974175fee37bc33043f26093806dafadc33c9837"
     },
     {
+      "path": "docs/spec/CODEX_PHASE_9.md",
+      "mode": "100644",
+      "blob": "a96d9e5b23343327f9f6e1650bef7f033ce8d984",
+      "bytes": 6821,
+      "sha256": "c88cc14cbea0f705da4bfa64d2e5d03b187706ed933ac8b64f98ef4d6907ae7e"
+    },
+    {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
       "blob": "8b6c39dd51ed3a2118c1ab84a423758a54e2f63e",
@@ -399,9 +406,9 @@
     {
       "path": "docs/spec/STATUS.md",
       "mode": "100644",
-      "blob": "6d7b2436e75501714de9e8330ebe39152c878912",
-      "bytes": 236259,
-      "sha256": "62304a6950e59418c9d642cf4ebf1905c00cf4c826e538e06f5c74a5a8abebb1"
+      "blob": "7753f1d927e05c8adca70861f837e1bff06c3e81",
+      "bytes": 236005,
+      "sha256": "2121f663fa59949fa5b377a4e61a291cf39bf56428aec93b45587400d30ac76b"
     }
   ],
   "evidence": [
@@ -566,8 +573,8 @@
     "ciCheck": null,
     "nextAction": "Fresh fixer to reconcile 100..108 in same round 2 including evidence, focused tests and unfinished records. Coordinator adds Codex handoff. Then fresh independent final review."
   },
-  "parent": "4b0878b7cba20e09fc24e89d1663a5b32d891b7e",
-  "event": "save",
-  "nonce": "4b49decf-3170-403f-89ce-926b024b97ff",
-  "recordedAt": "2026-12-21T17:29:00.410Z"
+  "parent": "06c1549e7a1f6750b2b90e5aece0f217ee5b0b43",
+  "event": "autosave",
+  "nonce": "c48d5fa3-62a1-42bf-b4cc-5791a8506311",
+  "recordedAt": "2026-12-21T17:31:15.225Z"
 }

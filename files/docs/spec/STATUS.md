@@ -7,8 +7,12 @@ The one page a new session reads to pick the work up. It is updated in every sta
 **21 December 2026.** Phase 8 Stage 15 has [conditional software acceptance](phase_8_acceptance.md).
 Under 8.15.11 the outstanding Windows Edge and accelerated Chrome checks
 move to Phase 12 before release-candidate sign-off and launch. The
-owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24 and 25 corrective passes. Stop after the Stage 25 correction in Batch B.
-That stop is the historical handoff. On 21 December 2026 the owner approved the [Phase 9 run](#phase-9-run-stages-2636) of Stages 26–36 in sequence on `phase-9`. Stage 26 Syndications is built. Its first candidate failed the independent whole-stage review and corrective round 1 followed. The re-review of the corrected candidate passed two of its three portions and failed the third on a single defect found new: a desk's monthly record refused a bank whose total capital as last reported is below nothing. Corrective round 2, the second and last the stage is allowed, fixed it ([handoff](#stage-26-handoff)); its final review, local verification and checks are pending. During the run the owner instructed first that it stop at the end of Stage 26 and later, after an interruption, that it continue until Stage 26 is complete: Stage 27 waits for the owner's next `/run-phase 9`.
+owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the Stage 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24 and 25 corrective passes.
+
+**Phase 9 in Codex.** The Stage 25 stop is historical. The [run table and Stage 26 handoff](#phase-9-run-stages-2636) replace it.
+The owner requested completion through Stage 26 only and a merge to `de-novo` after verification.
+Stage 27 waits for a new session and explicit instruction. Use the [Codex mobile runbook](CODEX_PHASE_9.md)
+on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
 `de-novo` in [#398](https://github.com/CHarrisInvest/Bank-Analyzer/pull/398) (`5d150a91`). The owner merged
@@ -444,7 +448,7 @@ The Stage 24 correction at bec3e12c over a5278538 [passed all six GitHub jobs on
 [Stage 25 Customer derivatives](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-25--customer-derivatives) follows common 1–5, corrected Correspondent and ABL. [Worked examples, controls and verification](../../denovo/README.md#customer-derivatives).
 Original Stage 25 at c43a3dc6 over bec3e12c [passed all six GitHub jobs on attempt one](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750). [Exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50717287750/job/156502997176) 1,399 + 1,331 Vitest in 189 files and 44 + 44 Playwright in 11. Batch A 16.641 s, fan 12.084 s and national 9.0 s.
 [Stage 25 corrective pass](24_design_decisions_and_realism_notes.md#2026-12-21--phase-9-stage-25--customer-derivatives-corrective-pass) updates participations, customer exposure, dealer repair and conditional pricing. [Reconciliation and timings](../../denovo/README.md#customer-derivatives-corrective-pass).
-Stop under CLAUDE §§8.2 and 8.10. Check Stage 25 corrective consolidated GitHub verification at handoff. Stage 26 Syndications requires separate owner authorization and a fresh session. No additional Phase 8 stage, reopening 7.5, release, launch or merge. That was the handoff at the Stage 25 stop. The owner's approval of 21 December 2026 gave Stage 26 its authorization and replaced the fresh session with the run's coordinator and agents ([Phase 9 run](#phase-9-run-stages-2636)).
+The Stage 25 correction at `49f92e1d` [passed all six jobs on attempt two](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50723807991) after the Batch A timeout. [Consolidation](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50723807991/job/156526489612) counted 2,740 Vitest and 88 Playwright cases once each. The [Phase 9 run](#phase-9-run-stages-2636) supersedes that stop.
 
 Planning baseline on `de-novo` matched live [17c766aa](https://github.com/CHarrisInvest/Bank-Analyzer/commit/17c766aa850a01d7f6a4f4bd7dbf2fd1f41675f2) after switching from the clean environment checkout of #399.
 All six [jobs](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581) passed. The [check](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50296183581/job/155140614806) confirmed 2,096 Vitest and 88 Playwright cases once each.
@@ -660,12 +664,14 @@ Keep 122.80/131.71 ms strict medians alongside the [157.94 ms miss and isolated 
 
 It resolves only the conflicting branch, separate-authority and session procedures in W1, W5, CLAUDE §§8.1–4, 8.10 and 9.6, 9.P1 and this page, for this run. The Stage 25 stop remains the historical handoff. Every other owner decision, every verification obligation and the approved stage boundaries stand. The two runner installations 8dc0fb92 and da1398c5 over the Stage 25 correction 49f92e1d changed only the runner's own files and are exempt from stage checks. No pull request, deployment, release or launch. Never start Phase 10.
 
-**Owner instructions, 21 December 2026, during the run.** First: stop at the end of Stage 26. Later, after an interruption: continue until Stage 26 is complete. Stage 27 therefore waits for the owner's next invocation of `/run-phase 9`.
+**Owner instructions, 21 December 2026.** Finish Stage 26 after the interruption and stop. The owner authorized merging the verified Stage 26 result from `phase-9` into `de-novo` once. Keep both phase branches and the sub-agent process. Only a new explicit invocation in a new session authorizes further implementation. See the [Codex mobile runbook](CODEX_PHASE_9.md).
+
+The stage commit precedes CI. Its PENDING row is resolved by the verified DONE receipt on `phase-9-checkpoints`. Restore and verify that receipt before planning the next stage. Carry the STATUS update into the following stage commit. Never merge checkpoint history.
 
 | Stage | State | Commit | CI |
 |---|---|---|---|
 | 26 Syndications | Built. First candidate failed the independent whole-stage review; corrected in round 1. The re-review failed it on one defect found new; corrected in round 2 of at most 2. Focused checks passed; local verification pending | — | PENDING |
-| 27 Loan market | Not started. Waits for the owner's next `/run-phase 9` | — | — |
+| 27 Loan market | Not started. Await a new Codex session and explicit instruction | — | — |
 | 28 Capital markets | Not started | — | — |
 | 29 Underwriting | Not started | — | — |
 | 30 Community development | Not started | — | — |
@@ -1641,10 +1647,8 @@ screen changes. Keep normal reviews of new screens and all W13 checks.
 
 ## Starting a session
 
-- While the Phase 9 run is open (the owner's approval of 21 December 2026): the work is on
-  `phase-9`, not `de-novo`, and begins only on the owner's own `/run-phase 9`. Read
-  [Phase 9 run, Stages 26–36](#phase-9-run-stages-2636) first. The entries below describe
-  every other session.
+- For Phase 9 read the [run table](#phase-9-run-stages-2636) and [Codex startup and recovery instructions](CODEX_PHASE_9.md).
+  Use `phase-9` and wait for explicit authorization. The entries below describe other sessions.
 - On the owner's machine: check out `de-novo` and run `pnpm install` in `denovo/`. Run
   the checks currently due first. The 8.15.11 backlog is scheduled for Phase 12.
 - In a cloud session (claude.ai/code or the mobile app): choose the repository and the

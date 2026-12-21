@@ -4,6 +4,8 @@ The De Novo banking simulation. Design spec: `../docs/spec/` (start with `README
 rules: `../CLAUDE.md`; where the build stands: `../docs/spec/STATUS.md`. This folder is a
 self-contained pnpm workspace and shares nothing with the BankSift site at the repo root.
 
+For Phase 9 on Codex, use the [mobile handoff and recovery instructions](../docs/spec/CODEX_PHASE_9.md) on `phase-9`.
+
 ```
 pnpm install --frozen-lockfile
 pnpm check        # lint, typecheck, unit tests
