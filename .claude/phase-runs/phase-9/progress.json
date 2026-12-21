@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 137,
+  "sequence": 138,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T19:45:53.136Z"
+    "heartbeat": "2026-12-21T19:47:57.392Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "519db08e39afc7b501989078f4d7eeb39fb608b2",
+  "candidate": "4b41b0564210a1e99ae972ba6351a7f679059d69",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -47,11 +47,25 @@
       "sha256": "db67bcc47b0dadd70ca5eeb3054400327c9839c4c9ab6222f254901bd3aa7a65"
     },
     {
+      "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
+      "mode": "100644",
+      "blob": "e77dd6a4ce1d588524b5924c0032d4993518a6ed",
+      "bytes": 6706,
+      "sha256": "30951bdcc3a2a8019fba4bb2e194f63ff52d4b7076f5e4c1b8581870b103501d"
+    },
+    {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
       "blob": "dcd20a7d284dc5327702df733d4230379d5c2a55",
       "bytes": 11073,
       "sha256": "71d1f1475f17232c66a46ce83477dbd63cfb2522183e41091f6f400991293c5e"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-market.test.ts",
+      "mode": "100644",
+      "blob": "aa44f8bce64ac3fb4f9e0b3dc28908f3b8cb65b6",
+      "bytes": 10331,
+      "sha256": "df256bac78e5cddf4fadc6c53eccc1658019a0782d32e79f38a7120d0c2010f8"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -272,8 +286,8 @@
     "ciCheck": null,
     "nextAction": "27 A initial builder a1, base c5c44b2d, start fc494f75 receipt only. Inventory, ownership and quarterly AI concentration A1–3. See s27-checklist.md. Require handoff and focused checks before fresh independent review. W8 unused."
   },
-  "parent": "bab003f04a39970a5ac8ed0c1932d1993d3624c8",
+  "parent": "616601add21923efd2a1f31b0f5352313a3de0bd",
   "event": "autosave",
-  "nonce": "a2da1026-656b-4d02-9be0-5162141876f3",
-  "recordedAt": "2026-12-21T19:45:53.136Z"
+  "nonce": "25e8fa8b-6a06-4c39-854c-77a571a1440d",
+  "recordedAt": "2026-12-21T19:47:57.392Z"
 }
