@@ -7607,8 +7607,9 @@ Trailing NI $3,420,425.50, RAROC 20.94% against a 10.90% cost of
 equity. The severe plan's gap peaks at $23,097,682.30 in month 141
 and neither path records a failure. 256.41 ms a month on the cloud
 machine with every invariant checked. It is the one supplied-data
-game the stage played, and it was played before the corrective
-round. The round changed nothing that runs without a desk: the
+game the stage played: twice, first with `--checkpoints` alone and
+then with the flags above, both before the corrective round. The
+round changed nothing that runs without a desk: the
 fixture games pinned in `save.test.ts` and `economy-game.test.ts`
 pass unchanged after it, the inherited examples above are as they
 were, and the stage's chain plays the default game again.
@@ -7649,10 +7650,11 @@ exactly six turns where the board's consent is renewed in time
 not listed from the lightest to the hardest (9.26.37). A desk
 converted to a partner keeps the player's own rule (9.26.20). The
 study's servicing schedule is reckoned in whole numbers (9.26.38):
-162 of 2,916 cases moved by one cent, all the $10B bank's $75M
-credit at the least hold, and no decision, band tally, crossing or
-payback month changed; a reviewer's recomputation of every case in
-exact fractions, written from the config alone, differs in none.
+in 162 of 2,916 cases, all the $10B bank's $75M credit at the least
+hold, a credit's servicing fee moved by one cent and the totals built
+on it by 90 cents at most. No decision, band tally, crossing or
+payback month changed, and a reviewer's recomputation of every case
+in exact fractions, written from the config alone, differs in none.
 
 What did not move in the round: save 109 and rule 52 (a desk's
 credit gained its `notes` inside the stage's one raise), every
