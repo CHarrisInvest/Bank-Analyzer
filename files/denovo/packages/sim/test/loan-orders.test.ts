@@ -2,6 +2,8 @@ import { bankConfig as q, DECISION_AREAS } from '@denovo/config';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { setup } from '../bin/servicing';
+import { openPeriod } from '../src/accounting/ledger';
+import { createLoanBook } from '../src/bank/loan-book';
 import { saleMarket } from '../src/bank/sales';
 import { lockSyndications, recordPurchases } from '../src/businesses/syndications';
 import { instId } from '../src/core/ids';
@@ -153,8 +155,12 @@ describe('the single monthly order, 4.10.1 and 9.26.15–20', () => {
 
   it.each(['manual', 'policy', 'delegated'] as const)('%s sells only signed whole loans, parts and paying pools against prior bids', (mode) => {
     const { auction } = shelf();
-    const s = engine.newGame(setup);
-    s.meta.monthIndex = month;
+    const s = start();
+    expect(openPeriod(s.bank.ledger)).toBe(month);
+    expect(s.decisions?.month).toBe(month - 1);
+    // Isolate the stock offered at lock from the played bank's other C&I loans.
+    // This test stops at clearing, before any settlement or further tick.
+    s.bank.loans = createLoanBook(c);
     const { material, grid } = s.bank.loans;
     const product = c.loans.findIndex((x) => x.id === 'ci_term'), tier = 2;
     const cell = (product * grid.tiers + tier) * grid.buckets;
