@@ -127,6 +127,17 @@ describe('line and entity views over closed spans (C7)', () => {
       expect(line.cash).toBe(line.fees - line.direct);
       expect(line).toMatchObject({ interestIncome: 0, interestExpense: 0, provision: 0, ftp: 0, rwa: 0, tax: 0 });
       expect(line.pretax).toBe(line.fees - line.direct - line.allocated - line.overhead);
+      // Volume and price, payout, capital for its operational risk, and its return against the cost of equity, with the trend.
+      expect(line.transactions).toBe(mine.reduce((n, h) => n + h.led.length + h.rows.length, 0));
+      expect(line.payout).toBe(mine.reduce((n, h) => n + h.partner, 0));
+      expect(line.capital).toBeGreaterThan(0);
+      expect(line.capital).toBe(line.operational);
+      expect(line.net).toBe(line.pretax - line.tax);
+      expect(need(line.raroc)).toBeCloseTo((12 * line.net) / (months.length * line.capital), 9);
+      expect(need(line.spread)).toBeCloseTo(need(line.raroc) - need(line.coe), 12);
+      expect(line.monthly.map((x) => x.month)).toEqual(months);
+      expect(line.monthly.reduce((n, x) => n + x.pretax, 0)).toBe(line.pretax);
+      if (months.length > 1) expect(line.trend).toBe(need(line.monthly.at(-1)).pretax - need(line.monthly.at(-2)).pretax);
       expect(need(r.syndications).map((x) => x.month)).toEqual(mine.map((h) => h.month));
     }
     // The two allocations move the desk's share of overhead and change nothing else of it.
