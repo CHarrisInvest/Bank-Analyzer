@@ -23,43 +23,38 @@ function cents(n: number) {
  * additional securities to support a sale. Each lender shares room across
  * its products, but loanCollateral floors each product separately (5.5.6).
  */
-function saleCapacity(c: Catalog, bank: PlayerBank, reserved: ReadonlyMap<number, number>) {
+function saleCapacity(c: Catalog, bank: PlayerBank, balance: Float64Array) {
   const { borrowings: b, loans: book } = bank, g = book.grid;
   // Totalling the advance ladder writes both scratch arrays.
   const owed = {
     homeLoanBank: cents(advancesOwed({ ...b, due: b.due.slice(), weighted: b.weighted.slice() })),
     discountWindow: cents(b.discountWindow),
   };
-  const room = loanCollateral(c, book);
+  const room = loanCollateral(c, { ...book, grid: { ...g, balance } });
   for (const lender of LOAN_LENDERS) room[lender] = cents(room[lender]) - owed[lender];
 
-  const good = new Float64Array(g.products), width = g.tiers * g.buckets;
-  for (let p = 0; p < g.products; p++) {
-    const lender = LOAN_LENDERS[Number(c.loanLender[p])], rate = Number(c.loanLendable[p]);
-    if (!lender || !rate || !owed[lender]) continue;
-    // Prior reservations consume collateral even if this product is not
-    // offered again. Early arrears are collateral but cannot be sold.
-    let held = 0, claimed = 0;
+  const good = new Map<number, number>(), width = g.tiers * g.buckets;
+  // As in loanCollateral, early arrears are collateral but cannot be sold.
+  function opening(p: number) {
+    let held = 0;
     for (let cell = p * width; cell < (p + 1) * width; cell++) {
-      const balance = cents(Number(g.balance[cell]));
+      const amount = cents(Number(balance[cell]));
+      if (!amount) continue;
       const at = cell * LATE_SLOTS;
       const ineligible = cents(Number(g.late?.[at + LATE.days90])) + cents(Number(g.late?.[at + LATE.liquidation]));
-      held += cents(balance - ineligible);
-      claimed += cents(reserved.get(cell) ?? 0);
+      held += cents(amount - ineligible);
     }
-    const remaining = cents(held) - cents(claimed);
-    good[p] = cents(remaining);
-    room[lender] -= Math.floor(held * rate) - Math.floor(remaining * rate);
+    return cents(held);
   }
 
   return (p: number, requested: number, indivisible: boolean) => {
-    cents(requested);
+    let n = cents(requested);
     const lender = LOAN_LENDERS[Number(c.loanLender[p])], rate = Number(c.loanLendable[p]);
     if (!lender || !rate || !owed[lender]) return requested;
     if (room[lender] < 0) return 0;
-    const held = Number(good[p]), before = Math.floor(held * rate);
+    const held = good.get(p) ?? opening(p), before = Math.floor(held * rate);
     const cost = (n: number) => before - Math.floor((held - n) * rate);
-    let n = Math.min(requested, held);
+    if (n > held) throw new RangeError('Sale exceeds remaining collateral stock');
     if (cost(n) > room[lender]) {
       if (indivisible) return 0;
       // Inverting the haircut can miss the last cent at a rounding boundary.
@@ -71,9 +66,8 @@ function saleCapacity(c: Catalog, bank: PlayerBank, reserved: ReadonlyMap<number
       }
       n = low;
     }
-    if (indivisible && n < requested) return 0;
     room[lender] -= cost(n);
-    good[p] = held - n;
+    good.set(p, held - n);
     return n;
   };
 }
@@ -95,7 +89,6 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
     g.scheme.kind !== 'vintage' || g.buckets !== c.config.cohorts.playerVintageQuarters + 1) throw new RangeError('Invalid loan inventory grid');
   const pending = s.entityBooks?.trusts ?? [];
   const eligible = (p: number) => marketBook(c, p) && !pending.some((d) => d.pending?.issue?.product === c.loans[p]?.id);
-  const available = saleCapacity(c, bank, reserved);
   function terms(cell: number) {
     const coupon = Number(g.coupon[cell]), remaining = Number(g.remTerm[cell]);
     if (!Number.isFinite(coupon) || !Number.isFinite(remaining) || coupon < 0 || remaining < 0) throw new RangeError('Invalid loan terms');
@@ -113,6 +106,29 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
       individual.set(cell, cents((individual.get(cell) ?? 0) + x.balance));
     }
   }
+  const arrears = g.late;
+  const apart = signed.poolSales.length || reserved.size
+    ? loansApart(g, m, month - 1, { paying: new Float64Array(g.cells), late: new Float64Array(g.cells * LATE_SLOTS) })
+    : null;
+  function pooled(cell: number) {
+    const balance = cents(Number(g.balance[cell]));
+    let late = 0;
+    for (let j = 0; j < LATE_SLOTS; j++) late += cents(Number(arrears[cell * LATE_SLOTS + j]));
+    if (late > balance) throw new RangeError('Invalid pool arrears');
+    const fresh = cell % g.buckets ? 0 : cents(Number(g.fresh[Math.floor(cell / g.buckets)]));
+    const excluded = Math.max(individual.get(cell) ?? 0, fresh + (apart?.paying[cell] ?? 0));
+    return Math.max(0, balance - late - excluded - cents(g.modified?.[cell] ?? 0));
+  }
+  // A prior claim consumes collateral even without another order on its
+  // product. After runoff it attaches only to surviving pooled stock in
+  // that cell. The caller must remap claims when vintages roll.
+  const unreserved = reserved.size ? g.balance.slice() : g.balance;
+  for (const cell of [...reserved.keys()].sort((a, b) => a - b)) {
+    if (cents(cell) >= g.cells) throw new RangeError('Invalid loan reservation cell');
+    const claim = cents(reserved.get(cell) ?? Number.NaN);
+    unreserved[cell] = Number(g.balance[cell]) - Math.min(claim, pooled(cell));
+  }
+  const available = saleCapacity(c, bank, unreserved);
   const listed = new Set<number>();
   for (const action of signed.loanActions) {
     if (action.action !== 'sell' && action.action !== 'participate') continue;
@@ -148,20 +164,13 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
   }
 
   if (!signed.poolSales.length) return lots;
-  const apart = loansApart(g, m, month - 1, { paying: new Float64Array(g.cells), late: new Float64Array(g.cells * LATE_SLOTS) });
   const pools = new Set<number>();
   for (const { product, share, kind } of signed.poolSales) {
     if (kind !== 'paying' || !eligible(product) || pools.has(product) || !(share > 0 && share <= 1)) continue;
     pools.add(product);
     for (let tier = 0; tier < g.tiers; tier++) for (let k = 0; k < g.buckets; k++) {
       const row = product * g.tiers + tier, cell = row * g.buckets + k;
-      const balance = cents(Number(g.balance[cell]));
-      let late = 0;
-      for (let j = 0; j < LATE_SLOTS; j++) late += cents(Number(g.late[cell * LATE_SLOTS + j]));
-      if (late > balance) throw new RangeError('Invalid pool arrears');
-      const fresh = k ? 0 : cents(Number(g.fresh[row]));
-      const excluded = Math.max(individual.get(cell) ?? 0, fresh + Number(apart.paying[cell]));
-      const paying = balance - late - excluded - cents(g.modified?.[cell] ?? 0) - cents(reserved.get(cell) ?? 0);
+      const paying = pooled(cell) - (reserved.get(cell) ?? 0);
       if (paying <= 0) continue;
       const file = terms(cell);
       if (!file.remaining) continue;
