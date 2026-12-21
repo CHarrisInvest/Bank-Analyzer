@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 47,
+  "sequence": 48,
   "lock": {
     "id": "2760c8d57dd99d4751129bba1a683caf135ee169e3a0c3df89046a98d8fb3049",
     "started": "2026-12-21T05:32:40.127Z",
-    "heartbeat": "2026-12-21T07:44:25.101Z"
+    "heartbeat": "2026-12-21T07:48:29.234Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
-  "candidate": "52e677fdbac86ca457be415d5acef26143fdf34e",
+  "candidate": "32e725d7fc0f6e21402c28e736812f46c7ca9931",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "a5fad33ab08c6b8834f71471405767aef7935914",
-      "bytes": 493751,
-      "sha256": "6f7990ed9b11a7c682117555521406dbd553df41e794dfeb3c363721973af8ce"
+      "blob": "6695467a38fd7a008fb903018a44efed1bbd8eb0",
+      "bytes": 496950,
+      "sha256": "96a1dfaf6ab377bd25dbe04a6e636522404a1db97bea009c838e00c92629c170"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -348,11 +348,25 @@
       "sha256": "1e173384ac0ce6bc5299b72f25face52117a72c16adad86d8bc6e635ac87ac4f"
     },
     {
+      "path": "docs/spec/24_design_decisions_and_realism_notes.md",
+      "mode": "100644",
+      "blob": "963af3db5fd51f5c0d668c388f27c7dd2c2ff516",
+      "bytes": 1158543,
+      "sha256": "4490d737eb11a995f82234275eec601d748677bd4c4d13e2ecf29b59a3ce7e62"
+    },
+    {
       "path": "docs/spec/OWNER_DECISIONS.md",
       "mode": "100644",
       "blob": "9df4323fe01d9305958b16da09bd8229959fe0f5",
       "bytes": 542168,
       "sha256": "113dc56c0c1852b96472edeef587d1b37d8820e8f441b6183e72de17f1e66c47"
+    },
+    {
+      "path": "docs/spec/STATUS.md",
+      "mode": "100644",
+      "blob": "5a09061d44adef30d5f921242e1b7e4e52bccc9c",
+      "bytes": 218094,
+      "sha256": "f370894296a0ef478cb77bcc6742065c679277c451bf047fb4b422c188478f08"
     }
   ],
   "evidence": [
@@ -422,8 +436,8 @@
     "ciCheck": null,
     "nextAction": "Builder 3 of 3 running (C8 study, CLI example, records). On handoff: stop watch, save BUILD_COMPLETE, start the independent whole-stage reviewer"
   },
-  "parent": "627a210ba2d25171f2caacaadb95ffecad1a08a3",
+  "parent": "2da7a24de4f7a804d9263a7285c824f8a05d3035",
   "event": "autosave",
-  "nonce": "31e0c7b4-6bf2-41c4-99bf-e78fa05050ae",
-  "recordedAt": "2026-12-21T07:44:25.101Z"
+  "nonce": "fc547818-1c17-4a76-b5d0-63963470d1a6",
+  "recordedAt": "2026-12-21T07:48:29.234Z"
 }

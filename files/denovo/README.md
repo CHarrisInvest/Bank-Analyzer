@@ -7443,3 +7443,61 @@ the share of a product's credits the desk would lead falls with size:
 At and above the advised $3B the desk's volume rests on a low hold
 or on larger credits than the funnel draws. Not tuned here: Stage 34
 measures volumes, Stage 36 the strategies, Phase 12 the calibration.
+
+### Stage 26 verification
+
+Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --syndications-example
+pnpm exec vitest run packages/sim/test/syndications.test.ts packages/sim/test/syndication-desk.test.ts \
+  packages/sim/test/syndication-purchases.test.ts packages/sim/test/syndication-lifecycle.test.ts \
+  packages/sim/test/syndication-reconciliation.test.ts packages/sim/test/syndication-study.test.ts \
+  packages/sim/test/syndication-example.test.ts packages/sim/test/syndication-conditions.test.ts
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+The eight files hold 142 tests: the arithmetic and its properties,
+the desk through the month runner, the purchase rule and each mode,
+routes and lifecycle, reconciliation and saves, the study beside its
+worksheet, the example section by section, and the desk under a run
+on deposits, at its span, and in projections through a wind-down's
+six earnings effects, a closing month, a fan of 50 economies and the
+board's removal of the player. With their neighbours 790 tests in 62
+files passed, 169 in the web, UI and data-schema packages, and the
+ten of `e2e/corporate.spec.ts`. Lint passed on all 44 changed or new
+TypeScript files, and the config, sim, data-schema and web typechecks.
+
+Save 109, rule 52, syndications schema 1, no migration; a save of an
+earlier build is refused. Accounts 2377 and 7187 are the last two
+leaves. Ordered at 24 / 120: 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6, or
+e43cf81c3f408aa1 / 16f33bb978fb6977 without the two accounts and
+7452c2fef6fe42fe / db257385cb492268 without the swap accounts
+besides. Compressed save 25,372,829 bytes.
+
+**Inherited examples.** All 36 exited zero. 32 match the base
+da1398c5 byte for byte: 28 of the 32 business examples and
+`--business-profit`, `--business-demand`, `--entity-books` and
+`--business-authority`, each run in a clean worktree of the base and
+in this tree. `--abl-example`, `--ndfi-example`, `--warehouse-example`
+and `--correspondent-example` differ only by 24, 24, 24 and 16 rows
+of the two new accounts with amount zero in their statements;
+removing those rows restores the base's output exactly.
+
+**Default game.** Data 2026-06-30-ba8e91da0b, no desk. Quarter to
+month 36 $83,967.34, month-45 release $418,219.50, cumulative NI
+$9,100,942.66, assets $383,329,667.81 and CET1 $37,600,942.66.
+Trailing NI $3,420,425.50, RAROC 20.94% against a 10.90% cost of
+equity. The severe plan's gap peaks at $23,097,682.30 in month 141
+and neither path records a failure. 256.41 ms a month on the cloud
+machine with every invariant checked. It is the one supplied-data
+game the stage played.
+
+**Limits to keep in mind.** The panel is invented and always funds;
+real participants, sellers and their failure are Stage 27's. Separate
+led credits to one borrower are not added together. A led credit
+cannot be sold down. In a projection nothing is led, and the
+participants' share of expected delinquency shows as principal
+repaid. The rule binds at the month's lock, not at submission. The
+funded installations are invented banks that hold their capital
+mostly in cash, so their shared costs are a small bank's.
