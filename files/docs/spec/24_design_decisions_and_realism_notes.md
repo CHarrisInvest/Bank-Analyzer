@@ -13401,19 +13401,18 @@ and the order in which the study was read: rewritten (9.26.28–29).
 **Left out, and where it lands.** Real participants and sellers,
 their failure to fund and a sell-down of a piece kept: Stage 27
 (4.9.7). One borrower's exposure across led credits is not added up
-(9.26.12). Screens: Stage 35. A desk's purchase and a sale's
-closing: Phase 10. The rest is in STATUS open items 9–23. No spec
-requirement was changed.
+(9.26.12). Screens: Stage 35. A desk's purchase and a sale's closing:
+Phase 10. STATUS open items 9–23. No spec requirement was changed.
 
 **Study.** The contribution is the line's own row. Fully allocated,
 as 9.P1 asks, 42 to 54 of 102 break-evens at the house's hold are
 above the frozen $120M and the smallest bank recovers nothing in 120
 months. The desk's own costs became a basis after those results; on
-it the band nearly restates its premise. Over half the unit revenue
-is servicing the old overline earns with no desk. Credit sizes do
-not grow with the bank, so the line as built favours small banks,
-the reverse of 12's advice, and the study's paces are conditional
-offers. Kept as measured for Stage 36 and Phase 12.
+it the band nearly restates its premise. Over half the base case's
+unit revenue is servicing the old overline earns with no desk.
+Credit sizes do not grow with the bank, so the line as built favours
+small banks, the reverse of 12's advice, and the study's paces are
+conditional offers. Kept as measured for Stage 36 and Phase 12.
 
 | Measure | Result |
 |---|---|
@@ -13428,16 +13427,13 @@ offers. Kept as measured for Stage 36 and Phase 12.
 | Own costs, hold 0.5 | 108 of 108 break-evens within $30–120M. Paybacks 78 below, 22 within, 1 above 24–72 months |
 | Funded, $120M capital | 12 × $25M led. $846,591.76 on own costs in two years; −$143,419.71 / −$30,928.90 allocated |
 | Funded, $360M capital | 12 × $75M led. $3,805,428.65; $2,157,351.81 / $2,420,287.88 allocated |
-| Funded, $1.2B capital | Nothing above its hold. −$637,000.00; −$2,908,775.63 allocated |
-| Own funnel | None led unprompted in two years at the three. At $3B the desk would lead 0.53% of a product's credits at most at hold 0.5, 29.4% at 0.1 |
+| Funded, $1.2B capital; own funnel | Nothing above its hold: −$637,000.00; −$2,908,775.63 allocated. None of the three led unprompted in two years. At $3B the desk would lead 0.53% of a product's credits at most at hold 0.5, 29.4% at 0.1 |
 | Save 109, rule 52 | Schema 1. Two empty leaves restore both old pins. Data unchanged. Compressed 25,372,781 → 25,372,829 bytes |
 | Ordered 24 / 120 | 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6; without the two accounts e43cf81c3f408aa1 / 16f33bb978fb6977 |
 | Inherited CLI | 36 run on the corrected tree. 32 identical, four with 88 empty rows only |
-| Default game | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
+| Default game, before the corrective round | $83,967.34 quarter, $418,219.50 release, $9,100,942.66 NI, $383,329,667.81 assets, $37,600,942.66 CET1. Trailing NI $3,420,425.50, RAROC 20.94% versus 10.90%. Gap $23,097,682.30 at 141, both paths survive |
 | Focused checks | 178 syndication tests in ten files; 1,090 in 86 with neighbours, config, web, UI and schema; 10 Corporate browser tests |
 
-The default game was played before the corrective round, which
-changed nothing that runs without a desk; the chain plays it again.
 Keep all timing history, diagnostic lines, warnings and the
 owner-machine obligations in STATUS. The chain, W13 and the checks
 on GitHub are recorded with the stage's commit.

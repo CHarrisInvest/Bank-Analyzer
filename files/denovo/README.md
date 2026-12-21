@@ -7539,7 +7539,7 @@ are therefore conditional offers, not what the funnel delivers, and
 its "attainable" is conditional on them.
 
 The three installations' nothing in two years is as much the fixture
-as the engine: they hold $120M to $1.2B of capital in cash and lend
+as the engine: they hold $120M to $1.2B of capital mostly in cash and lend
 as the stand-in does. At the stand-in's own size the desk does lead
 unprompted: the example's bank of $26M of capital, left alone for 24
 months after the worked credit, led one of its own in month 23
@@ -7559,20 +7559,27 @@ pnpm sim:run --syndications-example
 pnpm exec vitest run packages/sim/test/syndications.test.ts packages/sim/test/syndication-desk.test.ts \
   packages/sim/test/syndication-purchases.test.ts packages/sim/test/syndication-lifecycle.test.ts \
   packages/sim/test/syndication-reconciliation.test.ts packages/sim/test/syndication-study.test.ts \
-  packages/sim/test/syndication-example.test.ts packages/sim/test/syndication-conditions.test.ts
+  packages/sim/test/syndication-example.test.ts packages/sim/test/syndication-conditions.test.ts \
+  packages/sim/test/syndication-held.test.ts packages/sim/test/syndication-property.test.ts
 pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
 ```
 
-The eight files hold 142 tests: the arithmetic and its properties,
-the desk through the month runner, the purchase rule and each mode,
-routes and lifecycle, reconciliation and saves, the study beside its
-worksheet, the example section by section, and the desk under a run
-on deposits, at its span, and in projections through a wind-down's
-six earnings effects, a closing month, a fan of 50 economies and the
-board's removal of the player. With their neighbours 790 tests in 62
-files passed, 169 in the web, UI and data-schema packages, and the
-ten of `e2e/corporate.spec.ts`. Lint passed on all 44 changed or new
-TypeScript files, and the config, sim, data-schema and web typechecks.
+The ten files hold 178 tests: the arithmetic and its properties (26),
+the desk through the month runner (20), the purchase rule and each
+mode (26), routes and lifecycle (26), reconciliation and saves (13),
+the study beside its worksheet (12), the example section by section
+(12), the desk under a run on deposits, at its span, and in
+projections through a wind-down's six earnings effects, a closing
+month, a fan of 50 economies and the board's removal of the player
+(10), a led piece in each of six standings through months that draw
+nothing (23), and a led office loan through an A/B note, a
+foreclosure and a balloon (10). In one batch with their neighbours
+and the config, web, UI and data-schema packages, 1,090 tests in 86
+files passed: 788 in 39 simulation files, 133 in 29 config files and
+169 in 18 of the rest. The ten of `e2e/corporate.spec.ts` passed.
+Lint passed on all 48 changed or new TypeScript files, and the
+config, sim, data-schema and web typechecks. All of it was run after
+the corrective round.
 
 Save 109, rule 52, syndications schema 1, no migration; a save of an
 earlier build is refused. Accounts 2377 and 7187 are the last two
@@ -7581,14 +7588,15 @@ e43cf81c3f408aa1 / 16f33bb978fb6977 without the two accounts and
 7452c2fef6fe42fe / db257385cb492268 without the swap accounts
 besides. Compressed save 25,372,829 bytes.
 
-**Inherited examples.** All 36 exited zero. 32 match the base
-da1398c5 byte for byte: 28 of the 32 business examples and
-`--business-profit`, `--business-demand`, `--entity-books` and
-`--business-authority`, each run in a clean worktree of the base and
-in this tree. `--abl-example`, `--ndfi-example`, `--warehouse-example`
-and `--correspondent-example` differ only by 24, 24, 24 and 16 rows
-of the two new accounts with amount zero in their statements;
-removing those rows restores the base's output exactly.
+**Inherited examples.** Run again on the corrected tree, all 36
+exited zero. 32 match the base da1398c5 byte for byte: 28 of the 32
+business examples and `--business-profit`, `--business-demand`,
+`--entity-books` and `--business-authority`, each set beside its
+output from a clean worktree of the base. `--abl-example`,
+`--ndfi-example`, `--warehouse-example` and `--correspondent-example`
+differ only by 24, 24, 24 and 16 rows of the two new accounts with
+amount zero in their statements; nothing else is added and nothing
+is removed.
 
 **Default game.** Data 2026-06-30-ba8e91da0b, no desk. Quarter to
 month 36 $83,967.34, month-45 release $418,219.50, cumulative NI
@@ -7597,13 +7605,58 @@ Trailing NI $3,420,425.50, RAROC 20.94% against a 10.90% cost of
 equity. The severe plan's gap peaks at $23,097,682.30 in month 141
 and neither path records a failure. 256.41 ms a month on the cloud
 machine with every invariant checked. It is the one supplied-data
-game the stage played.
+game the stage played, and it was played before the corrective
+round. The round changed nothing that runs without a desk: the
+fixture games pinned in `save.test.ts` and `economy-game.test.ts`
+pass unchanged after it, the inherited examples above are as they
+were, and the stage's chain plays the default game again.
 
 **Limits to keep in mind.** The panel is invented and always funds;
 real participants, sellers and their failure are Stage 27's. Separate
 led credits to one borrower are not added together. A led credit
-cannot be sold down. In a projection nothing is led, and the
-participants' share of expected delinquency shows as principal
-repaid. The rule binds at the month's lock, not at submission. The
-funded installations are invented banks that hold their capital
-mostly in cash, so their shared costs are a small bank's.
+cannot be sold down. A forecast or a replay leads nothing and buys
+only what is already signed; a led piece that pays is projected
+repaid with its cohort, and one that is behind is held as it stands,
+with neither its cure nor its loss projected (9.26.34). The rule's
+view of a signed order is recorded at the month's lock, and the
+order is bought either way. Proposals take no account of the cash to
+hand, and the marketplace still pays for a look at a part it then
+cuts to nothing for want of cash, as since Phase 4. A workout's note
+is tested where the player orders it on one loan; `engine.playAlong`
+is not tested on a led property loan, since the economy fixture
+lends on no property. A desk's history keeps a whole close a month.
+The funded installations are invented banks that hold their capital
+mostly in cash, so their shared costs are a small bank's. STATUS
+open items 9–23 say where each lands.
+
+### Corrective round 1
+
+The independent whole-stage review, 21 December 2026, failed the
+first candidate. Each finding, what changed and how to see it:
+
+| Finding | As first built | Now | Evidence |
+|---|---|---|---|
+| A late led piece in a month that draws nothing | The record stayed as it stood while its cohort's late balance rolled on: `bank.books-tie-to-ledger` failed in `engine.playAlong`, and the game left could not be saved | The piece is kept apart from its cohort and takes only what needs no draw (9.26.34) | `syndication-held.test.ts`, 23 tests: six standings through three driven months with and without failures, invariants on, reload and equal continuation; forecasts and packets; a paying piece within 0.1% of the game for 12 months and 0.5% for 24 |
+| An A/B note on a led piece | The participants bore the whole write-down and the bank alone collected on the second note | Their share of what is still to be collected is a claim, collected through 2377 on the loan's schedule (9.26.6, 9.26.35–36) | `workout` in the example; `syndication-property.test.ts`, 10 tests, with foreclosure in kind and a balloon on a led office loan |
+| The purchase rule | Under Policy and Delegated, and by hand where no rule was set, it refused the player's own signed order outside its bounds. Buying was closed in suspension and runoff in every mode, and under a department head in a run or while capital was thin | It advises only (9.26.18, against 4.10.1 and 9.P1d) | `purchases.modes[].outsideTheRule` in the example: $2,456,916.49 and $1,478,458.25 bought as signed where nothing was bought before; `syndication-purchases.test.ts`, the test that a signed order is treated exactly as by a bank with no desk |
+| These records | Said the study's reading was written down before it was run, led with the basis that passes, and described the three points above as sound | Rewritten from the code and the saved snapshots (9.26.28–29) | The study section above; STATUS; the design log |
+
+Smaller corrections in the same round. A build is shown effective at
+exactly six turns where the board's consent is renewed in time
+(`syndication-desk.test.ts`). Registration refuses levels of looking
+not listed from the lightest to the hardest (9.26.37). A desk
+converted to a partner keeps the player's own rule (9.26.20). The
+study's servicing schedule is reckoned in whole numbers (9.26.38):
+162 of 2,916 cases moved by one cent, all the $10B bank's $75M
+credit at the least hold, and no decision, band tally, crossing or
+payback month changed; a reviewer's recomputation of every case in
+exact fractions, written from the config alone, differs in none.
+
+What did not move in the round: save 109 and rule 52 (a desk's
+credit gained its `notes` inside the stage's one raise), every
+config figure, every pin and every inherited test. Of the example,
+`timing`, `led`, `boundary`, `servicing`, `default`, `windDown`,
+`profitability` and the study's bands, installations, funnels and
+every tally are equal to the first candidate's output; `purchases`
+changed, `workout` is new, and the example grew from 2,860,155 to
+2,864,041 bytes.
