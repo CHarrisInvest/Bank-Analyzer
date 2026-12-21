@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 231,
+  "sequence": 232,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:50:11.743Z"
+    "heartbeat": "2026-12-21T22:51:42.363Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e6b358dccd65fbb0b8ce16e8a84beeeb62a4d659",
@@ -348,6 +348,13 @@
       "blob": "ae2cb544c31da37d4247df7c7c1a7dfa7a9e71a9",
       "bytes": 1514,
       "sha256": "8e1d7b31db0c146f96ebfef5cb39af33717eb44dac200c6616c9565e16ded4c3"
+    },
+    {
+      "path": "s27-b1-lint-vitest.json",
+      "mode": "100644",
+      "blob": "5fb469af2ff591f1b726ede6acf4abdf2bd4e7e7",
+      "bytes": 1292,
+      "sha256": "27f92eebbca2f18c92e154f73574b33268da6d0cc290f712e6dc7cd26122aa24"
     },
     {
       "path": "s27-checklist.md",
@@ -1366,12 +1373,16 @@
       {
         "id": "s27-b1-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/test/loan-bids.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b1-lint-vitest.json"
       },
       {
         "id": "s27-b1-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-bids.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/sales.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-b1-lint-vitest.json"
       },
       {
         "id": "s27-b1-sim",
@@ -1422,10 +1433,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "b1 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "B1 initial lint and 51/51 tests passed. Capture sim typecheck against e6b358dc and preserve B1 handoff for B2."
   },
-  "parent": "8983d2d5d915caa33a5d5bed50a94b4ceea71b37",
+  "parent": "4dacdfb7b76b5839f512ce3ca78ea49932d18bf4",
   "event": "save",
-  "nonce": "e08bf395-fcff-4a6b-b021-a0e922a8c4df",
-  "recordedAt": "2026-12-21T22:50:11.743Z"
+  "nonce": "7cfcba0d-dd44-4af3-9988-1e965fd06abd",
+  "recordedAt": "2026-12-21T22:51:42.363Z"
 }
