@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 264,
+  "sequence": 265,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-21T23:57:24.556Z"
+    "heartbeat": "2026-12-21T23:58:12.094Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -700,6 +700,13 @@
       "sha256": "74899f3cc9dd82fae892fa3fa75cce133dca55e752abf877ab14bdeac6fc0aa6"
     },
     {
+      "path": "s27-matched-approval.md",
+      "mode": "100644",
+      "blob": "b52f7f9787ca3d0157e03c3382dbbabf8704098c",
+      "bytes": 1371,
+      "sha256": "ade2873bbaef6ce1d234c2660acef53b3ea8da7ebbd3438cfed6b78fe3692d2b"
+    },
+    {
       "path": "s27-ra-config.json",
       "mode": "100644",
       "blob": "0008e6d01bdd7a07c519fa7c749e4e53f4c00cda",
@@ -1152,7 +1159,7 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BLOCKED",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
     "role": "coordinator",
     "completedUnits": [
@@ -1763,7 +1770,8 @@
       "Stage 27 growth exception used, 2026-12-21. fixAttemptsUsed=4/4 (2 standard + supplemental rounds 3 and 4). No fifth fix. See s27-round4.json SHA256 8c5eafc38177f7295c934dac8131febb09984e4833057f562fd7a07105549c88.",
       "Stage 27 bank-wide runoff exception used, 2026-12-21. fixAttemptsUsed=5/5 (2 standard + supplemental rounds 3, 4 and 5). No sixth fix. See s27-round5.json SHA256 aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66.",
       "B initial defaults for integration, see s27-b1.md. Existing pool pricing, prior posture, first price then player, AI ID, outside. Preserve signature order and paid funded looks. Recheck shared current and quarterly amounts across batches. No new W8 figures.",
-      "C first bounded assignment starts with the approved origination and close split. See s27-c-scope.md, s27-rb.md. No change to history, gates, budgets or attempts."
+      "C first bounded assignment starts with the approved origination and close split. See s27-c-scope.md, s27-rb.md. No change to history, gates, budgets or attempts.",
+      "Owner approved the matched-loan shared accounting record, preserving ordinary AI behavior and historical replay. See s27-matched-approval.md and s27-accounting-choice.md. No new correction or gate waiver."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -1795,7 +1803,8 @@
       "Isolated unchanged franchise file repeated the timeout at line 451. Exit 1, 26/27 passed, 20422ms vs 20000ms. No other failure. Investigate Stage 26 baseline separately. Preserve both timeouts. C1 const lint and 10/10 new checks passed, no change to implementation since 253.",
       "C1 types and parity passed 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. HEAD month.ts original SHA256 754e72e97c2ba4dd7ac1053c7149481974edfa63b53bbcfc5af90f15c8039509 with only 18 imports relocated in scratch. Strict deep equality of original resolve, current resolve and split state, flows, runoff, accrual traces, brokered runoff and payout arrays over 4 x 600 months x 4 invented banks. See s27-c1-parity*. No trade or live wiring tested.",
       "Control c5c44b2d repeated franchise:451 timeout 21571 ms, 26/27, on original Stage 26 tree. See s27-franchise-diagnostic.md. No changed gate or extra W8 use.",
-      "C1 bounded handoff verified on 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. No C verdict. Clean detached Stage 26 control removed. See s27-c1-stop.md. Preserve all five spent attempts."
+      "C1 bounded handoff verified on 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. No C verdict. Clean detached Stage 26 control removed. See s27-c1-stop.md. Preserve all five spent attempts.",
+      "The owner decision requested at C1 is resolved by s27-matched-approval.md. The inherited timing failure still requires investigation."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1809,17 +1818,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "Franchise test line 451 timed out at 20426/20422ms on candidate and 21571ms on unmodified official baseline. Recheck full file under original 20000ms limit on idle faster host before proceeding. See s27-franchise-diagnostic.md.",
-      "Matched-loan architecture and material accounting policy need owner decision per s27-accounting-choice.md before implementing."
+      "Franchise test line 451 timed out at 20426/20422ms on candidate and 21571ms on unmodified official baseline. Recheck full file under original 20000ms limit on idle faster host before proceeding. See s27-franchise-diagnostic.md."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 27 C1. See s27-c1-stop.md. Resolve inherited franchise timeout under 20s gate and obtain shared matched-loan accounting decision. Fresh C continuation only after both. Five fixes spent."
+    "nextAction": "Owner approval recorded. Check idle host, throttle and steal before franchise verification. No changes to the 20s gate. Preserve all prior results."
   },
-  "parent": "3ff58bbb62790fde9e78f5889bf42316187b7668",
-  "event": "acquire",
-  "nonce": "e87dbff3-b7b9-4a80-8e96-9989861ead07",
-  "recordedAt": "2026-12-21T23:57:24.556Z"
+  "parent": "5eeab8e5ee9e46268741affc9f7b4d1a1f0aa88e",
+  "event": "save",
+  "nonce": "b34b001b-f897-4295-8887-0fcf8259a72e",
+  "recordedAt": "2026-12-21T23:58:12.094Z"
 }
