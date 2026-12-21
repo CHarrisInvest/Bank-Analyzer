@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 217,
+  "sequence": 218,
   "lock": {
     "id": "6aa5cb24021c595744492c53e2736f29e53a76cd45b4fce359261a92995b769f",
     "started": "2026-12-21T22:18:37.232Z",
-    "heartbeat": "2026-12-21T22:25:40.004Z"
+    "heartbeat": "2026-12-21T22:26:07.046Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a199648f5018243e3ad8d896b77a42710442682b",
@@ -1192,6 +1192,21 @@
         "result": "failed",
         "exit": 1,
         "evidence": "s27-rf4-probe3.json"
+      },
+      {
+        "id": "s27-f5-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-bank-runoff.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-f5-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts packages/sim/test/loan-market-runoff.test.ts packages/sim/test/loan-market-growth.test.ts packages/sim/test/industry.test.ts packages/sim/test/loan-market-bank-runoff.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-f5-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -1236,10 +1251,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Stage 27 A correction 5/5. Fresh fix5 on bank-wide loan runoff at 345, 348, 351, then focused checks and independent review. No sixth fix."
+    "nextAction": "fix5 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
   },
-  "parent": "096975c833b9a863377af4be1fcc69cc8f19b5cf",
-  "event": "autosave",
-  "nonce": "d6252198-c7e0-4eaa-8185-8b7180c52f75",
-  "recordedAt": "2026-12-21T22:25:40.004Z"
+  "parent": "cba07509a362978f24f673f5cec078c04732f4e6",
+  "event": "save",
+  "nonce": "2f2f56b4-1a39-4d7c-b23c-08d14de3c9b3",
+  "recordedAt": "2026-12-21T22:26:07.046Z"
 }
