@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 126,
+  "sequence": 127,
   "lock": {
     "id": "9b9214d3d485406c81e1edb2d834b113f906ee066df74095f77fd4ada7255557",
     "started": "2026-12-21T17:28:24.689Z",
-    "heartbeat": "2026-12-21T18:37:25.142Z"
+    "heartbeat": "2026-12-21T18:37:33.067Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "080a84febcbdd0fe9e465adb798176ed5d1e389d",
@@ -578,7 +578,7 @@
     "stage": 26,
     "stageBase": "da1398c5356eace3a687fb0c27b8114978eab139",
     "lastApprovedStage": 25,
-    "status": "VERIFYING",
+    "status": "READY_TO_PUSH",
     "unit": "26-evidence",
     "role": "coordinator",
     "completedUnits": [
@@ -672,10 +672,10 @@
     "localGatesPass": true,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Verify reporting-only changes to three Markdown files from fc534b21. Save READY_TO_PUSH on 080a84fe, commit once, atomic publish, verify exact-SHA CI and merge to de-novo only on PASS."
+    "nextAction": "Stage reviewed paths only, commit Phase 9, Stage 26: Syndications once if needed. Publish atomically. Dispatch phase-9 exact-SHA CI once. Stop after Stage 26 and owner-authorized de-novo merge."
   },
-  "parent": "28c0e704d765531cbea44895422e547cd674cac9",
+  "parent": "11cc3b219f18ca9bda1be9397a0d6abf44e3ff0a",
   "event": "save",
-  "nonce": "67b8982c-3233-43bd-9ccc-c0c86cf0338f",
-  "recordedAt": "2026-12-21T18:37:25.142Z"
+  "nonce": "8969f704-715f-4ea5-a074-2a80962e2c08",
+  "recordedAt": "2026-12-21T18:37:33.067Z"
 }
