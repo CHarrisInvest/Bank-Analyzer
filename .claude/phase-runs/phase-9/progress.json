@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 154,
+  "sequence": 155,
   "lock": {
     "id": "5b855cf948e9adba5ed271717d19cb061016dd0d6ec888d1c6ed763069550c4b",
     "started": "2026-12-21T19:38:13.297Z",
-    "heartbeat": "2026-12-21T20:16:37.066Z"
+    "heartbeat": "2026-12-21T20:17:28.663Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "bb6bda94c9c87851177b9e05ad76aba47f1aff04",
+  "candidate": "8b6500076cc007c21ed9672eb53dd29a617c0e67",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -59,6 +59,13 @@
       "blob": "d4c4263c0be350be1d7b0c8f3ccbf43176b267fb",
       "bytes": 14118,
       "sha256": "e803f9577f9cb6e64f1648214ce81507e6dae5a544a04c0670aab3f65f5b68ff"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-market-history.test.ts",
+      "mode": "100644",
+      "blob": "e79ae567583d0a746ecf27aa25bd9a7c6052b0df",
+      "bytes": 8088,
+      "sha256": "5d43b12e0b013e9600251cb04e1aee6c76de325241d52b9a5e54e91d2b97eb4f"
     },
     {
       "path": "denovo/packages/sim/test/loan-market.test.ts",
@@ -443,6 +450,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-ra2.md"
+      },
+      {
+        "id": "s27-f1-f1lint",
+        "command": "pnpm exec eslint packages/sim/src/industry/loan-market.ts packages/sim/test/loan-market-history.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-f1-f1tests",
+        "command": "pnpm exec vitest run packages/sim/test/loan-market.test.ts packages/sim/test/loan-market-history.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-f1-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -475,10 +497,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Round 1/2 for Stage 27 A on 7c45daa8. Fresh fixer address both s27-ra2.md blockers and regression coverage then independent re-review. Prior failures retained. No W8 games/chain/pin used."
+    "nextAction": "A correction 1 source and new history tests ready. Fixer runs recorded lint and two Vitest files (one worker). Coordinator captures sim typecheck. Reconcile all findings before fresh review."
   },
-  "parent": "49a4cfe5f9db19ccd5c392536e84f0dbc55f8764",
-  "event": "autosave",
-  "nonce": "2750a307-a8d8-4b14-be36-c78a7918a6b7",
-  "recordedAt": "2026-12-21T20:16:37.066Z"
+  "parent": "bb2634ca1b4453270079523e5f7c39b987a77985",
+  "event": "save",
+  "nonce": "243a51b9-0a54-4739-bb76-89c69c1e1eda",
+  "recordedAt": "2026-12-21T20:17:28.663Z"
 }
