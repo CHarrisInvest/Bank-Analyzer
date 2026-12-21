@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 96,
+  "sequence": 97,
   "lock": {
     "id": "94f4be32b8e62b46496ae893432be19ef404d82301f441030fa8e3d803ec7ca0",
     "started": "2026-12-21T14:37:51.279Z",
-    "heartbeat": "2026-12-21T15:33:17.427Z"
+    "heartbeat": "2026-12-21T15:43:24.710Z"
   },
   "base": "da1398c5356eace3a687fb0c27b8114978eab139",
   "candidate": "0d588b4d62833aec213e68e836e3a6369f6d5b3d",
@@ -549,8 +549,8 @@
     "ciCheck": null,
     "nextAction": "rB2 FAILED on one new blocker (B2-1). Run re-reviewer C2 on the same candidate (study, CLI, inherited, records, integration) to collect everything, then corrective round 2 of 2 (the last): fix B2-1 and any C2 finding, then a fresh final reviewer on the delta and the combined evidence. Stop after Stage 26 DONE or on a second failed fix"
   },
-  "parent": "6f7d249324eee56bcee5df597d04516bb51371f3",
-  "event": "save",
-  "nonce": "513262ac-dcb8-4737-8ea9-068878c27d2e",
-  "recordedAt": "2026-12-21T15:33:17.427Z"
+  "parent": "bbd1e549d396b9c3385884469ee2620aa32d1443",
+  "event": "heartbeat",
+  "nonce": "888a1f75-3581-42dd-929d-270c970414e1",
+  "recordedAt": "2026-12-21T15:43:24.710Z"
 }
