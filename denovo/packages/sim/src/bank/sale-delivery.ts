@@ -160,7 +160,8 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
       const copy = locked.lots[i];
       return copy && sameLot(x, copy);
     }));
-  const sources = new Map(lots.map(l => [key(l.cell, l.material), l]));
+  // A loan held by title leaves no cohort: its cell says only how long it has to run, and may be a pool's too.
+  const sources = new Map(lots.filter(l => l.title === undefined).map(l => [key(l.cell, l.material), l]));
   const claims = new Map<number, number>();
   function reserve(target: Map<number, number>, cell: number, n: number) {
     check(amount(cell) < prior.cells);

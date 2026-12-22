@@ -10,7 +10,7 @@ import { loanResults } from '../src/game/loan-results';
 import { titlePays } from '../src/bank/title-rates';
 import { holdToGate, type GameState } from '../src/index';
 import type { LoanListing } from '../src/industry/loan-bids';
-import { agent, buyer, open } from './loan-live-fixture';
+import { agent, buyer, fileOf, open, parted } from './loan-live-fixture';
 import { need } from './syndication-fixture';
 
 const lines = (s: GameState) => s.changes.filter(e => /^(loan|sale)\./.test(e.control)).map(e => e.control);
@@ -134,6 +134,26 @@ describe('what the player is told of a sale', () => {
     expect(engine.submitDecisions(s, { loanActions: [order, order] })).toMatchObject({ ok: false, issues: [{ control: 'loanActions.1.again', code: 'notAllowed' }] });
     expect(engine.materialLoans(s).loans.find(f => f.id === led)?.actions).not.toContain('sell');
     x.submit({ loanActions: [order] });
+  });
+
+  it('refuses an order that could not be carried out, rather than drop it', () => {
+    const x = parted(), { s, engine } = x, file = need(fileOf(x)), { id } = file;
+    const refused = (loanActions: readonly object[], control: string, code = 'notAllowed') =>
+      expect(engine.submitDecisions(s, { loanActions } as never)).toMatchObject({ ok: false, issues: [{ control, code }] });
+    refused([{ loan: 999_999, action: 'sell' }], 'loanActions.0.loan', 'unknown');
+    refused([{ loan: 999_999, action: 'participate', share: 0.2 }], 'loanActions.0.loan', 'unknown');
+    refused([{ loan: 0, action: 'sell', title: 'gone' }], 'loanActions.0.title', 'unknown');
+    // A borrower asked for collateral may leave, and those who share the loan would not hear of new terms.
+    refused([{ loan: id, action: 'secure' }, { loan: id, action: 'sell' }], 'loanActions.1.asItStands');
+    refused([{ loan: id, action: 'sell' }, { loan: id, action: 'restructure' }], 'loanActions.0.asItStands');
+    const share = { loan: id, action: 'participate', share: 0.2 } as const;
+    expect(engine.submitDecisions(s, { loanActions: [share] }).ok).toBe(true);
+    file.modified = true;
+    refused([share], 'loanActions.0.part');
+    const whole = need(s.bank.loans.material.loans.find(f => f.share === 1 && f.stage === -1));
+    whole.stage = 0;
+    refused([{ ...share, loan: whole.id }], 'loanActions.0.part');
+    expect(engine.submitDecisions(s, { loanActions: [{ loan: whole.id, action: 'restructure' }, { ...share, loan: whole.id }] }).ok).toBe(true);
   });
 
   it('gives each order to buy its own reason', () => {

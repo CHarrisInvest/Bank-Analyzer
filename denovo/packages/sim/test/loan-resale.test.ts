@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { consensusPath, industryFailures, type GameState } from '../src/index';
 import { matchedBalances } from '../src/industry/matched-loans';
 import { LATE } from '../src/kernels/loan-grid';
-import { buyer, fileOf, parted, titleOf } from './loan-live-fixture';
+import { agent, buyer, fileOf, open, parted, titleOf } from './loan-live-fixture';
 import { need } from './syndication-fixture';
 
 type Parted = ReturnType<typeof parted>;
@@ -206,4 +206,58 @@ describe('a part bought of another bank’s loan', () => {
     x.go();
     expect(engine.submitDecisions(s, { loanActions: [twice] })).toMatchObject({ ok: false, issues: [{ control: 'loanActions.0.title' }] });
   });
+});
+
+describe('a loan held by title sold beside the bank’s other business', () => {
+  it('goes to a bank from a bank that leads a credit, whatever else the month settles', () => {
+    const x = agent(), { s, engine } = x, buyers: unknown[] = [];
+    for (let k = 0; k < 6; k++) {
+      x.sign(0.5);
+      x.go();
+      x.submit({ participationOrders: [] });
+      const id = engine.loanMarket(s)?.held[0]?.id, led = x.led().find(r => r.loan.primary?.paying)?.loan.primary?.loan;
+      if (id === undefined) continue;
+      for (const more of led === undefined ? [[]] : [[], [{ loan: Number(led), action: 'participate' as const, share: 0.2 }]]) {
+        const g = engine.load(engine.save(s));
+        x.submit({ loanActions: [{ loan: 0, action: 'sell', title: id }, ...more] }, g);
+        x.go(1, g);
+        buyers.push(x.rights(g).find(r => r.loan.id === id)?.loan.shares.map(y => y.owner).find(owner => owner !== 'player'));
+        expect(x.bought(g).some(r => r.loan.id === id)).toBe(false);
+      }
+    }
+    expect(buyers.filter(b => typeof b === 'number').length).toBeGreaterThan(1);
+  });
+
+  it('goes with a share of the bank’s own loans of its kind', () => {
+    let both = 0;
+    for (const seed of ['TRADES-1', 'TRADES-3']) for (const wait of [1, 3]) {
+      const x = buyer({ seed }), { s, engine, id } = x;
+      x.submit({ participationOrders: [] });
+      x.go(wait);
+      x.submit({ loanActions: [{ loan: 0, action: 'sell', title: id }], poolSales: [{ product: 'ci_term', share: 0.1, kind: 'paying' }] });
+      x.go();
+      x.submit({ loanActions: [], poolSales: [] });
+      if (engine.loanMarket(s)?.results.filter(r => r.side === 'sell' && r.reason === 'filled').length === 2) both++;
+      same(x, 2);
+    }
+    expect(both).toBeGreaterThan(0);
+  });
+});
+
+it('lets loans the bank sold parts of follow a given economy, apart from the loans they stand among', () => {
+  const x = open({ seed: 'P-1' }), { s, engine } = x;
+  let most = 0;
+  for (let k = 0; k < 11; k++) {
+    const whole = s.bank.loans.material.loans.filter(f => f.stage === -1 && f.share === 1 && !f.modified && f.made < s.meta.monthIndex);
+    x.submit({ loanActions: whole.slice(0, 2).map(f => ({ loan: f.id, action: 'participate' as const, share: 0.4 })) });
+    x.go();
+    x.submit({ loanActions: [] });
+    const shared = s.bank.loans.material.loans.filter(f => f.titled).length;
+    if (shared <= most) continue;
+    most = shared;
+    const g = engine.load(engine.save(s));
+    engine.playAlong(g, consensusPath(need(g.macro).outlook), 3);
+    expect(g.bank.loans.material.loans.filter(f => f.titled).length).toBe(shared);
+  }
+  expect(most).toBeGreaterThan(3);
 });

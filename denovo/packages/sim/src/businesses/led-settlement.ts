@@ -258,6 +258,8 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
     spent.set(owner, cents((spent.get(owner) ?? 0) + cost));
     if (primaryOnly && !cash.has(owner)) cash.set(owner, 0);
   }
+  // A bank that buys a loan the player held by title pays for it in the same month.
+  for (const { buyer, cash: paid } of actual.result.moves ?? []) if (typeof buyer === 'number') spent.set(buyer, cents((spent.get(buyer) ?? 0) + paid));
   for (const service of actual.result.serviced) for (const row of service.rows) {
     if (typeof row.owner === 'number') {
       property.set(row.owner, cents((property.get(row.owner) ?? 0) + row.inKind));

@@ -1126,6 +1126,9 @@ export function refusalText(issues: ValidationResult['issues']): string | null {
     if (issue.code === 'notInPlan') return `The bank’s de novo business plan does not cover ${head === 'partnerActions' ? 'lending through partners' : 'that kind of lending'}. It needs the regulator’s non-objection to an amended plan, asked for under Risk, Applications.`;
     if (issue.code === 'notAllowed' && issue.control.endsWith('.again')) return 'A loan is sold once a month: that loan already has an order to sell it, or a part of it, this month.';
     if (issue.code === 'notAllowed' && issue.control.endsWith('.led')) return 'The bank leads that loan for the banks that share it. It may sell them more of its own piece while the borrower pays on the original terms, and never the whole of it.';
+    if (head === 'loanActions' && issue.code === 'unknown' && (issue.control.endsWith('.title') || issue.control.endsWith('.loan'))) return 'The bank no longer holds that loan, or no one buys loans of its kind.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.asItStands')) return 'A loan is sold as it stands. Sell it, or ask its borrower for more collateral or give new terms, but not both in one month.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.part')) return 'Other banks buy a part of a loan the bank made only while it pays, and another part of one they already share only on its original terms.';
     if (issue.code === 'notAllowed' && WAITS[head]) return WAITS[head] ?? null;
     if (issue.code === 'undercapitalized' && (head === 'approvals' || head === 'offices' || head === 'filings')) return 'The bank is too short of capital for the regulator to approve it.';
   }

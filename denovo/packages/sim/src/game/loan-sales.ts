@@ -50,7 +50,8 @@ export function deskActions(d: Pick<PlayerDecisions, 'loanActions' | 'ruledLoanA
 
 /** Why an order to sell a loan or a part of one can never be done, as it is submitted; null where all of them may be. A loan is
  * sold once a month. The piece the bank keeps of a credit it leads is not sold whole while others share it, nor in part but while it
- * pays on its own terms. Without the other banks there is no one to refuse on behalf of: the desk leaves such an order undone. */
+ * pays on its own terms. A loan is sold as it stands: a borrower asked for more collateral may take it elsewhere first,
+ * and the others who share a loan would not hear of new terms. Without the other banks there is no one to refuse on behalf of: the desk leaves such an order undone. */
 export function loanOrderIssue(c: Catalog, s: GameState, orders: readonly LoanAction[]): ValidationIssue | null {
   const on = marketSales(c, s), files = new Map(s.bank.loans.material.loans.map(x => [x.id, x])), seen = new Set<number | string>();
   for (const [i, x] of orders.entries()) {
@@ -58,8 +59,15 @@ export function loanOrderIssue(c: Catalog, s: GameState, orders: readonly LoanAc
     const what = x.title ?? x.loan;
     if (seen.has(what)) return { control: `loanActions.${i}.again`, code: 'notAllowed' };
     seen.add(what);
-    if (x.title !== undefined && !on.file(x)) return { control: `loanActions.${i}.title`, code: 'unknown' };
-    if (s.industry && files.get(x.loan)?.agent !== undefined && !on.file(x)) return { control: `loanActions.${i}.led`, code: 'notAllowed' };
+    if (s.industry && x.title !== undefined && !on.file(x)) return { control: `loanActions.${i}.title`, code: 'unknown' };
+    if (!s.industry || x.title !== undefined) continue;
+    const file = files.get(x.loan);
+    if (!file) return { control: `loanActions.${i}.loan`, code: 'unknown' };
+    if (file.agent !== undefined && !on.file(x)) return { control: `loanActions.${i}.led`, code: 'notAllowed' };
+    if (x.action === 'sell' && orders.some(y => y.loan === x.loan && (y.action === 'secure' || (file.titled && y.action === 'restructure')))) return { control: `loanActions.${i}.asItStands`, code: 'notAllowed' };
+    // Another part of a loan already shared goes through the market alone. A loan that is behind is shared only once it is restructured.
+    const pays = file.stage === PAYING || orders.slice(0, i).some(y => y.loan === x.loan && y.action === 'restructure');
+    if (x.action === 'participate' && (file.lead !== '' || (file.titled ? !on.file(x) : !pays))) return { control: `loanActions.${i}.part`, code: 'notAllowed' };
   }
   return null;
 }

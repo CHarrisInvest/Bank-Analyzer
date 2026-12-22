@@ -23,7 +23,7 @@ import type { Rng } from '../core/rng';
 import type { LedSources } from '../businesses/led-settlement';
 import { verifyPrimary } from '../industry/matched-book';
 import { retainedBalances } from '../industry/retained-parts';
-import { actOnLoans, cellOf, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, PAYING, payingAt, payingCellsRead, stepMaterial, type ActionResults, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import { actOnLoans, cellOf, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, PAYING, payingAt, payingCellsRead, serviced, stepMaterial, type ActionResults, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
 import { beginSalesMonth, createSalesBook, noteDiscount, poolPrice, type SaleMarket, type SalesBook } from './sales';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
@@ -737,8 +737,8 @@ export function chargeOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
   const forgiven = Float64Array.from(workouts.done.forgiven);
   const taken: TakenLoan[] = [];
   const guaranteed=book.sba?.length?catalog.loans.findIndex(p=>p.id==='sba_7a'):-1;
-  // Nothing is drawn: the one kind of loan such a month steps one by one is the piece kept of a credit the bank leads (`stepMaterial`). Any other record is left as it is, and its loan moves with its cohort.
-  const stepped = draws ? book.material.loans : book.material.loans.filter((loan) => loan.agent !== undefined);
+  // Nothing is drawn: the loans such a month steps one by one are those others hold parts of, by a credit the bank leads or by title (`stepMaterial`). Any other record is left as it is, and its loan moves with its cohort.
+  const stepped = draws ? book.material.loans : book.material.loans.filter(serviced);
   if (stepped.length > 0) {
     const apart = loansApart(book.grid, draws ? book.material : { ...book.material, loans: stepped }, period, { paying: new Float64Array(book.grid.cells), late: new Float64Array(book.grid.cells * LATE_SLOTS) });
     stepDelinquency(model, book.grid, 0, rates, flows, apart, workout,guaranteed);
