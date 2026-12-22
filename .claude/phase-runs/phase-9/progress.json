@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 409,
+  "sequence": 410,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:48:45.929Z"
+    "heartbeat": "2026-12-22T08:50:50.207Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "60bcc08e26c038bf44663a67f94d708a1fb494dd",
+  "candidate": "1787204907323fc8eb26050b16685689a98cb267",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -402,6 +402,13 @@
       "blob": "799f68028a72ab2de430b32340b9e1f3326e8fd0",
       "bytes": 12906,
       "sha256": "a8808c9ab3c73b234468a0bcef225d48dc3e8fbd046176aafc78d10c481ad2c9"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-market-room.test.ts",
+      "mode": "100644",
+      "blob": "22470a304abbd1827471ac29956860a305b82997",
+      "bytes": 10885,
+      "sha256": "e5a1b1066c2e59c4ba85d139514be6783148ff4339d7cda73cbedec5523f62cc"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-runoff.test.ts",
@@ -3651,8 +3658,8 @@
     "ciCheck": null,
     "nextAction": "Approved C18 missed setup, all 55 tests, ESLint and sim types passed. Initial C19 ordinary and primary cash controls per scope. Keep all failures and remaining duties. Pause before checks."
   },
-  "parent": "54fbcf6d31c557add1adadf499ac8f9981456422",
+  "parent": "6bdc88155d5d5ba521e1e4350fb257ea638a06de",
   "event": "autosave",
-  "nonce": "75855e7a-cbaa-4864-b9a7-0f808402f494",
-  "recordedAt": "2026-12-22T08:48:45.929Z"
+  "nonce": "8feb2e70-1891-473f-8520-4b958c8fd7aa",
+  "recordedAt": "2026-12-22T08:50:50.207Z"
 }
