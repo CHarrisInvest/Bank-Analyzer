@@ -1,0 +1,6 @@
+# Stage 27 C owner authorization, 22 December 2026
+
+“Approve the recommended fully funded, at-face-value rule for new syndications”
+
+This authorizes the recommendation in s27-c6-funding-choice.md (SHA256 26a6e595738e8a804ac2c48709f79bc004afdffefbae2ff7eed394b1db7b550a) for new syndications only. Require complete real commitments at face before binding. Reserve actual money and limits, replace failures with qualified full backing or refuse the origination. Settle once at 11a. No uncovered amount, invented credit, extra draw, second paid look, or fee on a failure. Honor agreed secondary prices, existing authority, ordinary AI and historical replay. Retain both earlier C approvals.
+Startup verified setup, Stage 25/26 exact runs and counts, refs, frozen installation, node 24.22.3, pnpm 12.26.0, Chromium 156, installed data, kit 12/12, root and 306 records through released 0492a1a85a915c2db2de81ec09fb45500972f78e, receipt 132, exact restored candidate c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4 including 34 files and all 180 evidence objects. Stage base c5c44b2dd960b032f30c1cddab0eb51599da1766. All inherited obligations, failures and gates preserved. Prior A and B interactions reopened. Continue initial C build. Five corrective rounds spent, none remaining. No W8 use, W13, chain, re-pin, merge or deployment.

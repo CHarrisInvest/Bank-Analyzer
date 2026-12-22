@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 306,
+  "sequence": 307,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:35:37.031Z"
+    "heartbeat": "2026-12-22T02:37:17.852Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
@@ -868,6 +868,13 @@
       "sha256": "5a9b9dcb55fe3b0be458d788ec5d9fedc20d8dc6dc8eec6404f2c21b79730e7e"
     },
     {
+      "path": "s27-c6-approval.md",
+      "mode": "100644",
+      "blob": "5f439ed6dae218dfb4bae1e861d7c26716d1374d",
+      "bytes": 1326,
+      "sha256": "9a1076e47cfe495b92512149e2fb1d4ad738a5e3aeaf039dfce9c05874eda93b"
+    },
+    {
       "path": "s27-c6-funding-choice.md",
       "mode": "100644",
       "blob": "9006c1cd9e6b9bfc787890289a7cedfbf0477885",
@@ -894,6 +901,13 @@
       "blob": "398b768b237039585564115590ab39a8dbec18e8",
       "bytes": 2932,
       "sha256": "38a50f3fc1c000bdce14cdc3448546666fd81e0a6212985fff8188d0dc5bb4a8"
+    },
+    {
+      "path": "s27-c6-scope.md",
+      "mode": "100644",
+      "blob": "b958d695f838a63ed541aa59f6eecc601c69dee9",
+      "bytes": 1833,
+      "sha256": "c24676cec3262469a6bd8343d076f6a6146e23e51983fd156dc7af3b5680abdd"
     },
     {
       "path": "s27-checklist.md",
@@ -1516,9 +1530,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BLOCKED",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2265,7 +2279,8 @@
       "Stage 27 bank-wide runoff exception used, 2026-12-21. fixAttemptsUsed=5/5 (2 standard + supplemental rounds 3, 4 and 5). No sixth fix. See s27-round5.json SHA256 aae842cd658079391acd8cf9a61f9771f91c52c78a75d1ef0965ca45ba2d6d66.",
       "B initial defaults for integration, see s27-b1.md. Existing pool pricing, prior posture, first price then player, AI ID, outside. Preserve signature order and paid funded looks. Recheck shared current and quarterly amounts across batches. No new W8 figures.",
       "C first bounded assignment starts with the approved origination and close split. See s27-c-scope.md, s27-rb.md. No change to history, gates, budgets or attempts.",
-      "Owner approved the matched-loan shared accounting record, preserving ordinary AI behavior and historical replay. See s27-matched-approval.md and s27-accounting-choice.md. No new correction or gate waiver."
+      "Owner approved the matched-loan shared accounting record, preserving ordinary AI behavior and historical replay. See s27-matched-approval.md and s27-accounting-choice.md. No new correction or gate waiver.",
+      "Owner approved the fully funded at-face-value rule for new syndications only. See s27-c6-approval.md and s27-c6-funding-choice.md. No sixth correction."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -2317,17 +2332,15 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [
-      "Owner decision required for primary syndication funding and binding before booking. See s27-c6-funding-choice.md. No authority to cover the discount, assume full funding, or reprice a completed trade."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Await owner decision in s27-c6-funding-choice.md on fully funded at-par subscriptions for new syndications. On approval record it and continue Stage 27 C with fresh builders. No sixth fix. No merge or deployment."
+    "nextAction": "Fresh C6 builder to implement real quarterly primary commitments at face. Pause before focused verification. See s27-c6-scope.md."
   },
-  "parent": "0492a1a85a915c2db2de81ec09fb45500972f78e",
-  "event": "acquire",
-  "nonce": "6d5ff5e8-839c-4aaf-a37c-bb2181ed5180",
-  "recordedAt": "2026-12-22T02:35:37.031Z"
+  "parent": "ec50a5041b5b8dca7ee1881d73cea78343a1dcf2",
+  "event": "save",
+  "nonce": "c5411bcc-581a-4d2e-b901-4f38304a50de",
+  "recordedAt": "2026-12-22T02:37:17.852Z"
 }
