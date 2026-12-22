@@ -7,6 +7,7 @@ import type { Catalog } from '../bank/catalog';
 import { PAYING, type MaterialLoan } from '../bank/material';
 import type { PlayerMatchedBook } from '../bank/matched-book';
 import { readLedOpening } from '../businesses/led-settlement';
+import { MONTHS_PER_QUARTER } from '../core/time';
 import { balances, openingLoanExposure } from '../game/loan-mandates';
 import { postedLoans } from '../game/loan-orders';
 import { LOAN_RESULT_REASONS } from '../game/loan-results';
@@ -14,7 +15,7 @@ import { primaryCounties } from '../game/primary-loans';
 import type { GameState } from '../game/state';
 import { followedProblem } from '../industry/followed-parts';
 import { pooledBorrower } from '../industry/loan-listings';
-import { marketBook } from '../industry/loan-market';
+import { marketBook, propertySale } from '../industry/loan-market';
 import { lateFace, positionBalances, serviceMatchedLoan, soldAs } from '../industry/matched-loans';
 import { retainedBalances } from '../industry/retained-parts';
 import type { IndustryModel } from '../industry/model';
@@ -60,7 +61,7 @@ const title = record({ id: text, listing, month: count, balance: count, remainin
   liquidating: only(true) });
 const right = record({ book: count, loan: title }, { late: record({ early: count, serious: count }) });
 const position = record({ face: count, basis: whole, ordinary: number }, { early: some, serious: some });
-const mandates = record({ month: count, plans: list(record({ bank: count, from: count, expires: some, cash: count, principal: count,
+const mandates = record({ month: count, made: count, plans: list(record({ bank: count, from: count, expires: some, cash: count, principal: count,
   perBorrower: count, creRoom: count, saleRoom: count,
   orders: list(record({ book: count, product: count, cre: flag, buy: count, sell: count })) })) });
 const place = record({ id: text, member: count, pair: either(count, only(-1)) });
@@ -227,11 +228,15 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
     if (led.length !== desks.size || led.some(({ loan }) => !same(loan, desks.get(loan.id)))) return 'a desk and the loan market do not agree on a loan the bank leads';
     openingLoanExposure(next, material, rights, { catalog: c, model });
     if (industry.matched && !Object.keys(positions).every(k => /^\d+$/.test(k))) return 'a bank’s titles are kept in no place there is';
+    const { titledProperty: property } = industry;
+    if (property && property.length !== model.count * propertySale(c.config).months) return 'the property the banks took on traded loans is not laid out as it should be';
     if (orders) {
       // A quarter's last trades leave its orders behind them, spent or expired: the next quarter reads none of them.
-      // None is left only where every bank that had them has closed.
-      if (orders.month !== next - 1 || (!orders.plans.length && !industry.closed.some(m => m !== -1))) return `the other banks’ loan orders are of month ${orders.month}`;
+      if (orders.month !== next - 1) return `the other banks’ loan orders are of month ${orders.month}`;
       if (balances(c, model, orders.month, orders.plans).some(p => industry.closed[p.bank] !== -1 && Number(industry.closed[p.bank]) !== orders.month)) return 'a closed bank has loan orders in force';
+      // Every bank that had them as the quarter began has them still, or has closed since.
+      const { plans, made = 0 } = orders, from = orders.month - orders.month % MONTHS_PER_QUARTER;
+      if (plans.length > made || made - plans.length > industry.closed.reduce((k, m) => k + (m >= from ? 1 : 0), 0)) return 'a bank’s loan orders are missing';
     }
     if (pairs || (rights.length && s.markets)) primaryCounties(c, model, markets, s, pairs);
   } catch (error) {

@@ -17,6 +17,7 @@ import type { MatchedMonth } from '../industry/matched-loans';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryMonth, IndustryMonthEnv, OpenIndustryMonth } from '../industry/month';
 import type { IndustryRuns } from '../industry/runs';
+import { currentBorrower } from '../industry/loan-listings';
 import { copyIndustry, type IndustryState } from '../industry/state';
 import type { lockLoanMandates } from './loan-mandates';
 import { loanClearing, type lockLoanOrders } from './loan-orders';
@@ -128,7 +129,7 @@ type Approved = NonNullable<Parameters<Mandates['close']>[1]>;
  * priority and price. Keep the first C12 check on the full reservations,
  * then prove that the released room agrees with the actual purchases.
  * All evidence here comes from this attempt, never a caller's receipt. */
-function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: ReturnType<Clearing>,
+function saleClose(c: Catalog, model: IndustryModel, banks: IndustryState, lock: Mandates, bids: ReturnType<Clearing>,
   receipt: () => { sold: readonly (WholeSales['deliveries'][number] | TitleSale)[]; result: Settlement; primaries: string }) {
   const { matches, remaining } = bids;
   const looks = bids.orders.flatMap(o => o.look ? [o.look] : []);
@@ -170,7 +171,7 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
         const at = index.get(buyer);
         check(at !== undefined);
         const p = plans[at], order = p?.orders.find(o => model.books[o.book]?.id === route);
-        const key = buyer + ':' + borrower, name = names.get(key), cost = spent.get(buyer);
+        const key = buyer + ':' + currentBorrower(banks, borrower), name = names.get(key), cost = spent.get(buyer);
         check(p && order && name && name.principal >= face && cost !== undefined && cost >= cash);
         plans[at] = { ...p, principal: cents(p.principal + face), cash: cents(p.cash + cash),
           creRoom: order.cre ? cents(p.creRoom + face) : p.creRoom,
@@ -331,7 +332,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           } else rollSales = traceWholeSales(catalog, copy, lock.signed, own, roll);
         }
         if (mine.length) {
-          closing = saleClose(catalog, model, lock.mandates, bids, () => {
+          closing = saleClose(catalog, model, opening, lock.mandates, bids, () => {
             check(currentContext && funded && settled);
             requirePhase(currentContext, 'corporate');
             return settled;

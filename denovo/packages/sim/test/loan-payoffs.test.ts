@@ -77,17 +77,34 @@ describe('a game whose banks with loan orders have all been paid off', () => {
     x.go(3);
     expect(engine.hash(copy)).toBe(engine.hash(s));
 
-    const kept = need(s.loanMandates), banks = need(s.industry), closed = banks.closed.slice();
+    const kept = need(s.loanMandates), banks = need(s.industry);
     s.loanMandates = { ...kept, month: kept.month - 1 };
     expect(read).toThrow(/loan orders are of month/);
     // One that closed months ago has none.
     const { month } = kept, from = month - (month % 3);
-    s.loanMandates = { month, plans: [{ ...need(last), from, expires: from + 3 }] };
+    s.loanMandates = { month, made: 1, plans: [{ ...need(last), from, expires: from + 3 }] };
     expect(read).toThrow(/a closed bank has loan orders in force/);
     s.loanMandates = kept;
-    banks.closed.fill(-1);
-    expect(read).toThrow(/loan orders are of month/);
-    banks.closed.set(closed);
+    // Had one been there as the quarter began, it would be there still or have closed since.
+    const since = banks.closed.reduce((k, m) => k + (m >= from ? 1 : 0), 0);
+    s.loanMandates = { ...kept, made: since + 1 };
+    expect(read).toThrow(/loan orders are missing/);
+    s.loanMandates = kept;
     expect(engine.hash(read())).toBe(engine.hash(s));
+  });
+
+  it('is saved and read back where no bank has had orders and none has closed', () => {
+    const { engine, s, ...x } = agent();
+    x.submit({ loanActions: [] });
+    // Under an action of its examiners no bank buys or sells loans.
+    need(s.industry).enforcement.fill(1);
+    while (s.meta.monthIndex % 3) x.go();
+    x.go();
+    expect(s.loanMandates).toEqual({ month: s.meta.monthIndex - 1, plans: [], made: 0 });
+    expect(need(s.industry).closed.every(m => m === -1)).toBe(true);
+    const copy = engine.load(engine.save(s));
+    x.go(2);
+    x.go(2, copy);
+    expect(engine.hash(copy)).toBe(engine.hash(s));
   });
 });

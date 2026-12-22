@@ -166,9 +166,10 @@ export function prepareLoanMonth(parts: EngineParts, work: MonthWork, s: GameSta
     work.loans.counties = primaryCounties(catalog, industry, markets, s, s.participantPairs);
 }
 
-function keepPlans(s: GameState, month: number, plans: readonly BankOrders[]) {
+function keepPlans(s: GameState, month: number, plans: readonly BankOrders[], desk = false) {
+  const made = month % MONTHS_PER_QUARTER ? s.loanMandates?.made ?? 0 : plans.length;
   // No buyer can use an idle quarter's expired mandate.
-  if (plans.length && (month + 1) % MONTHS_PER_QUARTER) s.loanMandates = { month, plans };
+  if (desk || (plans.length && (month + 1) % MONTHS_PER_QUARTER)) s.loanMandates = { month, plans, made };
   else delete s.loanMandates;
 }
 
@@ -318,7 +319,7 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
       s.changes.push(...unmet(c, ctx.month, rows));
     }
     attempt.close(ctx);
-    if (service) s.loanMandates = paid.mandates;
+    if (service) keepPlans(s, ctx.month, paid.mandates.plans, true);
     else {
       if (s.entityBooks?.syndications) settleSyndications(c, s);
       keepPlans(s, ctx.month, paid.mandates.plans);

@@ -19,7 +19,7 @@ import { bankFigures } from '../src/industry/selectors';
 import { RESULT_AT, RESULT_LINES } from '../src/industry/state';
 import { createIndustrySupervision } from '../src/industry/supervision';
 import { LATE, LATE_SLOTS } from '../src/kernels/loan-grid';
-import { agent, ELM, GROVE, open } from './loan-live-fixture';
+import { agent, buyer, ELM, GROVE, open } from './loan-live-fixture';
 import { need, OFFICE, propertyConfig } from './syndication-fixture';
 
 /** What an engine made while this is set has the banks give up on a sale. */
@@ -286,5 +286,29 @@ describe('one limit to one borrower', () => {
     expect(fill(held)).toBe(0);
     // The months after check every purchase against the same count.
     x.go(6);
+  });
+
+  it.each([['is taken over', true], ['goes on', false]])('holds a buyer to it for a part the bank sells on, where the bank that made the loans %s', (_, fails) => {
+    const x = buyer({ config: assumed(bankConfig), seed: 'OFF-1' }), { s, c, model } = x, title = need(x.bought()[0]).loan, name = title.listing.borrower;
+    x.submit({ participationOrders: [] });
+    if (fails) x.ruin(Number(title.listing.lot.owner));
+    x.go();
+    while (s.meta.monthIndex % 3 !== 1) x.go();
+    const banks = need(s.industry), now = currentBorrower(banks, name);
+    expect(now !== name).toBe(fails);
+    const held = openingLoanExposure(s.meta.monthIndex, s.bank.loans.material, x.rights(), { catalog: c, model, banks });
+    const room = x.engine.load(x.engine.save(s)), at = title.shares.findIndex(p => p.owner === 'player');
+    // Every bank that has any of the borrower's loans has all it may. The rest want none.
+    for (const p of need(s.loanMandates).plans as unknown as { bank: number; perBorrower: number }[])
+      p.perBorrower = held.find(e => e.buyer === p.bank && e.borrower === now)?.principal ?? 0;
+    for (const g of [s, room]) {
+      x.submit({ loanActions: [{ loan: 0, action: 'sell', title: title.id }] }, g);
+      x.go(1, g);
+    }
+    const owner = (g: typeof s) => x.rights(g).find(t => t.loan.id === title.id)?.loan.shares[at]?.owner;
+    expect(owner(s)).toBe('outside');
+    // With room it is a bank that buys, and the months after hold it to the same count.
+    if (!fails) expect(typeof owner(room)).toBe('number');
+    x.go(4, room);
   });
 });

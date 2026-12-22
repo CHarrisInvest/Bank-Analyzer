@@ -17,6 +17,8 @@ import type { FormationLock, loanFormation } from './loan-formation';
 export interface LoanMandates {
   readonly month: number;
   readonly plans: readonly BankOrders[];
+  /** How many banks had orders as the quarter began. Those with none now have closed since. */
+  readonly made?: number;
 }
 
 type Exposure = NonNullable<LoanReservations['exposure']>[number];
@@ -200,7 +202,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
         check(unfilled === (listing.right === 'whole' ? listing.lot.principal : listing.lot.partial));
         continue;
       }
-      const { borrower, right, lot } = listing;
+      const { right, lot } = listing, borrower = currentBorrower(s, listing.borrower);
       const slice = sliceOf(lot);
       check(listing.month === month && borrower && used.delete(month + ':lot:' + lot.owner + ':' + slice));
       if (look) check(looks.some(x => x.offer === look.offer && x.cost === look.cost && x.declined === look.declined));

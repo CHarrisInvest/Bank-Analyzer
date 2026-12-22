@@ -12,6 +12,7 @@ import { monthlyHazard } from '../credit/losses';
 import { probabilityAt } from '../credit/model';
 import type { ParticipationOrder } from '../game/programs';
 import { standardsAt } from './credit';
+import { currentBorrower } from './loan-listings';
 import { canTrade, industryLots, marketBook, sliceOf, type BankOrders, type Claims, type LoanLot } from './loan-market';
 import type { IndustryModel } from './model';
 import type { IndustryRuns } from './runs';
@@ -611,6 +612,8 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     }
     if (listing.outside) others.push({ buyer: 'outside', price: quote.reserve });
 
+    // What a buyer has of a bank since taken over counts under its heir's name.
+    const debtor = currentBorrower(s, borrower);
     let look: LoanMatch['look'];
     let shortfall: LoanMatch['shortfall'];
     for (const offer of inTurn(others.sort(first), bidders(ranked))) {
@@ -642,7 +645,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
           if (look.declined) continue;
         }
         const wanted = n;
-        const { withinLimit, principal } = limit(offer, borrower, wanted);
+        const { withinLimit, principal } = limit(offer, debtor, wanted);
         n = principal;
         if (offer.signed && n < wanted)
           shortfall = { offer: offer.signed.offer, overLimit: wanted - withinLimit, unfunded: withinLimit - n };
@@ -650,7 +653,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
       if (!n || (right === 'whole' && (lot.material !== undefined || lot.title !== undefined) && n < left)) continue;
       const consideration = amount(roundHalfAway(n * price));
       if (!consideration) continue;
-      reserve(offer, borrower, n, consideration);
+      reserve(offer, debtor, n, consideration);
       if (seller && sellOrder) {
         const label = `${seller.room.bank}:${sellOrder.book}`;
         sold.set(label, amount((sold.get(label) ?? 0) + n));

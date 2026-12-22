@@ -126,7 +126,7 @@ function commitments(model: IndustryModel, state: IndustryState, order: Industry
       party.bought = amount(party.bought + principal);
       party.spent = amount(party.spent + consideration);
       if (line.cre) party.cre = amount(party.cre + principal);
-      const key = buyer + ':' + borrower;
+      const key = buyer + ':' + currentBorrower(state, borrower);
       if (!party.names.has(key)) party.names.set(key, prior.get(key) ?? 0);
       check(add(party.names, key, principal) <= amount(party.plan.perBorrower) &&
         add(party.purchases, book, principal) <= amount(line.buy) &&
