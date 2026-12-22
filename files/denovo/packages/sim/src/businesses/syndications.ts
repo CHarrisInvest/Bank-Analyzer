@@ -34,7 +34,7 @@ import { technologyEffects } from '../game/technology';
 import type { PurchaseResults } from '../game/programs';
 import { log } from './lifecycle';
 import { recoveryDue } from '../credit/delinquency';
-import { executeLed, validateLedSettlement, type LedSettlement, type LedTape, type LedTitle } from './led-settlement';
+import { executeLed, prepareLedSettlement, validateLedSettlement, type LedSources, type LedSettlement, type LedTape, type LedTitle } from './led-settlement';
 import { allocate, alongside, held, others, service, type AgentEvent, type Credit, type Serviced } from './syndication-book';
 
 export const CUSTODY = '2377';
@@ -295,9 +295,10 @@ export function recordPurchases(s: GameState, out: PurchaseResults) {
 }
 
 /** Clears the panel before any loan is booked: what it will take this month, less in strained credit markets. */
-export function clearSyndications(c: Catalog, s: GameState) {
+export function clearSyndications(c: Catalog, s: GameState, priorStress?: number) {
   const { panel } = c.config.syndications;
-  const stress = Math.max(1, saleMarketOf(c, s.macro).stress);
+  const stress = priorStress ?? Math.max(1, saleMarketOf(c, s.macro).stress);
+  if (!(stress >= 1 && Number.isFinite(stress))) throw Error('Invalid syndication stress');
   for (const d of s.entityBooks?.syndications ?? []) {
     if (!d.plan) continue;
     d.plan.stress = stress;
@@ -415,8 +416,23 @@ const read = (s: GameState, loan: MaterialLoan): Reading => {
  * nothing: the agent holds no one's money overnight.
  */
 export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlement) {
+  postDesks(c, s, actual && validateLedSettlement(c, s, actual), actual?.result);
+}
+
+/** Only a detached projection of actual rights can service from the desk
+ * copy alone. No loan may be issued here, including on an empty book. */
+export function projectSyndications(c: Catalog, s: GameState, service: Pick<LedSources, 'opening' | 'workouts'>) {
+  const desks = s.entityBooks?.syndications ?? [];
+  if (s.industry || !desks.some(d => d.history.at(-1)?.tape.primary) ||
+    desks.some(d => d.plan?.led.length || (d.book.credits.length && !d.history.at(-1)?.tape.primary)) ||
+    s.bank.loans.material.loans.some(f => f.agent !== undefined && f.made >= s.meta.monthIndex))
+    throw Error('Expected detached syndication service');
+  const { tapes } = prepareLedSettlement(c, s, { opening: service.opening, workouts: service.workouts, funded: [] });
+  postDesks(c, s, tapes);
+}
+
+function postDesks(c: Catalog, s: GameState, proofs?: ReadonlyMap<number, LedTape>, result?: LedSettlement['result']) {
   const desks = s.entityBooks?.syndications;
-  const proofs = actual && validateLedSettlement(c, s, actual);
   if (!desks) return;
   const { material } = s.bank.loans;
   const events = material.agentEvents ?? [];
@@ -440,10 +456,10 @@ export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlem
       servicingFee: c.config.sales.participations.servicingFee,
       share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
     };
-    if (actual && (!primary || (p.led.length && (b.status !== 'effective' || !documented(agreement(s, d).t) ||
+    if (proofs && (!primary || (p.led.length && (b.status !== 'effective' || !documented(agreement(s, d).t) ||
       d.exit !== undefined || d.expires !== p.expires || d.seats !== p.seats)))) throw Error('Missing funded desk authority');
-    const h: Close = { ...p, ...execute(c, p, tape, d.book, actual?.result) };
-    return [{ d, b, p, h: actual ? structuredClone(h) : h }];
+    const h: Close = { ...p, ...execute(c, p, tape, d.book, result) };
+    return [{ d, b, p, h: proofs ? structuredClone(h) : h }];
   });
   delete material.agentEvents;
   for (const { d, b, p, h } of pending) {

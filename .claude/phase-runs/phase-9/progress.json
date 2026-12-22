@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 384,
+  "sequence": 385,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:45:47.934Z"
+    "heartbeat": "2026-12-22T07:50:14.489Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "cb634d429f6eac994c660f2b6709ad91524e4631",
+  "candidate": "61271ff332648fe3b12bb9fc221b4b6230639fef",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -112,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "f349f38c35ba03ab765382eabb8596b0c38f1983",
-      "bytes": 38272,
-      "sha256": "69ff067f1047ac8b815628e00f18ce0d577e4de1c0ded3f2e398fffb4ed97e1f"
+      "blob": "e678714bdc72c2114a7cb5ecbe46e15d30d1d9d3",
+      "bytes": 39366,
+      "sha256": "5a8db903a48b4f1b659c0dc8cc750670df38087fc62611ac93da9b6ad934ddbd"
     },
     {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
@@ -133,9 +133,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
       "mode": "100644",
-      "blob": "5117e4f0316e3982ca64a3ca7fef025664fce0f5",
-      "bytes": 8378,
-      "sha256": "d5d4ac04a94a05119eca72e3162f41277dd18941a426217764d00c5f951ffd6f"
+      "blob": "229dff7fc02b7aeaf67afa7115fbe88cf2413c97",
+      "bytes": 8736,
+      "sha256": "684623d98704223b058b5a3df2ec727bc59fd1d07b23aa2dfa1e5d87bd4f854d"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-mandates.ts",
@@ -150,6 +150,13 @@
       "blob": "c7ee6fd90596909df5198dcb33ed1a5364501b2d",
       "bytes": 14002,
       "sha256": "6795297d34dd689a3eb3c35c36dc69ff7f8515fd1773dcfdf706710d68b15238"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/primary-loans.ts",
+      "mode": "100644",
+      "blob": "ee3dfab100ddc5f6a8073c49fbb901a4dc3962fb",
+      "bytes": 8717,
+      "sha256": "359ab0e10e7a1f35e5ce079d6d7996e17f4808ac71c04ece9252cd52e5d34881"
     },
     {
       "path": "denovo/packages/sim/src/industry/credit.ts",
@@ -3287,8 +3294,8 @@
     "ciCheck": null,
     "nextAction": "C15b 72/72, ESLint and sim typecheck passed. Initial C16 primary delivery and service caller per scope. Pause before checks."
   },
-  "parent": "bebde39fba9773d00a93c03db034032f4ff3c5a8",
-  "event": "save",
-  "nonce": "ef20ef2d-dc36-403b-a3ed-6310d1e9e110",
-  "recordedAt": "2026-12-22T07:45:47.934Z"
+  "parent": "3d1992194013febf58bd400e99432b2add917c66",
+  "event": "autosave",
+  "nonce": "eb220088-2abe-407f-b6d4-ddcb4e777928",
+  "recordedAt": "2026-12-22T07:50:14.489Z"
 }

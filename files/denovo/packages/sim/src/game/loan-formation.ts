@@ -60,6 +60,9 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
   const { month, conditions, book, rates, market } = lock;
   if (lock.mode !== 'game') throw new RangeError('Formation requires stochastic play');
   const funded: Funded[] = [];
+  // Approved advances, before formLoans can return small files to their
+  // cohorts. A subscription already accounts for its retained principal.
+  const ordinary: { principal: number; borrower?: string }[] = [];
   const refusals: { product: number; asked: number; reason: string }[] = [];
   const d = lock.desk, plan = d?.plan, q = c.config.syndications;
   if (plan && ((plan.policy.mode === 'policy' && plan.policy.hold < q.hold.least) ||
@@ -84,6 +87,7 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
   const player = lock.room.player;
   if (!player || cents(player.perBorrower) < 0 || other > Math.min(cents(player.cash), cents(player.principal)))
     throw new RangeError('Unfunded prior closings');
+  if (other) ordinary.push({ principal: other });
   const seen = new Set<string>();
   for (const { buyer, borrower, principal } of lock.room.exposure) {
     const key = buyer + ':' + borrower;
@@ -138,9 +142,10 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
         next[i < 0 ? next.length : i] = { buyer: 'player', borrower: file.borrower, principal };
         exposure = next;
       }
+      ordinary.push({ principal: lent, ...(file && { borrower: file.borrower }) });
       remaining = { ...remaining, player: { ...funds, cash: funds.cash - lent, principal: funds.principal - lent }, exposure };
       return true;
     },
   };
-  return { lead, funding, funded, refusals, reason, get remaining() { return remaining; } };
+  return { lead, funding, funded, ordinary, refusals, reason, get remaining() { return remaining; } };
 }
