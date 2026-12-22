@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 441,
+  "sequence": 442,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:05:22.858Z"
+    "heartbeat": "2026-12-22T10:07:20.661Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c6b4e76f5dd82386eebb7c329d583a57f2470178",
@@ -1608,6 +1608,27 @@
       "blob": "2eefd56807525ce2ea94a2092b6bfdef2b1127b3",
       "bytes": 3585,
       "sha256": "fad8c89f9c3b92df243b095c97ab67c49bbbfbbdded76972ceee0261e745c6dc"
+    },
+    {
+      "path": "s27-c23-sim.json",
+      "mode": "100644",
+      "blob": "6061e08c969e70d580ab7bd51aa7142504d2e2ed",
+      "bytes": 500,
+      "sha256": "9d717c84ae5c569f6771da9453bd5a8e36fd1c8ef36a3ba52ef0bab6aed2b41f"
+    },
+    {
+      "path": "s27-c23.md",
+      "mode": "100644",
+      "blob": "20e4b45e5a234ee57b4e52ec017ed5059438059f",
+      "bytes": 6840,
+      "sha256": "504e10af2a5021723e951828f3a6ab17fd3776e6b6c9196bd0bbb80710ddd4c3"
+    },
+    {
+      "path": "s27-c23a-scope.md",
+      "mode": "100644",
+      "blob": "9922a7ceddbeb79386e0c70c0ecde46af2e13984",
+      "bytes": 1955,
+      "sha256": "98d429dcebbe6195559269f5603dc0f444e7ca6800b4618a4f401eeb219f3078"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3961,7 +3982,9 @@
       {
         "id": "s27-c23-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c23-sim.json"
       }
     ],
     "decisions": [
@@ -4032,10 +4055,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C23 lint passed. Vitest 75/76, new office fixture omitted 1159 cent scheduled payment before claim. Preserve failure. Capture sim types."
+    "nextAction": "C23 types passed. Preserve Vitest 75/76. Finish C23a office setup and add original claim case, new tests only. Pause before checks."
   },
-  "parent": "cf74840b315fa35f1765e407a7547d820b9f8e0e",
+  "parent": "c60d2659ec3ab8d9808a260ebbafa719a5ab0010",
   "event": "save",
-  "nonce": "984dcc9e-a877-4f28-b3fd-697d2e9465c3",
-  "recordedAt": "2026-12-22T10:05:22.858Z"
+  "nonce": "68593c1e-5020-448d-bd74-98f2aea95264",
+  "recordedAt": "2026-12-22T10:07:20.661Z"
 }
