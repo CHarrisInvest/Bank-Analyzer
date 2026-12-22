@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 352,
+  "sequence": 353,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:21:44.798Z"
+    "heartbeat": "2026-12-22T06:23:48.995Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "f3aa7c5126eba4f34c447b123bdac35a7686f66d",
+  "candidate": "ea8df974757e3f8ad2cd21c317efbb49cc4b8374",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -220,6 +220,13 @@
       "blob": "727aa4d63be18768877d4ec3a631f3e6b8825d41",
       "bytes": 14569,
       "sha256": "2a7a3e3e2ea77550465f1be968df753fdd8809c3cacb90cf9fc5b0b032b27872"
+    },
+    {
+      "path": "denovo/packages/sim/test/led-recoveries.test.ts",
+      "mode": "100644",
+      "blob": "e7345bcfbeaf7c84eb24aa5970c2c124e6a6a011",
+      "bytes": 14132,
+      "sha256": "658def9a2c860eff58099cfb30913e2e2fc7a3a3ff71528fcbaa69a83b44cec3"
     },
     {
       "path": "denovo/packages/sim/test/led-settlement.test.ts",
@@ -2867,8 +2874,8 @@
     "ciCheck": null,
     "nextAction": "C10 63/63 and lint and sim types passed. Initial C11 per-loan retained recovery calendar and applied workout evidence. Pause before testing."
   },
-  "parent": "dee47d6e327735adab9f488221f01dc0e86068cc",
+  "parent": "cba0ff1bdd390bad34db6d9a041c5b636e4aa263",
   "event": "autosave",
-  "nonce": "01a0e84d-53b7-4bf7-8a8e-5d95615da4fe",
-  "recordedAt": "2026-12-22T06:21:44.798Z"
+  "nonce": "d66bc712-8cc0-4a6b-9dcc-1360a93b832e",
+  "recordedAt": "2026-12-22T06:23:48.995Z"
 }
