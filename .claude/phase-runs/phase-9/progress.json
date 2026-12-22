@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 302,
+  "sequence": 303,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:46:45.046Z"
+    "heartbeat": "2026-12-22T01:47:58.433Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
@@ -866,6 +866,20 @@
       "blob": "3b3efb390c761dfcaaaddff967a8b3b7df82016d",
       "bytes": 8129,
       "sha256": "5a9b9dcb55fe3b0be458d788ec5d9fedc20d8dc6dc8eec6404f2c21b79730e7e"
+    },
+    {
+      "path": "s27-c6-price-results.json",
+      "mode": "100644",
+      "blob": "e33daff27e39a85e98dc38d3ccb02395a245d7f6",
+      "bytes": 1318,
+      "sha256": "d3ad6a2de1b315c70074baefce979a51ff34c1675aa4362f8ae8d55f6cac09b0"
+    },
+    {
+      "path": "s27-c6-price.json",
+      "mode": "100644",
+      "blob": "cdc974c04c010f8f65635a1ef57138855cc79e3c",
+      "bytes": 529,
+      "sha256": "f1ed1ce5c2cf3e58fc4e1979ec7aacf366126e6e6c1fd205991631260d493650"
     },
     {
       "path": "s27-c6-pricing-source.txt",
@@ -2232,7 +2246,9 @@
       {
         "id": "s27-c6-price",
         "command": "node --import tsx /workspace/scratch/stage27/c6funding/price.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6-price.json"
       }
     ],
     "decisions": [
@@ -2298,10 +2314,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Read-only pricing comparison for new leads. Compare 9.26 advance at face to B prices and C2 actual consideration. No new policy or live auction. Resolve reserved decision before primary changes."
+    "nextAction": "Price comparison verified. Document owner decision on funding new lead commitments before implementation. Secondary bids and the shared record preserved. No review or gate waiver."
   },
-  "parent": "31efa8305ea98c32ae100f717755dcdeec11c1a0",
+  "parent": "27ab5b7e05c21bca00d196e5fce07d267090de65",
   "event": "save",
-  "nonce": "271c1c27-9a35-4fe2-ab04-0fd78cc07239",
-  "recordedAt": "2026-12-22T01:46:45.046Z"
+  "nonce": "98c4995b-23b4-470d-be67-90cfc2e4cb56",
+  "recordedAt": "2026-12-22T01:47:58.433Z"
 }
