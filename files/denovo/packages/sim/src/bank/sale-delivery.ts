@@ -185,8 +185,14 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
         const after = amount(paying(g, cell) - fresh);
         const pooled = Math.max(0, after - (kept.get(cell)?.paying ?? 0) - amount(g.modified?.[cell] ?? 0));
         const principal = original.listing.lot.principal;
-        if (!due && !fresh && !(roll && bucket === last) && after)
-          check(g.coupon[cell] === row.coupon && g.remTerm[cell] === row.remaining);
+        // A workout elsewhere in this same cohort can reduce the
+        // weighted coupon and extend the average life. It must not
+        // change the terms bought on this unmodified slice.
+        if (!due && !fresh && !(roll && bucket === last) && after) {
+          const modified = material.loans.some(x => x.modified && cellOf(g, material, x) === cell);
+          check((g.coupon[cell] === row.coupon && g.remTerm[cell] === row.remaining) ||
+            (modified && Number(g.coupon[cell]) <= row.coupon && Number(g.remTerm[cell]) >= row.remaining));
+        }
         const limit = due ? 0 : mulDivFloor(principal, Math.min(before, after), before);
         return { ...row, pooled, limit, rate: g.coupon[cell], term: g.remTerm[cell], fresh };
       });
@@ -202,8 +208,10 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
         const taken = new Map<number, number>(), deliveries: WholeSale[] = [];
         for (const row of survivors) {
           const { original, cell, file, limit, coupon, remaining, pooled } = row;
-          check(g.coupon[cell] === row.rate && g.remTerm[cell] === row.term && g.late &&
-            (row.bucket || g.fresh[cell / g.buckets] === row.fresh));
+          const eased = amount(g.modified?.[cell] ?? 0) > 0;
+          check(g.late && (row.bucket || g.fresh[cell / g.buckets] === row.fresh) &&
+            ((g.coupon[cell] === row.rate && g.remTerm[cell] === row.term) ||
+              (eased && Number(g.coupon[cell]) <= Number(row.rate) && Number(g.remTerm[cell]) >= Number(row.term))));
           const id = key(cell, file?.id), now = available.get(id);
           const refusal: Refusal = { refused: original, reason: pledged.has(id) ? 'pledge' : 'stock' };
           if (!now || now.cell !== cell || !limit) return refusal;

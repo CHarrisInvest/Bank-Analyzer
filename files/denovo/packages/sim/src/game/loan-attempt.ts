@@ -22,6 +22,8 @@ type Context = TickCtx<BankConfig>;
 type Party = LoanListing['lot']['owner'];
 type Mandates = NonNullable<ReturnType<typeof lockLoanMandates>>;
 type Clearing = ReturnType<typeof loanClearing>;
+type RollSales = ReturnType<typeof traceWholeSales>;
+type RunoffSales = ReturnType<RollSales>;
 interface Sealed {
   mandates: Mandates;
   clear: Clearing;
@@ -99,9 +101,9 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     let matched: Map<LoanMatch, LoanListing> | undefined;
     let sales: LoanMatch[] = [];
     let prepared: IndustrySettlement['deliveries'] | undefined;
-    let rollSales: ReturnType<typeof traceWholeSales> | undefined;
-    let runoffSales: ReturnType<NonNullable<typeof rollSales>> | undefined;
-    let deliverSales: ReturnType<NonNullable<typeof runoffSales>> | undefined;
+    let rollSales: RollSales | undefined;
+    let runoffSales: RunoffSales | undefined;
+    let deliverSales: ReturnType<RunoffSales> | undefined;
     let player: WholeSales | undefined;
     let lock: Sealed | undefined;
     let currentContext: Context | undefined;

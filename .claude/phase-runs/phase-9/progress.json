@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 431,
+  "sequence": 432,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:42:30.371Z"
+    "heartbeat": "2026-12-22T09:43:39.831Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "ed134b34278a44b54b3c77cc17bea218d5507ec2",
+  "candidate": "c82e3fe2eeab274cbd91a565d63860405e131985",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
       "mode": "100644",
-      "blob": "0c365fbce5ce59b55aa018ad323c97423094047f",
-      "bytes": 13254,
-      "sha256": "a13c1a39ea496a619ac77dfc8f392eef6212097b1fcc7b1738ce702ba352c244"
+      "blob": "889883fafe6f9d4dd591cd28256e5a0a4d8f8caa",
+      "bytes": 13856,
+      "sha256": "ebbd5138b4197cd79295ee1ddd0b8e7010ee072baebfc85b20ff1d41a8356737"
     },
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
@@ -133,9 +133,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-attempt.ts",
       "mode": "100644",
-      "blob": "66574202fb310054a9b0862ae657e348b7e6b0ee",
-      "bytes": 12653,
-      "sha256": "18ed1cb63a56b37ef46ab317c1a7de42919464274858b82ec48b8a8877290107"
+      "blob": "efd33fb809179bb716dc7f87a5536f9a72f33e20",
+      "bytes": 12673,
+      "sha256": "974e17eaa1546fd942d7023d3d0df8bba1daff305619f95545b2ec449b3f4dda"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
@@ -3831,6 +3831,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c21-sim.json"
+      },
+      {
+        "id": "s27-c22-eslint",
+        "command": "pnpm exec eslint packages/sim/src/bank/sale-delivery.ts packages/sim/src/bank/matched-sales.ts packages/sim/src/bank/loan-inventory.ts packages/sim/src/game/loan-attempt.ts packages/sim/test/sale-delivery.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c22-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/sale-delivery.test.ts packages/sim/test/matched-sales.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-market-pledge.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c22-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3901,10 +3916,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C21 signed review charges, mixed receipts and sim types passed. Initial C22 player whole delivery per scope, no live wiring. Pause before checks."
+    "nextAction": "Run c22 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "6bc959674d32cb1d5b7e42ea41bfc45e32263dd0",
-  "event": "autosave",
-  "nonce": "2606aef4-d462-456a-b2a7-ee8f3921dd5b",
-  "recordedAt": "2026-12-22T09:42:30.371Z"
+  "parent": "6429a339203a19edc7f6d793d5a6165d9b75a7f6",
+  "event": "save",
+  "nonce": "b262e330-fd60-43eb-9843-692c8056b9db",
+  "recordedAt": "2026-12-22T09:43:39.831Z"
 }
