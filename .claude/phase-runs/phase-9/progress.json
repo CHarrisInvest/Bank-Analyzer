@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 388,
+  "sequence": 389,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:55:07.250Z"
+    "heartbeat": "2026-12-22T07:57:13.992Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "acd4fa95241c938e82ad9f6e59f1bfd412060f91",
@@ -1090,6 +1090,13 @@
       "blob": "956daf4062d367199ec3d44adc39b27ba36375b4",
       "bytes": 2881,
       "sha256": "3fa0a7876f2d0397c65aec25bab0ff4ce9f9f8505563b1fdae2ca058f3208a94"
+    },
+    {
+      "path": "s27-c16-lint-vitest.json",
+      "mode": "100644",
+      "blob": "5b83e1a75f0bd8bb3f388904d805b8cdf9701d15",
+      "bytes": 1514,
+      "sha256": "5ef878fe30558cb86b1201a2c7da8f03e31fc1231b14e3c2c80d895b8ab116eb"
     },
     {
       "path": "s27-c16-scope.md",
@@ -3233,12 +3240,16 @@
       {
         "id": "s27-c16-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-formation.ts packages/sim/src/businesses/syndications.ts packages/sim/test/primary-loans.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c16-lint-vitest.json"
       },
       {
         "id": "s27-c16-vitest",
         "command": "pnpm exec vitest run packages/sim/test/primary-loans.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c16-lint-vitest.json"
       },
       {
         "id": "s27-c16-sim",
@@ -3314,10 +3325,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c16 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "Initial C16 ESLint passed. Vitest 36/37, new county fixture initialized from original filings after bank warmup. Keep failure, capture sim types then finish new fixture with fresh builder."
   },
-  "parent": "a89930a067b2218dea0fc4198dcbac2f9b09a18e",
+  "parent": "d19a26da7f4d1d9ef184e41a5a761a2a0dc25ce0",
   "event": "save",
-  "nonce": "c755edaf-d773-47b3-a0db-ca3207627459",
-  "recordedAt": "2026-12-22T07:55:07.250Z"
+  "nonce": "15718798-f69a-4deb-b946-815316cf2536",
+  "recordedAt": "2026-12-22T07:57:13.992Z"
 }
