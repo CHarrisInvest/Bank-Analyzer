@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 345,
+  "sequence": 346,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:04:21.896Z"
+    "heartbeat": "2026-12-22T06:08:44.550Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
+  "candidate": "052a3765594649b07974357e4fb8448f02663bf1",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -89,6 +89,13 @@
       "sha256": "f312b978feb10e8ff928e156e51ae8cffd6bbc906f472e39eeab0f80b26710f0"
     },
     {
+      "path": "denovo/packages/sim/src/bank/material.ts",
+      "mode": "100644",
+      "blob": "3ecf31ba39cdf9531ae03b003cc59b4be7f1d494",
+      "bytes": 44623,
+      "sha256": "1ab51cb18f688ea9ba39aa810d291d9e9996bcbad39e5e872be36ff8a40316c2"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
       "mode": "100644",
       "blob": "a71beaa0f56d9136d23da81a78b1148d88ad3748",
@@ -115,6 +122,13 @@
       "blob": "10dd43d47c917c60d441137f618ffab5b4d945ef",
       "bytes": 5027,
       "sha256": "f12285dd65ab6360837c1353567ef8b20c00de3c9a9a1f408683615beb34deb1"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/loan-formation.ts",
+      "mode": "100644",
+      "blob": "afab958cb5d1597d6f4bc947d62c5819173e0eba",
+      "bytes": 7610,
+      "sha256": "b5359f01993de44d27ad93516fba3851ee9a63a91f18402e2b4fbc4916993683"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -154,9 +168,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-subscriptions.ts",
       "mode": "100644",
-      "blob": "d146b515c1ece65227f0c3e58687fbc13d2fa09f",
-      "bytes": 6345,
-      "sha256": "e9805d9a41a807e76d1b78a72ac0b4eee0b2fff69daf67b0eadaab8a7e2a707e"
+      "blob": "babf8bd760f7a23b4e856df9da1806d6e73f3be7",
+      "bytes": 6480,
+      "sha256": "75babedf1406238e26b9dcee8536684d28323eb18795dd5d5c94614c57b083e4"
     },
     {
       "path": "denovo/packages/sim/src/industry/matched-book.ts",
@@ -2797,8 +2811,8 @@
     "ciCheck": null,
     "nextAction": "C9m selected TERM-16134 from invented games. Live proof and fixture update pending. C10 initial formation per scope. Pause before tests."
   },
-  "parent": "96965ce465a3e7395e4425ca9bda755f90b27e1f",
-  "event": "save",
-  "nonce": "a0d1cb41-2e44-4b3c-87f8-70015f2f22ee",
-  "recordedAt": "2026-12-22T06:04:21.896Z"
+  "parent": "013e23e3e475b39742f3f1cc372009f650bd0127",
+  "event": "autosave",
+  "nonce": "65abf7b8-5c2b-4017-bace-bce65d0fbbbb",
+  "recordedAt": "2026-12-22T06:08:44.550Z"
 }

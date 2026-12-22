@@ -50,12 +50,14 @@ function coverage(offers: readonly { capacity: number }[], seats: number) {
 export function subscribeLoan(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: SubscriptionRequest) {
   const { desk, loan, month, room, market } = input;
   const { asked, borrower, product, tier, coupon, remaining, monthlyLoss } = loan;
-  const { panel, skin, products, hold } = c.config.syndications;
+  const { panel, skin, products } = c.config.syndications;
   const refuse = (reason: string) => ({ funded: false as const, reason, desk, remaining: room });
   for (const n of [month, desk.id, desk.expires, desk.legal, desk.house, desk.slots, desk.room,
     loan.id, asked, product, tier]) if (cents(n) < 0) throw new RangeError('Negative subscription term');
   if (!asked || !borrower || !loan.id || !Number.isFinite(loan.health) || !(market.stress >= 1 && Number.isFinite(market.stress)) ||
-    !(desk.hold >= hold.least && desk.hold <= 1)) throw new RangeError('Invalid subscription terms');
+    // The locked policy already bounds a Policy or Delegated hold. Manual
+    // may set any positive share. leadTerms tests agent skin in all modes.
+    !(desk.hold > 0 && desk.hold <= 1)) throw new RangeError('Invalid subscription terms');
   if (input.mode !== 'game' || desk.month !== month || desk.reason || month >= desk.expires ||
     input.failed?.has('player')) return refuse('Desk');
   if (loan.made !== month || loan.id !== input.book.nextId || !products.includes(String(c.loans[product]?.id)))
