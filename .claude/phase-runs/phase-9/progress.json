@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 269,
+  "sequence": 270,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:05:19.113Z"
+    "heartbeat": "2026-12-22T00:06:00.850Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -572,6 +572,13 @@
       "blob": "f8984e1674e64619a4533f0bf955991a4860bf63",
       "bytes": 1250,
       "sha256": "585ac5f035a50ccfd87cdb6e9f042a2ddc4a574ef4e1d81aeaf2aff49841c1e8"
+    },
+    {
+      "path": "s27-c2-scope.md",
+      "mode": "100644",
+      "blob": "a578f70b9df80c2cdb01063ed3724902d2e6f39b",
+      "bytes": 1927,
+      "sha256": "a634fb8189b551fb68bb15233044d80279f3f1e59cc61848549ccf146e77db1d"
     },
     {
       "path": "s27-checklist.md",
@@ -1194,9 +1201,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [
       "A",
       "B"
@@ -1882,10 +1889,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Continue approved C with a fresh bounded builder for matched-loan records, buyer basis and exact shared receipts. Five fixes spent. All other C requirements remain."
+    "nextAction": "Fresh C2 continuation in /workspace/scratch/stage27/c2. Implement the approved shared ownership and cash-flow record with focused tests. No live integration in this slice."
   },
-  "parent": "7c3775e6115f660d99f45ae29a68f4b0a5cf5f30",
+  "parent": "05f366668b92761052e7dfaf120fce9692b64c03",
   "event": "save",
-  "nonce": "16ebe05b-f6b8-4410-a395-e6b93f10e76e",
-  "recordedAt": "2026-12-22T00:05:19.113Z"
+  "nonce": "1ec9a2e8-c6a9-4166-83ce-bcc8f5bcf699",
+  "recordedAt": "2026-12-22T00:06:00.850Z"
 }
