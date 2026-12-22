@@ -3,13 +3,13 @@
  * separate borrower payments, interest streams or credit decisions. */
 import type { Catalog } from '../bank/catalog';
 import { PAYING, type MaterialLoan } from '../bank/material';
-import { minimumRetained } from '../businesses/syndication-book';
+import { leadTerms, minimumRetained } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import { retainedPositions, retainedServicer, retainedTicket, type RetainedRunoff } from './led-loans';
 import type { LoanMatch } from './loan-bids';
 import { marketBook } from './loan-market';
-import { verifyPrimary, type LedReceipt, type LedRight } from './matched-book';
+import type { LedReceipt, LedRight } from './matched-book';
 import { positionBalances, type MatchedLoan } from './matched-loans';
 import type { IndustryModel } from './model';
 
@@ -19,6 +19,24 @@ function check(ok: unknown): asserts ok {
 function amount(n: number): number {
   check(cents(n) >= 0);
   return n;
+}
+
+export function verifyPrimary(c: Catalog, loan: MatchedLoan) {
+  function check(ok: unknown) {
+    if (!ok) throw new RangeError('Invalid industry loan settlement');
+  }
+  const { listing, shares } = loan, { lot, grade } = listing;
+  const { products, panel, skin } = c.config.syndications;
+  const retained = lot.principal - lot.partial;
+  check(loan.primary && lot.agent !== undefined && cents(lot.agent) > 0 && shares[0]?.owner === 'player' &&
+    products.includes(String(c.loans[lot.product]?.id)) &&
+    Number.isSafeInteger(lot.product) && cents(lot.tier) >= 0 && lot.tier < c.tiers &&
+    lot.bucket === 0 && lot.cell === (lot.product * c.tiers + lot.tier) * c.credit.buckets &&
+    Number.isFinite(lot.coupon) && lot.coupon >= 0 && Number.isFinite(lot.remaining) && lot.remaining > 0 &&
+    Number.isFinite(listing.monthlyLoss) && listing.monthlyLoss >= 0 && typeof listing.borrower === 'string' &&
+    grade !== undefined && cents(grade) >= 0 && grade <= c.tiers && listing.outside === false && lot.whole === false &&
+    shares.length - 1 <= panel.members && shares.slice(1).every(s => s.face <= panel.ticket && s.owner !== 'player') &&
+    leadTerms(lot.principal, { house: retained, legal: retained, hold: 1, skin, room: panel.monthly, slots: 1 }).led);
 }
 
 /** The industry index can check the dated contracts without importing

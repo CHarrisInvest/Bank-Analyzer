@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 469,
+  "sequence": 470,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:15:12.914Z"
+    "heartbeat": "2026-12-22T11:19:40.224Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "80cd283b2d953ecf02e5cdaff12388c7e7143db5",
+  "candidate": "ba115f957093f76990f8833c1c949c48762715d7",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/bank/retained-runoff.ts",
       "mode": "100644",
-      "blob": "df69c220115dd725d9125c540ff71eec43528156",
-      "bytes": 10129,
-      "sha256": "97755bf291a77c98f0cd665a11ec9a8b8b56c7cc365311ad37ecc2db8014cfd4"
+      "blob": "d5335306603d9c54fe6a566b525cdb74e9a182c7",
+      "bytes": 12567,
+      "sha256": "ce31d7adc36fcb5d61ea4b25e3b9a091afcaf15594ad4bb81b95a42002083ad8"
     },
     {
       "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
@@ -301,9 +301,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-book.ts",
       "mode": "100644",
-      "blob": "b8714ee818647c5a29693ee9b6cd487900b324b6",
-      "bytes": 15189,
-      "sha256": "eb80205cdb0ae6a1470c298344d208ffc76d6a5f2cbab4c3702e08bff35ce982"
+      "blob": "c7ca921e2d51bb7789e6e06f2ca257d7fd3b6757",
+      "bytes": 17554,
+      "sha256": "0dba3525f2094a4f63bff12367d304f78ef7f5e6d96293e7d298d67fe333f164"
     },
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
@@ -315,16 +315,16 @@
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
       "mode": "100644",
-      "blob": "2519e20251b57ef6c08a812597fcfe79449e84ad",
-      "bytes": 66293,
-      "sha256": "90883c52f344b451f433ccb9a0e1c538eccd2c372fefc9575a8a3d42e03f86c4"
+      "blob": "55dcc7fa5485120831b9207b6814a32688892020",
+      "bytes": 66462,
+      "sha256": "c8d0ced1d837fd829c6fb7edfaecd2c865121daf4895cbd8cfd164430e7969e8"
     },
     {
       "path": "denovo/packages/sim/src/industry/retained-parts.ts",
       "mode": "100644",
-      "blob": "ec13297473e16c29f3771279ed0adf95a94c094b",
-      "bytes": 9983,
-      "sha256": "e364a377eea4f577b00b7b81e00f6e5da45ef20b4ffd8babb20b69aee0ba9cfc"
+      "blob": "bf9e8d5826dccfae2c9daea736832ffb1fda42d1",
+      "bytes": 11244,
+      "sha256": "4fbb3ddc4af6e6107bff60782f1665a4db476cc0f9186867f5412cb2fba867eb"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
@@ -4407,8 +4407,8 @@
     "ciCheck": null,
     "nextAction": "C27 positions lint, 53 tests and sim typecheck passed. C28 open-panel accounting for retained sales after service per scope. Pause before checks."
   },
-  "parent": "c8dcf366f59eeff9df7c34f89c24912b32dc5dd9",
-  "event": "save",
-  "nonce": "d5ccd712-a9b3-4233-bf38-b53fbcb4fb8e",
-  "recordedAt": "2026-12-22T11:15:12.914Z"
+  "parent": "2614ba3063a9f855e5e47366e8afc5bf7b51bd60",
+  "event": "autosave",
+  "nonce": "09efc6d1-2bdd-429e-b476-603db3ebd0e7",
+  "recordedAt": "2026-12-22T11:19:40.224Z"
 }

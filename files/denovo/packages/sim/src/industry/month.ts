@@ -28,11 +28,13 @@ import { capitalPlan, planHolds, type BankCapital } from './capital';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
 import { traceLoanSources, type DeliveryCheck, type LoanSources } from './loan-delivery';
-import { prepareSettlement, type IndustrySettlement } from './matched-book';
+import { readRetainedClose } from '../bank/retained-runoff';
+import { withRetainedRunoff, type IndustrySettlement } from './matched-book';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
 import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, validRights, type IndustryState } from './state';
 
+const prepareSettlement = withRetainedRunoff(readRetainedClose);
 const DAY_COUNT_BASIS = 365;
 const MONTHS_PER_QUARTER = 3;
 /** A percentage point, as a rate. */
@@ -150,7 +152,7 @@ export interface OpenIndustryMonth {
   deliver(state: IndustryState, claims: IndustrySettlement['claims']): DeliveryCheck;
   /** Post a single batch after accrual. A rejected batch has no effects.
    * Use the returned C2 records for the other side and the audit trail. */
-  settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal'>;
+  settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal' | 'sales'>;
   /** After settlement, recognize tax and dividends, fund and publish results once. */
   close(state: IndustryState): IndustryFlows;
   /** Release scratch on an interrupted tick. The caller must discard its mutated state too. */
@@ -1011,7 +1013,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       settle(current, order) {
         check(current, 'accrued');
         if (settled || !openingAcl) throw new Error('Industry loans already settled');
-        const { reductions, transfers, journal, matched, issued, serviced } = prepareSettlement(model, state,
+        const { reductions, transfers, journal, matched, issued, serviced, sales } = prepareSettlement(model, state,
           order, volume, (bank) => tick.balances(bank).cash, true, traced?.verify(order, fundingOf));
         // Recompute one month's ACL target from the opening allowance,
         // never a second month's adjustment on the new ownership.
@@ -1048,7 +1050,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         if (matched.rights.length) state.matched = matched;
         else if (state.matched) delete state.matched;
         settled = true;
-        return { issued, serviced, journal };
+        return { issued, serviced, journal, ...(sales && { sales }) };
       },
       close(current) {
         check(current, 'accrued');

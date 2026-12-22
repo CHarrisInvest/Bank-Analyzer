@@ -3,7 +3,9 @@
  * the very same issued rights and service rows, in integer cents. */
 import { syndicationPolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
-import { leadTerms } from '../businesses/syndication-book';
+import type { MaterialLoan } from '../bank/material';
+import type { readRetainedClose, RetainedClose } from '../bank/retained-runoff';
+import { placeRetainedPart, serviceRetainedParts, verifyPrimary, type RetainedReceipt } from './retained-parts';
 import { serviceLedLoan, type LeadMonth } from './led-loans';
 import { cents, roundHalfAway } from '../core/money';
 import type { LoanRemovals } from './loan-delivery';
@@ -21,10 +23,16 @@ export interface IndustrySettlement {
   /** Final authorized B matches. A traced AI sale keeps its original
    * ticket and signed terms. Its physical reductions travel separately.
    * The caller delivers the player side, including cash checks. */
-  readonly deliveries: Parameters<typeof issueMatchedLoans>[1];
+  readonly deliveries: readonly (Parameters<typeof issueMatchedLoans>[1][number] & {
+    /** Actual terminal file before the sale. stock is its full retained
+     * balance. The offered face and fills are in the single B match. */
+    readonly retained?: MaterialLoan;
+  })[];
+  /** Transient, authenticated by the open tick, never persisted. */
+  readonly runoff?: RetainedClose;
   readonly claims: Claims;
   /** Exactly one receipt per outstanding right, including claims only. */
-  readonly receipts: readonly (MatchedMonth | LedReceipt)[];
+  readonly receipts: readonly (MatchedMonth | LedReceipt | RetainedReceipt)[];
 }
 
 function check(ok: unknown): asserts ok {
@@ -39,20 +47,7 @@ function account(bank: number, book: number) {
 // on the same right, even if the original write-down rounded to zero.
 export type LedRight = MatchedLoan & { readonly liquidating?: true };
 
-export function verifyPrimary(c: Catalog, loan: MatchedLoan) {
-  const { listing, shares } = loan, { lot, grade } = listing;
-  const { products, panel, skin } = c.config.syndications;
-  const retained = lot.principal - lot.partial;
-  check(loan.primary && lot.agent !== undefined && cents(lot.agent) > 0 && shares[0]?.owner === 'player' &&
-    products.includes(String(c.loans[lot.product]?.id)) &&
-    Number.isSafeInteger(lot.product) && cents(lot.tier) >= 0 && lot.tier < c.tiers &&
-    lot.bucket === 0 && lot.cell === (lot.product * c.tiers + lot.tier) * c.credit.buckets &&
-    Number.isFinite(lot.coupon) && lot.coupon >= 0 && Number.isFinite(lot.remaining) && lot.remaining > 0 &&
-    Number.isFinite(listing.monthlyLoss) && listing.monthlyLoss >= 0 && typeof listing.borrower === 'string' &&
-    grade !== undefined && cents(grade) >= 0 && grade <= c.tiers && listing.outside === false && lot.whole === false &&
-    shares.length - 1 <= panel.members && shares.slice(1).every(s => s.face <= panel.ticket && s.owner !== 'player') &&
-    leadTerms(lot.principal, { house: retained, legal: retained, hold: 1, skin, room: panel.monthly, slots: 1 }).led);
-}
+export { verifyPrimary } from './retained-parts';
 
 function servicePrimary(c: Catalog, loan: LedRight, receipt: LedReceipt) {
   verifyPrimary(c, loan);
@@ -102,10 +97,28 @@ function servicePrimary(c: Catalog, loan: LedRight, receipt: LedReceipt) {
 /** No writes to the open panel, including on a rejected last ticket.
  * The open tick always enforces live terms. The arithmetic examples
  * separately exercise hypothetical contracts and undecorated fills. */
-export function prepareSettlement(model: IndustryModel, s: IndustryState, order: IndustrySettlement,
+// Bind the bank's live reader at the month boundary to avoid a runtime
+// dependency back through the ordinary loan book. The standalone journal
+// has no right to accept material observations for a split.
+export const prepareSettlement = prepare.bind(null, undefined);
+export function withRetainedRunoff(read: typeof readRetainedClose) {
+  return prepare.bind(null, read);
+}
+
+function prepare(read: typeof readRetainedClose | undefined, model: IndustryModel, s: IndustryState, order: IndustrySettlement,
   originated: Float64Array, available: (bank: number) => number, live = false, traced?: LoanRemovals) {
   const { catalog: c, month, claims, receipts, deliveries } = order;
   check(month === s.creditMonths - 1 && validRights(model, s));
+  const observed = new Map<string, ReturnType<typeof readRetainedClose>[number]>();
+  if (order.runoff !== undefined) {
+    check(live && read);
+    for (const item of read(order.runoff, c, month)) {
+      const id = item.title.loan.id;
+      check(!observed.has(id));
+      observed.set(id, item);
+    }
+    check(observed.size);
+  }
   const B = model.books.length;
   const rights: { book: number; loan: MatchedLoan }[] = [];
   const entries = new Map<number, ReturnType<typeof account>>();
@@ -124,6 +137,14 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
     return row;
   }
 
+  function buy(buyer: number, book: number, cost: number) {
+    const row = entry(buyer, book);
+    check(s.marketed[buyer] === -1 && !s.enforcement[buyer] && !s.runMonths[buyer] && !s.emergency[buyer]);
+    row.spent = cents(row.spent + cost);
+    row.cash = cents(row.cash - cost);
+  }
+
+  const files = new Map<number, { file: MaterialLoan; cell: number }>();
   const due = new Map(receipts.map((r) => [r.id, r]));
   check(due.size === receipts.length);
   const material = new Set<number>();
@@ -134,13 +155,26 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
     const lot = loan.listing.lot;
     check(receipt && receipt.month === month && route(lot.product) === book);
     due.delete(loan.id);
+    const observation = observed.get(loan.id);
+    if (observation) {
+      check(loan.primary && JSON.stringify(loan) === JSON.stringify(observation.title.loan) &&
+        JSON.stringify(receipt) === JSON.stringify(observation.receipt));
+      observed.delete(loan.id);
+      const { file, cell } = observation;
+      if (file && cell !== undefined) files.set(file.id, { file, cell });
+    }
     function service(r: MatchedMonth | LedReceipt): Service {
       if ('events' in r) {
         check(loan.primary && (!live || r.servicingFee === fee) && !material.has(loan.primary.loan));
         material.add(loan.primary.loan);
-        return servicePrimary(c, loan, r);
+        if (loan.placements !== undefined) {
+          check(observation?.runoff && 'runoff' in r);
+          return serviceRetainedParts(c, loan, { ...observation.receipt, runoff: observation.runoff });
+        }
+        check(!('runoff' in r));
+        return servicePrimary(c, loan, observation?.receipt ?? r);
       }
-      check(loan.primary === undefined && lot.agent === undefined && !('liquidating' in loan) &&
+      check(!('runoff' in r) && loan.primary === undefined && lot.agent === undefined && !('liquidating' in loan) &&
         !('begin' in r || 'close' in r || 'servicingFee' in r || 'restructured' in r) && !r.movements.some(m => m.kind === 'taken'));
       return serviceMatchedLoan(c.credit, loan, r);
     }
@@ -157,10 +191,29 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
     }
     return result;
   });
-  check(!due.size);
+  check(!due.size && !observed.size);
 
   const seen = new Set<string>();
-  const batch = deliveries.map((delivery) => {
+  // Do not issue a new right. Service has already accrued this month
+  // to the previous slots, including any releases of purchase basis.
+  const resales = deliveries.filter(d => d.retained !== undefined);
+  const sales = resales.map(({ match, retained, stock, remaining, primary, opening }) => {
+    const { lot } = match.listing;
+    check(retained && live && primary === undefined && opening === undefined && lot.material !== undefined);
+    const source = files.get(lot.material);
+    const right = rights.find(x => x.loan.primary?.loan === lot.material);
+    check(right && source && JSON.stringify(source.file) === JSON.stringify(retained) &&
+      source.cell === lot.cell && source.file.balance === stock && right.loan.primary?.rate === lot.coupon &&
+      right.loan.remaining === remaining && remaining === lot.remaining);
+    const sale = placeRetainedPart(c, right.loan, source.file, match);
+    check(!seen.has(sale.placement.ticket));
+    seen.add(sale.placement.ticket);
+    files.delete(lot.material);
+    right.loan = sale.loan;
+    for (const purchase of sale.purchases) buy(purchase.owner, right.book, purchase.cost);
+    return structuredClone({ ...sale, file: source.file, match });
+  }).sort((a, b) => a.placement.ticket < b.placement.ticket ? -1 : a.placement.ticket > b.placement.ticket ? 1 : 0);
+  const batch = deliveries.filter(d => d.retained === undefined).map((delivery) => {
     const issued = issueMatchedLoans(month, [delivery], seen)[0];
     if (!issued) throw new RangeError('Missing industry delivery');
     seen.add(issued.ticket);
@@ -219,11 +272,7 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
       rights.push({ book, loan });
       for (const share of loan.shares) {
         if (typeof share.owner !== 'number' || share.owner === owner) continue;
-        const buyer = share.owner;
-        const row = entry(buyer, book);
-        check(s.marketed[buyer] === -1 && !s.enforcement[buyer] && !s.runMonths[buyer] && !s.emergency[buyer]);
-        row.spent = cents(row.spent + share.cost);
-        row.cash = cents(row.cash - share.cost);
+        buy(share.owner, book, share.cost);
       }
     }
     for (const r of sale.accrued) {
@@ -280,5 +329,5 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
   });
   // Detached copies keep the returned journal independent of future ticks
   // and prevent a consumer from changing the bank's title through that journal.
-  return { reductions, transfers, journal, matched: { positions, rights: structuredClone(rights) }, issued, serviced };
+  return { reductions, transfers, journal, matched: { positions, rights: structuredClone(rights) }, issued, serviced, ...(sales.length && { sales }) };
 }
