@@ -514,32 +514,39 @@ export function actOnRetainedLoans(catalog: Catalog, book: LoanBook, ledger: Led
   const { material, grid } = book;
   const files = new Map(material.loans.map(file => [file.id, file]));
   const seen = new Set<number>();
-  const check = (ok: unknown) => {
+  function check(ok: unknown): asserts ok {
     if (!ok) throw new RangeError('Invalid retained loan opening');
-  };
+  }
   check(period === openPeriod(ledger) && files.size === material.loans.length &&
     (!opening.length || material.agentEvents?.length === 0));
   for (const { loan, begin } of opening) {
     verifyPrimary(catalog, loan);
     const { reading, stage } = begin, { lot } = loan.listing;
     const file = files.get(reading.loan);
-    check(loan.month === period - 1 && loan.primary?.loan === reading.loan &&
+    check(loan.month === period - 1 && loan.primary && loan.primary.loan === reading.loan &&
       lot.material === reading.loan && !seen.has(reading.loan) &&
+      Number.isInteger(stage) && stage >= PAYING && stage <= LATE.liquidation &&
       reading.paying === (stage === PAYING && reading.balance > 0) &&
+      reading.paying === (loan.primary.paying && reading.balance > 0) &&
       (stage === LATE.liquidation) === !!loan.liquidating);
     seen.add(reading.loan);
     if (!file) {
-      check(!reading.balance && (loan.primary?.paying || !loan.primary?.balance));
+      check(reading.balance === 0 && stage === PAYING && (loan.primary.paying || !loan.primary.balance));
       continue;
     }
     check(file.agent === lot.agent && file.product === lot.product && file.tier === lot.tier &&
       file.made === loan.listing.month && file.borrower === loan.listing.borrower && !file.lead && !file.sbaSold &&
+      file.lent === lot.principal - lot.partial && file.participated === lot.partial && file.share === file.lent / lot.principal &&
+      cents(file.balance) > 0 && file.balance <= loan.primary.balance && (reading.paying || file.balance === loan.primary.balance) &&
       file.balance === reading.balance && file.stage === stage && file.modified === begin.modified &&
       grid.coupon[cellOf(grid, material, file)] === reading.rate);
   }
   check(material.loans.every(file => file.agent === undefined || seen.has(file.id)));
 
-  const done = actOnLoans(catalog, grid, material, settings, actions, period, draws,
+  // The market owns signed sales and participations. Never execute
+  // the old automatic sale for an unfilled or unavailable piece.
+  const queue = actions.filter(x => x.action !== 'sell' && x.action !== 'participate');
+  const done = actOnLoans(catalog, grid, material, settings, queue, period, draws,
     createActionResults(catalog.loans.length), market?.stress ?? 1);
   const applied = done.applied.filter(x => seen.has(x.loan));
   // Only the collectible second note is scheduled separately. Keep

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 353,
+  "sequence": 354,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:23:48.995Z"
+    "heartbeat": "2026-12-22T06:25:17.717Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "ea8df974757e3f8ad2cd21c317efbb49cc4b8374",
+  "candidate": "6598d393cd9e141902deda349498de826fe25ad1",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -63,9 +63,9 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
       "mode": "100644",
-      "blob": "ea35bb84b60fcd8c5f37cbebffdd70cd0af74426",
-      "bytes": 65031,
-      "sha256": "7e1d42e203c2c77374eb5bd3ea2697ae6493d859ee1738f9ed202a8939987072"
+      "blob": "a90313c5eb77af0db6cc65e3798e6633f10438df",
+      "bytes": 65717,
+      "sha256": "c0ac8d5af128198d7f1e544d7b5444ea5eb99b5af5c68b7d33b4310a0e8e3d9d"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
@@ -91,9 +91,9 @@
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
-      "blob": "ef23e561b8df35b73e3cde935bfcc326957d1f2c",
-      "bytes": 45617,
-      "sha256": "26276632979acf076a5433134dba75a1c21b5d8398f8dabe6de1b911b38b0f3d"
+      "blob": "6a16d26b96ecfa4f8db8c9a702fd45cf1a846c38",
+      "bytes": 45621,
+      "sha256": "16b9c7481acb471f0782773539397db27993c5bfc2f836346bcecdb82567449f"
     },
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
@@ -224,9 +224,9 @@
     {
       "path": "denovo/packages/sim/test/led-recoveries.test.ts",
       "mode": "100644",
-      "blob": "e7345bcfbeaf7c84eb24aa5970c2c124e6a6a011",
-      "bytes": 14132,
-      "sha256": "658def9a2c860eff58099cfb30913e2e2fc7a3a3ff71528fcbaa69a83b44cec3"
+      "blob": "5c6453d18981aad784de032dc4850574d5ab7206",
+      "bytes": 15368,
+      "sha256": "26ea604ff3b444ceaac37a95a6154e959f329b71b74a624e80e48673277f8a2d"
     },
     {
       "path": "denovo/packages/sim/test/led-settlement.test.ts",
@@ -2802,6 +2802,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c10-sim.json"
+      },
+      {
+        "id": "s27-c11-eslint",
+        "command": "pnpm exec eslint packages/sim/src/bank/material.ts packages/sim/src/bank/loan-book.ts packages/sim/test/led-recoveries.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c11-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/led-recoveries.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/workouts.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/material.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c11-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -2872,10 +2887,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C10 63/63 and lint and sim types passed. Initial C11 per-loan retained recovery calendar and applied workout evidence. Pause before testing."
+    "nextAction": "Run c11 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "cba0ff1bdd390bad34db6d9a041c5b636e4aa263",
-  "event": "autosave",
-  "nonce": "d66bc712-8cc0-4a6b-9dcc-1360a93b832e",
-  "recordedAt": "2026-12-22T06:23:48.995Z"
+  "parent": "80b57feceda34023313528e8533355ef41f6bcc8",
+  "event": "save",
+  "nonce": "8f7afa89-8f6d-4638-b298-4c9f2e7dffa1",
+  "recordedAt": "2026-12-22T06:25:17.717Z"
 }

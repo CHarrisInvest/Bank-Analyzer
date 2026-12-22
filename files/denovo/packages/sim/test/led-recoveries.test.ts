@@ -228,6 +228,25 @@ describe('the ordinary retained calendar and matched claims', () => {
     expect(repeat.workouts).toEqual([]);
   });
 
+  it('keeps the actual modification if a later collateral call discharges the piece', () => {
+    const books = troubled(), opening = begin(books);
+    const { loans, ledger } = books.s.bank, m = books.s.meta.monthIndex;
+    const rng = derivedRng(17n, 'credit', 1, m);
+    const call = vi.spyOn(rng, 'chance').mockReturnValue(true);
+    const result = actOnRetainedLoans(c, loans, ledger, m, settings, [
+      restructure(1, 'abNote'), { loan: 1, action: 'secure' }, restructure(1),
+      { loan: 3, action: 'sell' }, restructure(4), { loan: 4, action: 'participate', share: 0.5 },
+    ], rng, opening);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(result.workouts).toEqual([1]);
+    expect(result.applied).toMatchObject([{ program: 'abNote', written: 10000, back: 3000 }]);
+    expect(loans.material.month.left).toBe(30000);
+    expect(loans.material.loans.map(x => [x.id, x.balance])).toEqual([[2, 40000], [3, 40000], [4, 40000]]);
+    expect(loans.recoveries.reduce((sum, x) => sum + x, 0)).toBe(3000);
+    const { receipts } = prepareLedSettlement(c, books.s, { opening, workouts: result.workouts, funded: [] });
+    expect(receipts[0]).toMatchObject({ close: { balance: 0 }, events: [result.applied[0]?.event] });
+  });
+
   it('refuses an incomplete or stale opening before acting and leaves the synthetic calendar pooled', () => {
     const books = troubled(), opening = begin(books);
     const { loans, ledger } = books.s.bank, m = books.s.meta.monthIndex;

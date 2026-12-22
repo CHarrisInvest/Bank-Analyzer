@@ -756,7 +756,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         const cell = cellOf(grid, book, loan);
         const written = Math.min(loan.balance, roundHalfAway(loan.balance * program.forgiven));
         const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
-        const event: AgentEvent | undefined = written && loan.agent !== undefined
+        const event: AgentEvent | undefined = written > 0 && loan.agent !== undefined
           ? { loan: id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) }
           : undefined;
         out.applied.push({ month, loan: id, product: loan.product, program: program.id, stage: loan.stage,
