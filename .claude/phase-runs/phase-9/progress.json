@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 351,
+  "sequence": 352,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:19:40.687Z"
+    "heartbeat": "2026-12-22T06:21:44.798Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "599d8f4d4ef80259f855575a7aa86c16e909c387",
+  "candidate": "f3aa7c5126eba4f34c447b123bdac35a7686f66d",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -63,9 +63,9 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
       "mode": "100644",
-      "blob": "88770d83ab60455295a3bd415a585bc71fd7ba6c",
-      "bytes": 61654,
-      "sha256": "360fe3c950d8a91ed75803ef2d045d4f5573d8cbcdc5de68e8ab8327b88727fa"
+      "blob": "ea35bb84b60fcd8c5f37cbebffdd70cd0af74426",
+      "bytes": 65031,
+      "sha256": "7e1d42e203c2c77374eb5bd3ea2697ae6493d859ee1738f9ed202a8939987072"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
@@ -2867,8 +2867,8 @@
     "ciCheck": null,
     "nextAction": "C10 63/63 and lint and sim types passed. Initial C11 per-loan retained recovery calendar and applied workout evidence. Pause before testing."
   },
-  "parent": "eb35c69e60a31e3b3c1b9b4b11f5d7091ba7843d",
+  "parent": "dee47d6e327735adab9f488221f01dc0e86068cc",
   "event": "autosave",
-  "nonce": "00df3b0f-f479-4b96-acee-fc27a7b87658",
-  "recordedAt": "2026-12-22T06:19:40.687Z"
+  "nonce": "01a0e84d-53b7-4bf7-8a8e-5d95615da4fe",
+  "recordedAt": "2026-12-22T06:21:44.798Z"
 }

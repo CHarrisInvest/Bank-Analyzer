@@ -12,15 +12,17 @@ import type {SbaPosition} from '@denovo/config';
  * quarter, when the vintages roll: fixed rates that reset and hybrids past their fixed years
  * take the quarter's rate, and balloons come due.
  */
-import { credit, debit, post, type Ledger, type PostingLine } from '../accounting/ledger';
+import { credit, debit, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { createBookConditions, ordinaryConditions, type BookConditions } from '../credit/conditions';
 import { addLifetimeLosses, createAllowanceForecast, createAllowanceWork, ordinaryForecast, type AllowanceForecast } from '../credit/allowance';
-import { collectRecoveries, createDelinquencyFlows, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
+import { collectRecoveries, createDelinquencyFlows, recoveryDue, scheduleRecoveries, stepDelinquency } from '../credit/delinquency';
 import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
-import { actOnLoans, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, payingAt, payingCellsRead, stepMaterial, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
+import type { LedSources } from '../businesses/led-settlement';
+import { verifyPrimary } from '../industry/matched-book';
+import { actOnLoans, cellOf, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, PAYING, payingAt, payingCellsRead, stepMaterial, type ActionResults, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
 import { beginSalesMonth, createSalesBook, noteDiscount, poolPrice, type SaleMarket, type SalesBook } from './sales';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
@@ -497,6 +499,66 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
 export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket): number {
   if (book.material.loans.length === 0) return 0;
   const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1);
+  return postLoanActions(catalog, book, ledger, period, done);
+}
+
+/**
+ * In a matched month (including a projection of existing rights), use
+ * this in place of actOnMaterialLoans. Pass readLedOpening after maturity
+ * and before actions. The same opening and returned workouts go to the
+ * desk at close. Synthetic panels keep the original pooled calendar.
+ */
+export function actOnRetainedLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number,
+  settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null,
+  opening: LedSources['opening'], market?: SaleMarket) {
+  const { material, grid } = book;
+  const files = new Map(material.loans.map(file => [file.id, file]));
+  const seen = new Set<number>();
+  const check = (ok: unknown) => {
+    if (!ok) throw new RangeError('Invalid retained loan opening');
+  };
+  check(period === openPeriod(ledger) && files.size === material.loans.length &&
+    (!opening.length || material.agentEvents?.length === 0));
+  for (const { loan, begin } of opening) {
+    verifyPrimary(catalog, loan);
+    const { reading, stage } = begin, { lot } = loan.listing;
+    const file = files.get(reading.loan);
+    check(loan.month === period - 1 && loan.primary?.loan === reading.loan &&
+      lot.material === reading.loan && !seen.has(reading.loan) &&
+      reading.paying === (stage === PAYING && reading.balance > 0) &&
+      (stage === LATE.liquidation) === !!loan.liquidating);
+    seen.add(reading.loan);
+    if (!file) {
+      check(!reading.balance && (loan.primary?.paying || !loan.primary?.balance));
+      continue;
+    }
+    check(file.agent === lot.agent && file.product === lot.product && file.tier === lot.tier &&
+      file.made === loan.listing.month && file.borrower === loan.listing.borrower && !file.lead && !file.sbaSold &&
+      file.balance === reading.balance && file.stage === stage && file.modified === begin.modified &&
+      grid.coupon[cellOf(grid, material, file)] === reading.rate);
+  }
+  check(material.loans.every(file => file.agent === undefined || seen.has(file.id)));
+
+  const done = actOnLoans(catalog, grid, material, settings, actions, period, draws,
+    createActionResults(catalog.loans.length), market?.stress ?? 1);
+  const applied = done.applied.filter(x => seen.has(x.loan));
+  // Only the collectible second note is scheduled separately. Keep
+  // gross forgiveness in the ordinary product ledger and the unrelated
+  // recoveries pooled. Opening already shifted the ring (03 §2).
+  const { fromMonth, toMonth } = catalog.credit.config.recoveries;
+  for (const { product, back } of applied) {
+    if (!back) continue;
+    done.recoverable[product] = Number(done.recoverable[product]) - back;
+    for (let age = fromMonth; age <= toMonth; age++) {
+      const slot = product * toMonth + age - 1;
+      book.recoveries[slot] = cents(Number(book.recoveries[slot]) + recoveryDue(catalog.credit, back, age));
+    }
+  }
+  const downgraded = postLoanActions(catalog, book, ledger, period, done);
+  return { downgraded, workouts: applied.map(x => x.loan), applied };
+}
+
+function postLoanActions(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, done: ActionResults): number {
   const { chart, roles } = catalog;
   const cost = roundHalfAway(done.reviews * catalog.config.material.review.cost * 100);
   if (cost > 0) post(chart, ledger, { period, phase: 'originations', source: 'loans.reviewed', lines: [debit(roles.loanReview, cents(cost)), credit(roles.cash, cents(cost))] });
