@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 313,
-  "lock": {
-    "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
-    "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:51:53.527Z"
-  },
+  "sequence": 314,
+  "lock": null,
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
   "files": [
@@ -2432,8 +2428,8 @@
     "ciCheck": null,
     "nextAction": "Await narrow baseline authority for two live fixture setups in s27-c6-fixture-choice.md. On approval preserve every assertion and the original as a refusal case, continue initial Stage 27 C serially. No sixth fix, merge or deployment."
   },
-  "parent": "a56619539bf408f3fbcbc47da55c2c2fe2e6d40c",
-  "event": "save",
-  "nonce": "007ac906-d953-4e62-8cbd-e922316c3969",
-  "recordedAt": "2026-12-22T02:51:53.527Z"
+  "parent": "824a8b3e1deeb974bf829a9a6e245edd33d71cb7",
+  "event": "release",
+  "nonce": "9999ef3d-652d-4adf-9be3-b47775868fe9",
+  "recordedAt": "2026-12-22T02:52:32.594Z"
 }
