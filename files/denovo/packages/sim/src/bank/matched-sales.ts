@@ -115,19 +115,33 @@ function verifyRetained(c: Catalog, s: State, locked: NonNullable<Lock>, work: W
       positions.set(bp, pos);
     });
   }
-  const paid = new Map<number, number>();
-  for (const d of deliveries) for (const f of d.match.fills) if (typeof f.buyer === 'number')
-    paid.set(f.buyer, amount((paid.get(f.buyer) ?? 0) + amount(f.consideration)));
+  // Cash includes old receipts and any simultaneous sales. Compare gross
+  // purchases independently so a sale cannot hide an unpaid subscription.
+  const payments = new Map<number, { cash: number; spent: number }>();
+  function payment(owner: number | 'player' | 'outside', cash: number, spent = 0) {
+    if (typeof owner !== 'number') return;
+    const prior = payments.get(owner);
+    payments.set(owner, { cash: cents((prior?.cash ?? 0) + cents(cash)),
+      spent: cents((prior?.spent ?? 0) + cents(spent)) });
+  }
+  for (const d of deliveries) for (const f of d.match.fills) {
+    payment(f.buyer, -f.consideration, amount(f.consideration));
+    payment(d.match.listing.lot.owner, f.consideration);
+  }
+  for (const x of result.serviced) for (const row of x.rows) payment(row.owner, row.cash);
+  for (const x of result.issued) for (const row of x.accrued) payment(row.owner, row.cash);
+  let prior = -1;
   for (const j of result.journal) {
-    check(j.bp === j.bank * books + j.book);
-    paid.set(j.bank, amount((paid.get(j.bank) ?? 0) - amount(j.spent)));
+    check(j.bp > prior && j.bp === j.bank * books + j.book && payments.has(j.bank));
+    prior = j.bp;
+    payment(j.bank, -j.cash, -amount(j.spent));
     if (!affected.delete(j.bp)) continue;
     const pos = positions.get(j.bp), actual = industry.matched.positions[j.bp];
     check(pos && actual && actual.face === pos.face && actual.basis === pos.basis &&
       j.carrying === actual.ordinary + (pos.face + pos.basis) / 100 &&
       j.gross === Math.max(0, actual.ordinary) + pos.face / 100 && industry.sheet[j.line] === j.carrying);
   }
-  check(!affected.size && [...paid.values()].every(n => !n));
+  check(!affected.size && [...payments.values()].every(x => !x.spent && !x.cash));
 }
 
 /** Pass the final C3 batch and result together, once. The caller preserves
