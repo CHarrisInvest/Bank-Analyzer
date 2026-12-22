@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 354,
+  "sequence": 355,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:25:17.717Z"
+    "heartbeat": "2026-12-22T06:28:43.749Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "6598d393cd9e141902deda349498de826fe25ad1",
@@ -810,6 +810,13 @@
       "blob": "4673f439b6e5ff4fc04e53dd2ae45eadd78c9719",
       "bytes": 7456,
       "sha256": "d4ba8a96299849fa0d1442b0cc238312298b6727b78205a7461ff298e3932e2b"
+    },
+    {
+      "path": "s27-c11-lint-vitest.json",
+      "mode": "100644",
+      "blob": "a50b3326f7aa9f95624925072b7d68858ab145dd",
+      "bytes": 1479,
+      "sha256": "29a144b7d3106831a5a3fd2e7ddfbe3a04af714207db65eea545246f6fbd47e9"
     },
     {
       "path": "s27-c11-scope.md",
@@ -2806,12 +2813,16 @@
       {
         "id": "s27-c11-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/material.ts packages/sim/src/bank/loan-book.ts packages/sim/test/led-recoveries.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c11-lint-vitest.json"
       },
       {
         "id": "s27-c11-vitest",
         "command": "pnpm exec vitest run packages/sim/test/led-recoveries.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/workouts.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/material.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c11-lint-vitest.json"
       },
       {
         "id": "s27-c11-sim",
@@ -2887,10 +2898,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c11 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C11 ESLint exit 0 and 72/72 across six files. Capture sim typecheck before C12 quarterly mandates and named exposure."
   },
-  "parent": "80b57feceda34023313528e8533355ef41f6bcc8",
+  "parent": "a9c323c1f24a08888f969c48136e3a9d6cf45ab6",
   "event": "save",
-  "nonce": "8f7afa89-8f6d-4638-b298-4c9f2e7dffa1",
-  "recordedAt": "2026-12-22T06:25:17.717Z"
+  "nonce": "816d2dbb-dd85-4aed-9dfb-b2c382bdc2ee",
+  "recordedAt": "2026-12-22T06:28:43.749Z"
 }

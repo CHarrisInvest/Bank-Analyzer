@@ -1,0 +1,36 @@
+{
+  "tip": "a9c323c1f24a08888f969c48136e3a9d6cf45ab6",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "6598d393cd9e141902deda349498de826fe25ad1",
+  "patchSha256": "20792b7724a2d8cf7f476691e09fdc79ab4abef6b62ae6f9d95c44282e1c16c6",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c11-eslint",
+      "command": "pnpm exec eslint packages/sim/src/bank/material.ts packages/sim/src/bank/loan-book.ts packages/sim/test/led-recoveries.test.ts",
+      "start": "2026-12-22T06:25:45.240+00:00",
+      "end": "2026-12-22T06:25:51.391+00:00",
+      "ms": 6151,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c11-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/led-recoveries.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/workouts.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/material.test.ts",
+      "start": "2026-12-22T06:25:51.398+00:00",
+      "end": "2026-12-22T06:28:13.207+00:00",
+      "ms": 141809,
+      "exit": 0,
+      "sha256": "dcc00abc67729ffd223cfa7884165e484b7f5dd9d700e4300f30db093bbbc505",
+      "summary": [
+        "Test Files  6 passed (6)",
+        "Tests  72 passed (72)",
+        "Duration  140.70s (tests 69%, import 27%, transform 4%)"
+      ]
+    }
+  ]
+}
