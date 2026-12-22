@@ -138,6 +138,13 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         }
         // The month's approvals join the pipeline, and what is due closes, as far as the bank's offices can close it.
         const lenders=lendingCapacityOf(catalog,state);
+        if (work.loans.trade && state.entityBooks?.syndications?.some(d => d.plan?.slots)) {
+          const prior = lendingCapacityOf(catalog, work.loans.trade.prior);
+          for (const id of config.syndications.products) {
+            const family = Number(catalog.loanFamily[catalog.loans.findIndex(p => p.id === id)]);
+            lenders[family] = Math.min(Number(lenders[family]), Number(prior[family]));
+          }
+        }
         const office=state.mortgages?prepareMortgage(catalog,state,loanPlan,lenders):undefined;
         advancePipeline(catalog, bank.loans, loanPlan, lenders, work.params as BankLoanParams, closing,office,state.entityBooks?.sba?intake(catalog,state,loanPlan):undefined);
         if(state.entityBooks?.sba)limitSba(catalog,state,closing);
@@ -178,12 +185,50 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const locked = bids?.remaining.player;
         const own = trade && ownLoanFunds(catalog, state, chosen);
         let principalRoom = Math.max(0, room - premium);
+        // Capital as last measured; before the first month end, what the bank's owners have in it.
+        const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
+        // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
+        const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
+        // A signed participation is already a loan. Keep it out of the
+        // primary funnel and join its terms after material formation.
+        const bought = trade && chosen.participationOrders.length ? createClosings(catalog) : null;
+        // The orders are the player's own in every mode, with or without a syndications desk: its purchase rule advises, and neither adds an order nor stops one (4.10.1, 9.P1d).
+        const purchase = (rows: typeof closing, funds: number) => {
+          const left = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, rows, state.rates, capital, chosen.material, funds, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
+          payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
+          state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
+          if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
+          if (state.entityBooks?.syndications) recordPurchases(state, purchases);
+          return left;
+        };
+        // Preserve the ordinary marketplace's spare after its first
+        // pipeline reservation. Diligence is a cash charge even on refusal.
+        if (bought) {
+          const reservedForPipeline = wanted <= principalRoom ? wanted :
+            closing.volume.reduce((sum, n) => sum + Math.floor(n * principalRoom / wanted), 0);
+          purchase(bought, principalRoom - reservedForPipeline);
+          principalRoom -= purchases.bought;
+        }
         // An advance out of the pending file needs the same cover as
         // one from the current pipeline. Protect the other desks first.
         if (locked && own) {
-          const cash = Math.min(locked.cash, own.cash) - premium - leased - committed;
-          const face = Math.min(locked.principal, own.principal) - leased - Math.ceil(reserved);
+          const cash = Math.min(locked.cash, own.cash) - premium - leased - committed - purchases.bought - purchases.diligence;
+          const face = Math.min(locked.principal, own.principal) - leased - Math.ceil(reserved) - purchases.bought;
           principalRoom = Math.max(0, Math.min(principalRoom, cash, face));
+          // Find the last cent affordable with the partner charge on
+          // the actual share taken. No cost is posted in this calculation.
+          if (sent.sent.length && wanted) {
+            let low = 0, high = principalRoom;
+            while (low < high) {
+              const n = low + Math.ceil((high - low) / 2);
+              const share = Math.min(1, n / wanted);
+              const charge = sent.sent.reduce((sum, { program, byTier }) => sum +
+                roundHalfAway(byTier.reduce((v, x) => v + Math.floor(x * share), 0) * program.fee), 0);
+              if (n + charge <= cash) low = n;
+              else high = n - 1;
+            }
+            principalRoom = low;
+          }
         }
         if (wanted > principalRoom) {
           closes = 0;
@@ -213,23 +258,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           partnerFees[program.product] = (partnerFees[program.product] as number) + roundHalfAway(took * program.fee);
           bank.loans.sales.month.partnerLent[program.product] = (bank.loans.sales.month.partnerLent[program.product] as number) + took;
         }
-        // Capital as last measured; before the first month end, what the bank's owners have in it.
-        const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
-        // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
-        const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
         let spare = principalRoom - closes;
-        // A signed participation is already a loan. Keep it out of the
-        // primary funnel and join its terms after material formation.
-        const bought = trade && chosen.participationOrders.length ? createClosings(catalog) : null;
-        // The orders are the player's own in every mode, with or without a syndications desk: its purchase rule advises, and neither adds an order nor stops one (4.10.1, 9.P1d).
-        if (chosen.participationOrders.length > 0) {
-          spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, bought ?? closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
-          payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
-          state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
-          if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
-          turnedAway += purchases.unfunded;
-          if (state.entityBooks?.syndications) recordPurchases(state, purchases);
-        }
+        if (chosen.participationOrders.length && !bought) spare = purchase(closing, spare);
+        turnedAway += purchases.unfunded;
         if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
         const files:File[]=[];
         // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
@@ -241,11 +272,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (trade) {
             const { industry, industryMonth } = parts;
             if (!industry || !industryMonth?.runs || !bids || !locked) throw Error('Missing primary market');
-            const charges = purchases.diligence + partnerFees.reduce((sum, fee) => sum + fee, 0);
-            const free = Math.max(0, spare - charges);
-            const available = { cash: closes + free, principal: closes + spare };
+            const available = { cash: closes + spare, principal: closes + spare };
             work.loans.formation = formPrimaryLoans(catalog, industry, industryMonth.runs, state, trade.attempt, bids,
-              { closing, where, spare: free, rng, files, ...(slots !== undefined && { slots }), available });
+              { closing, where, spare, rng, files, ...(slots !== undefined && { slots }), available });
             if (bought) for (const [row, more] of bought.volume.entries()) {
               if (!more) continue;
               const total = Number(closing.volume[row]) + more;

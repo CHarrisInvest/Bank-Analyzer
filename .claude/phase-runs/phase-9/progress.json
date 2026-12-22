@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 396,
+  "sequence": 397,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:12:42.136Z"
+    "heartbeat": "2026-12-22T08:14:46.916Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "9fce4b1d9baa2ecfb2cb22d39ef7bb9151f6a3ab",
+  "candidate": "c770711c528887a4db0cec3dfe7aeb3cdc3348c1",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -182,9 +182,9 @@
     {
       "path": "denovo/packages/sim/src/game/month/lending.ts",
       "mode": "100644",
-      "blob": "829fbbd18cb090a1e4b2a471b7976b4b70e4a1bb",
-      "bytes": 24271,
-      "sha256": "64473ec15205fcc8c1894d1352357bad57fa91a2ba1cfc93e934240486ca9acd"
+      "blob": "3c66c62f79883d7b361389fdcfd3407affdc6b15",
+      "bytes": 25894,
+      "sha256": "363632ff2682df1f201577ab6ed7c61c5f505cf33e27fb8635834e1ee61da043"
     },
     {
       "path": "denovo/packages/sim/src/game/month/loans.ts",
@@ -388,6 +388,13 @@
       "blob": "e79ae567583d0a746ecf27aa25bd9a7c6052b0df",
       "bytes": 8088,
       "sha256": "5d43b12e0b013e9600251cb04e1aee6c76de325241d52b9a5e54e91d2b97eb4f"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-market-live.test.ts",
+      "mode": "100644",
+      "blob": "e09e18420a31e6ad07019418cbf3bd693fce5b07",
+      "bytes": 11507,
+      "sha256": "13241967bc5eaa2055679494a642eaf8107990fb6f479f0c4554f5375e592f74"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-pledge.test.ts",
@@ -3462,8 +3469,8 @@
     "ciCheck": null,
     "nextAction": "C16a ESLint, 37/37 and sim types passed. Initial C17 connects real primary issuance and servicing to the monthly game. Prove funded miss and thin refusal before inherited setup changes. Pause before checks."
   },
-  "parent": "392850d23b88f7dff54c2e2a4f7bb18574c3a18e",
+  "parent": "66ca75d271586b0d270071788a092c97cf32254d",
   "event": "autosave",
-  "nonce": "7316cb8d-ace3-4ec4-a7e1-5e0ae32affc5",
-  "recordedAt": "2026-12-22T08:12:42.136Z"
+  "nonce": "11617bad-8cba-4bd1-adf0-200aac073dfc",
+  "recordedAt": "2026-12-22T08:14:46.916Z"
 }
