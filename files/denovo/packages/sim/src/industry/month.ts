@@ -27,6 +27,7 @@ import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runof
 import { capitalPlan, planHolds, type BankCapital } from './capital';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
+import { traceLoanSources, type LoanSources } from './loan-delivery';
 import { prepareSettlement, type IndustrySettlement } from './matched-book';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
@@ -145,6 +146,9 @@ export interface OpenIndustryMonth {
   balances(bank: number): { readonly cash: number; readonly pretax: number; readonly maturing: number };
   /** Measure this bank as it would close, before or after settlement. */
   funding(state: IndustryState, bank: number): IndustryFunding;
+  /** Re-read current claims on provisional AI sales before funding. */
+  deliver(state: IndustryState, claims: IndustrySettlement['claims']):
+    ReturnType<ReturnType<ReturnType<typeof traceLoanSources>>['deliver']>;
   /** Post a single batch after accrual. A rejected batch has no effects.
    * Use the returned C2 records for the other side and the audit trail. */
   settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal'>;
@@ -172,7 +176,7 @@ export interface IndustryMonth {
    */
   runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff;
   /** Book the month's cleared lending at 5. Only one month can own the working arrays. */
-  open(state: IndustryState, env: IndustryMonthEnv): OpenIndustryMonth;
+  open(state: IndustryState, env: IndustryMonthEnv, sources?: LoanSources): OpenIndustryMonth;
   /** The month itself. The flows returned are valid until the next call. */
   resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows;
   /** The banks' run scores and runs (08 §8); null where the month was built without the config for them, and no bank is then run on or held to what it could borrow. */
@@ -951,13 +955,16 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return { depositFactor, loanFactor };
   }
 
-  function begin(state: IndustryState, env: IndustryMonthEnv, openingAcl?: Float64Array): OpenIndustryMonth {
+  function begin(state: IndustryState, env: IndustryMonthEnv, openingAcl?: Float64Array, sources?: LoanSources): OpenIndustryMonth {
     if (pending) throw new Error('Industry month already in progress');
     if (!ranOff) runOff(state, env);
     const slot = state.resultsAt;
     if (ranOff !== state || runoffSlot !== slot) throw new Error('Industry runoff belongs to another month');
     ranOff = null;
+    const before = sources && traceLoanSources(model, state, sources);
     lend(state, env);
+    const traced = before?.(volume);
+    const fundingOf = (bank: number) => tick.funding(state, bank);
 
     let settled = false;
     let phase: 'lent' | 'busy' | 'accrued' = 'lent';
@@ -997,11 +1004,16 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           phase = 'accrued';
         }
       },
+      deliver(current, claims) {
+        check(current, 'accrued');
+        if (settled || !traced) throw new Error('Missing cleared loan sources');
+        return traced.deliver(claims, fundingOf);
+      },
       settle(current, order) {
         check(current, 'accrued');
         if (settled || !openingAcl) throw new Error('Industry loans already settled');
         const { reductions, transfers, journal, matched, issued, serviced } = prepareSettlement(model, state,
-          order, volume, (bank) => tick.balances(bank).cash, true);
+          order, volume, (bank) => tick.balances(bank).cash, true, traced?.verify(order, fundingOf));
         // Recompute one month's ACL target from the opening allowance,
         // never a second month's adjustment on the new ownership.
         const reserves = journal.map(({ bp, gross, book }) => {
@@ -1058,7 +1070,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return tick;
   }
 
-  function open(state: IndustryState, env: IndustryMonthEnv): OpenIndustryMonth {
+  function open(state: IndustryState, env: IndustryMonthEnv, sources?: LoanSources): OpenIndustryMonth {
     // Freeze the inputs needed after originations. Clearing reuses its arrays.
     const { rates, depositLineFactor, fiduciary } = env;
     const replacements = new Map<number, Replacement>();
@@ -1070,7 +1082,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       ...env, rates: { ...rates, curveMonths: [...rates.curveMonths], curveYields: [...rates.curveYields] },
       ...(depositLineFactor && { depositLineFactor: Float64Array.from(depositLineFactor) }),
       ...(fiduciary && { fiduciary: replacements }),
-    }, state.allowance.slice());
+    }, state.allowance.slice(), sources);
   }
 
   function resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows {

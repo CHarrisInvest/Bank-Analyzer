@@ -6,6 +6,7 @@ import type { Catalog } from '../bank/catalog';
 import { leadTerms } from '../businesses/syndication-book';
 import { serviceLedLoan, type LeadMonth } from './led-loans';
 import { cents, roundHalfAway } from '../core/money';
+import type { LoanRemovals } from './loan-delivery';
 import { deliverableLots, marketBook, type Claims } from './loan-market';
 import { issueMatchedLoans, serviceMatchedLoan, type MatchedMonth, type MatchedLoan } from './matched-loans';
 import type { IndustryModel } from './model';
@@ -17,9 +18,9 @@ export type LedReceipt = LeadMonth & { readonly restructured?: true };
 export interface IndustrySettlement {
   readonly catalog: Catalog;
   readonly month: number;
-  /** Final authorized B matches. AI source terms identify the actual
-   * post-age slice. The caller establishes continuity from lock and
-   * delivers the player side, including its source and cash checks. */
+  /** Final authorized B matches. A traced AI sale keeps its original
+   * ticket and signed terms. Its physical reductions travel separately.
+   * The caller delivers the player side, including cash checks. */
   readonly deliveries: Parameters<typeof issueMatchedLoans>[1];
   readonly claims: Claims;
   /** Exactly one receipt per outstanding right, including claims only. */
@@ -102,7 +103,7 @@ function servicePrimary(c: Catalog, loan: LedRight, receipt: LedReceipt) {
  * The open tick always enforces live terms. The arithmetic examples
  * separately exercise hypothetical contracts and undecorated fills. */
 export function prepareSettlement(model: IndustryModel, s: IndustryState, order: IndustrySettlement,
-  originated: Float64Array, available: (bank: number) => number, live = false) {
+  originated: Float64Array, available: (bank: number) => number, live = false, traced?: LoanRemovals) {
   const { catalog: c, month, claims, receipts, deliveries } = order;
   check(month === s.creditMonths - 1 && validRights(model, s));
   const B = model.books.length;
@@ -190,21 +191,26 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
       const row = entry(owner, book);
       check(s.marketed[owner] === -1 && !s.enforcement[owner] && !s.runMonths[owner] && !s.emergency[owner] &&
         lot.material === undefined && lot.agent === undefined && !delivery.opening);
-      const bp = owner * B + book;
-      // Limit here is physical inventory only. B and funded authority
-      // must already have applied every economic and mandate limit.
-      const limit = Number.MAX_SAFE_INTEGER;
-      const lots = sources.get(bp) ?? deliverableLots(c, model, s, owner,
-        { book, product, sell: limit, buy: 0 }, limit, month, claims, originated);
-      sources.set(bp, lots);
-      const source = lots.find((x) => x.cell === cell && x.tier === lot.tier);
-      check(!!source && source.product === product && source.bucket === lot.bucket && source.coupon === lot.coupon &&
-        source.remaining === delivery.remaining && delivery.stock <= source.principal &&
-        (right === 'whole' || sale.sold <= source.partial));
       // A participation removes the entire attributed slice. Its retained
       // piece now lives only in slot zero. Unfilled whole stock stays pooled.
       const removed = right === 'part' ? delivery.stock : sale.sold;
-      cells.set(cell, cents((cells.get(cell) ?? 0) + removed));
+      if (traced) {
+        const legs = traced.get(delivery.match);
+        check(legs && legs.reduce((sum, leg) => cents(sum + leg.principal), 0) === removed);
+        for (const leg of legs) cells.set(leg.cell, cents((cells.get(leg.cell) ?? 0) + leg.principal));
+      } else {
+        // Standalone settlement of a contemporaneous, post-age lot.
+        const bp = owner * B + book;
+        const limit = Number.MAX_SAFE_INTEGER;
+        const lots = sources.get(bp) ?? deliverableLots(c, model, s, owner,
+          { book, product, sell: limit, buy: 0 }, limit, month, claims, originated);
+        sources.set(bp, lots);
+        const source = lots.find((x) => x.cell === cell && x.tier === lot.tier);
+        check(!!source && source.product === product && source.bucket === lot.bucket && source.coupon === lot.coupon &&
+          source.remaining === delivery.remaining && delivery.stock <= source.principal &&
+          (right === 'whole' || sale.sold <= source.partial));
+        cells.set(cell, cents((cells.get(cell) ?? 0) + removed));
+      }
       row.removed = cents(row.removed + removed);
       row.cash = cents(row.cash + sale.cash);
       row.fees = cents(row.fees + sale.gain);

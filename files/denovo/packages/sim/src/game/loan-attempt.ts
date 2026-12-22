@@ -22,6 +22,7 @@ type Clearing = ReturnType<typeof loanClearing>;
 interface Sealed {
   mandates: Mandates;
   clear: Clearing;
+  claims: Claims;
 }
 
 interface Lock {
@@ -42,6 +43,8 @@ export interface LoanAttempt {
   clear(ctx: Context): ReturnType<Clearing> & { mandates: Mandates };
   open(ctx: Context, panel: IndustryMonth, env: IndustryMonthEnv): void;
   accrue(ctx: Context): Pick<OpenIndustryMonth, 'balances' | 'funding'>;
+  /** Prepare all filled AI sales in B order using actual aged claims. */
+  deliver(ctx: Context, claims: Claims): IndustrySettlement['deliveries'];
   /** Current delivery checks use the original B match, before remapping
    * its inventory after ageing. Invalid evidence must throw instead. */
   withdraw(ctx: Context, match: LoanMatch, reason: 'stock' | 'pledge' | 'authority'): never;
@@ -107,8 +110,9 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           // to untouched opening balances, never to the first scratch copy.
           const orders = signed && { ...signed, sales: { ...signed.sales, state } };
           const tape = listings.map(x => Object.freeze({ ...x, lot: Object.freeze({ ...x.lot }) }));
-          sealed = { mandates, clear: loanClearing(catalog, model, opening, runs,
-            { ...terms, listings: tape, claims: structuredClone(claims) }, orders,
+          const priorClaims = structuredClone(claims);
+          sealed = { mandates, claims: priorClaims, clear: loanClearing(catalog, model, opening, runs,
+            { ...terms, listings: tape, claims: priorClaims }, orders,
             ctx.rngFor('credit', PARTICIPATION_BUYS)) };
         }
         lock = sealed;
@@ -120,12 +124,22 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         // Pin the identity of each actual provisional trade before the
         // caller builds aged delivery records from the clearing result.
         matched = new Map(bids.matches.filter(m => m.fills.length).map(m => [m, m.listing]));
+        for (const match of matched.keys()) {
+          if (match.listing.lot.owner === 'player') continue;
+          for (const fill of match.fills) Object.freeze(fill);
+          Object.freeze(match.fills);
+          if (match.look) Object.freeze(match.look);
+          if (match.shortfall) Object.freeze(match.shortfall);
+          Object.freeze(match);
+        }
         return { ...bids, mandates: lock.mandates };
       },
       open(ctx, panel, env) {
         requirePhase(ctx, 'originations');
-        check(matched && !tick);
-        tick = panel.open(industry, env);
+        check(matched && !tick && lock);
+        const matches = [...matched.keys()].filter(m => m.listing.lot.owner !== 'player');
+        tick = panel.open(industry, env, matches.length
+          ? { catalog, opening, month, claims: lock.claims, matches } : undefined);
       },
       accrue(ctx) {
         requirePhase(ctx, 'opex');
@@ -138,6 +152,14 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         accrued = true;
         return { balances: current.balances, funding: current.funding };
       },
+      deliver(ctx, claims) {
+        requirePhase(ctx, 'corporate');
+        check(tick && accrued && !funded && matched);
+        if (![...matched.keys()].some(m => m.listing.lot.owner !== 'player')) return [];
+        const result = tick.deliver(industry, claims);
+        if (result.refused) return attempt.withdraw(ctx, result.refused, result.reason);
+        return result.deliveries;
+      },
       withdraw(ctx, match, reason): never {
         requirePhase(ctx, 'corporate');
         check(tick && accrued && matched?.get(match) === match.listing && match.fills.length &&
@@ -148,6 +170,10 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       fund(ctx, order) {
         requirePhase(ctx, 'corporate');
         check(tick && accrued && !funded && lock && order.month === month && order.catalog === catalog);
+        check(matched);
+        const expected = [...matched.keys()].filter(m => m.listing.lot.owner !== 'player');
+        const actual = order.deliveries.filter(d => d.match.listing.lot.owner !== 'player');
+        check(expected.length === actual.length && actual.every((d, i) => d.match === expected[i]));
         const result = fundLoanTrades(model, industry, tick, order, lock.mandates.attempt().room, refused);
         if (!result.funded) {
           for (const row of result.refusals) {
