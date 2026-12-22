@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 301,
+  "sequence": 302,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:37:13.586Z"
+    "heartbeat": "2026-12-22T01:46:45.046Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
@@ -866,6 +866,13 @@
       "blob": "3b3efb390c761dfcaaaddff967a8b3b7df82016d",
       "bytes": 8129,
       "sha256": "5a9b9dcb55fe3b0be458d788ec5d9fedc20d8dc6dc8eec6404f2c21b79730e7e"
+    },
+    {
+      "path": "s27-c6-pricing-source.txt",
+      "mode": "100644",
+      "blob": "398b768b237039585564115590ab39a8dbec18e8",
+      "bytes": 2932,
+      "sha256": "38a50f3fc1c000bdce14cdc3448546666fd81e0a6212985fff8188d0dc5bb4a8"
     },
     {
       "path": "s27-checklist.md",
@@ -2221,6 +2228,11 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c5-sim.json"
+      },
+      {
+        "id": "s27-c6-price",
+        "command": "node --import tsx /workspace/scratch/stage27/c6funding/price.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -2286,10 +2298,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Player whole sales checks passed. Next resolve lead holdings under 9.26.2, 6, 13 and 35 and binding funding before booking. C5 still needs lock-to-delivery remap and live authority. No C verdict, all remaining checks required."
+    "nextAction": "Read-only pricing comparison for new leads. Compare 9.26 advance at face to B prices and C2 actual consideration. No new policy or live auction. Resolve reserved decision before primary changes."
   },
-  "parent": "ab976db32934cd8f5a7a2f96a50bae6e440cd7ac",
+  "parent": "31efa8305ea98c32ae100f717755dcdeec11c1a0",
   "event": "save",
-  "nonce": "93249d52-c630-4fc5-88c6-3b8cf501db3f",
-  "recordedAt": "2026-12-22T01:37:13.586Z"
+  "nonce": "271c1c27-9a35-4fe2-ab04-0fd78cc07239",
+  "recordedAt": "2026-12-22T01:46:45.046Z"
 }

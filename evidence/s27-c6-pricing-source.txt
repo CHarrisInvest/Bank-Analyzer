@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import {bankConfig as q} from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import {buildCatalog} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/catalog.ts'
+import {industryFixture} from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import {buildIndustryModel,industryCreditParts} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/model.ts'
+import {loanQuote} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-bids.ts'
+import {leadTerms} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/businesses/syndication-book.ts'
+import {issueMatchedLoans} from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/matched-loans.ts'
+// Accounting comparison only. No game tick, bid, allocation, eligibility or primary rule inferred.
+const catalog=buildCatalog(q)
+const product=catalog.loans.findIndex(p=>p.id==='ci_term')
+assert(product>=0)
+const rates={fedFunds:.04,iorb:.04,sofr:.04,prime:.07,mortgage30y:.06,curveMonths:[3,360],curveYields:[.04,.04]}
+const panel=q.syndications.panel
+const limits={legal:1000000000,house:1000000000,hold:q.syndications.hold.standard,skin:q.syndications.skin,room:panel.ticket,slots:1}
+const terms=leadTerms(1000000000,limits)
+assert.deepEqual(terms,{led:true,retained:500000000,placed:500000000})
+assert.deepEqual(leadTerms(1000000000,{...limits,room:499999999}),{led:false,reason:'Panel'})
+const {placed}=terms
+assert.equal(Math.round(q.syndications.fees[1]*placed),2500000)
+const years=1/(24/60+12*(1-.9**(1/12)))
+const expected=[[.075,494951482],[.08,499902964],[.0825,502378705]]
+for(const pooled of [true,false]){
+ const model=buildIndustryModel(q.industry,q.tiers,q.cohorts.aiSeasoningBucketMonths,industryFixture(),industryCreditParts(q),pooled)
+ for(const [coupon,consideration] of expected){
+  const lot={owner:'player',material:1,agent:1,tier:2,product,bucket:0,cell:(product*catalog.tiers+2)*catalog.credit.buckets,principal:placed,partial:placed,remaining:60,coupon,whole:false}
+  const listing={lot,borrower:'Invented',grade:2,month:0,right:'part',outside:false,monthlyLoss:0}
+  const quote=loanQuote(catalog,model,listing,rates,{stress:1})
+  const price=quote.price(0)
+  const hand=.98+years*(coupon-.0025-.0675)
+  assert(Math.abs(price-hand)<1e-11)
+  assert.equal(quote.reserve,.985)
+  assert(price>=quote.reserve)
+  assert.equal(Math.round(placed*price),consideration)
+  const fills=[{buyer:0,principal:placed,price,consideration}]
+  const [issue]=issueMatchedLoans(0,[{match:{listing,fills,unfilled:0},stock:1000000000,remaining:60}])
+  assert.equal(issue.cash,consideration)
+  assert.equal(issue.sold,placed)
+  assert.equal(issue.loans[0].shares[1].basis,consideration-placed)
+  console.log(JSON.stringify({pooled,coupon,price,reserve:quote.reserve,advanceCents:placed,pricedCashCents:issue.cash,gapCents:placed-issue.cash,feeCents:2500000}))
+ }
+}
