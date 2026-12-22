@@ -12,6 +12,8 @@ export const loanMarketSchema = versioned(1, {
   reserve: share,
   /** The least a slice must be to be listed, cents. */
   smallestCents: z.number().int().positive().safe(),
+  /** The least a slice of a pool the player signs to sell must be to go out, cents. */
+  smallestPlayerCents: z.number().int().positive().safe(),
   /** The most slices listed in a month by every bank together. */
   mostListings: z.number().int().positive().max(1000),
 });

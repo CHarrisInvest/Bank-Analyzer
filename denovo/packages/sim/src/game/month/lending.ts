@@ -22,6 +22,9 @@ import { leadingDesk, recordPurchases } from '../../businesses/syndications';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { loanRetention } from '../satisfaction';
 import { formPrimaryLoans } from '../primary-loans';
+import { beginLoanPurchases } from '../loan-purchases';
+import { hasPurchaseAuthority, purchaseCost } from '../loan-orders';
+import { publishLoanOffers } from '../loan-offers';
 import { ownLoanFunds } from './loans';
 import { actOnMaterialLoans, actOnRetainedLoans, createClosings, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
 import { makeForSale, sellHeldForSale } from '../../bank/sales';
@@ -63,22 +66,26 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (loan) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: ruled ? chosen.modes.materialLoans : 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text', ...(ruled ? { reason: { code: 'loanGrade' as const, value: loan.rating } } : {}) });
         });
         const actions = drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null;
+        // What the player signed to sell to the other banks is theirs to bid on; the rest is the desk's to do, as it always was.
+        const ownActions = chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
+        const onDesk = work.loans.sales ? chosen.loanActions.filter((x, at) => at >= ownActions || !work.loans.sales?.file(x)) : chosen.loanActions;
         let downgraded: number;
         if (work.loans.opening && !work.loans.bystander) {
-          const done = actOnRetainedLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material,
+          const { retained } = work.loans;
+          if (retained) retained.act = retained.open.act(chosen.material, chosen.loanActions, actions, market);
+          const done = retained?.act ?? actOnRetainedLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material,
             chosen.loanActions, actions, work.loans.opening, market);
           work.loans.workouts = done.workouts;
           downgraded = done.downgraded;
           // C11 excludes all dispositions. Keep the original route for
           // ordinary, non-agent files, without another draw or review.
-          const sales = chosen.loanActions.filter(x => (x.action === 'sell' || x.action === 'participate') &&
-            bank.loans.material.loans.some(file => file.id === x.loan && file.agent === undefined));
+          const sales = onDesk.filter(x => (x.action === 'sell' || x.action === 'participate') && bank.loans.material.loans.some(file => file.id === x.loan && file.agent === undefined));
           if (sales.length) {
             const reviewed = bank.loans.material.month.reviews;
             downgraded += actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, sales, null, market);
             bank.loans.material.month.reviews += reviewed;
           }
-        } else downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, actions, market);
+        } else downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, onDesk, actions, market);
         // A review that puts a large loan among the criticized, and a borrower who takes a loan elsewhere when asked for more collateral, are news of their own.
         if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
         if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
@@ -179,7 +186,10 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const trade = work.loans.bystander ? undefined : work.loans.trade;
         const locked = bids?.remaining.player;
         const own = trade && ownLoanFunds(catalog, state, chosen);
-        const principalRoom = Math.max(0, room - premium);
+        // What the player signed for off the market is the bank's own cash, set aside at the lock with what looking into it costs: the month's loans have the rest.
+        const signed = bids && hasPurchaseAuthority(bids) ? bids : null;
+        const setAside = signed ? purchaseCost(signed) : 0;
+        const principalRoom = Math.max(0, room - premium - setAside);
         if (wanted > principalRoom) {
           closes = 0;
           for (let row = 0; row < closing.volume.length; row++) {
@@ -211,12 +221,18 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Capital as last measured; before the first month end, what the bank's owners have in it.
         const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
         // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
-        const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
+        let purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
         // A signed participation is already a loan. Keep it out of the
         // primary funnel and join its terms after material formation.
         const bought = trade && chosen.participationOrders.length ? createClosings(catalog) : null;
         // The orders are the player's own in every mode, with or without a syndications desk: its purchase rule advises, and neither adds an order nor stops one (4.10.1, 9.P1d).
+        // A part another bank has on offer is looked into now and paid for with the month's trades, at its end; one with no bank behind it is a loan of the month's.
         const purchase = (rows: typeof closing, funds: number) => {
+          if (signed) {
+            const begun = work.loans.purchases = beginLoanPurchases(catalog, state, signed, { closing: rows, spare: funds });
+            purchases = begun.purchases;
+            return begun.spare;
+          }
           const left = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, rows, state.rates, capital, chosen.material, funds, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
           payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
           state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
@@ -243,10 +259,15 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             // The desk cannot borrow for a retention. Its extra test uses
             // both readings, net of the same claims, including actual fees.
             // Ordinary loans retain the full approved waterfall above.
+            // The lock's figures are already net of what was signed for off the market.
+            const begun = work.loans.purchases;
+            const outside = begun ? begun.outsideBought.reduce((sum, row) => sum + row.principal, 0) : purchases.bought;
+            const spent = purchases.bought + (begun ? begun.realSpend - (purchases.bought - outside) : 0) + purchases.diligence;
+            const net = begun ? outside + purchases.diligence - begun.looks.reduce((sum, look) => sum + look.cost, 0) : spent;
             const available = {
-              cash: Math.max(0, Math.min(locked.cash, own.cash) - premium - leased - committed -
-                purchases.bought - purchases.diligence - partnerFees.reduce((sum, n) => sum + n, 0)),
-              principal: Math.max(0, Math.min(locked.principal, own.principal) - leased - Math.ceil(reserved) - purchases.bought),
+              cash: Math.max(0, Math.min(locked.cash - net, own.cash - spent) - premium - leased - committed -
+                partnerFees.reduce((sum, n) => sum + n, 0)),
+              principal: Math.max(0, Math.min(locked.principal - outside, own.principal - purchases.bought) - leased - Math.ceil(reserved)),
             };
             const prior = lendingCapacityOf(catalog, trade.prior);
             // A pending file still needs a staffed closing in its own
@@ -315,7 +336,10 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (factor === 1) continue;
           for (let cell = i * cells; cell < (i + 1) * cells; cell++) work.speeds[cell] = Math.min(1, (work.speeds[cell] as number) * factor);
         }
-        runOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, work.params as BankLoanParams, work.speeds);
+        const { retained } = work.loans;
+        if (retained?.act) retained.act.pay(work.speeds);
+        else runOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, work.params as BankLoanParams, work.speeds);
+        work.loans.trade?.attempt.runoffSales(ctx);
       },
     ],
     events: [
@@ -329,7 +353,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const offers = offerPartners(catalog, state.programs, decisionsOf(state).partners.development, ctx.month, ctx.rngFor('credit', PARTNER_OFFERS));
           if (offers > 0) state.alerts.push({ kind: 'partnerOffers', severity: 'amber', month: ctx.month, ratio: offers });
         }
-        offerParticipations(catalog, state.programs, ctx.month, ctx.rngFor('credit', PARTICIPATION_OFFERS));
+        const rng = ctx.rngFor('credit', PARTICIPATION_OFFERS);
+        // Where the other banks are in the game, what is on offer is what they have to sell: the player sees next month's tape before it goes to the rest of them.
+        if (!publishLoanOffers(parts, work, state, ctx.month + 1, rng)) offerParticipations(catalog, state.programs, ctx.month, rng);
       },
     ],
   };

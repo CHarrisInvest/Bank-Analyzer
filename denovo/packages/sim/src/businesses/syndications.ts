@@ -192,7 +192,8 @@ export function partsOutstanding(c: Catalog, s: GameState): number {
   const { grid } = s.bank.loans, per = grid.tiers * grid.buckets;
   let owed = 0;
   for (const p of new Set(c.participationProduct)) for (let cell = p * per; cell < (p + 1) * per; cell++) owed += Number(grid.balance[cell]);
-  return owed;
+  // And what was bought of the other banks in the game, held by title.
+  return (s.bank.loans.matched?.products ?? []).reduce((sum, m) => sum + m.face, owed);
 }
 /**
  * What the rule knows as the month opens (C2): the limits on capital as last reported, the
@@ -421,7 +422,7 @@ function executePanel(c: Catalog, p: Plan, tape: Tape, opening: Book) {
     // Earned once, on what was placed with others. The piece kept earns no fee.
     fee += round(l.placed * p.policy.fee);
   }
-  return { credits: [...credits, ...opened], opened, rows, placed, fee, titles: undefined };
+  return { credits: [...credits, ...opened], opened, rows, placed, fee, titles: undefined, resold: 0 };
 }
 
 function assume(titles: LedTitle[] | undefined, { from, to }: Assumption) {
@@ -446,13 +447,13 @@ export function assumeSyndications(s: GameState, moves: readonly Assumption[]) {
 export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book, result?: LedSettlement['result']) {
   if (!tape.primary && (opening.titles || result)) throw Error('Missing primary syndication tape');
   const out = tape.primary ? executeLed(c, p, tape, opening, result) : executePanel(c, p, tape, opening);
-  const { credits, opened, rows, placed, fee } = out;
+  const { credits, opened, rows, placed, fee, resold } = out;
   const titles = (p.assumed ?? []).reduce(assume, out.titles);
   const partner = round(fee * (1 - tape.share));
   const sum = (f: (r: Serviced) => number) => rows.reduce((n, r) => n + f(r), 0);
   const collected = sum((r) => r.principal + r.interest + r.proceeds + r.recovered), skim = sum((r) => r.skim);
   const book: Book = { credits, ...(titles?.length ? { titles } : {}) };
-  return { tape, book, rows, opened: opened.map((x) => x.loan), placed, fee, partner, collected, skim, remitted: collected - skim,
+  return { tape, book, rows, opened: opened.map((x) => x.loan), ...(resold && { resold }), placed, fee, partner, collected, skim, remitted: collected - skim,
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
     // What a workout wrote off for good is a loss with the rest; what it wrote off and still expects is a claim until it is collected.
     loss: sum((r) => r.loss + r.forgiven), inKind: sum((r) => r.inKind), recovered: sum((r) => r.recovered), claims: sum((r) => r.claims),
@@ -478,7 +479,7 @@ export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlem
 
 /** Only a detached projection of actual rights can service from the desk
  * copy alone. No loan may be issued here, including on an empty book. */
-export function projectSyndications(c: Catalog, s: GameState, service: Pick<LedSources, 'opening' | 'workouts'>) {
+export function projectSyndications(c: Catalog, s: GameState, service: Pick<LedSources, 'opening' | 'workouts' | 'observed'>) {
   const desks = s.entityBooks?.syndications ?? [];
   if (s.industry || s.markets || !desks.some(d => d.history.at(-1)?.tape.primary) ||
     desks.some(d => {
@@ -489,7 +490,8 @@ export function projectSyndications(c: Catalog, s: GameState, service: Pick<LedS
     }) ||
     s.bank.loans.material.loans.some(f => f.agent !== undefined && f.made >= s.meta.monthIndex))
     throw Error('Expected detached syndication service');
-  const { tapes } = prepareLedSettlement(c, s, { opening: service.opening, workouts: service.workouts, funded: [] });
+  const { tapes } = prepareLedSettlement(c, s, { opening: service.opening, workouts: service.workouts, funded: [],
+    ...(service.observed && { observed: service.observed }) });
   postDesks(c, s, tapes);
 }
 
@@ -674,7 +676,7 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
         x.borrower !== loan.borrower || x.product !== loan.product || x.tier !== loan.tier || x.opened !== loan.made ||
         x.rate !== read(s, loan).rate || x.paying !== (loan.stage === PAYING))) return true;
       if (x.notes && (!x.notes.length || x.notes.some((n) => ![n.month, n.back, n.collected].every((v) => Number.isSafeInteger(v) && v >= 0) || n.month < x.opened || n.month >= next || n.back > x.retained || n.collected >= n.back ||
-        alongside(x, n.back) > x.placed))) return true;
+        alongside(x, n.back) > (x.placements ?? []).reduce((sum, y) => sum + y.placed, x.placed)))) return true;
       led.add(x.loan);
     }
     const rows = tick ? d.history.slice(-2) : d.history;

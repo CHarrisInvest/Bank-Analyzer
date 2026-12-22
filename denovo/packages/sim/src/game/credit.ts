@@ -103,6 +103,7 @@ export function bankConcentration(catalog: Catalog, state: GameState): { readonl
     if (model.inConstruction[p] !== 1 && model.inCommercialRealEstate[p] !== 1) continue;
     let held = 0;
     for (let i = p * perProduct, end = i + perProduct; i < end; i++) held += grid.balance[i] as number;
+    held += state.bank.loans.matched?.products[p]?.face ?? 0;
     if (model.inConstruction[p] === 1) construction += held;
     if (model.inCommercialRealEstate[p] === 1) property += held;
   }

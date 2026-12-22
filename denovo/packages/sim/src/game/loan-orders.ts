@@ -14,7 +14,7 @@ import { industryLots } from '../industry/loan-market';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryRuns } from '../industry/runs';
 import type { IndustryState } from '../industry/state';
-import { purchaseRisk, relationshipWith, type ParticipationOffer, type ProgramsState, type PurchaseResults } from './programs';
+import { offeredBorrower, purchaseRisk, relationshipWith, type ParticipationOffer, type ProgramsState, type PurchaseResults } from './programs';
 import type { ChangeEntry, GameState } from './state';
 
 interface QuotedFile extends ParticipationOffer {
@@ -37,10 +37,11 @@ function freezeListing(x: LoanListing) {
 /** Publish one of the seller's actual C&I or property slices for the
  * coming month. The existing offer book issues ids, including where a
  * game has both real and outside offers. No price is supplied by the buyer.
+ * A slice of many loans names no one industry (-1).
  * Use the existing participation-offer stream only in a game.
  */
 export function postLoanOffer(c: Catalog, model: IndustryModel, industry: IndustryState, runs: IndustryRuns,
-  programs: ProgramsState, market: Market, listing: LoanListing, terms: { kind: number; industry: number; amount: number },
+  programs: ProgramsState, market: Market, listing: LoanListing, terms: { kind: number; industry: number; amount: number; months?: number },
   rng: Rng): PostedLoan | null {
   const { month, lot, right, borrower } = listing;
   const { owner } = lot, { kind, amount } = terms;
@@ -54,7 +55,7 @@ export function postLoanOffer(c: Catalog, model: IndustryModel, industry: Indust
       right !== 'whole' || !lot.whole || amount !== lot.principal)) return null;
   const property = source.id !== 'ci_term';
   if ((program.product === 'participation_purchased_cre') !== property ||
-    (property ? terms.industry !== -1 : !Number.isInteger(terms.industry) || !c.config.material.industries[terms.industry])) return null;
+    (terms.industry !== -1 && (property || !Number.isInteger(terms.industry) || !c.config.material.industries[terms.industry]))) return null;
   const sameSlice = (x: LoanListing) => x.lot.owner === owner && x.lot.cell === lot.cell && x.lot.tier === lot.tier;
   const entries = market.listings.filter(sameSlice);
   if (entries.length !== 1 || !entries[0] || !sameListing(entries[0], listing) || entries[0].month !== month ||
@@ -75,13 +76,27 @@ export function postLoanOffer(c: Catalog, model: IndustryModel, industry: Indust
   const odds = q.lemons.share * (1 - relationshipWith(c, programs, lead));
   const coupon = lot.coupon - (right === 'part' ? c.config.sales.participations.servicingFee : 0);
   const spread = coupon - benchmarkRate(market.rates, route.rate.benchmark);
-  const price = quote.reserve, expires = Math.min(month + q.offerMonths - 1, plan.expires - 1);
+  const price = quote.reserve, expires = Math.min(month + (terms.months ?? q.offerMonths) - 1, plan.expires - 1);
   const file: QuotedFile = Object.freeze({ id, kind, lead, borrower, industry: terms.industry, product, tier: lot.tier,
     amount, share: amount / lot.principal, spread, expires, odds, lemon: rng.chance(odds),
     listing: freezeListing(listing), coupon, price });
   book.offers.push(file);
   book.nextId++;
   return Object.freeze({ id, listing: file.listing, amount, price, expires, file });
+}
+
+const listed = (file: ParticipationOffer): file is QuotedFile => 'listing' in file;
+
+/** The offers standing in the game as they were published. */
+export function postedLoans(s: Pick<GameState, 'programs'>): PostedLoan[] {
+  return s.programs.participations.offers.filter(listed)
+    .map(file => ({ id: file.id, listing: file.listing, amount: file.amount, price: file.price, expires: file.expires, file }));
+}
+
+/** Whether the player has signed for a part another bank has on offer. */
+export function hasLoanOffers(s: Pick<GameState, 'programs' | 'settings'>) {
+  const ids = new Set(postedLoans(s).map(x => x.id));
+  return s.settings.participationOrders.some(x => ids.has(x.offer));
 }
 
 /** Only these terms are for display. In particular, never disclose the
@@ -160,6 +175,14 @@ const evidence = new WeakMap<object, (bids: ClearedLoans, state: GameState) => A
 function signature(b: ClearedLoans) {
   return JSON.stringify([b.orders, b.purchases, b.changes, b.remaining.player,
     b.matches.filter(m => m.look || m.shortfall || m.fills.some(f => f.buyer === 'player'))]);
+}
+/** What the clearing took of the player's cash: the looks, and what it won. */
+export function purchaseCost(bids: ClearedLoans) {
+  return bids.orders.reduce((n, { look, purchase }) => cents(n + (look?.cost ?? 0) + (purchase?.fill.consideration ?? 0)), 0);
+}
+/** Whether any signed order names a real offer still standing at lock. */
+export function hasPurchaseAuthority(bids: ClearedLoans) {
+  return evidence.has(bids.orders);
 }
 export function purchaseAuthority(bids: ClearedLoans, s: GameState) {
   const verify = evidence.get(bids.orders);
@@ -249,7 +272,7 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
       if (!file || !look) return { ...receipt, purchase: null };
       if (look.declined) purchases.declined = cents(purchases.declined + order.amount);
       if (look.declined || fill) changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'action',
-        control: look.declined ? 'participation.declined' : 'participation.bought', to: file.borrower, unit: 'text' });
+        control: look.declined ? 'participation.declined' : 'participation.bought', to: offeredBorrower(c, file.borrower), unit: 'text' });
       if (!fill) return { ...receipt, purchase: null };
       const level = levels.diligence[order.diligence];
       if (!level) throw new RangeError('Missing review level');

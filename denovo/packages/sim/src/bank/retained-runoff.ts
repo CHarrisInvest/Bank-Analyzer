@@ -227,7 +227,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
       });
       return close;
     }
-    return { ...structuredClone(done), pay, credit };
+    return { ...structuredClone(done), traced: new Set(rows.map(x => x.runoff.loan)), pay, credit };
   }
   return { opening: structuredClone(opening), act };
 }

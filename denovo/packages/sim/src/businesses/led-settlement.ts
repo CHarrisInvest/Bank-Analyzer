@@ -5,14 +5,17 @@ import { syndicationPolicy } from '@denovo/config';
 import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { retainedPrimaries } from '../bank/matched-book';
-import { cellOf, PAYING } from '../bank/material';
+import { cellOf, PAYING, type MaterialLoan } from '../bank/material';
+import type { readRetainedClose, RetainedClose } from '../bank/retained-runoff';
 import { cents, roundHalfAway } from '../core/money';
 import type { GameState } from '../game/state';
-import { serviceLedLoan, type LeadReading } from '../industry/led-loans';
+import { serviceLedLoan, type LeadReading, type RetainedRunoff } from '../industry/led-loans';
+import type { LoanMatch } from '../industry/loan-bids';
 import type { subscribeLoan } from '../industry/loan-subscriptions';
 import { verifyPrimary, type IndustrySettlement, type LedReceipt, type LedRight } from '../industry/matched-book';
 import { issueMatchedLoans } from '../industry/matched-loans';
 import type { OpenIndustryMonth } from '../industry/month';
+import { placeRetainedPart, retainedBalances, serviceRetainedParts, type RetainedReceipt } from '../industry/retained-parts';
 import { LATE } from '../kernels/loan-grid';
 import { leadTerms, type Credit, type Serviced } from './syndication-book';
 import type { Book, Plan, Tape } from './syndications';
@@ -22,19 +25,26 @@ type Funded = Extract<ReturnType<typeof subscribeLoan>, { funded: true }>;
 type Delivery = IndustrySettlement['deliveries'][number];
 type Observation = { reading: LeadReading; stage: number; modified: boolean };
 export interface LedTitle { loan: LedRight; stage: number }
+interface Sale { readonly file: MaterialLoan; readonly match: LoanMatch }
 export interface LedTape {
   readonly desk: number;
   readonly subscriptions: readonly { delivery: Delivery; desk: Funded['desk'] }[];
-  readonly service: readonly { begin: Observation; close: Observation; workout: boolean }[];
+  /** A credit of which a part was sold later is paid down as the ordinary
+   * book was: `runoff` is its schedule and prepayments of the month. */
+  readonly service: readonly { begin: Observation; close: Observation; workout: boolean; runoff?: RetainedRunoff }[];
+  /** Parts sold out of the pieces kept: the file as it stood, and who paid what. */
+  readonly sales?: readonly Sale[];
 }
 function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid syndicated settlement');
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function observe(s: GameState, loan: number, rate: number): Observation {
+/** `sold` is the file as it stood before a part of it went this month: what
+ * the month did to the credit is read on that, on either side of the sale. */
+function observe(s: GameState, loan: number, rate: number, sold?: MaterialLoan): Observation {
   const { grid, material } = s.bank.loans;
-  const file = material.loans.find(x => x.id === loan);
+  const file = sold ?? material.loans.find(x => x.id === loan);
   if (!file) return { reading: { loan, balance: 0, paying: false, rate }, stage: PAYING, modified: false };
   const { balance, stage, modified } = file;
   return { reading: { loan, balance, paying: stage === PAYING, rate: Number(grid.coupon[cellOf(grid, material, file)]) },
@@ -70,9 +80,15 @@ export interface LedSources {
   /** Actual, successful material restructures including zero forgiveness. */
   readonly workouts: readonly number[];
   readonly funded: readonly Funded[];
+  /** Where any piece kept has had a part of it sold, or is having one now:
+   * the month as the ordinary book witnessed it. */
+  readonly runoff?: RetainedClose;
+  readonly observed?: ReturnType<typeof readRetainedClose>;
+  /** The parts sold this month, from the traced deliveries. */
+  readonly sales?: readonly Delivery[];
 }
 
-function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedReceipt {
+function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedReceipt & { runoff?: RetainedRunoff } {
   const item = tape.primary?.service[i], { loan } = title;
   check(item && loan.primary);
   const { begin, close, workout } = item;
@@ -108,7 +124,18 @@ function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedRece
       waiting === (close.stage === LATE.liquidation));
   } else check(close.stage !== LATE.liquidation);
   return { id: loan.id, month, begin: begin.reading, close: close.reading, events, servicingFee: tape.servicingFee,
-    ...(workout && !events.length ? { restructured: true as const } : {}) };
+    ...(workout && !events.length ? { restructured: true as const } : {}), ...(item.runoff && { runoff: item.runoff }) };
+}
+
+/** A borrower who had caught up in a workout and then left on a call for
+ * collateral moved no cents of the book's own runoff: they paid in full
+ * after what was written off (bank/retained-runoff.ts). */
+function paidDown({ begin, workout, runoff }: LedTape['service'][number], input: LedReceipt) {
+  check(runoff && runoff.loan === begin.reading.loan && runoff.month === input.month);
+  if (!workout || !runoff.exited) return runoff;
+  const paid = begin.reading.balance - (input.events[0]?.amount ?? 0);
+  check(paid > 0 && !runoff.before && !runoff.afterScheduled && !runoff.after);
+  return { loan: runoff.loan, month: runoff.month, before: paid, afterScheduled: paid, after: 0 };
 }
 
 /** Use the same stage, event and workout guards as the primary desk.
@@ -139,7 +166,7 @@ function subscription(f: Funded, p: Plan, s: GameState, servicingFee: number) {
 /** At the closing accrual. Append the returned deliveries and receipts
  * to the common batch. Do not pass a desk-only subset of tick.settle. */
 export function prepareLedSettlement(c: Catalog, s: GameState, source: LedSources) {
-  const { opening, workouts, funded } = source;
+  const { opening, workouts, funded, observed = [], sales = [] } = source;
   const material = s.bank.loans.material, month = openPeriod(s.bank.ledger);
   check(month === s.meta.monthIndex);
   const events = material.agentEvents ?? [], seen = new Set<number>();
@@ -148,6 +175,7 @@ export function prepareLedSettlement(c: Catalog, s: GameState, source: LedSource
   const tapes = new Map<number, LedTape>();
   const policies: { desk: number; policy: Plan['policy'] }[] = [];
   const old = new Set<number>();
+  const traced = new Set<string>(), sold = new Set<Delivery>();
   for (const d of s.entityBooks?.syndications ?? []) {
     const p = d.plan;
     if (!p) {
@@ -164,22 +192,30 @@ export function prepareLedSettlement(c: Catalog, s: GameState, source: LedSource
       old.add(file.loan);
       const row = opening.find(x => x.loan.id === loan.id);
       check(row && same(row.loan, loan));
-      return { begin: row.begin, close: observe(s, file.loan, row.begin.reading.rate), workout: workouts.includes(file.loan) };
+      const trace = observed.find(x => x.title.loan.id === loan.id), sale = sales.find(x => x.retained?.id === file.loan);
+      check(trace ? same(trace.title.loan, loan) && !traced.has(loan.id) : !loan.placements && !sale);
+      if (trace) traced.add(loan.id);
+      if (sale) sold.add(sale);
+      const { retained } = sale ?? {};
+      check(!retained || same(retained, trace?.file));
+      return { begin: row.begin, close: observe(s, file.loan, row.begin.reading.rate, retained), workout: workouts.includes(file.loan),
+        ...(loan.placements && trace && { runoff: (trace.receipt as RetainedReceipt).runoff }) };
     });
+    const parts = sales.flatMap(({ retained, match }) => retained?.agent === d.id ? [{ file: retained, match }] : []);
     const subscriptions = p.led.map(l => {
       const f = funded.find(x => x.delivery.match.listing.lot.material === l.loan);
       check(f && !seen.has(l.loan));
       seen.add(l.loan);
       return subscription(f, p, s, servicingFee);
     });
-    const primary = structuredClone({ desk: d.id, subscriptions, service });
+    const primary: LedTape = structuredClone({ desk: d.id, subscriptions, service, ...(parts.length && { sales: parts }) });
     tapes.set(d.id, primary);
     policies.push({ desk: d.id, policy: p.policy });
     deliveries.push(...primary.subscriptions.map(x => x.delivery));
     const tape = { primary, readings: service.map(x => x.close.reading), events, opened: [], servicingFee, share: 1 };
     receipts.push(...titles.map((x, i) => receipt(tape, x, i, month)));
   }
-  check(deliveries.length === funded.length && receipts.length === opening.length &&
+  check(deliveries.length === funded.length && receipts.length === opening.length && traced.size === observed.length && sold.size === sales.length &&
     events.every(e => old.has(e.loan)) && workouts.every(id => old.has(id)) && new Set(workouts).size === workouts.length &&
     material.loans.every(l => l.agent === undefined || seen.has(l.id)));
   // The caller can add other trades to these arrays without changing
@@ -199,6 +235,10 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
   check(same(batch.evidence, actual.evidence));
   const { issued, serviced } = retainedPrimaries(c, s.bank, openPeriod(s.bank.ledger), actual.result);
   check(issued.size === batch.deliveries.length && serviced.size === batch.receipts.length);
+  // What is left of each piece is what it was, less exactly what went.
+  const parts = actual.result.sales ?? [], files = new Map(s.bank.loans.material.loans.map(x => [x.id, x]));
+  check(parts.length === (actual.source.sales?.length ?? 0) && parts.every(x =>
+    same(files.get(x.file.id), { ...x.file, balance: x.file.balance - x.sold })));
   // Only the primary channel can distribute property in kind. Even in
   // a mixed batch the amount for each owner must match exactly.
   const property = new Map<number, number>(), spent = new Map<number, number>();
@@ -213,6 +253,10 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
   for (const issue of actual.result.issued) for (const loan of issue.loans) {
     for (const share of loan.shares) if (typeof share.owner === 'number' && share.owner !== loan.listing.lot.owner)
       spent.set(share.owner, cents((spent.get(share.owner) ?? 0) + share.cost));
+  }
+  for (const { purchases } of parts) for (const { owner, cost } of purchases) {
+    spent.set(owner, cents((spent.get(owner) ?? 0) + cost));
+    if (primaryOnly && !cash.has(owner)) cash.set(owner, 0);
   }
   for (const service of actual.result.serviced) for (const row of service.rows) {
     if (typeof row.owner === 'number') {
@@ -253,11 +297,13 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
     tape.events.every(e => prior.some(x => x.loan.primary?.loan === e.loan)) &&
     syndicationPolicy.safeParse(p.policy).success);
   const credits: Credit[] = [], titles: LedTitle[] = [], rows: Serviced[] = [];
-  const seen = new Set<number>();
+  const seen = new Set<number>(), sales = proof.sales ?? [], gone = new Set<Sale>();
+  let resold = 0;
   for (const [i, title] of prior.entries()) {
     const { loan } = title, item = proof.service[i];
-    verifyPrimary(c, loan);
-    check(item && loan.listing.lot.agent === proof.desk && loan.primary &&
+    if (loan.placements) retainedBalances(c, loan);
+    else verifyPrimary(c, loan);
+    check(item && !!item.runoff === !!loan.placements && loan.listing.lot.agent === proof.desk && loan.primary &&
       book.credits[i]?.loan === loan.primary.loan && !seen.has(loan.primary.loan));
     seen.add(loan.primary.loan);
     const input = receipt(tape, title, i, p.month);
@@ -270,19 +316,30 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
         e.amount === Math.min(e.before, roundHalfAway(e.before * program.forgiven)) &&
         (e.back ?? 0) === roundHalfAway(e.amount * program.recovered)));
     }
-    const expected = serviceLedLoan(c.credit, loan, input);
+    const expected = item.runoff ? serviceRetainedParts(c, loan, { ...input, runoff: paidDown(item, input) }) : serviceLedLoan(c.credit, loan, input);
     const { liquidating, ...next }: LedRight = expected.loan;
-    check(liquidating === loan.liquidating);
+    check(item.runoff || liquidating === loan.liquidating);
     const after: LedRight = item.close.stage === LATE.liquidation ? { ...next, liquidating: true } : next;
     const actual = result?.serviced.find(x => x.loan.id === loan.id);
     if (result) check(actual && 'desk' in actual && same(actual, { ...expected, loan: after }));
     const view = actual && 'desk' in actual ? actual.desk : expected.desk;
     rows.push(view.row);
-    if (!expected.closed) {
+    const part = sales.find(x => x.file.id === loan.primary?.loan);
+    if (part) {
+      // Everything of the month belongs to those who held it. The buyers have what is left.
+      check(!expected.closed && item.close.stage === PAYING && !gone.has(part));
+      gone.add(part);
+      const sale = placeRetainedPart(c, after, part.file, part.match);
+      if (result) check(same(result.sales?.find(x => x.loan.id === loan.id), { ...sale, ...part }));
+      resold = cents(resold + sale.sold);
+      titles.push({ loan: sale.loan, stage: PAYING });
+      credits.push(sale.credit);
+    } else if (!expected.closed) {
       titles.push({ loan: after, stage: item.close.stage });
       credits.push(view.credit);
     }
   }
+  check(gone.size === sales.length);
   let placed = 0, fee = 0;
   const opened: Credit[] = [];
   for (const [i, led] of p.led.entries()) {
@@ -319,5 +376,5 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
     placed = cents(placed + view.credit.placed);
     fee = cents(fee + view.fee);
   }
-  return { credits, titles, rows, placed, fee, opened };
+  return { credits, titles, rows, placed, fee, opened, resold };
 }

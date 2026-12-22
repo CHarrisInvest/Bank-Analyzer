@@ -2,12 +2,14 @@
  * 10 §3). The industry book owns the rights and collection calendar. */
 import { leafOf } from '../accounting/coa';
 import { credit, debit, entriesBetween, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
-import { cents } from '../core/money';
+import { cents, roundHalfAway } from '../core/money';
+import { MONTHS_PER_YEAR } from '../core/time';
 import { sameListing } from '../industry/loan-bids';
 import type { LedRight } from '../industry/matched-book';
 import { retainedServicer } from '../industry/led-loans';
 import { placeRetainedPart, retainedBalances } from '../industry/retained-parts';
 import { LATE } from '../kernels/loan-grid';
+import { scheduledPrincipalShare } from '../kernels/loan-kernels';
 import { cellOf, materialProblem, PAYING } from './material';
 import { matchedBalances, type MatchedLoan } from '../industry/matched-loans';
 import type { OpenIndustryMonth } from '../industry/month';
@@ -23,6 +25,17 @@ export interface PlayerMatchedBook {
   /** Includes mandates with only a recovery claim outstanding. */
   rights: number;
   readonly products: ReturnType<typeof productTotals>[];
+  /** What pays, right by right, for what the bank's rates earn and risk. */
+  readonly positions?: readonly MatchedPosition[];
+}
+
+export interface MatchedPosition {
+  readonly product: number;
+  readonly amount: number;
+  readonly rate: number;
+  readonly months: number;
+  /** Share of what is left repaid early in a month. */
+  readonly smm: number;
 }
 
 /** From the same credit pass as the receipts. One per right with player
@@ -35,6 +48,9 @@ export interface MatchedCredit {
   readonly acl: number;
   readonly pastDue: boolean;
   readonly sale?: 'performing' | 'default';
+  /** What it pays now, and the pace it is repaid ahead of its terms. */
+  readonly rate?: number;
+  readonly smm?: number;
 }
 
 function check(ok: unknown): asserts ok {
@@ -166,7 +182,7 @@ const owns = (loan: MatchedLoan) => !loan.primary && loan.shares.some(s => s.own
  * once. On rejection discard both the open tick and its mutated state.
  * Player sales and retained origination require separate source delivery. */
 export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rights,
-  result: Settlement, assessments: readonly MatchedCredit[]): void {
+  result: Settlement, assessments: readonly MatchedCredit[], funds = cashBalance(c, bank)): void {
   const { ledger, loans } = bank;
   const month = openPeriod(ledger);
   const { serviced } = retainedPrimaries(c, bank, month, result);
@@ -204,7 +220,8 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
     return;
   }
   check(!checkLoanLedger(c, bank).length);
-  const matched: PlayerMatchedBook = { month, rights: 0, products: c.loans.map(productTotals) };
+  const positions: MatchedPosition[] = [];
+  const matched: PlayerMatchedBook = { month, rights: 0, products: c.loans.map(productTotals), positions };
   const prior = c.loans.map(productTotals);
   const seen = new Set<string>();
   const next = { ...loans, matched, allowance: loans.allowance.slice(), provision: loans.provision.slice(),
@@ -269,7 +286,8 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
     if (review.pastDue) {
       target.pastDue = amount(target.pastDue + face);
       target.lateBasis = cents(target.lateBasis + basis);
-    }
+    } else if (face) positions.push({ product: listing.lot.product, amount: face, rate: review.rate ?? listing.lot.coupon,
+      months: loan.remaining, smm: review.smm ?? 0 });
     return review.sale;
   }
 
@@ -297,8 +315,9 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
       }
     }
   }
-  // Never spend this month's service proceeds or assume plug funding.
-  if (spent) check(spent <= cents(cashBalance(c, bank)));
+  // Never spend this month's service proceeds. The caller may add what the
+  // approved waterfall, which runs next, has been measured to cover.
+  if (spent) check(spent <= cents(funds));
 
   for (const { loan, rows, closed } of service) {
     const { id } = loan;
@@ -358,4 +377,57 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
   for (const key of ['allowance', 'provision', 'chargedOff', 'recovered', 'interest'] as const)
     loans[key].set(next[key]);
   loans.matched = matched;
+}
+
+/** A projection carries no other banks, and so no titles to service: what
+ * the bank holds pays its interest and its scheduled and early principal at
+ * the terms last read. As with a led credit behind on its payments (9.26.34)
+ * nothing new falls behind, cures or is lost, and what is behind stays as it
+ * is. The reserve is released with the principal it was held against. */
+export function projectMatched(c: Catalog, bank: PlayerBank): void {
+  const { ledger, loans } = bank, old = loans.matched, { roles } = c;
+  if (!old?.positions?.length) return;
+  const month = openPeriod(ledger);
+  const products = old.products.map(m => ({ ...m }));
+  const positions: MatchedPosition[] = [];
+  const flows = products.map(() => ({ interest: 0, repaid: 0 }));
+  for (const x of old.positions) {
+    const flow = flows[x.product];
+    check(flow);
+    const scheduled = x.amount * Math.min(1, scheduledPrincipalShare(x.rate, x.months));
+    const repaid = cents(Math.min(x.amount, roundHalfAway(scheduled + (x.amount - scheduled) * x.smm)));
+    flow.repaid = cents(flow.repaid + repaid);
+    flow.interest = cents(flow.interest + roundHalfAway(x.amount * x.rate / MONTHS_PER_YEAR));
+    if (x.amount > repaid) positions.push({ ...x, amount: x.amount - repaid, months: Math.max(1, x.months - 1) });
+  }
+  flows.forEach(({ interest, repaid }, i) => {
+    const p = c.loans[i], m = products[i];
+    if (!p || !m || !(interest || repaid)) return;
+    const paying = m.face - m.pastDue, basis = m.premium - m.discount - m.lateBasis;
+    const left = (n: number) => repaid < paying ? cents(roundHalfAway(n * ((paying - repaid) / paying))) : 0;
+    const premium = left(m.premium - Math.max(0, m.lateBasis)) + Math.max(0, m.lateBasis);
+    const discount = left(m.discount - Math.max(0, -m.lateBasis)) + Math.max(0, -m.lateBasis);
+    const face = m.face - repaid, acl = face ? cents(roundHalfAway(m.acl * (face / m.face))) : 0;
+    const accretion = cents(premium - discount - m.lateBasis - basis);
+    const dims = { product: p.id, kind: 'projected' };
+    const lines: PostingLine[] = [];
+    const line = (code: string, n: number, kind = 'projected') => {
+      if (n) lines.push(n > 0 ? debit(code, cents(n), { ...dims, kind }) : credit(code, cents(-n), { ...dims, kind }));
+    };
+    line(roles.cash, cents(interest + repaid), 'received');
+    line(p.ledger.balance, -repaid, 'principal');
+    line(roles.deferredLoanCosts, premium - m.premium, 'premium');
+    line(roles.deferredLoanFees, m.discount - discount, 'discount');
+    line(p.ledger.interestIncome, -interest, 'interest');
+    line(p.ledger.interestIncome, -accretion, 'accretion');
+    post(c.chart, ledger, { period: month, phase: 'corporate', source: 'loans.matchedService', lines });
+    const released = cents(m.acl - acl);
+    if (released) post(c.chart, ledger, { period: month, phase: 'corporate', source: 'loans.matchedProvision',
+      lines: [debit(roles.allowance, released, dims), credit(roles.provision, released, dims)] });
+    loans.allowance[i] = cents(Number(loans.allowance[i]) - released);
+    loans.provision[i] = cents(Number(loans.provision[i]) - released);
+    loans.interest[i] = cents(Number(loans.interest[i]) + interest + accretion);
+    Object.assign(m, { face, premium, discount, acl });
+  });
+  loans.matched = { ...old, month, products, positions };
 }

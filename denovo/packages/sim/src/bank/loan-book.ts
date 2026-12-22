@@ -467,13 +467,13 @@ export function originateLoans(catalog: Catalog, book: LoanBook, ledger: Ledger,
  * `stress` is how hard lines are drawn on, from 0 in ordinary times to 1. What is drawn is
  * lent in cash; a line paid down comes back in cash.
  */
-export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number): void {
+export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, stress: number, traced?: ReadonlySet<number>): void {
   const read = payingCellsRead(book.grid, book.material);
   const before = read.length > 0 ? payingAt(book.grid, read, new Float64Array(book.grid.cells)) : null;
   drawCommitments(catalog.credit, book.grid, 0, stress, book.drawn);
   if (before) {
     const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
-    moveWithCohorts(book.grid, book.material, period, before, after);
+    moveWithCohorts(book.grid, book.material, period, before, after, traced);
     repayModified(book.grid, read, before, after);
   }
   const lines: PostingLine[] = [];

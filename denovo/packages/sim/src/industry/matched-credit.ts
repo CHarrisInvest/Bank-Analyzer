@@ -562,8 +562,6 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
       const held = [...closing.issued.flatMap(x => x.loans), ...closing.serviced.map(x => x.loan)]
         .filter(l => !l.primary && l.balance && l.shares.some(y => y.owner === 'player'));
       if (!held.length) return [];
-      // The panel moved on: this is not the opening any more.
-      check(s.creditMonths === played);
       const m = c.credit;
       const grid = createLoanGrid({ banks: 1, products: m.products, tiers: m.tiers, scheme: { kind: 'vintage', quarters }, quantized: true });
       const none = new Int32Array(m.products);
@@ -580,7 +578,10 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         const { lot } = loan.listing, { product } = lot;
         check(loan.month === month && !seen.has(loan.id));
         seen.add(loan.id);
-        const x = traced.get(loan.id) ?? trace(loan);
+        // A title of this month is read off the opening panel. Once that has moved on, only what was read as the month opened can be.
+        const kept = traced.get(loan.id);
+        check(kept || s.creditMonths === played);
+        const x = kept ?? trace(loan);
         const balances = matchedBalances(loan);
         const face = loan.shares.reduce((n, y, i) => y.owner === 'player' ? cents(n + Number(balances[i])) : n, 0);
         if (!face) return null;
@@ -605,7 +606,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         const serious = Number(x.row.late[LATE.days90]) + Number(x.row.late[LATE.liquidation]);
         // The flag is for the whole right: set once most of it is.
         return { id: loan.id, acl: cents(Math.min(face, roundHalfAway(Number(funded[product]) * (1 + basis.overlay)))),
-          pastDue: serious > 1 / 2 };
+          pastDue: serious > 1 / 2, rate: x.path.coupon, smm: x.path.smm };
       }).filter(row => row !== null);
     };
     return { receipts, assess };

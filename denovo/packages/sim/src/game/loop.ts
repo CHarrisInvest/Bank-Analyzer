@@ -117,7 +117,7 @@ import { GROWTH_AT } from '../regional/state';
 import { monthSteps } from './month';
 import { advanceLoanMonth } from './loan-attempt';
 import { createMatchedCredit } from '../industry/matched-credit';
-import { canTrade, hasLoanDesk, loanPlans, type LoanJournal } from './month/loans';
+import { canTrade, hasLoanDesk, hasLoanOrders, loanPlans, type LoanJournal } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
@@ -505,11 +505,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         const runs = industryMonth?.runs, publish = options.observeLoanJournal;
         const live = mode === 'stochastic' && !work.driven && industry && runs ? { model: industry, runs } : null;
         const plans = live ? loanPlans(parts, state) : undefined;
-        const leads = hasLoanDesk(state);
-        if (live && plans && (leads || canTrade(catalog, plans))) {
+        const leads = hasLoanDesk(state), signs = !!live && hasLoanOrders(catalog, state);
+        if (live && plans && (leads || signs || canTrade(catalog, plans))) {
           const observe = options.observeIndustry;
           try {
-            return advanceLoanMonth(state, runner, { catalog, ...live, alone: !leads, build(attempt) {
+            return advanceLoanMonth(state, runner, { catalog, ...live, alone: !leads && !signs, build(attempt) {
               if (observe) observeLine = line => attempt.defer(() => observe(line));
               const next = createMonthWork(parts);
               next.loans.trade = { attempt, prior: { ...state, industry: attempt.opening }, ...(publish && { publish }) };

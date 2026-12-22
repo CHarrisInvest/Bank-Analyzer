@@ -232,13 +232,15 @@ export function cohortBalance(amount: number, was: number, left: number): number
   return Math.max(0, Math.min(left, Math.floor((amount * left) / was)));
 }
 
-/** Paying loans take the same share of their cohort's payments, or draws, as the rest of it: `before` and `after` are `payingByCell` on either side. */
-export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: number, before: ArrayLike<number>, after: ArrayLike<number>): void {
+/** Paying loans take the same share of their cohort's payments, or draws, as the rest of it: `before` and `after` are `payingByCell` on either side. A loan
+ * others hold a dated part of (`traced`) keeps its cents where its cohort has not moved: the product of two amounts can pass
+ * what a double holds exactly, and its floor then falls a cent short. */
+export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: number, before: ArrayLike<number>, after: ArrayLike<number>, traced?: ReadonlySet<number>): void {
   for (const loan of book.loans) {
     if (loan.stage !== PAYING || loan.made === month) continue;
     const cell = cellOf(grid, book, loan);
     const was = before[cell] as number;
-    if (!(was > 0)) continue;
+    if (!(was > 0) || (was === after[cell] && traced?.has(loan.id))) continue;
     loan.balance = cohortBalance(loan.balance, was, after[cell] as number);
   }
   book.loans = book.loans.filter((loan) => loan.balance > 0);

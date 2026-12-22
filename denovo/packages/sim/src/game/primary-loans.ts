@@ -2,9 +2,11 @@
  * tick. A failed participant replaces the entire proposal (including the
  * material files and the desk plan) before any close is published. */
 import type { Catalog } from '../bank/catalog';
+import type { WholeSale } from '../bank/sale-delivery';
 import type { Closings } from '../bank/loan-book';
 import { formLoans } from '../bank/material';
 import { netAssets } from '../bank/measures';
+import { readRetainedClose } from '../bank/retained-runoff';
 import { prepareLedSettlement, readLedOpening, type LedSources } from '../businesses/led-settlement';
 import { clearSyndications, leadingDesk, projectSyndications, settleSyndications } from '../businesses/syndications';
 import { cents } from '../core/money';
@@ -25,13 +27,16 @@ import type { GameState } from './state';
 
 type Bids = ReturnType<LoanAttempt['clear']>;
 type Funds = NonNullable<LoanReservations['player']>;
-type Service = Pick<LedSources, 'opening' | 'workouts'>;
+type Service = Pick<LedSources, 'opening' | 'workouts' | 'runoff'>;
 type Counties = ReturnType<typeof participantCounties> | null;
 type Fund = (order: IndustrySettlement) => ReturnType<LoanAttempt['fund']>;
 /** The month of every title but the player's primaries: what each came to,
  * and the sales between other parties. They settle in one batch with the
  * primaries, so that a buyer's cash and limits are tested once. */
-export type Trades = Pick<IndustrySettlement, 'deliveries' | 'receipts'>;
+export type Trades = Pick<IndustrySettlement, 'deliveries' | 'receipts'> & {
+  /** What the player signed for, once paid and before its desk settles. */
+  readonly settled?: (result: ReturnType<LoanAttempt['fund']>) => void;
+};
 const NO_TRADES: Trades = { deliveries: [], receipts: [] };
 
 function check(ok: unknown): asserts ok {
@@ -142,11 +147,20 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
     } };
 }
 
+/** The month's own witness of the pieces kept, where any has been sold down. */
+function sourceOf(c: Catalog, s: GameState, service: Service, funded: LedSources['funded'], trades: Trades): LedSources {
+  const { runoff } = service, sales = trades.deliveries.filter(d => d.retained !== undefined);
+  check(runoff || !sales.length);
+  return { ...service, funded, ...(runoff && { observed: readRetainedClose(runoff, c, s.meta.monthIndex, s) }), ...(sales.length && { sales }) };
+}
+
 function deliver(c: Catalog, s: GameState, trades: Trades, source: LedSources | null, counties: Counties, fund: Fund) {
   check(s.industry && !!counties === !!s.markets);
   const led = source && prepareLedSettlement(c, s, source);
   const result = fund({ catalog: c, month: s.meta.monthIndex, claims: new Map(),
-    deliveries: [...trades.deliveries, ...led?.deliveries ?? []], receipts: [...trades.receipts, ...led?.receipts ?? []] });
+    deliveries: [...trades.deliveries, ...led?.deliveries ?? []], receipts: [...trades.receipts, ...led?.receipts ?? []],
+    ...(source?.runoff && { runoff: source.runoff }) });
+  trades.settled?.(result);
   if (source && led) settleSyndications(c, s, { source, evidence: led.evidence, result });
   const pairs = counties?.settle(result, s.bank.loans.material.loans) ?? [];
   return { result, pairs };
@@ -159,8 +173,8 @@ export function settlePrimaryLoans(c: Catalog, s: GameState, ctx: Parameters<Loa
   trades = NO_TRADES) {
   // Every approved fill arrives in this batch, or the month is replayed.
   const filled = bids.matches.filter(m => m.fills.length);
-  check(filled.length === trades.deliveries.length && trades.deliveries.every(d => filled.includes(d.match)));
-  const paid = deliver(c, s, trades, { ...service, funded: formation.funded }, counties, order => attempt.fund(ctx, order));
+  check(filled.length === trades.deliveries.length && trades.deliveries.every(d => filled.includes('original' in d ? (d as WholeSale).original : d.match)));
+  const paid = deliver(c, s, trades, sourceOf(c, s, service, formation.funded, trades), counties, order => attempt.fund(ctx, order));
   return { ...paid, mandates: formation.reconcile(attempt, bids) };
 }
 
@@ -178,10 +192,10 @@ export function servicePrimaryLoans(c: Catalog, s: GameState, service: Service,
   const banks = s.industry;
   if (!banks) {
     check(!tick && !counties && !trades.receipts.length);
-    projectSyndications(c, s, service);
+    projectSyndications(c, s, sourceOf(c, s, service, [], trades));
     return { result: null, pairs: [], mandates: null };
   }
   check(tick);
-  const paid = deliver(c, s, trades, { ...service, funded: [] }, counties, order => tick.settle(banks, order));
+  const paid = deliver(c, s, trades, sourceOf(c, s, service, [], trades), counties, order => tick.settle(banks, order));
   return { ...paid, mandates: null };
 }

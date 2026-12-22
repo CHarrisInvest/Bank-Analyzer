@@ -50,6 +50,7 @@ import { primaryBySegment, primaryCardSpending } from '../customers';
 import { depositAccountCount } from '../staffing';
 import { priceLevel } from '../compliance';
 import { type Alert, type GameState, type MonthSummary } from '../state';
+import { openSelldowns } from './loans';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
@@ -175,7 +176,10 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         stepInterchangeCoverage(catalog, bank.fees, calendar.monthOfYear(ctx.month));
         if (bank.fees.covered && !covered) state.alerts.push({ kind: 'interchangeCapped', severity: 'amber', month: ctx.month, amount: bank.fees.yearEndAssets });
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
-        beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        if (!openSelldowns(catalog, work, state, ctx, quarterStart(ctx.month)))
+          beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        // What is sold off the market this month is followed from here to its delivery.
+        work.loans.trade?.attempt.rollSales(ctx);
         if (work.loans.trade || work.loans.driven || (!state.industry && state.entityBooks?.syndications))
           work.loans.opening = primaryOpening(state);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare },state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank?.paidExpense);

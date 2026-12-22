@@ -398,6 +398,15 @@ function addSecurities(catalog: Catalog, bank: PlayerBank, rates: MarketRates, r
 }
 
 export function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, add: LoanObserver): void {
+  // Held by title, off the grid: level payments at the rate each pays now, set again where the loan's kind is.
+  for (const { product, amount, rate, months, smm } of bank.loans.matched?.positions ?? []) {
+    const p = catalog.loans[product];
+    if (!p) throw new RangeError('Unknown matched product');
+    const floats = p.rate.type === 'floating', floor = p.rate.floor ?? 0, key = benchmarkKey(p.rate.benchmark);
+    const market = Math.max(floor, benchmarkRate(rates, p.rate.benchmark) + p.rate.spread);
+    add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line: LINE[`loans.${p.family}`], amount, rate, payments: Math.ceil(months), quiet: 0, smm,
+      until: Math.ceil(months), floats, reset: floats ? rate : market, key, passUp: 1, passDown: 1, floor, discount: floats ? rate : market, discountKey: key, valued: true, cell: -1, assumed: false }, product, -1);
+  }
   const { grid, sales } = bank.loans;
   const { tiers, buckets, balance, coupon, spread, remTerm, late, floor: floors, floating } = grid;
   const last = buckets - 1;

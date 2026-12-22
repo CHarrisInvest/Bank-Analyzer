@@ -310,7 +310,7 @@ export function capture(
     rows.push(f);
     loans.set(p.id, f);
     families[Number(c.loanFamily[i])]?.push(f);
-    f.balance = book.grid.interbank?.product===i?book.grid.interbank.balance:Number(balances[i]);
+    f.balance = book.grid.interbank?.product===i?book.grid.interbank.balance:Number(balances[i])+(book.matched?.products[i]?.face??0);
     f.provision = Number(book.provision[i]);
     f.originations = Number(book.flows.originated[i]);
     if(book.grid.ndfi?.product===i){
@@ -614,7 +614,7 @@ export function capture(
         (service ?? (b.deposits.programs?.[product]?deposits.get(product)?.[0]:undefined) ?? (product==='ndfi_fund_finance'||product==='abl'||product==='ndfi_warehouse'?loans.get(product):undefined) ?? alm).cash += amount;
         continue;
       }
-      if (isBalanceSheetClass(k) || (k === 'provision' && entry.source === 'loans.provision')) continue;
+      if (isBalanceSheetClass(k) || (k === 'provision' && (entry.source === 'loans.provision' || entry.source === 'loans.matchedProvision'))) continue;
       if (
         entry.source === 'operations.paid' ||
         entry.source === 'loans.guaranteeFees' ||

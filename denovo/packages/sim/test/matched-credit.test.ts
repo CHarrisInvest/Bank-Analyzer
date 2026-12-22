@@ -293,11 +293,16 @@ describe('credit on matched rights', () => {
     expect(after).toHaveLength(1);
     expect(after[0]?.sale).toBeUndefined();
     expect(() => next.assess({ issued: [], serviced: [closed, closed] }, local)).toThrow();
-    // Read off the opening alone, never the panel once it has moved on.
+    // Read off the opening alone, never the panel once it has moved on. The month assesses what the player holds after the
+    // other banks' credit: a title read as it opened comes to the same, and one that was not is refused.
     const live = x.beside([part]), late = x.pass.open(live, { month: 1, daysInMonth: 30, past });
-    expect(late.assess({ issued: [], serviced: [closed] }, local)).toHaveLength(1);
+    const fresh = need(issue(1, sell(lot, 1, [[instId(1), 4e8, 1], ['player', 2e8, 1.02]], 'part', 8e8))[0]);
+    expect(late.assess({ issued: [{ loans: [{ ...fresh, id: 'read' }] }], serviced: [] }, local)).toHaveLength(1);
+    const early = late.assess({ issued: [], serviced: [closed] }, local);
+    expect(early).toHaveLength(1);
     live.creditMonths = 2;
-    expect(() => late.assess({ issued: [], serviced: [closed] }, local)).toThrow();
+    expect(late.assess({ issued: [], serviced: [closed] }, local)).toEqual(early);
+    expect(() => late.assess({ issued: [{ loans: [{ ...fresh, id: 'unread' }] }], serviced: [] }, local)).toThrow();
   });
 
   it('goes on losing after its seller has failed, draws nothing and writes nothing', () => {
