@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 391,
+  "sequence": 392,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:01:42.362Z"
+    "heartbeat": "2026-12-22T08:02:18.846Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d2e16405cac5bf5d56e742b3d3a25b1a81914fee",
@@ -3278,6 +3278,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c16-sim.json"
+      },
+      {
+        "id": "s27-c16a-eslint",
+        "command": "pnpm exec eslint packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-formation.ts packages/sim/src/businesses/syndications.ts packages/sim/test/primary-loans.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c16a-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/primary-loans.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c16a-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3348,10 +3363,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C16 sim typecheck passed. New C16 county setup incomplete, preserve 36/37. Fresh C16a aligns geographic warmup only, every assertion retained. Pause before checks."
+    "nextAction": "Run c16a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "0e4210fb4840802fccda4176100683d5fff5450a",
-  "event": "autosave",
-  "nonce": "bd95754d-b20f-4c0c-bef6-82e3182183f6",
-  "recordedAt": "2026-12-22T08:01:42.362Z"
+  "parent": "c42ebae27f2864d0fb9b33a7d42fc6adf159011c",
+  "event": "save",
+  "nonce": "d5531ba6-966e-417c-9402-596275632d03",
+  "recordedAt": "2026-12-22T08:02:18.846Z"
 }
