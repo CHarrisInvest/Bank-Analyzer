@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 387,
+  "sequence": 388,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:54:22.601Z"
+    "heartbeat": "2026-12-22T07:55:07.250Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "acd4fa95241c938e82ad9f6e59f1bfd412060f91",
@@ -3229,6 +3229,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c15b-sim.json"
+      },
+      {
+        "id": "s27-c16-eslint",
+        "command": "pnpm exec eslint packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-formation.ts packages/sim/src/businesses/syndications.ts packages/sim/test/primary-loans.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c16-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/primary-loans.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c16-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3299,10 +3314,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C15b 72/72, ESLint and sim typecheck passed. Initial C16 primary delivery and service caller per scope. Pause before checks."
+    "nextAction": "Run c16 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "6c7ed0296162774e880e5574c16997be5b6e7e04",
-  "event": "autosave",
-  "nonce": "2df7ad25-361e-4f88-996f-f1bae53eed89",
-  "recordedAt": "2026-12-22T07:54:22.601Z"
+  "parent": "a89930a067b2218dea0fc4198dcbac2f9b09a18e",
+  "event": "save",
+  "nonce": "c755edaf-d773-47b3-a0db-ca3207627459",
+  "recordedAt": "2026-12-22T07:55:07.250Z"
 }
