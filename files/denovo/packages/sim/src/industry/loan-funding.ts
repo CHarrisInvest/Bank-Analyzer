@@ -59,6 +59,7 @@ function exposures(state: IndustryState) {
 function commitments(model: IndustryModel, state: IndustryState, order: IndustrySettlement, opening: Opening) {
   const { catalog, month } = order;
   check(amount(month) === state.creditMonths - 1);
+  if (!order.deliveries.length) return [];
   const plans = new Map(opening.plans.map(p => [p.bank, p]));
   check(plans.size === opening.plans.length);
   const parties = new Map<InstId, ReturnType<typeof counterparty>>();
@@ -78,14 +79,16 @@ function commitments(model: IndustryModel, state: IndustryState, order: Industry
     const book = model.books.findIndex(b => b.id === route);
     const slice = lot.material === undefined ? lot.cell + ':' + lot.tier : 'loan:' + lot.material;
     const ticket = lot.owner + ':' + slice;
-    check(listing.month === month && borrower && book >= 0 && !tickets.has(ticket) && fills.length);
+    check(listing.month === month && typeof borrower === 'string' && borrower && book >= 0 && !tickets.has(ticket) &&
+      fills.length && (right === 'part' ? !listing.outside : right === 'whole' && lot.whole));
     tickets.add(ticket);
     function account(bank: InstId) {
       const plan = plans.get(bank);
       check(amount(bank) < model.count && plan && plan.from === month - month % MONTHS_PER_QUARTER &&
         plan.expires === plan.from + MONTHS_PER_QUARTER);
       const line = plan.orders.find(o => o.book === book);
-      check(line && line.cre === catalog.config.exams.otherBanks.commercialRealEstateBooks.includes(String(route)));
+      check(route && line && catalog.loans[line.product]?.id === model.config.books[route]?.product &&
+        line.cre === catalog.config.exams.otherBanks.commercialRealEstateBooks.includes(route) && !(line.buy && line.sell));
       const party = parties.get(bank) ?? counterparty(plan);
       parties.set(bank, party);
       return { party, line };
@@ -93,7 +96,7 @@ function commitments(model: IndustryModel, state: IndustryState, order: Industry
     const buyers = new Set<typeof fills[number]['buyer']>();
     let sold = 0;
     for (const { buyer, principal, consideration, price } of fills) {
-      check(buyer !== lot.owner && !buyers.has(buyer) && amount(principal) > 0 &&
+      check(buyer !== lot.owner && (buyer !== 'outside' || listing.outside) && !buyers.has(buyer) && amount(principal) > 0 &&
         amount(consideration) > 0 && consideration === roundHalfAway(price * principal));
       buyers.add(buyer);
       sold = amount(sold + principal);
@@ -162,7 +165,7 @@ export function fundLoanTrades(model: IndustryModel, state: IndustryState, tick:
   const refusals: FundingRefusal[] = [];
   const { config } = order.catalog;
   function inspect(stage: FundingRefusal['stage']) {
-    const current = stage === 'funded' ? exposures(state) : undefined;
+    const current = stage === 'funded' && parties.length ? exposures(state) : undefined;
     for (const party of parties) {
       const { bank } = party.plan;
       const restriction = standing(model, state, bank);

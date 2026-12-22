@@ -1,5 +1,5 @@
 import { bankConfig as q } from '@denovo/config';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NO_CYCLE } from '../src/index';
 import { saleMarket } from '../src/bank/sales';
 import { instId } from '../src/core/ids';
@@ -158,6 +158,39 @@ describe('AI authority on open and funded books', () => {
     expect(trace).toEqual([]);
   });
 
+  it('cannot spend the cash that the funded waterfall would have to borrow back', () => {
+    const { open, trace } = panel();
+    const { tick, state, trade, setCash } = open();
+    // Solve for exactly $1M spare after the existing 2% cash floor.
+    const current = tick.balances(1).cash;
+    const { capital, tax } = tick.funding(state, 1);
+    const spare = current - tax - 0.02 * capital.totalAssets;
+    setCash(1, current - (spare - 1e6) / 0.98);
+    expect(tick.funding(state, 1).borrowed).toBe(0);
+    expect(tick.balances(1).cash).toBeGreaterThan(2e6);
+    expect(trade([primary(7, 1, 200e6)])).toEqual({ funded: false, refusals: [
+      { bank: 1, side: 'buy', stage: 'funded', reason: 'borrowing' },
+    ] });
+    expect(tick.funding(state, 1).borrowed).toBeGreaterThan(0);
+    expect(trace).toEqual([]);
+    tick.discard();
+  });
+
+  it('restores temporary funding writes even if the collateral calculation throws', () => {
+    const { open, runs, trace } = panel();
+    const { tick, state } = open();
+    const before = structuredClone(state);
+    const capacity = vi.spyOn(runs, 'capacity').mockImplementationOnce(() => { throw Error('interrupted'); });
+    expect(() => tick.funding(state, 1)).toThrow(/interrupted/);
+    capacity.mockRestore();
+    expect(state).toStrictEqual(before);
+    expect(trace).toEqual([]);
+    const view = tick.funding(state, 1);
+    tick.close(state);
+    expect(runs.capital.measure(state, 1)).toEqual(view.capital);
+    expect(industryFailures(model, state)).toEqual([]);
+  });
+
   it('replaces a failed commitment with full backing from the same opening', () => {
     const { original, open, lock, runs, trace } = panel();
     const before = structuredClone(original);
@@ -231,6 +264,11 @@ describe('AI authority on open and funded books', () => {
     const receipt = { id: loan.id, month: 1, begin, close: { ...begin, balance: 30000 }, events: [], servicingFee };
     const room = { ...opening, exposure: [{ buyer: instId(1), borrower: 'Birch', principal: 60000 }] };
     const pending = primary(8, 1, 60000, product, 1);
+    const short = open(first.state);
+    short.setCash(1, 599.99);
+    expect(fundLoanTrades(model, short.state, short.tick, { ...short.order, deliveries: [pending], receipts: [receipt] }, room))
+      .toMatchObject({ funded: false, refusals: [{ bank: 1, reason: 'cash' }] });
+    short.tick.discard();
     const a = open(first.state);
     a.state.enforcement[1] = 1;
     const refused = fundLoanTrades(model, a.state, a.tick,

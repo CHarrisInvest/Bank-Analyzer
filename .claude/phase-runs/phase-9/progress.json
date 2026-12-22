@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 372,
+  "sequence": 373,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:12:36.790Z"
+    "heartbeat": "2026-12-22T07:14:11.976Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "fd51532299d875d7d065ecdf75cca5d86dfa16af",
+  "candidate": "f3c02eb94183696b6f6f4712da8be4098d123a48",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -168,9 +168,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-funding.ts",
       "mode": "100644",
-      "blob": "e535e8207b6f71147e5b504b42bec7ba6f4d1923",
-      "bytes": 10111,
-      "sha256": "a6bf14471390381a06530d8c457b66b2a5ba18db10d8ea9312403ff134b6aaa5"
+      "blob": "405cb967611e7b8ac7269d10cd6f1e2723604c9c",
+      "bytes": 10439,
+      "sha256": "be137576bc5d8fff3a01fd1d489acfb945c622489c93c0fa5bab096b8bfb98b6"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -273,9 +273,9 @@
     {
       "path": "denovo/packages/sim/test/loan-funding.test.ts",
       "mode": "100644",
-      "blob": "105b55f13b884db9b672efd65c613ab769243b0c",
-      "bytes": 17839,
-      "sha256": "ced047e9efe612e807da025892705604cdfa335443ed12c91e1d3aed0d11aa52"
+      "blob": "1460635d10fdc2d81db98244dec938938ba514ee",
+      "bytes": 19674,
+      "sha256": "df54bd91b7a6b7abc84e6e68bf4f2b627e9961fc63fe8100b87cace37b2d2d36"
     },
     {
       "path": "denovo/packages/sim/test/loan-mandates.test.ts",
@@ -3040,6 +3040,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c13-sim.json"
+      },
+      {
+        "id": "s27-c14-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/src/industry/loan-funding.ts packages/sim/test/loan-funding.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c14-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-funding.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/industry-split.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c14-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3110,10 +3125,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C13 56/56, lint and sim typecheck passed. Initial C14 11a AI funding and regulatory rechecks per scope. Pause before checks."
+    "nextAction": "Run c14 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "2060c1179871e1166bd3a9b088c38afb84824151",
-  "event": "autosave",
-  "nonce": "8a50d1b6-d430-4db8-9841-e80c8753368a",
-  "recordedAt": "2026-12-22T07:12:36.790Z"
+  "parent": "8914d69d0e6b50517dd9ad80a96842c0eb7c33d1",
+  "event": "save",
+  "nonce": "896a4edc-65f2-41c0-81a9-1025f1294f68",
+  "recordedAt": "2026-12-22T07:14:11.976Z"
 }
