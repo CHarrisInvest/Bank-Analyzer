@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 364,
+  "sequence": 365,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:50:48.078Z"
+    "heartbeat": "2026-12-22T06:55:12.527Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "f489c4d05c68024cfc0c28411322c80a4f3f9eae",
+  "candidate": "75761217ababcf7c4d0e04b07c17d4ee8e761c42",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -206,6 +206,13 @@
       "blob": "9f4e654e91dea34039fcc829cc34685b3058326b",
       "bytes": 46081,
       "sha256": "66a8b6d29e4cd07feb2733cba1dfded2872a2bc48918ce94489aacb18810c047"
+    },
+    {
+      "path": "denovo/packages/sim/src/markets/loan-transfers.ts",
+      "mode": "100644",
+      "blob": "d20acfd82504caff085f035a4bc03ef266b63af3",
+      "bytes": 10668,
+      "sha256": "6f4d12d175d249fea52441a6a327a169e2737624073e91236f83cb7f3c730737"
     },
     {
       "path": "denovo/packages/sim/test/industry-split.test.ts",
@@ -3035,8 +3042,8 @@
     "ciCheck": null,
     "nextAction": "C12a 76/76, lint and sim types passed after TS2339. Initial C13 primary loan geography per scope. Pause before tests."
   },
-  "parent": "b53c0efe496108708a9c848f4b9ab874981e206f",
-  "event": "save",
-  "nonce": "71008e8e-e7d7-40a4-bc74-0ef3e60cedbc",
-  "recordedAt": "2026-12-22T06:50:48.078Z"
+  "parent": "bfcc3a119164c986bf334fb3b48929cfae3faa1d",
+  "event": "autosave",
+  "nonce": "52c460dd-17f0-411c-9d98-073cdc5c3e8e",
+  "recordedAt": "2026-12-22T06:55:12.527Z"
 }
