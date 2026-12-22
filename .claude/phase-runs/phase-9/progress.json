@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 438,
+  "sequence": 439,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:58:40.936Z"
+    "heartbeat": "2026-12-22T10:00:46.038Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "d2bbbeb5d8e3964965a5c34fafb631314a11cee3",
+  "candidate": "433b44b521032c60b10282ff09b840359b6f027e",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -528,6 +528,13 @@
       "blob": "5b3df484a1d781ce811c9af06288f743c61296f0",
       "bytes": 15918,
       "sha256": "95990dd070068fbd844a84ac0a66b2971eb7396714f8db4154f601c5f13952c0"
+    },
+    {
+      "path": "denovo/packages/sim/test/sale-mandates.test.ts",
+      "mode": "100644",
+      "blob": "9691a47a31082eb2ce4289e21fb2277702b60d5b",
+      "bytes": 17311,
+      "sha256": "fb48f38ed0812e0a89cbe12bab8f4643ebed5039e4ab9686446138af6ed76a9c"
     },
     {
       "path": "denovo/packages/sim/test/syndication-capital.test.ts",
@@ -4001,8 +4008,8 @@
     "ciCheck": null,
     "nextAction": "C22a types passed. C23 reconcile actual C22 deliveries and C12 closing mandates on assigned scope. Pause before checks."
   },
-  "parent": "b2a3d642761a16b39720a390877327ec8f85dcde",
+  "parent": "ef29a1c523740af6733c4f3f838b8f8f3e1aca0f",
   "event": "autosave",
-  "nonce": "ffd5e1d5-d830-4cd5-b2ed-9293e81871d7",
-  "recordedAt": "2026-12-22T09:58:40.936Z"
+  "nonce": "fa8005f4-9122-400f-a8e8-5f9a6e009d75",
+  "recordedAt": "2026-12-22T10:00:46.038Z"
 }
