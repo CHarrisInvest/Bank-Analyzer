@@ -21,6 +21,8 @@ type Delivery = IndustrySettlement['deliveries'][number];
 type Claims = ReadonlyMap<number, number>;
 
 export interface WholeSale extends Delivery {
+  /** For a retained sale stock is the whole surviving file. The actual
+   * offer, before fills, is match.listing.lot.partial. */
   readonly original: LoanMatch;
   /** The actual physical cell, distinct from the ticket's opening cell. */
   readonly current: LoanLot;
@@ -132,7 +134,8 @@ function titleAtLock(c: Catalog, state: State & Partial<Pick<GameState, 'industr
 /** Called by the attempt at clearing with the untouched prior close.
  * Observe the actual rolled book before new production, then repayments
  * before credit. No second loan simulation or independent credit draws. */
-export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: readonly LoanMatch[], roll: boolean) {
+export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: readonly LoanMatch[], roll: boolean):
+  () => () => (additional: Claims) => WholeSales | Refusal {
   return trace(c, s, locked, matches, roll, false).rolled;
 }
 
@@ -202,7 +205,7 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
     const joined = roll && bucket === last;
     const before = joined ? amount(paying(prior, cell - 1) + paying(prior, cell)) : paying(prior, lot.cell);
     check(before >= lot.principal);
-    return { original: immutable(original), file, title: structuredClone(title), cell, bucket, before };
+    return { original: immutable(original), file, title: title && structuredClone(title), cell, bucket, before };
   });
   const { grid: g, material } = s.bank.loans;
   const period = () => check(signature() === signedTerms && locked.sales.state === opening &&
