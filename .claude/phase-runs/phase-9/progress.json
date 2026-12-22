@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 453,
+  "sequence": 454,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:35:55.819Z"
+    "heartbeat": "2026-12-22T10:37:59.012Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "58dc3648f86a8742832819816ec07d8b4413b665",
@@ -1699,6 +1699,13 @@
       "blob": "a193d8a1a47bcf641df29a0a17d045c533c5e171",
       "bytes": 7067,
       "sha256": "bbb4d1bbaba4ee1375f9f2da74e228c8fa80fddbaed33e7a3511acad7308eb5f"
+    },
+    {
+      "path": "s27-c25-lint-vitest.json",
+      "mode": "100644",
+      "blob": "eec100a3e2fcadbf1be1ff83a67045a8b1dc5f5f",
+      "bytes": 1597,
+      "sha256": "37d87d1e64ad113ee97256d2f55a19fb685053f050913707a2fa10a5c4745a10"
     },
     {
       "path": "s27-c25-scope.md",
@@ -4108,12 +4115,16 @@
       {
         "id": "s27-c25-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/retained-parts.ts packages/sim/src/industry/led-loans.ts packages/sim/src/industry/matched-loans.ts packages/sim/src/businesses/syndication-book.ts packages/sim/test/retained-service.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c25-lint-vitest.json"
       },
       {
         "id": "s27-c25-vitest",
         "command": "pnpm exec vitest run packages/sim/test/retained-service.test.ts packages/sim/test/retained-parts.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/led-recoveries.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c25-lint-vitest.json"
       },
       {
         "id": "s27-c25-sim",
@@ -4189,10 +4200,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c25 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C25 ESLint and Vitest exit 0, 49/49 across six files. Capture sim types then trace actual retained runoff."
   },
-  "parent": "b862449f4f357b2b8e41fb03c650b7a46b845839",
+  "parent": "9583f1ea741b84a272b2cf033d25c36e85f4aee8",
   "event": "save",
-  "nonce": "a07c0e7d-9965-4911-bd34-d9999b3353e6",
-  "recordedAt": "2026-12-22T10:35:55.819Z"
+  "nonce": "ea0ed3d1-36ae-471b-9cad-e95ee335d216",
+  "recordedAt": "2026-12-22T10:37:59.012Z"
 }
