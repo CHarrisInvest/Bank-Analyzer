@@ -1,0 +1,25 @@
+{
+  "id": "s27-c3-vitest",
+  "argv": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "packages/sim/test/matched-book.test.ts",
+    "packages/sim/test/matched-loans.test.ts",
+    "packages/sim/test/industry-split.test.ts",
+    "packages/sim/test/industry-credit.test.ts",
+    "packages/sim/test/loan-market.test.ts",
+    "packages/sim/test/loan-bids.test.ts"
+  ],
+  "cwd": "/workspace/Bank-Analyzer/denovo",
+  "tip": "3f048ff0d23c14a9bd06e04af4f72f0fe200b19a",
+  "candidate": "c011ab94d5df3367ae857ac0d023d4ecc2473007",
+  "started": "2026-12-22T00:33:39.603Z",
+  "wrapperPid": 212084,
+  "pid": 212499,
+  "finished": "2026-12-22T00:34:28.557Z",
+  "exit": 1,
+  "signal": null,
+  "logSha256": "3e162e9961a7c3805c6d7ce59b4440c5ea37b8e0d6c2b52cf11a0ce95a234de9"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "s27-c3-eslint",
+  "argv": [
+    "pnpm",
+    "exec",
+    "eslint",
+    "packages/sim/src/industry/matched-book.ts",
+    "packages/sim/src/industry/month.ts",
+    "packages/sim/src/industry/state.ts",
+    "packages/sim/src/industry/credit.ts",
+    "packages/sim/src/industry/loan-market.ts",
+    "packages/sim/test/matched-book.test.ts"
+  ],
+  "cwd": "/workspace/Bank-Analyzer/denovo",
+  "tip": "3f048ff0d23c14a9bd06e04af4f72f0fe200b19a",
+  "candidate": "c011ab94d5df3367ae857ac0d023d4ecc2473007",
+  "started": "2026-12-22T00:33:26.867Z",
+  "wrapperPid": 211620,
+  "pid": 212052,
+  "finished": "2026-12-22T00:33:35.270Z",
+  "exit": 1,
+  "signal": null,
+  "logSha256": "2425a514980694839f0f9afd7232e0d8155f082a597b32e68646c23387c8bca8"
+}

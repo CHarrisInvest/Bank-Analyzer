@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 280,
+  "sequence": 281,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:32:38.042Z"
+    "heartbeat": "2026-12-22T00:35:01.549Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c011ab94d5df3367ae857ac0d023d4ecc2473007",
@@ -644,11 +644,32 @@
       "sha256": "3cb37f6794db7be7e9fe0d43d257930eea6d9437a7148674e111d766801e3569"
     },
     {
+      "path": "s27-c3-eslint.json",
+      "mode": "100644",
+      "blob": "9f29251fcc094878922cf5fa661e9d3119c4896d",
+      "bytes": 746,
+      "sha256": "5f63de12afab3d2364d9d0fefc277839365e2f9dcb3af9d1e1c4a30a520c1c16"
+    },
+    {
       "path": "s27-c3-scope.md",
       "mode": "100644",
       "blob": "cabc0c5452368e0e53b4fe07d952d6374ec9f339",
       "bytes": 2044,
       "sha256": "e87a2b1ef4a929a1e4225ff3155fd67fd6149a3a3ca425d46127bfd9cc2f4607"
+    },
+    {
+      "path": "s27-c3-vitest.json",
+      "mode": "100644",
+      "blob": "c38a4badaee43bb3f543db6e9c2b3a07924dbfe8",
+      "bytes": 765,
+      "sha256": "3de5a2e4540fcc67160242e2fab630e4e89b15c9582f2fec8f2e1f4df1c282ee"
+    },
+    {
+      "path": "s27-c3.md",
+      "mode": "100644",
+      "blob": "0a22ec06ccf62de374248b1a02d25d8d66a7c68e",
+      "bytes": 7718,
+      "sha256": "f0b60e687d12e2307965b90a8801e8964c9d9ffc337900cfc997e5693de5ffa0"
     },
     {
       "path": "s27-checklist.md",
@@ -1273,7 +1294,7 @@
     "lastApprovedStage": 26,
     "status": "BUILDING",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1917,12 +1938,16 @@
       {
         "id": "s27-c3-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/matched-book.ts packages/sim/src/industry/month.ts packages/sim/src/industry/state.ts packages/sim/src/industry/credit.ts packages/sim/src/industry/loan-market.ts packages/sim/test/matched-book.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c3-eslint.json"
       },
       {
         "id": "s27-c3-vitest",
         "command": "pnpm exec vitest run packages/sim/test/matched-book.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/industry-split.test.ts packages/sim/test/industry-credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-bids.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c3-vitest.json"
       },
       {
         "id": "s27-c3-sim",
@@ -1993,10 +2018,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "c3 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "C3 incomplete. New fixture compares bank total to only C&I and has unused model. 77/79. Run declared sim typecheck on same snapshot before handing off unfinished fixture. No review verdict or waiver."
   },
-  "parent": "c68345163348685308c689d9bb1d0c5628a2a9b7",
+  "parent": "3f048ff0d23c14a9bd06e04af4f72f0fe200b19a",
   "event": "save",
-  "nonce": "1f03d9bb-93fa-4dbf-8e88-ec59dd4d12b5",
-  "recordedAt": "2026-12-22T00:32:38.042Z"
+  "nonce": "984e1db9-b442-4d1d-8a18-c4c6f48abca6",
+  "recordedAt": "2026-12-22T00:35:01.549Z"
 }
