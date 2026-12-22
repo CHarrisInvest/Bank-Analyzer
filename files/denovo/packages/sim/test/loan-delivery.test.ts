@@ -192,7 +192,9 @@ describe('title from clearing through runoff and seasoning', () => {
     const { state, tick, first } = open('whole');
     const owed = need(model.sheet.borrowings.find(x => x !== model.sheet.plugBorrowing));
     state.sheet[owed] = Number(state.sheet[owed]) + 1e9;
-    state.sheet[model.sheet.cash] = Number(state.sheet[model.sheet.cash]) + 1e9;
+    // Tie up the proceeds in an ineligible asset. Surplus cash would buy pledgeable securities at close.
+    const other = model.sheet.columns.indexOf('otherAssets');
+    state.sheet[other] = need(state.sheet[other]) + 1e9;
     const view = tick.funding(state, 0);
     expect(view.owed).toBeGreaterThan(view.capacity);
     const result = tick.deliver(state, noClaims);
