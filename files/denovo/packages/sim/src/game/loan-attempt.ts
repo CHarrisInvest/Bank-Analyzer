@@ -117,7 +117,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         tick = panel.open(industry, env);
       },
       accrue(ctx) {
-        requirePhase(ctx, 'accrual');
+        requirePhase(ctx, 'opex');
         check(tick && !accrued);
         const current = tick;
         // accrue and close release the continuation themselves on errors.
