@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 274,
+  "sequence": 275,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:15:40.499Z"
+    "heartbeat": "2026-12-22T00:18:00.759Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "80435885d3043df70d689fbb99a955de5c5c16bb",
@@ -600,6 +600,20 @@
       "blob": "a578f70b9df80c2cdb01063ed3724902d2e6f39b",
       "bytes": 1927,
       "sha256": "a634fb8189b551fb68bb15233044d80279f3f1e59cc61848549ccf146e77db1d"
+    },
+    {
+      "path": "s27-c2-sim.json",
+      "mode": "100644",
+      "blob": "4667f27adb26c8be77e150ba7c21b848f6f9f07a",
+      "bytes": 499,
+      "sha256": "b160656b9a76cb37fb255d9dcf131ac0a8fdaeb66e574c6c2d5de521305ccb5b"
+    },
+    {
+      "path": "s27-c2.md",
+      "mode": "100644",
+      "blob": "6113ec9ba7e949663bdc95012f836ff00bed50fc",
+      "bytes": 7592,
+      "sha256": "3cb37f6794db7be7e9fe0d43d257930eea6d9437a7148674e111d766801e3569"
     },
     {
       "path": "s27-checklist.md",
@@ -1222,9 +1236,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [
       "A",
       "B"
@@ -1864,7 +1878,9 @@
       {
         "id": "s27-c2-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c2-sim.json"
       }
     ],
     "decisions": [
@@ -1929,10 +1945,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "ESLint and 31/31 tests passed including matched shares, claims, and basis. Capture sim typecheck on 80435885 before C2 handoff."
+    "nextAction": "C2 shared record and accounting focused checks green. Continue C with fresh AI book integration builder. No unit C verdict. Preserve owner approval and s27-c2.md."
   },
-  "parent": "4017815ba2d7ab41042d7e48dccc7cad8343c4c2",
+  "parent": "12fc6859b09b4a02a4db39e0b0d4e0d05349527e",
   "event": "save",
-  "nonce": "51aaeb2a-4121-4047-8f0d-c763ab7bed81",
-  "recordedAt": "2026-12-22T00:15:40.499Z"
+  "nonce": "72f4dbee-6a82-47f4-b678-40482d13051b",
+  "recordedAt": "2026-12-22T00:18:00.759Z"
 }
