@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 436,
+  "sequence": 437,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:52:04.301Z"
+    "heartbeat": "2026-12-22T09:54:10.148Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "91474ba95ee8b63bbfcf34e3d8bf58bd535b4d07",
@@ -1573,6 +1573,27 @@
       "blob": "c268a816ba9f4b6f3a08cbd517a4b361583ed8f2",
       "bytes": 1698,
       "sha256": "2d6de852f815039f539dee86a569684df153836ec72ac398e5cf580a13f05069"
+    },
+    {
+      "path": "s27-c22a-sim.json",
+      "mode": "100644",
+      "blob": "8d00ef1aee1d040a6482aadb93d65f7927dba2ec",
+      "bytes": 501,
+      "sha256": "53e62266647032456f58e4195fa44c2a5546bdd466d3525dc9b5fefd9e651c29"
+    },
+    {
+      "path": "s27-c22a.md",
+      "mode": "100644",
+      "blob": "716ef8eed15be389639ebd3bf6b740ad167465fb",
+      "bytes": 2840,
+      "sha256": "bdcf489f89a389353fb897d9d49d41928963e8a181d90269dd72d04ea80a5fb0"
+    },
+    {
+      "path": "s27-c23-scope.md",
+      "mode": "100644",
+      "blob": "2eefd56807525ce2ea94a2092b6bfdef2b1127b3",
+      "bytes": 3585,
+      "sha256": "fad8c89f9c3b92df243b095c97ab67c49bbbfbbdded76972ceee0261e745c6dc"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3905,7 +3926,9 @@
       {
         "id": "s27-c22a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c22a-sim.json"
       }
     ],
     "decisions": [
@@ -3976,10 +3999,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C22a local diagnostic and tuple only. ESLint and Vitest exit 0, 56/56 across four files, preserving C22 failure. Capture sim types."
+    "nextAction": "C22a types passed. C23 reconcile actual C22 deliveries and C12 closing mandates on assigned scope. Pause before checks."
   },
-  "parent": "205725fca2b397bb6c3bfdc358688e26f7fd6568",
+  "parent": "7c188cb80870dd7c64afd02d2b5401c97f8a0b7e",
   "event": "save",
-  "nonce": "3f0c8d13-6ae3-4903-9f55-1b4c5e510511",
-  "recordedAt": "2026-12-22T09:52:04.301Z"
+  "nonce": "79830469-b475-4770-9d78-46e4d5e636eb",
+  "recordedAt": "2026-12-22T09:54:10.148Z"
 }
