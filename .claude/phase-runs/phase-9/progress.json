@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 310,
+  "sequence": 311,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:46:14.761Z"
+    "heartbeat": "2026-12-22T02:47:41.625Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
@@ -894,6 +894,13 @@
       "blob": "9006c1cd9e6b9bfc787890289a7cedfbf0477885",
       "bytes": 7378,
       "sha256": "26a6e595738e8a804ac2c48709f79bc004afdffefbae2ff7eed394b1db7b550a"
+    },
+    {
+      "path": "s27-c6-lint-vitest.json",
+      "mode": "100644",
+      "blob": "43946d4dc437af548bc10e6f1cd5d04e3e27e2ed",
+      "bytes": 1423,
+      "sha256": "9890beba74344c1f2e9fb0442775ab6838b286fb471126a4a462f68f1d52aa27"
     },
     {
       "path": "s27-c6-price-results.json",
@@ -2288,12 +2295,16 @@
       {
         "id": "s27-c6-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/src/industry/loan-subscriptions.ts packages/sim/test/loan-subscriptions.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6-lint-vitest.json"
       },
       {
         "id": "s27-c6-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-subscriptions.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/syndications.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6-lint-vitest.json"
       },
       {
         "id": "s27-c6-sim",
@@ -2366,10 +2377,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c6 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C6 focused lint exit 0, 57/57 tests across four files exit 0. Capture sim typecheck and reconcile before assessing inherited fixture financing."
   },
-  "parent": "7a977999148fe1441677b9912a489cfb091e2983",
+  "parent": "b2b3700f54b7682e65773526de5ee6e844604c6e",
   "event": "save",
-  "nonce": "a5654164-c247-4652-ae4f-c76f8b6c7d7f",
-  "recordedAt": "2026-12-22T02:46:14.761Z"
+  "nonce": "5b0fd01d-2e88-4ef8-831c-eed90ad062e0",
+  "recordedAt": "2026-12-22T02:47:41.625Z"
 }
