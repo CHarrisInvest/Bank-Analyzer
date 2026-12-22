@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 483,
+  "sequence": 484,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:49:53.111Z"
+    "heartbeat": "2026-12-22T11:54:25.994Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "936c3e1a89032e3ec139446853905c414d28056b",
+  "candidate": "c0115d6612e90b99ebc33473239ab58ce53655b9",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -77,16 +77,16 @@
     {
       "path": "denovo/packages/sim/src/bank/matched-book.ts",
       "mode": "100644",
-      "blob": "8017f84d1f516f011e04fa1df88f1518065c8bb7",
-      "bytes": 16068,
-      "sha256": "d67916890edda24915e55161d74db7620b417487e526c60d08c33298bd8b64d6"
+      "blob": "4db5e44400b5b6c917422ac37742bfb087759ba9",
+      "bytes": 18568,
+      "sha256": "a99b8c5c95097f8e3aa511c9d32024f9dfde4c54f260fef98e18965f1cd8db7c"
     },
     {
       "path": "denovo/packages/sim/src/bank/matched-sales.ts",
       "mode": "100644",
-      "blob": "0d2d8e87457246c3bc900d2dad5a270af05d16d0",
-      "bytes": 11873,
-      "sha256": "f4f56d11a4e43774dfb7695fcdef65f840b5101d0220d8b4568edc0ead413111"
+      "blob": "2cdcbb4b09f21569304d1fbb4fb49c90155f79e4",
+      "bytes": 16870,
+      "sha256": "f74e3d274c1f5676d1443387d0983a1c2c093df08d83234c71cf343b5012bd33"
     },
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
@@ -4568,8 +4568,8 @@
     "ciCheck": null,
     "nextAction": "C29a opening setup lint, 77 tests and sim typecheck passed. C30 actual seller posting for verified player sales on C28 and C29. Pause before checks."
   },
-  "parent": "2198faff49b28433b8865acea0307456c4dfb115",
-  "event": "save",
-  "nonce": "e9d6594a-3991-46b9-9687-6a05a85a7cb6",
-  "recordedAt": "2026-12-22T11:49:53.111Z"
+  "parent": "71036306fab9945ac092f3ce88e2756574815083",
+  "event": "autosave",
+  "nonce": "f64815d1-b132-4226-8e3c-6763c1cdbd36",
+  "recordedAt": "2026-12-22T11:54:25.994Z"
 }
