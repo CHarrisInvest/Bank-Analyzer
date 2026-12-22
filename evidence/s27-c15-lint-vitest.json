@@ -1,0 +1,36 @@
+{
+  "tip": "d5c17719278ec7a78b449b15edf9abc6eb13572e",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "7c908d367b9186c3163a1b30c243b0791de4ea23",
+  "patchSha256": "cd6d59acd1be602eb12e79e03a89b619be821cbc6793caa2d387db791e442215",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c15-eslint",
+      "command": "pnpm exec eslint packages/sim/src/game/loan-attempt.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-attempt.test.ts",
+      "start": "2026-12-22T07:27:16.328+00:00",
+      "end": "2026-12-22T07:27:22.162+00:00",
+      "ms": 5834,
+      "exit": 1,
+      "sha256": "125edd0cd0135e971c4e7075df1277165501314558484c9cb921ff0c05f06114",
+      "summary": []
+    },
+    {
+      "id": "s27-c15-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-funding.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/tick.test.ts",
+      "start": "2026-12-22T07:27:25.620+00:00",
+      "end": "2026-12-22T07:28:24.647+00:00",
+      "ms": 59027,
+      "exit": 0,
+      "sha256": "50d74ca5de5762f958ab31b997b504f073711668b4c851de299f6279059de2d2",
+      "summary": [
+        "Test Files  6 passed (6)",
+        "Tests  72 passed (72)",
+        "Duration  57.24s (import 52%, tests 37%, transform 10%, worker 1%)"
+      ]
+    }
+  ]
+}
