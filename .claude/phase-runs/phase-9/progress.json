@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 355,
+  "sequence": 356,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:28:43.749Z"
+    "heartbeat": "2026-12-22T06:32:21.774Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "6598d393cd9e141902deda349498de826fe25ad1",
@@ -824,6 +824,27 @@
       "blob": "872cb441b0b8ed37730954f816939708b34e0931",
       "bytes": 2935,
       "sha256": "e3d56a02da2e92bff18ff3a7d190fd078f8cbb1bf3f5ef109296cb5047373a7c"
+    },
+    {
+      "path": "s27-c11-sim.json",
+      "mode": "100644",
+      "blob": "b1c4a0c6d7cf4ebc0cd75933bb8d0459b7bf9b5d",
+      "bytes": 500,
+      "sha256": "7a53c2321b11e5776f4418f0a5c871a62522cff05aed788ea8687c37366150dc"
+    },
+    {
+      "path": "s27-c11.md",
+      "mode": "100644",
+      "blob": "86b60b38e9b031638a294c381019abe76a4a2bcf",
+      "bytes": 6588,
+      "sha256": "d6b631e8eeb487fbc11c0ed2d141a9541806cebb2d0e81fbad50acbf87754a5f"
+    },
+    {
+      "path": "s27-c12-scope.md",
+      "mode": "100644",
+      "blob": "5791ebe46342bf1f443ce9ff864e489c71cb3ee9",
+      "bytes": 3036,
+      "sha256": "9685732611f59dae41c906acf848fbf85a7797fbab150bd0290b2cc2d167ddf0"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -2827,7 +2848,9 @@
       {
         "id": "s27-c11-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c11-sim.json"
       }
     ],
     "decisions": [
@@ -2898,10 +2921,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C11 ESLint exit 0 and 72/72 across six files. Capture sim typecheck before C12 quarterly mandates and named exposure."
+    "nextAction": "C11 72/72 and lint and sim types passed. Initial C12 quarterly authority and opening exposure per scope. Pause before tests."
   },
-  "parent": "a9c323c1f24a08888f969c48136e3a9d6cf45ab6",
+  "parent": "1789d7d6be1130c36d10b2ea48f1c81771e46ad2",
   "event": "save",
-  "nonce": "816d2dbb-dd85-4aed-9dfb-b2c382bdc2ee",
-  "recordedAt": "2026-12-22T06:28:43.749Z"
+  "nonce": "c4b434a1-2ea1-4a82-96d4-79a500784b84",
+  "recordedAt": "2026-12-22T06:32:21.774Z"
 }
