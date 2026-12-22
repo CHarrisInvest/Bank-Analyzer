@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 295,
+  "sequence": 296,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:23:00.879Z"
+    "heartbeat": "2026-12-22T01:23:38.837Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e9bb5fca50f3b2e8c9a8c0277edab0fa81e70fd6",
@@ -819,6 +819,13 @@
       "sha256": "07414a45072f9c2342b8020d501ad3c7ab79d1c8efbab6e2f4a5f5e523c8b0aa"
     },
     {
+      "path": "s27-c5-scope.md",
+      "mode": "100644",
+      "blob": "c2b0be5759a1647a85e3a7f6aec836e150efd71a",
+      "bytes": 3065,
+      "sha256": "b85744108323dfec6349e414209c2304797b4a46eaddec61d800025e0d792645"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1439,9 +1446,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2216,10 +2223,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C4a player purchase postings, receipt and typecheck saved. Continue player whole sales and exclude matched allowance from trust-inventory allocation on ordinary loans. Keep C4a driver, posting, rollback and all remaining dependencies open."
+    "nextAction": "Initial C5 player whole sales and ordinary trust reserve protection. Verify actual industry settlement and buyer and seller cash. Pause before checks."
   },
-  "parent": "2def9b4ed96ce6f72a17a959acb5ef08a8068540",
+  "parent": "fb08c6f17b54da022eb9a5af72b9a2648650f3da",
   "event": "save",
-  "nonce": "48b8ac95-7a2f-44b0-bb98-2015ed64b046",
-  "recordedAt": "2026-12-22T01:23:00.879Z"
+  "nonce": "0e598fd5-7304-460a-bc7c-9a5856958569",
+  "recordedAt": "2026-12-22T01:23:38.837Z"
 }
