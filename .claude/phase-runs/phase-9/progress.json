@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 289,
+  "sequence": 290,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:08:12.712Z"
+    "heartbeat": "2026-12-22T01:10:59.249Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
@@ -756,6 +756,13 @@
       "sha256": "c84a750b827d364573c31386d0883704f68d8880daaa8572712e7b29f7bece0f"
     },
     {
+      "path": "s27-c4a-resume.md",
+      "mode": "100644",
+      "blob": "bdc2cf412783fde1632ec709d750e544b389565a",
+      "bytes": 661,
+      "sha256": "b93a8229abd4c7d895a35780e7a04250118d4a5e8c55d203c1e852d71c05ce22"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1376,9 +1383,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "INTERRUPTED",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2132,10 +2139,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C4 interrupted before edits or checks. Source and lease reconciled. Recheck startup and assign same C4 scope to a fresh agent with new watcher."
+    "nextAction": "Resume C4 unchanged with fresh c4a builder, supervised edits and new checks. Pause before running tests."
   },
-  "parent": "be8406143ac73859adc0785741b0bf2b027d8b0d",
+  "parent": "aff05dc375ee82df29c20588d0fd1004de904dd3",
   "event": "save",
-  "nonce": "9217b11f-bd75-4a6f-8124-ab7bc116496e",
-  "recordedAt": "2026-12-22T01:08:12.712Z"
+  "nonce": "80ecf6ce-0dab-445d-b174-fb6582ccffaf",
+  "recordedAt": "2026-12-22T01:10:59.249Z"
 }

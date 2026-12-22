@@ -1,0 +1,3 @@
+# C4 resumed with intact input
+
+22 December 2026 at checkpoint 289. Follow s27-c4-scope.md with fresh builder c4a and c4a scratch. Original coordinator surviving. Reconciled the interrupted watcher as in s27-c4-interruption.md. No new edits, approval, review, CI or corrective round. Verified original setup, sole root, official head and parent links, 290 manifests and 402 distinct blobs. The isolated recovery drills passed 12/12, 91702 ms. Frozen pnpm 12.26.0 install exited zero with Node 24.22.3, Chromium 156 present. Verified live session and exact local tree. No supplied games, chain, re-pin or W13. Keep review and integration requirements unchanged.
