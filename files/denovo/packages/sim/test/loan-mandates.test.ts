@@ -16,7 +16,7 @@ import { subscribeLoan } from '../src/industry/loan-subscriptions';
 import { assumeMatchedLoan, issueMatchedLoans } from '../src/industry/matched-loans';
 import { buildIndustryModel, industryCreditParts } from '../src/industry/model';
 import { createIndustryRuns } from '../src/industry/runs';
-import { createIndustryState } from '../src/industry/state';
+import { createIndustryState, indexRights } from '../src/industry/state';
 import { FIXTURE_BANKS, industryFixture } from './industry-fixture';
 import { engine, need, OFFICE } from './syndication-fixture';
 
@@ -30,17 +30,18 @@ const runs = createIndustryRuns(model, { runs: q.runs, capital: q.capital, borro
 const plan = (room: LoanReservations, bank: number) => need(room.plans.find(x => x.bank === bank));
 const desk = { id: 7, month, slots: 4, room: 6e9, legal: 150e6, house: 150e6, hold: 0.5, expires: 12, reason: '' };
 
-function fixture(loans: MaterialLoan[] = []) {
+function fixture(loans: MaterialLoan[] = [], twoSellers = false) {
   const rates = { fedFunds: 0.04, iorb: 0.04, sofr: 0.04, prime: 0.07, mortgage30y: 0.06,
     curveMonths: [3, 360], curveYields: [0.04, 0.04] };
   const s = createIndustryState(model, rates);
   // A $100M shift produces $22.5M to sell from $300M C&I.
-  for (const k of [ci, model.books.findIndex(x => x.id === 'mortgage')]) {
-    const line = need(model.books[k]).line, old = Number(s.sheet[line]);
+  for (const bank of twoSellers ? [0, 2] : [0]) for (const k of [ci, model.books.findIndex(x => x.id === 'mortgage')]) {
+    const line = bank * model.sheet.count + need(model.books[k]).line, old = Number(s.sheet[line]);
     const next = old + (k === ci ? 100e6 : -100e6);
     s.sheet[line] = next;
     const width = s.loans.tiers * model.buckets;
-    for (let i = k * width; i < (k + 1) * width; i++) s.loans.balance[i] = Number(s.loans.balance[i]) * (next / old);
+    const start = (bank * model.books.length + k) * width;
+    for (let i = start; i < start + width; i++) s.loans.balance[i] = Number(s.loans.balance[i]) * (next / old);
   }
   const player = { cash: 1e9, principal: 1e9, perBorrower: 150e6 };
   const input = { mode: 'game' as const, month, rates, market: saleMarket(c, 0, 0), player,
@@ -48,8 +49,8 @@ function fixture(loans: MaterialLoan[] = []) {
   const open = (m: number, prior?: LoanMandates) =>
     need(lockLoanMandates(c, model, s, runs, { ...input, month: m, ...(prior && { prior }) }));
   const lock = open(month);
-  const listing = (i = 0): LoanListing => {
-    const lot = need(industryLots(c, model, s, plan(lock.attempt().room, 0), ci, month, new Map())[i]);
+  const listing = (bank = 0): LoanListing => {
+    const lot = need(industryLots(c, model, s, plan(lock.attempt().room, bank), ci, month, new Map())[0]);
     return { month, lot, right: 'part', borrower: 'Mill', monthlyLoss: 0, outside: false };
   };
   return { input, s, lock, open, listing };
@@ -69,7 +70,7 @@ describe('one loan mandate through the quarter', () => {
     expect(plan(first.room, 1)).toMatchObject({ cash: 400e6, from: 3, expires: 6 });
     input.rates.curveYields.fill(0.25);
     input.conditions.amplify.fill(8);
-    input.market.stress = 2;
+    input.market = { ...input.market, stress: 2 };
     input.player.cash = 1;
     first.conditions.cycle.fill(9);
     first.room.plans.pop();
@@ -196,13 +197,17 @@ describe('known borrower principal', () => {
     expect(openingLoanExposure(5, { loans: [...loans].reverse() }, [...rights].reverse())).toEqual(expected);
     expect(() => openingLoanExposure(5, { loans }, rights.concat(rights))).toThrow();
     expect(() => openingLoanExposure(5, { loans: loans.slice(0, 3) }, rights)).toThrow();
-    const { s, open, lock } = fixture();
+    const { s, open, lock, input } = fixture();
     const fourth = open(4, lock.close(lock.attempt().room));
     const prior = fourth.close(fourth.attempt().room);
-    s.matched = { rights, positions: {} };
+    const positions = indexRights(model, s, rights);
+    const row = need(positions[model.books.length + ci]);
+    const at = model.sheet.count + need(model.books[ci]).line;
+    row.ordinary = Number(s.sheet[at]);
+    s.sheet[at] = row.ordinary + row.face / 100;
+    s.matched = { rights, positions };
     const next = (more: number) => {
       const material = { loans: [...loans, advance(5, 1 + more)] };
-      const { input } = fixture();
       const attempt = need(lockLoanMandates(c, model, s, runs, { ...input, month: 5, prior, material })).attempt();
       return subscribeLoan(c, model, s, runs, { ...attempt, book: { nextId: 6 },
         desk: { ...desk, month: 5, legal: 100000, house: 100000 },
@@ -214,8 +219,10 @@ describe('known borrower principal', () => {
   });
 
   it('reserves the last cent across related signatures and retains the paid looks on replacement', () => {
-    const { lock, listing, s } = fixture([advance(7, 39999)]);
-    const listings = [listing(), listing(1)];
+    const files = [advance(7, 39999)];
+    const { lock, listing, s } = fixture(files, true);
+    files.length = 0; // Later disposal must not free room at this lock.
+    const listings = [listing(), listing(2)];
     const review = vi.fn(() => 'accept' as const);
     const first = lock.attempt();
     const signed = { month, review, offers: listings.map((x, i) => ({
@@ -231,8 +238,14 @@ describe('known borrower principal', () => {
       failed: new Set([instId(1), instId(2)]) });
     expect(review).toHaveBeenCalledTimes(2);
     const next = lock.close(retry.remaining, retry);
-    expect(plan(next, 0).saleRoom).toBe(plan(first.room, 0).saleRoom - 1001);
+    expect(plan(next, 0).saleRoom).toBe(plan(first.room, 0).saleRoom - 1000);
+    expect(plan(next, 2).saleRoom).toBe(plan(first.room, 2).saleRoom - 1);
     expect(retry.remaining.player?.cash).toBe(1e9 - 1200000 - 1050 - 1);
     expect(retry.remaining.exposure).toEqual([{ buyer: 'player', borrower: 'Mill', principal: 41000 }]);
+    const issued = issueMatchedLoans(month, retry.matches.map(match =>
+      ({ match, stock: match.listing.lot.principal, remaining: match.listing.lot.remaining })));
+    const rights = issued.flatMap(x => x.loans.map(loan => ({ loan, book: ci })));
+    const later = openingLoanExposure(4, { loans: files }, rights);
+    expect(later.find(x => x.buyer === 'player')).toEqual({ buyer: 'player', borrower: 'Mill', principal: 1001 });
   });
 });

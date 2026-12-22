@@ -9,7 +9,7 @@ import { marketBook, quarterlyLoanMarket, type BankOrders } from '../industry/lo
 import { matchedBalances } from '../industry/matched-loans';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryRuns } from '../industry/runs';
-import type { IndustryRights, IndustryState } from '../industry/state';
+import { validRights, type IndustryRights, type IndustryState } from '../industry/state';
 import type { FormationLock, loanFormation } from './loan-formation';
 
 export interface LoanMandates {
@@ -38,6 +38,7 @@ function add(rows: Map<string, Exposure>, buyer: Exposure['buyer'], borrower: st
  * pooled stock. Basis, claims and the original face are not advances still
  * on book. A primary's player slot describes the same material file. */
 export function openingLoanExposure(month: number, material: Pick<MaterialBook, 'loans'>, rights: IndustryRights['rights']) {
+  amount(month);
   const rows = new Map<string, Exposure>(), seen = new Set<string>();
   const files = new Map(material.loans.map(x => [x.id, x]));
   check(files.size === material.loans.length);
@@ -61,8 +62,17 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
           file.lent === shares[0].face && file.participated === lot.partial);
       } else check(!file);
     }
+    // An ordinary sale of a participation may also leave its retained
+    // material file in place. Only an exact source id can link it.
+    const source = !primary && listing.right === 'part' && lot.owner === 'player' && lot.material !== undefined
+      ? files.get(lot.material) : undefined;
+    if (source) {
+      check(shares[0]?.owner === 'player' && source.balance === balances[0] && source.borrower === borrower &&
+        source.product === lot.product && source.tier === lot.tier && !retained.has(source.id));
+      retained.add(source.id);
+    }
     shares.forEach(({ owner }, i) => {
-      if (owner === 'outside' || (primary && !i && owner === 'player')) return;
+      if (owner === 'outside' || ((primary || source) && !i && owner === 'player')) return;
       if (owner !== 'player') amount(owner);
       add(rows, owner, borrower, Number(balances[i]));
     });
@@ -118,6 +128,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
   const source = month % MONTHS_PER_QUARTER ? prior?.plans ?? [] :
     quarterlyLoanMarket(c, model, s, runs, month, mode, market.stress);
   const plans = balances(c, model, month, source).filter(p => s.closed[p.bank] === -1);
+  check(validRights(model, s));
   const exposure = openingLoanExposure(month, input.material, s.matched?.rights ?? []);
   for (const row of exposure) check(row.buyer === 'player' || s.closed[row.buyer] === -1);
   const funds = { cash: amount(player.cash), principal: amount(player.principal), perBorrower: amount(player.perBorrower) };
@@ -137,13 +148,14 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
     if (batch) check(batch.month === month && batch.used.length === used.size);
     const limits = remaining.player;
     check(limits && amount(limits.perBorrower) <= funds.perBorrower);
+    const cap = limits.perBorrower;
     let cash = funds.cash, principalLeft = funds.principal;
     function advance(n: number, cost: number, borrower?: string) {
       principalLeft = amount(principalLeft - amount(n));
       cash = amount(cash - amount(cost));
       if (borrower !== undefined) {
         add(names, 'player', borrower, n);
-        check(Number(names.get('player:' + borrower)?.principal) <= Number(limits?.perBorrower));
+        check(Number(names.get('player:' + borrower)?.principal) <= cap);
       }
     }
     for (const x of ordinary) advance(x.principal, x.principal, x.borrower);
@@ -160,12 +172,16 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
       advance(retained, retained, borrower);
     }
     for (const { listing, fills, unfilled, look } of [...matches, ...funded.map(x => x.delivery.match)]) {
-      if (!fills.length && !look) continue;
+      if (!fills.length && !look) {
+        check(unfilled === (listing.right === 'whole' ? listing.lot.principal : listing.lot.partial));
+        continue;
+      }
       const { borrower, right, lot } = listing;
       const slice = lot.material === undefined ? lot.cell + ':' + lot.tier : 'loan:' + lot.material;
       check(listing.month === month && borrower && used.delete(month + ':lot:' + lot.owner + ':' + slice));
       if (look) check(looks.some(x => x.offer === look.offer && x.cost === look.cost && x.declined === look.declined));
       const route = marketBook(c, lot.product);
+      check(route && (right === 'whole' ? lot.whole : right === 'part' && !listing.outside));
       const order = (id: BankOrders['bank']) => {
         const p = bank.get(id);
         const o = p?.orders.find(x => model.books[x.book]?.id === route);
