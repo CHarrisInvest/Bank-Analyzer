@@ -2,10 +2,11 @@
  * All amounts in integer cents. One credit pass supplies the receipts of
  * the whole right. Never run its owners separately through pooled credit.
  */
-import { mulDivFloor } from '../businesses/syndication-book';
+import { divideParts, mulDivFloor } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
+import { ledBalances, openLedLoan, type LeadReading, type PrimaryOpening } from './led-loans';
 import type { LoanFill, LoanListing, LoanMatch } from './loan-bids';
 
 type Holder = LoanFill['buyer'];
@@ -23,11 +24,12 @@ export interface MatchedShare {
   readonly basis: number;
 }
 
-interface Claim {
+export interface Claim {
   readonly month: number;
   readonly event: number;
   /** Rights at write-off, in permanent slot order. Independent of later principal. */
   readonly parts: readonly { readonly face: number }[];
+  /** Collected on the whole note, or on slot zero alone for a primary. */
   readonly collected: number;
 }
 
@@ -39,12 +41,16 @@ export interface MatchedLoan {
   readonly balance: number;
   readonly remaining: number;
   readonly claims: readonly Claim[];
+  /** Retained material piece. balance above always includes ALL slots. */
+  readonly primary?: LeadReading;
 }
 
 interface Delivery {
   readonly match: LoanMatch;
   /** Actual identified stock and term after runoff, before delivering the fills. */
   readonly stock: number;
+  /** Explicit subscription at par. Never infer this from the seller or price. */
+  readonly primary?: PrimaryOpening;
   readonly remaining: number;
   /** Newly led part only. Ordinary transfers leave that month's accrual
    * with the seller through 11a. No day-one basis income. */
@@ -81,7 +87,7 @@ function share(original: Holder, face: number, price: number, cost: number): Mat
 export function issueMatchedLoans(month: number, batch: readonly Delivery[], issued: ReadonlySet<string> = new Set()) {
   amount(month);
   const seen = new Set(issued);
-  return batch.map(({ match, stock, remaining, opening }) => {
+  return batch.map(({ match, stock, remaining, opening, primary }) => {
     const ticket = source(match.listing);
     const { listing, unfilled, fills } = match;
     const { lot, right } = listing;
@@ -122,6 +128,13 @@ export function issueMatchedLoans(month: number, batch: readonly Delivery[], iss
     } else if (lot.material !== undefined) check(fills.length === 1 && !retained && !unfilled);
     const lead = loans[0];
     if (opening && (!part || !lead)) throw new RangeError('Opening interest requires a participation');
+    if (primary) {
+      if (!part || !lead || opening || unfilled || stock !== lot.principal || remaining !== lot.remaining)
+        throw new RangeError('Invalid primary delivery');
+      const settlement = openLedLoan(lead, primary);
+      return { ticket, sold, retained, cash, gain: cents(cash - sold), loans: [settlement.loan],
+        accrued: settlement.accrued, primary: settlement.desk };
+    }
     const accrued = opening && lead ? distribute(lead.shares, opening.interest, opening.skim) : [];
     return { ticket, sold, retained, cash, gain: cents(cash - sold), loans, accrued };
   }).sort((a, b) => a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0);
@@ -140,28 +153,8 @@ function total(weights: Weights) {
   return weights.reduce((n, s) => amount(n + amount(s.face)), 0);
 }
 
-/** Exact proportional split with residual cents. Nested floors, so a
- * falling balance cannot increase ANY share by a cent (a difference of
- * independent rounded prefixes can). Divide in halves to bound rounding
- * depth. Apply to the original rights, never rebase after each receipt.
- */
 function split(weights: Weights, value: number) {
-  const prefix = [0], out: number[] = [];
-  for (const { face } of weights) prefix.push(amount(Number(prefix.at(-1)) + amount(face)));
-  function assign(lo: number, hi: number, n: number) {
-    if (hi - lo === 1) {
-      out.push(n);
-      return;
-    }
-    const mid = Math.floor((lo + hi) / 2);
-    const base = Number(prefix[lo]);
-    const left = n ? mulDivFloor(Number(prefix[mid]) - base, n, Number(prefix[hi]) - base) : 0;
-    assign(lo, mid, left);
-    assign(mid, hi, n - left);
-  }
-  check(Number(prefix.at(-1)) > 0);
-  assign(0, weights.length, amount(value));
-  return out;
+  return divideParts(weights.map((s) => s.face), value);
 }
 
 // Retained interest plus the fee, with net interest split once. Never
@@ -180,7 +173,7 @@ function distribute(shares: readonly MatchedShare[], interest: number, skim: num
 
 export function matchedBalances(loan: MatchedLoan) {
   check(amount(loan.balance) <= total(loan.shares));
-  return split(loan.shares, loan.balance);
+  return loan.primary ? ledBalances(loan) : split(loan.shares, loan.balance);
 }
 
 type Movement = { readonly before: number; readonly face: number } & (
@@ -219,6 +212,7 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
   const { id, month, interest, skim, paying, movements } = receipt;
   let balance = loan.balance;
   const lead = shares[0];
+  if (loan.primary) throw new RangeError('A primary requires retained material events');
   if (!lead) throw new RangeError('Missing matched owner');
   const part = loan.listing.right === 'part';
   const expected = source(loan.listing) + (part ? ':part' : ':whole:' + lead.original);

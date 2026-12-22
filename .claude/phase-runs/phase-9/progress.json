@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 321,
+  "sequence": 322,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:22:47.716Z"
+    "heartbeat": "2026-12-22T03:27:10.408Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "10f529604cbb7333b7d2fec2feff112e295fd99e",
+  "candidate": "202827c8ff6543a11f01377be0668560c81161e5",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -89,6 +89,13 @@
       "sha256": "0146013e9a207450b30901bbc741831b0cbb63bf7a27aa3dadf2d9aa886ffad2"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
+      "mode": "100644",
+      "blob": "68b7c6ab38bcf8a7015e8651387895d716959eed",
+      "bytes": 15975,
+      "sha256": "6164575a2ca6633c9750752a37960d5b9cfd02f4cf6a4aacb4566e450e333b40"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
       "mode": "100644",
       "blob": "10dd43d47c917c60d441137f618ffab5b4d945ef",
@@ -108,6 +115,13 @@
       "blob": "37abcc9b286ef4055f58bf4163f85dc168d9a92a",
       "bytes": 32693,
       "sha256": "0f420489d8dcd20881795ca5c7d235f82ed50281ddd4ce801c2de503b26ab904"
+    },
+    {
+      "path": "denovo/packages/sim/src/industry/led-loans.ts",
+      "mode": "100644",
+      "blob": "7ed3e30a3e58f4d83d55f6bf20b89f30df3ec766",
+      "bytes": 8682,
+      "sha256": "25a578c6267ce1f69a888855b2fee95411a05f95ccc2070370c809e44fe1394a"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -140,9 +154,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
       "mode": "100644",
-      "blob": "2edcaa74264e3ec2820918e97c4aa4cca5a6427d",
-      "bytes": 15776,
-      "sha256": "7773b285f70db807baf250ec7c59cdb180aea3185c6fa111c5526e2989963ddf"
+      "blob": "1ba482bb9ef7cc7333d7ca9dba082dde609a1119",
+      "bytes": 15911,
+      "sha256": "0ffe02429da8aae43ca421ab2d880528748ddc0a93c01f88a214bebc18e7d7a0"
     },
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
@@ -2529,8 +2543,8 @@
     "ciCheck": null,
     "nextAction": "C6f complete as an initial handoff, all focused checks passed. Fresh initial C7 real led service on the common accounting record per s27-c7-scope.md. Pause before focused checks."
   },
-  "parent": "0d8af6a804a9c958a6688ff6d03d223c19b2cdc0",
-  "event": "save",
-  "nonce": "d0338f8f-4db9-448f-b6f7-3ed3d2d7a9ed",
-  "recordedAt": "2026-12-22T03:22:47.716Z"
+  "parent": "4184c4b0aea0c9e634def1506de55c4f718ac86e",
+  "event": "autosave",
+  "nonce": "d0fe31cf-b7a7-4d88-889d-cb4af995ce14",
+  "recordedAt": "2026-12-22T03:27:10.408Z"
 }
