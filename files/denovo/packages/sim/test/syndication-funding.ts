@@ -20,7 +20,7 @@ export function participantIndustry() {
       yieldCard: 0.13, yieldOtherLoans: 0.066,
       incLoans: 125e6, incSecurities: 4e6, incBalances: 7e6, incServiceCharges: 7e6,
       expTransaction: 4e6, expSavings: 16e6, expTime: 16e6, expProvision: 8e6, expSalaries: 36e6,
-      expOtherNoninterest: 32e6, expTaxes: 12e6, incNetIncome: 35e6, divCommon: 14e6, incAverageAssets: 2100e6,
+      expOtherNoninterest: 16e6, expTaxes: 12e6, incNetIncome: 35e6, divCommon: 14e6, incAverageAssets: 2100e6,
       employees: 320, chargeOffMortgage: 0.001, chargeOffCi: 0.006, chargeOffAuto: 0.008,
       seasonCiQ4to7: 1, seasonMortgageQ20plus: 1, seasonAutoQ2to3: 1, secRepriceYears3: 1,
     },

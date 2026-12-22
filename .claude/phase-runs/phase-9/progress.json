@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 317,
+  "sequence": 318,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:13:48.189Z"
+    "heartbeat": "2026-12-22T03:15:52.410Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "cb33b9871712002f83c40905e96369c59162df06",
+  "candidate": "ceb8f5093dca450862958970ba524edfb09ae64a",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -264,11 +264,18 @@
       "sha256": "b365715b423636dc6f5798ffc7d5d4275d7c6c2cc5d9fbc957aed595895a470c"
     },
     {
+      "path": "denovo/packages/sim/test/syndication-funding.test.ts",
+      "mode": "100644",
+      "blob": "65d0a6000616e1387970cbe2c8b3fba965b4a2c8",
+      "bytes": 11239,
+      "sha256": "b6c0f2024d0d0bd8d225bf96f87156a63dd34863b704586e3e1168ce09340916"
+    },
+    {
       "path": "denovo/packages/sim/test/syndication-funding.ts",
       "mode": "100644",
-      "blob": "fde7cc3df02faa6ab39e7cf66fa3e989ea86beb4",
+      "blob": "b4b66b6f05462e0f0824d1122e0dcdf97c7cd806",
       "bytes": 2874,
-      "sha256": "6de968454c634c3f5a2cb53412077b0e2eef25b38b7fcda3a8afb114a4c63922"
+      "sha256": "962adcd0b1b0a3388d14289aef05018988cf87854f2768eb1a8b24c87d4b29b1"
     },
     {
       "path": "denovo/packages/sim/test/syndication-held.test.ts",
@@ -2466,8 +2473,8 @@
     "ciCheck": null,
     "nextAction": "C6f fresh initial fixture builder, approved live test setup changes and refusal case. Pause before tests. See s27-c6f-scope.md."
   },
-  "parent": "4d337933256d98daaea793024260315d6ce3a814",
+  "parent": "9340696fce215079657263d2f190102bcf955d46",
   "event": "autosave",
-  "nonce": "3d12ce05-0846-465f-8f68-a69c2fbb6b0f",
-  "recordedAt": "2026-12-22T03:13:48.189Z"
+  "nonce": "6556962f-a5c1-42e4-9400-69bf2ce71f36",
+  "recordedAt": "2026-12-22T03:15:52.410Z"
 }
