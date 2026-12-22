@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 362,
+  "sequence": 363,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:46:38.635Z"
+    "heartbeat": "2026-12-22T06:48:30.567Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "f489c4d05c68024cfc0c28411322c80a4f3f9eae",
@@ -880,6 +880,13 @@
       "blob": "f34e6db065960a53fac8dcdee2a38e8e8ebebf75",
       "bytes": 6621,
       "sha256": "18b7c823ee63d8c528496a333967fe8fcf203be5734cf0e38ed198a11121990b"
+    },
+    {
+      "path": "s27-c12a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "0964a6f997c692d128362effbfe9fbf88e8e443a",
+      "bytes": 1451,
+      "sha256": "ab8c218243dd1ba307c036daa2ea02cea10cf2640c1dada55184e19343d68f7d"
     },
     {
       "path": "s27-c12a-scope.md",
@@ -2918,12 +2925,16 @@
       {
         "id": "s27-c12a-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/loan-mandates.ts packages/sim/test/loan-mandates.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c12a-lint-vitest.json"
       },
       {
         "id": "s27-c12a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/loan-orders.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c12a-lint-vitest.json"
       },
       {
         "id": "s27-c12a-sim",
@@ -2999,10 +3010,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c12a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C12a explicit LoanMatch typing only. ESLint clean and 76/76 Vitest exit 0. Capture s27-c12a-sim, preserve C12 TS2339."
   },
-  "parent": "6aef970ebc84e1c2cfd26279c8c10e4ac758d61e",
+  "parent": "5ebaaaf297190981cfee98d71454b88a5d1e60f3",
   "event": "save",
-  "nonce": "e3bad606-5e41-4617-8d5b-b373138f1060",
-  "recordedAt": "2026-12-22T06:46:38.635Z"
+  "nonce": "78117513-79ea-4614-9c87-9cf024d53e6f",
+  "recordedAt": "2026-12-22T06:48:30.567Z"
 }
