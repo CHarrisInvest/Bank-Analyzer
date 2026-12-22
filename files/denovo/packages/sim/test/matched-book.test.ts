@@ -55,7 +55,7 @@ function panel(pooled = true) {
     }
     return { tick, order, runoff, close };
   }
-  return { model, state, month, open, env, balance, acl, bp, observed, source };
+  return { model, state, month, open, env, balance, acl, book, bp, observed, source };
 }
 
 function trade(lot: LoanLot, part = true, price = 1.05) {
@@ -67,7 +67,21 @@ function trade(lot: LoanLot, part = true, price = 1.05) {
 
 describe('AI loan settlement before tax and funding', () => {
   it.each([true, false])('transfers paying stock, basis and ACL once (pooled %s)', (pooled) => {
-    const { state, model, open, balance, acl, bp, source, observed } = panel(pooled);
+    const { state, model, open, balance, acl, book, bp, source, observed } = panel(pooled);
+    // A bank reports all its books. The industry C&I series spans all banks.
+    // Runoff contains ordinary losses in dollars, matched amounts are cents.
+    function checkLosses({ runoff }: ReturnType<typeof open>, sellerLoss: number, buyerLoss: number) {
+      const width = model.books.length;
+      for (const bank of [seller, buyer]) {
+        const ordinary = runoff.chargedOff.subarray(bank * width, (bank + 1) * width)
+          .reduce((sum, amount) => sum + amount, 0);
+        const matched = bank === seller ? sellerLoss : buyerLoss;
+        expect(observed.find((row) => row.bank === bank)?.nco).toBeCloseTo(ordinary + matched / 100, 6);
+      }
+      let ordinaryCi = 0;
+      for (let bank = 0; bank < model.count; bank++) ordinaryCi += Number(runoff.chargedOff[bp(bank)]);
+      expect(state.bookChargeOffs[book]).toBeCloseTo(ordinaryCi + (sellerLoss + buyerLoss) / 100, 6);
+    }
     const { tick, order, close } = open();
     const lot = source(), before = Number(state.loans.balance[lot.cell]);
     const banks = [seller, buyer].map((b) => ({ ...tick.balances(b), balance: balance(b), acl: acl(b) }));
@@ -107,23 +121,28 @@ describe('AI loan settlement before tax and funding', () => {
     expect(held - balance(buyer)).toBeCloseTo(5000 + release / 100, 5);
     next.close();
 
-    const loss = open(), pooledLoss = Number(state.bookChargeOffs[bp(seller)]);
+    const loss = open(), pooledLoss = Number(state.bookChargeOffs[book]);
     const charged = loss.tick.settle(state, { ...loss.order, receipts: [{ ...receipt, month: 2, paying: false,
       interest: 0, skim: 0, movements: [{ kind: 'charged', before: 9000000, face: 9000000, back: 1918 }] }] });
     expect(charged.journal).toMatchObject([{ nco: 4500000, cash: 0 }, { nco: 4750000 - release, cash: 0 }]);
     loss.close();
-    expect(state.bookChargeOffs[bp(seller)]).toBeCloseTo(pooledLoss + (9250000 - release) / 100, 6);
-    expect(observed[1]?.nco).toBeCloseTo(Number(loss.runoff.chargedOff[bp(buyer)]) + (4750000 - release) / 100, 6);
+    expect(state.bookChargeOffs[book]).toBeCloseTo(pooledLoss + (9250000 - release) / 100, 6);
+    checkLosses(loss, 4500000, 4750000 - release);
     for (let age = 1; age <= 24; age++) {
       const step = open();
+      const beforeCash = [seller, buyer].map((bank) => step.tick.balances(bank).cash);
       const collected = step.tick.settle(state, { ...step.order, receipts: [{ ...receipt,
         month: 2 + age, paying: false, interest: 0, skim: 0, movements: [] }] });
       const due = age < 6 ? 0 : age < 24 ? 50 : 59;
+      expect(collected.journal.map((row) => row.bank)).toEqual([seller, buyer]);
       for (const row of collected.journal) {
         expect(row.cash).toBe(due);
         expect(row.nco).toBe(0 - due);
+        expect(step.tick.balances(row.bank).cash - need(beforeCash[row.bank])).toBeCloseTo(due / 100, 5);
       }
       step.close();
+      checkLosses(step, -due, -due);
+      expect(collected.serviced[0]?.closed).toBe(age === 24);
     }
     expect(state).not.toHaveProperty('matched');
   });
