@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 319,
+  "sequence": 320,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:16:47.474Z"
+    "heartbeat": "2026-12-22T03:21:00.662Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "10f529604cbb7333b7d2fec2feff112e295fd99e",
@@ -1006,6 +1006,13 @@
       "blob": "e090b81e3cd4008efe08c47319746248781f6f6e",
       "bytes": 1364,
       "sha256": "30da451ef5b9d866bee9abdc2d7f69d354fac4dc4465ad11adfc136be70e0e7e"
+    },
+    {
+      "path": "s27-c6f-lint-vitest.json",
+      "mode": "100644",
+      "blob": "ba2c29596ab64375483b3a0858768532e1332b74",
+      "bytes": 1490,
+      "sha256": "ab9424cc80d28f28069c36ab5fcbe83537ce5898b3b54229e01dae0c2b462ea0"
     },
     {
       "path": "s27-c6f-preservation.json",
@@ -2414,12 +2421,16 @@
       {
         "id": "s27-c6f-eslint",
         "command": "pnpm exec eslint packages/sim/test/syndication-funding.ts packages/sim/test/syndication-funding.test.ts packages/sim/test/syndication-held.test.ts packages/sim/test/syndication-capital.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6f-lint-vitest.json"
       },
       {
         "id": "s27-c6f-vitest",
         "command": "pnpm exec vitest run packages/sim/test/syndication-funding.test.ts packages/sim/test/syndication-held.test.ts packages/sim/test/syndication-capital.test.ts packages/sim/test/loan-subscriptions.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6f-lint-vitest.json"
       },
       {
         "id": "s27-c6f-sim",
@@ -2493,10 +2504,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c6f lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C6f ESLint exit 0. 54/54 across four files in one run, no retries. Capture sim types and reconcile before C7."
   },
-  "parent": "4081302d23ce880ad6de5fae0e044a38eaba381b",
+  "parent": "d6be2807c194544ba0eb0d3403879243bd7bcd18",
   "event": "save",
-  "nonce": "b76d557e-7617-4154-b02e-1639c889b33e",
-  "recordedAt": "2026-12-22T03:16:47.474Z"
+  "nonce": "7f0c479b-bcf3-4ee8-8953-8c1263e39ee8",
+  "recordedAt": "2026-12-22T03:21:00.662Z"
 }
