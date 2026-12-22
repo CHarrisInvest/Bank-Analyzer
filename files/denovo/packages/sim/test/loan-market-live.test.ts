@@ -1,6 +1,6 @@
 /** A real decision, origination and two closes on invented banks.
  * The fixed seed and the original four-bank case predate the live join. */
-import { bankConfig, type BusinessTerms } from '@denovo/config';
+import { bankConfig, type BankConfig, type BusinessTerms } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { markets, setup } from '../bin/treasury';
 import { consensusPath, createEngine, type DecisionPatch, type GameState } from '../src/index';
@@ -23,12 +23,13 @@ const partner: BusinessTerms = { line: 'syndications', syndication: mandate,
   route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
 const piece = (s: GameState) => need(s.bank.loans.material.loans.find(l => l.agent === 1));
 
-function launch(seed: string, panel: 'thin' | 'county' | 'national') {
+function launch(seed: string, panel: 'thin' | 'county' | 'national', unobserved?: BankConfig) {
   const journals: LoanJournal[] = [], observed: number[] = [];
   const assets = { ...fixtureAssets(), industry: panel === 'thin' ? industryFixture() : participantIndustry(),
     ...(panel !== 'national' && { markets }) };
-  const live = createEngine(bankConfig, { assets, checkInvariants: true,
-    observeIndustry: line => observed.push(line.bank), observeLoanJournal: rows => journals.push(rows) });
+  const live = unobserved ? createEngine(unobserved, { assets, checkInvariants: true })
+    : createEngine(bankConfig, { assets, checkInvariants: true,
+      observeIndustry: line => observed.push(line.bank), observeLoanJournal: rows => journals.push(rows) });
   const c = live.catalog, model = need(live.industry);
   const s = live.newGame({ ...setup, seed });
   const submit = (patch: DecisionPatch) => expect(live.submitDecisions(s, patch).ok).toBe(true);
@@ -201,5 +202,154 @@ describe('primary market through the game month', () => {
     expect(last(s).tape.primary).toBeDefined();
     expect(s.participantPairs).toBeUndefined();
     expect(journals).toHaveLength(1);
+  });
+});
+
+// Match both economyOf runs in syndication-capital, using the shared industry
+// month. No industry or loan-journal callback is installed on these engines.
+const lenient: BankConfig = { ...bankConfig, enforcement: { ...bankConfig.enforcement, pca: {
+  ...bankConfig.enforcement.pca, restrictedFrom: 'criticallyUndercapitalized', prevailingRatesFrom: 'criticallyUndercapitalized',
+} } };
+
+function unobservedMonth(config: BankConfig, funded: boolean, seed = setup.seed) {
+  const { live, c, model, s, plans, legal, asked, product, placed, retained, go } =
+    launch(seed, funded ? 'county' : 'thin', config);
+  const month = s.meta.monthIndex;
+  const capacity = plans.reduce((sum, p) => sum + Math.min(p.cash, p.principal, p.perBorrower,
+    config.syndications.panel.ticket, p.orders.find(x => x.product === product)?.buy ?? 0), 0);
+  expect(model.count).toBe(funded ? 7 : 4);
+  expect(capacity >= placed).toBe(funded);
+  expect(s.industry?.matched).toBeUndefined();
+  const custody = leafOf(c.chart, '2377'), fees = leafOf(c.chart, '7187');
+  const reload = () => {
+    const copy = live.load(live.save(s));
+    expect(live.hash(copy)).toBe(live.hash(s));
+    return copy;
+  };
+  function checkClose(issued: boolean) {
+    const h = last(s), banks = need(s.industry), files = s.bank.loans.material.loans;
+    const entries = s.bank.ledger.journal.filter(e => e.period === h.month && e.phase !== 'close');
+    expect(periodRecord(s.bank.ledger, h.month).closing[custody]).toBe(0);
+    expect(h.tape.primary?.subscriptions).toHaveLength(issued ? 1 : 0);
+    expect(h.led).toHaveLength(issued ? 1 : 0);
+    const fee = issued ? Math.round(placed * 0.005) : 0, partner = Math.round(fee * 0.4);
+    expect(h).toMatchObject({ placed: issued ? placed : 0, fee, partner });
+    expect(entries.flatMap(e => e.lines).filter(l => l.account === fees).map(l => l.amount))
+      .toEqual(issued ? [-fee, partner] : []);
+    const postings = entries.filter(e => e.source.startsWith('syndications.') && e.phase === 'corporate');
+    for (const name of ['funded', 'advanced', 'agentFee'])
+      expect(postings.filter(e => e.source === 'syndications.' + name)).toHaveLength(issued ? 1 : 0);
+    expect(files.filter(l => l.agent === 1)).toHaveLength(funded ? 1 : 0);
+    expect(h.book.credits).toHaveLength(funded ? 1 : 0);
+    if (!funded) {
+      expect(postings).toEqual([]);
+      expect(banks.matched).toBeUndefined();
+      expect(files.some(l => l.made === month && l.product === product && l.lent + l.participated === asked)).toBe(false);
+      expect(h).toMatchObject({ stock: 0, retained: 0, interest: 0, skim: 0, remitted: 0 });
+      return;
+    }
+    const file = piece(s), { balance, id, tier, borrower } = file;
+    const matched = need(banks.matched);
+    expect(matched.rights).toHaveLength(1);
+    const { book, loan } = need(matched.rights[0]);
+    expect(file).toMatchObject({ made: month, product, lent: retained, participated: placed });
+    expect(loan.listing).toMatchObject({ month, borrower, right: 'part', outside: false,
+      lot: { agent: 1, material: id, product, tier, principal: asked, partial: placed, owner: 'player' } });
+    expect(loan.shares[0]).toMatchObject({ owner: 'player', face: retained, basis: 0 });
+    const stock = Number(BigInt(placed) * BigInt(balance) / BigInt(retained));
+    const row = need(h.rows[0]), paying = file.stage === PAYING;
+    expect(h).toMatchObject({ stock, retained: balance });
+    expect(loan.primary).toMatchObject({ loan: id, balance, paying });
+    expect(loan.balance).toBe(balance + stock);
+    expect(h.tape.primary?.service).toHaveLength(issued ? 0 : 1);
+    if (issued) {
+      const interest = Math.round(placed * row.rate / 24), skim = Math.round(placed * 0.0025 / 24);
+      expect(h).toMatchObject({ principal: 0, interest, skim, remitted: interest - skim });
+    } else {
+      expect(h.principal).toBe(placed - stock);
+      expect(h.remitted).toBe(h.principal + h.interest - h.skim);
+    }
+    expect(h.book.credits[0]).toMatchObject({ primary: true, loan: id, balance, paying, retained, placed, asked });
+    expect(row.holding.reduce((n, x) => n + x, 0)).toBe(stock);
+    for (const [i, share] of loan.shares.slice(1).entries()) {
+      if (typeof share.owner !== 'number') throw Error('Expected a reporting bank');
+      const bp = share.owner * model.books.length + book;
+      const position = need(matched.positions[bp]), face = need(row.holding[i]);
+      expect(position).toMatchObject({ face, basis: 0 });
+      expect(banks.sheet[share.owner * model.sheet.count + need(model.books[book]).line]).toBe(position.ordinary + face / 100);
+      if (issued) expect(share).toMatchObject({ face, cost: face, price: 1 });
+    }
+  }
+
+  go();
+  const issue = last(s);
+  expect(issue).toMatchObject({ month, legal, house: legal, reason: '', policy: { lead: true, hold: 0.5, fee: 0.005 } });
+  checkClose(funded);
+  if (funded) {
+    const file = piece(s);
+    expect(file).toMatchObject({ stage: PAYING, balance: retained });
+    expect(retained).toBeLessThanOrEqual(legal);
+    expect(10 * retained).toBeGreaterThanOrEqual(asked);
+    expect(issue.led).toEqual([{ loan: file.id, asked, retained, placed }]);
+    const { fills, unfilled } = need(issue.tape.primary?.subscriptions[0]).delivery.match;
+    expect(unfilled).toBe(0);
+    expect(fills.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(fills.map(f => f.buyer)).size).toBe(fills.length);
+    expect(fills.reduce((sum, f) => sum + f.principal, 0)).toBe(placed);
+    const { loan } = need(s.industry?.matched?.rights[0]);
+    expect(loan.shares).toHaveLength(fills.length + 1);
+    for (const { buyer, price, principal, consideration } of fills) {
+      expect(price).toBe(1);
+      expect(principal).toBeGreaterThan(0);
+      expect(consideration).toBe(principal);
+      expect(loan.shares.find(x => x.owner === buyer)?.face).toBe(principal);
+      const before = need(plans.find(x => x.bank === buyer)), after = need(s.loanMandates?.plans.find(x => x.bank === buyer));
+      expect(before.cash - after.cash).toBe(principal);
+      expect(before.principal - after.principal).toBe(principal);
+    }
+  } else {
+    expect(s.bank.loans.material.month.overLimit).toBeGreaterThanOrEqual(asked);
+    expect(s.loanMandates?.plans).toEqual(plans);
+    expect(s.alerts.some(a => a.month === month && a.kind === 'overLendingLimit' && (a.amount ?? 0) >= asked)).toBe(true);
+  }
+
+  const copy = reload();
+  go();
+  live.advanceMonth(copy);
+  expect(live.hash(copy)).toBe(live.hash(s));
+  expect(last(s).month).toBe(month + 1);
+  checkClose(false);
+  const restored = reload();
+  return { s, restored, issue };
+}
+
+describe('unobserved subscription and next close', () => {
+  for (const [name, config] of Object.entries({ shipped: bankConfig, lenient })) {
+    it('funds the original four-limit credit at par under ' + name + ' enforcement', () => {
+      unobservedMonth(config, true);
+    });
+    it('refuses that credit on the original four banks and pipeline under ' + name + ' enforcement', () => {
+      unobservedMonth(config, false);
+    });
+  }
+
+  it('replays the funded first miss from the preceding close and reloads the missed file', () => {
+    const { s, restored, issue } = unobservedMonth(bankConfig, true, 'TERM-16134');
+    const file = piece(s), h = last(s);
+    expect(file).toMatchObject({ id: 14, made: 8, stage: LATE.missed });
+    const { listing } = need(s.industry?.matched?.rights[0]).loan;
+    expect(listing.lot.remaining).toBe(60);
+    expect(listing.lot.coupon).toBeCloseTo(0.088735, 12);
+    expect(piece(restored)).toEqual(file);
+    expect(last(restored)).toEqual(h);
+    const principal = issue.stock - h.stock;
+    const rate = need(h.tape.primary?.service[0]).begin.reading.rate;
+    const interest = Math.round(issue.stock * rate / 24), skim = Math.round(issue.stock * 0.0025 / 24);
+    expect(principal).toBeGreaterThan(0);
+    expect(h).toMatchObject({ month: 9, interest, skim, principal, collected: principal + interest,
+      remitted: principal + interest - skim });
+    // The detached seed paid only principal on a miss. At the live close
+    // the paying opening endpoint also earns half a month for the holders.
+    expect(h.remitted - principal).toBeGreaterThan(0);
   });
 });

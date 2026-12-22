@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 400,
+  "sequence": 401,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:20:55.418Z"
+    "heartbeat": "2026-12-22T08:25:28.883Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "d4687a4e7aae08c83e5725a2fb084b7a9780e7c2",
+  "candidate": "f7b2a51a818d893fc8559a1705fe80387a835615",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -392,9 +392,9 @@
     {
       "path": "denovo/packages/sim/test/loan-market-live.test.ts",
       "mode": "100644",
-      "blob": "e09e18420a31e6ad07019418cbf3bd693fce5b07",
-      "bytes": 11507,
-      "sha256": "13241967bc5eaa2055679494a642eaf8107990fb6f479f0c4554f5375e592f74"
+      "blob": "ca982102358d22eec388429e16b3f04f8a4e4cbc",
+      "bytes": 19877,
+      "sha256": "c67b5dae527a86e2e7902db410b83f4d112a3736d3ab744c75347280b4df5318"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-pledge.test.ts",
@@ -3518,8 +3518,8 @@
     "ciCheck": null,
     "nextAction": "C17 live funded miss, thin refusal, lint, 36/36 tests and sim typecheck passed. C17a completes both enforcement variants and save continuations on unobserved engine before approved C18 fixture. Pause before checks."
   },
-  "parent": "4aed45e4b066659a6e8f321f2c90b07930ebe1ab",
-  "event": "save",
-  "nonce": "763f75b2-71a9-4d37-8f30-dd7f5b623a34",
-  "recordedAt": "2026-12-22T08:20:55.418Z"
+  "parent": "57078b908dd4647d500824960883f999eec8d22c",
+  "event": "autosave",
+  "nonce": "599d12d3-3d91-4c09-b493-06cb6c7630a2",
+  "recordedAt": "2026-12-22T08:25:28.883Z"
 }
