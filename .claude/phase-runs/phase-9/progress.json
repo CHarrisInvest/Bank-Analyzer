@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 320,
+  "sequence": 321,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:21:00.662Z"
+    "heartbeat": "2026-12-22T03:22:47.716Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "10f529604cbb7333b7d2fec2feff112e295fd99e",
@@ -1027,6 +1027,27 @@
       "blob": "11e55d4b3ddc12adaedf7cd364e1a3eaf99d57ae",
       "bytes": 1779,
       "sha256": "c69988989649b48b2eca6fcb516ea5e9a24a48d6b6deafb1303987d5bd7072be"
+    },
+    {
+      "path": "s27-c6f-sim.json",
+      "mode": "100644",
+      "blob": "73dca203c667205494348e37c38350b822784c4c",
+      "bytes": 500,
+      "sha256": "e65d3f64e5c97fc7b89ed5e1f8a88366b644f6532316eb4f792f70f0dc71fb8a"
+    },
+    {
+      "path": "s27-c6f.md",
+      "mode": "100644",
+      "blob": "5007fb3300a1de72fa7e92ab49378e09826576c3",
+      "bytes": 6389,
+      "sha256": "918c17bb32e17f361ba38205444aecc605fc2daa29be2cf9a4b35495c57b8609"
+    },
+    {
+      "path": "s27-c7-scope.md",
+      "mode": "100644",
+      "blob": "05bf98fa4ca201641f3a15b6c10bb5bcd1a1ed5a",
+      "bytes": 3054,
+      "sha256": "cadf2336f859b1ba3faba9d7ac74a111adc2521cf1627df4043b32699f7060bf"
     },
     {
       "path": "s27-checklist.md",
@@ -2435,7 +2456,9 @@
       {
         "id": "s27-c6f-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6f-sim.json"
       }
     ],
     "decisions": [
@@ -2504,10 +2527,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C6f ESLint exit 0. 54/54 across four files in one run, no retries. Capture sim types and reconcile before C7."
+    "nextAction": "C6f complete as an initial handoff, all focused checks passed. Fresh initial C7 real led service on the common accounting record per s27-c7-scope.md. Pause before focused checks."
   },
-  "parent": "d6be2807c194544ba0eb0d3403879243bd7bcd18",
+  "parent": "0d8af6a804a9c958a6688ff6d03d223c19b2cdc0",
   "event": "save",
-  "nonce": "7f0c479b-bcf3-4ee8-8953-8c1263e39ee8",
-  "recordedAt": "2026-12-22T03:21:00.662Z"
+  "nonce": "d0338f8f-4db9-448f-b6f7-3ed3d2d7a9ed",
+  "recordedAt": "2026-12-22T03:22:47.716Z"
 }
