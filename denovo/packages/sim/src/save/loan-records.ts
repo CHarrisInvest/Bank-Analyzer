@@ -4,6 +4,7 @@
  * read by the very steps the next month opens with, so a save they would
  * refuse is refused here and never half a month later. */
 import type { Catalog } from '../bank/catalog';
+import { PAYING, type MaterialLoan } from '../bank/material';
 import type { PlayerMatchedBook } from '../bank/matched-book';
 import { readLedOpening } from '../businesses/led-settlement';
 import { balances, openingLoanExposure } from '../game/loan-mandates';
@@ -14,9 +15,10 @@ import type { GameState } from '../game/state';
 import { followedProblem } from '../industry/followed-parts';
 import { pooledBorrower } from '../industry/loan-listings';
 import { marketBook } from '../industry/loan-market';
-import { positionBalances, serviceMatchedLoan } from '../industry/matched-loans';
+import { lateFace, positionBalances, serviceMatchedLoan } from '../industry/matched-loans';
 import { retainedBalances } from '../industry/retained-parts';
 import type { IndustryModel } from '../industry/model';
+import type { IndustryRights } from '../industry/state';
 import type { MarketModel } from '../markets/model';
 
 type Test = (value: unknown) => boolean;
@@ -53,8 +55,8 @@ const title = record({ id: text, listing, month: count, balance: count, remainin
   placements: list(record({ ticket: text, month: count, first: some, count: some, retained: some, placed: some, whole: some })),
   follows: record({ loan: some, placed: some, kept: some }),
   liquidating: only(true) });
-const right = record({ book: count, loan: title });
-const position = record({ face: count, basis: whole, ordinary: number });
+const right = record({ book: count, loan: title }, { late: record({ early: count, serious: count }) });
+const position = record({ face: count, basis: whole, ordinary: number }, { early: some, serious: some });
 const mandates = record({ month: count, plans: list(record({ bank: count, from: count, expires: some, cash: count, principal: count,
   perBorrower: count, creRoom: count, saleRoom: count,
   orders: list(record({ book: count, product: count, cre: flag, buy: count, sell: count })) })) });
@@ -139,6 +141,16 @@ function holdingProblem(c: Catalog, book: PlayerMatchedBook | undefined, s: Game
   return null;
 }
 
+/** A title that follows a file of the bank's, or that it leads, is behind exactly as that file is. */
+function standingProblem(rights: IndustryRights['rights'], files: readonly MaterialLoan[]): string | null {
+  const stages = new Map(files.map(file => [file.id, file.stage]));
+  for (const { loan, late } of rights) {
+    const file = loan.follows?.loan ?? loan.primary?.loan;
+    if (file !== undefined && !same(late, lateFace(stages.get(file) ?? PAYING, loan.balance))) return `the title to the loan to ${loan.listing.borrower} is not behind as its file is`;
+  }
+  return null;
+}
+
 function offersProblem(c: Catalog, s: GameState): string | null {
   const { offers, nextId, bought, month } = s.programs.participations, { industry, meta: { monthIndex: now } } = s;
   if (!record({ offers: Array.isArray, nextId: some, bought: list(record({ lead: text, count: some })), month: record({ diligence: count, declined: count }) })(s.programs.participations) ||
@@ -200,6 +212,8 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
     }
     const followed = followedProblem(rights, material.loans);
     if (followed) return followed;
+    const standing = standingProblem(rights, material.loans);
+    if (standing) return standing;
     const desks = new Map((s.entityBooks?.syndications ?? []).flatMap(d => (d.book.titles ?? []).map(t => [t.loan.id, t.loan] as const)));
     const led = readLedOpening(s, rights);
     if (led.length !== desks.size || led.some(({ loan }) => !same(loan, desks.get(loan.id)))) return 'a desk and the loan market do not agree on a loan the bank leads';
@@ -207,7 +221,8 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
     if (industry.matched && !Object.keys(positions).every(k => /^\d+$/.test(k))) return 'a bank’s titles are kept in no place there is';
     if (orders) {
       // A quarter's last trades leave its orders behind them, spent or expired: the next quarter reads none of them.
-      if (orders.month !== next - 1 || !orders.plans.length) return `the other banks’ loan orders are of month ${orders.month}`;
+      // None is left only where every bank that had them has closed.
+      if (orders.month !== next - 1 || (!orders.plans.length && !industry.closed.some(m => m !== -1))) return `the other banks’ loan orders are of month ${orders.month}`;
       if (balances(c, model, orders.month, orders.plans).some(p => industry.closed[p.bank] !== -1 && Number(industry.closed[p.bank]) !== orders.month)) return 'a closed bank has loan orders in force';
     }
     if (pairs || (rights.length && s.markets)) primaryCounties(c, model, markets, s, pairs);

@@ -4,7 +4,8 @@
 import type { Catalog } from '../bank/catalog';
 import { scheduledPrincipalShare } from '../kernels/loan-kernels';
 import type { LoanListing } from './loan-bids';
-import { industryLots, type BankOrders, type Claims, type LoanLot } from './loan-market';
+import { instId } from '../core/ids';
+import { industryLots, successor, type BankOrders, type Claims, type LoanLot } from './loan-market';
 import type { LoanEstimate } from './matched-credit';
 import { monthlyPrepayment, type IndustryModel } from './model';
 import type { IndustryState } from './state';
@@ -16,6 +17,18 @@ import type { IndustryState } from './state';
  * by bucket or tier either, since they move between those. */
 export function pooledBorrower(model: IndustryModel, lot: Pick<LoanLot, 'owner'>, book: number) {
   return `pool:${lot.owner}:${model.books[book]?.id}`;
+}
+
+/** The same borrower as the banks stand now. A bank that took over the whole
+ * of a failed one goes on selling the loans of both under its own name, so
+ * what a buyer has of the failed bank's book counts with what it takes of
+ * the heir's. The title keeps the name it was sold under. */
+export function currentBorrower(s: Pick<IndustryState, 'closed' | 'failures'>, borrower: string) {
+  if (!s.failures.length || !borrower.startsWith('pool:')) return borrower;
+  const [, owner, ...book] = borrower.split(':'), seller = Number(owner);
+  if (!Number.isInteger(seller) || s.closed[seller] === -1) return borrower;
+  const heir = successor(s, instId(seller));
+  return heir === null ? borrower : ['pool', heir, ...book].join(':');
 }
 
 /** Business loans are sold in part: the seller keeps the customer, a share

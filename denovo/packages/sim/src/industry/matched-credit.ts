@@ -575,7 +575,10 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         skim = Math.min(mulDivFloor(sold, interest, total),
           roundHalfAway(accruing * (sold / total) * c.config.sales.participations.servicingFee * x.year));
       }
-      receipts.push({ id: loan.id, month, paying: accruing > 0, interest, skim, movements });
+      // What is behind of what the month leaves, in the stages the pass has it in.
+      const { late } = row, serious = Math.min(left, roundHalfAway(left * (Number(late[LATE.days90]) + Number(late[LATE.liquidation]))));
+      const early = Math.min(left - serious, roundHalfAway(left * (Number(late[LATE.missed]) + Number(late[LATE.troubled]) + Number(late[LATE.days60]))));
+      receipts.push({ id: loan.id, month, paying: accruing > 0, interest, skim, movements, ...(early + serious > 0 && { late: { early, serious } }) });
     }
 
     // The player's lifetime loss, on what these loans in fact are: their

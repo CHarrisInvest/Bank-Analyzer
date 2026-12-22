@@ -5,6 +5,7 @@ import { PAYING, type MaterialBook } from '../bank/material';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanLook, LoanMatch, LoanReservations } from '../industry/loan-bids';
+import { currentBorrower } from '../industry/loan-listings';
 import { marketBook, quarterlyLoanMarket, type BankOrders } from '../industry/loan-market';
 import { marketPositions } from '../industry/retained-parts';
 import type { IndustryModel } from '../industry/model';
@@ -39,7 +40,7 @@ function add(rows: Map<string, Exposure>, buyer: Exposure['buyer'], borrower: st
  * pooled stock. Basis, claims and the original face are not advances still
  * on book. A primary's player slot describes the same material file. */
 export function openingLoanExposure(month: number, material: Pick<MaterialBook, 'loans'>, rights: IndustryRights['rights'],
-  context?: { catalog: Catalog; model: IndustryModel }) {
+  context?: { catalog: Catalog; model: IndustryModel; banks?: IndustryState }) {
   amount(month);
   const rows = new Map<string, Exposure>(), seen = new Set<string>();
   const files = new Map(material.loans.map(x => [x.id, x]));
@@ -78,10 +79,11 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
         source.product === lot.product && source.tier === lot.tier && !retained.has(source.id));
       retained.add(source.id);
     }
+    const name = context?.banks ? currentBorrower(context.banks, borrower) : borrower;
     shares.forEach(({ owner }, i) => {
       if (owner === 'outside' || ((primary || source) && !i && owner === 'player')) return;
       if (owner !== 'player') amount(owner);
-      add(rows, owner, borrower, Number(balances[i]));
+      add(rows, owner, name, Number(balances[i]));
     });
   }
   for (const file of material.loans) if (file.agent !== undefined) check(retained.has(file.id));
@@ -142,7 +144,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
     quarterlyLoanMarket(c, model, s, runs, month, mode, market.stress);
   const plans = balances(c, model, month, source).filter(p => s.closed[p.bank] === -1);
   check(validRights(model, s));
-  const exposure = openingLoanExposure(month, input.material, s.matched?.rights ?? [], { catalog: c, model });
+  const exposure = openingLoanExposure(month, input.material, s.matched?.rights ?? [], { catalog: c, model, banks: s });
   for (const row of exposure) check(row.buyer === 'player' || s.closed[row.buyer] === -1);
   const funds = { cash: amount(player.cash), principal: amount(player.principal), perBorrower: amount(player.perBorrower) };
   const terms = structuredClone({ month, mode, rates, market, conditions } as const);

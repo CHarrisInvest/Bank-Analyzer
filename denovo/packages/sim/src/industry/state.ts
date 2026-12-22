@@ -1,6 +1,7 @@
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
 import { cents } from '../core/money';
-import { positionBalances, type MatchedLoan } from './matched-loans';
+import { divideParts } from '../businesses/syndication-book';
+import { positionBalances, type LateFace, type MatchedLoan } from './matched-loans';
 import type { Placement } from './placement';
 import type { IndustryCoverage } from './ratings';
 /**
@@ -31,10 +32,14 @@ interface Position {
   face: number;
   basis: number;
   ordinary: number;
+  /** Of the face, what is behind (`LateFace`): in no slot of `late`, which has the ordinary loans alone. Left out where nothing is. */
+  early?: number;
+  serious?: number;
 }
 
 export interface IndustryRights {
-  readonly rights: readonly { book: number; loan: MatchedLoan }[];
+  /** `late` is the note's own standing at the close. Whoever holds a part has that share of it. */
+  readonly rights: readonly { book: number; loan: MatchedLoan; late?: LateFace }[];
   readonly positions: Readonly<Record<number, Position>>;
 }
 
@@ -45,7 +50,7 @@ export function indexRights(model: IndustryModel, state: IndustryState, rights: 
 function totalRights(model: IndustryModel, state: IndustryState, rights: IndustryRights['rights']) {
   const found = new Map<number, Position>(), { closed } = state;
   const seen = new Set<string>(), material = new Set<number>();
-  for (const { loan, book } of rights) {
+  for (const { loan, book, late } of rights) {
     const source = model.books[book];
     if (!source || seen.has(loan.id)) throw new RangeError('Invalid matched right');
     seen.add(loan.id);
@@ -57,6 +62,8 @@ function totalRights(model: IndustryModel, state: IndustryState, rights: Industr
     const balances = positionBalances(loan), { shares } = loan;
     if (loan.placements && shares.some(s => typeof s.original === 'number' && s.original >= model.count))
       throw new RangeError('Invalid original participant');
+    // Shared out twice, all that is behind and the serious part of it, so that no slot has more behind than it holds.
+    const behind = late && divideParts(balances, lateTotal(late, loan.balance)), serious = late && divideParts(balances, late.serious);
     for (let i = 0; i < shares.length; i++) {
       const { owner, basis } = shares[i] as typeof shares[number];
       if (typeof owner !== 'number') continue;
@@ -67,9 +74,19 @@ function totalRights(model: IndustryModel, state: IndustryState, rights: Industr
       row.face = cents(row.face + Number(balances[i]));
       row.basis = cents(row.basis + basis);
       cents(row.face + row.basis);
+      if (!behind?.[i]) continue;
+      const worst = Number(serious?.[i]), early = Number(behind[i]) - worst;
+      if (early) row.early = cents((row.early ?? 0) + early);
+      if (worst) row.serious = cents((row.serious ?? 0) + worst);
     }
   }
   return found;
+}
+
+function lateTotal({ early, serious }: LateFace, balance: number) {
+  const behind = cents(early + serious);
+  if (!(early >= 0 && serious >= 0 && Number.isInteger(early) && behind > 0 && behind <= balance)) throw new RangeError('Invalid standing of a matched right');
+  return behind;
 }
 
 /** The same positions by place, for a pass over every bank and book: most
@@ -101,10 +118,10 @@ function checkRights(model: IndustryModel, state: IndustryState) {
   const { rights, positions } = state.matched;
   const actual = totalRights(model, state, rights), { sheet } = state;
   if (!rights.length || actual.size !== Object.keys(positions).length) return false;
-  for (const [bp, { face, basis }] of actual) {
+  for (const [bp, { face, basis, early, serious }] of actual) {
     const row = positions[bp], bank = Math.floor(bp / model.books.length);
     const line = Number(model.books[bp % model.books.length]?.line);
-    if (!(row?.face === face && row.basis === basis &&
+    if (!(row?.face === face && row.basis === basis && row.early === early && row.serious === serious &&
       row.ordinary + (face + basis) / 100 === sheet[bank * model.sheet.count + line])) return false;
   }
   return true;
@@ -130,6 +147,12 @@ export interface IndustryState {
   matched?: IndustryRights;
   agency?: IndustryCoverage;
   placements?: Placement[];
+  /**
+   * Bank × month: property the bank took on loans it holds by title, whole cents, by the month it is sold in, the coming one
+   * first (`propertySale`). It is part of its line of other real estate; what a bank filed there is not in it, and stays. There
+   * only while some bank has any.
+   */
+  titledProperty?: Float64Array;
   /** Bank × balance sheet line: the balance sheet as each bank's general ledger carries it. */
   sheet: Float64Array;
   /** Loan cohorts: bank × book × credit tier × seasoning bucket. A book's cells add up to its line of the sheet. */
@@ -810,6 +833,8 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
     [state.brand, n],
   ];
   if (lengths.some(([list, length]) => !list || list.length !== length)) return 'this save was made with a different set of banks or loan books';
+  const { titledProperty: taken } = state;
+  if (taken && !(taken.length > 0 && taken.length % n === 0 && taken.every((value) => Number.isSafeInteger(value) && value >= 0))) return 'the property the banks took on traded loans is not valid';
   if (!Number.isFinite(state.startStress) || !Number.isInteger(state.creditMonths) || state.creditMonths < 0) return 'the banks of the save are not valid';
   if (!Number.isFinite(state.depositReference)) return 'the banks of the save are not valid';
   if (!state.costIndex.every((value) => Number.isFinite(value)) || !((state.costIndex[COST_INDEX_AT.pay] as number) > 0) || !((state.costIndex[COST_INDEX_AT.prices] as number) > 0)) return 'the banks’ costs in the save are not valid';
@@ -839,6 +864,7 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
     if (failures.length < limit) failures.push(text);
   };
   const { balance } = state.loans, titled = titledBooks(model, state);
+  const { titledProperty: property } = state, months = property ? property.length / n : 0, oreo = sheet.columns.indexOf('otherRealEstate');
   for (let b = 0; b < n && failures.length < limit; b++) {
     let net = 0;
     for (let line = 0; line < L; line++) net += (sheet.sign[line] as number) * (state.sheet[b * L + line] as number);
@@ -880,6 +906,12 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
     // Emergency borrowing is a part of the bank's borrowing line.
     const emergency = state.emergency[b] as number;
     if (emergency < 0 || emergency > (state.sheet[b * L + sheet.plugBorrowing] as number) + TIE_TOLERANCE) fail(`${name(b)}: emergency borrowing is $${emergency} of $${state.sheet[b * L + sheet.plugBorrowing]} borrowed`);
+    if (property) {
+      let taken = 0;
+      for (let i = b * months; i < (b + 1) * months; i++) taken += property[i] as number;
+      const line = oreo < 0 ? 0 : (state.sheet[b * L + oreo] as number);
+      if (taken / 100 > line + TIE_TOLERANCE) fail(`${name(b)}: property taken on traded loans is $${taken / 100} of $${line} held`);
+    }
     // A closed bank's books went to its buyer or its receiver: it holds nothing.
     if ((state.closed[b] as number) >= 0) {
       for (let line = 0; line < L; line++) if ((state.sheet[b * L + line] as number) !== 0) fail(`${name(b)} was closed and still carries $${state.sheet[b * L + line]} of ${sheet.columns[line]}`);

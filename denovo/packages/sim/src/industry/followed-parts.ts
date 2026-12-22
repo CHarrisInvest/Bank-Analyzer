@@ -13,7 +13,7 @@ import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from '../game/state';
 import { scheduledPrincipalShare } from '../kernels/loan-kernels';
-import type { FollowedPart, MatchedLoan, MatchedMonth } from './matched-loans';
+import { lateFace, type FollowedPart, type MatchedLoan, type MatchedMonth } from './matched-loans';
 import type { IndustryRights } from './state';
 
 type Book = GameState['bank']['loans'];
@@ -95,7 +95,9 @@ export function followedReceipts(c: Catalog, s: Pick<GameState, 'bank' | 'indust
     const first = begin.paying ? part(begin.balance) : 0, last = close.paying ? left : 0;
     const accrued = roundHalfAway((first * begin.rate + last * close.rate) / 2 / MONTHS_PER_YEAR);
     const skim = Math.min(accrued, roundHalfAway((first + last) / 2 / MONTHS_PER_YEAR * fee)) + Math.min(caughtUp, catchFee);
-    return { id, month, paying: close.paying, interest: cents(accrued + caughtUp), skim: cents(skim), movements };
+    // The parts are behind as their file is, in the one stage it is in.
+    const late = file && lateFace(file.stage, left);
+    return { id, month, paying: close.paying, interest: cents(accrued + caughtUp), skim: cents(skim), movements, ...(late && { late }) };
   });
 }
 

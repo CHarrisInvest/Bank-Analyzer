@@ -6,6 +6,7 @@ import { basisPortion, divideParts, mulDivFloor } from '../businesses/syndicatio
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
+import { LATE } from '../kernels/loan-grid';
 import { ledBalances, openLedLoan, retainedPositions, type LeadReading, type PrimaryOpening } from './led-loans';
 import type { LoanFill, LoanListing, LoanMatch } from './loan-bids';
 
@@ -245,6 +246,19 @@ type Movement = { readonly before: number; readonly face: number } & (
   | { readonly kind: 'sold' | 'taken'; readonly value: number }
 );
 
+/** What of a whole note's closing balance is behind, cents: 30 to 89 days
+ * late; and 90 days late or written down and waiting on its collateral. */
+export interface LateFace {
+  readonly early: number;
+  readonly serious: number;
+}
+
+/** Of one loan in a stage of `LATE`: all of it, or nothing where it pays. */
+export function lateFace(stage: number, held: number): LateFace | undefined {
+  if (!held || stage < LATE.missed) return undefined;
+  return stage === LATE.days90 || stage === LATE.liquidation ? { early: 0, serious: held } : { early: held, serious: 0 };
+}
+
 export interface MatchedMonth {
   readonly id: string;
   readonly month: number;
@@ -256,6 +270,8 @@ export interface MatchedMonth {
   /** Delivered in credit-event order. 'before' is principal immediately
    * before this movement. A charge and later sale cannot use the same face. */
   readonly movements: readonly Movement[];
+  /** What is behind of the balance these movements leave. Nothing where left out. */
+  readonly late?: LateFace;
 }
 
 /** One close after delivery. This result is the common dated journal

@@ -124,7 +124,7 @@ function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedRece
       waiting === (close.stage === LATE.liquidation));
   } else check(close.stage !== LATE.liquidation);
   return { id: loan.id, month, begin: begin.reading, close: close.reading, events, servicingFee: tape.servicingFee,
-    ...(workout && !events.length ? { restructured: true as const } : {}), ...(item.runoff && { runoff: item.runoff }) };
+    ...(close.stage !== PAYING && { stage: close.stage }), ...(workout && !events.length ? { restructured: true as const } : {}), ...(item.runoff && { runoff: item.runoff }) };
 }
 
 /** A borrower who had caught up in a workout and then left on a call for

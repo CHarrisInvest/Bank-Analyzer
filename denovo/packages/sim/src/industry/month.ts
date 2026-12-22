@@ -257,6 +257,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const payoutCap = new Float64Array(n).fill(1);
   const isTime = sheet.deposits.map((entry) => entry.type === 'time');
   const paysInterest = sheet.deposits.map((entry) => entry.type !== 'nib');
+  const oreoLine = sheet.columns.indexOf('otherRealEstate');
   const otherAssets = sheet.otherEarningAssets.filter((line) => line !== sheet.cash);
   // What a bank buys when it has cash to invest: the spread of maturities it started with, or the industry's where it started with none.
   const mix = new Float64Array(n * Q);
@@ -596,6 +597,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     });
     // The special assessment that recovers what the systemic risk exception cost, a year on each bank's base, while it lasts (10 §10).
     const specialRate = (state.special[SPECIAL_AT.quartersLeft] as number) > 0 ? (state.special[SPECIAL_AT.rate] as number) : 0;
+    // Property taken on loans held by title (`propertySale`): this month's part of it is sold, and the rest moves a month nearer.
+    const { titledProperty: property } = state;
+    const months = property ? property.length / n : 0;
+    let unsold = false;
     for (let b = 0; b < n; b++) {
       const at = b * L;
       const cashAt = at + sheet.cash;
@@ -608,6 +613,20 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       let cash = state.sheet[cashAt] as number;
       let assets = 0;
       for (let line = 0; line < L; line++) assets += (sheet.assetSign[line] as number) * (state.sheet[at + line] as number);
+      let lostOnProperty = 0;
+      if (property) {
+        const from = b * months;
+        const sold = Math.min(Math.max(0, state.sheet[at + oreoLine] as number), (property[from] as number) / 100);
+        property.copyWithin(from, from + 1, from + months);
+        property[from + months - 1] = 0;
+        for (let k = from; k < from + months; k++) if ((property[k] as number) > 0) unsold = true;
+        if (sold > 0) {
+          state.sheet[at + oreoLine] = (state.sheet[at + oreoLine] as number) - sold;
+          // Cash for what it was carried at here, and what the sale fell short of that out of cash and income together at the close.
+          cash += sold;
+          lostOnProperty = sold * (funding?.property?.discount ?? 0);
+        }
+      }
       // Assets as the month opened: the loans' and the allowance's moves above did not change their sum with cash, but for provisions.
       let interestIncome = 0;
       for (let p = 0; p < B; p++) interestIncome += loanInterest[b * B + p] as number;
@@ -787,10 +806,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       earningOther[b] = other;
       income[b] = interestIncome;
       expense[b] = interestExpense;
-      feeIncome[b] = fees;
+      feeIncome[b] = lostOnProperty > 0 ? fees - lostOnProperty : fees;
       costsOf[b] = spent;
       if (detail) detail[b] = { deposits: depositsAfter, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special };
     }
+    if (property && !unsold) delete state.titledProperty;
   }
 
   // Both actual close and 11a pro formas apply exactly this tax, payout
@@ -1066,6 +1086,17 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           else delete state.matched;
         });
         for (const { at, after } of transfers) put(state.sheet, at, after);
+        const span = funding?.property?.months;
+        if (span && transfers.length) {
+          if (!state.titledProperty) undo.push(() => { delete state.titledProperty; });
+          const property = state.titledProperty ??= new Float64Array(n * span);
+          // In equal parts over the months to come, to the cent.
+          for (const { bank, value } of transfers) for (let k = 0, gone = 0; k < span; k++) {
+            const by = Math.floor((value * (k + 1)) / span);
+            put(property, bank * span + k, Number(property[bank * span + k]) + by - gone);
+            gone = by;
+          }
+        }
         for (const { cell, after } of reductions) put(state.loans.balance, cell, after);
         journal.forEach(({ bank, book, bp, line, carrying, nco, interest, fees, cash }, i) => {
           const at = bank * L, out = (slot * n + bank) * R;

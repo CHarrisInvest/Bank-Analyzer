@@ -11,13 +11,15 @@ import { serviceLedLoan, type LeadMonth } from './led-loans';
 import { cents, roundHalfAway } from '../core/money';
 import type { LoanRemovals } from './loan-delivery';
 import { deliverableLots, marketBook, type Claims } from './loan-market';
-import { issueMatchedLoans, serviceMatchedLoan, type MatchedMonth, type MatchedLoan } from './matched-loans';
+import { issueMatchedLoans, lateFace, serviceMatchedLoan, type LateFace, type MatchedMonth, type MatchedLoan } from './matched-loans';
 import type { IndustryModel } from './model';
 import { indexRights, validRights, type IndustryRights, type IndustryState } from './state';
 
 // A payment deferral or term change restores payment without a cure
 // receipt or a write-off. The material action must supply this evidence.
-export type LedReceipt = LeadMonth & { readonly restructured?: true };
+export type LedReceipt = LeadMonth & { readonly restructured?: true;
+  /** The stage of `LATE` the file closed the month in. Left out where it pays or is gone. */
+  readonly stage?: number };
 export interface IndustrySettlement {
   readonly catalog: Catalog;
   readonly month: number;
@@ -130,7 +132,7 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
     check(observed.size);
   }
   const B = model.books.length;
-  const rights: { book: number; loan: MatchedLoan }[] = [];
+  const rights: { book: number; loan: MatchedLoan; late?: LateFace }[] = [];
   const entries = new Map<number, ReturnType<typeof account>>();
   const cells = new Map<number, number>();
   const routes = new Map<number, number>();
@@ -198,7 +200,11 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
       }
     }
     const result = service(loan, receipt, observation);
-    if (!result.closed) rights.push({ book, loan: result.loan });
+    if (!result.closed) {
+      const late = 'events' in receipt ? receipt.stage === undefined ? undefined : lateFace(receipt.stage, result.loan.balance) : receipt.late;
+      check(!('events' in receipt) || receipt.stage === undefined || !receipt.close.paying);
+      rights.push({ book, loan: result.loan, ...(late && { late }) });
+    }
     for (const r of result.rows) {
       if (typeof r.owner !== 'number') continue;
       const row = entry(r.owner, book);
@@ -348,7 +354,7 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
   const transfers = [...property].map(([at, value]) => {
     const before = Number(s.sheet[at]), after = before + value / 100;
     check(before >= 0 && Number.isFinite(after) && after > before);
-    return { at, after };
+    return { at, after, bank: Math.floor(at / model.sheet.count), value };
   });
   // Detached copies keep the returned journal independent of future ticks
   // and prevent a consumer from changing the bank's title through that journal.

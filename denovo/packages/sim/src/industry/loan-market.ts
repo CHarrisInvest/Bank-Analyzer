@@ -1,7 +1,7 @@
 /** Quarterly loan market (14 §§2,4). Internal plans only, never public competitor data.
  * Read at lock, before credit, clearing and new lending. No cash or exposure moves here.
  */
-import type { LoanMarketConfig } from '@denovo/config';
+import type { BankConfig, LoanMarketConfig } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import { instId, type InstId } from '../core/ids';
 import { MONTHS_PER_QUARTER } from '../core/time';
@@ -138,6 +138,19 @@ export interface LoanLot {
   readonly agent?: number;
 }
 
+/** How the other banks sell property they take on loans held by title, whole months and a share of what it is carried at. */
+export interface PropertySale {
+  readonly months: number;
+  readonly discount: number;
+}
+
+/** One of the player's own ways of selling property (`credit/workouts.json`), which `loanMarket.propertyDisposition` names. */
+export function propertySale({ loanMarket, workouts }: Pick<BankConfig, 'loanMarket' | 'workouts'>): PropertySale {
+  const way = workouts.dispositions.find((entry) => entry.id === loanMarket.propertyDisposition);
+  if (!way || way.lease) throw new RangeError(`industry/loan-market.json: propertyDisposition "${loanMarket.propertyDisposition}" is no way of selling property`);
+  return { months: Math.ceil(way.months), discount: way.discount };
+}
+
 export function canTrade(lot: LoanLot, buyer: LoanLot['owner']) {
   return buyer !== lot.owner;
 }
@@ -145,7 +158,7 @@ export function canTrade(lot: LoanLot, buyer: LoanLot['owner']) {
 /** Follow the loan, not the deposits. Process each resolution when it happens.
  * A pruned failure history is insufficient to prove ownership of an old claim.
  */
-export function successor(state: IndustryState, bank: InstId): InstId | null {
+export function successor(state: Pick<IndustryState, 'closed' | 'failures'>, bank: InstId): InstId | null {
   let at = bank, assumed = -1;
   for (let hops = 0; hops < state.closed.length; hops++) {
     const closed = state.closed[at];

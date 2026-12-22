@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "source": "07 §§10–11,15 and 14 §§2,4.2,4.4. W8 judgments in shares. Leave 5% of the filing weight as room for variation, so a bank does not enter an unfamiliar book. Work a quarter of the gap in a quarter to temper turnover. Commit at most a tenth of liquid cash to purchases before the spread stress haircut to leave the rest for operating needs. First values for the tape: leave a slice under $1 million in cents with its bank, since the paper on a smaller one costs more than it moves. List at most 60 slices a month, the largest first, to bound the titles kept until their loans run off: over the longest 30-year life that is 21,600 listings at once. A first value for delivery: beyond the principal due and prepaid in the month, hold back 2% of a slice for loans that fall behind or are written off between the lock and the month's end. A first value for the player's own pools, which are far smaller than another bank's: a slice of one rate class and quarter under $10,000 in cents is less than a loan, and stays with the player.",
+  "source": "07 §§10–11,15 and 14 §§2,4.2,4.4. W8 judgments in shares. Leave 5% of the filing weight as room for variation, so a bank does not enter an unfamiliar book. Work a quarter of the gap in a quarter to temper turnover. Commit at most a tenth of liquid cash to purchases before the spread stress haircut to leave the rest for operating needs. First values for the tape: leave a slice under $1 million in cents with its bank, since the paper on a smaller one costs more than it moves. List at most 60 slices a month, the largest first, to bound the titles kept until their loans run off: over the longest 30-year life that is 21,600 listings at once. A first value for delivery: beyond the principal due and prepaid in the month, hold back 2% of a slice for loans that fall behind or are written off between the lock and the month's end. A first value for the player's own pools, which are far smaller than another bank's: a slice of one rate class and quarter under $10,000 in cents is less than a loan, and stays with the player. A first value for property the other banks take on loans they hold by title: sold as the player's bank sells its own by default, listed at market (credit/workouts.json, 12 months and no discount), in equal parts over those months.",
   "margin": 0.05,
   "adjustment": 0.25,
   "cashShare": 0.1,
   "reserve": 0.02,
   "smallestCents": 100000000,
   "smallestPlayerCents": 1000000,
-  "mostListings": 60
+  "mostListings": 60,
+  "propertyDisposition": "list"
 }

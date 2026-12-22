@@ -72,10 +72,10 @@ function change(held: number, delta: number, terms: number) {
   return after;
 }
 
-/** Half a cent, in dollars: the most that rounding is allowed to leave in a pool a receiver has thinned. */
+/** Half a cent, in dollars: the most that rounding is allowed to leave in a pool a receiver has thinned, whoever's it is. */
 const HALF_CENT = 0.005;
 
-/** Adds pieces to the county markets, or takes them out. `thinned` once a bank has closed. */
+/** Adds pieces to the county markets, or takes them out. `thinned` in the month after a bank closes. */
 export function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign: 1 | -1, thinned = false) {
   const M = model.loanMarkets.length, C = model.counties, n = s.owner.length;
   const local = new Map<number, number>();
@@ -106,6 +106,7 @@ export function move(model: MarketModel, s: MarketState, pieces: readonly Piece[
     // undo that placement without inventing a borrower location.
     let after = 0, owned = 0;
     const dust = thinned ? HALF_CENT : 0;
+    let residue = 0;
     const terms = C + n + pieces.length;
     for (let c = 0; c < C; c++) {
       const at = c * M + m;
@@ -122,9 +123,12 @@ export function move(model: MarketModel, s: MarketState, pieces: readonly Piece[
       const share = Number(s.remoteShare[b * M + m]);
       check(share >= 0 && (share <= 1 || (total > 0 && share <= 1 + dust / total)));
       const held = share * total, delta = sign * Number(byBank[b]) / 100;
-      byBank[b] = dust && delta && Math.abs(held + delta) <= dust ? 0 : change(held, delta, terms);
+      const rounding = dust && delta && Math.abs(held + delta) <= dust;
+      if (rounding) residue += Math.abs(held + delta);
+      byBank[b] = rounding ? 0 : change(held, delta, terms);
       owned += Number(byBank[b]);
     }
+    check(residue <= dust);
     if (dust && !owned && Math.abs(after - short) <= dust) {
       // No bank has any left, and the counties agree to within the rounding.
       for (let c = 0; c < C; c++) s.loanRemote[c * M + m] = 0;
@@ -332,7 +336,9 @@ function release(model: MarketModel, s: MarketState, removals: readonly Removal[
  * Primaries keep the borrower's own county. Traded slices follow layout. */
 export function participantCounties(catalog: Catalog, model: MarketModel, industry: IndustryModel,
   state: MarketState, banks: IndustryState, opening: Files, prior: readonly ParticipantPair[] = []) {
-  const B = industry.books.length, month = banks.creditMonths, thinned = banks.closed.some(m => m !== -1);
+  // A receiver thins the pools at a month's end. The month after takes the pieces out of what is
+  // left and puts each back whole in its own county: from then on every county has what is in it.
+  const B = industry.books.length, month = banks.creditMonths, thinned = month > 0 && banks.closed.includes(month - 1);
   const files = (list: Files) => {
     const index = new Map(list.map(f => [f.id, f]));
     check(index.size === list.length);

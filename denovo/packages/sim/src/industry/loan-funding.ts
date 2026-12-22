@@ -4,6 +4,7 @@ import type { InstId } from '../core/ids';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanReservations } from './loan-bids';
+import { currentBorrower } from './loan-listings';
 import { marketBook, type BankOrders } from './loan-market';
 import type { IndustrySettlement } from './matched-book';
 import { marketPositions } from './retained-parts';
@@ -52,7 +53,7 @@ function exposures(model: IndustryModel, state: IndustryState, order: IndustrySe
   for (const { book, loan } of state.matched?.rights ?? []) {
     if (loan.placements !== undefined) check(loan.month === month);
     const balances = marketPositions(loan, book, { catalog: order.catalog, model });
-    const { shares, listing: { borrower } } = loan;
+    const { shares } = loan, borrower = currentBorrower(state, loan.listing.borrower);
     for (let i = 0; i < shares.length; i++) {
       const balance = amount(Number(balances[i])), owner = shares[i]?.owner;
       if (typeof owner === 'number' && balance) add(names, owner + ':' + borrower, balance);

@@ -16,7 +16,7 @@ import { PCA_CATEGORIES, type CapitalConfig, type PcaCategory } from '@denovo/co
 import { conservationBuffer, maxPayoutShare } from '../bank/capital';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import type { IndustryModel } from './model';
-import type { IndustryState } from './state';
+import { titledBooks, type IndustryState } from './state';
 
 /** One bank's capital as its balance sheet stands. Dollars; ratios decimal. */
 export interface BankCapital {
@@ -198,11 +198,11 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
       const line = weightedLines[i] as number;
       sum += (weights[line] as number) * Math.max(0, held[bank * L + line] as number);
     }
-    const opening = state.creditMonths === 0;
+    const opening = state.creditMonths === 0, titled = titledBooks(model, state);
     let pastDue = 0;
     for (let p = 0; p < B; p++) {
       const at = (bank * B + p) * LATE_SLOTS;
-      const behind = opening ? lateAtStart(state, bank, p) : Math.max(0, (late[at + LATE.days90] as number) + (late[at + LATE.liquidation] as number));
+      const behind = opening ? lateAtStart(state, bank, p) : Math.max(0, (late[at + LATE.days90] as number) + (late[at + LATE.liquidation] as number)) + (titled[bank * B + p]?.serious ?? 0) / 100;
       sum += (lateExtra[p] as number) * behind;
       pastDue += behind;
     }
