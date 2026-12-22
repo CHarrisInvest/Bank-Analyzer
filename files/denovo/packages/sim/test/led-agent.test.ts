@@ -134,6 +134,14 @@ describe('the agent consumes the settled participant rows', () => {
     expect(last(s).book.credits[0]?.parts).toEqual([{ member: a.result.journal[0]?.bank, original: 60000 }]);
     expect(bank.loans.interest[product]).toBe(200);
     expect(retainedPieces(c, s, 1)[0]?.acl).toBe(bank.loans.allowance[product]);
+    const mix = structuredClone(s);
+    const ordinary = Number(bank.loans.allowance[product]);
+    mix.bank.loans.allowance[product] = ordinary + 123;
+    mix.bank.loans.matched = { month: s.meta.monthIndex, rights: 1, products: c.loans.map((_, i) => ({
+      face: i === product ? 10000 : 0, premium: 0, discount: 0, pastDue: 0, lateBasis: 0,
+      acl: i === product ? 123 : 0, loss: 0,
+    })) };
+    expect(retainedPieces(c, mix, 1)[0]?.acl).toBe(ordinary);
     a.finish();
     // Same two mutations as syndication-held.test.ts. They change
     // the player's material file without a corresponding participant

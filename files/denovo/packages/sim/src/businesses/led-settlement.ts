@@ -190,10 +190,13 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
   // Only the primary channel can distribute property in kind. Even in
   // a mixed batch the amount for each owner must match exactly.
   const property = new Map<number, number>(), spent = new Map<number, number>();
-  const cash = new Map<number, number>();
+  const cash = new Map<number, number>(), interest = new Map<number, number>(), losses = new Map<number, number>();
   const primaryOnly = actual.result.issued.length === issued.size && actual.result.serviced.length === serviced.size;
   for (const issue of actual.result.issued) for (const row of issue.accrued) {
-    if (typeof row.owner === 'number') cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
+    if (typeof row.owner === 'number' && primaryOnly) {
+      cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
+      interest.set(row.owner, cents((interest.get(row.owner) ?? 0) + row.interest));
+    }
   }
   for (const issue of actual.result.issued) for (const loan of issue.loans) {
     for (const share of loan.shares) if (typeof share.owner === 'number' && share.owner !== loan.listing.lot.owner)
@@ -202,7 +205,11 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
   for (const service of actual.result.serviced) for (const row of service.rows) {
     if (typeof row.owner === 'number') {
       property.set(row.owner, cents((property.get(row.owner) ?? 0) + row.inKind));
-      cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
+      if (primaryOnly) {
+        cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
+        interest.set(row.owner, cents((interest.get(row.owner) ?? 0) + row.interest));
+        losses.set(row.owner, cents((losses.get(row.owner) ?? 0) + row.loss - row.recovered));
+      }
     }
   }
   const seen = new Set<number>();
@@ -210,14 +217,16 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
     check(!seen.has(row.bp) && row.spent >= 0 && row.inKind >= 0);
     seen.add(row.bp);
     if (primaryOnly) {
-      check(cash.has(row.bank));
+      check(cash.has(row.bank) && !row.fees && !row.removed);
+      interest.set(row.bank, cents((interest.get(row.bank) ?? 0) - row.interest));
+      losses.set(row.bank, cents((losses.get(row.bank) ?? 0) - row.nco));
       cash.set(row.bank, cents(Number(cash.get(row.bank)) - row.cash - row.spent));
     }
     spent.set(row.bank, cents((spent.get(row.bank) ?? 0) - row.spent));
     property.set(row.bank, cents((property.get(row.bank) ?? 0) - row.inKind));
   }
   check([...property.values(), ...spent.values()].every(x => x === 0));
-  if (primaryOnly) check([...cash.values()].every(x => x === 0));
+  if (primaryOnly) check([...cash.values(), ...interest.values(), ...losses.values()].every(x => x === 0));
   return batch.tapes;
 }
 
