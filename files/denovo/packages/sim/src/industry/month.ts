@@ -938,8 +938,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       settle(current, order) {
         check(current, 'accrued');
         if (settled || !openingAcl) throw new Error('Industry loans already settled');
-        const { reductions, journal, matched, issued, serviced } = prepareSettlement(model, state,
-          order, volume, (bank) => tick.balances(bank).cash);
+        const { reductions, transfers, journal, matched, issued, serviced } = prepareSettlement(model, state,
+          order, volume, (bank) => tick.balances(bank).cash, true);
         // Recompute one month's ACL target from the opening allowance,
         // never a second month's adjustment on the new ownership.
         const reserves = journal.map(({ bp, gross, book }) => {
@@ -949,6 +949,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           if (!(after >= 0 && Number.isFinite(after))) throw new RangeError('Invalid matched allowance');
           return after;
         });
+        for (const { at, after } of transfers) state.sheet[at] = after;
         for (const { cell, after } of reductions) state.loans.balance[cell] = after;
         journal.forEach(({ bank, book, bp, line, carrying, nco, interest, fees, cash }, i) => {
           const at = bank * L, out = (slot * n + bank) * R;

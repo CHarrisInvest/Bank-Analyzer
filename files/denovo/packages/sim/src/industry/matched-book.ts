@@ -1,7 +1,10 @@
 /** Settlement of the other banks' loan trades (03 §2.1, 06 §6, 14 §4.6).
  * Build a complete journal before touching either side. The player uses
  * the very same issued rights and service rows, in integer cents. */
+import { syndicationPolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { leadTerms } from '../businesses/syndication-book';
+import { serviceLedLoan, type LeadMonth } from './led-loans';
 import { cents } from '../core/money';
 import { deliverableLots, marketBook, type Claims } from './loan-market';
 import { issueMatchedLoans, serviceMatchedLoan, type MatchedMonth, type MatchedLoan } from './matched-loans';
@@ -17,20 +20,77 @@ export interface IndustrySettlement {
   readonly deliveries: Parameters<typeof issueMatchedLoans>[1];
   readonly claims: Claims;
   /** Exactly one receipt per outstanding right, including claims only. */
-  readonly receipts: readonly MatchedMonth[];
+  readonly receipts: readonly (MatchedMonth | LeadMonth)[];
 }
 
-function check(ok: boolean) {
+function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid industry loan settlement');
 }
 
 function account(bank: number, book: number) {
-  return { bank, book, cash: 0, interest: 0, fees: 0, nco: 0, removed: 0, spent: 0 };
+  return { bank, book, cash: 0, inKind: 0, interest: 0, fees: 0, nco: 0, removed: 0, spent: 0 };
+}
+
+// The material book may spend several months in liquidation. Keep this
+// on the same right, even if the original write-down rounded to zero.
+export type LedRight = MatchedLoan & { readonly liquidating?: true };
+
+export function verifyPrimary(c: Catalog, loan: MatchedLoan) {
+  const { listing, shares } = loan, { lot, grade } = listing;
+  const { products, panel, skin } = c.config.syndications;
+  const retained = lot.principal - lot.partial;
+  check(loan.primary && lot.agent !== undefined && cents(lot.agent) > 0 && shares[0]?.owner === 'player' && products.includes(String(c.loans[lot.product]?.id)) &&
+    Number.isSafeInteger(lot.product) && cents(lot.tier) >= 0 && lot.tier < c.tiers &&
+    lot.bucket === 0 && lot.cell === (lot.product * c.tiers + lot.tier) * c.credit.buckets &&
+    Number.isFinite(lot.coupon) && lot.coupon >= 0 && Number.isFinite(lot.remaining) && lot.remaining > 0 &&
+    Number.isFinite(listing.monthlyLoss) && listing.monthlyLoss >= 0 && typeof listing.borrower === 'string' &&
+    grade !== undefined && cents(grade) >= 0 && grade <= c.tiers && !listing.outside &&
+    shares.length - 1 <= panel.members && shares.slice(1).every(s => s.face <= panel.ticket && s.owner !== 'player') &&
+    leadTerms(lot.principal, { house: retained, legal: retained, hold: 1, skin, room: panel.monthly, slots: 1 }).led);
+}
+
+function servicePrimary(c: Catalog, loan: LedRight, receipt: LeadMonth) {
+  verifyPrimary(c, loan);
+  const { begin, close, events } = receipt;
+  const property = !!c.loanProperty[loan.listing.lot.product];
+  const first = events[0], second = events[1];
+  check(!('movements' in receipt || 'interest' in receipt || 'skim' in receipt || 'paying' in receipt) &&
+    (loan.liquidating === undefined || (loan.liquidating === true && !begin.paying && begin.balance > 0)));
+  // Only one material credit transition. A write-down can immediately
+  // precede the final transfer at net book value (bank/material.ts).
+  let waiting = !!loan.liquidating;
+  if (events.length) {
+    check(first && !begin.paying && first.before === begin.balance && events.length <= 2);
+    if (first.kind === 'cured') {
+      check(!waiting && !second && close.paying && first.monthly === close.rate / 12 &&
+        (first.months === 1 || first.months === 2 || first.months === 3));
+    } else if (first.kind === 'forgiven') {
+      check(!waiting && !second && first.amount > 0);
+    } else {
+      check(!close.paying && (!second || (first.kind === 'charged' && (!waiting || property))));
+      const charged = first.kind === 'charged' ? first.amount : 0;
+      const left = begin.balance - charged;
+      const disposal = first.kind === 'charged' ? second : first;
+      if (disposal) {
+        check(disposal.before === left && disposal.amount > 0 && close.balance === left - disposal.amount);
+        if (property) check(waiting && disposal.kind === 'taken' && !close.balance);
+        else check(disposal.kind === 'sold' && (waiting || first.kind === 'charged'));
+      } else check(close.balance === left && (!waiting || (property && !left)));
+      waiting = close.balance > 0;
+    }
+  } else if (!begin.paying) {
+    check(!close.paying && begin.balance === close.balance);
+  }
+  const result = serviceLedLoan(c.credit, loan, receipt);
+  const { liquidating, ...rest }: LedRight = result.loan;
+  check(liquidating === loan.liquidating);
+  const next: LedRight = waiting ? { ...rest, liquidating: true } : rest;
+  return { ...result, loan: next };
 }
 
 /** No writes to the open panel, including on a rejected last ticket. */
 export function prepareSettlement(model: IndustryModel, s: IndustryState, order: IndustrySettlement,
-  originated: Float64Array, available: (bank: number) => number) {
+  originated: Float64Array, available: (bank: number) => number, live = false) {
   const { catalog: c, month, claims, receipts, deliveries } = order;
   check(month === s.creditMonths - 1 && validRights(model, s));
   const B = model.books.length;
@@ -53,12 +113,24 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
 
   const due = new Map(receipts.map((r) => [r.id, r]));
   check(due.size === receipts.length);
+  const material = new Set<number>();
+  const fee = c.config.sales.participations.servicingFee;
   const serviced = (s.matched?.rights ?? []).map(({ book, loan }) => {
     const receipt = due.get(loan.id);
-    if (!receipt || receipt.month !== month || route(loan.listing.lot.product) !== book ||
-      receipt.movements.some((m) => m.kind === 'taken')) throw new RangeError('Invalid or unsupported industry receipt');
+    const lot = loan.listing.lot;
+    check(receipt && receipt.month === month && route(lot.product) === book);
     due.delete(loan.id);
-    const result = serviceMatchedLoan(c.credit, loan, receipt);
+    function service(r: MatchedMonth | LeadMonth) {
+      if ('events' in r) {
+        check(loan.primary && (!live || r.servicingFee === fee) && !material.has(loan.primary.loan));
+        material.add(loan.primary.loan);
+        return servicePrimary(c, loan, r);
+      }
+      check(!loan.primary && lot.agent === undefined && !('liquidating' in loan) &&
+        !('begin' in r || 'close' in r || 'servicingFee' in r) && !r.movements.some(m => m.kind === 'taken'));
+      return serviceMatchedLoan(c.credit, loan, r);
+    }
+    const result = service(receipt);
     if (!result.closed) rights.push({ book, loan: result.loan });
     for (const r of result.rows) {
       if (typeof r.owner !== 'number') continue;
@@ -66,6 +138,7 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
       row.cash = cents(row.cash + r.cash);
       row.interest = cents(row.interest + cents(r.interest + r.accretion));
       row.fees = cents(row.fees + cents(r.fee + r.gain));
+      row.inKind = cents(row.inKind + r.inKind);
       row.nco = cents(row.nco + cents(r.loss - r.recovered));
     }
     return result;
@@ -85,6 +158,16 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
     const { lot, right } = delivery.match.listing;
     const { owner, product, cell } = lot;
     const book = route(product);
+    if (delivery.primary) {
+      const loan = sale.loans[0];
+      check(loan?.primary && !material.has(loan.primary.loan) &&
+        (!live || (delivery.primary.servicingFee === fee &&
+          syndicationPolicy.shape.fee.safeParse(delivery.primary.agentFee).success)));
+      verifyPrimary(c, loan);
+      material.add(loan.primary.loan);
+    } else check(delivery.primary === undefined && lot.agent === undefined &&
+      !(owner === 'player' && lot.material !== undefined && right === 'part' && lot.partial < lot.principal));
+    if (owner === 'player' && lot.material !== undefined && !delivery.primary) check(!material.has(lot.material));
     if (typeof owner === 'number') {
       const row = entry(owner, book);
       check(s.marketed[owner] === -1 && !s.enforcement[owner] && !s.runMonths[owner] && !s.emergency[owner] &&
@@ -156,10 +239,22 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
     // Reconcile principal, basis and net losses to the cash and earnings
     // journal in cents before crossing into the AI panel's dollars.
     const change = cents(face + basis - ((old?.face ?? 0) + (old?.basis ?? 0)));
-    check(cents(change - row.removed) === cents(cents(row.interest + row.fees) - cents(row.cash + row.nco)));
+    check(cents(cents(change - row.removed) + row.inKind) === cents(cents(row.interest + row.fees) - cents(row.cash + row.nco)));
     return { ...row, bp, line, carrying, gross };
+  });
+  const property = new Map<number, number>();
+  const oreo = model.sheet.columns.indexOf('otherRealEstate');
+  for (const { bank, inKind } of journal) if (inKind) {
+    check(oreo >= 0 && model.sheet.assetSign[oreo] === 1);
+    const at = bank * model.sheet.count + oreo;
+    property.set(at, cents((property.get(at) ?? 0) + inKind));
+  }
+  const transfers = [...property].map(([at, value]) => {
+    const before = Number(s.sheet[at]), after = before + value / 100;
+    check(before >= 0 && Number.isFinite(after) && after > before);
+    return { at, after };
   });
   // Detached copies keep the returned journal independent of future ticks
   // and prevent a consumer from changing the bank's title through that journal.
-  return { reductions, journal, matched: { positions, rights: structuredClone(rights) }, issued, serviced };
+  return { reductions, transfers, journal, matched: { positions, rights: structuredClone(rights) }, issued, serviced };
 }

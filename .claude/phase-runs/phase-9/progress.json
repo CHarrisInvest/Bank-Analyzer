@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 328,
+  "sequence": 329,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:39:58.324Z"
+    "heartbeat": "2026-12-22T03:44:30.112Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "066944d5f67cad66d31bb29bb1be1b863170313b",
+  "candidate": "f221acafbf78354af774981e0959fb8bc92f2ab3",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -147,9 +147,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-book.ts",
       "mode": "100644",
-      "blob": "a5f4fd821cba7c278169cefb93b88523a429961f",
-      "bytes": 8057,
-      "sha256": "adf5aaafede06a8dd776d6c18043450d9c2b730d0000103b7af263682cbdd52e"
+      "blob": "e3c4ed535a543d742b4882aa92915f8cacc0aaf3",
+      "bytes": 13542,
+      "sha256": "0cdf5e1dd930915a448086ad2a53d74452d7dfdfba4361b4aeb8801ac8e3f605"
     },
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
@@ -161,9 +161,9 @@
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
       "mode": "100644",
-      "blob": "f59348adf954bad834dea8df69ec287b4b633e42",
-      "bytes": 62780,
-      "sha256": "62b6c821efe6f7e183f050d09ab834ad904c7ae4d352d57e28b7c67c9049e675"
+      "blob": "48eccaf9f792d681cf9771f27186c6e12d1ddc96",
+      "bytes": 62869,
+      "sha256": "a0af3dd3feb268c8b0b3dc5fd8d2f4fe0d4b047e757b5940a21f7ab669ae624f"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
@@ -2613,8 +2613,8 @@
     "ciCheck": null,
     "nextAction": "C7a focused checks all passed. Fresh C8 builder for AI led participation settlement and mixed batch retention handling. Pause before tests."
   },
-  "parent": "0575dea483f17ea4659f8e8362a91c7f63f2feb0",
-  "event": "save",
-  "nonce": "358d61ef-36b1-4106-90d8-f4fb15eeb1a1",
-  "recordedAt": "2026-12-22T03:39:58.324Z"
+  "parent": "38271e5c5c3b189605ffdfbd0e2871e06f0c84a0",
+  "event": "autosave",
+  "nonce": "a97c4c6d-a263-4117-b417-4d68e7f3ec1e",
+  "recordedAt": "2026-12-22T03:44:30.112Z"
 }
