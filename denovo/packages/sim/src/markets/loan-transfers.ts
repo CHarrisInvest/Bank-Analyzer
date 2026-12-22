@@ -260,9 +260,10 @@ function layout(model: MarketModel, industry: IndustryModel, state: MarketState,
 
 /** Adds the traded slices to the holdings, or takes them out. Every bank
  * must hold what is taken. The remote pool's counties are an estimate
- * that a failed bank's receiver thins evenly (resolution.ts), so what
- * one county no longer has comes from the others. */
-function shift(model: MarketModel, s: MarketState, { local, remote, terms }: Layout, sign: 1 | -1) {
+ * that a failed bank's receiver thins evenly (resolution.ts), so what one
+ * county no longer has the month after (`thinned`) comes from the others.
+ * In any other month a county is short of a rounding at most. */
+function shift(model: MarketModel, s: MarketState, { local, remote, terms }: Layout, sign: 1 | -1, thinned = false) {
   const M = model.loanMarkets.length, C = model.counties, n = s.owner.length;
   for (const [at, dollars] of local) s.loanLocal[at] = change(Number(s.loanLocal[at]), sign * dollars, terms);
   for (const [m, { county, bank }] of remote) {
@@ -274,6 +275,7 @@ function shift(model: MarketModel, s: MarketState, { local, remote, terms }: Lay
       s.loanRemote[c * M + m] = Math.max(0, after);
       rest += Math.max(0, after);
     }
+    check(thinned || short <= HALF_CENT);
     const dollars = new Float64Array(n);
     for (let b = 0; b < n; b++) {
       const share = Number(s.remoteShare[b * M + m]);
@@ -476,7 +478,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
   // A primary's own counties come out first and exactly, as they do alone.
   function strip(s: MarketState) {
     if (held.length) move(model, s, held, -1, thinned);
-    if (pooled) shift(model, s, pooled, -1);
+    if (pooled) shift(model, s, pooled, -1, thinned);
   }
   let cleared = false, applied = false;
   function clear(clearing: LoanClearing, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>,

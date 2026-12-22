@@ -261,3 +261,53 @@ it('lets loans the bank sold parts of follow a given economy, apart from the loa
   }
   expect(most).toBeGreaterThan(3);
 });
+
+describe('a late loan given new terms and sold in the month another loan of its cohort is sold', () => {
+  it.each(['sell', 'participate', 'pool'] as const)('leaves the other’s own terms as they were: %s', how => {
+    let both = 0;
+    for (const seed of ['TRADES-1', 'PARTS-2']) {
+      const x = open({ seed }), { s, engine } = x;
+      for (let k = 0; k < 9; k++) {
+        x.go();
+        const files = s.bank.loans.material.loans.filter(f => f.stage === -1 && f.share === 1 && !f.modified && f.made < s.meta.monthIndex);
+        const [late, other] = files.flatMap(a => files.filter(b => b.id !== a.id && b.product === a.product && b.tier === a.tier && b.cohort === a.cohort).map(b => [a, b]))[0] ?? [];
+        if (!late || !other) continue;
+        // It falls behind in the month.
+        const g = engine.load(engine.save(s));
+        need(g.bank.loans.material.loans.find(f => f.id === late.id)).health = 30;
+        x.go(1, g);
+        if (g.bank.loans.material.loans.find(f => f.id === late.id)?.stage === -1 || g.bank.loans.material.loans.find(f => f.id === other.id)?.stage !== -1) continue;
+        const product = need(x.c.loans[late.product]).id;
+        x.submit({ loanActions: [{ loan: late.id, action: 'restructure' }, { loan: late.id, action: 'sell' },
+          ...(how === 'pool' ? [] : [{ loan: other.id, action: how, ...(how === 'participate' && { share: 0.4 }) }])],
+        ...(how === 'pool' && { poolSales: [{ product, share: 0.2, kind: 'paying' as const }] }) }, g);
+        x.go(1, g);
+        expect(g.bank.loans.material.loans.some(f => f.id === late.id)).toBe(false);
+        if (engine.loanMarket(g)?.results.some(r => r.side === 'sell' && r.filled > 0)) both++;
+        x.go(2, g);
+        break;
+      }
+    }
+    expect(both).toBeGreaterThan(0);
+  });
+});
+
+it('reviews a loan the bank leads once a month, whatever else it sells in it', () => {
+  const x = agent(), { s } = x;
+  x.submit({ loanActions: [], material: { program: 'none' } });
+  const own = () => s.bank.loans.material.loans.find(f => f.agent === undefined && f.stage === -1 && f.made < s.meta.monthIndex);
+  const led = () => need(s.bank.loans.material.loans.find(f => f.agent !== undefined));
+  while (!own() || s.meta.monthIndex - led().reviewed < x.c.config.material.review.watchEveryMonths) x.go();
+  // Its fortunes have changed since its file was last read, and the other goes by the bank's own desk.
+  led().health = 3;
+  const other = need(own());
+  other.modified = true;
+  const { id, reviewed } = led(), twin = structuredClone(s);
+  x.submit({ loanActions: [{ loan: id, action: 'watch' }, { loan: other.id, action: 'sell' }] });
+  x.go();
+  expect(led()).toMatchObject({ id, reviewed, watch: true });
+  expect(s.bank.loans.material.loans.some(f => f.id === other.id)).toBe(false);
+  x.submit({ loanActions: [{ loan: id, action: 'watch' }] }, twin);
+  x.go(1, twin);
+  expect(s.bank.loans.material.month.reviews).toBe(twin.bank.loans.material.month.reviews);
+});

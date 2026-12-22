@@ -43,7 +43,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
-        if(state.entityBooks?.syndications)lockSyndications(catalog,state);
+        if(state.entityBooks?.syndications)lockSyndications(catalog,state,ctx.mode==='stochastic'&&!work.driven);
         if(state.entityBooks?.swaps)lockSwaps(catalog,state);
         if(state.entityBooks?.trusts)lockTrusts(catalog,state);
         if(state.entityBooks?.leases)lockEquipment(catalog,state);

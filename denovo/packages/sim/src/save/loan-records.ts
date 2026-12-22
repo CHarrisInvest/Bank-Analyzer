@@ -183,7 +183,7 @@ function offersProblem(c: Catalog, s: GameState): string | null {
 /** Why the loan market's records cannot be a game's as it closed a month; null where they can. */
 export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryModel | null, markets: MarketModel | null, projection: boolean): string | null {
   const { industry, loanMandates: orders, participantPairs: pairs, bank: { loans: { material, matched } } } = s, next = s.meta.monthIndex;
-  if (material.titleEvents) return 'the save was written in the middle of a month';
+  if (material.titleEvents || material.easedCells) return 'the save was written in the middle of a month';
   const offers = projection ? null : offersProblem(c, s);
   if (offers) return offers;
   const desk = desksProblem(s);
@@ -195,6 +195,7 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
   const { rights, positions } = industry.matched ?? { rights: [], positions: {} };
   if (industry.matched && !(record({ rights: list(right), positions: v => Object.values(v as object).every(x => position(x)) })(industry.matched))) return 'the titles to traded loans are not laid out as they should be';
   if (pairs && !(pairs.length && list(place)(pairs))) return 'where the holders of a loan are is not laid out as it should be';
+  if (!orders && next % MONTHS_PER_QUARTER) return 'the other banks’ loan orders are missing';
   if (orders && !mandates(orders)) return 'the other banks’ loan orders are not laid out as they should be';
   try {
     for (const { book, loan } of rights) {
@@ -239,6 +240,10 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
       if (plans.length > made || made - plans.length > industry.closed.reduce((k, m) => k + (m >= from ? 1 : 0), 0)) return 'a bank’s loan orders are missing';
     }
     if (pairs || (rights.length && s.markets)) primaryCounties(c, model, markets, s, pairs);
+    // Who took over a closed bank is who its loans are owed to now (`currentBorrower`): each has its record, as far back as they are kept, and the markets agree on who has its offices.
+    const { closed, failures } = industry, owner = s.markets?.owner, shut = closed.reduce((k, m) => k + (m === -1 ? 0 : 1), 0);
+    if (failures.length !== Math.min(shut, c.config.resolution.historyKept) || new Set(failures.map(x => x.bank)).size !== failures.length ||
+      failures.some(x => closed[x.bank] !== x.month || x.buyer === x.bank || (owner && owner[x.bank] !== (x.buyer < 0 ? x.bank : owner[x.buyer])))) return 'the records of the banks that failed do not agree with the banks that are closed';
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return `the loan market of the save does not hold together (${error.message})`;

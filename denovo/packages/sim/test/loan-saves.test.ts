@@ -1,9 +1,9 @@
 /** Saves of the loan market (07 §§9–11, 15): a title kept through a save at
  * every point of its life, and records no game could have written refused. */
 import { describe, expect, it } from 'vitest';
-import { SaveError, type GameState } from '../src/index';
+import { consensusPath, SaveError, type GameState } from '../src/index';
 import { need } from './syndication-fixture';
-import { agent, buyer, landlord, open } from './loan-live-fixture';
+import { agent, buyer, ELM, FIR, GROVE, landlord, open } from './loan-live-fixture';
 
 type Game = ReturnType<typeof open>;
 /** Writable views: what a tampered file can say. */
@@ -131,6 +131,7 @@ const FORGED: Record<'bought' | 'led' | 'part', Record<string, (g: Save) => void
     'an order filled for nothing': g => { const r = need(result(g).rows[0]); r.filled = 1; r.cash = 0; },
     'an order refused for no reason there is': g => { need(result(g).rows[0]).reason = 'other' as never; },
     'a month half done': g => { g.bank.loans.material.titleEvents = []; },
+    'a month whose sales were not checked': g => { g.bank.loans.material.easedCells = []; },
   },
   led: {
     'a desk and a title that differ': g => { led(g).listing.monthlyLoss += 0.001; },
@@ -145,6 +146,7 @@ const FORGED: Record<'bought' | 'led' | 'part', Record<string, (g: Save) => void
     'orders of another quarter': g => { need(orders(g).plans[0]).from -= 3; },
     'one bank’s orders twice': g => { orders(g).plans.push(structuredClone(need(orders(g).plans[0]))); },
     'one bank’s orders missing': g => { orders(g).plans.pop(); },
+    'no record of orders': g => { delete g.loanMandates; },
     'every bank’s orders missing': g => { orders(g).plans = []; },
     'more orders than were made': g => { orders(g).made = Number(orders(g).made) - 1; },
     'property the banks took over other months': g => { const { industry } = g; if (industry) industry.titledProperty = new Float64Array(industry.closed.length * 5); },
@@ -202,4 +204,35 @@ describe('a save that says what no game could', () => {
     expect(taken).toEqual([]);
     expect(engine.hash(engine.load(engine.save(s)))).toBe(honest);
   });
+});
+
+it('is refused where the banks that closed and the records of their failures differ', () => {
+  const x = open(), { s, engine } = x;
+  x.go();
+  for (const bank of [ELM, FIR]) { x.ruin(bank); x.go(); }
+  const honest = engine.hash(s), records = need(s.industry).failures;
+  expect(records.map(f => f.bank)).toEqual([ELM, FIR]);
+  expect(engine.hash(engine.load(engine.save(s)))).toBe(honest);
+  const forged: Record<string, (f: Loose<typeof records>) => unknown> = {
+    'none kept': f => f.splice(0), 'one lost': f => f.pop(), 'one twice': f => f.push(structuredClone(need(f[0]))),
+    'another bank': f => { need(f[0]).bank = GROVE as never; }, 'another month': f => { need(f[0]).month++; },
+    'another buyer': f => { const r = need(f[0]); r.buyer = r.buyer === GROVE ? 0 : GROVE; },
+  };
+  for (const [name, forge] of Object.entries(forged)) {
+    const g = structuredClone(s);
+    forge(need(g.industry).failures as Loose<typeof records>);
+    expect(() => engine.load(engine.save(g)), name).toThrow('do not agree with the banks that are closed');
+  }
+});
+
+it('says that the banks had no orders after a month on a given economy, and goes on', () => {
+  const { engine, s, go } = open();
+  go(4);
+  const g = engine.load(engine.save(s));
+  engine.playAlong(g, consensusPath(need(g.macro).outlook), 1);
+  expect(g.loanMandates).toEqual({ month: 4, plans: [], made: 0 });
+  const copy = engine.load(engine.save(g));
+  go(3, g);
+  go(3, copy);
+  expect(engine.hash(copy)).toBe(engine.hash(g));
 });

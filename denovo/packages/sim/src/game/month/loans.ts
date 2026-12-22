@@ -155,7 +155,9 @@ export function prepareLoanMonth(parts: EngineParts, work: MonthWork, s: GameSta
   delete s.loanResults;
   work.loans = { bystander, ...(trade && { trade }), ...(publish && !work.driven && { publish }) };
   if (!s.industry || !industry || !industryMonth?.runs || ctx.mode !== 'stochastic' || work.driven) {
-    delete s.loanMandates;
+    // On a given economy the banks trade with no one, and the game's record says so.
+    if (s.industry && industry && industryMonth?.runs && work.driven && (ctx.month + 1) % MONTHS_PER_QUARTER) s.loanMandates = { month: ctx.month, plans: [], made: 0 };
+    else delete s.loanMandates;
   } else if (!trade) {
     const prior = s.loanMandates;
     if (prior && prior.month !== ctx.month - 1) throw Error('Stale loan plans');
@@ -168,8 +170,8 @@ export function prepareLoanMonth(parts: EngineParts, work: MonthWork, s: GameSta
 
 function keepPlans(s: GameState, month: number, plans: readonly BankOrders[], desk = false) {
   const made = month % MONTHS_PER_QUARTER ? s.loanMandates?.made ?? 0 : plans.length;
-  // No buyer can use an idle quarter's expired mandate.
-  if (desk || (plans.length && (month + 1) % MONTHS_PER_QUARTER)) s.loanMandates = { month, plans, made };
+  // No buyer can use a mandate that expires with the quarter. Within one there is a record even of no orders: its absence is no game's.
+  if (desk || (month + 1) % MONTHS_PER_QUARTER) s.loanMandates = { month, plans, made };
   else delete s.loanMandates;
 }
 

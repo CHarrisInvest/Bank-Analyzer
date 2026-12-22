@@ -113,13 +113,21 @@ function auction(prior = structuredClone(base), share = 0.5, pool = false, reser
     vi.spyOn(rng, 'normal').mockReturnValue(0);
     vi.spyOn(rng, 'uniform').mockReturnValue(0);
     vi.spyOn(rng, 'chance').mockReturnValue(true);
-    function pay(speed = 0, event?: 'miss' | 'exit' | 'fresh') {
+    function pay(speed = 0, event?: 'miss' | 'exit' | 'fresh' | 'eased' | 'cheaper') {
       const actions = [...lock.sales.instructions.loanActions];
       if (event === 'exit') actions.push({ loan: 1, action: 'secure' });
       const work = open.act({ program: 0, houseLimitShare: 1, participate: true }, actions, rng);
       if (event === 'fresh') lend(s, 40000);
       const grid = s.bank.loans.grid;
       work.pay(new Float64Array(grid.cells).fill(speed));
+      if (event === 'eased' || event === 'cheaper') {
+        const { material } = s.bank.loans;
+        if (event === 'cheaper') for (const f of material.loans) f.modified = true;
+        for (const at of [cell + grid.buckets - 1]) {
+          grid.coupon[at] = Number(grid.coupon[at]) * 0.9;
+          if (event === 'eased') material.easedCells?.push(at);
+        }
+      }
       const deliver = runoff();
       const loss = createLossRates(grid);
       if (event === 'miss') loss.hazard.fill(1);
@@ -244,6 +252,21 @@ describe('sealed player sales through the actual retained file', () => {
   it.each(['miss', 'exit', 'fresh'] as const)('withdraws after %s without substituting other principal', event => {
     const a = auction(), { deliver, close } = a.run().pay(event === 'fresh' ? 1 : 0, event);
     expect(deliver(new Map(), close)).toEqual({ refused: a.matches[0], reason: 'stock' });
+  });
+
+  it('takes easier terms of a cohort only from a loan of it restructured in the month', () => {
+    // Other loans of the product, sold as a pool beside the part.
+    const sale = () => {
+      const prior = structuredClone(base), { grid } = prior.bank.loans, end = cell + grid.buckets - 1;
+      for (const a of [grid.remTerm, grid.coupon]) a[end] = Number(a[cell]);
+      grid.balance[end] = 10000;
+      return auction(prior, 0.5, true);
+    };
+    expect(sale().matches).toHaveLength(2);
+    expect(() => sale().run().pay(0, 'cheaper')).toThrow('Invalid player sale evidence');
+    const { s, run } = sale();
+    run().pay(0, 'eased');
+    expect(s.bank.loans.material.easedCells).toBeUndefined();
   });
 
   it('rejects altered rights, payments, grades, buyers and duplicate listings before aging', () => {

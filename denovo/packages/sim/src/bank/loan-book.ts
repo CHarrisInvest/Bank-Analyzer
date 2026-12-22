@@ -497,9 +497,9 @@ export function drawOnCommitments(catalog: Catalog, book: LoanBook, ledger: Ledg
  * the allowance (07 §8.4). Returns what is owed, cents, on the loans a review of the month
  * graded special mention or worse, and worse than their files had them.
  */
-export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket): number {
+export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket, reviewing = true): number {
   if (book.material.loans.length === 0) return 0;
-  const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1);
+  const done = actOnLoans(catalog, book.grid, book.material, settings, actions, period, draws, createActionResults(catalog.loans.length), market?.stress ?? 1, reviewing);
   return postLoanActions(catalog, book, ledger, period, done);
 }
 

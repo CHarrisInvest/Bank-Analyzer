@@ -85,7 +85,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const sales = onDesk.filter(x => (x.action === 'sell' || x.action === 'participate') && bank.loans.material.loans.some(file => file.id === x.loan && file.agent === undefined));
           if (sales.length) {
             const reviewed = bank.loans.material.month.reviews;
-            downgraded += actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, sales, null, market);
+            downgraded += actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, sales, null, market, false);
             bank.loans.material.month.reviews += reviewed;
           }
         } else downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, onDesk, actions, market);

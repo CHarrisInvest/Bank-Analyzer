@@ -516,7 +516,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     return {
       advanceMonth(state: GameState) {
         const runs = industryMonth?.runs, publish = options.observeLoanJournal;
-        const live = mode === 'stochastic' && !work.driven && industry && runs ? { model: industry, runs } : null;
+        const live = mode === 'stochastic' && !work.driven && state.industry && industry && runs ? { model: industry, runs } : null;
         const plans = live ? loanPlans(parts, state) : undefined;
         const leads = hasLoanDesk(state), signs = !!live && hasLoanOrders(catalog, state);
         if (live && plans && (leads || signs || canTrade(catalog, plans))) {

@@ -236,10 +236,14 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
       return { ...row, coupon, remaining, due: due || (amortizes && lot.remaining <= 1) };
     });
     let ran = false;
+    // From here to the month's payments, only what is done about single loans moves a cohort's terms.
+    material.easedCells = [];
     return () => {
       period();
-      check(!ran);
+      check(!ran && material.easedCells);
       ran = true;
+      const eased = new Set(material.easedCells);
+      delete material.easedCells;
       const kept = individuals(g, material, month);
       const survivors = positions.map(row => {
         const { cell, bucket, before, due, original } = row;
@@ -247,13 +251,13 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
         const after = amount(paying(g, cell) - fresh);
         const pooled = Math.max(0, after - (kept.get(cell)?.paying ?? 0) - amount(g.modified?.[cell] ?? 0));
         const principal = original.listing.lot.principal;
-        // A workout elsewhere in this same cohort can reduce the
-        // weighted coupon and extend the average life. It must not
-        // change the terms bought on this unmodified slice.
+        // A workout this month of another loan of the cohort, sold
+        // or not since, can reduce the weighted coupon and extend
+        // the average life. It must not change the terms bought on
+        // this unmodified slice.
         if (!row.title && !due && !fresh && !(roll && bucket === last) && after) {
-          const modified = material.loans.some(x => x.modified && cellOf(g, material, x) === cell);
           check((g.coupon[cell] === row.coupon && g.remTerm[cell] === row.remaining) ||
-            (modified && Number(g.coupon[cell]) <= row.coupon && Number(g.remTerm[cell]) >= row.remaining));
+            (eased.has(cell) && Number(g.coupon[cell]) <= row.coupon && Number(g.remTerm[cell]) >= row.remaining));
         }
         const limit = due ? 0 : mulDivFloor(principal, Math.min(before, after), before);
         return { ...row, pooled, limit, rate: g.coupon[cell], term: g.remTerm[cell], fresh };

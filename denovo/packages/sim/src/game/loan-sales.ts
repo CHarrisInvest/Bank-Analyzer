@@ -6,7 +6,7 @@
  * keeps a book of. */
 import type { Catalog } from '../bank/catalog';
 import { assessLoans } from '../bank/loan-book';
-import { gradeOf, PAYING, type LoanAction } from '../bank/material';
+import { canRestructure, gradeOf, PAYING, type LoanAction } from '../bank/material';
 import { ownTitle, titleListing } from '../bank/title-sales';
 import type { BookConditions } from '../credit/conditions';
 import { createLossRates } from '../credit/losses';
@@ -50,7 +50,8 @@ export function deskActions(d: Pick<PlayerDecisions, 'loanActions' | 'ruledLoanA
 
 /** Why an order to sell a loan or a part of one can never be done, as it is submitted; null where all of them may be. A loan is
  * sold once a month. The piece the bank keeps of a credit it leads is not sold whole while others share it, nor in part but while it
- * pays on its own terms. A loan is sold as it stands: a borrower asked for more collateral may take it elsewhere first,
+ * pays on its own terms. A loan is sold as it stands: a borrower who pays and is asked for more collateral may take it
+ * elsewhere first,
  * and the others who share a loan would not hear of new terms. Without the other banks there is no one to refuse on behalf of: the desk leaves such an order undone. */
 export function loanOrderIssue(c: Catalog, s: GameState, orders: readonly LoanAction[]): ValidationIssue | null {
   const on = marketSales(c, s), files = new Map(s.bank.loans.material.loans.map(x => [x.id, x])), seen = new Set<number | string>();
@@ -64,9 +65,12 @@ export function loanOrderIssue(c: Catalog, s: GameState, orders: readonly LoanAc
     const file = files.get(x.loan);
     if (!file) return { control: `loanActions.${i}.loan`, code: 'unknown' };
     if (file.agent !== undefined && !on.file(x)) return { control: `loanActions.${i}.led`, code: 'notAllowed' };
-    if (x.action === 'sell' && orders.some(y => y.loan === x.loan && (y.action === 'secure' || (file.titled && y.action === 'restructure')))) return { control: `loanActions.${i}.asItStands`, code: 'notAllowed' };
+    const eased = orders.some(y => y.loan === x.loan && y.action === 'restructure');
+    // Only a borrower who pays can take the loan to another lender (actOnLoans).
+    const leaves = !file.secured && file.lead === '' && (file.stage === PAYING || eased) && orders.some(y => y.loan === x.loan && y.action === 'secure');
+    if (x.action === 'sell' && (leaves || (file.titled && eased))) return { control: `loanActions.${i}.asItStands`, code: 'notAllowed' };
     // Another part of a loan already shared goes through the market alone. A loan that is behind is shared only once it is restructured.
-    const pays = file.stage === PAYING || orders.slice(0, i).some(y => y.loan === x.loan && y.action === 'restructure');
+    const pays = file.stage === PAYING || orders.slice(0, i).some(y => y.loan === x.loan && canRestructure(c, file, y));
     if (x.action === 'participate' && (file.lead !== '' || (file.titled ? !on.file(x) : !pays))) return { control: `loanActions.${i}.part`, code: 'notAllowed' };
   }
   return null;

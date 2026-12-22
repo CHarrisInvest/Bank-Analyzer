@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../src/index';
 import type * as resolution from '../src/industry/resolution';
 import type { MarketState } from '../src/markets/state';
-import { agent, ELM } from './loan-live-fixture';
+import { agent, ELM, open, quiet } from './loan-live-fixture';
 import { need } from './syndication-fixture';
 
 /** What is done to the counties between the month's lending and its resolution. */
@@ -27,7 +27,7 @@ const { resolution: r } = bankConfig, payoff: BankConfig = { ...bankConfig, reso
 
 /** A credit whose banks hold it away from any office, in one county of three. */
 function credit() {
-  const x = agent({ config: payoff }), model = need(x.engine.markets), M = model.loanMarkets.length, C = model.counties;
+  const x = agent({ config: quiet(payoff) }), model = need(x.engine.markets), M = model.loanMarkets.length, C = model.counties;
   x.submit({ loanActions: [] });
   const m = model.loanMarkets.findIndex(k => k.id === 'ci'), id = need(x.led()[0]).loan.id;
   const title = (g: GameState) => need(x.led(g).find(t => t.loan.id === id)).loan;
@@ -83,4 +83,34 @@ describe('a county a receiver has thinned', () => {
     expect(() => x.engine.advanceMonth(short(x.engine.load(x.engine.save(s))))).toThrow('Invalid participant geography');
     x.go(3);
   });
+});
+
+it('is refused a shortfall of what the banks trade with each other in any month but that one', () => {
+  const x = open({ config: payoff }), { s, engine } = x, model = need(engine.markets), M = model.loanMarkets.length, C = model.counties;
+  while (x.rights().length < 3) x.go();
+  const m = model.loanMarkets.findIndex(k => k.id === 'ci');
+  /** One county left with nothing, and what it had in the others. */
+  const short = (g: GameState, county: number) => {
+    const list = need(g.markets).loanRemote, had = Number(list[county * M + m]);
+    const rest = Array.from({ length: C }, (_, c) => c === county ? 0 : Number(list[c * M + m])).reduce((a, b) => a + b, 0);
+    for (let c = 0; c < C; c++) list[c * M + m] = c === county ? 0 : Number(list[c * M + m]) * (1 + had / rest);
+    return g;
+  };
+  const plays = (county: number) => {
+    const g = short(engine.load(engine.save(s)), county);
+    try {
+      engine.advanceMonth(g);
+      return true;
+    } catch (error) {
+      expect(String(error)).toContain('Invalid participant geography');
+      return false;
+    }
+  };
+  const all = Array.from({ length: C }, (_, c) => c), needed = all.filter(c => !plays(c));
+  expect(needed.length).toBeGreaterThan(0);
+  x.ruin(ELM);
+  x.go();
+  expect(all.every(plays)).toBe(true);
+  x.go();
+  expect(all.some(c => !plays(c))).toBe(true);
 });

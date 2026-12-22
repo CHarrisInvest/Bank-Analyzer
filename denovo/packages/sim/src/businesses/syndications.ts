@@ -186,7 +186,7 @@ export function purchaseRuleInForce(c: Catalog, d: Pick<Desk, 'rule' | 'policy'>
   const own = d.rule ? { ...d.rule, diligence: levelOf(c, d.rule.diligence) } : undefined;
   return ruleInForce(d.policy.mode, own, purchaseBounds(c));
 }
-const known = (s: GameState): KnownOffer[] => s.programs.participations.offers.map(({ id, tier, amount, expires }) => ({ id, tier, amount, expires }));
+const known = (s: GameState, traded = true): KnownOffer[] => s.programs.participations.offers.filter((x) => traded || !('listing' in x || x.lead.startsWith('bank:'))).map(({ id, tier, amount, expires }) => ({ id, tier, amount, expires }));
 /** Parts of other banks' loans the bank holds: what the products they are bought into are owed. Cents. */
 export function partsOutstanding(c: Catalog, s: GameState): number {
   const { grid } = s.bank.loans, per = grid.tiers * grid.buckets;
@@ -236,7 +236,7 @@ function monthlyCost(c: Catalog, seats: number, credits: number, live: boolean) 
 }
 
 /** Locks the month for each desk on what was known as it opened (C2): its order, its people, its standing and what it costs. */
-export function lockSyndications(c: Catalog, s: GameState) {
+export function lockSyndications(c: Catalog, s: GameState, traded = true) {
   const month = s.meta.monthIndex, q = c.config.syndications;
   const desks = s.entityBooks?.syndications ?? [];
   for (const d of desks) {
@@ -277,7 +277,7 @@ export function lockSyndications(c: Catalog, s: GameState) {
     if (o || prior?.reason !== reason || prior?.policy.mode !== policy.mode || prior?.capacity !== capacity)
       s.changes.push({ month, area: 'corporate', mode: d.policy.mode, kind: 'action', control: 'business.syndications.' + d.id,
         to: (reason || 'Leading') + ', hold ' + policy.hold + ' of the legal limit, fee ' + policy.fee + ', ' + slots + ' credits this month', unit: 'text' });
-    if (d === governs) lockPurchases(c, s, d, b, prior?.purchase);
+    if (d === governs) lockPurchases(c, s, d, b, prior?.purchase, traded);
   }
   // The pieces the desks keep report what happens to them this month.
   if (desks.some((d) => d.plan)) s.bank.loans.material.agentEvents = [];
@@ -287,15 +287,17 @@ export function lockSyndications(c: Catalog, s: GameState) {
  * Locks the month's buying on what was known as it opened: the rule in force, the terms it
  * proposes, and the player's signed orders set beside it. What the rule proposed, and where a
  * signed order lay outside it and was carried out all the same, goes to the month's change list
- * and the business log (cause and effect). A proposal is never an order, and the rule stops none.
+ * and the business log (cause and effect). Where the banks do not trade this month (a given
+ * economy, a forecast) no one can deliver a part one of them has listed: an order for it
+ * finds nothing on offer and costs nothing (`buyParticipations`). A proposal is never an order, and the rule stops none.
  */
-function lockPurchases(c: Catalog, s: GameState, d: Desk, b: BusinessCase, prior: Purchases | undefined) {
+function lockPurchases(c: Catalog, s: GameState, d: Desk, b: BusinessCase, prior: Purchases | undefined, traded: boolean) {
   const p = d.plan;
   if (!p) return;
   const month = s.meta.monthIndex;
   const rule = purchaseRuleInForce(c, d), facts = purchaseFacts(c, s, d, b.status, decisionsOf(s).material);
   const proposed = proposeTerms(rule, facts, known(s));
-  const signed = judgeOrders(rule, facts, decisionsOf(s).participationOrders, known(s));
+  const signed = judgeOrders(rule, facts, decisionsOf(s).participationOrders, known(s, traded));
   p.purchase = { ...facts, rule, proposed, signed, bought: 0, diligence: 0, declined: 0 };
   const level = c.config.programs.participations.diligence[rule.diligence]?.id ?? '';
   const offered = proposed.filter((x) => !x.reason);

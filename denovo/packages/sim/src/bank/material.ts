@@ -121,6 +121,8 @@ export interface MaterialBook {
   agentEvents?: AgentEvent[];
   /** The same of the loans of which other banks hold parts by title: read and removed as the month's titles settle. */
   titleEvents?: AgentEvent[];
+  /** Within a month in which some of the bank's own loans are sold: the cohorts whose terms a restructuring eased, by cell. Read and removed as the sales are checked; never in a saved game. */
+  easedCells?: number[];
 }
 
 export function createMaterialBook(products: number): MaterialBook {
@@ -705,6 +707,19 @@ function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
   return loan.rating >= catalog.tiers && loan.rating > before;
 }
 
+/** The program a restructuring of one loan is on: the one named, or the house's. */
+function programOf(catalog: Catalog, named: string | undefined) {
+  const { programs, singleLoanProgram } = catalog.config.workouts;
+  return programs.find((entry) => entry.id === (named ?? singleLoanProgram));
+}
+
+/** Whether the action restructures the loan as it stands: only one that is behind and not yet written down, on a program that is for loans of its kind. */
+export function canRestructure(catalog: Catalog, loan: Pick<MaterialLoan, 'stage' | 'product'>, { action, program: named }: { readonly action: LoanAction['action']; readonly program?: string | undefined }): boolean {
+  const program = programOf(catalog, named);
+  return action === 'restructure' && loan.stage !== PAYING && loan.stage !== LATE.liquidation && !!program && program.takeUp > 0 &&
+    !!catalog.programApplies[catalog.config.workouts.programs.indexOf(program)]?.[loan.product];
+}
+
 /**
  * What the bank does about its loans this month: the reviews its program and its watch list
  * call for, and the actions the player queued. A loan sold or paid off leaves the grid here;
@@ -713,7 +728,7 @@ function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
  * credit markets. A part of another bank's loan is that bank's to manage: the bank that
  * bought it may review it, watch it and sell it, and nothing else.
  */
-export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults, stress = 1): ActionResults {
+export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults, stress = 1, reviewing = true): ActionResults {
   const config = catalog.config.material;
   out.applied.length = 0;
   out.departures?.clear();
@@ -725,7 +740,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
   out.recoverable.fill(0);
   out.downgraded = 0;
   const every = config.review.programs[settings.program]?.everyMonths ?? 0;
-  for (const loan of book.loans) {
+  // Once a month: a second list of actions in it comes after the reviews.
+  for (const loan of reviewing ? book.loans : []) {
     const due = loan.watch ? Math.min(every > 0 ? every : config.review.watchEveryMonths, config.review.watchEveryMonths) : every;
     if (due > 0 && month - loan.reviewed >= due) {
       if (review(catalog, loan, month)) out.downgraded += loan.balance;
@@ -777,11 +793,8 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
       }
       case 'restructure': {
         // Only a loan that is behind and not yet written down, on a program that is for loans of its kind.
-        if (loan.stage === PAYING || loan.stage === LATE.liquidation) break;
-        const workouts = catalog.config.workouts;
-        const k = workouts.programs.findIndex((entry) => entry.id === (named ?? workouts.singleLoanProgram));
-        const program = workouts.programs[k];
-        if (!program || !catalog.programApplies[k]?.[loan.product] || !(program.takeUp > 0)) break;
+        const program = programOf(catalog, named);
+        if (!program || !canRestructure(catalog, loan, { action, program: named })) break;
         const cell = cellOf(grid, book, loan);
         const written = Math.min(loan.balance, roundHalfAway(loan.balance * program.forgiven));
         const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
@@ -805,6 +818,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         loan.health += program.health;
         // The cohort takes the loan's easier terms for the part of it the loan is.
         easeTerms(grid, cell, loan.balance / (grid.balance[cell] as number), program.rateCut, program.extendMonths);
+        book.easedCells?.push(cell);
         review(catalog, loan, month);
         break;
       }

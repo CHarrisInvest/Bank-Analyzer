@@ -9,6 +9,7 @@ import type { Catalog } from '../bank/catalog';
 import { cellOf, lendingLimits, PAYING, type LoanAction } from '../bank/material';
 import { benchmarkRate } from '../bank/market-rates';
 import { netAssets } from '../bank/measures';
+import { marketSales } from './loan-sales';
 import { saleMarketOf } from './sales';
 import { APPROVAL, approvalsAllowed, offeredBorrower, leadName, type LeadBanks, type PartnerOffer } from './programs';
 import type { GameState } from './state';
@@ -348,6 +349,7 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
     const names = catalog.loans[product]?.credit.tiers === 'consumer' ? catalog.config.tiers.consumer.names : catalog.config.tiers.commercial.names;
     return grade < catalog.tiers ? (names[grade] ?? '') : (material.rating.criticized[grade - catalog.tiers] ?? '');
   };
+  const market = marketSales(catalog, state);
   const loans: SoldPartView[] = [];
   const sellable: SellablePartView[] = [];
   let othersHold = 0;
@@ -360,6 +362,8 @@ export function participationsView(catalog: Catalog, leads: LeadBanks, state: Ga
       loans.push({ id: loan.id, borrower: loan.borrower, productName: product?.name ?? '', balance: dollars(loan.balance), share: loan.share, othersHold: dollars(others) });
     }
     if (loan.stage !== PAYING || loan.made === month) continue;
+    // More of a loan others share already goes through the market, on its original terms.
+    if ((loan.titled || loan.agent !== undefined) && !market.file({ loan: loan.id, action: 'participate' })) continue;
     sellable.push({
       id: loan.id,
       borrower: loan.borrower,
