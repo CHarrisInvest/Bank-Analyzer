@@ -117,7 +117,7 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
     ...(lead && plan && { desk: { id: lead.desk, plan } }) }, closing);
   formLoans(c, book, closing, capital, chosen.material, chosen.loanTerms, where, spare, lock.month,
     rng, files, slots, batch.lead, batch.funding);
-  const { funded, ordinary, refusals } = batch;
+  const { funded, ordinary, refusals, required } = batch;
   const advanced = ordinary.reduce((sum, x) => sum + x.principal, 0) + funded.reduce((sum, x) => sum + x.retained, 0);
   const left = batch.remaining.player;
   const booked = cents(closing.volume.reduce((sum, x) => sum + x, 0));
@@ -132,7 +132,7 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
     reconcile(current: LoanAttempt, cleared: Bids) {
       check(current === attempt && cleared === bids);
       return bids.mandates.close(final, { matches: bids.matches, looks, funded, ordinary,
-        funnel: { capacity, booked, cash, principal } });
+        funnel: { capacity, booked, cash, principal, required } });
     } };
 }
 

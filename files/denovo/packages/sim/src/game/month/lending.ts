@@ -252,10 +252,21 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             // the growth gate, leaving the other approved rows in place.
             const approve = (product: number, tier: number, lent: number) => {
               const family = Number(catalog.loanFamily[product]);
-              if (!(Number(prior[family]) > 0 && Number(lenders[family]) > 0)) return false;
+              const ready = Number(bank.loans.ready[family]);
+              const current = Math.min(ready, Number(lenders[family]));
+              const common = Math.min(current, Number(prior[family]));
+              if (!(common > 0)) return false;
+              const row = product * catalog.tiers + tier;
+              if (Math.floor(Number(ownClosed[row]) * (common / current)) < 1) return false;
+              // Prior pending volume already went through the officers.
+              // It supplies neither new staff capacity nor new money.
+              const start = product * catalog.tiers;
+              let made = lent;
+              for (let t = 0; t < catalog.tiers; t++) made += Number(closing.volume[start + t]);
+              const staffed = Math.floor(Number(work.ownClosed[product]) * (common / current));
+              if (made > staffed + Math.max(0, Number(bank.loans.material.pending[product]))) return false;
               if (!chosen.growthGate || state.settings.takenOver.loans[product]) return true;
               const trial = { ...closing, volume: closing.volume.slice() };
-              const row = product * catalog.tiers + tier;
               trial.volume[row] = Number(trial.volume[row]) + lent;
               // Earlier rows were already checked. They may include
               // manual and partner business outside this gate.

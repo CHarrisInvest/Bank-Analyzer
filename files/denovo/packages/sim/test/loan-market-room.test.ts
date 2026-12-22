@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { accrueLoanInterest, beginLoanMonth, buildIndustryModel, capitalize, cashBalance, closePeriod,
   createIndustryMonth, createIndustryState, createPlayerBank, industryCreditParts, industryFailures,
   loanParams, NO_CYCLE, provideForLoans, type GameState } from '../src/index';
+import { credit, debit, post } from '../src/accounting/ledger';
 import { fundBank, houseFundingPlan, lendingCapacity } from '../src/bank/funding';
 import { payDiligence } from '../src/bank/loan-book';
 import { costSyndications, lockSyndications } from '../src/businesses/syndications';
@@ -33,7 +34,7 @@ const retained = 7500000, asked = 20000000, pooled = 900, purchase = 10000, dili
 const row = (p: number) => p * c.tiers + 2;
 
 type Options = { mode: 'absent' | 'paused' | 'active'; cash: number; due: number; named?: number;
-  shortNow?: boolean; buy?: boolean; borrow?: boolean; blocked?: boolean; pending?: number };
+  shortNow?: boolean; buy?: boolean; borrow?: boolean; blocked?: boolean; priorShort?: boolean };
 
 // Isolate the actual lending, primary and corporate steps on a clean book.
 // The last capital measurement stays at $1M while cash varies independently.
@@ -49,6 +50,7 @@ function run(o: Options) {
   bank.capital = { ...need(state.bank.capital), totalCapital: 100000000 };
   state.bank = bank;
   state.summaries = [];
+  state.staff.lenders.fill(6);
   state.rates = rates;
   state.industry = createIndustryState(model, rates);
   const env = { rates, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: false,
@@ -82,9 +84,9 @@ function run(o: Options) {
   if (o.named) {
     due(term, o.named);
     bank.loans.material.forming[term] = o.mode === 'active' ? asked : o.named;
-    bank.loans.material.pending[term] = o.pending ?? (o.mode === 'active' ? asked - o.named : 0);
+    bank.loans.material.pending[term] = o.mode === 'active' ? asked - o.named : 0;
   }
-  let batch: MonthWork['loans']['formation'];
+  const observed: Pick<MonthWork['loans'], 'formation'> = {};
   let funds = 0, maximum = 0;
   function build(attempt?: LoanAttempt): TickRunnerOptions<GameState, typeof q> {
     const work = createMonthWork(parts);
@@ -104,8 +106,10 @@ function run(o: Options) {
         work.params = loanParams(c, rates);
         beginLoanMonth(c, s.bank.loans, s.bank.ledger, month, true, work.params);
         if (attempt) work.loans.opening = primaryOpening(s);
+        if (o.priorShort) post(c.chart, s.bank.ledger, { period: month, phase: 'originations', source: 'fixture.receipt',
+          lines: [debit(c.roles.cash, cents(1)), credit(c.roles.surplus, cents(1))] });
         if (o.shortNow) payDiligence(c, s.bank.ledger, month, 1);
-        if (o.blocked) work.hold = { ...work.hold, borrowRoom: 0 };
+        if (o.blocked) work.hold.borrowRoom = 0;
       }],
       clearing: [(s, ctx) => {
         if (!attempt) return;
@@ -113,13 +117,13 @@ function run(o: Options) {
         clearPrimaryLoans(c, s, work.loans.bids);
       }],
       originations: [...need(lending.originations), (_s, ctx) => {
-        batch = work.loans.formation;
+        if (work.loans.formation) observed.formation = work.loans.formation;
         if (attempt) attempt.open(ctx, panel, env);
       }],
       opex: [(s, ctx) => {
-        if (!attempt) return;
         provideForLoans(c, s.bank.loans, s.bank.ledger, month);
         accrueLoanInterest(c, s.bank.loans, s.bank.ledger, month);
+        if (!attempt) return;
         costSyndications(c, s);
         attempt.accrue(ctx);
       }],
@@ -135,12 +139,12 @@ function run(o: Options) {
   const economics = { flows: loans.flows, grid: loans.grid, pending: loans.material.pending,
     forming: loans.material.forming, files: loans.material.loans, fees: loans.deferredFees, rng: state.meta.rng,
     journal: ledger.journal.filter(x => x.phase === 'originations') };
-  return { state, batch, funds, maximum, economics };
+  return { state, batch: observed.formation, funds, maximum, economics };
 }
 
 describe('ordinary lending authority and cash for a new lead', () => {
   it('preserves the no-desk cash waterfall, files, fees and draws through a paused desk', () => {
-    const input = { cash: 10000000, due: 9200000, named: 1000000 };
+    const input = { cash: 100000000, due: 102000000, named: 1000000 };
     const a = run({ ...input, mode: 'absent' }), b = run({ ...input, mode: 'paused' });
     expect(b.funds).toBe(input.cash);
     expect(b.maximum).toBeGreaterThanOrEqual(input.due + input.named);
@@ -173,7 +177,7 @@ describe('ordinary lending authority and cash for a new lead', () => {
     expect(exact.batch?.funded[0]?.delivery.match.fills).toEqual([
       expect.objectContaining({ principal: 12500000, consideration: 12500000, price: 1 }),
     ]);
-    for (const trial of [run({ ...options, cash: cash - 1 }), run({ ...options, shortNow: true })]) {
+    for (const trial of [run({ ...options, cash: cash - 1, priorShort: true }), run({ ...options, shortNow: true })]) {
       expect(last(trial.state)).toMatchObject({ placed: 0, fee: 0 });
       expect(trial.batch?.refusals).toContainEqual({ product: term, asked, reason: 'Retention' });
       expect(trial.batch?.ordinary).toEqual([{ principal: pooled }]);

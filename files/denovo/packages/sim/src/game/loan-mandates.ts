@@ -114,7 +114,7 @@ interface Approved {
   readonly funded?: Readonly<ReturnType<typeof loanFormation>['funded']>;
   /** Snapshot of the original monthly pipeline authority and actual
    * approved rows, before HFS, SBA or servicing can change them. */
-  readonly funnel?: { capacity: number; booked: number; cash: number; principal: number };
+  readonly funnel?: { capacity: number; booked: number; cash: number; principal: number; required: number };
   /** Other C10 reservations, including pooled closings without a name. */
   readonly ordinary?: readonly { principal: number; borrower?: string }[];
 }
@@ -153,9 +153,10 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
     check(limits && amount(limits.perBorrower) <= funds.perBorrower);
     const cap = limits.perBorrower;
     let cash = funds.cash, principalLeft = funds.principal;
-    function advance(n: number, cost: number, borrower?: string) {
-      principalLeft = amount(principalLeft - amount(n));
-      cash = amount(cash - amount(cost));
+    function advance(n: number, cost: number, borrower?: string, waterfall = false) {
+      const principal = principalLeft - amount(n), balance = cash - amount(cost);
+      principalLeft = waterfall ? Math.max(0, principal) : amount(principal);
+      cash = waterfall ? Math.max(0, balance) : amount(balance);
       if (borrower !== undefined) {
         add(names, 'player', borrower, n);
         check(Number(names.get('player:' + borrower)?.principal) <= cap);
@@ -229,20 +230,10 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
       const retained = funded.reduce((n, x) => n + x.retained, 0);
       const booked = ordinary.reduce((n, x) => n + amount(x.principal), retained);
       check(amount(funnel.booked) === booked && booked <= amount(funnel.capacity) &&
-        retained <= Math.min(amount(funnel.cash), amount(funnel.principal)) &&
+        retained <= amount(funnel.required) && funnel.required <= Math.min(amount(funnel.cash), amount(funnel.principal), funnel.capacity) &&
         funnel.cash <= cash + retained && funnel.principal <= principalLeft + retained);
     }
-    for (const { principal, borrower } of ordinary) {
-      if (!funnel) advance(principal, principal, borrower);
-      else {
-        cash = Math.max(0, cash - principal);
-        principalLeft = Math.max(0, principalLeft - principal);
-        if (borrower !== undefined) {
-          add(names, 'player', borrower, principal);
-          check(Number(names.get('player:' + borrower)?.principal) <= cap);
-        }
-      }
-    }
+    for (const { principal, borrower } of ordinary) advance(principal, principal, borrower, !!funnel);
     check(cash === limits.cash && principalLeft === limits.principal);
     // B can consume an order id before discovering even its look is
     // unaffordable. Such ids expire here, with neither cost nor title.

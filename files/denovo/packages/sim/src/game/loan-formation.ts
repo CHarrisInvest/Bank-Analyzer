@@ -94,6 +94,8 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
   let capacity: number = cents(lock.capacity ?? Math.min(player.cash, player.principal));
   if (other > capacity)
     throw new RangeError('Unfunded prior closings');
+  const initial = capacity;
+  let required = 0;
   capacity -= other;
   if (other) ordinary.push({ principal: other });
   const seen = new Set<string>();
@@ -135,6 +137,9 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
         if (result.retained !== lent || result.placed !== file.participated ||
           result.desk.room !== lead.room - result.placed || result.desk.slots !== lead.slots - 1)
           throw new RangeError('Subscription differs from cleared desk');
+        // Highest commitment at a subscription. Protect what is still
+        // due to later products without counting the current row twice.
+        required = Math.max(required, initial - capacity + lent + later);
         capacity -= lent;
         funded.push(result);
         remaining = result.remaining;
@@ -159,5 +164,5 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
       return true;
     },
   };
-  return { lead, funding, funded, ordinary, refusals, reason, get remaining() { return remaining; } };
+  return { lead, funding, funded, ordinary, refusals, reason, get required() { return required; }, get remaining() { return remaining; } };
 }
