@@ -5,10 +5,10 @@ import type { Catalog } from '../bank/catalog';
 import { PAYING, type MaterialLoan } from '../bank/material';
 import { divideParts, minimumRetained, others } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
-import { ledBalances } from './led-loans';
+import { ledBalances, retainedServicer, type RetainedRunoff } from './led-loans';
 import type { LoanMatch } from './loan-bids';
 import { marketBook } from './loan-market';
-import { verifyPrimary, type LedRight } from './matched-book';
+import { verifyPrimary, type LedReceipt, type LedRight } from './matched-book';
 import type { MatchedLoan, MatchedShare, RetainedPlacement } from './matched-loans';
 
 function check(ok: unknown): asserts ok {
@@ -110,6 +110,8 @@ export function retainedBalances(c: Catalog, loan: MatchedLoan, at?: number) {
   return entitlements(loan, at, groups).amounts;
 }
 
+const servicer = retainedServicer(retainedBalances);
+
 type File = Pick<MaterialLoan, 'id' | 'made' | 'agent' | 'borrower' | 'product' | 'tier' | 'lent' | 'share' |
   'participated' | 'balance' | 'stage' | 'modified' | 'lead' | 'sbaSold' | 'sbaSeverity'>;
 
@@ -164,5 +166,57 @@ export function placeRetainedPart(c: Catalog, loan: LedRight, file: File, match:
     check(closing[slot] === s.face);
     return { id: loan.id, ticket: placement.ticket, slot, ...s };
   });
-  return { loan: next, placement, purchases, sold, cash, gain: cents(cash - sold) };
+  // The sale changes the closing stock only. Leave the month's
+  // collected cash and interest with the pre-delivery owners.
+  const credit = servicer.view(c, next);
+  return { loan: next, placement, purchases, sold, cash, gain: cents(cash - sold),
+    credit, holding: closing.slice(1), outstanding: amount(next.balance - credit.balance) };
+}
+
+export type RetainedReceipt = LedReceipt & { readonly runoff: RetainedRunoff };
+
+/** Isolated retained service. Use actual material readings and the
+ * ordered trace of runOffLoans, authenticated by the caller. The input
+ * never supplies buyer income, cash, inferred runoff or loss amounts.
+ * Keep the original C8 event restrictions for these dated placements. */
+export function serviceRetainedParts(c: Catalog, loan: LedRight, receipt: RetainedReceipt) {
+  const { begin, close, events, runoff, restructured } = receipt;
+  const product = loan.listing.lot.product;
+  const property = !!c.loanProperty[product];
+  let waiting = !!loan.liquidating;
+  check(loan.placements?.length && runoff && Array.isArray(events) &&
+    !('movements' in receipt || 'interest' in receipt || 'skim' in receipt || 'paying' in receipt) &&
+    (loan.liquidating === undefined || (loan.liquidating === true && !begin.paying && begin.balance > 0)));
+  const first = events[0], second = events[1];
+  if (restructured !== undefined) {
+    check(restructured === true && !waiting && !begin.paying && begin.balance > 0 && !events.length);
+  } else if (events.length) {
+    check(first && !begin.paying && first.before === begin.balance && events.length <= 2);
+    if (first.kind === 'cured') {
+      check(!waiting && !second && close.paying && first.monthly === close.rate / 12 &&
+        (first.months === 1 || first.months === 2 || first.months === 3));
+    } else if (first.kind === 'forgiven') {
+      check(!waiting && !second && first.amount > 0 && c.config.workouts.programs.some((p, i) =>
+        c.programApplies[i]?.[product] && p.takeUp > 0 &&
+        first.amount === Math.min(first.before, roundHalfAway(first.before * p.forgiven)) &&
+        (first.back ?? 0) === roundHalfAway(first.amount * p.recovered)));
+    } else {
+      check(!close.paying && (!second || (first.kind === 'charged' && (!waiting || property))));
+      const left = begin.balance - (first.kind === 'charged' ? first.amount : 0);
+      const disposal = first.kind === 'charged' ? second : first;
+      if (disposal) {
+        check(disposal.before === left && disposal.amount > 0 && close.balance === left - disposal.amount);
+        if (property) check(waiting && disposal.kind === 'taken' && !close.balance);
+        else check(disposal.kind === 'sold' && (waiting || first.kind === 'charged'));
+      } else check(close.balance === left && (!waiting || (property && !left)));
+      waiting = close.balance > 0;
+    }
+  } else if (!begin.paying) {
+    check(!close.paying && begin.balance === close.balance);
+  }
+  const result = servicer.service(c, c.credit, loan, receipt, runoff);
+  const { liquidating, ...rest }: LedRight = result.loan;
+  check(liquidating === loan.liquidating);
+  const next: LedRight = waiting ? { ...rest, liquidating: true } : rest;
+  return { ...result, loan: next };
 }

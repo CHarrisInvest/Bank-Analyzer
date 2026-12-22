@@ -1,7 +1,7 @@
 /** Funded primary syndications (07 §§8,11,17, 9.26.2/6/35). The material
  * loan drives every slot. Slot zero is evidence of the retained piece,
  * already handled by the ordinary bank book. Only the desk takes fees. */
-import { alongside, claims, divideParts, held, type AgentEvent, type Credit, type Serviced } from '../businesses/syndication-book';
+import { alongside, basisPortion, claims, divideParts, groupedParts, held, type AgentEvent, type Credit, type Serviced } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
@@ -47,9 +47,8 @@ function reading(piece: LeadReading, loan: number) {
 
 // A desk view of the common record. Original slot ids survive assumption,
 // even when several slots subsequently have the same owner.
-function creditOf(loan: MatchedLoan): Credit {
-  // The original desk close cannot service later transfers as par slots.
-  check(loan.placements === undefined);
+function creditOf(loan: MatchedLoan, split = false): Credit {
+  check(split === (loan.placements !== undefined));
   const { listing, shares, primary, month, claims } = loan;
   const { lot, borrower, month: opened } = listing;
   const lead = shares[0];
@@ -59,12 +58,13 @@ function creditOf(loan: MatchedLoan): Credit {
     loan.id === `${opened}:lot:player:loan:${lot.material}:part` && amount(month) >= amount(opened) &&
     Number.isFinite(loan.remaining) && loan.remaining > 0);
   reading(primary, lot.material);
-  for (const s of shares) {
+  const first = loan.placements?.[0]?.first ?? shares.length;
+  for (const s of shares.slice(0, first)) {
     check(s.price === 1 && s.basis === 0 && amount(s.face) > 0 && s.cost === s.face &&
       (s.owner === 'player' || s.owner === 'outside' || amount(s.owner) >= 0));
   }
   let prior = -1;
-  const parts = shares.slice(1).map(({ original, face }) => {
+  const parts = shares.slice(1, first).map(({ original, face }) => {
     check(typeof original === 'number' && amount(original) > prior);
     prior = original;
     return { member: original, original: face };
@@ -73,7 +73,13 @@ function creditOf(loan: MatchedLoan): Credit {
   check(placed > 0 && placed === lot.partial && amount(lead.face + placed) === lot.principal &&
     primary.balance <= lead.face && (month !== opened || (primary.balance === lead.face && primary.paying && !claims.length)));
   const notes = claims.map((n) => ({ month: n.month, back: amount(Number(n.parts[0]?.face)), collected: n.collected }));
-  return { primary: true, loan: lot.material, borrower, product: lot.product, tier: lot.tier, opened,
+  const placements = loan.placements?.map(({ month, retained, placed, first, count }) => ({
+    month, retained, placed, parts: shares.slice(first, first + count).map(({ original, face }) => {
+      check(typeof original === 'number');
+      return { member: original, original: face };
+    }),
+  }));
+  return { primary: true, ...(placements ? { placements } : {}), loan: lot.material, borrower, product: lot.product, tier: lot.tier, opened,
     asked: lot.principal, retained: lead.face, placed, parts, balance: primary.balance,
     paying: primary.paying, rate: primary.rate, ...(notes.length ? { notes } : {}) };
 }
@@ -92,9 +98,9 @@ function checkedBalances(loan: MatchedLoan, credit: Credit) {
 
 function ledger(loan: MatchedLoan, credit: Credit) {
   const balances = checkedBalances(loan, credit);
-  return loan.shares.map(({ owner }, slot) => {
+  return loan.shares.map(({ owner, basis }, slot) => {
     const principal = amount(Number(balances[slot]));
-    return { slot, owner, opening: principal, principal, basis: 0, interest: 0, fee: 0,
+    return { slot, owner, opening: principal, principal, basis, interest: 0, fee: 0,
       repaid: 0, charged: 0, loss: 0, disposed: 0, proceeds: 0, inKind: 0, gain: 0,
       noted: 0, recovered: 0, claims: 0, accretion: 0, cash: 0 };
   });
@@ -151,7 +157,7 @@ function income(credit: Credit, rows: Rows, begin: LeadReading, close: LeadReadi
 }
 
 function deskView(loan: MatchedLoan, rows: Rows, received: ReturnType<typeof income>, written: number, fee: number) {
-  const credit = creditOf(loan);
+  const credit = creditOf(loan, !!loan.placements);
   const participants = rows.slice(1);
   const total = (key: Exclude<keyof Rows[number], 'owner'>) => sum(participants.map((r) => r[key]));
   const row: Serviced = { loan: credit.loan, principal: total('repaid'), interest: received.interest,
@@ -199,7 +205,19 @@ function collect(model: CreditModel, loan: MatchedLoan, credit: Credit, month: n
     const parts = note.parts.slice(1).map((s) => s.face);
     const rights = sum(parts);
     check(rights === alongside(credit, back));
-    const paid = (n: number) => [n, ...(rights ? divideParts(parts, alongside(credit, n)) : parts)];
+    if (credit.placements) {
+      // A credit carrying a claim cannot be sold. Every group must
+      // already have existed when this note was created.
+      const last = credit.placements.at(-1);
+      const cut = note.reduction;
+      check(last && note.month > last.month && cut && amount(cut.before) <= (prior?.reduction?.after ?? last.retained) &&
+        amount(cut.after) >= credit.balance && back <= cut.before - cut.after);
+      const afterCut = held(credit, cut.after);
+      const removed = held(credit, cut.before).map((value, j) => amount(value - Number(afterCut[j])));
+      const expected = groupedParts(credit, back, removed);
+      check(parts.every((face, j) => face === expected[j]));
+    }
+    const paid = (n: number) => [n, ...groupedParts(credit, n, parts)];
     const before = paid(note.collected), after = paid(collected);
     rows.forEach((r, j) => {
       const face = Number(note.parts[j]?.face);
@@ -213,13 +231,33 @@ function collect(model: CreditModel, loan: MatchedLoan, credit: Credit, month: n
   });
 }
 
+/** On the retained route, the caller authenticates these observations
+ * against runOffLoans, separately from maturity and material actions.
+ * A secure-action exit pays in full before runoff. Workouts precede
+ * runoff and the credit pass follows it. All readings are slot zero. */
+export interface RetainedRunoff {
+  readonly loan: number;
+  readonly month: number;
+  readonly before: number;
+  readonly afterScheduled: number;
+  readonly after: number;
+  readonly exited?: true;
+}
+
 /** After the ordinary bank's credit pass. A fall before, between or
  * after events is a borrower payment (including prepayment or maturity).
  * Dispositions in the material tape are at the carrying amount of the
  * collateral after any shortfall was separately charged. */
 export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth) {
+  check(loan.placements === undefined);
+  return closeLedMonth(model, loan, receipt);
+}
+
+/** Internal arithmetic for both routes. The retained caller supplies
+ * C24 validation before and after, including all basis and sale terms. */
+function closeLedMonth(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth, runoff?: RetainedRunoff) {
   const { id, month, begin, close, events, servicingFee } = receipt;
-  const credit = creditOf(loan);
+  const credit = creditOf(loan, !!runoff);
   check(id === loan.id && amount(month) === loan.month + 1 && (loan.balance > 0 || loan.claims.length > 0));
   reading(begin, credit.loan);
   reading(close, credit.loan);
@@ -230,7 +268,7 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
   const rows = ledger(loan, credit);
   const pending: Claim[] = [];
   const collections = collect(model, loan, credit, month, rows, pending);
-  type Reduction = Exclude<AgentEvent['kind'], 'cured'> | 'repaid' | 'matured';
+  type Reduction = Exclude<AgentEvent['kind'], 'cured'> | 'repaid' | 'matured' | 'scheduled' | 'prepaid';
   const movements: { kind: Reduction; before: number; after: number; removed: number[] }[] = [];
   let balance = credit.balance;
   let written = 0;
@@ -245,23 +283,33 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
     balance = to;
     // floor(a) - floor(b) >= floor(a - b), so the claim fits in the
     // actual write-off. Split within that cap, even at a one-cent edge.
-    const claim = alongside(credit, back);
-    const notes = back ? [back, ...(claim ? divideParts(removed.slice(1), claim) : removed.slice(1).map(() => 0))] : [];
-    if (back) pending.push({ month, event, parts: notes.map((face) => ({ face })), collected: 0 });
+    const notes = back ? [back, ...groupedParts(credit, back, removed.slice(1))] : [];
+    if (back) pending.push({ month, event, parts: notes.map((face) => ({ face })), collected: 0,
+      ...(runoff ? { reduction: { before: Number(removed[0]) + to, after: to } } : {}) });
     if (kind === 'forgiven') written = amount(written + sum(removed.slice(1)));
     rows.forEach((r, i) => {
       const n = Number(removed[i]);
+      if (!n) {
+        check(!notes[i]);
+        return;
+      }
+      const release = kind === 'scheduled' && n < r.principal
+        ? Math.min(0, r.basis + (r.principal - n)) : r.basis ? basisPortion(r.basis, n, r.principal) : 0;
+      r.basis -= release;
       r.principal -= n;
-      if (kind === 'repaid' || kind === 'matured') r.repaid += n;
-      else if (kind === 'sold' || kind === 'taken') {
+      if (kind === 'repaid' || kind === 'matured' || kind === 'scheduled' || kind === 'prepaid') {
+        r.repaid += n;
+        r.accretion = cents(r.accretion - release);
+      } else if (kind === 'sold' || kind === 'taken') {
         r.disposed += n;
+        r.gain = cents(r.gain - release);
         if (kind === 'sold') r.proceeds += n;
         else r.inKind += n;
       } else {
         const noted = notes[i] ?? 0;
         check(noted <= n);
         r.charged += n;
-        r.loss += n;
+        r.loss = amount(r.loss + amount(n + release));
         r.noted += noted;
         r.claims = amount(r.claims + noted);
       }
@@ -269,10 +317,24 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
   }
 
   move(begin.balance, 'matured');
+  function repay() {
+    if (!runoff) return;
+    const { before, afterScheduled, after, exited } = runoff;
+    if (exited !== undefined) {
+      check(exited === true && begin.paying && !events.length && !close.balance && !before);
+      move(0, 'prepaid');
+    }
+    check(before === balance);
+    move(afterScheduled, 'scheduled');
+    move(after, 'prepaid');
+  }
+  const workout = events[0]?.kind === 'forgiven';
+  if (!workout) repay();
   for (const [event, e] of events.entries()) {
     check(e.loan === credit.loan && amount(e.before) > 0 && amount(e.amount) <= e.before &&
       (e.kind === 'forgiven' || e.back === undefined));
-    move(e.before, 'repaid');
+    if (runoff) check(balance === e.before);
+    else move(e.before, 'repaid');
     if (e.kind === 'cured') {
       check(!cure && !e.amount && !begin.paying);
       cure = e;
@@ -282,10 +344,45 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
       move(e.before - e.amount, e.kind, e.back, event);
     }
   }
-  move(close.balance, 'repaid');
+  if (workout) repay();
+  if (runoff) check(balance === close.balance);
+  else move(close.balance, 'repaid');
+  const shares = runoff ? loan.shares.map((s, i) => {
+    const r = rows[i];
+    check(r);
+    if (close.paying && r.principal && r.basis) {
+      const release = basisPortion(r.basis, 1, amount(Math.ceil(loan.remaining)));
+      r.basis -= release;
+      r.accretion = cents(r.accretion - release);
+    }
+    check(amount(r.principal + r.basis) + r.repaid + r.loss + r.proceeds + r.inKind ===
+      r.opening + s.basis + r.accretion + r.gain);
+    return { ...s, basis: r.basis };
+  }) : loan.shares;
   const received = income(credit, rows, begin, close, servicingFee, cure);
-  const next: MatchedLoan = { ...loan, month, primary: { ...close }, claims: pending,
+  const next: MatchedLoan = { ...loan, shares, month, primary: { ...close }, claims: pending,
     balance: sum(rows.map((r) => r.principal)), remaining: Math.max(1, loan.remaining - 1) };
   const desk = deskView(next, rows, received, written, 0);
   return { loan: next, rows, collections, movements, desk, closed: !next.balance && !pending.length };
+}
+
+/** Attach C24 opening and closing verification without a runtime import
+ * back into the settlement graph. No changes to the old service entry. */
+export function retainedServicer<C>(balances: (context: C, loan: MatchedLoan) => readonly number[]) {
+  function view(context: C, loan: MatchedLoan) {
+    const actual = balances(context, loan);
+    const credit = creditOf(loan, true);
+    const positions = checkedBalances(loan, credit);
+    check(actual.length === positions.length && actual.every((n, i) => n === positions[i]));
+    return credit;
+  }
+  function service(context: C, model: CreditModel, loan: MatchedLoan, receipt: LeadMonth, runoff: RetainedRunoff) {
+    view(context, loan);
+    check(runoff && runoff.loan === receipt.begin.loan && runoff.month === receipt.month);
+    const result = closeLedMonth(model, loan, receipt, runoff);
+    const actual = balances(context, result.loan);
+    check(actual.length === result.rows.length && actual.every((n, i) => n === result.rows[i]?.principal));
+    return result;
+  }
+  return { view, service };
 }

@@ -38,6 +38,14 @@ export interface Credit {
   readonly parts: readonly Part[];
   /** Real primary placement. Parts are permanent slots in original bank id order. */
   readonly primary?: true;
+  /** Dated sell-downs from the original retained piece. The parts above
+   * and both issue amounts remain those of the original subscription. */
+  readonly placements?: readonly {
+    readonly month: number;
+    readonly placed: number;
+    readonly retained: number;
+    readonly parts: readonly Part[];
+  }[];
   /** What the retained piece owed, whether it paid and its yearly rate at the last close. */
   balance: number;
   paying: boolean;
@@ -77,20 +85,34 @@ export function mulDivCeil(a: number, b: number, c: number): number {
   return Number((n + d - 1n) / d);
 }
 
+// Nearest cent, half away from zero, including products beyond binary64.
+export function basisPortion(basis: number, part: number, whole: number): number {
+  const numerator = BigInt(Math.abs(basis)) * BigInt(part);
+  const divisor = BigInt(whole);
+  return cents(Math.sign(basis) * Number((numerator + divisor / 2n) / divisor));
+}
+
 /** The participants' share of `amount` cents of the bank's own piece, in the proportion the credit closed at: whole cents, never more than the exact share. */
-export function alongside(credit: Pick<Credit, 'placed' | 'retained'>, amount: number): number {
-  return mulDivFloor(credit.placed, amount, credit.retained);
+export function alongside(credit: Pick<Credit, 'placed' | 'retained' | 'placements'>, amount: number): number {
+  let gross = amount;
+  const groups = credit.placements ?? [];
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const p = groups[i];
+    if (!p) throw new RangeError('Missing participation');
+    gross = cents(gross + mulDivFloor(p.placed, gross, p.retained));
+  }
+  return cents(gross - amount + mulDivFloor(credit.placed, gross, credit.retained));
 }
 
 /** What the participants are still to be paid on the amounts written off in a workout: their share of what the bank has yet to collect. */
-export function claims(credit: Pick<Credit, 'placed' | 'retained' | 'notes'>): number {
+export function claims(credit: Pick<Credit, 'placed' | 'retained' | 'placements' | 'notes'>): number {
   return (credit.notes ?? []).reduce((n, note) => n + alongside(credit, note.back) - alongside(credit, note.collected), 0);
 }
 
 /** What all the participants hold while the retained piece owes `balance`. */
-export function others(credit: Pick<Credit, 'placed' | 'retained'>, balance: number): number {
+export function others(credit: Pick<Credit, 'placed' | 'retained' | 'placements'>, balance: number): number {
   if (balance > credit.retained) throw new RangeError('A retained piece cannot owe more than it closed at');
-  return mulDivFloor(credit.placed, balance, credit.retained);
+  return alongside(credit, balance);
 }
 
 /** Exact proportional split with residual cents. Nested floors, so a
@@ -121,9 +143,36 @@ export function divideParts(weights: readonly number[], value: number) {
   return out;
 }
 
+/** Each earlier contract sees the sum of retained cents and all
+ * subsequent placements. For notes, use the affected slots as weights
+ * within each placement instead of redistributing across all buyers. */
+export function groupedParts(credit: Pick<Credit, 'parts' | 'retained' | 'placements'>,
+  balance: number, weights?: readonly number[]): number[] {
+  const groups = [credit, ...(credit.placements ?? [])];
+  const out: number[][] = [];
+  let end = weights?.length ?? 0;
+  let gross = balance;
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const group = groups[i];
+    if (!group) throw new RangeError('Missing placement group');
+    const original = group.parts.map(p => p.original);
+    const placed = original.reduce((n, value) => cents(n + value), 0);
+    const owed = others({ placed, retained: group.retained }, gross);
+    const from = end - original.length;
+    const slots = weights ? weights.slice(from, end) : original;
+    if (slots.length !== original.length) throw new RangeError('Missing participation slots');
+    out[i] = owed ? divideParts(slots, owed) : slots.map(() => 0);
+    gross = cents(gross + owed);
+    end = from;
+  }
+  if (weights && end !== 0) throw new RangeError('Unexpected participation slots');
+  return out.flat();
+}
+
 /** Use nested floors within the exact aggregate on real placements.
  * Keep the original cumulative floors on historical panel closes. */
-export function held(credit: Pick<Credit, 'parts' | 'retained' | 'primary'>, balance: number): number[] {
+export function held(credit: Pick<Credit, 'parts' | 'retained' | 'primary' | 'placements'>, balance: number): number[] {
+  if (credit.placements) return groupedParts(credit, balance);
   if (credit.primary) {
     const weights = credit.parts.map((part) => part.original);
     const placed = weights.reduce((sum, x) => cents(sum + x), 0);

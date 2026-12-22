@@ -2,7 +2,7 @@
  * All amounts in integer cents. One credit pass supplies the receipts of
  * the whole right. Never run its owners separately through pooled credit.
  */
-import { divideParts, mulDivFloor } from '../businesses/syndication-book';
+import { basisPortion, divideParts, mulDivFloor } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
@@ -31,6 +31,9 @@ export interface Claim {
   readonly parts: readonly { readonly face: number }[];
   /** Collected on the whole note, or on slot zero alone for a primary. */
   readonly collected: number;
+  /** Subsequent placements require the actual retained write-down
+   * boundaries to verify frozen entitlements, including residual cents. */
+  readonly reduction?: { readonly before: number; readonly after: number };
 }
 
 /** A later transfer out of slot zero. The original faces stay fixed.
@@ -158,6 +161,7 @@ export function issueMatchedLoans(month: number, batch: readonly Delivery[], iss
  * coalesce coincident owners: their acquisition bases and claims differ.
  */
 export function assumeMatchedLoan(loan: MatchedLoan, from: Holder, to: Holder): MatchedLoan {
+  check(!(loan.primary && to === 'player'));
   check(Number.isFinite(rank(from)) && rank(to) !== rank(from) && loan.shares.some((s) => s.owner === from));
   return { ...loan, shares: loan.shares.map((s) => s.owner === from ? { ...s, owner: to } : s) };
 }
@@ -208,13 +212,6 @@ export interface MatchedMonth {
   /** Delivered in credit-event order. 'before' is principal immediately
    * before this movement. A charge and later sale cannot use the same face. */
   readonly movements: readonly Movement[];
-}
-
-// Nearest cent, half away from zero, including products beyond binary64.
-function portion(basis: number, part: number, whole: number): number {
-  const numerator = BigInt(Math.abs(basis)) * BigInt(part);
-  const divisor = BigInt(whole);
-  return cents(Math.sign(basis) * Number((numerator + divisor / 2n) / divisor));
 }
 
 /** One close after delivery. This result is the common dated journal
@@ -300,7 +297,7 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
       const n = Number(removed[i]?.face);
       if (!n) return;
       const release = kind === 'scheduled' && n < r.principal
-        ? Math.min(0, r.basis + (r.principal - n)) : portion(r.basis, n, r.principal);
+        ? Math.min(0, r.basis + (r.principal - n)) : basisPortion(r.basis, n, r.principal);
       r.basis -= release;
       r.principal -= n;
       if (kind === 'scheduled' || kind === 'prepaid') {
@@ -326,7 +323,7 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
   const positions = rows.map((r, i) => {
     const s = shares[i] as MatchedShare;
     if (paying && r.principal && r.basis) {
-      const release = portion(r.basis, 1, amount(Math.ceil(loan.remaining)));
+      const release = basisPortion(r.basis, 1, amount(Math.ceil(loan.remaining)));
       r.basis -= release;
       r.accretion = cents(r.accretion - release);
     }
