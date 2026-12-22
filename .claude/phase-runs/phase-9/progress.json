@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 282,
+  "sequence": 283,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:37:03.069Z"
+    "heartbeat": "2026-12-22T00:37:46.905Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c011ab94d5df3367ae857ac0d023d4ecc2473007",
@@ -679,6 +679,13 @@
       "sha256": "f0b60e687d12e2307965b90a8801e8964c9d9ffc337900cfc997e5693de5ffa0"
     },
     {
+      "path": "s27-c3a-scope.md",
+      "mode": "100644",
+      "blob": "18847f15c127684575a3aea939e9de29bf82c627",
+      "bytes": 1622,
+      "sha256": "2156a5fc1a6c7e876409e5eebc90a5ece2e24def6d71fb6bb32c94f50624909d"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1299,9 +1306,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2027,10 +2034,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C3 sim types passed. Initial C fixture unfinished. Fresh builder to compare observed buyer loss to all ordinary books of that bank plus independent matched share. Verify both sides, preserve exact bounds and all 79 cases. No change to production or existing tests."
+    "nextAction": "Complete only C3 fixture as scoped. Checkpoint before original commands. Preserve both failures and primary comparisons."
   },
-  "parent": "90ae972469c5d28f00dddc9ef2630cf882478ad8",
+  "parent": "d588df8327aed624c694f2282f20e4f5251b8f81",
   "event": "save",
-  "nonce": "17c7ef23-6a36-4b38-a8c9-060f064d45a5",
-  "recordedAt": "2026-12-22T00:37:03.069Z"
+  "nonce": "25a6d66d-25da-4bd7-92fe-649c8d7810ba",
+  "recordedAt": "2026-12-22T00:37:46.905Z"
 }
