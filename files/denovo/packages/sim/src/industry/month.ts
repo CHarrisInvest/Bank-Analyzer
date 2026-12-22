@@ -27,7 +27,7 @@ import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runof
 import { capitalPlan, planHolds, type BankCapital } from './capital';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
-import { traceLoanSources, type LoanSources } from './loan-delivery';
+import { traceLoanSources, type DeliveryCheck, type LoanSources } from './loan-delivery';
 import { prepareSettlement, type IndustrySettlement } from './matched-book';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
@@ -147,8 +147,7 @@ export interface OpenIndustryMonth {
   /** Measure this bank as it would close, before or after settlement. */
   funding(state: IndustryState, bank: number): IndustryFunding;
   /** Re-read current claims on provisional AI sales before funding. */
-  deliver(state: IndustryState, claims: IndustrySettlement['claims']):
-    ReturnType<ReturnType<ReturnType<typeof traceLoanSources>>['deliver']>;
+  deliver(state: IndustryState, claims: IndustrySettlement['claims']): DeliveryCheck;
   /** Post a single batch after accrual. A rejected batch has no effects.
    * Use the returned C2 records for the other side and the audit trail. */
   settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal'>;

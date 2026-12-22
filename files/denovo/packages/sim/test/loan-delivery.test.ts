@@ -84,6 +84,7 @@ describe('title from clearing through runoff and seasoning', () => {
     const { tick, state, old, runoff, bids, first } = open('part');
     const fill = need(first.fills[0]), lot = first.listing.lot;
     expect(Number(runoff.repaid[book])).toBeGreaterThan(0);
+    expect(Number(runoff.chargedOff[book])).toBeGreaterThan(0);
     expect(old).toBeLessThan(30e6);
     expect(first.unfilled).toBe(0);
     // ($220M - 105% of $200M) / 4. The buyer has the same $2.5M cap.
@@ -138,6 +139,31 @@ describe('title from clearing through runoff and seasoning', () => {
     expect(industryFailures(model, state)).toEqual([]);
   });
 
+  it('keeps the player’s signed price and the original ticket despite a reset and a blend', () => {
+    const { opening, panel, runs, model, cell, listing, seller, env, book } = fixture(true);
+    const x = listing(0, 'part');
+    const room = { plans: [seller], player: { cash: 601050, principal: 5000, perBorrower: 5000 } };
+    const signed = { month, purchases: [{ offer: 1, amount: 5000, diligence: 1 }], review: () => 'accept' as const,
+      offers: [{ id: 1, listing: x, amount: 5000, price: 1.05, expires: month }] };
+    const { matches } = clearLoanBids(catalog, model, opening, runs, { rates, market, month, claims: noClaims,
+      room, signed, listings: [x] });
+    const before = structuredClone(matches);
+    env.loanOriginations[book] = 1e6;
+    const state = structuredClone(opening);
+    panel.decide(state, rates);
+    const tick = panel.open(state, env, { catalog, opening, month, matches, claims: noClaims });
+    tick.accrue(state);
+    expect(state.loans.coupon[cell]).not.toBe(x.lot.coupon);
+    const deliveries = need(tick.deliver(state, noClaims).deliveries);
+    const batch = tick.settle(state, { catalog, month, deliveries, claims: noClaims, receipts: [] });
+    expect(matches).toStrictEqual(before);
+    expect(batch.journal).toMatchObject([{ bank: 0, cash: 1050, fees: 50 }]);
+    expect(batch.issued[0]?.loans[0]).toMatchObject({ id: '0:lot:0:' + cell + ':0:part', listing: x,
+      shares: [{ owner: 0 }, { owner: 'player', face: 1000, cost: 1050, price: 1.05, basis: 50 }] });
+    tick.close(state);
+    expect(industryFailures(model, state)).toEqual([]);
+  });
+
   it.each([0, 1])('requires at least one actual retained cent after claims, left=%i', left => {
     const { open, model, cell, book, seller, env } = fixture(true);
     const { tick, state, first } = open('part');
@@ -159,6 +185,31 @@ describe('title from clearing through runoff and seasoning', () => {
     expect(batch.issued[0]?.retained).toBe(1);
     tick.close(state);
     expect(industryFailures(model, state)).toEqual([]);
+  });
+
+  it('refuses a new pledge conflict on the seller after lock', () => {
+    const { open, model } = fixture(true);
+    const { state, tick, first } = open('whole');
+    const owed = need(model.sheet.borrowings.find(x => x !== model.sheet.plugBorrowing));
+    state.sheet[owed] = Number(state.sheet[owed]) + 1e9;
+    state.sheet[model.sheet.cash] = Number(state.sheet[model.sheet.cash]) + 1e9;
+    const view = tick.funding(state, 0);
+    expect(view.owed).toBeGreaterThan(view.capacity);
+    const result = tick.deliver(state, noClaims);
+    expect(result.refused).toBe(first);
+    expect(result.reason).toBe('pledge');
+    tick.discard();
+  });
+
+  it('cannot substitute incoming stock when the original cell pays off', () => {
+    const { open, cell, opening } = fixture(true, 20e6, 1e6);
+    opening.loans.remTerm[cell + 1] = 1;
+    const { state, tick, bids } = open('part', true);
+    expect(Number(state.loans.balance[cell + 1])).toBeGreaterThan(10);
+    const result = tick.deliver(state, noClaims);
+    expect(result.refused).toBe(bids.matches[1]);
+    expect(result.reason).toBe('stock');
+    tick.discard();
   });
 
   it('keeps two sources distinct when both contribute to the same destination', () => {

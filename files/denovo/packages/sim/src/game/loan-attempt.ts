@@ -87,6 +87,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     const effects: (() => void)[] = [];
     let tick: OpenIndustryMonth | undefined;
     let matched: Map<LoanMatch, LoanListing> | undefined;
+    let sales: LoanMatch[] = [];
     let lock: Sealed | undefined;
     let currentContext: Context | undefined;
     let active = true, accrued = false, funded = false, closed = false;
@@ -124,8 +125,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         // Pin the identity of each actual provisional trade before the
         // caller builds aged delivery records from the clearing result.
         matched = new Map(bids.matches.filter(m => m.fills.length).map(m => [m, m.listing]));
-        for (const match of matched.keys()) {
-          if (match.listing.lot.owner === 'player') continue;
+        sales = [...matched.keys()].filter(m => m.listing.lot.owner !== 'player');
+        for (const match of sales) {
           for (const fill of match.fills) Object.freeze(fill);
           Object.freeze(match.fills);
           if (match.look) Object.freeze(match.look);
@@ -137,9 +138,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       open(ctx, panel, env) {
         requirePhase(ctx, 'originations');
         check(matched && !tick && lock);
-        const matches = [...matched.keys()].filter(m => m.listing.lot.owner !== 'player');
-        tick = panel.open(industry, env, matches.length
-          ? { catalog, opening, month, claims: lock.claims, matches } : undefined);
+        tick = panel.open(industry, env, sales.length
+          ? { catalog, opening, month, claims: lock.claims, matches: sales } : undefined);
       },
       accrue(ctx) {
         requirePhase(ctx, 'opex');
@@ -155,7 +155,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       deliver(ctx, claims) {
         requirePhase(ctx, 'corporate');
         check(tick && accrued && !funded && matched);
-        if (![...matched.keys()].some(m => m.listing.lot.owner !== 'player')) return [];
+        if (!sales.length) return [];
         const result = tick.deliver(industry, claims);
         if (result.refused) return attempt.withdraw(ctx, result.refused, result.reason);
         return result.deliveries;
@@ -171,9 +171,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         requirePhase(ctx, 'corporate');
         check(tick && accrued && !funded && lock && order.month === month && order.catalog === catalog);
         check(matched);
-        const expected = [...matched.keys()].filter(m => m.listing.lot.owner !== 'player');
         const actual = order.deliveries.filter(d => d.match.listing.lot.owner !== 'player');
-        check(expected.length === actual.length && actual.every((d, i) => d.match === expected[i]));
+        check(sales.length === actual.length && actual.every((d, i) => d.match === sales[i]));
         const result = fundLoanTrades(model, industry, tick, order, lock.mandates.attempt().room, refused);
         if (!result.funded) {
           for (const row of result.refusals) {

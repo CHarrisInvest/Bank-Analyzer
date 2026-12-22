@@ -2,7 +2,7 @@
  * passes. These witnesses live only as long as the open industry month. */
 import type { Catalog } from '../bank/catalog';
 import { cents } from '../core/money';
-import type { LoanMatch } from './loan-bids';
+import { sameListing, type LoanMatch } from './loan-bids';
 import { deliverableLots, marketBook, type Claims, type LoanLot } from './loan-market';
 import type { IndustrySettlement } from './matched-book';
 import type { IndustryModel } from './model';
@@ -18,6 +18,9 @@ export interface LoanSources {
 }
 
 type Delivery = IndustrySettlement['deliveries'][number];
+export type DeliveryCheck =
+  | { deliveries: Delivery[]; refused?: never; reason?: never }
+  | { refused: LoanMatch; reason: 'stock' | 'pledge'; deliveries?: never };
 type Removal = { cell: number; principal: number };
 export type LoanRemovals = ReadonlyMap<LoanMatch, readonly Removal[]>;
 
@@ -58,18 +61,19 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
     const prior = atLock(lot, cell);
     check(prior && match.listing.month === month && match.fills.length && !seen.has(key) &&
       prior.bucket === bucket && prior.coupon === lot.coupon && prior.remaining === lot.remaining &&
-      prior.principal >= lot.principal && prior.partial >= lot.partial && !lot.agent && !lot.material);
+      prior.principal >= lot.principal && prior.partial >= lot.partial && lot.agent === undefined && lot.material === undefined);
     seen.add(key);
     const initial = Number(opening.loans.balance[cell]);
     const surviving = Number(g.balance[cell]), remaining = Number(g.remTerm[cell]);
     check(g.scheme.kind === 'seasoning' && surviving >= 0 && surviving <= initial && remaining > 0 &&
-      Number.isFinite(remaining) && remaining <= prior.remaining);
+      Number.isFinite(remaining) && remaining === (prior.remaining > 1 ? Math.fround(prior.remaining - 1) : prior.remaining) &&
+      (prior.remaining > 1 || !surviving));
     const width = bucket === g.buckets - 1 ? Infinity : Number(g.scheme.widthsMonths[bucket]);
     check(width >= 1);
     const sold = match.fills.reduce((n, f) => cents(n + f.principal), 0);
     check(sold > 0 && match.unfilled >= 0 &&
       sold + match.unfilled === (match.listing.right === 'part' ? lot.partial : lot.principal));
-    return { match, prior, initial, surviving, remaining, width, sold };
+    return { match, bid: structuredClone(match), prior, initial, surviving, remaining, width, sold };
   });
 
   // Observe immediately after ageSeasoning. It moves the old stock
@@ -92,9 +96,19 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
     function prepare(claims: Claims, funding: (bank: number) => IndustryFunding) {
       const current = coverage(model, s, source, claims, volume);
       const used = new Map<string, number>(), pledged = new Map<number, number>();
+      const terms = new Map<number, IndustryFunding>();
       const removals = new Map<LoanMatch, Removal[]>();
       const deliveries: Delivery[] = [];
-      for (const { match, initial, prior, sold, remaining, portions } of aged) {
+      for (const { match, bid, initial, prior, sold, remaining, portions } of aged) {
+        // C15 seals these objects at clearing. Check the same boundary
+        // for a direct panel caller before trusting its delivery again.
+        check(match.listing.month === month && sameListing(match.listing, bid.listing) &&
+          match.unfilled === bid.unfilled && match.fills.length === bid.fills.length &&
+          match.fills.every((f, i) => {
+            const b = bid.fills[i];
+            return b && f.buyer === b.buyer && f.principal === b.principal &&
+              f.price === b.price && f.consideration === b.consideration;
+          }));
         const { owner, tier } = prior;
         check(typeof owner === 'number');
         const part = match.listing.right === 'part';
@@ -122,7 +136,9 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
         }
         if (stock < sold || (part && stock === sold)) return { refused: match, reason: 'stock' as const };
         const pledgedFace = cents((pledged.get(owner) ?? 0) + sold);
-        const { capacity, owed } = funding(owner);
+        const view = terms.get(owner) ?? funding(owner);
+        terms.set(owner, view);
+        const { capacity, owed } = view;
         check(Number.isFinite(capacity) && Number.isFinite(owed) && capacity >= 0 && owed >= 0);
         if (pledgedFace / 100 > capacity - owed) return { refused: match, reason: 'pledge' as const };
         pledged.set(owner, pledgedFace);
@@ -134,11 +150,12 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
 
     let prepared: Delivery[] | undefined;
     return {
-      deliver(claims: Claims, funding: (bank: number) => IndustryFunding) {
+      deliver(claims: Claims, funding: (bank: number) => IndustryFunding): DeliveryCheck {
         check(!prepared);
         const result = prepare(claims, funding);
-        if (result.deliveries) prepared = result.deliveries.slice();
-        return result;
+        if (result.refused) return { refused: result.refused, reason: result.reason };
+        prepared = result.deliveries.slice();
+        return { deliveries: result.deliveries };
       },
       verify(order: IndustrySettlement, funding: (bank: number) => IndustryFunding): LoanRemovals {
         check(prepared && order.catalog === source.catalog && order.month === month);

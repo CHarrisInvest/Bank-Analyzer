@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 415,
+  "sequence": 416,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:04:15.107Z"
+    "heartbeat": "2026-12-22T09:06:19.499Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "1f4f293751e7e983228afb0c5c6ad6b4174e74b6",
+  "candidate": "9b8e04f53e9fae99cecd89b9083c3ff7dcac3bcb",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -126,9 +126,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-attempt.ts",
       "mode": "100644",
-      "blob": "981b1f5e33affb8afd9424b593bef2a3e7e19fbb",
-      "bytes": 10115,
-      "sha256": "b86f23dcb161be6021995e1dc41a032730b8ac0f7a4f0cdd1660f4a3f2250d96"
+      "blob": "b23b941bc0577ab4525f11c30f2c64ee08990c49",
+      "bytes": 9925,
+      "sha256": "f82c0bcb29d551ca1c37887a06d6e251f95164288b51b9907ea97a4bca3a775f"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
@@ -245,9 +245,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-delivery.ts",
       "mode": "100644",
-      "blob": "1bed9bcb3e608cfec85308867630a1efeafc2a79",
-      "bytes": 7892,
-      "sha256": "c383529545995d26022dc9ef295588bc398bcc2361707e6d8992d1b115bf13c1"
+      "blob": "4dc022677cf144b38b0edf98df176a4c6e94cf14",
+      "bytes": 9045,
+      "sha256": "790697e8c6aa2c41ed538f0df25dd68a41c80f525a8bfa3db746311decc8e217"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-funding.ts",
@@ -287,9 +287,9 @@
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
       "mode": "100644",
-      "blob": "a38c56f5c637c7dd573d0d16dd5cac9a88f48a06",
-      "bytes": 66334,
-      "sha256": "c0c5571e7a79e8036dc227bcb1d53aae9242efa2741e1aafcce7115e72b30213"
+      "blob": "2519e20251b57ef6c08a812597fcfe79449e84ad",
+      "bytes": 66293,
+      "sha256": "90883c52f344b451f433ccb9a0e1c538eccd2c372fefc9575a8a3d42e03f86c4"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
@@ -357,9 +357,9 @@
     {
       "path": "denovo/packages/sim/test/loan-delivery.test.ts",
       "mode": "100644",
-      "blob": "647a809f1a1720cd85c7707d97161defd89ad52e",
-      "bytes": 14968,
-      "sha256": "5d02c07113271b60890cc1a8f11a16ae0e172fca73e89e3bf94b072132f3fb18"
+      "blob": "a4efe1f03ee0dd0b0f61bf32c6d0635e496ca127",
+      "bytes": 17757,
+      "sha256": "259bfd0cb04b180697519433b30020884d5c2efaf1bd5098e46ef3f1a4cf281a"
     },
     {
       "path": "denovo/packages/sim/test/loan-formation.test.ts",
@@ -3721,8 +3721,8 @@
     "ciCheck": null,
     "nextAction": "C19 lint, 37 tests and sim types passed. Initial C20 AI sales delivery after aging per scope, preserve all outstanding checks. Pause before checks."
   },
-  "parent": "3ac7539b078d5b972dc118848d1441172670a384",
+  "parent": "ed65d3289d8bdbd4ff848b071e884574574ac640",
   "event": "autosave",
-  "nonce": "9a342709-b13f-4efc-b4ed-ee3ad0d9c9a5",
-  "recordedAt": "2026-12-22T09:04:15.107Z"
+  "nonce": "4219315b-5760-4ecc-a923-6bd3fa84d116",
+  "recordedAt": "2026-12-22T09:06:19.499Z"
 }
