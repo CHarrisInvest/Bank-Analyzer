@@ -180,7 +180,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     } catch (error) {
       if (error !== retry) throw error;
       if (progress === buyers.size + sellers.size + withdrawn.size)
-        throw new Error('Repeated loan funding refusal');
+        throw new Error('Repeated loan funding refusal', { cause: error });
       continue;
     } finally {
       active = false;
