@@ -40,7 +40,7 @@ function check(ok: unknown): asserts ok {
 }
 
 function amount(n: number): number {
-  check(n >= 0);
+  check(Number.isSafeInteger(n) && n >= 0);
   return cents(n);
 }
 

@@ -224,7 +224,7 @@ describe('signed player whole sales through 11a', () => {
     b.run();
     expect(a.books).toEqual(b.books);
     const rows = need(a.completed[0]).deliveries;
-    const expected = [Math.floor(outstanding * 0.4), Math.floor(outstanding * 0.6)];
+    const expected = [Math.floor(outstanding * 0.4), Math.floor(outstanding * 0.6)] as const;
     expect(rows.map(d => d.delivered)).toEqual(expected);
     expect(rows.map(d => d.current.cell)).toEqual([a.destination, a.destination]);
     expect(rows.map(d => d.match.listing.lot.cell)).toEqual([a.cell, a.destination]);
