@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 371,
+  "sequence": 372,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:08:30.698Z"
+    "heartbeat": "2026-12-22T07:12:36.790Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "39db1a2cee2c2c9c74dc3b65a3586d1e8a463a85",
+  "candidate": "fd51532299d875d7d065ecdf75cca5d86dfa16af",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -269,6 +269,13 @@
       "blob": "e42d0ae8727bbc203b395d62cd07722940225e0a",
       "bytes": 15371,
       "sha256": "bfd103de6134f626ef8e35570786ac67b8149aa54dc559fa06732651a461f209"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-funding.test.ts",
+      "mode": "100644",
+      "blob": "105b55f13b884db9b672efd65c613ab769243b0c",
+      "bytes": 17839,
+      "sha256": "ced047e9efe612e807da025892705604cdfa335443ed12c91e1d3aed0d11aa52"
     },
     {
       "path": "denovo/packages/sim/test/loan-mandates.test.ts",
@@ -3105,8 +3112,8 @@
     "ciCheck": null,
     "nextAction": "C13 56/56, lint and sim typecheck passed. Initial C14 11a AI funding and regulatory rechecks per scope. Pause before checks."
   },
-  "parent": "d6d39895d4da481a4223fa103594af2d979c9fe3",
+  "parent": "2060c1179871e1166bd3a9b088c38afb84824151",
   "event": "autosave",
-  "nonce": "0ca6f81e-268e-496f-a166-a1df2c5ec750",
-  "recordedAt": "2026-12-22T07:08:30.698Z"
+  "nonce": "8a50d1b6-d430-4db8-9841-e80c8753368a",
+  "recordedAt": "2026-12-22T07:12:36.790Z"
 }
