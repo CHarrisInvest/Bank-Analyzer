@@ -1,7 +1,7 @@
 /** Funded primary syndications (07 §§8,11,17, 9.26.2/6/35). The material
  * loan drives every slot. Slot zero is evidence of the retained piece,
  * already handled by the ordinary bank book. Only the desk takes fees. */
-import { alongside, divideParts, held, type AgentEvent, type Credit, type Serviced } from '../businesses/syndication-book';
+import { alongside, claims, divideParts, held, type AgentEvent, type Credit, type Serviced } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
@@ -159,7 +159,7 @@ function deskView(loan: MatchedLoan, rows: Rows, received: ReturnType<typeof inc
     holding: participants.map((r) => r.principal), balance: credit.balance, paying: credit.paying,
     rate: credit.rate, notes: credit.notes ?? [] };
   check(sum(row.remitted) === sum([row.principal, row.interest - row.skim, row.proceeds, row.recovered]) &&
-    row.outstanding + credit.balance === loan.balance);
+    row.outstanding + credit.balance === loan.balance && row.claims === claims(credit));
   return { credit, row, fee, accrual: received.accrual, catchUp: received.catchUp };
 }
 
@@ -221,10 +221,14 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
   check(id === loan.id && amount(month) === loan.month + 1 && (loan.balance > 0 || loan.claims.length > 0));
   reading(begin, credit.loan);
   reading(close, credit.loan);
+  // Repricing changes the rate. Only a paying balloon may leave or
+  // shrink before the credit pass (bank/material.matureMaterial).
+  check(begin.paying === (credit.paying && begin.balance > 0) &&
+    (credit.paying || begin.balance === credit.balance));
   const rows = ledger(loan, credit);
   const pending: Claim[] = [];
   const collections = collect(model, loan, credit, month, rows, pending);
-  type Reduction = Exclude<AgentEvent['kind'], 'cured'> | 'repaid';
+  type Reduction = Exclude<AgentEvent['kind'], 'cured'> | 'repaid' | 'matured';
   const movements: { kind: Reduction; before: number; after: number; removed: number[] }[] = [];
   let balance = credit.balance;
   let written = 0;
@@ -246,7 +250,7 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
     rows.forEach((r, i) => {
       const n = Number(removed[i]);
       r.principal -= n;
-      if (kind === 'repaid') r.repaid += n;
+      if (kind === 'repaid' || kind === 'matured') r.repaid += n;
       else if (kind === 'sold' || kind === 'taken') {
         r.disposed += n;
         if (kind === 'sold') r.proceeds += n;
@@ -262,7 +266,7 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
     });
   }
 
-  move(begin.balance, 'repaid');
+  move(begin.balance, 'matured');
   for (const [event, e] of events.entries()) {
     check(e.loan === credit.loan && amount(e.before) > 0 && amount(e.amount) <= e.before &&
       (e.kind === 'forgiven' || e.back === undefined));

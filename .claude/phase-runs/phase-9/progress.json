@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 325,
+  "sequence": 326,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:32:43.906Z"
+    "heartbeat": "2026-12-22T03:36:22.674Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "4fd880c0536f43e200bece6c182194ae63e16ae3",
+  "candidate": "066944d5f67cad66d31bb29bb1be1b863170313b",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -119,9 +119,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "8e61dc8e11e905abf1399e308f4e68892e302064",
-      "bytes": 14377,
-      "sha256": "6cd4c51066fb6ac412dd7ef39fe2127c7d71e39907baa7c2850ab7e396e88392"
+      "blob": "781dd29a15b75b0b0651c1120c50dcaedaa553d1",
+      "bytes": 14711,
+      "sha256": "48c37024e2330e68fe5ad968259fdc5790b9b0e22bf7e83c49cd86a4329ca232"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -182,9 +182,9 @@
     {
       "path": "denovo/packages/sim/test/led-loans.test.ts",
       "mode": "100644",
-      "blob": "29a0f8e4fc897a1b89874c32efa993a958411a9f",
-      "bytes": 13624,
-      "sha256": "6bf304061bcaf3376b8dfa7e2de46ecaffe68eeffc5fea04cbc2b40a24ee42bd"
+      "blob": "727aa4d63be18768877d4ec3a631f3e6b8825d41",
+      "bytes": 14569,
+      "sha256": "2a7a3e3e2ea77550465f1be968df753fdd8809c3cacb90cf9fc5b0b032b27872"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -2494,6 +2494,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c6f-sim.json"
+      },
+      {
+        "id": "s27-c7a-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/matched-loans.ts packages/sim/src/industry/led-loans.ts packages/sim/src/businesses/syndication-book.ts packages/sim/test/led-loans.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c7a-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/led-loans.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/syndications.test.ts packages/sim/test/syndication-property.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c7a-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -2562,10 +2577,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh C7a completing interrupted initial service assignment. Inspect all partial edits then pause before focused checks."
+    "nextAction": "Run c7a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "cc1d38933386df7dbad3d8bd429b6207d8cd2ff0",
+  "parent": "507ea1ff6bf4d2ae9938f8336367386761d9d2a9",
   "event": "save",
-  "nonce": "0d0bfdfd-4ac9-4cd0-8895-3b5488e43688",
-  "recordedAt": "2026-12-22T03:32:43.906Z"
+  "nonce": "55e091c6-2274-4ae7-a87d-ad0cf9d68f9c",
+  "recordedAt": "2026-12-22T03:36:22.674Z"
 }

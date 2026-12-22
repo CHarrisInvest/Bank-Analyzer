@@ -87,6 +87,7 @@ describe('funded primary servicing on one matched right', () => {
     // outside at 12%, 15,000 remain at 8%. (3,600 + 1,200) / 24.
     const amortized = run(cure.loan, read(10000, true, 0.08), [], { begin: read(20000), servicingFee: 0.0025 });
     expect(amortized.desk.row).toMatchObject({ principal: 45000, interest: 200, skim: 5 });
+    expect(amortized.movements.map((x) => x.kind)).toEqual(['matured', 'repaid']);
     expect(amortized.movements.map((x) => x.removed)).toEqual([[20000, 10000, 20000], [10000, 5000, 10000]]);
     expect(run(amortized.loan, read(0), [], { begin: read(0) }).desk.row).toMatchObject({ principal: 15000, interest: 0 });
     const prepaid = run(amortized.loan, read(0), [], { servicingFee: 0.2 });
@@ -186,6 +187,22 @@ describe('funded primary servicing on one matched right', () => {
     expect(loan.claims).toEqual([]);
   });
 
+  it('carries fractional participant receipts across all nineteen one-cent installments', () => {
+    const late = run(open(delivery(40, [1, 2, 57])), read(40, false));
+    const write = run(late.loan, read(20), [{ loan: 7, kind: 'forgiven', before: 40, amount: 20, back: 19 }]);
+    expect(write.desk.row).toMatchObject({ noted: 28, forgiven: 2 });
+    let loan = write.loan;
+    const paid = write.rows.map(() => 0);
+    for (let age = 1; age <= 24; age++) {
+      const step = run(loan, read(0));
+      // 19 retained cents at 150% yield nine pairs of (1,2) then one.
+      expect(step.desk.row.recovered).toBe(age < 6 ? 0 : age % 2 === 0 ? 1 : 2);
+      for (const r of step.rows) paid[r.slot] = Number(paid[r.slot]) + r.recovered;
+      loan = step.loan;
+    }
+    expect(paid).toEqual(write.rows.map((r) => r.noted));
+  });
+
   it('rejects nonpar, uncovered, duplicate, stale, growing or misdirected service without repricing ordinary trades', () => {
     const d = delivery();
     const { match, primary, ...terms } = d;
@@ -203,7 +220,7 @@ describe('funded primary servicing on one matched right', () => {
     const ordinary = need(issueMatchedLoans(month, [{ ...terms, match }])[0]?.loans[0]);
     expect(ordinary.primary).toBeUndefined();
     expect(() => run(ordinary, read(40000), [], { begin: read(40000) })).toThrow();
-    for (const changes of [{ month }, { id: 'other' }, { servicingFee: -1 }, { begin: read(40001) },
+    for (const changes of [{ month }, { id: 'other' }, { servicingFee: -1 }, { begin: read(40001) }, { begin: read(40000, false) },
       { close: read(40001) }, { close: read(40000, true, 0.12, 8) }]) {
       expect(() => run(loan, read(40000), [], changes)).toThrow();
     }
