@@ -80,7 +80,13 @@ export function retainedBalances(c: Catalog, loan: MatchedLoan, at?: number) {
     validateGroup(c, shares.slice(slot, slot + p.count), p, month);
     // The previous contracts must have owed precisely the recorded
     // whole just before this particular sale, even after earlier runoff.
-    check(entitlements(loan, p.retained + p.placed, groups.slice(0, i)).whole === p.whole);
+    let before = amount(p.retained + p.placed);
+    for (let j = i - 1; j >= 0; j--) {
+      const earlier = groups[j];
+      check(earlier);
+      before = amount(before + others(earlier, before));
+    }
+    check(before + others({ retained: Number(initial[0]?.face), placed: listing.lot.partial }, before) === p.whole);
     prior = p.month;
     limit = p.retained;
     slot += p.count;
@@ -96,7 +102,8 @@ export function retainedBalances(c: Catalog, loan: MatchedLoan, at?: number) {
   check(original.every((face, i) => !i || face === current.amounts[i]));
   for (let i = first; i < shares.length; i++) {
     const face = Number(current.amounts[i]), basis = Number(shares[i]?.basis);
-    check(amount(face + basis) >= 0 && (face > 0 || !basis));
+    amount(face + basis);
+    check(face > 0 || !basis);
   }
   if (at === undefined || at === primary.balance) return current.amounts;
   check(amount(at) < primary.balance);
@@ -115,7 +122,10 @@ export function placeRetainedPart(c: Catalog, loan: LedRight, file: File, match:
   const { lot, month, grade } = listing;
   const { primary, shares, placements = [] } = loan;
   const issued = loan.listing.lot;
+  // A pending second note itself proves a workout, even if the file's
+  // modified flag is missing. Never append a buyer to those claimants.
   check(primary && primary.paying && primary.balance > 0 && loan.liquidating === undefined &&
+    Array.isArray(loan.claims) && !loan.claims.length &&
     month === loan.month && month > loan.listing.month && (placements.at(-1)?.month ?? loan.listing.month) < month &&
     file.stage === PAYING && file.modified === false && file.lead === '' &&
     file.sbaSold === undefined && file.sbaSeverity === undefined && file.balance === primary.balance &&
@@ -129,7 +139,7 @@ export function placeRetainedPart(c: Catalog, loan: LedRight, file: File, match:
     amount(lot.bucket) < c.credit.buckets && lot.cell === issued.cell + lot.bucket &&
     Number.isFinite(lot.coupon) && lot.coupon >= 0 && Number.isFinite(lot.remaining) && lot.remaining > 0 &&
     Number.isFinite(listing.monthlyLoss) && listing.monthlyLoss >= 0 && grade !== undefined && amount(grade) <= c.tiers &&
-    lot.principal === lot.partial && amount(lot.partial) > 0 && fills.length &&
+    lot.principal === lot.partial && amount(lot.partial) > 0 && Array.isArray(fills) && fills.length &&
     match.look === undefined && match.shortfall === undefined);
   const opening = retainedBalances(c, loan);
   check(lot.partial <= primary.balance - minimumRetained(loan.balance, c.config.syndications.skin));
