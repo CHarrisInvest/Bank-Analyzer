@@ -262,11 +262,11 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
     const ordinary = Number(loans[i]) - (m?.face ?? 0) - Number(bank.loans.deferredFees[i]) + Number(bank.loans.sales.deferredCosts[i]);
     const carried = ordinary + (m ? m.face + m.premium - m.discount : 0);
     // What is 90 days past due or no longer accruing weighs more (10 §3).
-    // A binding ABL fee can precede the first draw or survive a sweep.
-    // Show the excess contra-asset separately. It creates no negative
-    // credit exposure and never discounts the undrawn commitment.
-    const contra = ndfi?.product === i || abl?.product === i ? Math.min(0, carried) : 0;
-    if (contra) items.push({ id: ndfi?.product === i ? 'deferredCommitmentFee:ndfi' : 'deferredCommitmentFee:abl', exposure: contra, weight: 0 });
+    // A binding ABL fee can precede the first draw or survive a sweep, and a large loan sold
+    // leaves its kind's fees behind. Show the excess contra-asset separately. It creates no
+    // negative credit exposure and never discounts the undrawn commitment, nor what is held by title.
+    const committed = ndfi?.product === i || abl?.product === i, contra = Math.min(0, committed ? carried : ordinary);
+    if (contra) items.push({ id: !committed ? `deferredFees:${p.id}` : ndfi?.product === i ? 'deferredCommitmentFee:ndfi' : 'deferredCommitmentFee:abl', exposure: contra, weight: 0 });
     // Each matched basis remains with its own late or current right.
     const late = Math.min(ordinary - contra, Number(pastDue[i]) - (m?.pastDue ?? 0)) + (m ? m.pastDue + m.lateBasis : 0);
     const parts=p.id==='sba_7a'?bank.loans.sba:undefined;
