@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 412,
+  "sequence": 413,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:55:39.282Z"
+    "heartbeat": "2026-12-22T08:57:44.979Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "67c2729e35ee2e5a9c2270a614b5ab08ebe0323e",
@@ -1351,6 +1351,20 @@
       "sha256": "e4912bf0986b692a89f865ee80bb91941b2d3114c3dbd6065ca28cb18b18d84c"
     },
     {
+      "path": "s27-c19-sim.json",
+      "mode": "100644",
+      "blob": "21f4e4f1d9e8c9a9b7d1bd3c49900a7ad8497f27",
+      "bytes": 500,
+      "sha256": "3a30110b9fd9757062b017f473827aafcab4a0a687aafa0038c24b05d9802d43"
+    },
+    {
+      "path": "s27-c19.md",
+      "mode": "100644",
+      "blob": "fba8285899c03c64654159c321fa8422dede1533",
+      "bytes": 5910,
+      "sha256": "4b5d26d5bd1c701e840dc347b1c25f1055828bfd8482fe2e3caa38fdd30250f0"
+    },
+    {
       "path": "s27-c1a-lint-vitest.json",
       "mode": "100644",
       "blob": "f8984e1674e64619a4533f0bf955991a4860bf63",
@@ -1384,6 +1398,13 @@
       "blob": "6113ec9ba7e949663bdc95012f836ff00bed50fc",
       "bytes": 7592,
       "sha256": "3cb37f6794db7be7e9fe0d43d257930eea6d9437a7148674e111d766801e3569"
+    },
+    {
+      "path": "s27-c20-scope.md",
+      "mode": "100644",
+      "blob": "779ddfdadf25b249c65d272eb0508ade1b55bf23",
+      "bytes": 3323,
+      "sha256": "1af886efbb28ef98ebe2ab4e09a4a0237ced4be6dcbe49a9b10cdf36f89466ee"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3611,7 +3632,9 @@
       {
         "id": "s27-c19-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c19-sim.json"
       }
     ],
     "decisions": [
@@ -3682,10 +3705,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C19 ESLint exit 0 and 37/37 focused tests passed including pending and one-cent funding controls. Capture sim typecheck before AI delivery work."
+    "nextAction": "C19 lint, 37 tests and sim types passed. Initial C20 AI sales delivery after aging per scope, preserve all outstanding checks. Pause before checks."
   },
-  "parent": "685307fe1daf33bbfa2469192d944b745c977fcc",
+  "parent": "162c4087173ed2343228a83b93c8924c2d4791d0",
   "event": "save",
-  "nonce": "42725256-5bcc-40ee-8c17-ee870cd3423c",
-  "recordedAt": "2026-12-22T08:55:39.282Z"
+  "nonce": "afbef4c2-d675-4b3a-adf2-ac8be8c02dc6",
+  "recordedAt": "2026-12-22T08:57:44.979Z"
 }
