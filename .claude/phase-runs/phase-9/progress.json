@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 294,
+  "sequence": 295,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:21:25.708Z"
+    "heartbeat": "2026-12-22T01:23:00.879Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e9bb5fca50f3b2e8c9a8c0277edab0fa81e70fd6",
@@ -805,6 +805,20 @@
       "sha256": "b93a8229abd4c7d895a35780e7a04250118d4a5e8c55d203c1e852d71c05ce22"
     },
     {
+      "path": "s27-c4a-sim.json",
+      "mode": "100644",
+      "blob": "b3c790d50b9006954040143687d660c0d7e7e09b",
+      "bytes": 500,
+      "sha256": "dd7eb14a93b6d223af0c45b4982beee26293a82aaca2e2190412b1dcd6d5f956"
+    },
+    {
+      "path": "s27-c4a.md",
+      "mode": "100644",
+      "blob": "5169ddfdaf0606dbb326b42d785d686c291778f1",
+      "bytes": 7775,
+      "sha256": "07414a45072f9c2342b8020d501ad3c7ab79d1c8efbab6e2f4a5f5e523c8b0aa"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1425,9 +1439,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2134,7 +2148,9 @@
       {
         "id": "s27-c4a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c4a-sim.json"
       }
     ],
     "decisions": [
@@ -2200,10 +2216,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C4a lint and all 68 player holder, AI settlement and existing bank and capital tests passed on five files. Run the supervised sim typecheck on the same tree."
+    "nextAction": "C4a player purchase postings, receipt and typecheck saved. Continue player whole sales and exclude matched allowance from trust-inventory allocation on ordinary loans. Keep C4a driver, posting, rollback and all remaining dependencies open."
   },
-  "parent": "e26e40881b729c12737c89edfcfca92f91fadc87",
+  "parent": "2def9b4ed96ce6f72a17a959acb5ef08a8068540",
   "event": "save",
-  "nonce": "30aa284f-7229-4cc2-8181-c3b5fe7559aa",
-  "recordedAt": "2026-12-22T01:21:25.708Z"
+  "nonce": "48b8ac95-7a2f-44b0-bb98-2015ed64b046",
+  "recordedAt": "2026-12-22T01:23:00.879Z"
 }
