@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 404,
+  "sequence": 405,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:30:48.224Z"
+    "heartbeat": "2026-12-22T08:32:16.536Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a0d385f31f5e863e90ab28b6c1e6de41bc54a45d",
@@ -1253,11 +1253,25 @@
       "sha256": "022ff064744c55ee7461fdafe644d05ffedccdff2f37c2a2ffe48e781f3abec2"
     },
     {
+      "path": "s27-c17a-live-results.json",
+      "mode": "100644",
+      "blob": "b931a323562400853d22333270ec4ee974984777",
+      "bytes": 1289,
+      "sha256": "3d9d15a89523ff9b6437231708291277c144feae200295d1f1d26e82a458fa89"
+    },
+    {
       "path": "s27-c17a-live-source.txt",
       "mode": "100644",
       "blob": "ce4cfb2bc254010350ae2cb8f136e123425915c1",
       "bytes": 3702,
       "sha256": "9540d89b6cddcd830f48dffe36373c11110462cf23ab0db1d87c73614c89c418"
+    },
+    {
+      "path": "s27-c17a-live.json",
+      "mode": "100644",
+      "blob": "e61e28e81e876e7c96a8a0471c52dfffd2e76cbc",
+      "bytes": 524,
+      "sha256": "c81d95b78b6e66814b0b39f8dd3f68f8fee7bf5d5b75c08c40059da15dccd0c5"
     },
     {
       "path": "s27-c17a-scope.md",
@@ -1279,6 +1293,13 @@
       "blob": "6fdc7ec7ae43c33d89484149a1eb27a4a3719338",
       "bytes": 5887,
       "sha256": "d722f40a9365e5563b42fc522e8487f35a10578366c97583e65339d5ab7fb013"
+    },
+    {
+      "path": "s27-c18-scope.md",
+      "mode": "100644",
+      "blob": "8bc2d71fb6bbd6e75132818602c2695850563f6c",
+      "bytes": 2976,
+      "sha256": "6be012357c0c5afcf2bcc8c07614ac7e20ea34da36494f673379d2363fa1d8cc"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -2386,7 +2407,7 @@
     "lastApprovedStage": 26,
     "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -3499,7 +3520,9 @@
       {
         "id": "s27-c17a-live",
         "command": "node --import tsx /workspace/scratch/stage27/c17a/live.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17a-live.json"
       }
     ],
     "decisions": [
@@ -3570,10 +3593,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Capture approved seed and actual live amounts at both closes with prior proof, then C18 after confirmation of live checks."
+    "nextAction": "Unobserved TERM-16134 proof including funding, ownership and reload checked. Initial C18 only the approved missed setup in syndication-held.test.ts. Keep all assertions and hand edit corruption test. Pause before checks."
   },
-  "parent": "3e641355339fb4c3af236639cc65d083d4bf14a1",
+  "parent": "c43976aea6b0d2e8f5582816e78b813beb386100",
   "event": "save",
-  "nonce": "28b0eaa6-edcd-4e91-8339-ec0786191cdb",
-  "recordedAt": "2026-12-22T08:30:48.224Z"
+  "nonce": "c0c6b31e-7ffa-4310-88f5-18844048eaff",
+  "recordedAt": "2026-12-22T08:32:16.536Z"
 }
