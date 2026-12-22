@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 341,
-  "lock": null,
+  "sequence": 342,
+  "lock": {
+    "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
+    "started": "2026-12-22T05:57:21.722Z",
+    "heartbeat": "2026-12-22T05:57:23.868Z"
+  },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
   "files": [
@@ -2738,8 +2742,8 @@
     "ciCheck": null,
     "nextAction": "Await owner on s27-c9-missed-choice.md. On approval record the narrow fixture exception. Continue initial C with fresh builders for a real seeded miss, provisional funded formation, individual retained recoveries and joint 11a settlement. Preserve all evidence, guards and remaining checks. No sixth fix."
   },
-  "parent": "5e178a0972b56ee98f97725c94c1bc09d420c7ee",
-  "event": "release",
-  "nonce": "ddcd4bfa-6011-450a-9cc0-97b6eeedbc87",
-  "recordedAt": "2026-12-22T04:08:14.081Z"
+  "parent": "67f6f0434ad4505884840a24b5cc72ab62c3c899",
+  "event": "acquire",
+  "nonce": "b4fddc0d-49a8-4705-9bd5-06eaf45a21a1",
+  "recordedAt": "2026-12-22T05:57:23.868Z"
 }
