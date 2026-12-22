@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 298,
+  "sequence": 299,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:32:05.223Z"
+    "heartbeat": "2026-12-22T01:32:31.470Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
@@ -2179,6 +2179,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c4a-sim.json"
+      },
+      {
+        "id": "s27-c5-eslint",
+        "command": "pnpm exec eslint packages/sim/src/bank/matched-sales.ts packages/sim/src/businesses/trust-inventory.ts packages/sim/test/matched-sales.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c5-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/matched-sales.test.ts packages/sim/test/matched-player.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/securitization.test.ts packages/sim/test/loan-market-pledge.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c5-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -2244,10 +2259,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Initial C5 player whole sales and ordinary trust reserve protection. Verify actual industry settlement and buyer and seller cash. Pause before checks."
+    "nextAction": "c5 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
   },
-  "parent": "c5903801575736b25f95811ab3524b24be184bb0",
-  "event": "autosave",
-  "nonce": "c7aa507c-ee79-41e6-adc5-988b0df47b1c",
-  "recordedAt": "2026-12-22T01:32:05.223Z"
+  "parent": "7e14dfcdd2713bdfc85db25c579308eb9fffffa0",
+  "event": "save",
+  "nonce": "93eef76c-03f8-44e4-90a8-ecc420a50d6f",
+  "recordedAt": "2026-12-22T01:32:31.470Z"
 }
