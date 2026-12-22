@@ -172,9 +172,9 @@ describe('provisional formation before material booking', () => {
     expect(batch.remaining.exposure).toHaveLength(4);
     const property = need(batch.funded[1]).delivery.match.listing;
     const m = c.credit, age = office * m.buckets;
-    const short = Number(m.shortfall[office]) * Math.max(-m.config.shortfallLimit,
+    const adjustment = Number(m.shortfall[office]) * Math.max(-m.config.shortfallLimit,
       Math.min(m.config.shortfallLimit, Math.log(Number(m.ordinaryCover[age]))));
-    const logit = Number(m.intercept[row(office)]) + 0.2 + short + Number(m.seasoning[age]);
+    const logit = Number(m.intercept[row(office)]) + 0.2 + adjustment + Number(m.seasoning[age]);
     const loss = Math.max(Number(m.floor[office]), 1 - Number(m.recovery[office])) * 0.8;
     expect(property.monthlyLoss).toBeCloseTo((1 - (1 + Math.exp(logit)) ** (-1 / 12)) * loss, 13);
     expect(state.book.loans.map(x => x.id)).toEqual([1, 2]);
