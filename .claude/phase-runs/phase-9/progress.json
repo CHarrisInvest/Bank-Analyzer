@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 287,
+  "sequence": 288,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:45:31.026Z"
+    "heartbeat": "2026-12-22T00:46:04.324Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
@@ -742,6 +742,13 @@
       "sha256": "0a6660b15688217816c54d03abc40147257ff200d4f13f10d4bee0f46fba36b4"
     },
     {
+      "path": "s27-c4-scope.md",
+      "mode": "100644",
+      "blob": "552a62d4955f3321ab12462cd6ad05be3aeb6f8e",
+      "bytes": 2437,
+      "sha256": "c84a750b827d364573c31386d0883704f68d8880daaa8572712e7b29f7bece0f"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1362,9 +1369,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2118,10 +2125,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Original vs revised ordinary industry state, credit and month exact on 4 x 600 months x 4 banks both immediate and delayed. No historical backtest claim. Continue initial C4 player purchase postings. No verdict, retain all gates."
+    "nextAction": "Initial C4 player holder postings, basis, allowance, risk weights and focused tests on both open books. Pause before checks."
   },
-  "parent": "68c072b03b093af165e71657eeb6e468843be041",
+  "parent": "0a33c00d12c7ac452d183b631425b0ee9b62bde2",
   "event": "save",
-  "nonce": "4f341bb1-db4e-4dbc-a3ad-a17566828c08",
-  "recordedAt": "2026-12-22T00:45:31.026Z"
+  "nonce": "8325e841-cf7f-4039-9a90-b17f31755153",
+  "recordedAt": "2026-12-22T00:46:04.324Z"
 }
