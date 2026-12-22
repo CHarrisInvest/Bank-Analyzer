@@ -8,7 +8,7 @@ import type { LossRates } from '../credit/losses';
 import type { GameState } from '../game/state';
 import type { RetainedRunoff } from '../industry/led-loans';
 import { retainedBalances, serviceRetainedParts, type RetainedReceipt } from '../industry/retained-parts';
-import { LATE_SLOTS } from '../kernels/loan-grid';
+import { LATE_SLOTS, lateIn } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import { actOnRetainedLoans, beginLoanMonth, chargeOffLoans, runOffLoans,
   type BankLoanParams, type LoanQuotes, type WorkoutPlan } from './loan-book';
@@ -33,16 +33,32 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
   check(split.length && month === s.meta.monthIndex && material.agentEvents?.length === 0);
   // A missing file is a maturity only if beginLoanMonth removed it.
   const old = readLedOpening(s, prior);
-  check(old.length === prior.length);
+  const files = new Map(material.loans.map(file => [file.id, file]));
+  const stock = new Map<number, number>();
+  check(old.length === prior.length && files.size === material.loans.length);
   for (const [i, { loan, begin }] of old.entries()) {
     check(loan.month === month - 1 && loan.primary && begin.stage === prior[i]?.stage &&
       begin.reading.balance === loan.primary.balance && begin.reading.paying === loan.primary.paying);
-    if (loan.placements !== undefined) retainedBalances(c, loan);
+    if (loan.placements === undefined) continue;
+    retainedBalances(c, loan);
+    const file = files.get(begin.reading.loan);
+    if (file) {
+      check(begin.reading.rate === loan.primary.rate && !file.lead && file.sbaSold === undefined &&
+        file.sbaSeverity === undefined && grid.late);
+      const cell = cellOf(grid, material, file);
+      const key = cell * (LATE_SLOTS + 1) + file.stage + 1;
+      const available = file.stage === PAYING ? Number(grid.balance[cell]) - lateIn(grid.late, cell)
+        : Number(grid.late[cell * LATE_SLOTS + file.stage]);
+      const amount = cents((stock.get(key) ?? 0) + file.balance);
+      check(amount <= cents(available));
+      stock.set(key, amount);
+    }
   }
   beginLoanMonth(c, loans, ledger, month, quarterStart, params, quotes);
   const opening = readLedOpening(s, prior);
-  let phase: 'actions' | 'payments' | 'credit' | 'closed' = 'actions';
-  function current(expected: typeof phase) {
+  type Phase = 'actions' | 'payments' | 'credit' | 'closed';
+  let phase: Phase = 'actions';
+  function current(expected: Phase) {
     check(phase === expected && s.bank.loans === loans && loans.grid === grid && loans.material === material &&
       s.bank.ledger === ledger && openPeriod(ledger) === month && month === s.meta.monthIndex && same(prior, titles));
   }
@@ -127,13 +143,15 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
         return { title, stage: close.stage, receipt: { ...receipt, runoff } };
       }
       const evidence = structuredClone(rows.map(read));
+      const terminal = rows.map(row => structuredClone(material.loans.find(x => x.id === row.runoff.loan)));
       // Do not accept an internally plausible replacement schedule,
       // even when its start, terminal cash and product totals agree.
       function service(title: LedTitle, receipt: RetainedReceipt) {
         current('closed');
         const index = rows.findIndex(x => x.title.loan.id === title.loan.id);
         const row = rows[index], sealed = evidence[index];
-        check(row && sealed && same(read(row), sealed) && same(title, sealed.title) && same(receipt, sealed.receipt));
+        check(row && sealed && same(terminal[index], material.loans.find(x => x.id === row.runoff.loan)) &&
+          same(read(row), sealed) && same(title, sealed.title) && same(receipt, sealed.receipt));
         return serviceRetainedParts(c, sealed.title.loan, sealed.receipt);
       }
       return { evidence: structuredClone(evidence), service };

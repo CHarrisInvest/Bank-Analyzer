@@ -12,7 +12,7 @@ import { createLossRates } from '../src/credit/losses';
 import { serviceLedLoan } from '../src/industry/led-loans';
 import type { LoanMatch } from '../src/industry/loan-bids';
 import { issueMatchedLoans } from '../src/industry/matched-loans';
-import { placeRetainedPart } from '../src/industry/retained-parts';
+import { placeRetainedPart, serviceRetainedParts } from '../src/industry/retained-parts';
 import { LATE } from '../src/kernels/loan-grid';
 import { engine, need, OFFICE } from './syndication-fixture';
 
@@ -46,7 +46,7 @@ function contract(id: number) {
   return { file, title: { loan: sale.loan, stage: PAYING } };
 }
 
-function fixture(count = 1, other = 0) {
+function fixture(count = 1, other = 0, anotherTier = 0) {
   const s = structuredClone(base);
   const { loans, ledger } = s.bank, { grid, material } = loans;
   const titles: LedTitle[] = [];
@@ -59,6 +59,7 @@ function fixture(count = 1, other = 0) {
   material.nextId = count + 1;
   const volume = new Float64Array(grid.rows), zero = new Float64Array(grid.rows);
   volume[row] = 30000 * count + other;
+  volume[row + 1] = anotherTier;
   originateLoans(c, loans, ledger, 0, volume, zero, zero);
   grid.remTerm[cell] = 10;
   closePeriod(c.chart, ledger);
@@ -154,6 +155,22 @@ describe('actual retained repayments after a later sale', () => {
     expect(f.s.bank.loans.flows.prepaid[product]).toBe(18000);
   });
 
+  it('leaves one retained cent when a different tier prepays in full', () => {
+    const f = fixture(1, 0, 7000), { grid } = f.s.bank.loans;
+    const other = cell + grid.buckets;
+    grid.remTerm[other] = 12;
+    f.params.interestOnlyBuckets[product] = 1;
+    const work = open(f).act(settings, [], null);
+    const speeds = new Float64Array(grid.cells);
+    speeds[cell] = 29999 / 30000;
+    speeds[other] = 1;
+    work.pay(speeds);
+    const close = work.credit(), { title, receipt } = need(close.evidence[0]);
+    expect(f.s.bank.loans.flows.prepaid[product]).toBe(36999);
+    expect(receipt.runoff).toMatchObject({ before: 30000, afterScheduled: 30000, after: 1 });
+    expect(close.service(title, receipt).rows.map(r => r.principal)).toEqual([1, 1, 0]);
+  });
+
   it('reprices an interest-only quarter and uses the new cohort and actual balance for accrual', () => {
     const f = fixture();
     f.params.floating[product] = 1;
@@ -237,7 +254,7 @@ describe('actual retained repayments after a later sale', () => {
     expect(claim.result.rows[0]?.claims).toBe(2250);
   });
 
-  it('records the payment after an A/B cut even though split service still refuses that combination', () => {
+  it('records the payment after an A/B cut and refuses an unproved copy at raw service', () => {
     const f = fixture();
     step(f, 'trouble');
     const rng = derivedRng(42n, 'credit', 1, 3);
@@ -249,7 +266,7 @@ describe('actual retained repayments after a later sale', () => {
       runoff: { exited: true, before: 0, afterScheduled: 0, after: 0 } });
     expect(f.s.bank.loans.material.month.left).toBe(22500);
     expect(f.s.bank.loans.recoveries.reduce((a, b) => a + b, 0)).toBe(2250);
-    expect(() => close.service(title, receipt)).toThrow('Invalid primary loan');
+    expect(() => serviceRetainedParts(c, title.loan, receipt)).toThrow('Invalid primary loan');
   });
 
   it('refuses stale title, changed borrower, invented intermediate principal and out-of-order reuse', () => {
@@ -262,11 +279,20 @@ describe('actual retained repayments after a later sale', () => {
     const runoff = { ...receipt.runoff, afterScheduled: 28000 };
     expect(() => close.service(title, { ...receipt, runoff })).toThrow();
     expect(() => close.service({ ...title, stage: LATE.missed }, receipt)).toThrow();
+    expect(() => close.service(title, { ...receipt, runoff: { ...receipt.runoff, loan: 2 } })).toThrow();
+    expect(() => close.service(title, { ...receipt, events: [{ loan: 1, kind: 'charged', before: 27000, amount: 1 }] })).toThrow();
+    const file = need(f.s.bank.loans.material.loans[0]);
+    file.balance--;
+    expect(() => close.service(title, receipt)).toThrow();
+    file.balance++;
     f.s.meta.monthIndex = monthIndex(3);
     expect(() => close.service(title, receipt)).toThrow();
     const bad = fixture();
     need(bad.titles[0]).loan = { ...need(bad.titles[0]).loan, month: 0 };
     expect(() => open(bad)).toThrow();
+    const thin = fixture();
+    thin.s.bank.loans.grid.balance[cell] = 29999;
+    expect(() => open(thin)).toThrow();
     const wrong = fixture();
     wrong.s.bank.loans.material.loans[0] = { ...need(wrong.s.bank.loans.material.loans[0]), borrower: 'Elsewhere' };
     expect(() => open(wrong)).toThrow();

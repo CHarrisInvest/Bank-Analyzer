@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 457,
+  "sequence": 458,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:46:59.115Z"
+    "heartbeat": "2026-12-22T10:48:37.759Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "559fcb82a31ac2620b94ed3cffa3cd9913464f05",
+  "candidate": "353ba3a12dc61b54a77f56e2976d4174b8e5d24c",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/bank/retained-runoff.ts",
       "mode": "100644",
-      "blob": "05ce6e9f88b96130ff551e27bfe222f620ccf58a",
-      "bytes": 7797,
-      "sha256": "822d325e832c5556c08e967b5aa875192a2ce474ecb2a675aef70f4dd016b1a0"
+      "blob": "4d3f00f743b954ee434e7ed43787df44f8f0b016",
+      "bytes": 8815,
+      "sha256": "25db9a5400d4c9e5617ce8e254903169b395b64cca709c4edae15ce2c1d22f18"
     },
     {
       "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
@@ -553,9 +553,9 @@
     {
       "path": "denovo/packages/sim/test/retained-runoff.test.ts",
       "mode": "100644",
-      "blob": "31c4def9449b4136a3cac3d7f4fc2bb29cce78e8",
-      "bytes": 14210,
-      "sha256": "b80715457dae095a088a37d555ecba48ccb6a09a1f961966d71e2ad34583899d"
+      "blob": "4592c63bea1ec7dfed291f2fa8932d5d97df878b",
+      "bytes": 15563,
+      "sha256": "174b2f68868486e2f769e62e289cda9914ce85dab93eab70d00bfb9e52721f9f"
     },
     {
       "path": "denovo/packages/sim/test/retained-service.test.ts",
@@ -4174,6 +4174,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c25-sim.json"
+      },
+      {
+        "id": "s27-c26-eslint",
+        "command": "pnpm exec eslint packages/sim/src/bank/loan-book.ts packages/sim/src/bank/material.ts packages/sim/src/bank/retained-runoff.ts packages/sim/src/kernels/loan-kernels.ts packages/sim/src/businesses/led-settlement.ts packages/sim/test/retained-runoff.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c26-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/retained-runoff.test.ts packages/sim/test/retained-service.test.ts packages/sim/test/retained-parts.test.ts packages/sim/test/led-recoveries.test.ts packages/sim/test/loan-kernels.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c26-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4244,10 +4259,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C25 types and tests passed. C26 capture actual retained scheduled and prepaid movements, preserve ordinary results. Pause before checks."
+    "nextAction": "Run c26 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "a1b2d1595240f74e758f12d51a970dd8e4ab19b8",
-  "event": "autosave",
-  "nonce": "0ed3cd68-ff16-4135-b565-f315c9929e6b",
-  "recordedAt": "2026-12-22T10:46:59.115Z"
+  "parent": "3605753a5e1db27dbc478856579008fb3b298b32",
+  "event": "save",
+  "nonce": "42cb8ec2-3970-4f75-b982-594dd08d029f",
+  "recordedAt": "2026-12-22T10:48:37.759Z"
 }
