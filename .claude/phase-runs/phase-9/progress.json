@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 324,
+  "sequence": 325,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:31:47.215Z"
+    "heartbeat": "2026-12-22T03:32:43.906Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "4fd880c0536f43e200bece6c182194ae63e16ae3",
@@ -1078,6 +1078,13 @@
       "sha256": "cadf2336f859b1ba3faba9d7ac74a111adc2521cf1627df4043b32699f7060bf"
     },
     {
+      "path": "s27-c7a-scope.md",
+      "mode": "100644",
+      "blob": "de8bc2b09e75d5509280210dc3577d5dfc0f20a4",
+      "bytes": 571,
+      "sha256": "43c26b992a3c9f2267c2f5af5500bd5c8ce8d0db5aad4a4e219ad80ffbd7e207"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1698,9 +1705,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "INTERRUPTED",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2555,10 +2562,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Verified and adopted partial C7. Fresh C7a builder to inspect, complete and test the same assignment, no previous test or verdict."
+    "nextAction": "Fresh C7a completing interrupted initial service assignment. Inspect all partial edits then pause before focused checks."
   },
-  "parent": "d12c4750c63a956cee8008c780dcc588b53924e7",
+  "parent": "cc1d38933386df7dbad3d8bd429b6207d8cd2ff0",
   "event": "save",
-  "nonce": "bec1da8a-8bcd-4215-bc8d-5bcfcb98a5fe",
-  "recordedAt": "2026-12-22T03:31:47.215Z"
+  "nonce": "0d0bfdfd-4ac9-4cd0-8895-3b5488e43688",
+  "recordedAt": "2026-12-22T03:32:43.906Z"
 }

@@ -1,0 +1,2 @@
+# C7a · continuing initial C7 after interruption
+Stage base c5c44b2dd960b032f30c1cddab0eb51599da1766. Previous assignment input 10f529604cbb7333b7d2fec2feff112e295fd99e and partial 4fd880c0536f43e200bece6c182194ae63e16ae3. Read the partial against c7/input.patch and c7/interrupted.patch. s27-c7-scope.md governs, same four paths and exact focused commands. Complete the initial implementation where needed, before tests. No correction attempts left. No agent pass to carry over. New proofs in stage27/c7a. Pause before focused tests. No other change of scope or gates.
