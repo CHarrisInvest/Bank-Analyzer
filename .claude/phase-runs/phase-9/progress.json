@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 336,
+  "sequence": 337,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:59:57.906Z"
+    "heartbeat": "2026-12-22T04:02:01.977Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "8008091bca717ab5188d1b2b2be49c4f0a333b10",
+  "candidate": "2e4441469e9af87b7e45efe8fdb4c38983f604d4",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -91,9 +91,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
       "mode": "100644",
-      "blob": "163aefacbff6d2bf9fa765df6a510b8b0fc04bcb",
-      "bytes": 13921,
-      "sha256": "15c920ddac1dbabd8a0f80f316ad22991e48c77b0cb6589c95cae92b4c949d75"
+      "blob": "8c28935013249f98b35be5f9837947a856d4d074",
+      "bytes": 17310,
+      "sha256": "8be002b4f638f5194401628a9ef3cb32a0165e51d594f739d30a8ef7c67074a5"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
@@ -105,9 +105,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "e1ce1fb603b82ff58932d9dc98fe485db568d7e5",
-      "bytes": 38103,
-      "sha256": "d70c1a68401d5337174ab9355f532077cdc8525f08e3d8e9ed9d7621a14fc8a0"
+      "blob": "f349f38c35ba03ab765382eabb8596b0c38f1983",
+      "bytes": 38272,
+      "sha256": "69ff067f1047ac8b815628e00f18ce0d577e4de1c0ded3f2e398fffb4ed97e1f"
     },
     {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/packages/sim/test/led-agent.test.ts",
       "mode": "100644",
-      "blob": "3963e59606e11a25bd39e1b376caa3366472b832",
-      "bytes": 9620,
-      "sha256": "c219c4d4a141b5d89b7637f72757a1e151bd9abfe15de1cdf6c4292a3ceaed02"
+      "blob": "f4c2fc9d3a2532249dd7559c89b2b5b1fa71cfd0",
+      "bytes": 10759,
+      "sha256": "b0951db3e69d597ef3164f8204951359ea30ab7007faa89cf7965b4dee304605"
     },
     {
       "path": "denovo/packages/sim/test/led-loans.test.ts",
@@ -2690,8 +2690,8 @@
     "ciCheck": null,
     "nextAction": "C8 51/51 and lint and sim types passed. Initial C9 desk fees, custody and actual settlement evidence per scope. Pause before testing."
   },
-  "parent": "ba296e4048f52dbd9869ad03628d484bb179b58f",
+  "parent": "dd5de1af0119e780632ea491cb14b8dc322a2646",
   "event": "autosave",
-  "nonce": "18616027-15fb-4205-920e-e5e50248cba5",
-  "recordedAt": "2026-12-22T03:59:57.906Z"
+  "nonce": "f416e075-297f-4161-98ff-1a84748c32c2",
+  "recordedAt": "2026-12-22T04:02:01.977Z"
 }

@@ -383,7 +383,7 @@ function executePanel(c: Catalog, p: Plan, tape: Tape, opening: Book) {
     // Earned once, on what was placed with others. The piece kept earns no fee.
     fee += round(l.placed * p.policy.fee);
   }
-  return { credits: [...credits, ...opened], opened, rows, placed, fee };
+  return { credits: [...credits, ...opened], opened, rows, placed, fee, titles: undefined };
 }
 
 export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book, result?: LedSettlement['result']) {
@@ -393,7 +393,7 @@ export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book, result?:
   const partner = round(fee * (1 - tape.share));
   const sum = (f: (r: Serviced) => number) => rows.reduce((n, r) => n + f(r), 0);
   const collected = sum((r) => r.principal + r.interest + r.proceeds + r.recovered), skim = sum((r) => r.skim);
-  const book: Book = { credits, ...('titles' in out && out.titles.length ? { titles: out.titles } : {}) };
+  const book: Book = { credits, ...(out.titles?.length ? { titles: out.titles } : {}) };
   return { tape, book, rows, opened: opened.map((x) => x.loan), placed, fee, partner, collected, skim, remitted: collected - skim,
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
     // What a workout wrote off for good is a loss with the rest; what it wrote off and still expects is a claim until it is collected.
@@ -425,6 +425,7 @@ export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlem
     const p = d.plan;
     if (!p) return [];
     const primary = proofs?.get(d.id);
+    if (!primary && d.history.at(-1)?.tape.primary) throw Error('Missing actual syndication settlement');
     const { b } = agreement(s, d);
     const mine = material.loans.filter((l) => l.agent === d.id);
     const tape: Tape = {
@@ -557,6 +558,7 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
       if (m !== (d.completed ?? next - 1) + i + 1 - rows.length || !syndicationPolicy.safeParse(h.policy).success ||
         (h.order && (!syndicationOrder.safeParse(h.order).success || h.order.id !== d.id || h.order.month !== m)) ||
         h.slots > h.capacity || h.capacity < 0 || h.room < 0 || h.led.length > h.slots || h.placed > h.room || invalidPurchases(c, h)) return true;
+      if (prev?.tape.primary && !h.tape.primary) return true;
       if (prev || m === d.paid + 1) {
         const credits = prev?.book.credits.length ?? 0;
         const live = d.exit === undefined || m < d.exit || credits > 0;

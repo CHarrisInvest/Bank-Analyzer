@@ -51,7 +51,7 @@ function example() {
   const amounts = (name: string) => ledger.journal.filter(e => e.period === s.meta.monthIndex &&
     e.source === 'syndications.' + name).flatMap(e => e.lines.map(x => x.amount));
 
-  function month(step: 'open' | 'miss' | 'cure' | 'modify' | 'pay') {
+  function month(step: 'open' | 'miss' | 'cure' | 'modify') {
     const m = s.meta.monthIndex;
     lockSyndications(c, s);
     clearSyndications(c, s);
@@ -98,12 +98,12 @@ function example() {
     accrueLoanInterest(c, loans, ledger, m);
     costSyndications(c, s);
     const source = { opening, funded, workouts };
-    const { deliveries, receipts } = prepareLedSettlement(c, s, source);
+    const { deliveries, receipts, evidence } = prepareLedSettlement(c, s, source);
     runner.runOff(industry, env);
     const tick = runner.open(industry, env);
     tick.accrue(industry);
     const result = tick.settle(industry, { catalog: c, month: m, deliveries, receipts, claims: new Map() });
-    const post = () => settleSyndications(c, s, { source, result });
+    const post = () => settleSyndications(c, s, { source, evidence, result });
     function finish() {
       expect(ledger.balances[leafOf(c.chart, '2377')]).toBe(0);
       tick.close(industry);
@@ -135,8 +135,23 @@ describe('the agent consumes the settled participant rows', () => {
     expect(bank.loans.interest[product]).toBe(200);
     expect(retainedPieces(c, s, 1)[0]?.acl).toBe(bank.loans.allowance[product]);
     a.finish();
+    // Same two mutations as syndication-held.test.ts. They change
+    // the player's material file without a corresponding participant
+    // receipt or a close for the desk. The next month below settles
+    // that miss on both sides instead.
+    const changed = structuredClone(s);
+    const { grid, material } = changed.bank.loans;
+    const moved = need(material.loans.find(x => x.agent === 1));
+    const slot = cellOf(grid, material, moved) * LATE_SLOTS + LATE.missed;
+    moved.stage = LATE.missed;
+    need(grid.late)[slot] = Number(need(grid.late)[slot]) + moved.balance;
+    expect(invalidSyndications(c, changed, false, false)).toBe(true);
+    const dealer = desk(s);
+    dealer.exit = s.meta.monthIndex;
+    need(s.businesses.cases.find(x => x.id === dealer.id)).status = 'runoff';
     const b = month('miss');
     b.post();
+    expect(last(s).cost).toBe(q.syndications.staff + q.syndications.platform + q.syndications.administer);
     expect(last(s)).toMatchObject({ interest: 300, skim: 6, remitted: 294, fee: 0 });
     expect(b.result.journal.map(x => x.cash)).toEqual([294]);
     b.finish();
@@ -159,6 +174,10 @@ describe('the agent consumes the settled participant rows', () => {
       expect(a.post).toThrow();
       expect({ ledger: bank.ledger, d, material: bank.loans.material }).toStrictEqual(before);
     };
+    const desks = need(s.entityBooks?.syndications);
+    desks.push({ ...structuredClone(d), id: 2 });
+    reject();
+    desks.pop();
     const funded = need(a.source.funded.pop());
     reject();
     a.source.funded.push(funded);
@@ -172,6 +191,9 @@ describe('the agent consumes the settled participant rows', () => {
     need(sale.accrued[1]).cash++;
     reject();
     need(sale.accrued[1]).cash--;
+    need(a.result.journal[0]).cash++;
+    reject();
+    need(a.result.journal[0]).cash--;
     a.post();
     a.finish();
     const b = month('miss');

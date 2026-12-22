@@ -6,7 +6,7 @@ import { openPeriod } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { retainedPrimaries } from '../bank/matched-book';
 import { cellOf, PAYING } from '../bank/material';
-import { cents } from '../core/money';
+import { cents, roundHalfAway } from '../core/money';
 import type { GameState } from '../game/state';
 import { serviceLedLoan, type LeadReading } from '../industry/led-loans';
 import type { subscribeLoan } from '../industry/loan-subscriptions';
@@ -52,6 +52,13 @@ export function readLedOpening(s: GameState, rights: readonly { loan: LedRight }
       return [];
     }
     check(!seen.has(primary.loan));
+    const file = s.bank.loans.material.loans.find(x => x.id === primary.loan);
+    const { lot, borrower, month } = loan.listing;
+    if (file) check(file.agent === lot.agent && file.borrower === borrower && file.made === month &&
+      file.product === lot.product && file.tier === lot.tier && file.lent === lot.principal - lot.partial &&
+      file.participated === lot.partial && file.share === file.lent / lot.principal &&
+      file.balance > 0 && file.balance <= primary.balance && !file.lead && !file.sbaSold);
+    else check(primary.paying || !primary.balance);
     seen.add(primary.loan);
     return [{ loan: structuredClone(loan), begin: observe(s, primary.loan, primary.rate) }];
   });
@@ -69,6 +76,7 @@ function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedRece
   const item = tape.primary?.service[i], { loan } = title;
   check(item && loan.primary);
   const { begin, close, workout } = item;
+  check(typeof workout === 'boolean' && typeof begin.modified === 'boolean' && typeof close.modified === 'boolean');
   const events = tape.events.filter(e => e.loan === loan.primary?.loan);
   check(begin.stage === (begin.reading.balance ? title.stage : PAYING) &&
     (begin.stage === LATE.liquidation) === !!loan.liquidating);
@@ -121,10 +129,12 @@ function subscription(f: Funded, p: Plan, s: GameState, servicingFee: number) {
 export function prepareLedSettlement(c: Catalog, s: GameState, source: LedSources) {
   const { opening, workouts, funded } = source;
   const material = s.bank.loans.material, month = openPeriod(s.bank.ledger);
+  check(month === s.meta.monthIndex);
   const events = material.agentEvents ?? [], seen = new Set<number>();
   const servicingFee = c.config.sales.participations.servicingFee;
   const deliveries: Delivery[] = [], receipts: LedReceipt[] = [];
   const tapes = new Map<number, LedTape>();
+  const policies: { desk: number; policy: Plan['policy'] }[] = [];
   const old = new Set<number>();
   for (const d of s.entityBooks?.syndications ?? []) {
     const p = d.plan;
@@ -152,6 +162,7 @@ export function prepareLedSettlement(c: Catalog, s: GameState, source: LedSource
     });
     const primary = structuredClone({ desk: d.id, subscriptions, service });
     tapes.set(d.id, primary);
+    policies.push({ desk: d.id, policy: p.policy });
     deliveries.push(...primary.subscriptions.map(x => x.delivery));
     const tape = { primary, readings: service.map(x => x.close.reading), events, opened: [], servicingFee, share: 1 };
     receipts.push(...titles.map((x, i) => receipt(tape, x, i, month)));
@@ -159,18 +170,54 @@ export function prepareLedSettlement(c: Catalog, s: GameState, source: LedSource
   check(deliveries.length === funded.length && receipts.length === opening.length &&
     events.every(e => old.has(e.loan)) && workouts.every(id => old.has(id)) && new Set(workouts).size === workouts.length &&
     material.loans.every(l => l.agent === undefined || seen.has(l.id)));
-  return { deliveries: structuredClone(deliveries), receipts: structuredClone(receipts), tapes };
+  // The caller can add other trades to these arrays without changing
+  // the evidence of the agreed terms or material actions.
+  const evidence = structuredClone({ month, policies, entries: [...tapes], receipts });
+  return { deliveries: structuredClone(deliveries), receipts: structuredClone(receipts), tapes, evidence };
 }
 
 export interface LedSettlement {
   readonly source: LedSources;
+  readonly evidence: ReturnType<typeof prepareLedSettlement>['evidence'];
   readonly result: Settlement;
 }
 
 export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettlement) {
   const batch = prepareLedSettlement(c, s, actual.source);
+  check(same(batch.evidence, actual.evidence));
   const { issued, serviced } = retainedPrimaries(c, s.bank, openPeriod(s.bank.ledger), actual.result);
   check(issued.size === batch.deliveries.length && serviced.size === batch.receipts.length);
+  // Only the primary channel can distribute property in kind. Even in
+  // a mixed batch the amount for each owner must match exactly.
+  const property = new Map<number, number>(), spent = new Map<number, number>();
+  const cash = new Map<number, number>();
+  const primaryOnly = actual.result.issued.length === issued.size && actual.result.serviced.length === serviced.size;
+  for (const issue of actual.result.issued) for (const row of issue.accrued) {
+    if (typeof row.owner === 'number') cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
+  }
+  for (const issue of actual.result.issued) for (const loan of issue.loans) {
+    for (const share of loan.shares) if (typeof share.owner === 'number' && share.owner !== loan.listing.lot.owner)
+      spent.set(share.owner, cents((spent.get(share.owner) ?? 0) + share.cost));
+  }
+  for (const service of actual.result.serviced) for (const row of service.rows) {
+    if (typeof row.owner === 'number') {
+      property.set(row.owner, cents((property.get(row.owner) ?? 0) + row.inKind));
+      cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
+    }
+  }
+  const seen = new Set<number>();
+  for (const row of actual.result.journal) {
+    check(!seen.has(row.bp) && row.spent >= 0 && row.inKind >= 0);
+    seen.add(row.bp);
+    if (primaryOnly) {
+      check(cash.has(row.bank));
+      cash.set(row.bank, cents(Number(cash.get(row.bank)) - row.cash - row.spent));
+    }
+    spent.set(row.bank, cents((spent.get(row.bank) ?? 0) - row.spent));
+    property.set(row.bank, cents((property.get(row.bank) ?? 0) - row.inKind));
+  }
+  check([...property.values(), ...spent.values()].every(x => x === 0));
+  if (primaryOnly) check([...cash.values()].every(x => x === 0));
   return batch.tapes;
 }
 
@@ -197,6 +244,10 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
     for (const e of input.events) {
       if (e.kind === 'taken') check(property && loan.liquidating && !input.close.balance);
       if (e.kind === 'sold') check(!property);
+      if (e.kind === 'forgiven') check(e.amount > 0 && c.config.workouts.programs.some((program, j) =>
+        c.programApplies[j]?.[loan.listing.lot.product] && program.takeUp > 0 &&
+        e.amount === Math.min(e.before, roundHalfAway(e.before * program.forgiven)) &&
+        (e.back ?? 0) === roundHalfAway(e.amount * program.recovered)));
     }
     const expected = serviceLedLoan(c.credit, loan, input);
     const { liquidating, ...next }: LedRight = expected.loan;
@@ -222,6 +273,7 @@ export function executeLed(c: Catalog, p: Plan, tape: Tape, book: Book, result?:
         Math.floor(c.config.syndications.panel.monthly / p.stress)));
     const { delivery, desk } = sub, { primary, match } = delivery;
     const { listing } = match, { lot } = listing;
+    check([p.slots, p.capacity, p.room, p.legal, p.house, p.seats].every(v => cents(v) >= 0));
     const terms = leadTerms(led.asked, { legal: p.legal, house: p.house, hold: p.policy.hold,
       skin: c.config.syndications.skin, slots: p.slots - i, room: p.room - placed });
     check(terms.led && terms.retained === led.retained && terms.placed === led.placed &&
