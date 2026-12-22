@@ -1,0 +1,8 @@
+# Stage 27 C · authority for the missed-payment fixture
+
+22 December 2026. The owner responded to s27-c9-missed-choice.md (SHA256 3b4d4f671e79492528a9fb40b2855655ffe479b1c01e6ad4de6cacc98c5c6c05) after released checkpoint 341, 67f6f0434ad4505884840a24b5cc72ab62c3c899, candidate 88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6.
+
+> I approve the recommended seeded missed-payment fixture change, preserving all assertions and retaining the original hand edit as a corruption test. Continue through Stage 36. Do not merge or deploy.
+
+Only the manual missed setup in test/syndication-held.test.ts is covered here. Use a reproducible actual missed payment, fully settled on the approved funded path. Preserve all existing assertions, six standings, controls, both enforcement settings, projection, replay, continuation, prior negative cases and the exact hand mutation in test/led-agent.test.ts. See C6f and C9 decisions and original fixture hashes. No other inherited changes, loosened checks, new rounds, gate exception, merge or deployment. STATUS 21 still due at Stage 36. No supplied games, W13, chain or re-pin used. Keep all failures. Prior ABC reviews and five spent corrections unchanged.
+GitHub and the existing working copy checked. Stages 25 and 26 checks on exact SHA and ref, 6/6 each with consolidation 156526489612 and 157022682903 respectively, 2740/88 and 2935/88 exactly once. Frozen dependencies, recovery tests 12/12, 342 verified manifests and 495 distinct blobs, identical restored candidate with 47 files and 210 evidence documents, verified Stage 26 receipt and live lease at acquisition 342.

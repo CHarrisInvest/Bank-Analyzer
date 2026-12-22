@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 342,
+  "sequence": 343,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T05:57:23.868Z"
+    "heartbeat": "2026-12-22T05:58:31.591Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
@@ -1169,6 +1169,13 @@
       "sha256": "0f82904e42ce249b7c529b42fd53ecdff56cd7a28f9e9e361f2435c119d7aef6"
     },
     {
+      "path": "s27-c9-missed-approval.md",
+      "mode": "100644",
+      "blob": "404e4a7a6593939e58445fc983793fa61f12972f",
+      "bytes": 1608,
+      "sha256": "63cf8edf862d828d55a172dbe75020281067bba13d97875f7c3d9069be988923"
+    },
+    {
       "path": "s27-c9-missed-choice.md",
       "mode": "100644",
       "blob": "78587b125efbec35a4aa39b0bf950f567dcf3a45",
@@ -1195,6 +1202,13 @@
       "blob": "21c599abe85e3a46700ea219eb569010760fc9e4",
       "bytes": 6141,
       "sha256": "3300c7628e959b3156257793cca4219a4b383a5ead969972c992d3e5def923ed"
+    },
+    {
+      "path": "s27-c9m-scope.md",
+      "mode": "100644",
+      "blob": "daf79726534c6a73d37b9002c669477a97456da7",
+      "bytes": 1780,
+      "sha256": "3cc417826467b41fac119b73cca4942c105fc854b7eb410258d423605bc9f920"
     },
     {
       "path": "s27-checklist.md",
@@ -1817,9 +1831,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BLOCKED",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2680,7 +2694,8 @@
       "C first bounded assignment starts with the approved origination and close split. See s27-c-scope.md, s27-rb.md. No change to history, gates, budgets or attempts.",
       "Owner approved the matched-loan shared accounting record, preserving ordinary AI behavior and historical replay. See s27-matched-approval.md and s27-accounting-choice.md. No new correction or gate waiver.",
       "Owner approved the fully funded at-face-value rule for new syndications only. See s27-c6-approval.md and s27-c6-funding-choice.md. No sixth correction.",
-      "Owner approved the two live syndication test setups only, retaining every assertion and adding original setup refusal proof. See s27-c6f-approval.md. No sixth fix."
+      "Owner approved the two live syndication test setups only, retaining every assertion and adding original setup refusal proof. See s27-c6f-approval.md. No sixth fix.",
+      "Owner approved the seeded missed-payment setup only in syndication-held.test.ts, keeping every assertion and preserving the prior manual mutation as corruption evidence. See s27-c9-missed-approval.md. No sixth correction."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -2733,17 +2748,15 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [
-      "Owner decision on the separate inherited missed-payment setup. The two-field hand edit breaks a real funded close. See s27-c9-missed-choice.md and s27-c9.md. No permission assumed from C6f."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Await owner on s27-c9-missed-choice.md. On approval record the narrow fixture exception. Continue initial C with fresh builders for a real seeded miss, provisional funded formation, individual retained recoveries and joint 11a settlement. Preserve all evidence, guards and remaining checks. No sixth fix."
+    "nextAction": "C9m fresh scratch-only builder to prepare seeded miss selection on invented games for coordinator capture, preserve baseline pending real funding and live proof."
   },
-  "parent": "67f6f0434ad4505884840a24b5cc72ab62c3c899",
-  "event": "acquire",
-  "nonce": "b4fddc0d-49a8-4705-9bd5-06eaf45a21a1",
-  "recordedAt": "2026-12-22T05:57:23.868Z"
+  "parent": "a21a106080b37d1213cc101cfc7618cf607b9701",
+  "event": "save",
+  "nonce": "d68c73ac-6a90-4dc0-87b3-d0979c5342e8",
+  "recordedAt": "2026-12-22T05:58:31.591Z"
 }
