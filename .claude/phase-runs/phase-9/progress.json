@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 444,
+  "sequence": 445,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:11:56.379Z"
+    "heartbeat": "2026-12-22T10:14:08.882Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "44d28e846c2c6e57d92defd03040e14a6eade8f1",
@@ -1636,6 +1636,27 @@
       "blob": "9922a7ceddbeb79386e0c70c0ecde46af2e13984",
       "bytes": 1955,
       "sha256": "98d429dcebbe6195559269f5603dc0f444e7ca6800b4618a4f401eeb219f3078"
+    },
+    {
+      "path": "s27-c23a-sim.json",
+      "mode": "100644",
+      "blob": "84d8f5e72597c5aebb3523066e3f2e9687971da8",
+      "bytes": 501,
+      "sha256": "25f09ebac588b0256908bb26088f2c6b66d52cb72ab31f5154a150cde83b20b7"
+    },
+    {
+      "path": "s27-c23a.md",
+      "mode": "100644",
+      "blob": "b22a7e9ccd2739c6c59fa2e83c9112c063fd0c15",
+      "bytes": 3868,
+      "sha256": "e30e7c0e411f589400846264f92cf4390557bff42b768dcfaa9c7fef2621d2d7"
+    },
+    {
+      "path": "s27-c24-scope.md",
+      "mode": "100644",
+      "blob": "91ea9cb26af38a2f79f9ca6d340b962547f8e4fa",
+      "bytes": 4258,
+      "sha256": "8d5a55e4280023b36ce4e5598daf7a53931b2073f101bc2558b6ae07296f15c6"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -4010,7 +4031,9 @@
       {
         "id": "s27-c23a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c23a-sim.json"
       }
     ],
     "decisions": [
@@ -4081,10 +4104,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C23a office setup and original claim tests passed. ESLint and Vitest exit 0, 77/77 across five files. Capture sim typecheck before next assignment."
+    "nextAction": "C23a all checks passed. C24 retained piece ownership and entitlements under existing authority. No live integration yet. Pause before checks."
   },
-  "parent": "11d95bcc46b2ae29434006391397cf4504a6219f",
+  "parent": "5094f6eabfad942af48517ba02cce859d0416c3a",
   "event": "save",
-  "nonce": "2b365a8e-3faa-41bf-becb-70cb6db111a3",
-  "recordedAt": "2026-12-22T10:11:56.379Z"
+  "nonce": "e7cdc858-7a1b-471a-99d5-b46966b75c1b",
+  "recordedAt": "2026-12-22T10:14:08.882Z"
 }
