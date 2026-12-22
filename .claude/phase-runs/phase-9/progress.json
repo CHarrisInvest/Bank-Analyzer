@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 275,
+  "sequence": 276,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:18:00.759Z"
+    "heartbeat": "2026-12-22T00:18:47.036Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "80435885d3043df70d689fbb99a955de5c5c16bb",
@@ -614,6 +614,13 @@
       "blob": "6113ec9ba7e949663bdc95012f836ff00bed50fc",
       "bytes": 7592,
       "sha256": "3cb37f6794db7be7e9fe0d43d257930eea6d9437a7148674e111d766801e3569"
+    },
+    {
+      "path": "s27-c3-scope.md",
+      "mode": "100644",
+      "blob": "cabc0c5452368e0e53b4fe07d952d6374ec9f339",
+      "bytes": 2044,
+      "sha256": "e87a2b1ef4a929a1e4225ff3155fd67fd6149a3a3ca425d46127bfd9cc2f4607"
     },
     {
       "path": "s27-checklist.md",
@@ -1236,13 +1243,10 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
-    "completedUnits": [
-      "A",
-      "B"
-    ],
+    "role": "builder",
+    "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
       {
@@ -1926,7 +1930,8 @@
       "The owner decision requested at C1 is resolved by s27-matched-approval.md. The inherited timing failure still requires investigation.",
       "On resumption, checks for competing processes and vmstat 2 5 after startup show an idle window, 98.6% idle, 1.2% host steal, zero additional cgroup throttling. New diagnostic verifies the full franchise file on unchanged 32e7dbf0 with simultaneous steal measurements. Original 20s limit, VITEST_MAX_WORKERS=1. No chain or supplied games.",
       "Unchanged candidate passed the full franchise file under original limit 27/27, real capture exit 0. See s27-c1-idle-check.md. Host scheduling variable. Preserve all preceding timeouts, use real subprocess receipts, and reserve W13 for idle hardware.",
-      "Control diagnostic complete. Official Stage 26 repeated 22057ms timeout at franchise.test.ts:451, 26/27. Stage 27 candidate 27/27. Preserve all timing results in s27-c1-control-check.md. Variable host steal requires readiness checks before W13. No deadlines changed and no stage-wide pass."
+      "Control diagnostic complete. Official Stage 26 repeated 22057ms timeout at franchise.test.ts:451, 26/27. Stage 27 candidate 27/27. Preserve all timing results in s27-c1-control-check.md. Variable host steal requires readiness checks before W13. No deadlines changed and no stage-wide pass.",
+      "C3 will extend A inventory on matched positions and interact with B. Reopen affected A/B for fresh review with C. Earlier A and B pass evidence preserved. No new correction or change to frozen gates."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1945,10 +1950,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C2 shared record and accounting focused checks green. Continue C with fresh AI book integration builder. No unit C verdict. Preserve owner approval and s27-c2.md."
+    "nextAction": "Fresh initial C3 assignment /workspace/scratch/stage27/c3. Integrate approved shared accounting on AI books. Recheck A/B affected readers and dependents before D."
   },
-  "parent": "12fc6859b09b4a02a4db39e0b0d4e0d05349527e",
+  "parent": "ae4155a21048d194fbfd6ae8682c145e5a423f1a",
   "event": "save",
-  "nonce": "72f4dbee-6a82-47f4-b678-40482d13051b",
-  "recordedAt": "2026-12-22T00:18:00.759Z"
+  "nonce": "c3ca0a73-f387-4154-86bb-67c3443bab0f",
+  "recordedAt": "2026-12-22T00:18:47.036Z"
 }
