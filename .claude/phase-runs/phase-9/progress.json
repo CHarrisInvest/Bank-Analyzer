@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 307,
+  "sequence": 308,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:37:17.852Z"
+    "heartbeat": "2026-12-22T02:41:45.496Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
+  "candidate": "58f668574461eb0aa3bac5f03295223001704691",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -112,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
       "mode": "100644",
-      "blob": "217523bd0648fbab3b6a9197f51896d8aa644358",
-      "bytes": 23358,
-      "sha256": "062d0e59c3820211d9e44e50cdc0167dd031dd48eaf562dfd54a3483ba900556"
+      "blob": "d8664ba55847e3bbf28024f4826e4d73ce7cd43a",
+      "bytes": 24717,
+      "sha256": "661324c0c85ac7e4200a44d76355b5b3b979cd704974ee1f039d30565663ea49"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -2339,8 +2339,8 @@
     "ciCheck": null,
     "nextAction": "Fresh C6 builder to implement real quarterly primary commitments at face. Pause before focused verification. See s27-c6-scope.md."
   },
-  "parent": "ec50a5041b5b8dca7ee1881d73cea78343a1dcf2",
-  "event": "save",
-  "nonce": "c5411bcc-581a-4d2e-b901-4f38304a50de",
-  "recordedAt": "2026-12-22T02:37:17.852Z"
+  "parent": "66f1e7f094df2e8eb16dbaf7fe0a12d5b88002de",
+  "event": "autosave",
+  "nonce": "798cc6e0-81c6-448b-a88c-c621d3976a3f",
+  "recordedAt": "2026-12-22T02:41:45.496Z"
 }

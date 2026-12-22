@@ -214,7 +214,9 @@ function limits(x: Limits) {
   return { cash: Number(amount(x.cash)), principal: Number(amount(x.principal)), perBorrower: amount(x.perBorrower) };
 }
 
-function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction,
+type LoanLock = Pick<LoanAuction, 'month' | 'room' | 'failed'>;
+
+function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanLock,
   spent: ReadonlyMap<Bank, number>, sold: ReadonlyMap<string, number>) {
   const seen = new Set<Bank>();
   return [...input.room.plans].sort((a, b) => a.bank - b.bank).flatMap((plan) => {
@@ -300,17 +302,12 @@ function compare(a: LoanListing, b: LoanListing) {
     x.tier - y.tier || x.cell - y.cell || (x.material ?? 0) - (y.material ?? 0);
 }
 
-/** Build the winning fills. The caller replaces the returned reservations
- * with actual settled positions and refreshes claims after runoff. A failed
- * funding run is replaced from the original snapshot, never added to it.
- * Cache completed looks by order across such a retry. Book a performed
- * look once, even where a changed funding decision leaves no purchase.
- */
-export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction) {
+/** Private working balances for a single clearing. Both primary and
+ * secondary buyers consume the same authority and the same opening cash.
+ * Only publish remaining() after accepting the batch in full. */
+export function openLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanLock) {
   const { month, room } = input;
   amount(month);
-  const signed = input.signed?.month === month ? input.signed : undefined;
-  const { sales, bids } = signatures(c, signed);
   const priorBatch = room.batch?.month === month ? room.batch : undefined;
   const spent = new Map(priorBatch?.spent.map((x) => [x.bank, Number(amount(x.cash))]));
   const sold = new Map(priorBatch?.sold.map((x) => [`${x.bank}:${x.book}`, Number(amount(x.principal))]));
@@ -318,6 +315,89 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
   const banks = new Map(desks.map((x) => [x.room.bank, x]));
   const player = room.player && limits(room.player);
   const used = new Set(priorBatch?.used);
+  const exposure = new Map<string, { buyer: Bank; borrower: string; principal: number }>();
+  const account = (bank: Bank, borrower: string) => {
+    const label = `${bank}:${borrower}`;
+    let row = exposure.get(label);
+    if (!row) {
+      row = { buyer: bank, borrower, principal: 0 };
+      exposure.set(label, row);
+    }
+    return row;
+  };
+  for (const row of room.exposure ?? []) {
+    check(!exposure.has(`${row.buyer}:${row.borrower}`) && !!row.borrower);
+    account(row.buyer, row.borrower).principal = amount(row.principal);
+  }
+
+  const buyers = model.books.map(() => [] as { desk: Desk; order: Desk['room']['orders'][number] }[]);
+  for (const desk of desks) if (desk.pocket) {
+    for (const order of desk.room.orders) if (order.buy) buyers[order.book]?.push({ desk, order });
+  }
+
+  function bankBids(lot: LoanLot, quote: ReturnType<typeof loanQuote>, minimum: number) {
+    const offers: { buyer: BankOrders['bank']; price: number; desk: Desk; order: Desk['room']['orders'][number] }[] = [];
+    for (const { desk, order } of buyers[quote.book] ?? []) {
+      const { bank, principal, cash, creRoom } = desk.room;
+      if (!canTrade(lot, bank) || !order.buy || !principal || !cash || !desk.pocket || (order.cre && !creRoom)) continue;
+      if (!(standardsAt(model, Number(s.standards[bank]), (r) => Number(r.approval[lot.tier])) > 0)) continue;
+      const price = quote.price(Number(s.loanPosture[bank]));
+      if (price >= minimum) offers.push({ buyer: bank, price, desk, order });
+    }
+    return offers;
+  }
+
+  function limit({ buyer, desk, order, price }: Bid, borrower: string, wanted: number) {
+    const funds = desk?.room ?? player;
+    if (!funds) throw new RangeError('Missing buyer limits');
+    const prior = exposure.get(`${buyer}:${borrower}`)?.principal ?? 0;
+    const withinLimit = Math.min(wanted, Math.max(0, funds.perBorrower - prior));
+    let n = Math.min(withinLimit, funds.principal);
+    if (desk && order) n = Math.min(n, order.buy, order.cre ? desk.room.creRoom : n);
+    return { withinLimit, principal: affordable(n, Math.min(funds.cash, desk?.pocket ?? funds.cash), price) };
+  }
+
+  function reserve({ buyer, desk, order }: Bid, borrower: string, n: number, consideration: number) {
+    if (buyer === 'outside') return;
+    const funds = desk?.room ?? player;
+    if (!funds) throw new RangeError('Missing buyer limits');
+    funds.cash -= consideration;
+    funds.principal -= n;
+    account(buyer, borrower).principal += n;
+    if (desk && order) {
+      spent.set(desk.room.bank, amount((spent.get(desk.room.bank) ?? 0) + consideration));
+      desk.pocket -= consideration;
+      order.buy -= n;
+      if (order.cre) desk.room.creRoom -= n;
+    }
+  }
+
+  const remaining = (): LoanReservations => ({
+    plans: desks.map((d) => d.room), ...(player && { player }),
+    exposure: [...exposure.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, row]) => row),
+    batch: {
+      month, used: [...used].sort(),
+      spent: [...spent.entries()].sort(([a], [b]) => a - b).map(([bank, cash]) => ({ bank, cash })),
+      sold: desks.flatMap(({ room: { bank, orders } }) => orders.flatMap(({ book }) => {
+        const principal = sold.get(`${bank}:${book}`);
+        return principal ? [{ bank, book, principal }] : [];
+      })),
+    },
+  });
+  return { banks, player, used, sold, bankBids, limit, reserve, remaining };
+}
+
+/** Build the winning fills. The caller replaces the returned reservations
+ * with actual settled positions and refreshes claims after runoff. A failed
+ * funding run is replaced from the original snapshot, never added to it.
+ * Cache completed looks by order across such a retry. Book a performed
+ * look once, even where a changed funding decision leaves no purchase.
+ */
+export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction) {
+  const { month } = input;
+  const signed = input.signed?.month === month ? input.signed : undefined;
+  const { sales, bids } = signatures(c, signed);
+  const { banks, player, used, sold, bankBids, limit, reserve, remaining } = openLoanBids(c, model, s, runs, input);
   // A replacement run releases provisional principal, never the expense
   // of a performed look. Protect even a later order's sunk cost before
   // giving an earlier order the money to take a newly available slice.
@@ -340,26 +420,6 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     reserved.add(at);
   }
   const supply = new Map<string, Map<string, LoanLot>>();
-  const exposure = new Map<string, { buyer: Bank; borrower: string; principal: number }>();
-  const account = (bank: Bank, borrower: string) => {
-    const label = `${bank}:${borrower}`;
-    let row = exposure.get(label);
-    if (!row) {
-      row = { buyer: bank, borrower, principal: 0 };
-      exposure.set(label, row);
-    }
-    return row;
-  };
-  for (const row of room.exposure ?? []) {
-    check(!exposure.has(`${row.buyer}:${row.borrower}`) && !!row.borrower);
-    account(row.buyer, row.borrower).principal = amount(row.principal);
-  }
-
-  const buyers = model.books.map(() => [] as { desk: Desk; order: Desk['room']['orders'][number] }[]);
-  for (const desk of desks) if (desk.pocket) {
-    for (const order of desk.room.orders) if (order.buy) buyers[order.book]?.push({ desk, order });
-  }
-
   const matches: LoanMatch[] = [];
   // 9.26.27: buyers signing several offers commit their shared room in
   // signature order. A permutation of the tapes does not change that order.
@@ -397,14 +457,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
       const current = available.get(at);
       if (!current || !sameLot(current, lot)) continue;
     }
-    const offers: Bid[] = [];
-    for (const { desk, order } of buyers[quote.book] ?? []) {
-      const { bank, principal, cash, creRoom } = desk.room;
-      if (!canTrade(lot, bank) || !order.buy || !principal || !cash || !desk.pocket || (order.cre && !creRoom)) continue;
-      if (!(standardsAt(model, Number(s.standards[bank]), (r) => Number(r.approval[lot.tier])) > 0)) continue;
-      const price = quote.price(Number(s.loanPosture[bank]));
-      if (price >= quote.reserve) offers.push({ buyer: bank, price, desk, order });
-    }
+    const offers: Bid[] = bankBids(lot, quote, quote.reserve);
     const bid = bids.get(at);
     if (player && bid && canTrade(lot, 'player') && !input.failed?.has('player') &&
       !used.has(`${month}:order:${bid.order.offer}`) && bid.offer.price >= quote.reserve &&
@@ -416,7 +469,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     let look: LoanMatch['look'];
     let shortfall: LoanMatch['shortfall'];
     for (const offer of offers.sort((a, b) => b.price - a.price || id(a.buyer) - id(b.buyer))) {
-      const { buyer, price, desk, order } = offer;
+      const { buyer, price, desk } = offer;
       let n = left;
       if (seller && sellOrder) n = Math.min(n, seller.room.saleRoom, sellOrder.sell);
       if (!n) break;
@@ -443,30 +496,17 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
           }
           if (look.declined) continue;
         }
-        const prior = exposure.get(`${buyer}:${borrower}`)?.principal ?? 0;
-        const wanted = n, withinLimit = Math.min(n, Math.max(0, funds.perBorrower - prior));
-        n = Math.min(withinLimit, funds.principal);
-        if (desk && order) n = Math.min(n, order.buy, order.cre ? desk.room.creRoom : n);
-        n = affordable(n, Math.min(funds.cash, desk?.pocket ?? funds.cash), price);
+        const wanted = n;
+        const bounded = limit(offer, borrower, wanted);
+        const { withinLimit } = bounded;
+        n = bounded.principal;
         if (offer.signed && n < wanted)
           shortfall = { offer: offer.signed.offer, overLimit: wanted - withinLimit, unfunded: withinLimit - n };
       }
       if (!n || (right === 'whole' && lot.material !== undefined && n < left)) continue;
       const consideration = amount(roundHalfAway(n * price));
       if (!consideration) continue;
-      if (buyer !== 'outside') {
-        const funds = desk?.room ?? player;
-        if (!funds) throw new RangeError('Missing buyer limits');
-        funds.cash -= consideration;
-        funds.principal -= n;
-        account(buyer, borrower).principal += n;
-        if (desk && order) {
-          spent.set(desk.room.bank, amount((spent.get(desk.room.bank) ?? 0) + consideration));
-          desk.pocket -= consideration;
-          order.buy -= n;
-          if (order.cre) desk.room.creRoom -= n;
-        }
-      }
+      reserve(offer, borrower, n, consideration);
       if (seller && sellOrder) {
         const label = `${seller.room.bank}:${sellOrder.book}`;
         sold.set(label, amount((sold.get(label) ?? 0) + n));
@@ -481,17 +521,5 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     matches[matches.length - 1] = { listing, fills, unfilled: left, ...(look && { look }), ...(shortfall && { shortfall }) };
   }
   for (const look of completed.values()) used.add(`${month}:order:${look.offer}`);
-  const remaining: LoanReservations = {
-    plans: desks.map((d) => d.room), ...(player && { player }),
-    exposure: [...exposure.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, row]) => row),
-    batch: {
-      month, used: [...used].sort(),
-      spent: [...spent.entries()].sort(([a], [b]) => a - b).map(([bank, cash]) => ({ bank, cash })),
-      sold: desks.flatMap(({ room: { bank, orders } }) => orders.flatMap(({ book }) => {
-        const principal = sold.get(`${bank}:${book}`);
-        return principal ? [{ bank, book, principal }] : [];
-      })),
-    },
-  };
-  return { matches, remaining };
+  return { matches, remaining: remaining() };
 }
