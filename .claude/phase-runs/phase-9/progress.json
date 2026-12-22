@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 290,
+  "sequence": 291,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:10:59.249Z"
+    "heartbeat": "2026-12-22T01:15:23.852Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
+  "candidate": "8fe4955f789f4c6939ab58e19cb854f5836f8580",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -45,6 +45,27 @@
       "blob": "0a2335077b598b1894b88f5edada418115d64305",
       "bytes": 604,
       "sha256": "db67bcc47b0dadd70ca5eeb3054400327c9839c4c9ab6222f254901bd3aa7a65"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/bank.ts",
+      "mode": "100644",
+      "blob": "061f53f4b9a5f9d8c90dd40fb32a12052d24869a",
+      "bytes": 24398,
+      "sha256": "20f7edfc894f4db18229ad6409b6663a702869cea0322ae6c5aec454d13aed6d"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/capital.ts",
+      "mode": "100644",
+      "blob": "6128211844549ea8ce2402b43494d76628756616",
+      "bytes": 33514,
+      "sha256": "857df04bc0daeb07079f6b3853c2ed3f9046d7669e5d3f8ed4c754fb8ab0cc16"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/loan-book.ts",
+      "mode": "100644",
+      "blob": "88770d83ab60455295a3bd415a585bc71fd7ba6c",
+      "bytes": 61654,
+      "sha256": "360fe3c950d8a91ed75803ef2d045d4f5573d8cbcdc5de68e8ab8327b88727fa"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
@@ -2141,8 +2162,8 @@
     "ciCheck": null,
     "nextAction": "Resume C4 unchanged with fresh c4a builder, supervised edits and new checks. Pause before running tests."
   },
-  "parent": "aff05dc375ee82df29c20588d0fd1004de904dd3",
-  "event": "save",
-  "nonce": "80ecf6ce-0dab-445d-b174-fb6582ccffaf",
-  "recordedAt": "2026-12-22T01:10:59.249Z"
+  "parent": "b8ecc5a35f6b9b13da86da175779ccb9c319045c",
+  "event": "autosave",
+  "nonce": "e2b7b691-164b-4833-bf2d-69ab80fae9f9",
+  "recordedAt": "2026-12-22T01:15:23.852Z"
 }
