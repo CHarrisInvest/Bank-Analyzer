@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 423,
+  "sequence": 424,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:23:51.614Z"
+    "heartbeat": "2026-12-22T09:25:56.897Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "b5bcb8b38f97fd4f531aede570c8895873ba0983",
+  "candidate": "a2ec774b7ac4b283e69ab8ff1fb1f994b3296fa0",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -150,6 +150,13 @@
       "blob": "339f921058a7af62a043811a3774f375890bc5c2",
       "bytes": 15687,
       "sha256": "923931c854b028ab7a09780cc28a5515588c23133d749960337fa4ab6bb256f8"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/loan-purchases.ts",
+      "mode": "100644",
+      "blob": "91c21e635872275964ed7a5cd38f6f453ec56aba",
+      "bytes": 8548,
+      "sha256": "b82157869be24ccba344195a92960a2741f2a5618cf27fb054412b452d162124"
     },
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
@@ -451,6 +458,13 @@
       "blob": "e8c19f3af26280c27631ae8b9c5af39ae4df3497",
       "bytes": 22675,
       "sha256": "cdd467bc5079b3d2e42b52b98b4ebeebeed796d6a847442cd9ca30c527367422"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-purchases.test.ts",
+      "mode": "100644",
+      "blob": "d3527d7bbdf3e572afc8785f34c6c4dc224c1605",
+      "bytes": 13597,
+      "sha256": "7fd4f3a4c52826e3653251eb28192a15289576d0d44156867bdb652037455d9c"
     },
     {
       "path": "denovo/packages/sim/test/loan-subscriptions.test.ts",
@@ -3826,8 +3840,8 @@
     "ciCheck": null,
     "nextAction": "C20a ESLint, 59 tests and types passed. Initial C21 record only signed purchases and actual completed look charges per B and STATUS 17. Pause before checks."
   },
-  "parent": "f73146a7bc3f4d1d240528a3566680dca15da878",
+  "parent": "aa18ef48f7e021704f25243351cc57f981730ed5",
   "event": "autosave",
-  "nonce": "b62a62fe-e4f5-4c9a-92fa-9d70c9a50731",
-  "recordedAt": "2026-12-22T09:23:51.614Z"
+  "nonce": "38879e85-26b4-48c8-a481-7ec5d4dbb530",
+  "recordedAt": "2026-12-22T09:25:56.897Z"
 }
