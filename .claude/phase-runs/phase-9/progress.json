@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 427,
+  "sequence": 428,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:31:46.736Z"
+    "heartbeat": "2026-12-22T09:33:53.723Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "11c71cf751377c7da93071eed58aef801d46f300",
@@ -1503,6 +1503,27 @@
       "blob": "fc99bd16fe4d8a6cab943f4649f0da23339e20cf",
       "bytes": 3153,
       "sha256": "cf6e1f1c58601830daeb743ae6368fda1b51520c7047d49234be101773c27c96"
+    },
+    {
+      "path": "s27-c21-sim.json",
+      "mode": "100644",
+      "blob": "6127592d31439963095bc3c5ceb2ae534ebc42d0",
+      "bytes": 500,
+      "sha256": "c564721127750fe2fc334abe1e1d116fcfcc6830a0fd6dd518a2041063f389a5"
+    },
+    {
+      "path": "s27-c21.md",
+      "mode": "100644",
+      "blob": "368b2db98f0658099021e3e6fdeb52686e0295cb",
+      "bytes": 8361,
+      "sha256": "4ae0d7967eabc72d59f0e8feb4805625cb154e98009772ce5596bd1af8ab1fc8"
+    },
+    {
+      "path": "s27-c22-scope.md",
+      "mode": "100644",
+      "blob": "e27c36cffdd53350afda0d6b789c7fa2f726917a",
+      "bytes": 3206,
+      "sha256": "cf172bdddc8e331567c705497d70f063a2d7e977b38ad33f41f97cc265ba8a18"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3793,7 +3814,9 @@
       {
         "id": "s27-c21-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c21-sim.json"
       }
     ],
     "decisions": [
@@ -3864,10 +3887,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C21 ESLint and Vitest exit 0, 75/75 across four files. Capture sim typecheck before next assignment."
+    "nextAction": "C21 signed review charges, mixed receipts and sim types passed. Initial C22 player whole delivery per scope, no live wiring. Pause before checks."
   },
-  "parent": "3dc57afcd4e0d244f7a98396609c94ff54b9455f",
+  "parent": "81b62c2bf2eaea3ff12b7ff47b63a38970758c39",
   "event": "save",
-  "nonce": "a6ace859-23ba-4327-995e-28c0871fb025",
-  "recordedAt": "2026-12-22T09:31:46.736Z"
+  "nonce": "7e568ee5-951d-43a7-85ab-e0564537c787",
+  "recordedAt": "2026-12-22T09:33:53.723Z"
 }
