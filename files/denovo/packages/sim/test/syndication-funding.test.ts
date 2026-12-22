@@ -113,6 +113,7 @@ function checkPlacement(q: BankConfig, original: boolean) {
   expect(principal).toBeGreaterThanOrEqual(retained);
   const room = { plans, player: { cash, principal, perBorrower: legal } };
   const market = saleMarketOf(c, s.macro), before = structuredClone({ room, desk });
+  const sheet = industry.sheet.slice(), balances = bank.ledger.balances.slice(), entries = bank.ledger.journal.length;
   const conditions = playerConditions(c, live.regional, null, s, createConditionsWork(c), false);
   const { credit } = c, id = material.nextId, borrower = 'Pine Grove Machinery';
   expect(material.loans.some((l) => l.id === id || l.borrower === borrower)).toBe(false);
@@ -168,6 +169,9 @@ function checkPlacement(q: BankConfig, original: boolean) {
   }
   expect(active).toBeGreaterThan(0);
   expect({ room, desk }).toEqual(before);
+  expect(industry.sheet).toEqual(sheet);
+  expect(bank.ledger.balances).toEqual(balances);
+  expect(bank.ledger.journal).toHaveLength(entries);
   expect(material.nextId).toBe(id);
   expect(material.loans.some((l) => l.id === id)).toBe(false);
 }

@@ -1,0 +1,24 @@
+{
+  "before": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
+  "after": "10f529604cbb7333b7d2fec2feff112e295fd99e",
+  "files": [
+    {
+      "file": "denovo/packages/sim/test/syndication-held.test.ts",
+      "old": "dd8b3292adad8f4788efe5cf510b5cfb2976ed27f36b14ca002f7f15452543ef",
+      "new": "bdd2b18782bd20ddc2731b06d733a73217651d0695a27afce00a5a8e75c12853",
+      "unchangedTailFromOldLine": 63,
+      "tailDigest": "56419d564bbe941c0e43aba15b6963261b642a4560c6f92c40c1906eadc5618b",
+      "testExpectThrowLines": 76,
+      "equalLinesDigest": "f9a32f938c038cbb3363bdf0f2cb35236afc958b243b1035353d66f0d86c3bb5"
+    },
+    {
+      "file": "denovo/packages/sim/test/syndication-capital.test.ts",
+      "old": "8daa27e9c0932bc7c47726845ed7abd71d6a4a6b165435e28f9b2fe2e6b2352e",
+      "new": "b365715b423636dc6f5798ffc7d5d4275d7c6c2cc5d9fbc957aed595895a470c",
+      "unchangedTailFromOldLine": 405,
+      "tailDigest": "c8e550b7f7f2a414614bd93aa741854ff3522906b7ce1d0067be30dc31f6b103",
+      "testExpectThrowLines": 115,
+      "equalLinesDigest": "411b8f95276c52cde1abaafa5170305382adbd386bce004126cb585e0d84fc3c"
+    }
+  ]
+}
