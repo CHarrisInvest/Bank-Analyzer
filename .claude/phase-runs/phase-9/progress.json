@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 393,
+  "sequence": 394,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:04:08.003Z"
+    "heartbeat": "2026-12-22T08:06:07.864Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d2e16405cac5bf5d56e742b3d3a25b1a81914fee",
@@ -1132,6 +1132,27 @@
       "blob": "48fb1f8a1828cf2fe3b28a07bc2539fa6b2315a7",
       "bytes": 1875,
       "sha256": "bac8e03785103f7a177d5b0377aeba7bcdc266df11a6757d1e9ad1a55c05246c"
+    },
+    {
+      "path": "s27-c16a-sim.json",
+      "mode": "100644",
+      "blob": "94f550738351a77a1aa93f0e1093983b35b4ba56",
+      "bytes": 501,
+      "sha256": "9097d5d2308a8f2791c10d2e91c87183969160b9862a8b0d2536d0291558d022"
+    },
+    {
+      "path": "s27-c16a.md",
+      "mode": "100644",
+      "blob": "4ac480c37da2fc146998872d936e24a9059db3f0",
+      "bytes": 3776,
+      "sha256": "29e6ddcac69b9381e35890be9f16cfe65a05acad043931fd09eaa49413c9ed1f"
+    },
+    {
+      "path": "s27-c17-scope.md",
+      "mode": "100644",
+      "blob": "99c1d6871685412f2227550afb59db158706d18a",
+      "bytes": 4745,
+      "sha256": "fb27045c6ce2fff7b16bfe7a0f556d62ca682ac1bb9b0c17304529d90117021e"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3303,7 +3324,9 @@
       {
         "id": "s27-c16a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c16a-sim.json"
       }
     ],
     "decisions": [
@@ -3374,10 +3397,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C16a new paired warmup ESLint and Vitest exit 0. All 37 across five files passed. Capture sim typecheck before primary integration."
+    "nextAction": "C16a ESLint, 37/37 and sim types passed. Initial C17 connects real primary issuance and servicing to the monthly game. Prove funded miss and thin refusal before inherited setup changes. Pause before checks."
   },
-  "parent": "d30c8b00fa4ba41401fa78e8a9941e9bb0ffa8ec",
+  "parent": "6dab7dea85b4cde58a4d9c842fc63a4de74ee900",
   "event": "save",
-  "nonce": "f9f38e8f-53a3-4cf0-bc37-046d815a9cc4",
-  "recordedAt": "2026-12-22T08:04:08.003Z"
+  "nonce": "fee9924e-4eea-4d3b-97c5-0626c7ba2cc5",
+  "recordedAt": "2026-12-22T08:06:07.864Z"
 }
