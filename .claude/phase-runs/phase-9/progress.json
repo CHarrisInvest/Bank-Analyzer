@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 399,
+  "sequence": 400,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:18:37.586Z"
+    "heartbeat": "2026-12-22T08:20:55.418Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d4687a4e7aae08c83e5725a2fb084b7a9780e7c2",
@@ -1230,6 +1230,27 @@
       "blob": "99c1d6871685412f2227550afb59db158706d18a",
       "bytes": 4745,
       "sha256": "fb27045c6ce2fff7b16bfe7a0f556d62ca682ac1bb9b0c17304529d90117021e"
+    },
+    {
+      "path": "s27-c17-sim.json",
+      "mode": "100644",
+      "blob": "7cbf6a0ce055ccbb51c2836d52fbe10199799728",
+      "bytes": 500,
+      "sha256": "458a61ef6c46ff0c4494a75d7807a93c0d6c98d62eade0635863fe3b9433b176"
+    },
+    {
+      "path": "s27-c17.md",
+      "mode": "100644",
+      "blob": "41de28f32463e36e57952722e40afa7cb1e7d048",
+      "bytes": 7164,
+      "sha256": "b3759c50e3d2f950e246536726368d99f141a4bd8f2ddb318244016b3b7cda9b"
+    },
+    {
+      "path": "s27-c17a-scope.md",
+      "mode": "100644",
+      "blob": "ae295636c147dfec4367841d98d269cd6d839e10",
+      "bytes": 2036,
+      "sha256": "6e31cbec03628039e72cb32aac583374b6d5d03e356c5b8e570451793f0757e8"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3422,7 +3443,9 @@
       {
         "id": "s27-c17-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17-sim.json"
       }
     ],
     "decisions": [
@@ -3493,10 +3516,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C17 real funded miss in month 9 and thin refusal. ESLint exit 0 and 36/36 in four files. Capture sim types and inspect hands-off evidence before C18."
+    "nextAction": "C17 live funded miss, thin refusal, lint, 36/36 tests and sim typecheck passed. C17a completes both enforcement variants and save continuations on unobserved engine before approved C18 fixture. Pause before checks."
   },
-  "parent": "604d074310c8ba87b7e8ae68e0f66dc022f15cc8",
+  "parent": "4aed45e4b066659a6e8f321f2c90b07930ebe1ab",
   "event": "save",
-  "nonce": "a1d105f3-ac54-40c7-8488-4a58f0988656",
-  "recordedAt": "2026-12-22T08:18:37.586Z"
+  "nonce": "763f75b2-71a9-4d37-8f30-dd7f5b623a34",
+  "recordedAt": "2026-12-22T08:20:55.418Z"
 }
