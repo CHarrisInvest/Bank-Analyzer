@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 360,
+  "sequence": 361,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:42:15.666Z"
+    "heartbeat": "2026-12-22T06:44:18.760Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "378d0b054757ba12348a3a7b20066b42f940769d",
@@ -866,6 +866,27 @@
       "blob": "5791ebe46342bf1f443ce9ff864e489c71cb3ee9",
       "bytes": 3036,
       "sha256": "9685732611f59dae41c906acf848fbf85a7797fbab150bd0290b2cc2d167ddf0"
+    },
+    {
+      "path": "s27-c12-sim.json",
+      "mode": "100644",
+      "blob": "5c4027bde7fcb63a79640e003aecaedbe748808e",
+      "bytes": 500,
+      "sha256": "283ec3dd6c2cecb24468d2d8ff6bb9844f996dbfc5a4f9dac656ff5433c11a76"
+    },
+    {
+      "path": "s27-c12.md",
+      "mode": "100644",
+      "blob": "f34e6db065960a53fac8dcdee2a38e8e8ebebf75",
+      "bytes": 6621,
+      "sha256": "18b7c823ee63d8c528496a333967fe8fcf203be5734cf0e38ed198a11121990b"
+    },
+    {
+      "path": "s27-c12a-scope.md",
+      "mode": "100644",
+      "blob": "7b6b6995771188f965a0655a1a44faafc3669806",
+      "bytes": 1530,
+      "sha256": "2113d55623efc6b46ea9d754f8b114444ce0f71d9c9767946522fec7584fdd6b"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -2890,7 +2911,9 @@
       {
         "id": "s27-c12-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c12-sim.json"
       }
     ],
     "decisions": [
@@ -2961,10 +2984,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C12 ESLint and Vitest exit 0, 76/76 across six files. Capture sim typecheck before C13 geography."
+    "nextAction": "C12 76/76 and lint passed. s27-c12-sim failed TS2339 at loan-mandates.ts:174. Finish initial C12 match typing only per C12a, no runtime or test changes. Pause before checks."
   },
-  "parent": "11bcfeddfe07a22dc8097725165e627510becc67",
+  "parent": "a3865569bd37754e7fa3ae3800d57b07c3612225",
   "event": "save",
-  "nonce": "75f4cdf4-1907-4d71-8573-8b2c861e15ef",
-  "recordedAt": "2026-12-22T06:42:15.666Z"
+  "nonce": "8dc665d2-2039-4a38-be3a-ab6a0607ad0b",
+  "recordedAt": "2026-12-22T06:44:18.760Z"
 }

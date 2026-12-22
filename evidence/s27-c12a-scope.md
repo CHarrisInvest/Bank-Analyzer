@@ -1,0 +1,7 @@
+# Stage 27 C12a · finish the C12 initial build
+C12 at 378d0b054757ba12348a3a7b20066b42f940769d, 76/76 and lint passed. Initial builder's separate package typecheck s27-c12-sim exit 1 (tsc exit 2). Sole diagnostic src/game/loan-mandates.ts(174,44) TS2339 Property 'look' does not exist on type 'LoanMatch | { listing: LoanListing; fills: LoanFill[]; unfilled: number; }'. Preserve the attempt. C has no independent verdict yet. All five corrective rounds spent. Same scope as C12, exactly one file allowed denovo/packages/sim/src/game/loan-mandates.ts. Complete the compile-time typing of the combined matches. Ensure the existing LoanMatch interface is applied by ordinary static typechecking to each match. No runtime changes, suppression, assertion, new policy, edits to tests, gates, versions, pins, supplied games, W13, chain or CI. Stop if not purely typing. No adjustments to checks.
+Pause before testing then once after explicit signal from denovo
+pnpm exec eslint packages/sim/src/game/loan-mandates.ts packages/sim/test/loan-mandates.test.ts
+VITEST_MAX_WORKERS=1 pnpm exec vitest run packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/loan-orders.test.ts
+Coordinator captures pnpm --filter @denovo/sim typecheck.
+Base c5c44b2dd960b032f30c1cddab0eb51599da1766, input 378d0b054757ba12348a3a7b20066b42f940769d. No sixth correction. No merge or deployment.
