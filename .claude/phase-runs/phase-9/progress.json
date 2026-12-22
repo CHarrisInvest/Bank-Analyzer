@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 327,
+  "sequence": 328,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:38:12.478Z"
+    "heartbeat": "2026-12-22T03:39:58.324Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "066944d5f67cad66d31bb29bb1be1b863170313b",
@@ -1090,6 +1090,27 @@
       "blob": "de8bc2b09e75d5509280210dc3577d5dfc0f20a4",
       "bytes": 571,
       "sha256": "43c26b992a3c9f2267c2f5af5500bd5c8ce8d0db5aad4a4e219ad80ffbd7e207"
+    },
+    {
+      "path": "s27-c7a-sim.json",
+      "mode": "100644",
+      "blob": "5d17b2d1eef782e30d0310567b5b9f7c7b96a702",
+      "bytes": 500,
+      "sha256": "ddd604561e7f73a014cbc1e887c5742c15f2bbfd65d0d291ecda56679e3f0e25"
+    },
+    {
+      "path": "s27-c7a.md",
+      "mode": "100644",
+      "blob": "27a7ab05a562e93081f482fd44b8a181dd57267b",
+      "bytes": 7032,
+      "sha256": "4500ac733228727dc8327ead6a94896442972f14041113531cbacc49e8252048"
+    },
+    {
+      "path": "s27-c8-scope.md",
+      "mode": "100644",
+      "blob": "182e80a874428f642cb626d80f36d3d94bf4d4dd",
+      "bytes": 3109,
+      "sha256": "d21df24e6a7c2e9437b412ad6eca561cdbfe849a56e333e8320ab6f410cdbeb0"
     },
     {
       "path": "s27-checklist.md",
@@ -2519,7 +2540,9 @@
       {
         "id": "s27-c7a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c7a-sim.json"
       }
     ],
     "decisions": [
@@ -2588,10 +2611,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C7a ESLint exit 0, 62/62 Vitest in five files, no retry. Record sim types, then C8 AI settlement of led participations."
+    "nextAction": "C7a focused checks all passed. Fresh C8 builder for AI led participation settlement and mixed batch retention handling. Pause before tests."
   },
-  "parent": "691ed338c822015780bf6d3de247dbc8fa0eff00",
+  "parent": "0575dea483f17ea4659f8e8362a91c7f63f2feb0",
   "event": "save",
-  "nonce": "27cd0397-96fa-42c7-87dc-be1cc35b6ba8",
-  "recordedAt": "2026-12-22T03:38:12.478Z"
+  "nonce": "358d61ef-36b1-4106-90d8-f4fb15eeb1a1",
+  "recordedAt": "2026-12-22T03:39:58.324Z"
 }
