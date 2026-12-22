@@ -16,7 +16,7 @@ import type { IndustryRuns } from '../industry/runs';
 import type { IndustryState } from '../industry/state';
 
 type Funded = Extract<ReturnType<typeof subscribeLoan>, { funded: true }>;
-export interface FormationLock extends Pick<SubscriptionRequest, 'month' | 'book' | 'rates' | 'market' | 'failed'> {
+export interface FormationLock extends Pick<SubscriptionRequest, 'mode' | 'month' | 'book' | 'rates' | 'market' | 'failed'> {
   /** C6 remaining AFTER signed trades and paid looks, BEFORE these closings.
    * Include the player's monthly lending and cash limits and one opening
    * balance per borrower and holder, including existing material loans. */
@@ -58,9 +58,13 @@ function atIssue(c: Catalog, closing: Closings, conditions: BookConditions, p: n
 export function loanFormation(c: Catalog, model: IndustryModel, opening: IndustryState, runs: IndustryRuns,
   lock: FormationLock, closing: Closings) {
   const { month, conditions, book, rates, market } = lock;
+  if (lock.mode !== 'game') throw new RangeError('Formation requires stochastic play');
   const funded: Funded[] = [];
   const refusals: { product: number; asked: number; reason: string }[] = [];
   const d = lock.desk, plan = d?.plan, q = c.config.syndications;
+  if (plan && ((plan.policy.mode === 'policy' && plan.policy.hold < q.hold.least) ||
+    (plan.policy.mode === 'delegated' && plan.policy.hold !== q.hold.standard)))
+    throw new RangeError('Expected the policy in force');
   const reason = !plan ? 'No desk' : plan.reason || (!plan.policy.lead ? 'Paused' :
     plan.month !== month || month >= plan.expires ? 'Expired' : '');
   const lead: LeadDesk | undefined = d && plan && !reason ? {
@@ -73,12 +77,19 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
   let later = 0, other = 0;
   for (const [row, n] of closing.volume.entries()) {
     const p = Math.floor(row / c.tiers);
+    if (n < 0) throw new RangeError('Negative closing');
     if (c.materialSizes[p] && !c.loans[p]?.id.startsWith('credit_card_')) later += cents(n);
     else other += cents(n);
   }
   const player = lock.room.player;
-  if (!player || other > Math.min(cents(player.cash), cents(player.principal)))
+  if (!player || cents(player.perBorrower) < 0 || other > Math.min(cents(player.cash), cents(player.principal)))
     throw new RangeError('Unfunded prior closings');
+  const seen = new Set<string>();
+  for (const { buyer, borrower, principal } of lock.room.exposure) {
+    const key = buyer + ':' + borrower;
+    if (seen.has(key) || !borrower || cents(principal) < 0) throw new RangeError('Invalid opening loan exposure');
+    seen.add(key);
+  }
   let remaining: SubscriptionRequest['room'] = other ? { ...lock.room,
     player: { ...player, cash: player.cash - other, principal: player.principal - other } } : lock.room;
   const funding: FormationFunding = {
@@ -89,10 +100,10 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
     refused(product, asked, reason) {
       refusals.push({ product, asked, reason });
     },
-    reserve(file, lent, house, legal) {
+    reserve({ file, product, asked, lent, house, legal }) {
       const funds = remaining.player;
       const reject = (reason: string) => {
-        if (file) refusals.push({ product: file.product, asked: lent + file.participated, reason });
+        refusals.push({ product, asked, reason });
         return false;
       };
       if (lock.failed?.has('player') || !funds || lent > Math.min(funds.cash, funds.principal) - later)
@@ -104,7 +115,7 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
           mode: 'game', month, rates, market, book, room: remaining, ...(lock.failed && { failed: lock.failed }),
           desk: { id: lead.desk, month: plan.month, expires: plan.expires, reason, legal, house,
             hold: lead.hold, slots: lead.slots, room: lead.room },
-          loan: { ...file, asked: lent + file.participated, ...atIssue(c, closing, conditions, file.product, file.tier) },
+          loan: { ...file, asked, ...atIssue(c, closing, conditions, product, file.tier) },
         });
         if (!result.funded) return reject(result.reason);
         if (result.retained !== lent || result.placed !== file.participated ||
@@ -117,12 +128,15 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
 
       // Independently eligible ordinary lending spends the same cash and
       // principal. Keep named exposures visible to every later subscription.
-      const exposure = remaining.exposure?.slice() ?? [];
+      if (lent > Math.min(legal, house, funds.perBorrower)) return reject('Lending limit');
+      let exposure = remaining.exposure ?? [];
       if (file) {
         const i = exposure.findIndex(x => x.buyer === 'player' && x.borrower === file.borrower);
         const principal = (exposure[i]?.principal ?? 0) + lent;
         if (principal > Math.min(legal, house, funds.perBorrower)) return reject('Lending limit');
-        exposure[i < 0 ? exposure.length : i] = { buyer: 'player', borrower: file.borrower, principal };
+        const next = exposure.slice();
+        next[i < 0 ? next.length : i] = { buyer: 'player', borrower: file.borrower, principal };
+        exposure = next;
       }
       remaining = { ...remaining, player: { ...funds, cash: funds.cash - lent, principal: funds.principal - lent }, exposure };
       return true;

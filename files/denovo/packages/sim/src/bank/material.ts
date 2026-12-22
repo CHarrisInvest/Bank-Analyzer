@@ -310,7 +310,14 @@ interface Closed {
 export interface FormationFunding {
   beginProduct(closed: number): void;
   refused(product: number, asked: number, reason: string): void;
-  reserve(file: Readonly<MaterialLoan> | undefined, lent: number, house: number, legal: number): boolean;
+  reserve(proposal: {
+    file: Readonly<MaterialLoan> | undefined;
+    product: number;
+    asked: number;
+    lent: number;
+    house: number;
+    legal: number;
+  }): boolean;
 }
 
 /**
@@ -418,6 +425,7 @@ export function formLoans(
       let lent = led ? led.retained : over ? house : asked;
       const extra = (n: number) => Math.max(0, out + n - closed) - Math.max(0, out - closed);
       let refused = !led && (house === 0 || (over && !settings.participate));
+      if (refused && !offer) funding?.refused(p, asked, 'Lending limit');
       if (!refused && extra(lent) > room) {
         funding?.refused(p, asked, 'Retention');
         break;
@@ -426,7 +434,7 @@ export function formLoans(
         // Only the accepted path advances the caller's stream. A rejected
         // placement cannot create an invented buyer for an overline.
         const preview = draw(new Rng(rng.state()), asked, lent, led ? lead?.desk : undefined);
-        if (!funding.reserve(preview.loan, lent, house, legal)) {
+        if (!funding.reserve({ file: preview.loan, product: p, asked, lent, house, legal })) {
           refused = true;
           if (led && !over) {
             // A separate ordinary approval for the whole request, with
@@ -435,7 +443,7 @@ export function formLoans(
             lent = asked;
             if (extra(lent) > room) break;
             const ordinary = draw(new Rng(rng.state()), asked, lent, undefined);
-            refused = !funding.reserve(ordinary.loan, lent, house, legal);
+            refused = !funding.reserve({ file: ordinary.loan, product: p, asked, lent, house, legal });
           }
         }
       }

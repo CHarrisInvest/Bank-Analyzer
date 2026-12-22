@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 346,
+  "sequence": 347,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:08:44.550Z"
+    "heartbeat": "2026-12-22T06:12:50.976Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "052a3765594649b07974357e4fb8448f02663bf1",
+  "candidate": "7f40412139e6cefdbea61b31340d243bfefbf1da",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -91,9 +91,9 @@
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
-      "blob": "3ecf31ba39cdf9531ae03b003cc59b4be7f1d494",
-      "bytes": 44623,
-      "sha256": "1ab51cb18f688ea9ba39aa810d291d9e9996bcbad39e5e872be36ff8a40316c2"
+      "blob": "584de94189bf69fed52cdd7ccec7b99568ec412c",
+      "bytes": 44828,
+      "sha256": "ae1c39b1b255843dcb517e5e0d08667699cea6684fa5c65f3d79d6d97dbde969"
     },
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
@@ -126,9 +126,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
       "mode": "100644",
-      "blob": "afab958cb5d1597d6f4bc947d62c5819173e0eba",
-      "bytes": 7610,
-      "sha256": "b5359f01993de44d27ad93516fba3851ee9a63a91f18402e2b4fbc4916993683"
+      "blob": "5117e4f0316e3982ca64a3ca7fef025664fce0f5",
+      "bytes": 8378,
+      "sha256": "d5d4ac04a94a05119eca72e3162f41277dd18941a426217764d00c5f951ffd6f"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -234,6 +234,13 @@
       "blob": "178f5a53da77c531efbe81f6d3356e881b25a097",
       "bytes": 17538,
       "sha256": "52359c2df328e9c34f8248311bf2dfbba647cc8c7731851717ddf85a12457b8f"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-formation.test.ts",
+      "mode": "100644",
+      "blob": "87b9b218c650c78b119e731aff89dfff685cc9ef",
+      "bytes": 15361,
+      "sha256": "5ff2a543fd634fdd31bff50d8706ce3d6e841216d86993fa0d39cbe6ccd4d738"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-bank-runoff.test.ts",
@@ -2811,8 +2818,8 @@
     "ciCheck": null,
     "nextAction": "C9m selected TERM-16134 from invented games. Live proof and fixture update pending. C10 initial formation per scope. Pause before tests."
   },
-  "parent": "013e23e3e475b39742f3f1cc372009f650bd0127",
+  "parent": "836dc9da0df991e07e5ccb6b15596730ed252dc8",
   "event": "autosave",
-  "nonce": "65abf7b8-5c2b-4017-bace-bce65d0fbbbb",
-  "recordedAt": "2026-12-22T06:08:44.550Z"
+  "nonce": "316e8693-613f-4de8-8d64-d4988b59d7bb",
+  "recordedAt": "2026-12-22T06:12:50.976Z"
 }
