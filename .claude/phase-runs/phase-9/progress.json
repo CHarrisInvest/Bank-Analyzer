@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 382,
+  "sequence": 383,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:41:13.593Z"
+    "heartbeat": "2026-12-22T07:43:29.347Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "cb634d429f6eac994c660f2b6709ad91524e4631",
@@ -1048,6 +1048,13 @@
       "blob": "85504a2a4806d5f0453fbd19514ea4cf01df0c0d",
       "bytes": 1309,
       "sha256": "9d308b393871d49b00f000a2a33b7e13a41ce137a0a05d96aa114350e29167cf"
+    },
+    {
+      "path": "s27-c15b-lint-vitest.json",
+      "mode": "100644",
+      "blob": "c0539bac0d08d3cb13d44622c733b121f1bfa298",
+      "bytes": 1471,
+      "sha256": "4a27acdd6421a1ef21a0c3638a9ea83d20e945887edb82505058ad1c572f1205"
     },
     {
       "path": "s27-c15b-scope.md",
@@ -3170,12 +3177,16 @@
       {
         "id": "s27-c15b-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/loan-attempt.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-attempt.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c15b-lint-vitest.json"
       },
       {
         "id": "s27-c15b-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-funding.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/tick.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c15b-lint-vitest.json"
       },
       {
         "id": "s27-c15b-sim",
@@ -3251,10 +3262,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c15b lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C15b caught cause only. ESLint clean and 72/72 Vitest exit 0. Capture s27-c15b-sim before primary caller."
   },
-  "parent": "fae0a5bfc5c71aac2477e26aede5f05795ea89ce",
+  "parent": "ae0348993759a90bcff08f85850c26550431d0ec",
   "event": "save",
-  "nonce": "891e5a3d-1d56-457c-a0cd-a008a8ffbe5f",
-  "recordedAt": "2026-12-22T07:41:13.593Z"
+  "nonce": "f649bde3-e701-40d7-9020-b7a1906a5eba",
+  "recordedAt": "2026-12-22T07:43:29.347Z"
 }
