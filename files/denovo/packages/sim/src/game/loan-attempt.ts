@@ -47,6 +47,8 @@ export interface LoanAttempt {
   /** After assembly and before settleSettings. Called each attempt,
    * but only the first attempt takes signatures or sets authority. */
   lock(ctx: Context, make: () => Lock): void;
+  /** With player whole fills, call bids.mandates.close after fund and
+   * before close, using the original matches and final formation room. */
   clear(ctx: Context): ReturnType<Clearing> & { mandates: Mandates };
   open(ctx: Context, panel: IndustryMonth, env: IndustryMonthEnv): void;
   accrue(ctx: Context): Pick<OpenIndustryMonth, 'balances' | 'funding'>;
@@ -80,10 +82,11 @@ function check(ok: unknown): asserts ok {
   if (!ok) throw new Error('Invalid loan month continuation');
 }
 
-function seal(value: object) {
+/** Detached, acyclic receipt rows and plan balances only. */
+function sealReceipt(value: object) {
   if (Object.isFrozen(value)) return;
   Object.freeze(value);
-  for (const child of Object.values(value)) if (child && typeof child === 'object') seal(child);
+  for (const child of Object.values(value)) if (child && typeof child === 'object') sealReceipt(child);
 }
 
 type Settlement = ReturnType<LoanAttempt['fund']>;
@@ -101,8 +104,8 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
   const close: Mandates['close'] = (room, approved: Approved = {}) => {
     const { work, result, primaries } = receipt();
     const original = approved.matches, reviews = approved.looks ?? looks;
-    check(!done && original?.length === matches.length && original.every((m, i) => m === matches[i]) &&
-      reviews.length === looks.length && reviews.every((x, i) => x === looks[i]) &&
+    check(!done && original && original.length === matches.length && matches.every((m, i) => m === original[i]) &&
+      reviews.length === looks.length && looks.every((x, i) => x === reviews[i]) &&
       JSON.stringify((approved.funded ?? []).map(f => f.delivery.match)) === primaries);
     const terms = { ...approved, matches, looks };
     const provisional = lock.close(room, terms);
@@ -114,7 +117,7 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
     const index = new Map(plans.map((p, i) => [p.bank, i]));
     const names = new Map(exposure.map(row => [row.buyer + ':' + row.borrower, row]));
     const spent = new Map<number, number>(batch.spent.map(x => [x.bank, x.cash]));
-    let row = 0;
+    let row = 0, reduced = false;
     const actual = matches.map(m => {
       const { listing: { lot, borrower, right } } = m;
       if (!m.fills.length || lot.owner !== 'player' || right !== 'whole') return m;
@@ -131,6 +134,7 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
         const cash = cents(f.consideration - (paid?.consideration ?? 0));
         check(face >= 0 && cash >= 0);
         if (!face) return;
+        reduced = true;
         const at = index.get(buyer);
         check(at !== undefined);
         const p = plans[at], order = p?.orders.find(o => model.books[o.book]?.id === route);
@@ -155,8 +159,11 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
       spent.set(entry.bank, left - entry.spent);
     }
     for (const left of spent.values()) check(!left);
-    const final = lock.close({ ...room, plans, exposure: [...names.values()], batch: { ...batch, spent: charges } },
-      { ...terms, matches: actual });
+    // If only outside quantities changed, the C5 receipt has already
+    // verified them and there is no bank reservation to release.
+    const final = reduced ? lock.close({ ...room, plans, exposure: [...names.values()], batch: { ...batch, spent: charges } },
+      { ...terms, matches: actual }) : provisional;
+    sealReceipt(final);
     done = true;
     return final;
   };
@@ -302,7 +309,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       },
       withdraw(ctx, match, reason): never {
         requirePhase(ctx, 'corporate');
-        check(tick && accrued && matched?.get(match) === match.listing && match.fills.length &&
+        check(tick && accrued && !settled && matched?.get(match) === match.listing && match.fills.length &&
           (reason === 'stock' || reason === 'pledge' || reason === 'authority'));
         withdrawn.add(match.listing);
         throw retry;
@@ -331,8 +338,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           const primaries = JSON.stringify(order.deliveries.filter(d => d.primary).map(d => d.match));
           // C3 receipts are detached from persistent title. No observer
           // may amend a verified issue or its journal before close.
-          seal(result.settlement.issued);
-          seal(result.settlement.journal);
+          sealReceipt(result.settlement.issued);
+          sealReceipt(result.settlement.journal);
           settled = { work: player, result: Object.freeze(result.settlement), primaries };
         }
         funded = true;

@@ -45,6 +45,7 @@ interface Options {
   product?: string;
   caps?: { name?: number; cash?: number; buy?: number; principal?: number; cre?: number }[];
   outside?: boolean;
+  amount?: number;
   second?: number;
   file?: boolean;
   fresh?: boolean;
@@ -59,7 +60,7 @@ function earn(bank: PlayerBank, month: number) {
 }
 
 function fixture({ month = 4, product = 'ci_term', caps = [{}], outside = false,
-  second = 0, file = false, fresh = false, claim = 0, refuse = false, fault }: Options = {}) {
+  amount = face, second = 0, file = false, fresh = false, claim = 0, refuse = false, fault }: Options = {}) {
   const state = structuredClone(month === 2 ? september : month === 3 ? october : november);
   const p = c.loans.findIndex(x => x.id === product), row = p * c.tiers + 1;
   const bank = createPlayerBank(c, 'Seller'), { ledger, loans } = bank;
@@ -89,7 +90,7 @@ function fixture({ month = 4, product = 'ci_term', caps = [{}], outside = false,
   }
   for (let i = 0; i < month; i++) {
     beginLoanMonth(c, loans, ledger, i, i % 3 === 0, loanParams(c, rates));
-    if (!i) lend(bank, i, face, second);
+    if (!i) lend(bank, i, amount, second);
     earn(bank, i);
     closePeriod(c.chart, ledger);
     panel.resolve(opening, { ...env, quarterEnd: i === 2 });
@@ -278,6 +279,14 @@ describe('quarterly buying room after signed whole sales', () => {
     expect(d.current.cell).toBe(t.cell + 1);
     expect(d.match.listing.lot.cell).toBe(t.cell);
     checkSpent(t, 0, after, 10_399_477);
+  });
+
+  it('matches unchanged face when the first scheduled payment rounds to zero', () => {
+    const t = fixture({ month: 2, amount: 25 });
+    t.run();
+    expect(t.deliveries[0]?.[0]).toMatchObject({ provisional: 25, delivered: 25, ineligible: 0 });
+    checkSpent(t, 0, 25, 26);
+    expect(Object.isFrozen(need(t.state.loanMandates).plans)).toBe(true);
   });
 
   it('withdraws exhausted stock without spending the mandate', () => {
