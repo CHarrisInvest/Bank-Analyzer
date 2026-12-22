@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 299,
+  "sequence": 300,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:32:31.470Z"
+    "heartbeat": "2026-12-22T01:35:03.900Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
@@ -838,6 +838,13 @@
       "blob": "5169ddfdaf0606dbb326b42d785d686c291778f1",
       "bytes": 7775,
       "sha256": "07414a45072f9c2342b8020d501ad3c7ab79d1c8efbab6e2f4a5f5e523c8b0aa"
+    },
+    {
+      "path": "s27-c5-lint-vitest.json",
+      "mode": "100644",
+      "blob": "4be4bf16dff650708ac540740b489a12ede5ffed",
+      "bytes": 1462,
+      "sha256": "c0e39a5feef10307172c3e60bc95fe5d8a91632807659d1dbd49756dcb9de869"
     },
     {
       "path": "s27-c5-scope.md",
@@ -2183,12 +2190,16 @@
       {
         "id": "s27-c5-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/matched-sales.ts packages/sim/src/businesses/trust-inventory.ts packages/sim/test/matched-sales.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c5-lint-vitest.json"
       },
       {
         "id": "s27-c5-vitest",
         "command": "pnpm exec vitest run packages/sim/test/matched-sales.test.ts packages/sim/test/matched-player.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/securitization.test.ts packages/sim/test/loan-market-pledge.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c5-lint-vitest.json"
       },
       {
         "id": "s27-c5-sim",
@@ -2259,10 +2270,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "c5 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "C5 ESLint and all 59 cases passed in 5 files. Verify the sim types on the unchanged tree and retain any failures before next handoff."
   },
-  "parent": "7e14dfcdd2713bdfc85db25c579308eb9fffffa0",
+  "parent": "44e55662e11b7634ee872e50d34ca90c6a6e7269",
   "event": "save",
-  "nonce": "93eef76c-03f8-44e4-90a8-ecc420a50d6f",
-  "recordedAt": "2026-12-22T01:32:31.470Z"
+  "nonce": "799e7df1-1c93-4d47-b418-f49d33023b78",
+  "recordedAt": "2026-12-22T01:35:03.900Z"
 }
