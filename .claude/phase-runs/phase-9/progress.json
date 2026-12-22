@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 356,
+  "sequence": 357,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:32:21.774Z"
+    "heartbeat": "2026-12-22T06:36:55.612Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "6598d393cd9e141902deda349498de826fe25ad1",
+  "candidate": "7b275600785d29a9554ebdc76e136ed042ece9ee",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -129,6 +129,13 @@
       "blob": "5117e4f0316e3982ca64a3ca7fef025664fce0f5",
       "bytes": 8378,
       "sha256": "d5d4ac04a94a05119eca72e3162f41277dd18941a426217764d00c5f951ffd6f"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/loan-mandates.ts",
+      "mode": "100644",
+      "blob": "ef7c0dcb7748018be96a61d39101ea18d710a626",
+      "bytes": 12789,
+      "sha256": "96974386e62e077248d8837a28cb78639d6de632acfacd0ccc5f80579043045d"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -2923,8 +2930,8 @@
     "ciCheck": null,
     "nextAction": "C11 72/72 and lint and sim types passed. Initial C12 quarterly authority and opening exposure per scope. Pause before tests."
   },
-  "parent": "1789d7d6be1130c36d10b2ea48f1c81771e46ad2",
-  "event": "save",
-  "nonce": "c4b434a1-2ea1-4a82-96d4-79a500784b84",
-  "recordedAt": "2026-12-22T06:32:21.774Z"
+  "parent": "ad86857b3560533233b0496eb7909c11b41567fb",
+  "event": "autosave",
+  "nonce": "1b6ceabb-3cc5-41c2-8fe7-9f4d1e2b06c3",
+  "recordedAt": "2026-12-22T06:36:55.612Z"
 }
