@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 426,
+  "sequence": 427,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:28:47.319Z"
+    "heartbeat": "2026-12-22T09:31:46.736Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "11c71cf751377c7da93071eed58aef801d46f300",
@@ -1489,6 +1489,13 @@
       "blob": "ec06450a5eb5dd0d862974637750e7d9f79990ea",
       "bytes": 6133,
       "sha256": "6e41bb8c8da1fd74279bfd7bbea7f5c9aa70a3fc07af63ea6c4d27cd0402c019"
+    },
+    {
+      "path": "s27-c21-lint-vitest.json",
+      "mode": "100644",
+      "blob": "a39d0bcb14d32fb2b2c23c86491ca8859c9457c0",
+      "bytes": 1490,
+      "sha256": "5ad5919d948f8978c77b64b9247dfc24bcfa7601a030a64d85d8dd4ac444b500"
     },
     {
       "path": "s27-c21-scope.md",
@@ -3772,12 +3779,16 @@
       {
         "id": "s27-c21-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/loan-orders.ts packages/sim/src/game/loan-purchases.ts packages/sim/src/businesses/syndications.ts packages/sim/src/game/programs.ts packages/sim/test/loan-purchases.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c21-lint-vitest.json"
       },
       {
         "id": "s27-c21-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-purchases.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/syndication-purchases.test.ts packages/sim/test/programs.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c21-lint-vitest.json"
       },
       {
         "id": "s27-c21-sim",
@@ -3853,10 +3864,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c21 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C21 ESLint and Vitest exit 0, 75/75 across four files. Capture sim typecheck before next assignment."
   },
-  "parent": "e87bc2e0a948208cd3c23d2d1bf2de27fdbf9725",
+  "parent": "3dc57afcd4e0d244f7a98396609c94ff54b9455f",
   "event": "save",
-  "nonce": "45041f5a-9837-4a81-8e50-bdcd5ce663cb",
-  "recordedAt": "2026-12-22T09:28:47.319Z"
+  "nonce": "a6ace859-23ba-4327-995e-28c0871fb025",
+  "recordedAt": "2026-12-22T09:31:46.736Z"
 }
