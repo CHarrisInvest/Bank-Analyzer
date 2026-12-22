@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 334,
+  "sequence": 335,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:53:27.462Z"
+    "heartbeat": "2026-12-22T03:57:53.913Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "e30478e6d36ac02ec549e8ae155ca1c629451f15",
+  "candidate": "cf36c674d06d5a6ef698f1ba2e14f645fe07dd7f",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -89,11 +89,25 @@
       "sha256": "f312b978feb10e8ff928e156e51ae8cffd6bbc906f472e39eeab0f80b26710f0"
     },
     {
+      "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
+      "mode": "100644",
+      "blob": "163aefacbff6d2bf9fa765df6a510b8b0fc04bcb",
+      "bytes": 13921,
+      "sha256": "15c920ddac1dbabd8a0f80f316ad22991e48c77b0cb6589c95cae92b4c949d75"
+    },
+    {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
       "mode": "100644",
       "blob": "57ce1cd0da9d58db5ed168021bfcfd19d8cfc9b5",
       "bytes": 16104,
       "sha256": "d06da8ad9658aea090881ee8e10c9fd32ed10f1ff39ff009d5a1d6e3a649a10f"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/syndications.ts",
+      "mode": "100644",
+      "blob": "e1ce1fb603b82ff58932d9dc98fe485db568d7e5",
+      "bytes": 38103,
+      "sha256": "d70c1a68401d5337174ab9355f532077cdc8525f08e3d8e9ed9d7621a14fc8a0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
@@ -2669,8 +2683,8 @@
     "ciCheck": null,
     "nextAction": "C8 51/51 and lint and sim types passed. Initial C9 desk fees, custody and actual settlement evidence per scope. Pause before testing."
   },
-  "parent": "22c315150bb031adf740d278409297c060af29b3",
-  "event": "save",
-  "nonce": "5b9619f3-dc88-4276-8ec2-729c5076206f",
-  "recordedAt": "2026-12-22T03:53:27.462Z"
+  "parent": "6a7130053e2e1adf2c681db4b98735920ec4643a",
+  "event": "autosave",
+  "nonce": "a16296f6-bece-4760-9c2f-94beb91ffa96",
+  "recordedAt": "2026-12-22T03:57:53.913Z"
 }
