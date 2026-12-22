@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 407,
+  "sequence": 408,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:41:45.507Z"
+    "heartbeat": "2026-12-22T08:44:19.187Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7d2074e96d91413c7218d01180b9b6c1d5703d6d",
@@ -1314,6 +1314,27 @@
       "blob": "8bc2d71fb6bbd6e75132818602c2695850563f6c",
       "bytes": 2976,
       "sha256": "6be012357c0c5afcf2bcc8c07614ac7e20ea34da36494f673379d2363fa1d8cc"
+    },
+    {
+      "path": "s27-c18-sim.json",
+      "mode": "100644",
+      "blob": "00acebd004d65623c93c914a6f661c855d43cdb9",
+      "bytes": 500,
+      "sha256": "6c9f86758ed05ca1d34a92863e159b30a081de9a564a064b6241f1a69dff85ef"
+    },
+    {
+      "path": "s27-c18.md",
+      "mode": "100644",
+      "blob": "71d1cb239d2ef1bbb0e3b65c9978662fcb3385f7",
+      "bytes": 5021,
+      "sha256": "eac412e9eebb19683e6a0be13c99e5f2113477989382a64262a4fbbe4f536c5b"
+    },
+    {
+      "path": "s27-c19-scope.md",
+      "mode": "100644",
+      "blob": "34332c59a3f47927e1c8a94a285b2274de3eda42",
+      "bytes": 3194,
+      "sha256": "e4912bf0986b692a89f865ee80bb91941b2d3114c3dbd6065ca28cb18b18d84c"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3555,7 +3576,9 @@
       {
         "id": "s27-c18-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c18-sim.json"
       }
     ],
     "decisions": [
@@ -3626,10 +3649,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C18 approved fixture preserved all assertions. ESLint and Vitest exit 0, 55/55 across five files. Capture sim types before C19 ordinary and desk funding controls."
+    "nextAction": "Approved C18 missed setup, all 55 tests, ESLint and sim types passed. Initial C19 ordinary and primary cash controls per scope. Keep all failures and remaining duties. Pause before checks."
   },
-  "parent": "3ce5bc49852f3972b6251ea687934ca40bd266da",
+  "parent": "0f4f9c911f5213b42e6b6eee60b9cde1724e3903",
   "event": "save",
-  "nonce": "7b243716-563f-4872-8ec3-2dafd760ebfb",
-  "recordedAt": "2026-12-22T08:41:45.507Z"
+  "nonce": "4ac4a16e-7db7-417b-b0bc-871707b7948d",
+  "recordedAt": "2026-12-22T08:44:19.187Z"
 }
