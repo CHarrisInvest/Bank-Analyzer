@@ -703,13 +703,18 @@ const SETTING_NAMES: Record<string, string> = {
   'loan.sell': 'Sold the loan to',
   'loan.exitAtMaturity': 'Will not renew the loan to',
   'loan.renewAtMaturity': 'Will renew the loan to',
-  'loan.participate': 'Sold part to other banks of the loan to',
+  'loan.participate': 'Offered to other banks part of the loan to',
+  'loan.unsold': 'No bank took what was offered of the loan to',
   'partners.development': 'Spending on finding partners',
   'partner.accepted': 'Took on the partner',
   'partner.changed': 'Changed what the bank takes from',
   'partner.ended': 'Ended the program with',
   'participation.bought': 'Bought part of the loan to',
   'participation.declined': 'Looked into and walked away from the loan to',
+  'participation.outbid': 'Outbid by another bank for the loan to',
+  'participation.overLimit': 'Over the bank’s limit on one borrower: did not buy the loan to',
+  'participation.unfunded': 'Short of the cash to buy the loan to',
+  'participation.withdrawn': 'Withdrawn by its seller: the loan to',
   'allowance.overlay': 'Management overlay on the allowance',
   'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
   'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
@@ -984,7 +989,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (change.control === 'loanSales.forwardShare') what = 'Share of mortgages made for sale that is sold forward';
   else if (head === 'hedges') what = `${rest[0] === 'closed' ? 'Closed' : 'Struck'}: ${(hedgesConfig.instruments[rest[1] as keyof typeof hedgesConfig.instruments]?.name ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'loanSales') what = `${nameOf(rest.slice(1).join('.'))}: share made to be sold`;
-  else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
+  else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : rest[0] === 'tooSmall' ? `Not put on sale, ${nameOf(rest.slice(1).join('.'))}: no slice came to` : rest[0] === 'unsold' ? `No buyer for ${nameOf(rest.slice(1).join('.'))}` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
   else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : rest[0] === 'lost' ? 'No longer approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;
   else if (head === 'application') what = `${rest[0] === 'applied' ? 'Applied for' : rest[0] === 'granted' ? 'Granted' : rest[0] === 'lapsed' ? 'Lapsed' : 'Refused'}: ${APPLICATION_NAMES[rest[1] as ApplicationKind] ?? rest[1] ?? ''}`;
   else if (head === 'property') what = `${PROPERTY_WAYS.get(id) ?? 'As its kind of property is sold'}: the property taken from`;

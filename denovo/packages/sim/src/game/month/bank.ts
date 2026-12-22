@@ -24,6 +24,7 @@ import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
+import { openFollowed } from '../../industry/followed-parts';
 import { primaryOpening } from '../primary-loans';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
@@ -180,6 +181,7 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
         // What is sold off the market this month is followed from here to its delivery.
         work.loans.trade?.attempt.rollSales(ctx);
+        work.loans.followed = openFollowed(state);
         if (work.loans.trade || work.loans.driven || (!state.industry && state.entityBooks?.syndications))
           work.loans.opening = primaryOpening(state);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare },state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank?.paidExpense);

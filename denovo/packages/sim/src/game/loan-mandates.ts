@@ -70,7 +70,8 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
     }
     // An ordinary sale of a participation may also leave its retained
     // material file in place. Only an exact source id can link it.
-    const source = !primary && listing.right === 'part' && lot.owner === 'player' && lot.material !== undefined
+    // One that follows the file has none of it, and only its buyers' shares.
+    const source = !primary && !loan.follows && listing.right === 'part' && lot.owner === 'player' && lot.material !== undefined
       ? files.get(lot.material) : undefined;
     if (source) {
       check(shares[0]?.owner === 'player' && source.balance === balances[0] && source.borrower === borrower &&
@@ -87,7 +88,9 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
   return [...rows.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, x]) => x);
 }
 
-function balances(c: Catalog, model: IndustryModel, month: number, source: readonly BankOrders[]) {
+/** The other banks' orders as they stand, each read against the quarter it
+ * was made for and the books there are. Throws where one could not be. */
+export function balances(c: Catalog, model: IndustryModel, month: number, source: readonly BankOrders[]) {
   const from = month - month % MONTHS_PER_QUARTER;
   const known = model.books.map(({ id }) => ({ id, product: model.config.books[id]?.product,
     cre: c.config.exams.otherBanks.commercialRealEstateBooks.includes(id) }));

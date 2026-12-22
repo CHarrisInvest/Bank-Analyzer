@@ -2,8 +2,8 @@
  * (07 §§10–11). A paying loan of a kind the other banks hold is listed for
  * every bank to bid on, and settled on both books at the month's end. What
  * is left keeps the sales desk's own terms: loans in default, guaranteed
- * loans, parts of loans the bank made alone, and kinds no other bank keeps
- * a book of. */
+ * loans, loans of which a part was sold at closing, and kinds no other bank
+ * keeps a book of. */
 import type { Catalog } from '../bank/catalog';
 import { assessLoans } from '../bank/loan-book';
 import { gradeOf, PAYING, type LoanAction } from '../bank/material';
@@ -27,8 +27,8 @@ export function marketSales(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks
     file(x: Pick<LoanAction, 'loan' | 'action'>) {
       const loan = files.get(x.loan);
       if (!loan || loan.stage !== PAYING || loan.modified || loan.lead || loan.sbaSold || !listed(c, s, loan.product)) return false;
-      // A borrower whose other lenders the bank already collects for can take in more of them.
-      return x.action === 'participate' ? loan.agent !== undefined : x.action === 'sell' && loan.agent === undefined && loan.share === 1;
+      // Whole so far, or with other lenders the bank already collects for.
+      return x.action === 'participate' ? loan.agent !== undefined || loan.titled || loan.share === 1 : x.action === 'sell' && loan.agent === undefined && loan.share === 1;
     },
   };
 }

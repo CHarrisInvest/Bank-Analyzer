@@ -53,6 +53,7 @@ function totalRights(model: IndustryModel, state: IndustryState, rights: Industr
       if (material.has(loan.primary.loan)) throw new RangeError('Duplicate retained loan');
       material.add(loan.primary.loan);
     }
+    if (loan.follows && loan.shares.some(s => s.owner === 'player')) throw new RangeError('Invalid followed part');
     const balances = positionBalances(loan), { shares } = loan;
     if (loan.placements && shares.some(s => typeof s.original === 'number' && s.original >= model.count))
       throw new RangeError('Invalid original participant');

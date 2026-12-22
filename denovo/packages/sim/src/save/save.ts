@@ -1,3 +1,4 @@
+import { loanRecordsProblem } from './loan-records';
 import { businessProblem } from '../businesses/validation';
 import { commonProblem } from '../corporate/common-validation';
 import { valuationProblem } from '../corporate/valuation-validation';
@@ -305,6 +306,8 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const untied = marketFailures(markets, industry, state.markets, state.industry, 1, state.franchise);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
   }
+  const loansWrong = loanRecordsProblem(catalog, state, industry, markets, !!header.projection);
+  if (loansWrong) return { code: 'corrupt', message: loansWrong };
   if (state.franchise) {
     if (!markets) return { code: 'incompatible', message: 'this save has the bank in the county markets, and the game was started here without their data' };
     const S = markets.segments.length;

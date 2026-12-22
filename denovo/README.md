@@ -7805,3 +7805,13 @@ rows and the hashes of each CLI comparison. Keep the following observations for 
   four annual rows. The calibration gates passed without changing the bands.
 - npm reported install scripts for pnpm. Vite warned about chunks above 1,200 kB.
   The production index bundle was 2,118.54 kB before compression. Stage 26 adds no screen.
+
+## Loan market
+
+`pnpm sim:run --loan-market-example` follows one loan bought from another invented bank, from the
+tape to its discharge: the orders signed and what became of each, the trade on both books, then the
+principal and cash of every month until nothing is owed. Cents, months from zero; every invariant
+is checked and `ties` says that the bank's books agreed with the title every month.
+`pnpm sim:run --loan-market-history 50` plays the same banks for fifty years (about half a minute)
+and prints how many titles there are and their bytes in the save. `--industry` ends with the
+market's titles, the last month's trades and what became of the bank's own orders in it.

@@ -143,8 +143,8 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
     const spent = new Map<number, number>(batch.spent.map(x => [x.bank, x.cash]));
     let row = 0, reduced = false;
     const actual = matches.map(m => {
-      const { listing: { lot, borrower, right } } = m;
-      if (!m.fills.length || lot.owner !== 'player' || (right !== 'whole' && lot.agent === undefined)) return m;
+      const { listing: { lot, borrower } } = m;
+      if (!m.fills.length || lot.owner !== 'player') return m;
       const d = work.deliveries[row++];
       check(d && d.original === m && d.match.fills.length <= m.fills.length);
       const route = marketBook(c, lot.product);
@@ -289,7 +289,10 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           check(terms.month === month && (!signed || signed.month === month));
           // Sales re-read material files on every clearing. Bind that read
           // to untouched opening balances, never to the first scratch copy.
-          const orders = signed && { ...signed, lots: structuredClone(signed.lots), sales: {
+          // Where the market is the other banks' alone nothing signed is for it,
+          // and the month is played on the game itself: there is no such copy
+          // to read once the market is cleared again at the month's end.
+          const orders = market.alone ? null : signed && { ...signed, lots: structuredClone(signed.lots), sales: {
             state, instructions: structuredClone(signed.sales.instructions), reserved: new Map(signed.sales.reserved),
           } };
           const tape = listings.map(x => Object.freeze({ ...x, lot: Object.freeze({ ...x.lot }) }));

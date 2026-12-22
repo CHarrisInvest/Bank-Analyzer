@@ -21,6 +21,7 @@ import type { TickCtx } from '../../core/tick';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import type { BookConditions } from '../../credit/conditions';
 import type { IndustryCreditEnv } from '../../industry/credit';
+import { followedReceipts, postFollowedFees, type FollowedOpening } from '../../industry/followed-parts';
 import { loanListings, reserveRunoff } from '../../industry/loan-listings';
 import { quarterlyLoanMarket, type BankOrders } from '../../industry/loan-market';
 import type { MatchedCreditPass } from '../../industry/matched-credit';
@@ -32,6 +33,7 @@ import type { PlayerDecisions } from '../decisions';
 import type { LoanAttempt } from '../loan-attempt';
 import { hasLoanOffers, lockLoanOrders, postedLoans } from '../loan-orders';
 import type { beginLoanPurchases } from '../loan-purchases';
+import { loanResults, unmet } from '../loan-results';
 import { hasLoanSales, marketSales, saleListings, type MarketSales } from '../loan-sales';
 import { primaryCounties, primaryMandates, servicePrimaryLoans, settlePrimaryLoans, settleTitles,
   type formPrimaryLoans, type primaryOpening, type Trades } from '../primary-loans';
@@ -50,6 +52,8 @@ export interface LoanWork {
   counties?: ReturnType<typeof primaryCounties>;
   driven?: OpenIndustryMonth;
   opening?: ReturnType<typeof primaryOpening>;
+  /** What each loan with parts sold off it owed as the month's payments began. */
+  followed?: FollowedOpening | undefined;
   workouts?: number[];
   /** The player neither leads credits nor services one it led. Its own
    * lending then takes the ordinary route, whatever the others trade. */
@@ -146,6 +150,7 @@ export function prepareLoanMonth(parts: EngineParts, work: MonthWork, s: GameSta
   const { trade, plans: read, publish } = work.loans;
   // Without the other banks the synthetic harness services its desks alone.
   const bystander = !!s.industry && !hasLoanDesk(s);
+  delete s.loanResults;
   work.loans = { bystander, ...(trade && { trade }), ...(publish && !work.driven && { publish }) };
   if (!s.industry || !industry || !industryMonth?.runs || ctx.mode !== 'stochastic' || work.driven) {
     delete s.loanMandates;
@@ -179,7 +184,7 @@ export function openSelldowns(c: Catalog, work: MonthWork, s: GameState, ctx: Co
  * that pass is about to read: what the month does to each title. */
 export function readTitles(parts: EngineParts, work: MonthWork, s: GameState, ctx: Context, credit: IndustryCreditEnv) {
   const { catalog, calendar, matchedCredit } = parts, { industry: banks, macro, rates } = s;
-  const rights = banks?.matched?.rights.filter(r => !r.loan.primary) ?? [];
+  const rights = banks?.matched?.rights.filter(r => !r.loan.primary && !r.loan.follows) ?? [];
   const { trade } = work.loans, signed = !!trade && hasLoanOrders(catalog, trade.prior);
   if (!banks || (!rights.length && !signed)) return;
   if (!matchedCredit) throw Error('Missing credit of traded loans');
@@ -257,7 +262,10 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
   const runoff = loans.retained?.close;
   if (loans.retained && (!runoff || !workouts)) throw Error('Missing month of a credit sold down');
   const service = workouts ? { opening, workouts, ...(runoff && { runoff }) } : null;
-  const receipts = loans.titles?.receipts ?? [];
+  // The parts the bank services move with its own files, all else by the banks' credit.
+  const parts = followedReceipts(c, s, ctx.month, loans.followed);
+  const products = new Map<string, number>(s.industry?.matched?.rights.flatMap(r => r.loan.follows ? [[r.loan.id, r.loan.listing.lot.product]] : []));
+  const receipts = parts.concat(loans.titles?.receipts ?? []);
   if (trade) {
     if (!bids || (service && !formation)) throw Error('Missing primary commitments');
     const { attempt, publish, prior } = trade, { purchases } = loans;
@@ -265,9 +273,11 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     if (funds !== undefined && spend > funds) attempt.unfunded(ctx);
     const settled = purchases?.settle;
     // The other banks' slices first: each side looks at its own stock.
+    let mine: WholeSales['deliveries'] = [];
     const deliveries = () => {
       const bought = attempt.deliver(ctx, new Map());
       const sold = attempt.deliverSales(ctx, new Map(), runoff)?.deliveries ?? [];
+      mine = sold;
       noteSales(c, s, ctx.month, sold);
       return [...bought, ...sold];
     };
@@ -287,6 +297,11 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
         mandates: bids.mandates.close(remaining, { matches }) };
     }
     settleOwnTitles(c, work, s, attempt.opening.matched?.rights ?? [], paid.result, funds);
+    if (hasLoanOrders(c, prior) && loans.sales) {
+      const rows = loanResults(c, prior, decisionsOf(s), loans.sales, bids, mine, attempt.failed.has('player'));
+      if (rows.length) s.loanResults = { month: ctx.month, rows };
+      s.changes.push(...unmet(c, ctx.month, rows));
+    }
     attempt.close(ctx);
     if (service) s.loanMandates = paid.mandates;
     else {
@@ -314,4 +329,5 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     else delete s.participantPairs;
     if (publish && paid.result) publish(paid.result.journal);
   }
+  if (parts.length) postFollowedFees(c, s, ctx.month, parts, products);
 }

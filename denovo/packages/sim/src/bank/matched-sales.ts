@@ -73,6 +73,19 @@ function verify(row: Settlement['issued'][number], delivery: Delivery) {
     (lot.material === undefined || (!unfilled && fills.length === 1)));
 }
 
+/** A part of a loan the bank goes on servicing: banks alone, each at its bid. */
+function verifyPart(row: Settlement['issued'][number], delivery: Delivery) {
+  const { match: { listing, fills, unfilled }, stock, remaining, follows } = delivery, { lot } = listing;
+  const loan = row.loans[0];
+  check(follows && loan && row.loans.length === 1 && listing.right === 'part' && !row.accrued.length && loan.id === row.ticket + ':part' &&
+    remaining === lot.remaining && loan.remaining === remaining && !loan.claims.length && stock === lot.partial && sameListing(listing, loan.listing) &&
+    row.sold === stock - amount(unfilled) && loan.balance === row.sold && loan.shares.length === fills.length &&
+    row.cash === fills.reduce((n, f) => amount(n + f.consideration), 0) && row.gain === row.cash - row.sold &&
+    same(loan.follows, { loan: lot.material, placed: row.sold, kept: follows.balance - row.sold }));
+  for (const f of fills) check(loan.shares.some(x => x.owner === f.buyer && x.original === f.buyer && x.face === f.principal &&
+    x.price === f.price && x.cost === f.consideration && x.basis === x.cost - x.face));
+}
+
 // The industry result is detached from both the panel and the signed
 // deliveries. Rebuild service from the sealed material observations, then
 // tie the resulting sales to the funded title and the sparse bank index.
@@ -184,7 +197,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
       continue;
     }
     check(!led.has(id) && (d.retained ? work && !d.opening && lot.agent !== undefined && right === 'part'
-      : lot.agent === undefined && right === 'whole'));
+      : lot.agent === undefined && (right === 'whole' ? !d.follows : work && d.follows)));
     pending.set(id, d);
   }
   check(seen.size === led.size + pending.size);
@@ -212,9 +225,9 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
   // surviving vintage to the opening lots that actually aged into it.
   const line = (l: LoanLot) => l.product + ':' + l.tier + ':' + (l.material ?? 'pool');
   const ceiling = new Map<string, number>();
-  for (const l of locked.lots) if (l.whole || l.agent !== undefined)
+  for (const l of locked.lots) if (l.whole || l.material !== undefined)
     ceiling.set(line(l), amount((ceiling.get(line(l)) ?? 0) + l.principal));
-  const removed = new Set<number>(), retained = new Map<number, number>();
+  const removed = new Set<number>(), retained = new Map<number, number>(), followed = new Map<number, number>();
   let participated = material.month.participated;
   const next = { ...loans, grid: { ...grid, balance: grid.balance.slice() }, material: { ...material },
     allowance: loans.allowance.slice(), provision: loans.provision.slice(), deferredFees: loans.deferredFees.slice(),
@@ -240,6 +253,13 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
         row.sold <= source.principal && same(delivery.retained, row.file) && same(delivery.match, row.match));
       retained.set(row.file.id, amount(delivery.stock - row.sold));
       participated = amount(amount(participated) + row.sold);
+    } else if (delivery.follows) {
+      const file = material.loans.find(x => x.id === source.material);
+      check(!delivery.retained && !source.whole && file && file.made < month && !file.participated && file.balance === delivery.follows.balance &&
+        file.id === delivery.follows.loan && file.borrower === delivery.match.listing.borrower && delivery.stock <= source.principal);
+      verifyPart(row, delivery);
+      followed.set(file.id, amount(file.balance - row.sold));
+      participated = amount(amount(participated) + row.sold);
     } else {
       check(!delivery.retained && source.whole && delivery.stock <= source.principal);
       verify(row, delivery);
@@ -248,7 +268,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
     const { product: p, material: id, cell } = source;
     const product = c.loans[p];
     check(!!product);
-    if (id !== undefined && !delivery.retained) {
+    if (id !== undefined && !delivery.retained && !delivery.follows) {
       const loan = material.loans.find(x => x.id === id);
       check(!!loan && loan.made < month && loan.borrower === delivery.match.listing.borrower &&
         loan.balance === row.sold && !loan.participated && !removed.has(id));
@@ -263,7 +283,8 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
     groups.set(p, group);
   }
   next.material.loans = material.loans.filter(x => !removed.has(x.id)).map(file => {
-    const balance = retained.get(file.id);
+    const balance = retained.get(file.id), rest = followed.get(file.id);
+    if (rest !== undefined) return { ...file, balance: rest, share: file.share * (rest / file.balance), titled: true };
     return balance === undefined ? file : { ...file, balance };
   });
   check(!pending.size && !materialProblem(c, next.grid, next.material, true));

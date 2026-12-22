@@ -636,6 +636,7 @@ export {
   type ProgramsState,
   type PurchaseResults,
 } from './game/programs';
+export { LOAN_RESULT_REASONS, loanMarketView, type LoanMarketView, type LoanResult, type LoanResultReason, type TitleView } from './game/loan-results';
 export {
   participationsView,
   programsView,

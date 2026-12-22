@@ -76,6 +76,7 @@ import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
 import { brokeredAllowed } from '../bank/wholesale';
+import { loanMarketView, type LoanMarketView } from './loan-results';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
@@ -117,6 +118,7 @@ import { GROWTH_AT } from '../regional/state';
 import { monthSteps } from './month';
 import { advanceLoanMonth } from './loan-attempt';
 import { createMatchedCredit } from '../industry/matched-credit';
+import { followedProblem } from '../industry/followed-parts';
 import { canTrade, hasLoanDesk, hasLoanOrders, loanPlans, type LoanJournal } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
@@ -320,6 +322,8 @@ export interface Engine {
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
   participations(state: GameState): ParticipationsView;
+  /** The loan market: what is on offer, what became of each order the bank signed and why, the loans it holds and has sold by title, and what the banks traded. Null without the other banks. */
+  loanMarket(state: GameState): LoanMarketView | null;
   /** Risk > Exams and findings: the bank's ratings, its exam cycle and reports, what an exam today would make of it, and the problem banks. */
   supervision(state: GameState): SupervisionView;
   /** Risk > Compliance programs and Concentrations: each program's posture, standing, cost and odds of a finding; lending through partners against what third-party risk oversees; the guidance on commercial real estate; property held past the limit; the allowance and capital all in as examiners read them; civil money penalties. */
@@ -486,6 +490,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       check: (state) => (state.industry && industry ? industryFailures(industry, state.industry) : []),
     },
     {
+      id: 'loans.parts-sold-follow-their-files',
+      check: (state) => {
+        const problem = followedProblem(state.industry?.matched?.rights ?? [], state.bank.loans.material.loans);
+        return problem ? [problem] : [];
+      },
+    },
+    {
       id: 'markets.holders-add-up-and-tie-to-the-banks',
       check: (state) => (state.markets && state.industry && markets && industry ? marketFailures(markets, industry, state.markets, state.industry, undefined, state.franchise) : []),
     },
@@ -596,6 +607,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const detached = { ...state };
     delete detached.loanMandates;
     delete detached.participantPairs;
+    delete detached.loanResults;
     const copy = structuredClone({ ...detached, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // Pending service commitments need the same frozen competitors as an
     // operating desk. Keep only the player's footprint in either projection.
@@ -1029,6 +1041,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     insurance: (state) => insuranceView(catalog, state.industry && industryAssessments ? { state: state.industry, assessments: industryAssessments } : null, state),
     thresholds: (state) => thresholdsView(catalog, state, priceLevel(catalog, state.meta.monthIndex), state.industry && industryAssessments ? industryAssessments.bunching(state.industry) : null),
     programs: (state) => programsView(catalog, state),
+    loanMarket: (state) => loanMarketView(catalog, industry, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),
     advance(state, request) {

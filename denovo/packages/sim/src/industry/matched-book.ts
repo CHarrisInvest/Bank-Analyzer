@@ -5,6 +5,7 @@ import { syndicationPolicy } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
 import type { MaterialLoan } from '../bank/material';
 import type { readRetainedClose, RetainedClose } from '../bank/retained-runoff';
+import { rebaseFollowed } from './followed-parts';
 import { placeRetainedPart, serviceRetainedParts, verifyPrimary, type RetainedReceipt } from './retained-parts';
 import { serviceLedLoan, type LeadMonth } from './led-loans';
 import { cents, roundHalfAway } from '../core/money';
@@ -177,7 +178,7 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
       return servicePrimary(c, loan, observation?.receipt ?? r);
     }
     check(!('runoff' in r) && loan.primary === undefined && loan.listing.lot.agent === undefined && !('liquidating' in loan) &&
-      !('begin' in r || 'close' in r || 'servicingFee' in r || 'restructured' in r) && !r.movements.some(m => m.kind === 'taken'));
+      !('begin' in r || 'close' in r || 'servicingFee' in r || 'restructured' in r) && (loan.follows || !r.movements.some(m => m.kind === 'taken')));
     return serviceMatchedLoan(c.credit, loan, r);
   }
   const serviced = (s.matched?.rights ?? []).map<Service>(({ book, loan }) => {
@@ -256,7 +257,7 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
       placed.set(agent, total);
       material.add(loan.primary.loan);
     } else if (live) check(delivery.primary === undefined && lot.agent === undefined &&
-      !(owner === 'player' && lot.material !== undefined && right === 'part' && lot.partial < lot.principal));
+      (delivery.follows !== undefined) === (owner === 'player' && lot.material !== undefined && right === 'part'));
     if (owner === 'player' && lot.material !== undefined && !delivery.primary) check(!material.has(lot.material));
     if (typeof owner === 'number') {
       const row = entry(owner, book);
@@ -286,6 +287,10 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
       row.cash = cents(row.cash + sale.cash);
       row.fees = cents(row.fees + sale.gain);
     }
+    // Parts of the same file sold before keep their cents, on the smaller file.
+    const { follows } = delivery;
+    if (follows) for (const row of rights) if (row.loan.follows?.loan === follows.loan && row.loan.balance)
+      row.loan = rebaseFollowed(row.loan, follows.balance - sale.sold);
     for (const loan of sale.loans) {
       rights.push({ book, loan });
       for (const share of loan.shares) {

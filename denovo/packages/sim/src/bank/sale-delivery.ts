@@ -91,7 +91,7 @@ function immutable(m: LoanMatch) {
 }
 
 function allocate(original: LoanMatch, current: LoanLot, offered: number, coupon: number, remaining: number,
-  retained?: MaterialLoan): WholeSale {
+  retained?: MaterialLoan, follows?: Delivery['follows']): WholeSale {
   const prior = original.listing.lot;
   const provisional = amount(prior.principal - original.unfilled);
   const fills: LoanMatch['fills'] = [];
@@ -105,10 +105,10 @@ function allocate(original: LoanMatch, current: LoanLot, offered: number, coupon
     left -= principal;
   }
   const lot = retained ? { ...current, coupon, remaining, principal: offered, partial: offered }
-    : { ...prior, coupon, remaining, principal: offered };
+    : { ...prior, coupon, remaining, principal: offered, ...(follows && { partial: offered }) };
   const match = immutable({ listing: { ...original.listing, lot }, fills, unfilled: left });
   return Object.freeze({ original, current: Object.freeze(current), match, stock: retained?.balance ?? offered, remaining,
-    ...(retained && { retained: Object.freeze(retained) }),
+    ...(retained && { retained: Object.freeze(retained) }), ...(follows && { follows: Object.freeze(follows) }),
     provisional, delivered: offered - left, ineligible: prior.principal - offered });
 }
 
@@ -173,7 +173,7 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
     const part = listing.right === 'part';
     check(signed && sameLot(lot, signed) && sources.delete(id) && listing.month === month &&
       lot.owner === 'player' && original.look === undefined && original.shortfall === undefined &&
-      fills.length && borrower && (part ? mixed && !lot.whole && lot.agent !== undefined && lot.material !== undefined &&
+      fills.length && borrower && (part ? mixed && !lot.whole && lot.material !== undefined &&
         lot.partial === lot.principal && listing.outside === false && Number.isFinite(listing.monthlyLoss) &&
         listing.monthlyLoss >= 0 : lot.whole && listing.right === 'whole' && !lot.partial && lot.agent === undefined));
     const buyers = new Set<LoanMatch['fills'][number]['buyer']>();
@@ -195,8 +195,9 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
     const file = old.material.loans.find(x => x.id === lot.material);
     if (lot.material !== undefined) check(file && file.borrower === borrower &&
       listing.grade === gradeOf(c.config.material, c.tiers, file) &&
-      (part || (!file.participated && !unfilled && fills.length === 1)));
-    const title = part && file ? titleAtLock(c, opening, file, lot) : undefined;
+      (part ? lot.agent !== undefined || (!file.participated && file.balance > lot.principal) :
+        !file.participated && !unfilled && fills.length === 1));
+    const title = part && file && lot.agent !== undefined ? titleAtLock(c, opening, file, lot) : undefined;
     if (title && file) {
       check(same(titleAtLock(c, s, file, lot), title) && same(file, s.bank.loans.material.loans.find(x => x.id === file.id)));
       if (!title.loan.placements) firstSales.push(file.id);
@@ -292,7 +293,17 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
           }
           if (!now || now.cell !== cell || !limit) return refusal;
           let stock = now.principal;
-          if (file) {
+          let follows: Delivery['follows'];
+          if (file && original.listing.right === 'part') {
+            // The bank keeps the rest and services it: any payment since the lock is shared by both.
+            const loan = material.loans.find(x => x.id === file.id);
+            if (!loan || loan.cohort !== file.cohort || loan.made !== file.made || loan.agent !== undefined ||
+              loan.borrower !== file.borrower || loan.lent !== file.lent || loan.county !== file.county ||
+              loan.industry !== file.industry || loan.participated || loan.balance > file.balance || loan.made >= month) return refusal;
+            stock = Math.min(original.listing.lot.principal, now.principal);
+            check(!now.whole && now.partial === now.principal && stock < loan.balance);
+            follows = { loan: loan.id, balance: loan.balance };
+          } else if (file) {
             const loan = material.loans.find(x => x.id === file.id);
             if (!loan || loan.cohort !== file.cohort || loan.made !== file.made ||
               loan.borrower !== file.borrower || loan.lent !== file.lent || loan.county !== file.county ||
@@ -310,7 +321,7 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
             if (!stock) return refusal;
             taken.set(cell, amount(used + stock));
           }
-          deliveries.push(allocate(original, now, stock, coupon, remaining));
+          deliveries.push(allocate(original, now, stock, coupon, remaining, undefined, follows));
         }
         return { deliveries: Object.freeze(deliveries), reserved, ...(close && { runoff: close }) };
       }
@@ -332,7 +343,7 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
             again.deliveries.every((d, i) => {
               const a = result.deliveries[i];
               return a && d.original === a.original && d.stock === a.stock && sameLot(d.current, a.current) &&
-                same(d.match, a.match) && same(d.retained, a.retained);
+                same(d.match, a.match) && same(d.retained, a.retained) && same(d.follows, a.follows);
             }));
           return new Map(result.deliveries.map(d => [d, d.current]));
         });

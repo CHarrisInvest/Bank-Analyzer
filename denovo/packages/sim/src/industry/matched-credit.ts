@@ -477,7 +477,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
     function trace(loan: MatchedLoan) {
       const { lot, month: sold } = loan.listing, { product, tier } = lot;
       const p = bookOf(product), n = month - sold;
-      check(!loan.primary && lot.agent === undefined && n >= 0 && loan.remaining > 0 && lot.owner !== undefined);
+      check(!loan.primary && !loan.follows && lot.agent === undefined && n >= 0 && loan.remaining > 0 && lot.owner !== undefined);
       const back = (length: number) => {
         const terms = new Float64Array(length);
         for (let ago = 0; ago < length; ago++)
@@ -538,7 +538,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
     const traced = new Map<string, ReturnType<typeof trace>>();
     const receipts: MatchedMonth[] = [];
     for (const { loan } of s.matched?.rights ?? []) {
-      if (loan.primary) continue;
+      if (loan.primary || loan.follows) continue;
       check(loan.month === month - 1 && loan.listing.month < month && !traced.has(loan.id));
       const held = loan.balance;
       if (!held) {

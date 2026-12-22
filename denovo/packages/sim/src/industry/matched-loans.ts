@@ -49,6 +49,15 @@ export interface RetainedPlacement {
   readonly whole: number;
 }
 
+/** A part the bank sold of a loan it made alone. Its holders have
+ * floor(placed × file ÷ kept) of what the bank's own file owes
+ * (followed-parts.ts). The bank holds no slot: its piece is the file. */
+export interface FollowedPart {
+  readonly loan: number;
+  readonly placed: number;
+  readonly kept: number;
+}
+
 export interface MatchedLoan {
   readonly id: string;
   readonly listing: LoanListing;
@@ -60,6 +69,7 @@ export interface MatchedLoan {
   /** Retained material piece. balance above always includes ALL slots. */
   readonly primary?: LeadReading;
   readonly placements?: readonly RetainedPlacement[];
+  readonly follows?: FollowedPart;
 }
 
 interface Delivery {
@@ -72,6 +82,9 @@ interface Delivery {
   /** Newly led part only. Ordinary transfers leave that month's accrual
    * with the seller through 11a. No day-one basis income. */
   readonly opening?: { readonly interest: number; readonly skim: number };
+  /** The bank's own file a part is sold from, and what it owes just before.
+   * stock is then the part offered: what no bank takes stays in the file. */
+  readonly follows?: { readonly loan: number; readonly balance: number };
 }
 
 function check(ok: boolean) {
@@ -104,7 +117,7 @@ function share(original: Holder, face: number, price: number, cost: number): Mat
 export function issueMatchedLoans(month: number, batch: readonly Delivery[], issued: ReadonlySet<string> = new Set()) {
   amount(month);
   const seen = new Set(issued);
-  return batch.map(({ match, stock, remaining, opening, primary }) => {
+  return batch.map(({ match, stock, remaining, opening, primary, follows }) => {
     const ticket = source(match.listing);
     const { listing, unfilled, fills } = match;
     const { lot, right } = listing;
@@ -138,11 +151,17 @@ export function issueMatchedLoans(month: number, batch: readonly Delivery[], iss
     }
     check(amount(unfilled) === (part ? lot.partial : lot.principal) - sold);
     const retained = amount(amount(stock) - sold);
-    if (part) {
-      check(retained > 0);
+    if (part && follows) {
+      const kept = amount(follows.balance) - sold;
+      check(kept > 0 && !opening && !primary && lot.owner === 'player' && lot.agent === undefined && lot.material === follows.loan &&
+        stock === lot.partial && participants.length > 0 && participants.every(x => typeof x.owner === 'number'));
+      loans.push({ id: ticket + ':part', listing: file, shares: participants, month, balance: sold, remaining, claims: [],
+        follows: { loan: follows.loan, placed: sold, kept } });
+    } else if (part) {
+      check(retained > 0 && !follows);
       loans.push({ id: ticket + ':part', listing: file, shares: [share(lot.owner, retained, 1, retained), ...participants],
         month, balance: stock, remaining, claims: [] });
-    } else if (lot.material !== undefined) check(fills.length === 1 && !retained && !unfilled);
+    } else check(!follows && (lot.material === undefined || (fills.length === 1 && !retained && !unfilled)));
     const lead = loans[0];
     if (opening && (!part || !lead)) throw new RangeError('Opening interest requires a participation');
     if (primary) {
@@ -175,6 +194,12 @@ function split(weights: Weights, value: number) {
   // Most rights have one owner, whose part is the whole.
   if (weights.length === 1 && amount(Number(weights[0]?.face)) > 0) return [amount(value)];
   return divideParts(weights.map((s) => s.face), value);
+}
+
+/** No slot of the bank's own: what is left of the interest after its fee is the holders'. */
+function passOn(shares: readonly MatchedShare[], interest: number, skim: number) {
+  check(amount(skim) <= amount(interest));
+  return split(shares, interest - skim).map((net) => ({ interest: net, fee: 0 }));
 }
 
 // Retained interest plus the fee, with net interest split once. Never
@@ -245,16 +270,17 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
   const lead = shares[0];
   if (loan.primary) throw new RangeError('A primary requires retained material events');
   if (!lead) throw new RangeError('Missing matched owner');
-  const part = loan.listing.right === 'part';
+  const part = loan.listing.right === 'part', { follows } = loan;
   const expected = source(loan.listing) + (part ? ':part' : ':whole:' + lead.original);
   check(id === loan.id && id === expected && amount(month) === amount(loan.month) + 1 &&
     loan.month >= amount(loan.listing.month) && (loan.month !== loan.listing.month || balance === total(shares)) &&
     Number.isFinite(loan.remaining) && loan.remaining > 0 && typeof paying === 'boolean' &&
     (balance > 0 || (claims.length > 0 && !interest && !paying)) &&
-    (part ? shares.length > 1 && lead.original === loan.listing.lot.owner && lead.price === 1 :
+    (follows ? part && loan.listing.lot.owner === 'player' && follows.loan === loan.listing.lot.material :
+      part ? shares.length > 1 && lead.original === loan.listing.lot.owner && lead.price === 1 :
       loan.listing.right === 'whole' && shares.length === 1 && lead.original !== loan.listing.lot.owner && !skim));
   const opening = matchedBalances(loan);
-  const income = distribute(shares, interest, skim);
+  const income = follows ? passOn(shares, interest, skim) : distribute(shares, interest, skim);
   const originals = new Set<Holder>();
   const rows = shares.map((s, i) => {
     const principal = Number(opening[i]);

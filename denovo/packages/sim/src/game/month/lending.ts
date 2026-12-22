@@ -17,7 +17,7 @@ import { lendingCapacity, lendingSources } from '../../bank/funding';
 import { fundingMix, lendingWithinLimits } from '../../bank/liquidity';
 import { collateralPosition } from '../../bank/pledging';
 import type { LiquidityLimit } from '@denovo/config';
-import { formLoans } from '../../bank/material';
+import { formLoans, type MaterialLoan } from '../../bank/material';
 import { leadingDesk, recordPurchases } from '../../businesses/syndications';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { loanRetention } from '../satisfaction';
@@ -91,7 +91,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
         // A run that draws nothing (a forecast, or an economy made to follow a path) has no loan fall behind on its own: from here every loan is a loan of its cohort like any other.
         // The piece kept of a credit the bank leads alone stays on record, apart from its cohort as in the game: its desk services what others hold by it, and would otherwise take it for repaid (`stepMaterial`).
-        if (!drawn) bank.loans.material.loans = bank.loans.material.loans.some((loan) => loan.agent !== undefined) ? bank.loans.material.loans.filter((loan) => loan.agent !== undefined) : [];
+        // So does a loan whose parts other banks hold by title, where those banks are in the run.
+        const apart = (loan: MaterialLoan) => loan.agent !== undefined || (!!loan.titled && !!state.industry);
+        if (!drawn) bank.loans.material.loans = bank.loans.material.loans.some(apart) ? bank.loans.material.loans.filter(apart) : [];
         // Something is kept back for the month's own bills, which come due after its loans are made.
         const bills = roundHalfAway((state.summaries.at(-1)?.noninterestExpense ?? 0) * config.liquidity.lendingReserveExpenseMonths);
         const minimumCash = roundHalfAway(totalDeposits(catalog, bank.ledger.balances) * chosen.minimumCashShareOfDeposits);

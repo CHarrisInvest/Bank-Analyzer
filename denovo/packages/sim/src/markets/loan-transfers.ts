@@ -409,7 +409,6 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     return shares.flatMap(({ owner, original, basis }, i): Slice[] => {
       const amount = cents(Number(amounts[i]) + basis);
       check(amount >= 0);
-      if (!amounts[i]) return [];
       const member = typeof original === 'number' ? original : -1;
       let pair = -1;
       if (lot.material !== undefined && member >= 0 && market >= 0) {
@@ -418,7 +417,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
         used.add(k);
         pair = saved;
       }
-      if (typeof owner !== 'number') return [];
+      if (typeof owner !== 'number' || !amounts[i]) return [];
       holder(owner);
       return market >= 0 && amount ? [{ seller: typeof lot.owner === 'number' ? lot.owner : -1,
         market, original: member, bank: owner, pair, amount }] : [];
@@ -594,7 +593,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
         const part = right === 'part';
         check(!loan.primary && sold === month && !loan.claims.length && loan.id.startsWith(sale.ticket + ':') &&
           loan.shares.every(s => s.owner === s.original) &&
-          (!part || (sale.loans.length === 1 && loan.balance === cents(sale.sold + sale.retained))));
+          (!part || (sale.loans.length === 1 && loan.balance === (loan.follows ? sale.sold : cents(sale.sold + sale.retained)))));
         if (lot.material !== undefined) {
           const file = before.get(lot.material);
           check(file && file.product === lot.product && file.agent === undefined && (part || !after.has(lot.material)));
