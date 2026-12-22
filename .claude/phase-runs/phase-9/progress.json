@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 437,
+  "sequence": 438,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:54:10.148Z"
+    "heartbeat": "2026-12-22T09:58:40.936Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "91474ba95ee8b63bbfcf34e3d8bf58bd535b4d07",
+  "candidate": "d2bbbeb5d8e3964965a5c34fafb631314a11cee3",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -133,9 +133,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-attempt.ts",
       "mode": "100644",
-      "blob": "efd33fb809179bb716dc7f87a5536f9a72f33e20",
-      "bytes": 12673,
-      "sha256": "974e17eaa1546fd942d7023d3d0df8bba1daff305619f95545b2ec449b3f4dda"
+      "blob": "f571d4f82949c3bf85729ab455a2f3dc8449366a",
+      "bytes": 18231,
+      "sha256": "4a1719030f39c8eabdaa33dd0822c11fe95b51d581c04d792ecd288f7f6eb0ec"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
@@ -4001,8 +4001,8 @@
     "ciCheck": null,
     "nextAction": "C22a types passed. C23 reconcile actual C22 deliveries and C12 closing mandates on assigned scope. Pause before checks."
   },
-  "parent": "7c188cb80870dd7c64afd02d2b5401c97f8a0b7e",
-  "event": "save",
-  "nonce": "79830469-b475-4770-9d78-46e4d5e636eb",
-  "recordedAt": "2026-12-22T09:54:10.148Z"
+  "parent": "b2a3d642761a16b39720a390877327ec8f85dcde",
+  "event": "autosave",
+  "nonce": "ffd5e1d5-d830-4cd5-b2ed-9293e81871d7",
+  "recordedAt": "2026-12-22T09:58:40.936Z"
 }

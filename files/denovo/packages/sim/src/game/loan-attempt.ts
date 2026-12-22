@@ -4,10 +4,11 @@ import { settlePlayerSales } from '../bank/matched-sales';
 import { traceWholeSales, verifyWholeSales, type WholeSales } from '../bank/sale-delivery';
 import type { BankConfig, Catalog } from '../bank/catalog';
 import { createTickRunner, type TickCtx, type TickReport, type TickRunner, type TickRunnerOptions } from '../core/tick';
+import { cents } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanListing, LoanMatch } from '../industry/loan-bids';
 import { fundLoanTrades, type FundingRefusal } from '../industry/loan-funding';
-import type { Claims } from '../industry/loan-market';
+import { marketBook, type Claims } from '../industry/loan-market';
 import type { IndustrySettlement } from '../industry/matched-book';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryMonth, IndustryMonthEnv, OpenIndustryMonth } from '../industry/month';
@@ -79,6 +80,92 @@ function check(ok: unknown): asserts ok {
   if (!ok) throw new Error('Invalid loan month continuation');
 }
 
+function seal(value: object) {
+  if (Object.isFrozen(value)) return;
+  Object.freeze(value);
+  for (const child of Object.values(value)) if (child && typeof child === 'object') seal(child);
+}
+
+type Settlement = ReturnType<LoanAttempt['fund']>;
+type Approved = NonNullable<Parameters<Mandates['close']>[1]>;
+
+/** The only substitution after B is a C22 delivery at its original
+ * priority and price. Keep the first C12 check on the full reservations,
+ * then prove that the released room agrees with the actual purchases.
+ * All evidence here comes from this attempt, never a caller's receipt. */
+function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: ReturnType<Clearing>,
+  receipt: () => { work: WholeSales; result: Settlement; primaries: string }) {
+  const { matches, remaining } = bids;
+  const looks = bids.orders.flatMap(o => o.look ? [o.look] : []);
+  let done = false;
+  const close: Mandates['close'] = (room, approved: Approved = {}) => {
+    const { work, result, primaries } = receipt();
+    const original = approved.matches, reviews = approved.looks ?? looks;
+    check(!done && original?.length === matches.length && original.every((m, i) => m === matches[i]) &&
+      reviews.length === looks.length && reviews.every((x, i) => x === looks[i]) &&
+      JSON.stringify((approved.funded ?? []).map(f => f.delivery.match)) === primaries);
+    const terms = { ...approved, matches, looks };
+    const provisional = lock.close(room, terms);
+    const { exposure, batch } = room;
+    check(exposure && batch);
+    // Copy only changed plan rows. B's returned room must keep showing
+    // what was committed when primary and ordinary closings were approved.
+    const plans = provisional.plans.slice();
+    const index = new Map(plans.map((p, i) => [p.bank, i]));
+    const names = new Map(exposure.map(row => [row.buyer + ':' + row.borrower, row]));
+    const spent = new Map<number, number>(batch.spent.map(x => [x.bank, x.cash]));
+    let row = 0;
+    const actual = matches.map(m => {
+      const { listing: { lot, borrower, right } } = m;
+      if (!m.fills.length || lot.owner !== 'player' || right !== 'whole') return m;
+      const d = work.deliveries[row++];
+      check(d && d.original === m && d.match.fills.length <= m.fills.length);
+      const route = marketBook(c, lot.product);
+      m.fills.forEach((f, i) => {
+        const { buyer } = f, paid = d.match.fills[i];
+        check(!paid || (paid.buyer === buyer && paid.price === f.price));
+        if (buyer === 'outside') return;
+        check(typeof buyer === 'number');
+        // Subtract the separately rounded prices, never price the delta.
+        const face = cents(f.principal - (paid?.principal ?? 0));
+        const cash = cents(f.consideration - (paid?.consideration ?? 0));
+        check(face >= 0 && cash >= 0);
+        if (!face) return;
+        const at = index.get(buyer);
+        check(at !== undefined);
+        const p = plans[at], order = p?.orders.find(o => model.books[o.book]?.id === route);
+        const key = buyer + ':' + borrower, name = names.get(key), cost = spent.get(buyer);
+        check(p && order && name && name.principal >= face && cost !== undefined && cost >= cash);
+        plans[at] = { ...p, principal: cents(p.principal + face), cash: cents(p.cash + cash),
+          creRoom: order.cre ? cents(p.creRoom + face) : p.creRoom,
+          orders: p.orders.map(o => o === order ? { ...o, buy: cents(o.buy + face) } : o) };
+        if (name.principal === face) names.delete(key);
+        else names.set(key, { ...name, principal: name.principal - face });
+        spent.set(buyer, cost - cash);
+      });
+      return d.match;
+    });
+    check(row === work.deliveries.length);
+    const charges = batch.spent.map(x => ({ bank: x.bank, cash: Number(spent.get(x.bank)) })).filter(x => x.cash);
+    // Journal cash also includes sales, service and receipts. Only gross
+    // purchase consideration consumes the quarter's cash mandate.
+    for (const entry of result.journal) if (entry.spent) {
+      const left = spent.get(entry.bank);
+      check(left !== undefined && left >= entry.spent);
+      spent.set(entry.bank, left - entry.spent);
+    }
+    for (const left of spent.values()) check(!left);
+    const final = lock.close({ ...room, plans, exposure: [...names.values()], batch: { ...batch, spent: charges } },
+      { ...terms, matches: actual });
+    done = true;
+    return final;
+  };
+  return { mandates: Object.freeze({ attempt: lock.attempt, close }), finish() {
+    // A pure secondary caller may have no formation to reconcile.
+    if (!done) close(remaining, { matches, looks });
+  } };
+}
+
 /** Pass null for a driven path, projection or month without any possible
  * trade. Such months keep their original runner, scratch and service path.
  * No retry cap: at most two sides per AI and one withdrawal per sealed lot. */
@@ -105,6 +192,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     let runoffSales: RunoffSales | undefined;
     let deliverSales: ReturnType<RunoffSales> | undefined;
     let player: WholeSales | undefined;
+    let closing: ReturnType<typeof saleClose> | undefined;
+    let settled: { work: WholeSales; result: Settlement; primaries: string } | undefined;
     let lock: Sealed | undefined;
     let currentContext: Context | undefined;
     let active = true, accrued = false, funded = false, closed = false;
@@ -158,8 +247,13 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           check(lock.signed);
           rollSales = traceWholeSales(catalog, copy, lock.signed, whole,
             (ctx.calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER === 0);
+          closing = saleClose(catalog, model, lock.mandates, bids, () => {
+            check(currentContext && funded && settled);
+            requirePhase(currentContext, 'corporate');
+            return settled;
+          });
         }
-        return { ...bids, mandates: lock.mandates };
+        return { ...bids, mandates: closing?.mandates ?? lock.mandates };
       },
       open(ctx, panel, env) {
         requirePhase(ctx, 'originations');
@@ -232,13 +326,22 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           }
           throw retry;
         }
-        if (player) settlePlayerSales(catalog, copy, lock.signed, player.reserved, order.deliveries, result.settlement, player);
+        if (player) {
+          settlePlayerSales(catalog, copy, lock.signed, player.reserved, order.deliveries, result.settlement, player);
+          const primaries = JSON.stringify(order.deliveries.filter(d => d.primary).map(d => d.match));
+          // C3 receipts are detached from persistent title. No observer
+          // may amend a verified issue or its journal before close.
+          seal(result.settlement.issued);
+          seal(result.settlement.journal);
+          settled = { work: player, result: Object.freeze(result.settlement), primaries };
+        }
         funded = true;
         return result.settlement;
       },
       close(ctx) {
         requirePhase(ctx, 'corporate');
         check(tick && funded);
+        closing?.finish();
         const current = tick;
         tick = undefined;
         closed = true;
