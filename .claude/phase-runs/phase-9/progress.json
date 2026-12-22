@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 330,
+  "sequence": 331,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:46:34.569Z"
+    "heartbeat": "2026-12-22T03:48:39.098Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "37bd0f0d21a45a2d9a1aeb0c6191a5e320ef821f",
+  "candidate": "074cd77a5b5fc571cc5fcc23f04ba4cdf8681808",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -189,9 +189,9 @@
     {
       "path": "denovo/packages/sim/test/led-settlement.test.ts",
       "mode": "100644",
-      "blob": "0e7de0d6c881611649dd9be623aa3e2ea3a0c9e0",
-      "bytes": 11502,
-      "sha256": "5c2441e5ac6625930572373fa30b64b2ad209da65756c9e719f463f83abdaccf"
+      "blob": "73778f4f9675351d9c6485ac9ae1abf650ec04a2",
+      "bytes": 20227,
+      "sha256": "f8461567a6b2fe3121a4b81dfd90d3c0b7048755bd961539b0f4f5827f53fa01"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -2620,8 +2620,8 @@
     "ciCheck": null,
     "nextAction": "C7a focused checks all passed. Fresh C8 builder for AI led participation settlement and mixed batch retention handling. Pause before tests."
   },
-  "parent": "91696bede8035a84b5c8574a426009d6b76f71d9",
+  "parent": "6a4de7947ad4d401cdb30cc7f808d41cfc1d8684",
   "event": "autosave",
-  "nonce": "a86d3c1a-537f-426d-bb7d-c23a9e4cb355",
-  "recordedAt": "2026-12-22T03:46:34.569Z"
+  "nonce": "b4796f53-483c-4dfc-ab71-c7581e21678e",
+  "recordedAt": "2026-12-22T03:48:39.098Z"
 }

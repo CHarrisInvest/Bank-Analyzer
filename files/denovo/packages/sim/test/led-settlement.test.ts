@@ -140,7 +140,7 @@ describe('real participant books at 11a', () => {
       const row = need(result.journal.find(r => r.bank === b.buyer));
       expect(row.spent).toBe(b.principal);
       expect(tick.balances(b.buyer).cash - b.cash).toBeCloseTo(row.cash / 100, 5);
-      expect(rwa(b.buyer) - b.rwa).toBeCloseTo(b.principal / 100, 5);
+      expect(rwa(b.buyer) - b.rwa).toBeCloseTo(0.95 * b.principal / 100, 5);
       expect(asset(line, b.buyer) - b.stock).toBeCloseTo(b.principal / 100, 5);
       expect(Number(state.allowance[b.bp]) - b.acl).toBeCloseTo(b.principal / 400 * Number(state.allowanceRate[b.bp]), 5);
     }
@@ -192,3 +192,166 @@ describe('real participant books at 11a', () => {
     expect(asset(oreo) - before).toBe(price * 1.5 / 100);
     expect(state.matched).toBeUndefined();
   });
+
+  it('collects two simultaneous workout notes through their distinct final installments', () => {
+    const { state, open, issue } = panel();
+    const result = issue(delivery(8), delivery());
+    expect(result.issued.map(s => s.primary?.credit.loan)).toEqual([7, 8]);
+    const miss = open();
+    miss.settle([], [7, 8].map(id => miss.receipt(id, 40000, false)));
+    miss.close();
+    const workout = open();
+    const booked = workout.settle([], [8, 7].map(id => workout.receipt(id, 30000, true,
+      [{ loan: id, kind: 'forgiven', amount: 10000, before: 40000, back: 1918 }])));
+    expect(booked.journal[0]?.nco).toBe(30000);
+    expect(booked.serviced.map(s => s.rows[1]?.claims)).toEqual([2877, 2877]);
+    workout.close();
+    let total = 0;
+    for (let age = 1; age <= 24; age++) {
+      const step = open();
+      const payments = [8, 7].map(id => step.receipt(id, 0, false));
+      const current = step.settle([], payments);
+      // On each 1,918-cent retained note, 18 × 100 then 118.
+      // The bank owns 150% of these two payments.
+      const paid = age < 6 ? 0 : age < 24 ? 300 : 354;
+      total += paid;
+      expect(current.journal[0]?.nco).toBe(0 - paid);
+      if (age > 1) expect(current.journal[0]?.cash).toBe(paid);
+      expect(current.serviced.map(s => s.closed)).toEqual([age === 24, age === 24]);
+      step.close();
+    }
+    expect(total).toBe(5754);
+    expect(state.matched).toBeUndefined();
+  });
+
+  it('rejects altered terms, missing marks, invalid receipts and a repeated material id without writing', () => {
+    const { open } = panel(), d = delivery();
+    const first = open(), { match, primary } = d;
+    const { listing } = match;
+    const bare = { match, stock: d.stock, remaining: d.remaining };
+    first.reject([bare]);
+    first.reject([d, d]);
+    first.reject([{ ...d, primary: { ...primary, servicingFee: 0.0024 } }]);
+    first.reject([{ ...d, primary: { ...primary, agentFee: 0.051 } }]);
+    first.reject([{ ...d, primary: { ...primary, close: read(7, 39999) } }]);
+    first.reject([{ ...d, match: { ...match, listing: { ...listing, grade: 999 } } }]);
+    for (const patch of [{ cell: 0 }, { bucket: 1 }, { agent: 0 }, { tier: c.tiers },
+      { product: c.loans.findIndex(p => p.id === 'auto_direct') }]) {
+      first.reject([{ ...d, match: { ...match, listing: { ...listing, lot: { ...listing.lot, ...patch } } } }]);
+    }
+    first.settle([{ ...d, primary: { ...primary, agentFee: 0.003 } }]);
+    first.close();
+    const second = open(), r = second.receipt(7, 40000, false);
+    second.reject([]);
+    second.reject([], [r, r]);
+    second.reject([], [{ ...r, month: 0 }]);
+    second.reject([], [{ ...r, servicingFee: 0.0024 }]);
+    const ordinary = { id: r.id, month: 1, interest: 0, skim: 0, paying: false, movements: [] };
+    second.reject([], [ordinary]);
+    second.reject([], [{ ...r, ...ordinary }]);
+    second.reject([delivery(7, ci, 1)], [r]);
+    second.settle([], [r]);
+    second.close();
+    const third = open();
+    const charged = { loan: 7, kind: 'charged' as const, before: 40000, amount: 10000 };
+    const take = { ...charged, kind: 'taken' as const, before: 30000, amount: 30000 };
+    third.reject([], [third.receipt(7, 0, false, [charged, take])]);
+    third.reject([], [third.receipt(7, 20000, false, [charged, { ...charged, before: 30000 }])]);
+    third.reject([], [third.receipt(7, 40000, true)]);
+    third.settle([], [third.receipt(7, 30000, false, [charged])]);
+    third.close();
+    const fourth = open();
+    fourth.reject([], [fourth.receipt(7, 0, false, [take])]);
+    fourth.settle([], [fourth.receipt(7, 0, false, [{ ...take, kind: 'sold' }])]);
+    fourth.close();
+  });
+
+  it('posts the ordinary purchase and whole sale alongside one real retained file, then services both', () => {
+    const { open, state, runner, env } = panel();
+    const s = engine.newGame(setup);
+    play(s, 2);
+    const bank = createPlayerBank(c, 'Originator'), { loans, ledger } = bank, { grid, material } = loans;
+    s.bank = bank;
+    capitalize(c, bank, { commonStock: cents(100000000), surplus: cents(0), preOpeningCosts: cents(0) });
+    const month = s.meta.monthIndex;
+    function ordinary(m: number) {
+      beginLoanMonth(c, loans, ledger, m, m % 3 === 0, loanParams(c, rates));
+      if (m === 0 || m === month) {
+        const volume = new Float64Array(c.loans.length * c.tiers);
+        volume[ci * c.tiers + (m ? 2 : 1)] = m ? 40000 : 10000000;
+        originateLoans(c, loans, ledger, m, volume, new Float64Array(volume.length).fill(0.12), new Float64Array(volume.length));
+      }
+      provideForLoans(c, loans, ledger, m);
+      accrueLoanInterest(c, loans, ledger, m);
+    }
+    for (let m = 0; m < month; m++) {
+      ordinary(m);
+      closePeriod(c.chart, ledger);
+      runner.resolve(state, env);
+    }
+    sign(s, { modes: { materialLoans: 'manual', mortgageSales: 'manual' },
+      poolSales: [{ product: 'ci_term', kind: 'paying', share: 1 }] });
+    s.decisions = assembleDecisions(c, s.settings, s.rates, month, null, s.automation);
+    const lock = need(lockLoanOrders(c, s, [], new Map()));
+    const lot = need(lock.lots[0]);
+    const sale: Delivery = { stock: lot.principal, remaining: lot.remaining, match: { unfilled: 0,
+      listing: { month, lot, borrower: 'Pool', right: 'whole', outside: true, monthlyLoss: 0 },
+      fills: [{ buyer: 'outside', price: 1, principal: lot.principal, consideration: lot.principal }] } };
+    ordinary(month);
+    const d = delivery(material.nextId++, ci, month);
+    const listing = d.match.listing;
+    const cell = listing.lot.cell;
+    d.primary.close = read(listing.lot.material, 40000, true, Number(grid.coupon[cell]));
+    material.loans.push({ id: listing.lot.material, borrower: listing.borrower, industry: 0, county: 0,
+      agent: 1, product: ci, tier: 2, made: month, cohort: material.quarter, lent: 40000,
+      participated: 60000, balance: 40000, stage: -1, health: 0, cover: 1, rating: 2, reviewed: month,
+      watch: false, secured: false, modified: false, exit: false, loanToValue: 0, debtService: 0, share: 0.4, lead: '' });
+    const step = open();
+    const book = books.findIndex(x => x.id === 'ci'), limit = Number.MAX_SAFE_INTEGER;
+    const source = need(industryLots(c, model, state, { bank: instId(0), from: 0, expires: 3, saleRoom: limit,
+      principal: 0, perBorrower: 0, cash: 0, creRoom: 0, orders: [{ book, product: ci, sell: limit, buy: 0, cre: false }] },
+    book, month, new Map()).find(x => x.principal >= 100000));
+    const purchase: Delivery = { stock: 100000, remaining: source.remaining, match: { unfilled: 0,
+      listing: { month, lot: { ...source, principal: 100000, partial: 0 }, right: 'whole',
+        borrower: 'Bought', monthlyLoss: 0, outside: false },
+      fills: [{ buyer: 'player', principal: 100000, consideration: 100000, price: 1 }] } };
+    const batch = [sale, d, purchase], result = step.settle(batch);
+    const id = need(result.issued.find(x => x.loans[0]?.listing.borrower === 'Bought')?.loans[0]).id;
+    const post = () => settlePlayerPurchases(c, bank, step.opening, result, [{ id, pastDue: false, acl: 500 }]);
+    const sell = () => settlePlayerSales(c, s, lock, new Map(), batch, result);
+    const before = structuredClone(bank), cash = cashBalance(c, bank);
+    const issue = need(result.issued.find(x => x.primary));
+    issue.retained++;
+    expect(post).toThrow();
+    expect(sell).toThrow();
+    issue.retained--;
+    d.match.listing.lot.coupon++;
+    expect(sell).toThrow();
+    d.match.listing.lot.coupon = 0.12;
+    expect(bank).toStrictEqual(before);
+    post();
+    sell();
+    expect(loans.matched?.rights).toBe(1);
+    expect(loans.matched?.products[ci]?.face).toBe(100000);
+    expect(grid.balance[cell]).toBe(40000);
+    expect(cashBalance(c, bank)).toBe(cash + lot.principal - 100000);
+    step.close();
+    closePeriod(c.chart, ledger);
+    expect(checkBank(c, bank)).toEqual([]);
+
+    ordinary(month + 1);
+    const next = open();
+    const primary = next.receipt(listing.lot.material, 40000, true);
+    const accrued = { ...primary, close: { ...primary.close, rate: Number(grid.coupon[cell + 1]) } };
+    const payment = { month: month + 1, id, paying: true, interest: 500, skim: 0, movements: [] };
+    next.reject([], [payment, { ...payment, id: primary.id }]);
+    const monthly = next.settle([], [payment, accrued]);
+    const previous = cashBalance(c, bank);
+    settlePlayerPurchases(c, bank, next.opening, monthly, [{ id, acl: 500, pastDue: false }]);
+    expect(cashBalance(c, bank) - previous).toBe(500);
+    expect(loans.matched?.rights).toBe(1);
+    next.close();
+    closePeriod(c.chart, ledger);
+    expect(checkBank(c, bank)).toEqual([]);
+  });
+});
