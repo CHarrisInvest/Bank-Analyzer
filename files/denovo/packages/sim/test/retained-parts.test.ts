@@ -120,6 +120,16 @@ describe('later participation in the retained piece', () => {
     expect(place(service(open(), 4), [fill(2, 3)]).placement.retained).toBe(1);
   });
 
+  it('keeps odd cents when both placement numerators exceed safe integer range', () => {
+    const prior = service(open(300000001, [450000001, 450000002]), 300000000);
+    const { loan } = place(prior, [fill(2, 120000000)]);
+    const at = retainedBalances(c, loan, 179999999);
+    // Later part is two thirds of retained. The original participants
+    // are owed three times the reconstituted 299,999,998.
+    expect(at).toEqual([179999999, 449999996, 449999998, 119999999]);
+    expect(sum(at)).toBe(1199999992);
+  });
+
   it('never transfers a missed, modified, liquidating, exhausted or fresh piece or a workout claim', () => {
     const late = service(open(), 40, false);
     const worked = serviceLedLoan(c.credit, late, { id: late.id, month: 5, begin: need(late.primary),
@@ -158,6 +168,8 @@ describe('later participation in the retained piece', () => {
     }
     expect(() => retainedBalances(c, { ...loan, balance: 98 })).toThrow();
     expect(() => retainedBalances(c, { ...loan, shares: loan.shares.map((s, i) => i === 3 ? { ...s, basis: 1 } : s) })).toThrow();
+    expect(() => place(assumeMatchedLoan(prior, 'player', instId(3)), [valid])).toThrow();
+    expect(() => placeRetainedPart(c, prior, file(prior), { ...match, unfilled: 1 })).toThrow();
   });
 
   it('conserves every cent and never increases any slot on successive one-cent reductions', () => {
