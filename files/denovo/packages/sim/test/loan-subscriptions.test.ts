@@ -116,6 +116,20 @@ describe('binding primary loan subscriptions', () => {
     expect(subscribe({ room: { player, plans: [] } }).funded).toBe(false);
   });
 
+  it('commits exact whole cents of current cash once across successive credits', () => {
+    const { subscribe, s, model, desk, loan, plan } = fixture();
+    const at = model.sheet.count + model.sheet.cash;
+    const request = { desk: { ...desk, legal: 2000, house: 2000 }, room: { player, plans: [plan(1)] } };
+    s.sheet[at] = 1.15;
+    const first = funded(subscribe({ ...request, loan: { ...loan, asked: 1114 } }));
+    const next = { desk: first.desk, room: first.remaining, book: { nextId: 8 } };
+    expect(subscribe({ ...next, loan: { ...loan, id: 8, asked: 1002 } }).funded).toBe(false);
+    expect(funded(subscribe({ ...next, loan: { ...loan, id: 8, asked: 1001 } })).remaining.batch?.spent)
+      .toEqual([{ bank: 1, cash: 115 }]);
+    s.sheet[at] = 1.14999;
+    expect(subscribe({ ...request, loan: { ...loan, asked: 1115 } }).funded).toBe(false);
+  });
+
   it('enforces the lead authority and excludes existing loans, forecasts, replays and stale mandates', () => {
     const { subscribe, loan, desk, plans } = fixture();
     for (const changes of [{ mode: 'forecast' }, { mode: 'replay' }, { book: { nextId: 8 } },
@@ -128,3 +142,92 @@ describe('binding primary loan subscriptions', () => {
       expect(subscribe({ month: at, loan: { ...loan, made: at }, desk: { ...desk, month: at } }).funded).toBe(at === 3 || at === 5);
     for (const asked of [-1, 1.5, NaN, Number.MAX_SAFE_INTEGER + 1]) expect(() => subscribe({ loan: { ...loan, asked } })).toThrow();
   });
+
+  it('reserves CRE, each name, book and principal across separate leads to the same borrower', () => {
+    const { subscribe, loan, desk, plan } = fixture();
+    const product = c.loans.findIndex((p) => p.id === 'cre_nonowner_office');
+    const first = { ...loan, product, coupon: 0.15, asked: 1500 };
+    const limits = { ...desk, legal: 2000, house: 2000 };
+    const next = { ...first, id: 8 };
+    const buyer = plan(1);
+    for (const bound of ['creRoom', 'perBorrower', 'principal', 'cash', 'buy'] as const) {
+      const plans = [{ ...buyer, [bound]: 999, orders: buyer.orders.map((o) =>
+        bound === 'buy' ? { ...o, buy: Math.min(o.buy, 999) } : o) }];
+      const a = funded(subscribe({ room: { plans, player }, loan: first, desk: limits }));
+      const request = { room: a.remaining, book: { nextId: 8 }, desk: a.desk };
+      expect(subscribe({ ...request, loan: next }).funded).toBe(false);
+      const b = funded(subscribe({ ...request, loan: { ...next, asked: 1499 } }));
+      expect(b.remaining.exposure).toEqual([{ buyer: 1, borrower: 'Orchard', principal: 999 },
+        { buyer: 'player', borrower: 'Orchard', principal: 2000 }]);
+      expect(b.remaining.plans[0]?.creRoom).toBe((bound === 'creRoom' ? 999 : buyer.creRoom) - 999);
+      const last = { room: { ...b.remaining, plans: [plan(2)] }, desk: b.desk, book: { nextId: 9 } };
+      expect(subscribe({ ...last, loan: { ...first, id: 9 } })).toMatchObject({ funded: false, reason: 'Retention' });
+      expect(subscribe({ ...last, loan: { ...first, id: 9, borrower: 'Other' } }).funded).toBe(true);
+    }
+  });
+
+  it('keeps signed prices and a paid look while both paths compete for the same authority', () => {
+    const { subscribe, loan, desk, s, model, runs, ci, plan } = fixture();
+    const lot = need(industryLots(c, model, s, plan(0), ci, month, new Map())[0]);
+    const listing: LoanListing = { month, lot, right: 'part', borrower: 'Mill', monthlyLoss: 0, outside: false };
+    const review = vi.fn(() => 'accept' as const);
+    const signed = { month, review, purchases: [{ offer: 1, amount: 1000, diligence: 1 }],
+      offers: [{ id: 1, listing, price: 1.05, amount: 1000, expires: month }] };
+    const clear = (room: LoanReservations) => clearLoanBids(c, model, s, runs,
+      { month, rates, market, listings: [listing], room, signed, claims: new Map() });
+    const room = { plans: [plan(0), { ...plan(1), principal: 500 }], player: { ...player, cash: 602050 } };
+    const request = { loan: { ...loan, asked: 1500 }, desk: { ...desk, legal: 2000, house: 2000 } };
+    const primary = funded(subscribe({ ...request, room }));
+    const after = clear(primary.remaining);
+    expect(after.matches[0]?.fills).toEqual([{ buyer: 'player', price: 1.05, principal: 1000, consideration: 1050 }]);
+    expect(after.remaining.player?.cash).toBe(0);
+    const secondary = clear(room);
+    expect(secondary.matches[0]?.fills).toMatchObject([{ buyer: 'player', consideration: 1050 }, { buyer: 1, principal: 500 }]);
+    expect(subscribe({ ...request, room: secondary.remaining })).toEqual({
+      funded: false, reason: 'Funding', remaining: secondary.remaining, desk: request.desk,
+    });
+    // In this ordering a second bank can replace the exhausted subscriber.
+    const locked = { ...secondary.remaining, plans: [...secondary.remaining.plans, plan(2), plan(3)] };
+    const attempt = funded(subscribe({ ...request, room: locked }));
+    const retry = funded(subscribe({ ...request, room: locked, failed: new Set([instId(2)]) }));
+    expect(attempt.delivery.match.fills[0]?.buyer).toBe(2);
+    expect(retry.delivery.match.fills[0]?.buyer).toBe(3);
+    expect(retry.remaining.player?.cash).toBe(0);
+    expect(retry.remaining.batch?.sold).toEqual([{ bank: 0, book: ci, principal: 1500 }]);
+    expect(clear(retry.remaining).matches[0]?.fills).toEqual([]);
+    expect(review).toHaveBeenCalledTimes(2); // once in each independent ordering
+  });
+
+  it('respects the stressed monthly ceiling, each ticket and the last panel seat', () => {
+    const { subscribe, plan, desk, loan } = fixture();
+    const panel = { ...q.syndications.panel, members: 2, ticket: 500, monthly: 1201 };
+    const request = { desk: { ...desk, legal: 2000, house: 2000 }, market: saleMarket(c, 0, 0.025),
+      room: { plans: [{ ...plan(1), principal: 99 }, plan(2), plan(3)], player } };
+    const take = (placed: number) => subscribe({ ...request, loan: { ...loan, coupon: 0.15, asked: 1000 + placed } }, panel);
+    expect(funded(take(599)).delivery.match.fills).toMatchObject([{ buyer: 1, principal: 99 }, { buyer: 2, principal: 500 }]);
+    const full = funded(take(600));
+    expect(full.delivery.match.fills).toMatchObject([{ buyer: 2, principal: 500 }, { buyer: 3, principal: 100 }]);
+    expect(full.desk.room).toBe(0);
+    expect(take(601)).toMatchObject({ funded: false, reason: 'Panel' });
+  });
+
+  it('finds complete funding iff one of the possible pairs can cover every cent', () => {
+    const { subscribe, plan, desk, loan } = fixture();
+    const panel = { ...q.syndications.panel, members: 2, ticket: 200 };
+    const cents = fc.integer({ min: 0, max: 300 });
+    fc.assert(fc.property(cents, cents, cents, fc.integer({ min: 1, max: 400 }), (a, b, d, placed) => {
+      const plans = [a, b, d].map((cash, i) => ({ ...plan(i + 1), cash }));
+      const room = { player, plans };
+      const result = subscribe({ room, desk: { ...desk, legal: 2000, house: 2000 }, loan: { ...loan, asked: 1000 + placed } }, panel);
+      const pair = (x: number, y: number) => Math.min(x, 200) + Math.min(y, 200);
+      expect(result.funded).toBe(Math.max(pair(a, b), pair(a, d), pair(b, d)) >= placed);
+      if (!result.funded) {
+        expect(result.remaining).toEqual(room);
+        return;
+      }
+      expect(result.delivery.match.fills.length).toBeLessThanOrEqual(2);
+      expect(result.delivery.match.fills.reduce((n, x) => n + x.consideration, 0)).toBe(placed);
+      expect(result.remaining.plans.reduce((n, x) => n + x.cash, 0)).toBe(a + b + d - placed);
+    }));
+  });
+});

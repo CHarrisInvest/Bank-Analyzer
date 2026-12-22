@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 309,
+  "sequence": 310,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:43:49.607Z"
+    "heartbeat": "2026-12-22T02:46:14.761Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "5b01553dc9fd288b7c91cdb03ba5e2db45b227d8",
+  "candidate": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -112,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
       "mode": "100644",
-      "blob": "d8664ba55847e3bbf28024f4826e4d73ce7cd43a",
-      "bytes": 24717,
-      "sha256": "661324c0c85ac7e4200a44d76355b5b3b979cd704974ee1f039d30565663ea49"
+      "blob": "fb00db6a67cf273032d7660c21fc6d70b448a327",
+      "bytes": 24824,
+      "sha256": "6af7dfc077b54f65711c72c2e231ecb9028074ed08405f4bee7d6e211f11844f"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -224,9 +224,9 @@
     {
       "path": "denovo/packages/sim/test/loan-subscriptions.test.ts",
       "mode": "100644",
-      "blob": "bdcecbe7d9dc8700c9628a32af4db73182aaf557",
-      "bytes": 8265,
-      "sha256": "a317032b1418224446c0bce572f67d947a96837e5552f6d2d33d591d6c9b2831"
+      "blob": "f7f72954f8cd5f249a5b3f39e37acf0a39fb4a8c",
+      "bytes": 15187,
+      "sha256": "a51a149f67aa5c2b23d4961b59fb09bbce2a74148f1d34d9f0e08c197c3e00d6"
     },
     {
       "path": "denovo/packages/sim/test/matched-book.test.ts",
@@ -2284,6 +2284,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c6-price.json"
+      },
+      {
+        "id": "s27-c6-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/loan-bids.ts packages/sim/src/industry/loan-subscriptions.ts packages/sim/test/loan-subscriptions.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c6-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-subscriptions.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/syndications.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c6-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -2351,10 +2366,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh C6 builder to implement real quarterly primary commitments at face. Pause before focused verification. See s27-c6-scope.md."
+    "nextAction": "Run c6 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "525e8a297683c61a57edb03e6d40637a0c436b79",
-  "event": "autosave",
-  "nonce": "e5f1ff5f-2a9b-4f37-a759-ab3d5e75f235",
-  "recordedAt": "2026-12-22T02:43:49.607Z"
+  "parent": "7a977999148fe1441677b9912a489cfb091e2983",
+  "event": "save",
+  "nonce": "a5654164-c247-4652-ae4f-c76f8b6c7d7f",
+  "recordedAt": "2026-12-22T02:46:14.761Z"
 }

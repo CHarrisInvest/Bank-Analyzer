@@ -242,7 +242,9 @@ function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: Indu
     const eligible = !!cap?.reported && cap.totalCapital > 0;
     const buying = eligible && cap?.category === 'wellCapitalized' && !input.failed?.has(bank);
     const cash = Number(s.sheet[bank * model.sheet.count + model.sheet.cash]);
-    let pocket = buying ? Number(amount(Math.floor(Math.max(0, cash) * 100))) : 0;
+    // Scale then compare back in dollars as at settlement. Flooring
+    // first loses a cent on an exact $1.15 balance in binary64.
+    let pocket = buying ? Number(amount(roundHalfAway(Math.max(0, cash) * 100))) : 0;
     if (pocket / 100 > cash && pocket > 0) pocket--;
     // Use the same opening snapshot through every batch at this lock.
     // Reconstruct supply before book limits were spent, but clear only
@@ -497,9 +499,8 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
           if (look.declined) continue;
         }
         const wanted = n;
-        const bounded = limit(offer, borrower, wanted);
-        const { withinLimit } = bounded;
-        n = bounded.principal;
+        const { withinLimit, principal } = limit(offer, borrower, wanted);
+        n = principal;
         if (offer.signed && n < wanted)
           shortfall = { offer: offer.signed.offer, overLimit: wanted - withinLimit, unfunded: withinLimit - n };
       }
