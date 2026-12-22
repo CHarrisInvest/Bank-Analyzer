@@ -6,7 +6,6 @@ import type { Catalog } from '../bank/catalog';
 import { payDiligence, type Closings } from '../bank/loan-book';
 import { governingDesk, invalidPurchases, recordPurchases, type Plan, type PurchaseOutcome } from '../businesses/syndications';
 import { cents } from '../core/money';
-import type { Rng } from '../core/rng';
 import { issueMatchedLoans } from '../industry/matched-loans';
 import type { OpenIndustryMonth } from '../industry/month';
 import { purchaseAuthority, type ClearedLoans } from './loan-orders';
@@ -23,8 +22,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * auction at lock. Only those loans use ordinary closings and waterfall.
  * Real cash is consideration plus diligence, lending room is face. */
 export function beginLoanPurchases(c: Catalog, s: GameState, bids: ClearedLoans,
-  outside?: { closing: Closings; spare: number; rng: Rng | null }) {
-  const { lock, valid } = purchaseAuthority(bids, s);
+  outside?: { closing: Closings; spare: number }) {
+  const { lock, valid, outside: draw } = purchaseAuthority(bids, s);
   const { month, offers } = lock;
   const { bank, decisions } = s, { ledger } = bank, book = s.programs.participations;
   const desk = governingDesk(s), plan = desk?.plan, p = plan?.purchase;
@@ -32,6 +31,7 @@ export function beginLoanPurchases(c: Catalog, s: GameState, bids: ClearedLoans,
     s.bank === bank && bank.ledger === ledger && s.programs.participations === book &&
     s.decisions?.month === month && same(s.decisions.participationOrders, lock.purchases) &&
     governingDesk(s) === desk && desk?.plan === plan && plan?.purchase === p;
+  check(!ledger.journal.some(x => x.period === month && x.source === 'loans.diligence'));
   check(decisions && live() && offers.length && (!desk || (p && p.month === month && !plan?.quoted && !p.outcomes &&
     !p.bought && !p.declined && !p.diligence && same(p.signed.map(({ offer, amount, diligence }) =>
       ({ offer, amount, diligence })), lock.purchases))));
@@ -56,7 +56,7 @@ export function beginLoanPurchases(c: Catalog, s: GameState, bids: ClearedLoans,
       check(outside && !look && !purchase && !('listing' in file) && !file.lead.startsWith('bank:'));
       const before = { ...out };
       spare = buyParticipations(c, s.programs, bank.loans.material, [order], outside.closing, s.rates,
-        bank.capital?.totalCapital ?? 0, decisions.material, spare, month, outside.rng, changes, out);
+        bank.capital?.totalCapital ?? 0, decisions.material, spare, month, draw(order.offer), changes, out);
       row.right = 'outside';
       row.product = file.product;
       row.price = 1;
@@ -71,7 +71,9 @@ export function beginLoanPurchases(c: Catalog, s: GameState, bids: ClearedLoans,
     const product = right === 'part' ? file.product : lot.product;
     check(file.lead === 'bank:' + lot.owner && file.borrower === posted.listing.borrower &&
       file.tier === lot.tier && file.product === c.participationProduct[file.kind]);
-    quoted.push({ offer: order.offer, right, product, price: posted.price, tier: file.tier,
+    quoted.push({ cell: lot.cell, approved: purchase?.fill.principal ?? 0,
+      review: look ? look.declined ? 'declined' : 'accepted' : shortfall?.unfunded ? 'unaffordable' : 'unavailable',
+      offer: order.offer, right, product, price: posted.price, tier: file.tier,
       lead: file.lead, borrower: file.borrower, offered: file.amount, coupon: posted.file.coupon,
       remaining: lot.remaining, expires: file.expires });
     row.right = right;
@@ -95,14 +97,16 @@ export function beginLoanPurchases(c: Catalog, s: GameState, bids: ClearedLoans,
   check(action === bids.changes.length && quoted.length === offers.length);
   payDiligence(c, ledger, month, cents(out.diligence));
   const total = rows.reduce((sum, row) => cents(sum + row.consideration), 0);
-  const pending = JSON.stringify([p, book.offers, book.bought, out, rows]);
+  const snapshot = () => JSON.stringify([p, book.offers, book.bought, out, rows,
+    ledger.journal.filter(x => x.period === month && x.source === 'loans.diligence')]);
+  const pending = snapshot();
   let done = false;
 
   // Rebuild each sale with player participation from the sealed match
   // and actual aged delivery, including the seller and every other buyer.
   // The common player journal alone posts these purchases and their ACL.
   function settle(result: Settlement) {
-    check(!done && live() && pending === JSON.stringify([p, book.offers, book.bought, out, rows]));
+    check(!done && live() && pending === snapshot());
     const issues = result.issued.filter(x => !x.primary && x.loans.some(l =>
       l.listing.lot.owner !== 'player' && l.shares.some(y => y.owner === 'player')));
     const rights = s.industry?.matched?.rights ?? [];

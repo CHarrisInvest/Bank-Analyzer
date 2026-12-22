@@ -100,6 +100,7 @@ export interface Plan {
   purchase?: Purchases;
   /** Actual quoted terms at lock, separate from the completed looks. */
   quoted?: { offer: number; right: 'part' | 'whole'; price: number; product: number; tier: number;
+    cell: number; approved: number; review: 'accepted' | 'declined' | 'unavailable' | 'unaffordable';
     offered: number; lead: string; borrower: string; coupon: number; remaining: number; expires: number }[];
 }
 export interface Desk {
@@ -567,7 +568,7 @@ export function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase' 
     const titles = new Set<string>();
     for (const [i, x] of p.signed.entries()) {
       const y = p.outcomes[i], level = levels[x.diligence];
-      if (!y || !level || !whole(x.amount) || !x.amount || x.offer !== y.offer || x.amount !== y.amount || x.diligence !== y.diligence ||
+      if (!y || !level || !whole(x.offer) || !x.offer || !whole(x.amount) || !x.amount || x.offer !== y.offer || x.amount !== y.amount || x.diligence !== y.diligence ||
         ![y.principal, y.consideration, y.overLimit, y.unfunded].every(whole) ||
         y.principal + y.overLimit + y.unfunded > x.amount || (y.principal > 0) !== (y.consideration > 0) ||
         y.consideration !== round(y.principal * y.price)) return true;
@@ -584,10 +585,13 @@ export function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase' 
         const quote = h.quoted[at++];
         if (!quote || (y.right !== 'part' && y.right !== 'whole') || quote.offer !== x.offer || quote.right !== y.right ||
           quote.tier !== x.tier || quote.offered !== x.offered || quote.product !== y.product || quote.price !== y.price ||
-          !quote.borrower || !quote.lead.startsWith('bank:') || !Number.isFinite(quote.coupon) || !(quote.remaining > 0) ||
+          quote.approved !== y.principal || quote.review !== (y.look ? y.look.declined ? 'declined' : 'accepted' :
+            y.unfunded ? 'unaffordable' : 'unavailable') ||
+          !quote.borrower || typeof quote.lead !== 'string' || !quote.lead.startsWith('bank:') || !Number.isFinite(quote.coupon) || !Number.isFinite(quote.remaining) || !(quote.remaining > 0) ||
           !whole(quote.expires) || quote.expires < p.month || typeof y.title !== 'string' ||
-          (y.principal ? !y.title.startsWith(p.month + ':lot:' + quote.lead.slice(5) + ':') ||
-            !y.title.endsWith(y.right === 'part' ? ':part' : ':whole:player') || titles.has(y.title) : y.title !== '')) return true;
+          !whole(quote.cell) || !whole(x.tier) || x.tier >= c.tiers ||
+          (y.principal ? y.title !== p.month + ':lot:' + quote.lead.slice(5) + ':' + quote.cell + ':' + x.tier +
+            (y.right === 'part' ? ':part' : ':whole:player') || titles.has(y.title) : y.title !== '')) return true;
         if (y.title) titles.add(y.title);
       }
       if (y.look === null) {

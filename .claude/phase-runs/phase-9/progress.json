@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 424,
+  "sequence": 425,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:25:56.897Z"
+    "heartbeat": "2026-12-22T09:28:01.687Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "a2ec774b7ac4b283e69ab8ff1fb1f994b3296fa0",
+  "candidate": "11c71cf751377c7da93071eed58aef801d46f300",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -112,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
       "mode": "100644",
-      "blob": "68cec4afb2ec27dcb5495e59d636257784d2390d",
-      "bytes": 43945,
-      "sha256": "a2529526120dea0193ecf723281af804c80af06952106d6a956bdee98bc52147"
+      "blob": "9abdf2cd3936cf9520945de12a4728283e0f33ef",
+      "bytes": 44396,
+      "sha256": "a3bff9fe078966f18d40e4ca70967f39264d075a4526cc47e273d5948938f0f1"
     },
     {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
@@ -147,16 +147,16 @@
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
       "mode": "100644",
-      "blob": "339f921058a7af62a043811a3774f375890bc5c2",
-      "bytes": 15687,
-      "sha256": "923931c854b028ab7a09780cc28a5515588c23133d749960337fa4ab6bb256f8"
+      "blob": "c11b3b33b78b3fbcea3dcb195d9cfde0a7294bf6",
+      "bytes": 16422,
+      "sha256": "077009f7dbf8198f3d7093ae0c79cbd4e3c8686f6895a0161915b9474fac1a44"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-purchases.ts",
       "mode": "100644",
-      "blob": "91c21e635872275964ed7a5cd38f6f453ec56aba",
-      "bytes": 8548,
-      "sha256": "b82157869be24ccba344195a92960a2741f2a5618cf27fb054412b452d162124"
+      "blob": "c7ed66341141ec8b2697d5498bc110d31b7e9e6d",
+      "bytes": 8859,
+      "sha256": "4634dfc7c42eafc8634a1baf50b006209e8548fe7229bb9946db93f158cca0c5"
     },
     {
       "path": "denovo/packages/sim/src/game/loop.ts",
@@ -224,9 +224,9 @@
     {
       "path": "denovo/packages/sim/src/game/programs.ts",
       "mode": "100644",
-      "blob": "ae5973ddcd14f90052df77908649472dc64feb2c",
-      "bytes": 30796,
-      "sha256": "3881d74293dde836f7c40f09d67fa976fced6744d1ae13dbb16125f6d2dba295"
+      "blob": "6b62d2525a8b6e5e31b03347f9bf46093827a9ac",
+      "bytes": 30823,
+      "sha256": "a15feda7c85b73c22ccede6aa7c35b5881d1336517d40626f95f48da4715d989"
     },
     {
       "path": "denovo/packages/sim/src/game/state.ts",
@@ -462,9 +462,9 @@
     {
       "path": "denovo/packages/sim/test/loan-purchases.test.ts",
       "mode": "100644",
-      "blob": "d3527d7bbdf3e572afc8785f34c6c4dc224c1605",
-      "bytes": 13597,
-      "sha256": "7fd4f3a4c52826e3653251eb28192a15289576d0d44156867bdb652037455d9c"
+      "blob": "70a62e59f0a7378c78b1476e24087d2e575b535f",
+      "bytes": 17297,
+      "sha256": "ae72fb773105490b1728584b6f8df8165e12b7601058b939c3f2d67372bc9561"
     },
     {
       "path": "denovo/packages/sim/test/loan-subscriptions.test.ts",
@@ -3840,8 +3840,8 @@
     "ciCheck": null,
     "nextAction": "C20a ESLint, 59 tests and types passed. Initial C21 record only signed purchases and actual completed look charges per B and STATUS 17. Pause before checks."
   },
-  "parent": "aa18ef48f7e021704f25243351cc57f981730ed5",
+  "parent": "82ed1ca2fa14ea9b0969a946d13459f389e6b6a0",
   "event": "autosave",
-  "nonce": "38879e85-26b4-48c8-a481-7ec5d4dbb530",
-  "recordedAt": "2026-12-22T09:25:56.897Z"
+  "nonce": "9c919769-b22b-42f7-8c60-7eb056eba3a1",
+  "recordedAt": "2026-12-22T09:28:01.687Z"
 }

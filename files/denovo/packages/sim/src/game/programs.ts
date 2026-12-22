@@ -484,7 +484,7 @@ export function buyParticipations(
   settings: MaterialSettings,
   spare: number,
   month: number,
-  rng: Rng | null,
+  rng: Pick<Rng, 'chance' | 'normal'> | null,
   changes: ChangeEntry[],
   out: PurchaseResults,
 ): number {

@@ -141,7 +141,7 @@ export function lockLoanOrders(c: Catalog, s: GameState, posted: readonly Posted
     offers.push(Object.freeze({ ...prior, listing, file: Object.freeze({ ...prior.file, listing }) }));
   }
   const { house } = lendingLimits(c.config.material, s.bank.capital?.totalCapital ?? 0, d.material);
-  const inventory = JSON.stringify([book.nextId, book.offers, book.bought]);
+  const inventory = offers.length ? JSON.stringify([book.nextId, book.offers, book.bought]) : '';
   return Object.freeze({ month, house, sales, purchases, inventory, offers: Object.freeze(offers),
     lots: playerLots(c, sales.state, sales.instructions, sales.reserved) });
 }
@@ -151,7 +151,12 @@ export type ClearedLoans = ReturnType<ReturnType<typeof loanClearing>>;
 
 // Attempt-local evidence. Never saved or sent to the host. The wrapper in
 // loan-attempt adds mandates by spread but preserves the order array.
-const evidence = new WeakMap<object, (bids: ClearedLoans, state: GameState) => { lock: NonNullable<Lock>; valid: () => boolean }>();
+interface Authority {
+  lock: NonNullable<Lock>;
+  valid: () => boolean;
+  outside: (offer: number) => Pick<Rng, 'chance' | 'normal'> | null;
+}
+const evidence = new WeakMap<object, (bids: ClearedLoans, state: GameState) => Authority>();
 function signature(b: ClearedLoans) {
   return JSON.stringify([b.orders, b.purchases, b.changes, b.remaining.player,
     b.matches.filter(m => m.look || m.shortfall || m.fills.some(f => f.buyer === 'player'))]);
@@ -170,7 +175,23 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
   market: Market, locked: Lock, rng: Rng | null) {
   const { month, room } = market;
   const lock = locked?.month === month ? locked : null;
-  let current: object | undefined, charged: GameState | undefined;
+  let current: object | undefined;
+  const charged = new WeakSet<GameState>();
+  // Replay a legacy outside order on the tentative copy without drawing
+  // a second review or health score on a later replacement.
+  const reviews = new Map<number, boolean>(), scores = new Map<number, number>();
+  const outside: Authority['outside'] = id => rng && ({
+    chance(probability) {
+      const value = reviews.get(id) ?? rng.chance(probability);
+      reviews.set(id, value);
+      return value;
+    },
+    normal() {
+      const value = scores.get(id) ?? rng.normal();
+      scores.set(id, value);
+      return value;
+    },
+  });
   const completed = new Map<number, LoanLook>();
   const health = new Map<number, number>();
   const files = new Map(lock?.offers.map((x) => [x.id, x.file]));
@@ -240,16 +261,18 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
     });
     const bids = { ...result, orders, purchases, changes };
     current = orders;
-    if (lock && orders.length) {
+    if (lock?.offers.length) {
+      let begun = false;
       const sealed = signature(bids);
       evidence.set(orders, (actual, s) => {
         const book = s.programs.participations;
-        if (current !== orders || charged === s || month !== s.meta.monthIndex || s.status !== 'active' ||
+        if (current !== orders || begun || charged.has(s) || month !== s.meta.monthIndex || s.status !== 'active' ||
           s.decisions?.month !== month || JSON.stringify(s.decisions.participationOrders) !== JSON.stringify(lock.purchases) ||
           JSON.stringify([book.nextId, book.offers, book.bought]) !== lock.inventory || signature(actual) !== sealed)
           throw new RangeError('Stale loan clearing');
-        charged = s;
-        return { lock, valid: () => current === orders && charged === s && signature(actual) === sealed };
+        begun = true;
+        charged.add(s);
+        return { lock, outside, valid: () => current === orders && signature(actual) === sealed };
       });
     }
     return bids;

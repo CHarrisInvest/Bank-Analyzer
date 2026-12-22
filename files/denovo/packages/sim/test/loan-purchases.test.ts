@@ -12,7 +12,7 @@ import { prepareSettlement } from '../src/industry/matched-book';
 import { createIndustryMonth } from '../src/industry/month';
 import { describe, expect, it } from 'vitest';
 import { setup } from '../bin/servicing';
-import { closePeriod } from '../src/accounting/ledger';
+import { closePeriod, OPENING_PERIOD } from '../src/accounting/ledger';
 import { createClosings } from '../src/bank/loan-book';
 import { saleMarket } from '../src/bank/sales';
 import { lockSyndications, invalidPurchases } from '../src/businesses/syndications';
@@ -169,15 +169,15 @@ describe('item 17, paying for an actual review', () => {
       const panel = shelf('whole'), s = start(standing === 'none' ? plain : withDesk);
       if (standing === 'suspended') need(s.businesses.cases[0]).status = 'suspended';
       const a = need(panel.post(s)), b = need(panel.post(s, panel.b));
-      const { listing: _listing, price: _price, coupon: _coupon, ...ordinary } = a.file;
+      const { kind, tier, industry, product, amount, share, spread, expires, odds, lemon } = a.file;
       const book = s.programs.participations;
-      const outside = { ...ordinary, id: book.nextId++, lead: 'largest:1', borrower: 'Hill' };
+      const outside = { kind, tier, industry, product, amount, share, spread, expires, odds, lemon, id: book.nextId++, lead: 'largest:1', borrower: 'Hill' };
       book.offers.push(outside);
       sign(s, { modes: Object.fromEntries(DECISION_AREAS.map(area => [area, mode])) });
       sign(s, { participationOrders: [look(b.id, 7000, 'none'), look(outside.id), look(a.id)] });
       const bids = panel.auction(lock(s, [a, b]))();
       const closing = createClosings(c);
-      const work = beginLoanPurchases(c, s, bids, { closing, spare: 3000, rng: null });
+      const work = beginLoanPurchases(c, s, bids, { closing, spare: 3000 });
       expect(work.purchases).toMatchObject({ bought: 15000, diligence: 1200000, unfunded: 2000 });
       expect(work.spare).toBe(0);
       expect(closing.volume.reduce((n, x) => n + x, 0)).toBe(3000);
@@ -232,4 +232,62 @@ describe('item 17, paying for an actual review', () => {
     expect(s.programs.participations.bought).toEqual([]);
     expect(work.settle(result)[0]?.principal).toBe(5000);
   });
+});
+
+it('replays the C15 month on a seller refusal with one charged look, no final purchase or dealing', () => {
+  const calendar = createCalendar('2026-07-01');
+  const regular = createTickRunner<GameState, typeof q>({ config: q, calendar, steps: {}, checkInvariants: true });
+  const state = engine.newGame({ ...setup, rates });
+  measureCapital(c, state.bank, OPENING_PERIOD, { monthsIntoQuarter: 1, monthsOpen: 0 });
+  const { industry, market: { claims, market } } = shelf();
+  state.industry = industry;
+  const panel = createIndustryMonth(model, { runs: q.runs, capital: q.capital, borrowing: q.borrowing, loans: q.loanProducts });
+  const mandates = need(lockLoanMandates(c, model, industry, need(panel.runs), {
+    month: 0, mode: 'game', rates, market, conditions: createBookConditions(c.credit),
+    material: state.bank.loans.material, player: { ...player, cash: 601000 },
+  }));
+  const { room } = mandates.attempt();
+  const plan = need(room.plans.find(x => x.bank === 0));
+  const lot = need(industryLots(c, model, industry, plan, model.books.findIndex(x => x.id === 'ci'), 0, claims)[0]);
+  const listing: LoanListing = { month: 0, right: 'part', borrower: 'Mill', monthlyLoss: 0, outside: false, lot };
+  const ticket = need(postLoanOffer(c, model, industry, runs, state.programs,
+    { month: 0, rates, market, room, claims, listings: [listing] }, listing, { kind: 1, amount: 5000, industry: 0 }, sound()));
+  sign(state, { participationOrders: [look(ticket.id)] });
+  const before = cashBalance(c, state.bank), fills: number[] = [];
+  advanceLoanMonth(state, regular, { catalog: c, model, runs: need(panel.runs), build(attempt) {
+    let bids: ReturnType<LoanAttempt['clear']>;
+    let purchases: ReturnType<typeof beginLoanPurchases>;
+    return { calendar, config: q, checkInvariants: true,
+      invariants: [{ id: 'industry', check: s => industryFailures(model, need(s.industry)) }],
+      steps: {
+        lockDecisions: [(s, ctx) => {
+          panel.decide(need(s.industry), rates);
+          const d = assemble(s);
+          attempt.lock(ctx, () => ({ mandates, signed: lockLoanOrders(c, s, [ticket], new Map()), listings: [listing], claims }));
+          settleSettings(s.settings, d);
+        }],
+        clearing: [(_s, ctx) => { bids = attempt.clear(ctx); }],
+        originations: [(s, ctx) => {
+          attempt.open(ctx, panel, { rates, cycle: NO_CYCLE, daysInMonth: 30, quarterEnd: false,
+            loanOriginations: new Float64Array(model.count * model.books.length) });
+          purchases = beginLoanPurchases(c, s, bids);
+          mandates.close(bids.remaining, { matches: bids.matches, looks: purchases.looks });
+          fills.push(purchases.purchases.bought);
+        }],
+        opex: [(_s, ctx) => { attempt.accrue(ctx); }],
+        corporate: [(_s, ctx) => {
+          const match = bids.matches[0];
+          if (match) attempt.withdraw(ctx, match, 'pledge');
+          purchases.settle(attempt.fund(ctx, { catalog: c, month: 0, claims, receipts: [], deliveries: [] }));
+          attempt.close(ctx);
+        }],
+        postingAndCapital: [s => { closePeriod(c.chart, s.bank.ledger); }],
+      } };
+  } });
+  const face = Math.max(...Array.from({ length: 5001 }, (_, i) => i).filter(n => Math.round(n * ticket.price) <= 1000));
+  expect(fills).toEqual([face, 0]);
+  expect(state.bank.ledger.journal.filter(j => j.source === 'loans.diligence')).toHaveLength(1);
+  expect(cashBalance(c, state.bank)).toBe(before - 600000);
+  expect(state.programs.participations.bought).toEqual([]);
+  expect(state.changes.filter(x => x.control === 'participation.bought')).toEqual([]);
 });
