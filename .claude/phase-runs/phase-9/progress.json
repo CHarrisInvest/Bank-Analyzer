@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 433,
+  "sequence": 434,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:45:42.501Z"
+    "heartbeat": "2026-12-22T09:47:57.167Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c82e3fe2eeab274cbd91a565d63860405e131985",
@@ -1545,6 +1545,27 @@
       "blob": "e27c36cffdd53350afda0d6b789c7fa2f726917a",
       "bytes": 3206,
       "sha256": "cf172bdddc8e331567c705497d70f063a2d7e977b38ad33f41f97cc265ba8a18"
+    },
+    {
+      "path": "s27-c22-sim.json",
+      "mode": "100644",
+      "blob": "e619f5dbfc5a14af7fe29f56ed886e59d96abe81",
+      "bytes": 500,
+      "sha256": "0ef165faef44ad3bb09ce039898ba1cf83722e8baa3f33e6d28a50bc68ab58fa"
+    },
+    {
+      "path": "s27-c22.md",
+      "mode": "100644",
+      "blob": "a69bd1da8746fe5513837de6c4c3abd25a67a912",
+      "bytes": 7782,
+      "sha256": "7290239c3a4d571c422f703d73894000e36d4cc5b96d56d15d2296bd36f5012a"
+    },
+    {
+      "path": "s27-c22a-scope.md",
+      "mode": "100644",
+      "blob": "c268a816ba9f4b6f3a08cbd517a4b361583ed8f2",
+      "bytes": 1698,
+      "sha256": "2d6de852f815039f539dee86a569684df153836ec72ac398e5cf580a13f05069"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3856,7 +3877,9 @@
       {
         "id": "s27-c22-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c22-sim.json"
       }
     ],
     "decisions": [
@@ -3927,10 +3950,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C22 lint exit 0. Vitest exit 1, 55/56, only new fractional claim rejected by safe cents with generic error. Keep strict assertion. Capture sim types."
+    "nextAction": "C22 lint passed, Vitest 55/56 local diagnostic, sim exited 1 TS2532 twice new test. Finish C22a safe-integer guard and tuple only. Pause before checks."
   },
-  "parent": "3d904f151f7f790d4ffb100b51bb8831d34a4080",
+  "parent": "6a51c888e8bcc1df476acb622d0859184f551d02",
   "event": "save",
-  "nonce": "31b7f208-10d3-4360-a33d-c0bca4c59796",
-  "recordedAt": "2026-12-22T09:45:42.501Z"
+  "nonce": "c52905b1-b4b9-4754-93d4-d5ece8a8728c",
+  "recordedAt": "2026-12-22T09:47:57.167Z"
 }

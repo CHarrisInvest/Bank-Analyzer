@@ -1,0 +1,19 @@
+{
+  "id": "s27-c22-sim",
+  "argv": [
+    "pnpm",
+    "--filter",
+    "@denovo/sim",
+    "typecheck"
+  ],
+  "cwd": "/workspace/Bank-Analyzer/denovo",
+  "tip": "6a51c888e8bcc1df476acb622d0859184f551d02",
+  "candidate": "c82e3fe2eeab274cbd91a565d63860405e131985",
+  "started": "2026-12-22T09:46:03.814Z",
+  "wrapperPid": 598900,
+  "pid": 599708,
+  "finished": "2026-12-22T09:47:10.688Z",
+  "exit": 1,
+  "signal": null,
+  "logSha256": "d1583cf22fb7bdc68f7cade4ae9f7cdf3bd932fe62f92bbd81913c436910948b"
+}
