@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 385,
+  "sequence": 386,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:50:14.489Z"
+    "heartbeat": "2026-12-22T07:52:18.460Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "61271ff332648fe3b12bb9fc221b4b6230639fef",
+  "candidate": "67f07e983b6cbb1777dbb2bb7583f7d73ea1302e",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -395,6 +395,13 @@
       "blob": "5eaa86e6474fe905f065903903a9c82df1224f89",
       "bytes": 16244,
       "sha256": "7e05e767ddfa99e7faacd08102616e090fbf6d45d62be8513f584cf37d477a49"
+    },
+    {
+      "path": "denovo/packages/sim/test/primary-loans.test.ts",
+      "mode": "100644",
+      "blob": "a59dd04ac93bd8b372df0c8ac8fda936552c4da1",
+      "bytes": 13928,
+      "sha256": "ec3150d8c064712d6de09f42f1091e7db3ea7d7c843607203f391406cae215b4"
     },
     {
       "path": "denovo/packages/sim/test/syndication-capital.test.ts",
@@ -3294,8 +3301,8 @@
     "ciCheck": null,
     "nextAction": "C15b 72/72, ESLint and sim typecheck passed. Initial C16 primary delivery and service caller per scope. Pause before checks."
   },
-  "parent": "3d1992194013febf58bd400e99432b2add917c66",
+  "parent": "58230f7d9200f86b7bad0704d988d0482f8c8c1e",
   "event": "autosave",
-  "nonce": "eb220088-2abe-407f-b6d4-ddcb4e777928",
-  "recordedAt": "2026-12-22T07:50:14.489Z"
+  "nonce": "85b77740-2461-4bc3-b47a-ec011612f87a",
+  "recordedAt": "2026-12-22T07:52:18.460Z"
 }
