@@ -249,7 +249,7 @@ describe('months that are not the game', () => {
     const before = new Map(x.rights().map(r => [r.loan.id, r.loan.balance])), rng = structuredClone(x.s.meta.rng);
     x.engine.playAlong(x.s, consensusPath(need(x.s.macro).outlook), 4);
     expect(x.s.meta.rng).toEqual(rng);
-    expect(x.s.loanMandates).toBeUndefined();
+    expect(x.s.loanMandates).toMatchObject({ plans: [], made: 0 });
     expect(x.rights().length).toBeGreaterThan(0);
     for (const { loan } of x.rights()) expect(loan.balance).toBeLessThan(Number(before.get(loan.id)));
     expect(x.journals).toHaveLength(3);

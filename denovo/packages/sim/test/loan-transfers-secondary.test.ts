@@ -322,11 +322,18 @@ describe('traded slices in the county markets', () => {
 
   it('takes from the other counties what a receiver’s even release left short in one', () => {
     // The pool holds two titles in two places. Releasing one bank thins both.
-    const p = panel(), t = p.open(), { m } = p.at('creOffice'), M = p.model.loanMarkets.length;
-    t.settle([t.sale(t.lot(ALDER, office), [[ELM, 4000000, 1.05]])]).finish();
-    const county = p.remote(0, m);
-    p.markets.loanRemote[M * 2 + m] = county / 2;
-    p.markets.loanRemote[m] = county / 2;
+    function halved(closing: boolean) {
+      const p = panel(), t = p.open(), { m } = p.at('creOffice'), M = p.model.loanMarkets.length;
+      t.settle([t.sale(t.lot(ALDER, office), [[ELM, 4000000, 1.05]])]).finish();
+      if (closing) p.fail(GROVE, 'outside');
+      const county = p.remote(0, m);
+      p.markets.loanRemote[M * 2 + m] = county / 2;
+      p.markets.loanRemote[m] = county / 2;
+      return { p, m };
+    }
+    // Only the month after a bank closes may find a county short of what was lent in it.
+    expect(() => halved(false).p.open()).toThrow('Invalid participant geography');
+    const { p, m } = halved(true);
     p.open().settle([], paid(0.5)).finish();
     // The next month puts the title back where its seller lent.
     expect(p.remote(2, m)).toBeCloseTo(0, 6);

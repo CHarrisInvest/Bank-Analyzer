@@ -181,7 +181,7 @@ describe('primary market through the game month', () => {
     const rng = structuredClone(s.meta.rng);
     live.playAlong(s, consensusPath(need(s.macro).outlook), 1);
     expect(s.meta.rng).toEqual(rng);
-    expect(s.loanMandates).toBeUndefined();
+    expect(s.loanMandates).toMatchObject({ plans: [], made: 0 });
     expect(last(s).led).toEqual([]);
     expect(last(s).principal).toBeGreaterThan(0);
     expect(last(s).interest).toBeGreaterThan(0);
