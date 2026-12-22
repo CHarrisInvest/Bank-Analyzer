@@ -226,6 +226,12 @@ export function payingAt(grid: LoanGrid, cells: readonly number[], out: Float64A
   return out;
 }
 
+/** Project both runoff readings from the same original material amount.
+ * Keep the exact multiplication and floor used by the ordinary book. */
+export function cohortBalance(amount: number, was: number, left: number): number {
+  return Math.max(0, Math.min(left, Math.floor((amount * left) / was)));
+}
+
 /** Paying loans take the same share of their cohort's payments, or draws, as the rest of it: `before` and `after` are `payingByCell` on either side. */
 export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: number, before: ArrayLike<number>, after: ArrayLike<number>): void {
   for (const loan of book.loans) {
@@ -233,7 +239,7 @@ export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: numbe
     const cell = cellOf(grid, book, loan);
     const was = before[cell] as number;
     if (!(was > 0)) continue;
-    loan.balance = Math.max(0, Math.min(after[cell] as number, Math.floor((loan.balance * (after[cell] as number)) / was)));
+    loan.balance = cohortBalance(loan.balance, was, after[cell] as number);
   }
   book.loans = book.loans.filter((loan) => loan.balance > 0);
 }
@@ -656,6 +662,8 @@ export interface AppliedWorkout {
 /** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left; and cents written off loans that were restructured, with what of that is expected back. */
 export interface ActionResults {
   readonly applied: AppliedWorkout[];
+  /** When tracing later placements, record the actual collateral call payoff. */
+  readonly departures?: Map<number, number>;
   reviews: number;
   sold: Float64Array;
   proceeds: Float64Array;
@@ -689,6 +697,7 @@ function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
 export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults, stress = 1): ActionResults {
   const config = catalog.config.material;
   out.applied.length = 0;
+  out.departures?.clear();
   out.reviews = 0;
   out.sold.fill(0);
   out.proceeds.fill(0);
@@ -737,6 +746,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         if (loan.stage === PAYING && rng && rng.chance(config.actions.secure.leaves)) {
           out.left[loan.product] = (out.left[loan.product] as number) + loan.balance;
           book.month.left += loan.balance;
+          if (loan.agent !== undefined) out.departures?.set(id, loan.balance);
           takeOut(grid, book, loan, loan.balance);
           loan.balance = 0;
           break;

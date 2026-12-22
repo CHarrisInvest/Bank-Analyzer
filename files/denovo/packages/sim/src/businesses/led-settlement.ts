@@ -111,6 +111,18 @@ function receipt(tape: Tape, title: LedTitle, i: number, month: number): LedRece
     ...(workout && !events.length ? { restructured: true as const } : {}) };
 }
 
+/** Use the same stage, event and workout guards as the primary desk.
+ * The caller supplies its authenticated earlier title and runoff separately. */
+export function readLedReceipt(c: Catalog, s: GameState, title: LedTitle, begin: Observation, workout: boolean) {
+  const { loan } = title, desk = loan.listing.lot.agent;
+  check(loan.primary && desk !== undefined && s.bank.loans.material.agentEvents);
+  const close = observe(s, loan.primary.loan, begin.reading.rate);
+  const tape: Tape = { primary: { desk, subscriptions: [], service: [{ begin, close, workout }] },
+    readings: [close.reading], events: s.bank.loans.material.agentEvents, opened: [],
+    servicingFee: c.config.sales.participations.servicingFee, share: 1 };
+  return { close, receipt: receipt(tape, title, 0, openPeriod(s.bank.ledger)) };
+}
+
 function subscription(f: Funded, p: Plan, s: GameState, servicingFee: number) {
   const { delivery, remaining, desk } = f, { listing, fills } = delivery.match;
   const { lot, borrower } = listing, id = lot.material, batch = remaining.batch;

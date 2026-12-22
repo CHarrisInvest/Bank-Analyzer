@@ -22,12 +22,13 @@ import { drawCommitments } from '../credit/draws';
 import type { Rng } from '../core/rng';
 import type { LedSources } from '../businesses/led-settlement';
 import { verifyPrimary } from '../industry/matched-book';
+import { retainedBalances } from '../industry/retained-parts';
 import { actOnLoans, cellOf, createActionResults, createMaterialBook, loansApart, matureMaterial, moveWithCohorts, participatedOut, PAYING, payingAt, payingCellsRead, stepMaterial, type ActionResults, type LoanAction, type MaterialBook, type MaterialSettings } from './material';
 import { beginSalesMonth, createSalesBook, noteDiscount, poolPrice, type SaleMarket, type SalesBook } from './sales';
 import { createLossRates, growCollateral, lossRates, type LossRates } from '../credit/losses';
 import { beginWorkoutMonth, createWorkoutBook, defaultWorkoutSettings, holdProperty, inForeclosure, ordinaryPace, postForeclosures, settleWorkouts, workoutOf, type ForeclosurePace, type PropertyAction, type TakenLoan, type WorkoutBook, type WorkoutSettings } from './workouts';
 import { LATE, LATE_SLOTS, lateIn, createLoanFlows, createLoanGrid, createLoanProductParams, type LoanFlows, type LoanGrid, type LoanProductParams, type OriginationTerms, type VintageRules } from '../kernels/loan-grid';
-import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain } from '../kernels/loan-kernels';
+import { accrueOnAverage, beginMonth, loanTotals, matureBalloons, originate, performingWeighted, reprice, rollVintages, runoff, setRatesAgain, type CellPayments } from '../kernels/loan-kernels';
 import type { PlayerMatchedBook } from './matched-book';
 import type { Catalog } from './catalog';
 import { benchmarkRate, type MarketRates } from './market-rates';
@@ -510,7 +511,7 @@ export function actOnMaterialLoans(catalog: Catalog, book: LoanBook, ledger: Led
  */
 export function actOnRetainedLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number,
   settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null,
-  opening: LedSources['opening'], market?: SaleMarket) {
+  opening: LedSources['opening'], market?: SaleMarket, departures?: Map<number, number>) {
   const { material, grid } = book;
   const files = new Map(material.loans.map(file => [file.id, file]));
   const seen = new Set<number>();
@@ -520,7 +521,8 @@ export function actOnRetainedLoans(catalog: Catalog, book: LoanBook, ledger: Led
   check(period === openPeriod(ledger) && files.size === material.loans.length &&
     (!opening.length || material.agentEvents?.length === 0));
   for (const { loan, begin } of opening) {
-    verifyPrimary(catalog, loan);
+    if (loan.placements !== undefined) retainedBalances(catalog, loan);
+    else verifyPrimary(catalog, loan);
     const { reading, stage } = begin, { lot } = loan.listing;
     const file = files.get(reading.loan);
     check(loan.month === period - 1 && loan.primary && loan.primary.loan === reading.loan &&
@@ -546,8 +548,9 @@ export function actOnRetainedLoans(catalog: Catalog, book: LoanBook, ledger: Led
   // The market owns signed sales and participations. Never execute
   // the old automatic sale for an unfilled or unavailable piece.
   const queue = actions.filter(x => x.action !== 'sell' && x.action !== 'participate');
+  const results = createActionResults(catalog.loans.length);
   const done = actOnLoans(catalog, grid, material, settings, queue, period, draws,
-    createActionResults(catalog.loans.length), market?.stress ?? 1);
+    departures ? { ...results, departures } : results, market?.stress ?? 1);
   const applied = done.applied.filter(x => seen.has(x.loan));
   // Only the collectible second note is scheduled separately. Keep
   // gross forgiveness in the ordinary product ledger and the unrelated
@@ -610,16 +613,18 @@ export function payDiligence(catalog: Catalog, ledger: Ledger, period: number, a
 }
 
 /** Scheduled payments and prepayments on everything but this month's new loans. `speeds` is the share of each cohort that prepays this month (see `prepaySpeeds`); each product's own pace without it. */
-export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>): void {
+export function runOffLoans(catalog: Catalog, book: LoanBook, ledger: Ledger, period: number, params: BankLoanParams, speeds?: ArrayLike<number>,
+  trace?: CellPayments & { observe(before: Float64Array, after: Float64Array): void }): void {
   // A loan kept one by one is repaid with its cohort, in the same proportion.
   const read = payingCellsRead(book.grid, book.material);
   const before = read.length > 0 ? payingAt(book.grid, read, new Float64Array(book.grid.cells)) : null;
   const charge = penaltyCharge(catalog, book.grid);
-  runoff(book.grid, params, book.flows, speeds, charge ? { rate: charge, out: book.penaltyFees } : undefined);
+  runoff(book.grid, params, book.flows, speeds, charge ? { rate: charge, out: book.penaltyFees } : undefined, trace);
   if (before) {
     const after = payingAt(book.grid, read, new Float64Array(book.grid.cells));
     moveWithCohorts(book.grid, book.material, period, before, after);
     repayModified(book.grid, read, before, after);
+    trace?.observe(before, after);
   }
   const lines: PostingLine[] = [];
   let cashIn = 0;

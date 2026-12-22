@@ -1,0 +1,144 @@
+/** One-month observer for a book containing earlier retained sales. Only
+ * the ordinary loan book moves retained principal and draws credit. */
+import { openPeriod } from '../accounting/ledger';
+import { readLedOpening, readLedReceipt, type LedTitle } from '../businesses/led-settlement';
+import { cents } from '../core/money';
+import type { Rng } from '../core/rng';
+import type { LossRates } from '../credit/losses';
+import type { GameState } from '../game/state';
+import type { RetainedRunoff } from '../industry/led-loans';
+import { retainedBalances, serviceRetainedParts, type RetainedReceipt } from '../industry/retained-parts';
+import { LATE_SLOTS } from '../kernels/loan-grid';
+import type { Catalog } from './catalog';
+import { actOnRetainedLoans, beginLoanMonth, chargeOffLoans, runOffLoans,
+  type BankLoanParams, type LoanQuotes, type WorkoutPlan } from './loan-book';
+import { cellOf, cohortBalance, PAYING, type LoanAction, type MaterialSettings } from './material';
+import type { SaleMarket } from './sales';
+
+function check(ok: unknown): asserts ok {
+  if (!ok) throw new RangeError('Invalid retained runoff evidence');
+}
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Supply all existing titles before maturity. Use the returned functions
+ * in place of the ordinary calls, leaving originations between actions
+ * and payments, and assessment between payments and charge-offs. Keep
+ * this transient witness off the saved and projected books. */
+export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly LedTitle[],
+  quarterStart: boolean, params: BankLoanParams, quotes?: LoanQuotes) {
+  const { loans, ledger } = s.bank, { grid, material } = loans;
+  const month = openPeriod(ledger);
+  const prior = structuredClone(titles);
+  const split = prior.filter(t => t.loan.placements !== undefined);
+  check(split.length && month === s.meta.monthIndex && material.agentEvents?.length === 0);
+  // A missing file is a maturity only if beginLoanMonth removed it.
+  const old = readLedOpening(s, prior);
+  check(old.length === prior.length);
+  for (const [i, { loan, begin }] of old.entries()) {
+    check(loan.month === month - 1 && loan.primary && begin.stage === prior[i]?.stage &&
+      begin.reading.balance === loan.primary.balance && begin.reading.paying === loan.primary.paying);
+    if (loan.placements !== undefined) retainedBalances(c, loan);
+  }
+  beginLoanMonth(c, loans, ledger, month, quarterStart, params, quotes);
+  const opening = readLedOpening(s, prior);
+  let phase: 'actions' | 'payments' | 'credit' | 'closed' = 'actions';
+  function current(expected: typeof phase) {
+    check(phase === expected && s.bank.loans === loans && loans.grid === grid && loans.material === material &&
+      s.bank.ledger === ledger && openPeriod(ledger) === month && month === s.meta.monthIndex && same(prior, titles));
+  }
+
+  function act(settings: MaterialSettings, actions: readonly LoanAction[], draws: Rng | null, market?: SaleMarket) {
+    current('actions');
+    check(same(opening, readLedOpening(s, prior)));
+    const departures = new Map<number, number>();
+    const done = actOnRetainedLoans(c, loans, ledger, month, settings, actions, draws, opening, market, departures);
+    const actionEvents = structuredClone(material.agentEvents);
+    const rows = split.map(title => {
+      const item = opening.find(x => x.loan.id === title.loan.id);
+      check(item);
+      const { begin } = item, id = begin.reading.loan;
+      const workout = done.applied.find(x => x.loan === id);
+      const left = begin.reading.balance - (workout?.written ?? 0);
+      const exited = departures.has(id);
+      if (exited) check(departures.get(id) === left && left > 0);
+      const before = exited ? 0 : left;
+      const file = material.loans.find(x => x.id === id);
+      check((file?.balance ?? 0) === before && (!file || file.stage === (workout ? PAYING : begin.stage)));
+      const runoff: RetainedRunoff = { loan: id, month, before, afterScheduled: before, after: before,
+        ...(exited && { exited: true as const }) };
+      return { title, begin, workout, file, snapshot: structuredClone(file), runoff };
+    });
+    phase = 'payments';
+
+    function unchanged() {
+      check(same(actionEvents, material.agentEvents));
+      for (const { file, snapshot, runoff } of rows) {
+        check(file === material.loans.find(x => x.id === runoff.loan) && same(file, snapshot));
+      }
+    }
+
+    function pay(speeds?: ArrayLike<number>) {
+      current('payments');
+      unchanged();
+      const scheduled = new Float64Array(grid.cells), prepaid = new Float64Array(grid.cells);
+      const held = new Map<number, number>();
+      for (const { file } of rows) {
+        if (!file) continue;
+        const cell = cellOf(grid, material, file);
+        const key = cell * (LATE_SLOTS + 1) + file.stage + 1;
+        const total = cents((held.get(key) ?? 0) + file.balance);
+        held.set(key, total);
+        if (file.stage !== PAYING) check(total <= Number(grid.late?.[cell * LATE_SLOTS + file.stage]));
+      }
+      runOffLoans(c, loans, ledger, month, params, speeds, { scheduled, prepaid, observe(before, after) {
+        for (const row of rows) {
+          const { file, runoff } = row;
+          if (!file || file.stage !== PAYING) continue;
+          const cell = cellOf(grid, material, file);
+          const was = cents(Number(before[cell])), left = cents(Number(after[cell]));
+          const due = cents(Number(scheduled[cell])), early = cents(Number(prepaid[cell]));
+          check(was >= Number(held.get(cell * (LATE_SLOTS + 1))) && was > 0 &&
+            due >= 0 && early >= 0 && left >= 0 && was - due - early === left);
+          // Both floors use the original denominator, even when a
+          // scheduled cent changes the later prepayment's allocation.
+          const afterScheduled = cohortBalance(runoff.before, was, was - due);
+          check(file.balance === cohortBalance(runoff.before, was, left));
+          row.runoff = { ...runoff, afterScheduled, after: file.balance };
+        }
+      } });
+      for (const row of rows) {
+        check((row.file?.balance ?? 0) === row.runoff.after);
+        if (!row.runoff.after) row.file = undefined;
+        row.snapshot = structuredClone(row.file);
+      }
+      phase = 'credit';
+    }
+
+    function credit(rates?: LossRates, draws?: Rng | null, plan?: WorkoutPlan) {
+      current('credit');
+      unchanged();
+      chargeOffLoans(c, loans, ledger, month, rates, draws, plan);
+      phase = 'closed';
+      function read(row: typeof rows[number]) {
+        const { title, begin, workout, runoff } = row;
+        const { close, receipt } = readLedReceipt(c, s, title, begin, !!workout);
+        check((!workout || same(workout.event, receipt.events[0])) &&
+          (!close.reading.balance || close.modified === (!!workout || begin.modified)));
+        return { title, stage: close.stage, receipt: { ...receipt, runoff } };
+      }
+      const evidence = structuredClone(rows.map(read));
+      // Do not accept an internally plausible replacement schedule,
+      // even when its start, terminal cash and product totals agree.
+      function service(title: LedTitle, receipt: RetainedReceipt) {
+        current('closed');
+        const index = rows.findIndex(x => x.title.loan.id === title.loan.id);
+        const row = rows[index], sealed = evidence[index];
+        check(row && sealed && same(read(row), sealed) && same(title, sealed.title) && same(receipt, sealed.receipt));
+        return serviceRetainedParts(c, sealed.title.loan, sealed.receipt);
+      }
+      return { evidence: structuredClone(evidence), service };
+    }
+    return { ...structuredClone(done), pay, credit };
+  }
+  return { opening: structuredClone(opening), act };
+}

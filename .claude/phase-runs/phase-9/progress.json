@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 455,
+  "sequence": 456,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:40:28.847Z"
+    "heartbeat": "2026-12-22T10:44:55.595Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "58dc3648f86a8742832819816ec07d8b4413b665",
+  "candidate": "2a497bb26cc40bf3a101a727ba9fca96d242bdf4",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -63,9 +63,9 @@
     {
       "path": "denovo/packages/sim/src/bank/loan-book.ts",
       "mode": "100644",
-      "blob": "a90313c5eb77af0db6cc65e3798e6633f10438df",
-      "bytes": 65717,
-      "sha256": "c0ac8d5af128198d7f1e544d7b5444ea5eb99b5af5c68b7d33b4310a0e8e3d9d"
+      "blob": "49ee1730b7f3029eadaa52cf6895456f5bbc0361",
+      "bytes": 66108,
+      "sha256": "5d5655a49e4525e1cce2a18b16bd975414037940c601f620aaa96acc0f91e938"
     },
     {
       "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
@@ -91,9 +91,16 @@
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
       "mode": "100644",
-      "blob": "6a16d26b96ecfa4f8db8c9a702fd45cf1a846c38",
-      "bytes": 45621,
-      "sha256": "16b9c7481acb471f0782773539397db27993c5bfc2f836346bcecdb82567449f"
+      "blob": "85909f8ecf2524f177b238b9b39d8c71b9b69b3b",
+      "bytes": 46110,
+      "sha256": "2e48527d4f9348e1bfca454a94cbd622ac75bf39d1cf27e2b5c079fad229fcc5"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/retained-runoff.ts",
+      "mode": "100644",
+      "blob": "05ce6e9f88b96130ff551e27bfe222f620ccf58a",
+      "bytes": 7797,
+      "sha256": "822d325e832c5556c08e967b5aa875192a2ce474ecb2a675aef70f4dd016b1a0"
     },
     {
       "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
@@ -105,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
       "mode": "100644",
-      "blob": "a71beaa0f56d9136d23da81a78b1148d88ad3748",
-      "bytes": 17943,
-      "sha256": "66139f4ef4efccb4db4c31fed7402749e4642104c6add49abdeb4c16e7248480"
+      "blob": "f03ed5627b0c56b5d4968cb1d667b97bc8e9d938",
+      "bytes": 18757,
+      "sha256": "22bdc4abfd8fb9250019a61776c86bdbafa0acee02ddbb6859c565a7244de323"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
@@ -325,6 +332,13 @@
       "blob": "9f4e654e91dea34039fcc829cc34685b3058326b",
       "bytes": 46081,
       "sha256": "66a8b6d29e4cd07feb2733cba1dfded2872a2bc48918ce94489aacb18810c047"
+    },
+    {
+      "path": "denovo/packages/sim/src/kernels/loan-kernels.ts",
+      "mode": "100644",
+      "blob": "1012b97cfb1b8e1eb3bff1227d6b8443866cbc14",
+      "bytes": 26749,
+      "sha256": "20fb431f0d467045b4a73424202033c406807c496b052e83ee393f687735033b"
     },
     {
       "path": "denovo/packages/sim/src/markets/loan-transfers.ts",
@@ -4225,8 +4239,8 @@
     "ciCheck": null,
     "nextAction": "C25 types and tests passed. C26 capture actual retained scheduled and prepaid movements, preserve ordinary results. Pause before checks."
   },
-  "parent": "620c5ecf7dab6ceab3cca55bd8fd8c8177d105a4",
-  "event": "save",
-  "nonce": "1b67a9f5-3a2e-4161-9c57-1559ed4c86f5",
-  "recordedAt": "2026-12-22T10:40:28.847Z"
+  "parent": "78716da94a1d8c43e4a6dd1410eefb4a30d1ad4f",
+  "event": "autosave",
+  "nonce": "89532bc8-294a-49a0-94f3-b138ad0d6e38",
+  "recordedAt": "2026-12-22T10:44:55.595Z"
 }
