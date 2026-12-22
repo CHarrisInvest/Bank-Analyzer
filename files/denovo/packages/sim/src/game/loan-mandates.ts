@@ -171,7 +171,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
         match.fills.every(f => typeof f.buyer === 'number' && f.price === 1));
       advance(retained, retained, borrower);
     }
-    for (const { listing, fills, unfilled, look } of [...matches, ...funded.map(x => x.delivery.match)]) {
+    for (const { listing, fills, unfilled, look } of [...matches, ...funded.map<LoanMatch>(x => x.delivery.match)]) {
       if (!fills.length && !look) {
         check(unfilled === (listing.right === 'whole' ? listing.lot.principal : listing.lot.partial));
         continue;
