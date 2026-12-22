@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 468,
+  "sequence": 469,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:12:58.440Z"
+    "heartbeat": "2026-12-22T11:15:12.914Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "80cd283b2d953ecf02e5cdaff12388c7e7143db5",
@@ -1832,6 +1832,27 @@
       "blob": "3e840b43135fa56eca28a582fad0abf77bb1ffc1",
       "bytes": 3298,
       "sha256": "fc1b33244c10c858051382dfa2e40f489aea7fd64e04811f9ec07e3185de3afb"
+    },
+    {
+      "path": "s27-c27-sim.json",
+      "mode": "100644",
+      "blob": "ce54ec614e6f42822836cc6d71a079e1f4536850",
+      "bytes": 500,
+      "sha256": "7d714be1ec482c24e0194d89ccf043d2a7a73c9dfaf2742a7660f1967dde0006"
+    },
+    {
+      "path": "s27-c27.md",
+      "mode": "100644",
+      "blob": "cec1568abfd79d0d4e4c99aa233ae16ab4c5dcf4",
+      "bytes": 7007,
+      "sha256": "7ab2ea839cf9fa89171d0253db5d7a1966cd408cfd6b13f862784a427f0e57a1"
+    },
+    {
+      "path": "s27-c28-scope.md",
+      "mode": "100644",
+      "blob": "ac472bc226aaca477109debe17422145263a8c38",
+      "bytes": 3931,
+      "sha256": "cccc2ba742a64658e4a0870c08ce71a0f76dc80691ee0e9795050027c98a24d8"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -4311,7 +4332,9 @@
       {
         "id": "s27-c27-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c27-sim.json"
       }
     ],
     "decisions": [
@@ -4382,10 +4405,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C27 ESLint and Vitest exit 0, 53/53 across six files. Capture sim typecheck before next assignment."
+    "nextAction": "C27 positions lint, 53 tests and sim typecheck passed. C28 open-panel accounting for retained sales after service per scope. Pause before checks."
   },
-  "parent": "eb8635fd8d3d1739f4ac0e39794a7dfbe0362b67",
+  "parent": "c8dcf366f59eeff9df7c34f89c24912b32dc5dd9",
   "event": "save",
-  "nonce": "d39061e4-ff52-46c5-a972-88dd1fe738e7",
-  "recordedAt": "2026-12-22T11:12:58.440Z"
+  "nonce": "d5ccd712-a9b3-4233-bf38-b53fbcb4fb8e",
+  "recordedAt": "2026-12-22T11:15:12.914Z"
 }
