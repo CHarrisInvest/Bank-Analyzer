@@ -84,7 +84,11 @@ function inventory(model: IndustryModel, s: IndustryState, bank: number, through
     residue = next;
   }
   model.books.forEach(({ line }, book) => {
-    const stock = Number(s.sheet[bank * model.sheet.count + line]);
+    const position = s.matched?.positions[bank * model.books.length + book];
+    const carried = Number(s.sheet[bank * model.sheet.count + line]);
+    const stock = position?.ordinary ?? carried;
+    if (position && stock + (position.face + position.basis) / 100 !== carried)
+      throw new RangeError('Loan inventory differs from book');
     const start = (bank * model.books.length + book) * width;
     let total = 0;
     for (let i = start; i < start + width; i++) total += amount(Number(s.loans.balance[i]));
@@ -233,7 +237,8 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
     inventory(model, s, b, month, stock);
     books.forEach((_, k) => {
       filed += amount(Number(lines[k]?.[b]));
-      const current = Number(stock[k]);
+      const current = Number(stock[k]) + (s.matched?.positions[b * books.length + k]?.face ?? 0) / 100;
+      stock[k] = current;
       held += current;
       if (routes[k]?.cre) cre += current;
     });
@@ -310,6 +315,16 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
     !Number.isSafeInteger(plan.saleRoom) || plan.saleRoom < 0) throw new RangeError('Invalid loan mandate');
   if (!order?.sell || !source || month < plan.from || month >= plan.expires || model.filed[b] !== 1 || s.closed[b] !== -1 ||
     s.enforcement[b] !== 0 || s.marketed[b] !== -1 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) return [];
+  return deliverableLots(c, model, s, b, order, plan.saleRoom, month, claims, s.loans.fresh);
+}
+
+/** Same coverage check for actual delivery after lending. The open month
+ * retains the row volumes after clearing the grid's transient fresh field. */
+export function deliverableLots(c: Catalog, model: IndustryModel, s: IndustryState, b: InstId,
+  order: Pick<BookOrder, 'book' | 'product' | 'sell' | 'buy'>, saleRoom: number,
+  month: number, claims: Claims, originated: Float64Array): LoanLot[] {
+  const book = order.book, source = model.books[book];
+  if (!source) throw new RangeError('Invalid market book');
   const g = s.loans, bp = b * model.books.length + book;
   if (marketBook(c, order.product) !== source.id || c.loans[order.product]?.id !== model.config.books[source.id]?.product ||
       g.scheme.kind !== 'seasoning' || g.quantized || g.tiers !== model.cohortTiers ||
@@ -321,7 +336,7 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
   const start = bp * g.tiers * g.buckets, stock = Number(stocks[book]);
   let behind = 0, fresh = 0;
   for (let cell = start; cell < start + g.tiers * g.buckets; cell += g.buckets) {
-    const justMade = amount(Number(g.fresh[cell / g.buckets]));
+    const justMade = amount(Number(originated[cell / g.buckets]));
     if (justMade > Number(g.balance[cell])) throw new RangeError('Invalid fresh loan stock');
     fresh += justMade;
   }
@@ -332,10 +347,10 @@ export function industryLots(c: Catalog, model: IndustryModel, s: IndustryState,
   const pooled = g.tiers === 1;
   const mix = pooled ? tierWeights(model, s, bp) : [];
   const lots: LoanLot[] = [];
-  let left = Math.min(order.sell, plan.saleRoom, cents(base - behind));
+  let left = Math.min(order.sell, saleRoom, cents(base - behind));
   for (let k = 0; k < g.buckets && left; k++) for (let t = 0; t < model.tiers && left; t++) {
     const cell = start + (pooled ? 0 : t * g.buckets) + k;
-    const held = Number(g.balance[cell]) - (k ? 0 : Number(g.fresh[cell / g.buckets]));
+    const held = Number(g.balance[cell]) - (k ? 0 : Number(originated[cell / g.buckets]));
     const blocked = amount(claims.get(cell)?.get(t) ?? 0);
     if (!Number.isSafeInteger(blocked)) throw new RangeError('Invalid loan claim');
     const available = cents(amount(held) * paying * (pooled ? Number(mix[t]) : 1)) - blocked;

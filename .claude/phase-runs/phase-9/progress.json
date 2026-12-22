@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 276,
+  "sequence": 277,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:18:47.036Z"
+    "heartbeat": "2026-12-22T00:23:05.709Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "80435885d3043df70d689fbb99a955de5c5c16bb",
+  "candidate": "deacb440b2ad2525cd646228759f9087d0983438",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -61,6 +61,13 @@
       "sha256": "5fa9fa7acb73b9462b6d80f911718a42aca8f4ea7cbc273a2dfb8855eb87fde5"
     },
     {
+      "path": "denovo/packages/sim/src/industry/credit.ts",
+      "mode": "100644",
+      "blob": "37abcc9b286ef4055f58bf4163f85dc168d9a92a",
+      "bytes": 32693,
+      "sha256": "0f420489d8dcd20881795ca5c7d235f82ed50281ddd4ce801c2de503b26ab904"
+    },
+    {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
       "mode": "100644",
       "blob": "217523bd0648fbab3b6a9197f51896d8aa644358",
@@ -70,9 +77,16 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
       "mode": "100644",
-      "blob": "e825b0c0bebaaed8b188e2453ee0b70b3eda3747",
-      "bytes": 18678,
-      "sha256": "4f912929c05d937d78155343f5238df85fad8bb7e9ad3b7b46157ca19711f613"
+      "blob": "7c8767857799d6e98f857ffeb7c3cc7a2c90bcf7",
+      "bytes": 19654,
+      "sha256": "57fe9a9957bc0a759067490960df28a844fb9fb38137f48c04a98d73c15169bd"
+    },
+    {
+      "path": "denovo/packages/sim/src/industry/matched-book.ts",
+      "mode": "100644",
+      "blob": "7c44437baf74025a3de823e585ca1337e6849592",
+      "bytes": 8044,
+      "sha256": "52267563cefb20fd844d93eade7eaa5e2fffcce581a6da9788bbb32008ed75e0"
     },
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
@@ -87,6 +101,13 @@
       "blob": "e4e2bee125a26a0f8d241dcbe55d20ad397f12cd",
       "bytes": 58582,
       "sha256": "8e3d68c15fba2f532e9baaed506e182082d4ab06ecbf0e88164909ab070e381f"
+    },
+    {
+      "path": "denovo/packages/sim/src/industry/state.ts",
+      "mode": "100644",
+      "blob": "6ee8bcea95b9e2285473304c43ca8f54793907e2",
+      "bytes": 45923,
+      "sha256": "0af626bbb53eadcd98f2178a4ad98ad975c37b85786cadc3e01b0fb9d9442474"
     },
     {
       "path": "denovo/packages/sim/test/industry-split.test.ts",
@@ -1952,8 +1973,8 @@
     "ciCheck": null,
     "nextAction": "Fresh initial C3 assignment /workspace/scratch/stage27/c3. Integrate approved shared accounting on AI books. Recheck A/B affected readers and dependents before D."
   },
-  "parent": "ae4155a21048d194fbfd6ae8682c145e5a423f1a",
-  "event": "save",
-  "nonce": "c3ca0a73-f387-4154-86bb-67c3443bab0f",
-  "recordedAt": "2026-12-22T00:18:47.036Z"
+  "parent": "77fa41c62fec71dce2c28106cdb7cd861bb9aee6",
+  "event": "autosave",
+  "nonce": "c85f1496-5a88-46eb-915a-6ff228754e53",
+  "recordedAt": "2026-12-22T00:23:05.709Z"
 }
