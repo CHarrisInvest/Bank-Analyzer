@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 315,
+  "sequence": 316,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:08:20.423Z"
+    "heartbeat": "2026-12-22T03:09:24.052Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
@@ -973,6 +973,20 @@
       "sha256": "82beb8029d382101c64d7ddd926573e5e078df646daa361286616efd1cb31669"
     },
     {
+      "path": "s27-c6f-approval.md",
+      "mode": "100644",
+      "blob": "e090b81e3cd4008efe08c47319746248781f6f6e",
+      "bytes": 1364,
+      "sha256": "30da451ef5b9d866bee9abdc2d7f69d354fac4dc4465ad11adfc136be70e0e7e"
+    },
+    {
+      "path": "s27-c6f-scope.md",
+      "mode": "100644",
+      "blob": "11e55d4b3ddc12adaedf7cd364e1a3eaf99d57ae",
+      "bytes": 1779,
+      "sha256": "c69988989649b48b2eca6fcb516ea5e9a24a48d6b6deafb1303987d5bd7072be"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1593,9 +1607,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BLOCKED",
+    "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2371,7 +2385,8 @@
       "B initial defaults for integration, see s27-b1.md. Existing pool pricing, prior posture, first price then player, AI ID, outside. Preserve signature order and paid funded looks. Recheck shared current and quarterly amounts across batches. No new W8 figures.",
       "C first bounded assignment starts with the approved origination and close split. See s27-c-scope.md, s27-rb.md. No change to history, gates, budgets or attempts.",
       "Owner approved the matched-loan shared accounting record, preserving ordinary AI behavior and historical replay. See s27-matched-approval.md and s27-accounting-choice.md. No new correction or gate waiver.",
-      "Owner approved the fully funded at-face-value rule for new syndications only. See s27-c6-approval.md and s27-c6-funding-choice.md. No sixth correction."
+      "Owner approved the fully funded at-face-value rule for new syndications only. See s27-c6-approval.md and s27-c6-funding-choice.md. No sixth correction.",
+      "Owner approved the two live syndication test setups only, retaining every assertion and adding original setup refusal proof. See s27-c6f-approval.md. No sixth fix."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -2423,17 +2438,15 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [
-      "Inherited capital and held tests need a funded live credit their original banks cannot subscribe. Owner decision required before changing the two setups. See s27-c6-fixture-choice.md."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Await narrow baseline authority for two live fixture setups in s27-c6-fixture-choice.md. On approval preserve every assertion and the original as a refusal case, continue initial Stage 27 C serially. No sixth fix, merge or deployment."
+    "nextAction": "C6f fresh initial fixture builder, approved live test setup changes and refusal case. Pause before tests. See s27-c6f-scope.md."
   },
-  "parent": "2c54ff52161a9b355156b5f5482667a5f2e6feae",
-  "event": "acquire",
-  "nonce": "bba5cb0f-5ac0-4911-81aa-57bef57ab374",
-  "recordedAt": "2026-12-22T03:08:20.423Z"
+  "parent": "8d52279adbe5e54b321c435b0640814bd7e0b8b9",
+  "event": "save",
+  "nonce": "368aa222-889a-4172-93af-a3ac5224cd93",
+  "recordedAt": "2026-12-22T03:09:24.052Z"
 }
