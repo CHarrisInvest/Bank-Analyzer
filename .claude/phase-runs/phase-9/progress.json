@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 474,
+  "sequence": 475,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:26:44.169Z"
+    "heartbeat": "2026-12-22T11:28:57.694Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d5f43087ea20b1567541ac54d29993c3a14dbf56",
@@ -1867,6 +1867,27 @@
       "blob": "ac472bc226aaca477109debe17422145263a8c38",
       "bytes": 3931,
       "sha256": "cccc2ba742a64658e4a0870c08ce71a0f76dc80691ee0e9795050027c98a24d8"
+    },
+    {
+      "path": "s27-c28-sim.json",
+      "mode": "100644",
+      "blob": "7abd847642dc982cac6557f0e1df24ce6c8f9b28",
+      "bytes": 500,
+      "sha256": "2a1c52d6a1dd1e55cd4d7dfa0842452733d8361aa91ff128fdbdfc9b10eaa407"
+    },
+    {
+      "path": "s27-c28.md",
+      "mode": "100644",
+      "blob": "df27a9a149c816b56505ffbf6204a084cc789237",
+      "bytes": 7739,
+      "sha256": "075b9d4a4296fb7f9f142735025624608ae65b0fda3a3b5a35f37c743bda819d"
+    },
+    {
+      "path": "s27-c29-scope.md",
+      "mode": "100644",
+      "blob": "6b7ffdee8a56d7bda5b6c9c8582a206a25e2956e",
+      "bytes": 4253,
+      "sha256": "c6769567f3260ca25ebd3886ad417787ceb392b6557850424d604345272dc262"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -4367,7 +4388,9 @@
       {
         "id": "s27-c28-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c28-sim.json"
       }
     ],
     "decisions": [
@@ -4438,10 +4461,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C28 ESLint and Vitest exit 0, 47/47 across six files. Capture sim typecheck before next assignment."
+    "nextAction": "C28 open panel settlement lint, 47 tests and sim typecheck passed. C29 signed retained delivery alongside whole sales per scope. Pause before checks."
   },
-  "parent": "2e7a92de7fcabf777f8345a0ae7ad7e715d3c463",
+  "parent": "fd07167431d6a7dab2a0e75d7525c84197339567",
   "event": "save",
-  "nonce": "067ed046-32f0-49fa-ba6f-5345222ebcd6",
-  "recordedAt": "2026-12-22T11:26:44.169Z"
+  "nonce": "eb31a968-6883-4359-813c-5b73b361c58e",
+  "recordedAt": "2026-12-22T11:28:57.694Z"
 }
