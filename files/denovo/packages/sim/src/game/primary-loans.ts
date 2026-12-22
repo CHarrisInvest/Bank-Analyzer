@@ -4,6 +4,7 @@
 import type { Catalog } from '../bank/catalog';
 import type { Closings } from '../bank/loan-book';
 import { formLoans } from '../bank/material';
+import { netAssets } from '../bank/measures';
 import { prepareLedSettlement, readLedOpening, type LedSources } from '../businesses/led-settlement';
 import { clearSyndications, leadingDesk, projectSyndications, settleSyndications } from '../businesses/syndications';
 import { cents } from '../core/money';
@@ -79,7 +80,6 @@ export function clearPrimaryLoans(c: Catalog, s: GameState, bids: Bids) {
 type Formation = Parameters<typeof formLoans>;
 interface Funnel {
   closing: Closings;
-  capital: number;
   where: Formation[6];
   spare: number;
   rng: Formation[9];
@@ -97,7 +97,8 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
   attempt: LoanAttempt, bids: Bids, input: Funnel) {
   const lock = bids.mandates.attempt(), { remaining } = bids;
   const { player, exposure } = remaining;
-  const { closing, capital, where, spare, rng, files, slots, available } = input;
+  const { closing, where, spare, rng, files, slots, available } = input;
+  const capital = s.bank.capital?.totalCapital ?? Math.max(0, netAssets(c, s.bank.ledger.balances));
   check(s.industry && attempt.opening !== s.industry && lock.month === s.meta.monthIndex &&
     player && exposure && cents(available.cash) >= 0 && cents(available.principal) >= 0);
   const cash = Math.min(player.cash, available.cash), principal = Math.min(player.principal, available.principal);
@@ -121,7 +122,10 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
     cash: player.cash - advanced, principal: player.principal - advanced } };
   const looks = bids.orders.flatMap(o => o.look ? [o.look] : []);
   return { funded, ordinary, refusals, remaining: final,
-    reconcile: () => bids.mandates.close(final, { matches: bids.matches, looks, funded, ordinary }) };
+    reconcile(current: LoanAttempt, cleared: Bids) {
+      check(current === attempt && cleared === bids);
+      return bids.mandates.close(final, { matches: bids.matches, looks, funded, ordinary });
+    } };
 }
 
 function deliver(c: Catalog, s: GameState, source: LedSources, counties: Counties,
@@ -140,7 +144,7 @@ export function settlePrimaryLoans(c: Catalog, s: GameState, ctx: Parameters<Loa
   attempt: LoanAttempt, bids: Bids, formation: ReturnType<typeof formPrimaryLoans>, service: Service, counties: Counties) {
   check(!bids.matches.some(m => m.fills.length));
   const paid = deliver(c, s, { ...service, funded: formation.funded }, counties, order => attempt.fund(ctx, order));
-  return { ...paid, mandates: formation.reconcile() };
+  return { ...paid, mandates: formation.reconcile(attempt, bids) };
 }
 
 /** A driven month with an industry must open and accrue a real tick.

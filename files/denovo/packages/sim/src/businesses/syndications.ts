@@ -423,8 +423,13 @@ export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlem
  * copy alone. No loan may be issued here, including on an empty book. */
 export function projectSyndications(c: Catalog, s: GameState, service: Pick<LedSources, 'opening' | 'workouts'>) {
   const desks = s.entityBooks?.syndications ?? [];
-  if (s.industry || !desks.some(d => d.history.at(-1)?.tape.primary) ||
-    desks.some(d => d.plan?.led.length || (d.book.credits.length && !d.history.at(-1)?.tape.primary)) ||
+  if (s.industry || s.markets || !desks.some(d => d.history.at(-1)?.tape.primary) ||
+    desks.some(d => {
+      const prior = d.history.at(-1);
+      return d.plan?.led.length || (d.book.credits.length && !prior?.tape.primary) ||
+        (prior?.tape.primary && (!same(prior.book, d.book) ||
+          (d.completed === undefined && (prior.month !== s.meta.monthIndex - 1 || !d.plan))));
+    }) ||
     s.bank.loans.material.loans.some(f => f.agent !== undefined && f.made >= s.meta.monthIndex))
     throw Error('Expected detached syndication service');
   const { tapes } = prepareLedSettlement(c, s, { opening: service.opening, workouts: service.workouts, funded: [] });

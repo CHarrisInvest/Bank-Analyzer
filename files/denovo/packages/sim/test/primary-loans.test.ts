@@ -99,9 +99,12 @@ function fixture() {
   const formed: Formed[] = [], attempts: LoanAttempt[] = [];
   const paid: ReturnType<typeof settlePrimaryLoans>[] = [];
   const cash: number[] = [];
-  function issue(test: 'open' | 'short' | 'cheap' | 'corrupt' | 'after' | 'replace' | 'county' = 'open') {
+  function issue(test: 'open' | 'short' | 'cheap' | 'corrupt' | 'after' | 'replace' | 'county' | 'paused' = 'open') {
     if (test === 'county') state.markets = createMarketState(markets, model, need(state.industry));
-    const player = { cash: approved + 200, principal: approved + 300, perBorrower: 15000000 };
+    if (test === 'paused') desk(state).policy = { ...desk(state).policy, lead: false };
+    const held = test === 'paused' ? 15000000 : retained;
+    const limit = approved + held - retained;
+    const player = { cash: limit + 200, principal: limit + 300, perBorrower: 15000000 };
     advanceLoanMonth(state, ordinary, { catalog: c, model, runs, build(attempt) {
       attempts.push(attempt);
       let bids: Bids, batch: Formed, service: Service, counties: ReturnType<typeof primaryCounties>;
@@ -124,12 +127,12 @@ function fixture() {
           const row = (p: number) => p * c.tiers + 2;
           closing.volume[row(auto)] = pooled;
           closing.volume[row(office)] = loans.material.forming[office] = named;
-          closing.volume[row(term)] = retained;
+          closing.volume[row(term)] = held;
           closing.coupon[row(term)] = test === 'cheap' ? 0 : 0.12;
           loans.material.forming[term] = retained + placed;
-          loans.material.pending[term] = placed;
-          const available = { cash: approved - Number(test === 'short'), principal: approved };
-          batch = formPrimaryLoans(c, model, runs, s, attempt, bids, { closing, capital, available,
+          loans.material.pending[term] = retained + placed - held;
+          const available = { cash: limit - Number(test === 'short'), principal: limit };
+          batch = formPrimaryLoans(c, model, runs, s, attempt, bids, { closing, available,
             where: { counties: [2], weights: [1] }, spare: 0, rng: ctx.rngFor('credit', MATERIAL_LOANS) });
           formed.push(batch);
           originateLoans(c, loans, ledger, ctx.month, closing.volume, closing.coupon, closing.spread, closing);
@@ -209,6 +212,16 @@ describe('primary delivery on the open books', () => {
     expect(last(projected).tape.primary?.service).toEqual([]);
   });
 
+  it('keeps an ordinary overline at the house limit while leading is paused', () => {
+    const { issue, formed, state } = fixture();
+    expect(issue('paused').result.issued).toEqual([]);
+    const file = need(state.bank.loans.material.loans.find(x => x.product === term));
+    expect(file.agent).toBeUndefined();
+    expect(file).toMatchObject({ lent: 15000000, participated: 5000000 });
+    expect(formed[0]?.ordinary).toContainEqual({ borrower: file.borrower, principal: 15000000 });
+    expect(last(state)).toMatchObject({ reason: 'Paused', fee: 0, led: [] });
+  });
+
   it('replaces a restricted buyer and records only the approved commitment', () => {
     const { state, issue, attempts, paid, formed } = fixture();
     const { result } = issue('replace');
@@ -242,6 +255,17 @@ describe('primary delivery on the open books', () => {
     expect(last(state)).toMatchObject({ interest: 125000, fee: 0, skim: 2604, remitted: 122396 });
     expect(marketFailures(markets, model, need(state.markets), need(state.industry))).toEqual([]);
     expect(state.meta.rng).toEqual(before.meta.rng);
+  });
+
+  it('selects the standalone harness only before the first actual proof', () => {
+    expect(primaryOpening(initial)).toBeNull();
+    const { state, issue } = fixture();
+    issue();
+    state.industry = null;
+    const service = begin(state);
+    expect(service.opening).toHaveLength(1);
+    service.opening.pop();
+    expect(() => servicePrimaryLoans(c, state, service, null, null)).toThrow('Invalid syndicated settlement');
   });
 
   it('does not project a live panel, substitute a synthetic close or issue on a projection', () => {
