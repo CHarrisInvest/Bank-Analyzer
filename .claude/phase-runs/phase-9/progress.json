@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 389,
+  "sequence": 390,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:57:13.992Z"
+    "heartbeat": "2026-12-22T07:59:18.316Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "acd4fa95241c938e82ad9f6e59f1bfd412060f91",
@@ -1104,6 +1104,27 @@
       "blob": "149f9c9aa4b399e7e3a3662a733824ce072d27d5",
       "bytes": 4513,
       "sha256": "15cdced83a1301d08c9588417bd3493a816c7f9498ebd35fbe30d8d8f899ec08"
+    },
+    {
+      "path": "s27-c16-sim.json",
+      "mode": "100644",
+      "blob": "c715e40a1e4b1ad0a15be670fd9579d593448e5f",
+      "bytes": 500,
+      "sha256": "8473cb77b50de850e31008bcb3360faadb9698ae5dd25eddac70cbc0d267c294"
+    },
+    {
+      "path": "s27-c16.md",
+      "mode": "100644",
+      "blob": "bf4cb6f9c2b4f39e46d34a8fac575e178a33d475",
+      "bytes": 8116,
+      "sha256": "b84facc5740ed30482c7c47f212a22908330d4481059f7bf5accf2b4919a7619"
+    },
+    {
+      "path": "s27-c16a-scope.md",
+      "mode": "100644",
+      "blob": "48fb1f8a1828cf2fe3b28a07bc2539fa6b2315a7",
+      "bytes": 1875,
+      "sha256": "bac8e03785103f7a177d5b0377aeba7bcdc266df11a6757d1e9ad1a55c05246c"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3254,7 +3275,9 @@
       {
         "id": "s27-c16-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c16-sim.json"
       }
     ],
     "decisions": [
@@ -3325,10 +3348,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Initial C16 ESLint passed. Vitest 36/37, new county fixture initialized from original filings after bank warmup. Keep failure, capture sim types then finish new fixture with fresh builder."
+    "nextAction": "C16 sim typecheck passed. New C16 county setup incomplete, preserve 36/37. Fresh C16a aligns geographic warmup only, every assertion retained. Pause before checks."
   },
-  "parent": "d19a26da7f4d1d9ef184e41a5a761a2a0dc25ce0",
+  "parent": "7b9830c8301d85a2ab96a922fb992f1bfa90733e",
   "event": "save",
-  "nonce": "15718798-f69a-4deb-b946-815316cf2536",
-  "recordedAt": "2026-12-22T07:57:13.992Z"
+  "nonce": "9a99a942-3a7d-4816-b53c-2e7a5dfeb0e7",
+  "recordedAt": "2026-12-22T07:59:18.316Z"
 }

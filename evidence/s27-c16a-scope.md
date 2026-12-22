@@ -1,0 +1,9 @@
+# Stage 27 C16a · finish new geographic setup
+
+Initial C16 build incomplete. Checkpoint 388 on acd4fa95241c938e82ad9f6e59f1bfd412060f91, ESLint passed, Vitest 36/37 including 9/10 in this first assignment. Preserve all results, decisions, checkpoints, prior reviews and five spent corrections. Stage 27 checklist, C6f and C9m approvals intact. Edit only the brand new denovo/packages/sim/test/primary-loans.test.ts. No production or inherited changes, no gates, budgets, versions, pins, supplied game, W8 decisions, W13, chain, CI or review.
+Resolve only the new fixture setup error at 256. See c16/s27-c16.md and test 72–109, 242–258. Check actual markets/state.ts at 168 and paired stock examples in C13. Initialize the geographic balances at the same opening as the industry and warm both through identical monthly paths every month leading up to issue. Assert market and bank reconciliation before the issue and after every paired warmup. Do not modify the original conditions for other cases or weaken, omit or bypass a single proof. No new assumptions. If evidence instead points to actual production problem or conflict, report and stop. Record before and after evidence and tests.
+Pause before testing then once after explicit signal from denovo
+pnpm exec eslint packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-formation.ts packages/sim/src/businesses/syndications.ts packages/sim/test/primary-loans.test.ts
+VITEST_MAX_WORKERS=1 pnpm exec vitest run packages/sim/test/primary-loans.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts
+Coordinator captures pnpm --filter @denovo/sim typecheck.
+Base c5c44b2dd960b032f30c1cddab0eb51599da1766, input acd4fa95241c938e82ad9f6e59f1bfd412060f91. No sixth correction. No merge or deployment.
