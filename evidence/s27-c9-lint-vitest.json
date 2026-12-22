@@ -1,0 +1,36 @@
+{
+  "tip": "0b290909ef23018a4a33077fb43fbd57263eeb8b",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
+  "patchSha256": "fcc7430e5cd6e3c8fd3c5308b5f544085213039c3db9a3a614bec798cbb584f4",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c9-eslint",
+      "command": "pnpm exec eslint packages/sim/src/businesses/syndications.ts packages/sim/src/businesses/led-settlement.ts packages/sim/test/led-agent.test.ts",
+      "start": "2026-12-22T04:03:05.458+00:00",
+      "end": "2026-12-22T04:03:10.088+00:00",
+      "ms": 4630,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c9-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/led-agent.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/syndication-desk.test.ts packages/sim/test/syndication-reconciliation.test.ts",
+      "start": "2026-12-22T04:03:13.487+00:00",
+      "end": "2026-12-22T04:04:29.372+00:00",
+      "ms": 75885,
+      "exit": 0,
+      "sha256": "71e85051ceaf45468905cf03cd117319f60cb0a79b9765a983bde4e95b2d681c",
+      "summary": [
+        "Test Files  5 passed (5)",
+        "Tests  52 passed (52)",
+        "Duration  74.90s (tests 51%, import 43%, transform 7%)"
+      ]
+    }
+  ]
+}

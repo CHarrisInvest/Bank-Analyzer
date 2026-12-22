@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 338,
+  "sequence": 339,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T04:02:45.799Z"
+    "heartbeat": "2026-12-22T04:05:02.019Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
@@ -1160,6 +1160,13 @@
       "blob": "b4bf4b814fedab34f9b3cd623f11f4fa5fd28aa8",
       "bytes": 6864,
       "sha256": "59d7344ff20eef0c11cc17124d7e2531986303508295a6c8eb9f03873ec9f5bb"
+    },
+    {
+      "path": "s27-c9-lint-vitest.json",
+      "mode": "100644",
+      "blob": "1089c2a9972d71be9692b5e5c86c23acc719a495",
+      "bytes": 1465,
+      "sha256": "0f82904e42ce249b7c529b42fd53ecdff56cd7a28f9e9e361f2435c119d7aef6"
     },
     {
       "path": "s27-c9-scope.md",
@@ -2624,12 +2631,16 @@
       {
         "id": "s27-c9-eslint",
         "command": "pnpm exec eslint packages/sim/src/businesses/syndications.ts packages/sim/src/businesses/led-settlement.ts packages/sim/test/led-agent.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c9-lint-vitest.json"
       },
       {
         "id": "s27-c9-vitest",
         "command": "pnpm exec vitest run packages/sim/test/led-agent.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/syndication-desk.test.ts packages/sim/test/syndication-reconciliation.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c9-lint-vitest.json"
       },
       {
         "id": "s27-c9-sim",
@@ -2703,10 +2714,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c9 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C9 ESLint and Vitest exit 0, 52/52 across five files. Capture sim typecheck. Real funded title rejects the inherited two-field missed setup. Await owner before changing protected inputs or advancing."
   },
-  "parent": "5e35966a5c94c8a5094f8b89e0e94fe3e15fc007",
+  "parent": "0b290909ef23018a4a33077fb43fbd57263eeb8b",
   "event": "save",
-  "nonce": "8fad9175-4cb1-450e-940a-e434587fb4f4",
-  "recordedAt": "2026-12-22T04:02:45.799Z"
+  "nonce": "36e15272-0b7a-441a-99eb-a391cd9d1305",
+  "recordedAt": "2026-12-22T04:05:02.019Z"
 }
