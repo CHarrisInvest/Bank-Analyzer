@@ -152,7 +152,7 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
     if (position) position.ordinary = ordinary;
     const face = position?.face ?? 0, basis = position?.basis ?? 0;
     const carrying = ordinary + (face + basis) / 100;
-    const gross = ordinary + face / 100;
+    const gross = Math.max(0, ordinary) + face / 100;
     // Reconcile principal, basis and net losses to the cash and earnings
     // journal in cents before crossing into the AI panel's dollars.
     const change = cents(face + basis - ((old?.face ?? 0) + (old?.basis ?? 0)));

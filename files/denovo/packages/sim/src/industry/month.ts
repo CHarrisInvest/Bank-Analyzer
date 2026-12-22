@@ -266,7 +266,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const shiftStep = new Float64Array(model.shifts.length);
   /** By bank: the month's provision, exact (the results kept for display are single precision). */
   const provisionOf = new Float64Array(n);
-  const creditClose = observe ? new Float64Array(n * 2) : null;
+  // Keep unrounded charge-offs through 11a, even without an observer.
+  const creditClose = new Float64Array(n * 2);
   /** By bank × deposit line: where the level of the policy rate puts its rate offered this month. */
   const anchors = new Float32Array(n * D);
   const repaid = new Float64Array(n * B);
@@ -467,6 +468,15 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         loanFactor[bp] = 1;
         if (!(before > 0)) {
           volume.fill(0, bp * T, (bp + 1) * T);
+          // An empty ordinary pool cannot originate. A matched position
+          // still carries funded ACL until payoff or write-off.
+          if (position?.face) {
+            const held = Number(state.allowance[bp]);
+            const provided = bookProvision(held, 0, position.face / 100, Number(state.allowanceRate[bp]),
+              Number(credit.outlook[p]), behavior.credit);
+            state.allowance[bp] = held + provided;
+            provision += provided;
+          }
           continue;
         }
         const lost = chargedOff[bp] as number;
@@ -515,16 +525,14 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         loanFactor[bp] = after / before;
         // The allowance takes the charge-off, and the provision restores it and moves it toward what the book's loss rate calls for.
         const held = state.allowance[bp] as number;
-        const provided = bookProvision(held, lost, position ? after + position.face / 100 : after, state.allowanceRate[bp] as number, credit.outlook[p] as number, behavior.credit);
+        const provided = bookProvision(held, lost, position ? Math.max(0, after) + position.face / 100 : after, state.allowanceRate[bp] as number, credit.outlook[p] as number, behavior.credit);
         state.allowance[bp] = held - lost + provided;
         provision += provided;
         lostByBank += lost;
       }
       for (let p = 0; p < B; p++) reserved += state.allowance[b * B + p] as number;
-      if (creditClose) {
-        creditClose[b] = lostByBank;
-        creditClose[n + b] = reserved - (state.sheet[b * L + sheet.allowance] as number);
-      }
+      creditClose[b] = lostByBank;
+      if (observe) creditClose[n + b] = reserved - (state.sheet[b * L + sheet.allowance] as number);
       state.sheet[b * L + sheet.allowance] = reserved;
       provisionOf[b] = provision;
       results[(slot * n + b) * R + RESULT_AT.provision] = provision;
@@ -867,7 +875,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       results[out + RESULT_AT.assets] = assetsEnd;
       results[out + RESULT_AT.earningAssets] = earning;
       const trace = detail?.[b];
-      if (observe && creditClose && trace) {
+      if (observe && trace) {
         const { deposits, loanIncome, securityIncome, cashIncome, otherIncome, depositCost, timeCost, special } = trace;
         let time = 0;
         let nib = 0;
@@ -942,7 +950,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           return after;
         });
         for (const { cell, after } of reductions) state.loans.balance[cell] = after;
-        journal.forEach(({ bank, bp, line, carrying, nco, interest, fees, cash }, i) => {
+        journal.forEach(({ bank, book, bp, line, carrying, nco, interest, fees, cash }, i) => {
           const at = bank * L, out = (slot * n + bank) * R;
           const reserve = Number(reserves[i]), change = reserve - Number(state.allowance[bp]);
           state.sheet[line] = carrying;
@@ -950,12 +958,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           state.sheet[at + sheet.allowance] = Number(state.sheet[at + sheet.allowance]) + change;
           provisionOf[bank] = Number(provisionOf[bank]) + change + nco / 100;
           state.results[out + RESULT_AT.provision] = Number(provisionOf[bank]);
-          const lost = (creditClose ? Number(creditClose[bank]) : Number(state.results[out + RESULT_AT.chargeOffs])) + nco / 100;
+          state.bookChargeOffs[book] = Number(state.bookChargeOffs[book]) + nco / 100;
+          const lost = Number(creditClose[bank]) + nco / 100;
           state.results[out + RESULT_AT.chargeOffs] = lost;
-          if (creditClose) {
-            creditClose[bank] = lost;
-            creditClose[n + bank] = Number(creditClose[n + bank]) + change;
-          }
+          creditClose[bank] = lost;
+          if (observe) creditClose[n + bank] = Number(creditClose[n + bank]) + change;
           const trace = detail?.[bank];
           if (trace) trace.loanIncome += interest / 100;
           income[bank] = Number(income[bank]) + interest / 100;

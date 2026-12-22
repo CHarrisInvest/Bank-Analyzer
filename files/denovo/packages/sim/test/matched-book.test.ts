@@ -107,11 +107,12 @@ describe('AI loan settlement before tax and funding', () => {
     expect(held - balance(buyer)).toBeCloseTo(5000 + release / 100, 5);
     next.close();
 
-    const loss = open();
+    const loss = open(), pooledLoss = Number(state.bookChargeOffs[bp(seller)]);
     const charged = loss.tick.settle(state, { ...loss.order, receipts: [{ ...receipt, month: 2, paying: false,
       interest: 0, skim: 0, movements: [{ kind: 'charged', before: 9000000, face: 9000000, back: 1918 }] }] });
     expect(charged.journal).toMatchObject([{ nco: 4500000, cash: 0 }, { nco: 4750000 - release, cash: 0 }]);
     loss.close();
+    expect(state.bookChargeOffs[bp(seller)]).toBeCloseTo(pooledLoss + (9250000 - release) / 100, 6);
     expect(observed[1]?.nco).toBeCloseTo(Number(loss.runoff.chargedOff[bp(buyer)]) + (4750000 - release) / 100, 6);
     for (let age = 1; age <= 24; age++) {
       const step = open();
@@ -164,6 +165,65 @@ describe('AI loan settlement before tax and funding', () => {
     expect(recovery.journal).toMatchObject([{ cash: 4800000, fees: 50000, nco: 0 }]);
     next.close();
     expect(state).not.toHaveProperty('matched');
+  });
+
+  it.each([true, false])('refuses this month’s fresh volume (pooled %s)', (pooled) => {
+    const { state, model, open, bp, env } = panel(pooled);
+    const book = bp(seller), width = model.buckets * model.cohortTiers;
+    // Move the entire opening cohort out of bucket zero. Only this
+    // month's own production is in that bucket after aging.
+    for (let cell = book * width; cell < (book + 1) * width; cell += model.buckets) {
+      state.loans.balance[cell + 1] = Number(state.loans.balance[cell + 1]) + Number(state.loans.balance[cell]);
+      state.loans.balance[cell] = 0;
+    }
+    env.loanOriginations[book] = 50000000;
+    const { tick, order, close } = open();
+    const plan: BankOrders = { bank: seller, from: 0, expires: 3, saleRoom: 5000000000, principal: 0, cash: 0,
+      perBorrower: 0, creRoom: 0, orders: [{ book, product, sell: 5000000000, buy: 0, cre: false }] };
+    const lot = need(industryLots(catalog, model, state, plan, book, 0, new Map())
+      .find((x) => x.bucket === 0 && x.partial >= face));
+    expect(() => tick.settle(state, { ...order, deliveries: [trade(lot)] })).toThrow();
+    close();
+  });
+
+  it.each([true, false])('holds a purchased part apart from exhausted inventory (pooled %s)', (pooled) => {
+    const { model, state, open, bp, balance, acl, source, env } = panel(pooled);
+    const { sheet } = model, book = bp(seller);
+    const at = sheet.count, line = at + need(model.books[book]).line;
+    const width = model.buckets * model.cohortTiers, start = bp(buyer) * width;
+    // A sub-cent binary64 residue on an extinguished $3B filing.
+    const residue = -1e-7;
+    state.sheet[at + sheet.cash] = Number(state.sheet[at + sheet.cash]) + balance(buyer) - residue - acl(buyer);
+    state.sheet[at + sheet.allowance] = Number(state.sheet[at + sheet.allowance]) - acl(buyer);
+    state.allowance[bp(buyer)] = 0;
+    state.sheet[line] = residue;
+    state.loans.balance.fill(0, start, start + width);
+    const first = open(), lot = source();
+    const delivery = trade({ ...lot, owner: 'player' }, true, 1);
+    const result = first.tick.settle(state, { ...first.order, deliveries: [{ ...delivery,
+      opening: { interest: 6000, skim: 500 } }] });
+    expect(result.journal).toMatchObject([{ bank: buyer, spent: sold, cash: 2500 - sold, interest: 2500 }]);
+    first.close();
+    const held = acl(buyer);
+    expect(held).toBeCloseTo(Number(state.allowanceRate[bp(buyer)]) * 50000 / 4, 8);
+    expect(held).toBeGreaterThan(0);
+    // The residual matched ACL permits no fresh supply or replacement.
+    const plan: BankOrders = { bank: buyer, from: 0, expires: 3, saleRoom: sold, principal: 0, cash: 0,
+      perBorrower: 0, creRoom: 0, orders: [{ book, product, sell: sold, buy: 0, cre: false }] };
+    expect(industryLots(catalog, model, state, plan, book, 1, new Map())).toEqual([]);
+    env.loanOriginations[bp(buyer)] = 1e6;
+    const step = open();
+    expect(step.runoff.repaid[bp(buyer)]).toBe(0);
+    expect(step.runoff.chargedOff[bp(buyer)]).toBe(0);
+    expect(balance(buyer)).toBe(50000 + residue);
+    expect(state.loans.balance.subarray(start, start + width).every((x) => x === 0)).toBe(true);
+    expect(acl(buyer)).toBeGreaterThan(held);
+    const accrued = acl(buyer);
+    const id = need(result.issued[0]?.loans[0]).id;
+    step.tick.settle(state, { ...step.order, receipts: [{ id, month: 1, paying: false,
+      interest: 0, skim: 0, movements: [] }] });
+    expect(acl(buyer)).toBe(accrued);
+    step.close();
   });
 
   it('keeps the ordinary grid and results identical to historical resolution with no match', () => {

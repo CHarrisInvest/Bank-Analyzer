@@ -29,7 +29,10 @@ function runoffResidue(model: IndustryModel, s: IndustryState, bank: number, boo
   const acl = Number(s.allowance[bank * model.books.length + book]);
   if (!Number.isFinite(acl) || acl < 0) return false;
   const youngest = Math.max(model.config.minRemainingTermMonths, source.termMonths - Number(model.bucketAge[0]));
-  const reserved = stock <= 0 && acl !== 0;
+  // The ACL of a surviving matched piece is not a reserve against an
+  // exhausted grid. Apply the original narrow test to any excess.
+  const matched = s.matched?.positions[bank * model.books.length + book]?.face ?? 0;
+  const reserved = stock <= 0 && acl > matched / 100;
   if (reserved && (total === 0 || s.creditMonths > youngest || difference * model.books.length >= 1 / 100)) return false;
   let longest = 0;
   for (let i = start; i < start + model.cohortTiers * model.buckets; i++) {

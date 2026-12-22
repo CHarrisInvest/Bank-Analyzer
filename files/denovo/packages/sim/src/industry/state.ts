@@ -60,6 +60,14 @@ export function indexRights(model: IndustryModel, state: IndustryState, rights: 
 }
 
 export function validRights(model: IndustryModel, state: IndustryState) {
+  try {
+    return checkRights(model, state);
+  } catch {
+    return false;
+  }
+}
+
+function checkRights(model: IndustryModel, state: IndustryState) {
   if (!state.matched) return true;
   const { rights, positions } = state.matched;
   const actual = indexRights(model, state, rights);
@@ -669,6 +677,7 @@ function seedResults(model: IndustryModel, state: IndustryState): void {
 /** Why a saved industry cannot be played on this model, or null when it can. */
 export function industryStateProblem(model: IndustryModel, state: IndustryState): string | null {
   if (invalidPlacements(model, state)) return 'the placement history of the save is not valid';
+  if (state.matched && !validRights(model, state)) return 'the matched loan book is not valid';
   const { count: n, sheet, books, cohortTiers: tiers, buckets } = model;
   const R = model.securitiesBuckets.length;
   const loans = state.loans;
@@ -773,13 +782,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
  */
 export function industryFailures(model: IndustryModel, state: IndustryState, limit = 5): string[] {
   if (invalidPlacements(model, state)) return ['Invalid bank placement'];
-  if (state.matched) {
-    try {
-      if (!validRights(model, state)) return ['Invalid matched loan book'];
-    } catch {
-      return ['Invalid matched loan book'];
-    }
-  }
+  if (state.matched && !validRights(model, state)) return ['Invalid matched loan book'];
   const { count: n, sheet, books, cohortTiers: T, buckets: K } = model;
   const L = sheet.count;
   const B = books.length;
