@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 267,
+  "sequence": 268,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:01:56.356Z"
+    "heartbeat": "2026-12-22T00:02:35.258Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -488,6 +488,13 @@
       "blob": "d3979de085f55c7f6e0be83004d75e4db03a654c",
       "bytes": 537,
       "sha256": "bbd8d31ff695ae9dfea761cae292f3026c7ffe1f56d7b892598cc5434caae29c"
+    },
+    {
+      "path": "s27-c1-idleinstall.json",
+      "mode": "100644",
+      "blob": "dc7076e0767ce4974901eb234a1f30a65386bc07",
+      "bytes": 530,
+      "sha256": "54cb5110aeff782aae9d1ebc5e5e27d571fa92b46fb588827719d9401a4f5394"
     },
     {
       "path": "s27-c1-initial.txt",
@@ -1787,7 +1794,9 @@
       {
         "id": "s27-c1-idleinstall",
         "command": "pnpm install --offline --frozen-lockfile",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1-idleinstall.json"
       },
       {
         "id": "s27-c1-idlebase",
@@ -1857,10 +1866,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Complete only the original control in a clean Stage 26 detached worktree. VITEST_MAX_WORKERS=1. Review both outcomes before resuming C."
+    "nextAction": "Offline frozen install passed on clean c5c44b2dd960b032f30c1cddab0eb51599da1766 under /workspace/scratch/stage27/matched-control. Capture the same franchise file, original limits."
   },
-  "parent": "ab86cdb57e4dac346b9590bb161678e24146f3d9",
+  "parent": "8c973fbbb1ad08488f95d7d1fac328f6efb2c75c",
   "event": "save",
-  "nonce": "2a5d69c9-d66f-4e94-9226-f69d10dc81f7",
-  "recordedAt": "2026-12-22T00:01:56.356Z"
+  "nonce": "dff98de1-62fd-4d13-b364-83419bbd775c",
+  "recordedAt": "2026-12-22T00:02:35.258Z"
 }
