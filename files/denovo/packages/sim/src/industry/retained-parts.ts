@@ -3,7 +3,7 @@
  * separate borrower payments, interest streams or credit decisions. */
 import type { Catalog } from '../bank/catalog';
 import { PAYING, type MaterialLoan } from '../bank/material';
-import { leadTerms, minimumRetained } from '../businesses/syndication-book';
+import { leadTerms, minimumRetained, type Credit } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import { retainedPositions, retainedServicer, retainedTicket, type RetainedRunoff } from './led-loans';
@@ -76,6 +76,28 @@ function validWorkout(c: Catalog, product: number, before: number, written: numb
 }
 
 const servicer = retainedServicer(retainedBalances);
+
+/** The desk is a view of the common title. Compare all the dated
+ * groups, including the original slot numbers after an assumption. */
+export function checkSaleCredit(c: Catalog, loan: LedRight, credit: Credit) {
+  const { primary, listing, shares, placements } = loan;
+  const { lot } = listing;
+  check(primary?.paying && primary.balance > 0 && !loan.claims.length && loan.liquidating === undefined &&
+    credit.primary === true && credit.paying && credit.rate === primary.rate && credit.balance === primary.balance &&
+    credit.loan === primary.loan && credit.borrower === listing.borrower && credit.opened === listing.month &&
+    credit.product === lot.product && credit.tier === lot.tier && credit.asked === lot.principal &&
+    credit.retained === lot.principal - lot.partial && credit.placed === lot.partial && !credit.notes?.length);
+  if (placements) {
+    const expected = servicer.view(c, loan);
+    check(JSON.stringify(expected.placements) === JSON.stringify(credit.placements));
+  } else {
+    retainedBalances(c, loan);
+    check(credit.placements === undefined);
+  }
+  const first = placements?.[0]?.first ?? shares.length;
+  check(credit.parts.length === first - 1 && credit.parts.every((part, i) =>
+    part.member === shares[i + 1]?.original && part.original === shares[i + 1]?.face));
+}
 
 type File = Pick<MaterialLoan, 'id' | 'made' | 'agent' | 'borrower' | 'product' | 'tier' | 'lent' | 'share' |
   'participated' | 'balance' | 'stage' | 'modified' | 'lead' | 'sbaSold' | 'sbaSeverity'>;

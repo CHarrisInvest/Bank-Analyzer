@@ -23,21 +23,22 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 type Observed = {
   title: LedTitle;
+  priorFile?: MaterialLoan;
   stage: number;
   receipt: LedReceipt;
   file?: MaterialLoan;
   cell?: number;
   runoff?: RetainedRunoff;
 };
-type Reader = (catalog: Catalog, month: number) => Observed[];
+type Reader = (catalog: Catalog, month: number, state?: Pick<GameState, 'bank'>) => Observed[];
 // Only the live close holds the authority to read a credit pass. Never
 // invoke a function supplied on an order or trust a copied calculation.
 const readers = new WeakMap<object, Reader>();
 export type RetainedClose = ReturnType<ReturnType<ReturnType<typeof openRetainedRunoff>['act']>['credit']>;
-export function readRetainedClose(close: RetainedClose, catalog: Catalog, month: number) {
+export function readRetainedClose(close: RetainedClose, catalog: Catalog, month: number, state?: Pick<GameState, 'bank'>) {
   const read = readers.get(close);
   check(read);
-  return read(catalog, month);
+  return read(catalog, month, state);
 }
 
 /** Supply all existing titles before maturity. Use the returned functions
@@ -46,7 +47,7 @@ export function readRetainedClose(close: RetainedClose, catalog: Catalog, month:
  * this transient witness off the saved and projected books. */
 export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly LedTitle[],
   quarterStart: boolean, params: BankLoanParams, quotes?: LoanQuotes, firstSales: readonly number[] = []) {
-  const { loans, ledger } = s.bank, { grid, material } = loans;
+  const { bank } = s, { loans, ledger } = bank, { grid, material } = loans;
   const month = openPeriod(ledger);
   const prior = structuredClone(titles);
   // Trace an unsplit file only on explicit request before actions, so
@@ -60,6 +61,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
   // A missing file is a maturity only if beginLoanMonth removed it.
   const old = readLedOpening(s, prior);
   const files = new Map(material.loans.map(file => [file.id, file]));
+  const originals = new Map<number, MaterialLoan>();
   const stock = new Map<number, number>();
   check(old.length === prior.length && files.size === material.loans.length);
   for (const [i, { loan, begin }] of old.entries()) {
@@ -69,6 +71,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
     retainedBalances(c, loan);
     const file = files.get(begin.reading.loan);
     if (file) {
+      originals.set(file.id, structuredClone(file));
       check(begin.reading.rate === loan.primary.rate && !file.lead && file.sbaSold === undefined &&
         file.sbaSeverity === undefined && grid.late);
       const cell = cellOf(grid, material, file);
@@ -85,7 +88,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
   type Phase = 'actions' | 'payments' | 'credit' | 'closed';
   let phase: Phase = 'actions';
   function current(expected: Phase) {
-    check(phase === expected && s.bank.loans === loans && loans.grid === grid && loans.material === material &&
+    check(phase === expected && s.bank === bank && s.bank.loans === loans && loans.grid === grid && loans.material === material &&
       s.bank.ledger === ledger && openPeriod(ledger) === month && month === s.meta.monthIndex && same(prior, titles));
   }
 
@@ -209,14 +212,16 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
       const dated = evidence.filter(x => x.title.loan.placements !== undefined);
       const initial = evidence.filter(x => x.title.loan.placements === undefined).map(initialReceipt);
       const close = { evidence: structuredClone(dated), initial: structuredClone(initial), service };
-      readers.set(close, (catalog, at) => {
-        check(catalog === c && at === month && close.service === service &&
+      readers.set(close, (catalog, at, state) => {
+        check((!state || state === s) && catalog === c && at === month && close.service === service &&
           same(close.evidence, dated) && same(close.initial, initial));
         return structuredClone(evidence.map((item, i) => {
           const { title, stage, receipt } = item;
           const { runoff } = verified(title, receipt);
           const file = terminal[i];
-          return { title, stage, ...(file && { file, cell: cellOf(grid, material, file) }),
+          const priorFile = originals.get(receipt.begin.loan);
+          if (state && file) check(files.get(file.id) === material.loans.find(x => x.id === file.id));
+          return { title, stage, ...(priorFile && { priorFile }), ...(file && { file, cell: cellOf(grid, material, file) }),
             ...(title.loan.placements ? { receipt, runoff } : { receipt: initialReceipt(item).receipt }) };
         }));
       });

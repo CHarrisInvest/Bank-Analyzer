@@ -2,7 +2,7 @@
  * to sending the same principal outside, never an extra source of proceeds.
  */
 import { LOAN_LENDERS } from '@denovo/config';
-import { others } from '../businesses/syndication-book';
+import { minimumRetained, others } from '../businesses/syndication-book';
 import { roundHalfAway } from '../core/money';
 import type { GameState } from '../game/state';
 import { marketBook, type LoanLot } from '../industry/loan-market';
@@ -76,10 +76,26 @@ function saleCapacity(c: Catalog, bank: PlayerBank, balance: Float64Array) {
  * quarter roll and recalculate available amounts after workouts and runoff.
  * Reservations are cents of pooled paying stock, excluding material loans.
  */
-export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'> & { meta: { monthIndex: number } },
+type InventoryState = Pick<GameState, 'bank' | 'entityBooks'> & { meta: { monthIndex: number } };
+export function playerLots(c: Catalog, s: InventoryState,
   signed: { loanActions: readonly LoanAction[]; poolSales: readonly PoolSale[] },
   reserved: ReadonlyMap<number, number>,
   pledged?: (cell: number, material?: number) => void): LoanLot[] {
+  return inventory(c, s, signed, reserved, pledged);
+}
+
+/** At delivery eligibility and pledge room are current. Only the desk
+ * stays at the prior close, until both books post the common result. */
+export function deliveryLots(c: Catalog, current: InventoryState, opening: InventoryState,
+  signed: Parameters<typeof playerLots>[2], reserved: ReadonlyMap<number, number>,
+  pledged: (cell: number, material?: number) => void) {
+  if (opening === current || opening.meta.monthIndex !== current.meta.monthIndex)
+    throw new RangeError('Invalid delivery period');
+  return inventory(c, { ...current, meta: { monthIndex: current.meta.monthIndex + 1 } }, signed, reserved, pledged, opening);
+}
+
+function inventory(c: Catalog, s: InventoryState, signed: Parameters<typeof playerLots>[2],
+  reserved: ReadonlyMap<number, number>, pledged?: (cell: number, material?: number) => void, opening?: InventoryState): LoanLot[] {
   const { bank } = s, book = bank.loans, g = book.grid, m = book.material;
   const month = s.meta.monthIndex, lots: LoanLot[] = [];
   if (!signed.poolSales.length && !signed.loanActions.some((x) => x.action === 'sell' || x.action === 'participate')) return lots;
@@ -149,10 +165,20 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
       const entry = led[0];
       if (!entry || led.length !== 1 || entry.desk.id !== loan.agent) throw new RangeError('Invalid syndication owner');
       const { credit } = entry;
-      if (credit.product !== loan.product || credit.tier !== loan.tier || credit.balance !== loan.balance ||
+      const prior = opening ? opening.bank.loans.material.loans.find(x => x.id === loan.id) : loan;
+      if (opening) {
+        const old = opening.entityBooks?.syndications?.find(x => x.id === loan.agent)?.book;
+        if (!old || JSON.stringify(old) !== JSON.stringify(entry.desk.book))
+          throw new RangeError('Changed syndication book');
+        if (!prior || prior.agent !== loan.agent || prior.stage !== PAYING || prior.modified || prior.lead ||
+          prior.cohort !== loan.cohort || prior.balance < loan.balance || prior.made !== loan.made ||
+          prior.borrower !== loan.borrower || prior.product !== loan.product || prior.tier !== loan.tier ||
+          prior.lent !== loan.lent || prior.participated !== loan.participated || prior.share !== loan.share) continue;
+      }
+      if (credit.product !== loan.product || credit.tier !== loan.tier || credit.balance !== prior?.balance ||
         credit.borrower !== loan.borrower || credit.opened !== loan.made || !credit.paying ||
         credit.retained !== loan.lent || credit.placed !== loan.participated) throw new RangeError('Missing led credit');
-      keep = Math.max(keep, Math.ceil((loan.balance + others(credit, loan.balance)) * c.config.syndications.skin));
+      keep = Math.max(keep, minimumRetained(cents(loan.balance + others(credit, loan.balance)), c.config.syndications.skin));
     }
     const whole = action.action === 'sell';
     if (whole && (loan.agent !== undefined || loan.share !== 1)) continue;
