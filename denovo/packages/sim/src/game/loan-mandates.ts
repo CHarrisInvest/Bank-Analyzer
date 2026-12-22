@@ -6,7 +6,7 @@ import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanLook, LoanMatch, LoanReservations } from '../industry/loan-bids';
 import { currentBorrower } from '../industry/loan-listings';
-import { marketBook, quarterlyLoanMarket, type BankOrders } from '../industry/loan-market';
+import { marketBook, quarterlyLoanMarket, sliceOf, type BankOrders } from '../industry/loan-market';
 import { marketPositions } from '../industry/retained-parts';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryRuns } from '../industry/runs';
@@ -72,7 +72,7 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
     // An ordinary sale of a participation may also leave its retained
     // material file in place. Only an exact source id can link it.
     // One that follows the file has none of it, and only its buyers' shares.
-    const source = !primary && !loan.follows && listing.right === 'part' && lot.owner === 'player' && lot.material !== undefined
+    const source = !primary && !loan.follows && !loan.joined && listing.right === 'part' && lot.owner === 'player' && lot.material !== undefined
       ? files.get(lot.material) : undefined;
     if (source) {
       check(shares[0]?.owner === 'player' && source.balance === balances[0] && source.borrower === borrower &&
@@ -201,7 +201,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
         continue;
       }
       const { borrower, right, lot } = listing;
-      const slice = lot.material === undefined ? lot.cell + ':' + lot.tier : 'loan:' + lot.material;
+      const slice = sliceOf(lot);
       check(listing.month === month && borrower && used.delete(month + ':lot:' + lot.owner + ':' + slice));
       if (look) check(looks.some(x => x.offer === look.offer && x.cost === look.cost && x.declined === look.declined));
       const route = marketBook(c, lot.product);

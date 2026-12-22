@@ -5,7 +5,7 @@ import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanReservations } from './loan-bids';
 import { currentBorrower } from './loan-listings';
-import { marketBook, type BankOrders } from './loan-market';
+import { marketBook, sliceOf, type BankOrders } from './loan-market';
 import type { IndustrySettlement } from './matched-book';
 import { marketPositions } from './retained-parts';
 import type { IndustryModel } from './model';
@@ -99,8 +99,7 @@ function commitments(model: IndustryModel, state: IndustryState, order: Industry
     const { lot, borrower, right } = listing;
     const route = marketBook(catalog, lot.product);
     const book = model.books.findIndex(b => b.id === route);
-    const slice = lot.material === undefined ? lot.cell + ':' + lot.tier : 'loan:' + lot.material;
-    const ticket = lot.owner + ':' + slice;
+    const ticket = lot.owner + ':' + sliceOf(lot);
     check(listing.month === month && typeof borrower === 'string' && borrower && book >= 0 && !tickets.has(ticket) &&
       fills.length && (right === 'part' ? !listing.outside : right === 'whole' && lot.whole));
     tickets.add(ticket);

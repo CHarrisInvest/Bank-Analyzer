@@ -3,13 +3,16 @@
  * nothing says why: the month's own settlement is asked, nothing is worked
  * out again. Kept for the last month alone, and only where one was signed. */
 import type { Catalog } from '../bank/catalog';
+import { ownTitle, type TitleSale } from '../bank/title-sales';
 import type { WholeSales } from '../bank/sale-delivery';
 import { cents } from '../core/money';
+import { face, sameListing, type LoanListing } from '../industry/loan-bids';
 import { positionBalances } from '../industry/matched-loans';
 import { marketBook } from '../industry/loan-market';
 import type { IndustryModel } from '../industry/model';
 import type { PlayerDecisions } from './decisions';
-import type { ClearedLoans } from './loan-orders';
+import type { LoanAttempt } from './loan-attempt';
+import { listed, type ClearedLoans } from './loan-orders';
 import type { MarketSales } from './loan-sales';
 import { offeredBorrower } from './programs';
 import type { ChangeEntry, GameState } from './state';
@@ -23,6 +26,7 @@ export interface LoanResult {
   /** A borrower's name, or the tape's own for a slice of many loans. */
   readonly borrower: string;
   readonly product: number;
+  /** Signed for; or of what was put up for sale, what there still was to deliver at the month's end, its payments made. */
   readonly asked: number;
   readonly filled: number;
   /** Paid by the bank for what it bought, or to it for what it sold. */
@@ -35,24 +39,36 @@ export interface LoanResult {
 }
 export interface LoanResults { readonly month: number; readonly rows: readonly LoanResult[] }
 
-type Sales = WholeSales['deliveries'];
+type Sales = readonly Pick<WholeSales['deliveries'][number] | TitleSale, 'original' | 'match'>[];
+export type SoldLoans = Sales;
+type Attempt = Pick<LoanAttempt, 'short' | 'withdrawn'>;
 
-function purchase(c: Catalog, x: ClearedLoans['orders'][number], bids: ClearedLoans, offers: GameState['programs']['participations']['offers'], short: boolean): LoanResult | null {
-  const { order, look, shortfall, purchase: won } = x, offer = offers.find(o => o.id === order.offer);
+/** Why an order to buy was not filled in full, by the clearing it is asked of. */
+function unfilled({ look, shortfall }: ClearedLoans['orders'][number], listing: LoanListing, bids: ClearedLoans): LoanResultReason {
+  if (look?.declined) return 'declined';
+  if (shortfall?.unfunded) return 'unfunded';
+  if (shortfall?.overLimit) return 'overLimit';
+  // Others took it, where it was sold at all: a slice its seller no longer had to sell has no buyer.
+  const match = bids.matches.find(m => sameListing(m.listing, listing));
+  return match?.fills.length ? 'outbid' : 'withdrawn';
+}
+
+function purchase(c: Catalog, x: ClearedLoans['orders'][number], bids: ClearedLoans, offers: GameState['programs']['participations']['offers'], { short }: Attempt): LoanResult | null {
+  const { order, look, purchase: won } = x, offer = offers.find(o => o.id === order.offer);
   // One with no bank behind it was the month's own lending, and is told there.
-  if (!offer || !('listing' in offer)) return null;
+  if (!offer || !listed(offer)) return null;
   const filled = won?.fill.principal ?? 0;
-  const match = bids.matches.find(m => m.look?.offer === order.offer || m.shortfall?.offer === order.offer);
-  const reason: LoanResultReason = filled === order.amount ? 'filled' : look?.declined ? 'declined' : short || shortfall?.unfunded ? 'unfunded' :
-    shortfall?.overLimit ? 'overLimit' : match?.fills.length || !look ? 'outbid' : 'withdrawn';
+  // Where the bank could not pay for all it had won it was given none of it, and what it had not won it had lost already.
+  const first = short?.orders.find(o => o.order.offer === order.offer);
+  const reason = filled === order.amount ? 'filled' : first?.purchase ? 'unfunded' : unfilled(first ?? x, offer.listing, short ?? bids);
   return { side: 'buy', borrower: offer.borrower, product: won?.product ?? offer.product, asked: order.amount, filled,
     cash: won?.fill.consideration ?? 0, banks: 0, look: look?.cost ?? 0, reason };
 }
 
-function sale(borrower: string, product: number, rows: Sales, matches: ClearedLoans['matches']): LoanResult {
+function sale(borrower: string, product: number, rows: Sales, matches: ClearedLoans['matches'], withdrawn: readonly LoanListing[]): LoanResult {
   // A pool goes out as one slice for each grade and quarter it was made in.
-  const face = (m: ClearedLoans['matches'][number]) => m.listing.right === 'whole' ? m.listing.lot.principal : m.listing.lot.partial;
-  const asked = matches.reduce((n, m) => cents(n + face(m)), 0);
+  const delivered = new Map(rows.map(x => [x.original, x.match]));
+  const asked = [...matches.map(m => (delivered.get(m) ?? m).listing), ...withdrawn].reduce((n, x) => cents(n + face(x)), 0);
   let filled = 0, cash = 0, banks = 0;
   for (const { match } of rows) for (const { buyer, principal, consideration } of match.fills) {
     filled = cents(filled + principal);
@@ -60,21 +76,25 @@ function sale(borrower: string, product: number, rows: Sales, matches: ClearedLo
     if (buyer !== 'outside') banks = cents(banks + principal);
   }
   return { side: 'sell', borrower, product, asked, filled, cash, banks, look: 0,
-    reason: !matches.length ? 'notListed' : !filled ? 'noBuyer' : filled < asked ? 'partlySold' : 'filled' };
+    reason: !matches.length ? (withdrawn.length ? 'withdrawn' : 'notListed') : !filled ? 'noBuyer' : filled < asked ? 'partlySold' : 'filled' };
 }
 
-/** At the settlement, on the orders as they were locked. `short` where the
- * month was played again because the bank could not pay for what it won. */
-export function loanResults(c: Catalog, prior: GameState, d: PlayerDecisions, on: MarketSales, bids: ClearedLoans, sold: Sales, short: boolean): LoanResult[] {
+/** At the settlement, on the orders as they were locked. The attempt says
+ * what was taken off the market when the month was played again, and why. */
+export function loanResults(c: Catalog, prior: GameState, d: PlayerDecisions, on: MarketSales, bids: ClearedLoans, sold: Sales, attempt: Attempt): LoanResult[] {
   const mine = bids.matches.filter(m => m.listing.lot.owner === 'player');
-  const bought = bids.orders.flatMap(x => purchase(c, x, bids, prior.programs.participations.offers, short) ?? []);
+  const gone = [...attempt.withdrawn].filter(x => x.lot.owner === 'player');
+  const bought = bids.orders.flatMap(x => purchase(c, x, bids, prior.programs.participations.offers, attempt) ?? []);
+  const pool = ({ lot }: LoanListing) => lot.material === undefined && lot.title === undefined;
   const pools = d.poolSales.filter(on.pool).map(({ product }) =>
-    sale(`pool:player:${marketBook(c, product)}`, product, sold.filter(x => x.current.material === undefined && x.current.product === product),
-      mine.filter(m => m.listing.lot.material === undefined && m.listing.lot.product === product)));
+    sale(`pool:player:${marketBook(c, product)}`, product, sold.filter(x => pool(x.original.listing) && x.original.listing.lot.product === product),
+      mine.filter(m => pool(m.listing) && m.listing.lot.product === product), gone.filter(x => pool(x) && x.lot.product === product)));
   const files = new Map(prior.bank.loans.material.loans.map(x => [x.id, x]));
-  const named = d.loanActions.slice(0, prior.settings.loanActions.length).filter(on.file).flatMap(({ loan }) => {
-    const file = files.get(loan);
-    return file ? [sale(file.borrower, file.product, sold.filter(x => x.current.material === loan), mine.filter(m => m.listing.lot.material === loan))] : [];
+  const named = d.loanActions.slice(0, prior.settings.loanActions.length).filter(on.file).flatMap(({ loan, title }) => {
+    const held = title === undefined ? undefined : ownTitle(prior, title)?.loan.listing;
+    const file = held ? { borrower: held.borrower, product: held.lot.product } : files.get(loan);
+    const its = ({ lot }: LoanListing) => title === undefined ? lot.material === loan : lot.title === title;
+    return file ? [sale(file.borrower, file.product, sold.filter(x => its(x.original.listing)), mine.filter(m => its(m.listing)), gone.filter(its))] : [];
   });
   return [...bought, ...pools, ...named];
 }
@@ -89,7 +109,7 @@ export function unmet(c: Catalog, month: number, rows: readonly LoanResult[]): C
     // Every slice of it, by grade and quarter, was too small to go out.
     if (x.reason === 'notListed' && x.borrower.startsWith('pool:')) return [{ ...entry, area: 'loanPricing', control: `sale.tooSmall.${id}`, to: c.config.loanMarket.smallestPlayerCents, unit: 'cents' }];
     if (x.borrower.startsWith('pool:')) return [{ ...entry, area: 'loanPricing', control: `sale.unsold.${id}`, to: x.asked, unit: 'cents' }];
-    return [{ ...entry, area: 'materialLoans', control: 'loan.unsold', to: x.borrower, unit: 'text' }];
+    return [{ ...entry, area: 'materialLoans', control: 'loan.unsold', to: offeredBorrower(c, x.borrower), unit: 'text' }];
   });
 }
 
@@ -118,6 +138,8 @@ export interface TitleView {
   readonly toCollect: number;
   /** Whether the bank collects for the others. */
   readonly serviced: boolean;
+  /** Whether an order stands to sell what the bank holds of it. */
+  readonly selling: boolean;
 }
 
 export interface LoanMarketView {
@@ -139,7 +161,7 @@ export interface LoanMarketView {
 export function loanMarketView(c: Catalog, model: IndustryModel | null, s: GameState): LoanMarketView | null {
   const { industry, programs } = s, month = s.meta.monthIndex - 1;
   if (!industry || !model) return null;
-  const paying = [...s.bank.loans.matched?.positions ?? []];
+  const paying = new Set(s.bank.loans.matched?.positions?.map(x => x.id));
   const held: TitleView[] = [], sold: TitleView[] = [], books = new Map<number, { count: number; face: number; cash: number }>();
   let titles = 0, outstanding = 0;
   for (const { book, loan } of industry.matched?.rights ?? []) {
@@ -158,15 +180,14 @@ export function loanMarketView(c: Catalog, model: IndustryModel | null, s: GameS
       const row = books.get(book) ?? { count: 0, face: 0, cash: 0 };
       books.set(book, { count: row.count + 1, face: row.face + x.face, cash: row.cash + x.cost });
     }
-    const mine = lot.owner === 'player', at = paying.findIndex(x => x.product === lot.product && x.amount === own && x.months === loan.remaining);
+    const mine = lot.owner === 'player';
     if (!mine && !shares.some(x => x.owner === 'player')) continue;
-    if (!mine && at >= 0) paying.splice(at, 1);
     const file = follows && s.bank.loans.material.loans.find(f => f.id === follows.loan);
     const row: TitleView = { id: loan.id, borrower: offeredBorrower(c, borrower), productName: c.loans[lot.product]?.name ?? '',
       seller: lot.owner === 'player' ? s.setup.bankName : model.banks[lot.owner]?.name ?? '', since: loan.listing.month,
       balance: dollars(loan.balance), own: dollars(own + (file?.balance ?? 0)), banks: dollars(banks), receiver: dollars(receiver), basis: dollars(basis),
-      rate: primary?.rate ?? lot.coupon, monthsLeft: loan.remaining, serviced: !!primary || !!follows,
-      behind: loan.balance > 0 && (primary ? !primary.paying : file ? file.stage >= 0 : !mine && at < 0),
+      rate: primary?.rate ?? lot.coupon, monthsLeft: loan.remaining, serviced: !!primary || !!follows, selling: s.settings.loanActions.some(x => x.title === loan.id),
+      behind: loan.balance > 0 && (primary ? !primary.paying : file ? file.stage >= 0 : !mine && !paying.has(loan.id)),
       toCollect: dollars(loan.claims.reduce((n, x) => n + x.parts.reduce((a, p) => a + p.face, 0) - x.collected, 0)) };
     (mine ? sold : held).push(row);
   }

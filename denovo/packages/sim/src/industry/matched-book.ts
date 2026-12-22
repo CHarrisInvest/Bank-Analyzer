@@ -11,7 +11,7 @@ import { serviceLedLoan, type LeadMonth } from './led-loans';
 import { cents, roundHalfAway } from '../core/money';
 import type { LoanRemovals } from './loan-delivery';
 import { deliverableLots, marketBook, type Claims } from './loan-market';
-import { issueMatchedLoans, lateFace, serviceMatchedLoan, type LateFace, type MatchedMonth, type MatchedLoan } from './matched-loans';
+import { issueMatchedLoans, joinPart, lateFace, resellTitle, serviceMatchedLoan, servicerOf, type LateFace, type MatchedLoan, type MatchedMonth } from './matched-loans';
 import type { IndustryModel } from './model';
 import { indexRights, validRights, type IndustryRights, type IndustryState } from './state';
 
@@ -183,6 +183,7 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
       !('begin' in r || 'close' in r || 'servicingFee' in r || 'restructured' in r) && (loan.follows || !r.movements.some(m => m.kind === 'taken')));
     return serviceMatchedLoan(c.credit, loan, r);
   }
+  const servicing: { owner: number; cash: number }[] = [];
   const serviced = (s.matched?.rights ?? []).map<Service>(({ book, loan }) => {
     const receipt = due.get(loan.id);
     const lot = loan.listing.lot;
@@ -204,6 +205,14 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
       const late = 'events' in receipt ? receipt.stage === undefined ? undefined : lateFace(receipt.stage, result.loan.balance) : receipt.late;
       check(!('events' in receipt) || receipt.stage === undefined || !receipt.close.paying);
       rights.push({ book, loan: result.loan, ...(late && { late }) });
+    }
+    // The fee for a part whose loan was sold is its servicer's, where that is a bank.
+    const servicer = 'skim' in receipt && receipt.skim ? servicerOf(s.matched?.rights ?? [], loan) : undefined;
+    if (servicer !== undefined && 'skim' in receipt) {
+      const row = entry(servicer, book);
+      row.cash = cents(row.cash + receipt.skim);
+      row.fees = cents(row.fees + receipt.skim);
+      servicing.push({ owner: servicer, cash: receipt.skim });
     }
     for (const r of result.rows) {
       if (typeof r.owner !== 'number') continue;
@@ -238,7 +247,17 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
     for (const purchase of sale.purchases) buy(purchase.owner, right.book, purchase.cost);
     return structuredClone({ ...sale, file: source.file, match });
   }).sort((a, b) => a.placement.ticket < b.placement.ticket ? -1 : a.placement.ticket > b.placement.ticket ? 1 : 0);
-  const batch = deliveries.filter(d => d.retained === undefined).map((delivery) => {
+  // A title the player sells on: the right goes on, and only its holder changes.
+  const moves = deliveries.filter(d => d.match.listing.lot.title !== undefined).map(({ match: { listing, fills }, stock, remaining, retained, primary, opening, follows }) => {
+    const { title, owner, product } = listing.lot, right = rights.find(x => x.loan.id === title), [fill] = fills;
+    check(right && fill && fills.length === 1 && owner === 'player' && !(retained || primary || opening || follows) && listing.month === month && listing.right === 'whole' &&
+      product === right.loan.listing.lot.product && listing.borrower === right.loan.listing.borrower && fill.principal === stock && right.loan.remaining === remaining);
+    const move = resellTitle(right.loan, fill);
+    right.loan = move.loan;
+    if (typeof fill.buyer === 'number') buy(fill.buyer, right.book, move.cash);
+    return move;
+  });
+  const batch = deliveries.filter(d => d.retained === undefined && d.match.listing.lot.title === undefined).map((delivery) => {
     const issued = issueMatchedLoans(month, [delivery], seen)[0];
     if (!issued) throw new RangeError('Missing industry delivery');
     seen.add(issued.ticket);
@@ -297,6 +316,10 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
     const { follows } = delivery;
     if (follows) for (const row of rights) if (row.loan.follows?.loan === follows.loan && row.loan.balance)
       row.loan = rebaseFollowed(row.loan, follows.balance - sale.sold);
+    // Or the file goes whole, and they go with it.
+    const { listing, fills: [fill] } = delivery.match;
+    if (owner === 'player' && right === 'whole' && lot.material !== undefined && fill) for (const row of rights)
+      if (row.loan.follows?.loan === lot.material) row.loan = joinPart(row.loan, { listing, buyer: fill.buyer }, delivery.remaining);
     for (const loan of sale.loans) {
       rights.push({ book, loan });
       for (const share of loan.shares) {
@@ -358,5 +381,5 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
   });
   // Detached copies keep the returned journal independent of future ticks
   // and prevent a consumer from changing the bank's title through that journal.
-  return { reductions, transfers, journal, matched: { positions, rights: rights.map(detached) }, issued, serviced, ...(sales.length && { sales }) };
+  return { reductions, transfers, journal, matched: { positions, rights: rights.map(detached) }, issued, serviced, ...(servicing.length && { servicing }), ...(moves.length && { moves }), ...(sales.length && { sales }) };
 }

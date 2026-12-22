@@ -3,43 +3,12 @@
 import { bankConfig, type BankConfig } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { leafOf } from '../src/accounting/coa';
+import { cellOf } from '../src/bank/material';
 import { consensusPath, industryFailures, type GameState } from '../src/index';
 import { LATE } from '../src/kernels/loan-grid';
 import { matchedBalances } from '../src/industry/matched-loans';
-import { open } from './loan-live-fixture';
+import { fileOf, open, parted, titleOf } from './loan-live-fixture';
 import { need, OFFICE, propertyConfig } from './syndication-fixture';
-
-/** Part of a loan the bank made alone, sold to the banks that bid for it. */
-function parted(o: Parameters<typeof open>[0] = {}, share = 0.4, product = 'ci_term') {
-  const x = open(o), { s, engine } = x;
-  x.go(3);
-  // The stand-in's own borrowers are too few for a loan on a property to be of any size in a year.
-  const ask = () => {
-    const p = x.c.loans.findIndex(l => l.id === product), { material } = s.bank.loans;
-    if (product !== 'ci_term') material.forming[p] = material.pending[p] = Math.floor(Number(s.bank.capital?.totalCapital) * 0.06);
-  };
-  for (; s.meta.monthIndex < 24; x.go()) {
-    ask();
-    // Offered all together on a copy, to find one that a bank would take.
-    const alone = s.bank.loans.material.loans.filter(f => f.stage === -1 && !f.modified && f.made < s.meta.monthIndex && f.share === 1 && x.c.loans[f.product]?.id === product);
-    const trial = engine.load(engine.save(s));
-    x.submit({ loanActions: alone.map(f => ({ loan: f.id, action: 'participate' as const, share })) }, trial);
-    x.go(1, trial);
-    const taken = Math.max(0, ...x.rights(trial).flatMap(r => r.loan.follows ? [r.loan.balance] : []));
-    const found = x.rights(trial).find(r => r.loan.follows && r.loan.balance === taken)?.loan.follows?.loan;
-    if (found === undefined || taken < 1_000_000) continue;
-    const file = structuredClone(need(alone.find(f => f.id === found))), twin = engine.load(engine.save(s));
-    x.submit({ loanActions: [{ loan: file.id, action: 'participate', share }] });
-    x.go(1, twin);
-    x.go();
-    x.submit({ loanActions: [] });
-    const right = x.rights().find(r => r.loan.follows?.loan === file.id);
-    if (right) return { ...x, twin, file, id: right.loan.id };
-  }
-  throw Error('No bank took a part');
-}
-const titleOf = (x: ReturnType<typeof parted>, g: GameState = x.s) => x.rights(g).find(r => r.loan.id === x.id)?.loan;
-const fileOf = (x: ReturnType<typeof parted>, g: GameState = x.s) => g.bank.loans.material.loans.find(f => f.id === x.file.id);
 
 describe('a part of a loan the bank made alone', () => {
   it.each([true, false])('is paid for by the banks that bid for it, and leaves the rest with the bank, county markets %s', county => {
@@ -109,6 +78,71 @@ describe('a part of a loan the bank made alone', () => {
       expect(engine.hash(copy)).toBe(engine.hash(s));
     }
     expect([...seen].sort()).toEqual(['behind', 'gone', 'liquidating', 'noted']);
+  });
+
+  it('is caught up with the bank’s own file when the borrower cures, the fee of the missed months with it', () => {
+    const x = parted(), { s, c, engine } = x, p = x.file.product, { servicingFee } = c.config.sales.participations;
+    for (let m = 0; m < 12; m++) {
+      const file = need(fileOf(x));
+      file.health = 30;
+      if (file.stage === LATE.days60) break;
+      x.go();
+    }
+    const file = structuredClone(need(fileOf(x))), was = need(titleOf(x));
+    expect(file.stage).toBe(LATE.days60);
+    const rate = Number(s.bank.loans.grid.coupon[cellOf(s.bank.loans.grid, s.bank.loans.material, file)]);
+    // On one draw: in the game every business loan sixty days late catches up, and in its twin none does.
+    const twin = engine.load(engine.save(s));
+    c.credit.roll60[p] = c.credit.cure60[p] = 0;
+    x.go(1, twin);
+    const without = need(x.journals.at(-1));
+    c.credit.cure60[p] = 1;
+    x.go();
+    const now = need(titleOf(x)), book = need(x.rights().find(r => r.loan.id === x.id)).book;
+    expect(fileOf(x)).toMatchObject({ stage: -1, balance: file.balance });
+    // Nothing of what is owed was paid down. By hand: two months of interest missed, and half of this one.
+    expect(now.balance).toBe(was.balance);
+    const months = 2.5 / 12 * was.balance;
+    expect(Math.abs(x.posted('loans.servicingFees', x.cash) - months * servicingFee)).toBeLessThan(2);
+    const paid = (rows: typeof without) => rows.reduce((n, j) => n + (j.book === book && now.shares.some(y => y.owner === j.bank) ? j.interest : 0), 0);
+    // Now that it pays again, each holder also takes a month's part of its premium off its interest.
+    const written = now.shares.reduce((n, y, i) => n + y.basis - Number(was.shares[i]?.basis), 0);
+    expect(Math.abs(paid(need(x.journals.at(-1))) - paid(without) - written - months * (rate - servicingFee))).toBeLessThan(2);
+    expect(industryFailures(x.model, need(s.industry))).toEqual([]);
+  });
+
+  it('collects its part of what comes back after a loan is charged off whole', () => {
+    const x = parted(), { s, c } = x, p = x.file.product, { fromMonth, toMonth } = c.credit.config.recoveries;
+    // As unsecured loans are: no collateral, and what is recovered comes in over the months after.
+    c.credit.cure60[p] = 0;
+    c.credit.roll60[p] = 1;
+    c.credit.collections[p] = 1;
+    for (let m = 0; m < 12 && need(fileOf(x)).stage !== LATE.days90; m++) {
+      need(fileOf(x)).health = 30;
+      x.go();
+    }
+    const file = structuredClone(need(fileOf(x))), was = need(titleOf(x)), follows = need(was.follows);
+    expect(file.stage).toBe(LATE.days90);
+    x.go();
+    const charged = s.meta.monthIndex - 1, claim = need(titleOf(x)?.claims[0]), back = claim.parts.reduce((n, y) => n + y.face, 0);
+    expect(fileOf(x)).toBeUndefined();
+    expect(titleOf(x)?.balance).toBe(0);
+    expect(claim).toMatchObject({ month: charged, collected: 0 });
+    // Its part of the file is what it was sold for, whatever comes back of it.
+    expect(was.balance).toBe(Math.floor(follows.placed * file.balance / follows.kept));
+    expect(back).toBeGreaterThan(0);
+    expect(back).toBeLessThan(was.balance);
+    const each = Math.floor(back / (toMonth - fromMonth + 1));
+    let collected = 0;
+    for (let age = 1; age <= toMonth; age++) {
+      x.go();
+      const now = titleOf(x), left = now?.claims[0], due = age < fromMonth ? 0 : age < toMonth ? each : back - collected;
+      collected += due;
+      expect(left?.collected ?? back).toBe(collected);
+      expect(industryFailures(x.model, need(s.industry))).toEqual([]);
+    }
+    expect(collected).toBe(back);
+    expect(titleOf(x)).toBeUndefined();
   });
 
   it('splits an A/B note and a foreclosed property with the bank, to the cent of each', () => {

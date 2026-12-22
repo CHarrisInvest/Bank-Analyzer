@@ -15,13 +15,14 @@ import { netAssets, totalDeposits } from '../../bank/measures';
 import { collateralPosition } from '../../bank/pledging';
 import { openRetainedRunoff, type RetainedClose } from '../../bank/retained-runoff';
 import type { WholeSales } from '../../bank/sale-delivery';
+import { investorSales, projectTitleSales, settleTitleSales, type TitleSale } from '../../bank/title-sales';
 import { settleSyndications } from '../../businesses/syndications';
 import { roundHalfAway } from '../../core/money';
 import type { TickCtx } from '../../core/tick';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import type { BookConditions } from '../../credit/conditions';
 import type { IndustryCreditEnv } from '../../industry/credit';
-import { followedReceipts, postFollowedFees, type FollowedOpening } from '../../industry/followed-parts';
+import { followedReceipts, postFollowedFees, sellFollowed, type FollowedOpening } from '../../industry/followed-parts';
 import { loanListings, reserveRunoff } from '../../industry/loan-listings';
 import { quarterlyLoanMarket, type BankOrders } from '../../industry/loan-market';
 import type { MatchedCreditPass } from '../../industry/matched-credit';
@@ -33,10 +34,11 @@ import type { PlayerDecisions } from '../decisions';
 import type { LoanAttempt } from '../loan-attempt';
 import { hasLoanOffers, lockLoanOrders, postedLoans } from '../loan-orders';
 import type { beginLoanPurchases } from '../loan-purchases';
-import { loanResults, unmet } from '../loan-results';
-import { hasLoanSales, marketSales, saleListings, type MarketSales } from '../loan-sales';
+import { loanResults, unmet, type SoldLoans } from '../loan-results';
+import { deskActions, hasLoanSales, marketSales, saleListings, type MarketSales } from '../loan-sales';
 import { primaryCounties, primaryMandates, servicePrimaryLoans, settlePrimaryLoans, settleTitles,
   type formPrimaryLoans, type primaryOpening, type Trades } from '../primary-loans';
+import { offeredBorrower } from '../programs';
 import { fundingStandingOf, saleMarketOf } from '../sales';
 import type { GameState } from '../state';
 import { industryCreditEnv } from './markets';
@@ -184,6 +186,7 @@ export function openSelldowns(c: Catalog, work: MonthWork, s: GameState, ctx: Co
  * that pass is about to read: what the month does to each title. */
 export function readTitles(parts: EngineParts, work: MonthWork, s: GameState, ctx: Context, credit: IndustryCreditEnv) {
   const { catalog, calendar, matchedCredit } = parts, { industry: banks, macro, rates } = s;
+  for (const { action, loan } of deskActions(decisionsOf(s), work.loans.sales)) if (action === 'sell') sellFollowed(catalog, s, ctx.month, loan);
   const rights = banks?.matched?.rights.filter(r => !r.loan.primary && !r.loan.follows) ?? [];
   const { trade } = work.loans, signed = !!trade && hasLoanOrders(catalog, trade.prior);
   if (!banks || (!rights.length && !signed)) return;
@@ -191,7 +194,9 @@ export function readTitles(parts: EngineParts, work: MonthWork, s: GameState, ct
   const mine = rights.some(r => r.loan.listing.lot.owner === 'player');
   // What the player buys this month is read at its end off the same panel
   // as the rest: the prior close, which the attempt keeps as it was.
-  work.loans.titles = matchedCredit.open(signed && trade ? trade.attempt.opening : banks, { month: ctx.month, daysInMonth: calendar.daysInMonth(ctx.month), credit,
+  work.loans.titles = matchedCredit.open(signed && trade ? { ...trade.attempt.opening, ...(banks.matched && {
+    // The titles as they are now: the desk may have sold the file some of them followed.
+    matched: { positions: trade.attempt.opening.matched?.positions ?? {}, rights: banks.matched.rights } }) } : banks, { month: ctx.month, daysInMonth: calendar.daysInMonth(ctx.month), credit,
     past: macro ? pastRatesOf(catalog.macro, macro) : { months: 1, at: () => rates },
     // The month's credit step writes over what it is handed.
     ...(mine && { player: structuredClone(playerConditions(catalog, parts.regional, parts.franchise, s, work.conditionsWork, false)) }) });
@@ -238,21 +243,30 @@ function settleOwnTitles(c: Catalog, work: MonthWork, s: GameState, opening: Ind
   if (!opening.some(mine) && !result.issued.some(x => x.loans.some(loan => mine({ loan })))) return;
   const { titles, own } = work.loans;
   if (!titles || !own) throw Error('Missing credit of the loans held by title');
-  settlePlayerPurchases(c, s.bank, opening, result, titles.assess(result, own), funds);
+  const reviews = titles.assess(result, own);
+  settlePlayerPurchases(c, s.bank, opening, result, reviews, funds);
+  settleTitleSales(c, s.bank, result, reviews);
 }
 
-/** The month's change list says what each pool came to, as the desk's own sales do. */
-function noteSales(c: Catalog, s: GameState, month: number, sold: WholeSales['deliveries']) {
+/** The month's change list says what each pool came to, and which single loans went whole or in part, as for the desk's own sales. */
+function noteSales(c: Catalog, s: GameState, month: number, sold: WholeSales['deliveries'], resold: readonly TitleSale[]) {
   c.loans.forEach((p, i) => {
     const amount = sold.reduce((n, d) => d.current.product === i && d.current.material === undefined ? n + d.delivered : n, 0);
     if (amount) s.changes.push({ month, area: 'loanPricing', mode: 'manual', kind: 'action', control: `sale.paying.${p.id}`, to: amount, unit: 'cents' });
   });
+  for (const { current, delivered, match: { listing } } of sold) if (current.material !== undefined && delivered)
+    s.changes.push({ month, area: 'materialLoans', mode: 'manual', kind: 'action', control: listing.right === 'whole' ? 'loan.sell' : 'loan.participate', to: listing.borrower, unit: 'text' });
+  for (const { match: { listing } } of resold)
+    s.changes.push({ month, area: 'materialLoans', mode: 'manual', kind: 'action', control: 'loan.sell', to: offeredBorrower(c, listing.borrower), unit: 'text' });
 }
 
 export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: Context) {
   const loans = work.loans;
   const { trade, bids, opening, workouts, formation, counties } = loans;
-  if (!s.industry) projectMatched(c, s.bank);
+  if (!s.industry) {
+    projectMatched(c, s.bank, s.rates, ctx.calendar.daysInMonth(ctx.month));
+    projectTitleSales(c, s.bank, decisionsOf(s).loanActions, saleMarketOf(c, s.macro).stress);
+  }
   if (!opening) {
     if (trade || loans.driven || s.industry?.matched) throw Error('Missing primary opening');
     if (s.entityBooks?.syndications) settleSyndications(c, s);
@@ -273,13 +287,14 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     if (funds !== undefined && spend > funds) attempt.unfunded(ctx);
     const settled = purchases?.settle;
     // The other banks' slices first: each side looks at its own stock.
-    let mine: WholeSales['deliveries'] = [];
+    let mine: SoldLoans = [];
     const deliveries = () => {
       const bought = attempt.deliver(ctx, new Map());
       const sold = attempt.deliverSales(ctx, new Map(), runoff)?.deliveries ?? [];
-      mine = sold;
-      noteSales(c, s, ctx.month, sold);
-      return [...bought, ...sold];
+      const resold = attempt.deliverTitles(ctx, receipts);
+      noteSales(c, s, ctx.month, sold, resold);
+      mine = [...sold, ...resold];
+      return [...bought, ...sold, ...resold];
     };
     let paid;
     if (service && formation) paid = settlePrimaryLoans(c, s, ctx, attempt, bids, formation, service, counties ?? null,
@@ -298,7 +313,7 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     }
     settleOwnTitles(c, work, s, attempt.opening.matched?.rights ?? [], paid.result, funds);
     if (hasLoanOrders(c, prior) && loans.sales) {
-      const rows = loanResults(c, prior, decisionsOf(s), loans.sales, bids, mine, attempt.failed.has('player'));
+      const rows = loanResults(c, prior, decisionsOf(s), loans.sales, bids, mine, attempt);
       if (rows.length) s.loanResults = { month: ctx.month, rows };
       s.changes.push(...unmet(c, ctx.month, rows));
     }
@@ -312,7 +327,8 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     else delete s.participantPairs;
     if (publish) attempt.defer(() => publish(paid.result.journal));
   } else {
-    const trades: Trades = { receipts, deliveries: [] }, { driven, publish } = loans, banks = s.industry;
+    const { driven, publish } = loans, banks = s.industry;
+    const trades: Trades = { receipts, deliveries: driven ? investorSales(c, s, decisionsOf(s).loanActions, ctx.month, saleMarketOf(c, s.macro).stress, receipts) : [] };
     const rights = banks?.matched?.rights ?? [];
     const paid = service ? servicePrimaryLoans(c, s, service, driven ?? null, counties ?? null, trades)
       : settleTitles(c, s, trades, counties ?? null, order => {

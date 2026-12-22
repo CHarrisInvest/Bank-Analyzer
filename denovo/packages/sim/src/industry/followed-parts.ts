@@ -7,13 +7,16 @@
  * holders' interest, as it does on any part it sold. */
 import { credit, debit, post } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
-import { cellOf, PAYING, type MaterialLoan } from '../bank/material';
+import { cellOf, gradeOf, PAYING, type MaterialLoan } from '../bank/material';
 import { mulDivFloor } from '../businesses/syndication-book';
+import { benchmarkRate } from '../bank/market-rates';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { GameState } from '../game/state';
+import { pastRatesOf } from '../macro/rates';
 import { scheduledPrincipalShare } from '../kernels/loan-kernels';
-import { lateFace, type FollowedPart, type MatchedLoan, type MatchedMonth } from './matched-loans';
+import { joinPart, lateFace, type FollowedPart, type MatchedLoan, type MatchedMonth } from './matched-loans';
+import type { LoanListing } from './loan-bids';
 import type { IndustryRights } from './state';
 
 type Book = GameState['bank']['loans'];
@@ -47,9 +50,9 @@ export function openFollowed(s: Pick<GameState, 'bank' | 'industry'>): FollowedO
  * before any sale at the month's end. */
 export function followedReceipts(c: Catalog, s: Pick<GameState, 'bank' | 'industry'>, month: number, opening: FollowedOpening | undefined): MatchedMonth[] {
   const titles = s.industry?.matched?.rights.filter(r => r.loan.follows) ?? [];
-  if (!titles.length) return [];
   const { loans } = s.bank, events = loans.material.titleEvents ?? [];
   delete loans.material.titleEvents;
+  if (!titles.length) return [];
   const files = new Map(loans.material.loans.map(file => [file.id, file]));
   const fee = c.config.sales.participations.servicingFee;
   return titles.map(({ loan }) => {
@@ -106,6 +109,24 @@ export function followedReceipts(c: Catalog, s: Pick<GameState, 'bank' | 'indust
 export function rebaseFollowed(loan: MatchedLoan, kept: number): MatchedLoan {
   check(loan.follows && loan.balance > 0 && kept > 0);
   return { ...loan, follows: { ...loan.follows, placed: loan.balance, kept } };
+}
+
+/** The desk is to sell a file others hold parts of to investors, as this
+ * month begins: the parts go on with the loan from how the last month left
+ * it. Before the month's credit is read. A market sale settles its own. */
+export function sellFollowed(c: Catalog, s: Pick<GameState, 'bank' | 'industry' | 'macro'>, month: number, id: number): void {
+  const { grid, material } = s.bank.loans, { industry } = s, matched = industry?.matched;
+  const file = material.loans.find(x => x.id === id), first = matched?.rights.find(({ loan }) => loan.follows?.loan === id);
+  if (!industry || !matched || !file || !first) return;
+  const cell = cellOf(grid, material, file), { product, tier, stage, balance, borrower } = file, remaining = Math.max(1, Number(grid.remTerm[cell]));
+  // A sale is read from the rates its month opened on. The file was last priced a month after those.
+  const past = s.macro && pastRatesOf(c.macro, s.macro), rate = c.loans[product]?.rate;
+  const moved = past && rate?.type === 'floating' ? benchmarkRate(past.at(1), rate.benchmark) - benchmarkRate(past.at(2), rate.benchmark) : 0;
+  const listing: LoanListing = { month: month - 1, right: 'whole', borrower, outside: true, monthlyLoss: first.loan.listing.monthlyLoss,
+    grade: gradeOf(c.config.material, c.tiers, file), lot: { owner: 'player', product, tier, cell, bucket: cell % grid.buckets,
+      coupon: Math.max(0, Number(grid.coupon[cell]) - moved), remaining, principal: balance, whole: true, partial: 0, material: id } };
+  const joined = { listing, buyer: 'outside' as const, ...(stage !== PAYING && { stage }) };
+  industry.matched = { ...matched, rights: matched.rights.map(x => x.loan.follows?.loan === id ? { ...x, loan: joinPart(x.loan, joined, remaining) } : x) };
 }
 
 /** The bank's fee for servicing the parts, kept out of what it passed on. */

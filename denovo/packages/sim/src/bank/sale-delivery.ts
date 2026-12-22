@@ -335,7 +335,7 @@ function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, lock
         evidence.set(result, (catalog, state, lock, reserved, batch) => {
           check(catalog === c && state === s && lock === locked && reserved === result.reserved &&
             JSON.stringify([...reserved]) === fingerprint);
-          const actual = batch.filter(d => d.match.listing.lot.owner === 'player' &&
+          const actual = batch.filter(d => d.match.listing.lot.owner === 'player' && d.match.listing.lot.title === undefined &&
             (d.match.listing.right === 'whole' || (mixed && !d.primary)));
           check(actual.length === result.deliveries.length && actual.every((d, i) => result.deliveries[i] === d));
           const again = prepare(additional, close);

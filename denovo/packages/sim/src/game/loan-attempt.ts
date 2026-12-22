@@ -2,6 +2,7 @@
  * including origination at 5 and accrued books at 11a, is provisional. */
 import { settlePlayerSales } from '../bank/matched-sales';
 import type { RetainedClose } from '../bank/retained-runoff';
+import { deliverTitle, type TitleSale } from '../bank/title-sales';
 import { tracePlayerSales, traceWholeSales, verifyWholeSales, type WholeSales } from '../bank/sale-delivery';
 import type { BankConfig, Catalog } from '../bank/catalog';
 import { createTickRunner, type TickCtx, type TickReport, type TickRunner, type TickRunnerOptions } from '../core/tick';
@@ -12,6 +13,7 @@ import { fundLoanTrades, type FundingRefusal } from '../industry/loan-funding';
 import { marketBook, type Claims } from '../industry/loan-market';
 import type { IndustrySettlement } from '../industry/matched-book';
 import { removeSoldTiers } from '../industry/matched-credit';
+import type { MatchedMonth } from '../industry/matched-loans';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryMonth, IndustryMonthEnv, OpenIndustryMonth } from '../industry/month';
 import type { IndustryRuns } from '../industry/runs';
@@ -51,6 +53,10 @@ export interface LoanAttempt {
   /** Use for formation too. Never pass the tentative industry to a bidder. */
   readonly opening: IndustryState;
   readonly failed: ReadonlySet<Party>;
+  /** What the player had won, and why it had not the rest, when it could not pay for what it won. */
+  readonly short?: ReturnType<Clearing>;
+  /** Listings taken off the market since the lock: what was sold could not be delivered. */
+  readonly withdrawn: ReadonlySet<LoanListing>;
   readonly refusals: readonly FundingRefusal[];
   /** After assembly and before settleSettings. Called each attempt,
    * but only the first attempt takes signatures or sets authority. */
@@ -69,6 +75,8 @@ export interface LoanAttempt {
   /** Supply only additional claims on current cells. Include the returned
    * deliveries in fund, which posts C5 on the same successful attempt. */
   deliverSales(ctx: Context, additional: ReadonlyMap<number, number>, close?: RetainedClose): WholeSales | null;
+  /** Titles the player sells on, each on what the month's receipts leave of it. */
+  deliverTitles(ctx: Context, receipts: readonly MatchedMonth[]): readonly TitleSale[];
   /** Prepare all filled AI sales in B order using actual aged claims. */
   deliver(ctx: Context, claims: Claims): IndustrySettlement['deliveries'];
   /** Current delivery checks use the original B match, before remapping
@@ -121,12 +129,12 @@ type Approved = NonNullable<Parameters<Mandates['close']>[1]>;
  * then prove that the released room agrees with the actual purchases.
  * All evidence here comes from this attempt, never a caller's receipt. */
 function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: ReturnType<Clearing>,
-  receipt: () => { work: WholeSales; result: Settlement; primaries: string }) {
+  receipt: () => { sold: readonly (WholeSales['deliveries'][number] | TitleSale)[]; result: Settlement; primaries: string }) {
   const { matches, remaining } = bids;
   const looks = bids.orders.flatMap(o => o.look ? [o.look] : []);
   let done = false;
   const close: Mandates['close'] = (room, approved: Approved = {}) => {
-    const { work, result, primaries } = receipt();
+    const { sold, result, primaries } = receipt();
     const original = approved.matches, reviews = approved.looks ?? looks;
     check(!done && original && original.length === matches.length && matches.every((m, i) => m === original[i]) &&
       reviews.length === looks.length && looks.every((x, i) => x === reviews[i]) &&
@@ -145,7 +153,7 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
     const actual = matches.map(m => {
       const { listing: { lot, borrower } } = m;
       if (!m.fills.length || lot.owner !== 'player') return m;
-      const d = work.deliveries[row++];
+      const d = sold[row++];
       check(d && d.original === m && d.match.fills.length <= m.fills.length);
       const route = marketBook(c, lot.product);
       m.fills.forEach((f, i) => {
@@ -173,7 +181,7 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
       });
       return d.match;
     });
-    check(row === work.deliveries.length);
+    check(row === sold.length);
     const charges = batch.spent.map(x => ({ bank: x.bank, cash: Number(spent.get(x.bank)) })).filter(x => x.cash);
     // Journal cash also includes sales, service and receipts. Only gross
     // purchase consideration consumes the quarter's cash mandate.
@@ -222,6 +230,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
   const buyers = new Set<Party>(), sellers = new Set<Party>(), withdrawn = new Set<LoanListing>();
   const refused: FundingRefusal[] = [];
   let sealed: Sealed | undefined;
+  let short: ReturnType<Clearing> | undefined;
 
   for (;;) {
     const copy = market.alone ? state : tentative(state);
@@ -239,8 +248,11 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     let runoffSales: RunoffSales | undefined;
     let deliverSales: ReturnType<RunoffSales> | undefined;
     let player: WholeSales | undefined;
+    /** Titles sold on, as cleared and then as delivered. */
+    let titles: LoanMatch[] = [];
+    let resold: TitleSale[] | undefined;
     let closing: ReturnType<typeof saleClose> | undefined;
-    let settled: { work: WholeSales; result: Settlement; primaries: string } | undefined;
+    let settled: { sold: readonly (WholeSales['deliveries'][number] | TitleSale)[]; result: Settlement; primaries: string } | undefined;
     let lock: Sealed | undefined;
     let currentContext: Context | undefined;
     let active = true, accrued = false, funded = false, closed = false;
@@ -278,7 +290,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     }
 
     const attempt: LoanAttempt = {
-      opening, failed: new Set(buyers), refusals: refused.slice(),
+      opening, failed: new Set(buyers), refusals: refused.slice(), withdrawn: new Set(withdrawn), ...(short && { short }),
       lock(ctx, make) {
         requirePhase(ctx, 'lockDecisions');
         check(!lock);
@@ -307,7 +319,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         requirePhase(ctx, 'clearing');
         check(lock && !matched);
         const { bids, filled } = clearMarket(lock);
-        const own = [...filled.keys()].filter(m => m.listing.lot.owner === 'player');
+        const mine = [...filled.keys()].filter(m => m.listing.lot.owner === 'player'), own = mine.filter(m => m.listing.lot.title === undefined);
+        titles = mine.filter(m => m.listing.lot.title !== undefined);
         if (own.length) {
           check(lock.signed);
           const roll = (ctx.calendar.monthOfYear(ctx.month) - 1) % MONTHS_PER_QUARTER === 0;
@@ -316,6 +329,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
             splits = trace.firstSales;
             rollSales = trace.rolled;
           } else rollSales = traceWholeSales(catalog, copy, lock.signed, own, roll);
+        }
+        if (mine.length) {
           closing = saleClose(catalog, model, lock.mandates, bids, () => {
             check(currentContext && funded && settled);
             requirePhase(currentContext, 'corporate');
@@ -366,6 +381,11 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         player = result;
         return player;
       },
+      deliverTitles(ctx, receipts) {
+        requirePhase(ctx, 'corporate');
+        check(tick && accrued && !funded && matched && !resold);
+        return resold = titles.map(match => deliverTitle(catalog, copy, match, receipts) ?? attempt.withdraw(ctx, match, 'stock'));
+      },
       deliver(ctx, claims) {
         requirePhase(ctx, 'corporate');
         check(tick && accrued && !funded && matched);
@@ -390,6 +410,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         check(tick && accrued && !settled && !funded && cleared && !lock?.alone &&
           cleared.matches.some(m => m.fills.some(f => f.buyer === 'player')));
         buyers.add('player');
+        short = cleared;
         throw retry;
       },
       fund(ctx, order) {
@@ -399,10 +420,12 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         const actual = order.deliveries.filter(d => d.match.listing.lot.owner !== 'player');
         check(sales.length === actual.length &&
           actual.every((d, i) => d.match === sales[i] && (!prepared || d === prepared[i])));
+        const moved = order.deliveries.filter(d => d.match.listing.lot.title !== undefined);
+        check(moved.length === titles.length && moved.every((d, i) => d === resold?.[i]));
         if (rollSales) {
           check(player && lock.signed);
           verifyWholeSales(player, catalog, copy, lock.signed, player.reserved, order.deliveries);
-        } else check(!order.deliveries.some(d => d.match.listing.lot.owner === 'player' && !d.primary));
+        } else check(!order.deliveries.some(d => d.match.listing.lot.owner === 'player' && !d.primary && d.match.listing.lot.title === undefined));
         const result = fundLoanTrades(model, industry, tick, order, lock.mandates.attempt().room, refused);
         if (!result.funded) {
           refuse(result.refusals);
@@ -410,14 +433,15 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         }
         // Before the next lock reads the pools these slices came out of.
         removeSoldTiers(catalog, model, industry, actual);
-        if (player) {
-          settlePlayerSales(catalog, copy, lock.signed, player.reserved, order.deliveries, result.settlement, player);
+        if (player) settlePlayerSales(catalog, copy, lock.signed, player.reserved, order.deliveries, result.settlement, player);
+        if (player || moved.length) {
+          const sold = new Map([...player?.deliveries ?? [], ...resold ?? []].map(d => [d.original, d]));
           const primaries = JSON.stringify(order.deliveries.filter(d => d.primary).map(d => d.match));
           // C3 receipts are detached from persistent title. No observer
           // may amend a verified issue or its journal before close.
           sealReceipt(result.settlement.issued);
           sealReceipt(result.settlement.journal);
-          settled = { work: player, result: Object.freeze(result.settlement), primaries };
+          settled = { sold: [...matched.keys()].flatMap(m => sold.get(m) ?? []), result: Object.freeze(result.settlement), primaries };
         }
         funded = true;
         return result.settlement;

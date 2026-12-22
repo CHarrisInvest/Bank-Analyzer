@@ -36,6 +36,7 @@ import { roundHalfAway } from '../../core/money';
 import { commissionOn, lendingCapacityOf } from '../staffing';
 import { capitalRoom } from '../../bank/capital';
 import { holdToGate } from '../growth-gate';
+import { deskActions } from '../loan-sales';
 import { MATERIAL_ACTIONS, MATERIAL_LOANS, PARTICIPATION_BUYS, PARTICIPATION_OFFERS, PARTNER_MONTH, PARTNER_OFFERS, PARTNER_RECORD, decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
@@ -61,14 +62,16 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const chosen = decisionsOf(state);
         chosen.loanActions.forEach((entry, at) => {
           const loan = bank.loans.material.loans.find((held) => held.id === entry.loan);
+          // A sale is told of once it is made: the desk's below, the market's at the month's end.
+          if (entry.action === 'sell' || entry.action === 'participate') return;
           // The last of them are the rule's: the grade on the loan's file called for them.
           const ruled = at >= chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
           if (loan) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: ruled ? chosen.modes.materialLoans : 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text', ...(ruled ? { reason: { code: 'loanGrade' as const, value: loan.rating } } : {}) });
         });
         const actions = drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null;
         // What the player signed to sell to the other banks is theirs to bid on; the rest is the desk's to do, as it always was.
-        const ownActions = chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
-        const onDesk = work.loans.sales ? chosen.loanActions.filter((x, at) => at >= ownActions || !work.loans.sales?.file(x)) : chosen.loanActions;
+        const shares = new Map(bank.loans.material.loans.map((loan) => [loan.id, { borrower: loan.borrower, share: loan.share }]));
+        const onDesk = deskActions(chosen, work.loans.sales);
         let downgraded: number;
         if (work.loans.opening && !work.loans.bystander) {
           const { retained } = work.loans;
@@ -86,6 +89,12 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             bank.loans.material.month.reviews += reviewed;
           }
         } else downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, onDesk, actions, market);
+        for (const { loan, action } of onDesk) {
+          const before = shares.get(loan);
+          if (!before || (action !== 'sell' && action !== 'participate')) continue;
+          const left = bank.loans.material.loans.find((held) => held.id === loan)?.share ?? 0;
+          if (action === 'sell' ? left === 0 : left > 0 && left < before.share) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: 'manual', kind: 'action', control: `loan.${action}`, to: before.borrower, unit: 'text' });
+        }
         // A review that puts a large loan among the criticized, and a borrower who takes a loan elsewhere when asked for more collateral, are news of their own.
         if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
         if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
@@ -156,7 +165,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(state.entityBooks?.services)authorize(catalog,state,closing,calendar.monthOfYear(ctx.month),Math.max(0,1-work.cycle.demandMultiple));
         // While lending is not run by hand, the bank's own loans are held to its capital targets and its cap on commercial real estate (10 §4.5; 26 §2): those turned away go to other lenders.
         if (chosen.growthGate) {
-          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing, state.governance.late > state.governance.creditLimit, leased+reserved);
+          const gated = holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate, state.settings.takenOver.loans, closing, state.governance.late > state.governance.creditLimit, leased+reserved, bank.loans.matched);
           if (gated.by !== null) state.alerts.push({ kind: 'lendingHeld', severity: 'amber', month: ctx.month, amount: gated.held, policy: gated.by });
         }
         let waited = 0;
@@ -297,7 +306,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
               // manual and partner business outside this gate.
               const proposed = trial.volume[row];
               holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate,
-                state.settings.takenOver.loans, trial, state.governance.late > state.governance.creditLimit, leased + reserved);
+                state.settings.takenOver.loans, trial, state.governance.late > state.governance.creditLimit, leased + reserved, bank.loans.matched);
               return trial.volume[row] === proposed;
             };
             work.loans.formation = formPrimaryLoans(catalog, industry, industryMonth.runs, state, trade.attempt, bids,

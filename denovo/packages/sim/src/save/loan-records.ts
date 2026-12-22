@@ -15,10 +15,11 @@ import type { GameState } from '../game/state';
 import { followedProblem } from '../industry/followed-parts';
 import { pooledBorrower } from '../industry/loan-listings';
 import { marketBook } from '../industry/loan-market';
-import { lateFace, positionBalances, serviceMatchedLoan } from '../industry/matched-loans';
+import { lateFace, positionBalances, serviceMatchedLoan, soldAs } from '../industry/matched-loans';
 import { retainedBalances } from '../industry/retained-parts';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryRights } from '../industry/state';
+import { LATE_SLOTS } from '../kernels/loan-grid';
 import type { MarketModel } from '../markets/model';
 
 type Test = (value: unknown) => boolean;
@@ -32,6 +33,7 @@ const flag: Test = v => typeof v === 'boolean';
 const text: Test = v => typeof v === 'string' && v !== '';
 const only = (...values: unknown[]): Test => v => values.includes(v);
 const either = (...tests: Test[]): Test => v => tests.some(t => t(v));
+const part: Test = v => rate(v) && Number(v) <= 1;
 const list = (test: Test): Test => v => Array.isArray(v) && v.every(x => test(x));
 /** Exactly these fields, and of the optional ones only those that are there. */
 function record(fields: Record<string, Test>, optional: Record<string, Test> = {}): Test {
@@ -54,6 +56,7 @@ const title = record({ id: text, listing, month: count, balance: count, remainin
   primary: record({ loan: some, balance: count, paying: flag, rate }),
   placements: list(record({ ticket: text, month: count, first: some, count: some, retained: some, placed: some, whole: some })),
   follows: record({ loan: some, placed: some, kept: some }),
+  joined: record({ listing, buyer: either(count, only('outside')) }, { stage: v => count(v) && Number(v) < LATE_SLOTS }),
   liquidating: only(true) });
 const right = record({ book: count, loan: title }, { late: record({ early: count, serious: count }) });
 const position = record({ face: count, basis: whole, ordinary: number }, { early: some, serious: some });
@@ -66,7 +69,8 @@ const offer = record({ id: some, kind: count, lead: text, borrower: text, indust
   { listing, price: positive, coupon: number });
 const holding = record({ month: count, rights: count, products: list(record({ face: count, premium: count, discount: count, pastDue: count,
   lateBasis: whole, acl: count, loss: count })),
-  positions: list(record({ product: count, amount: some, rate, months: positive, smm: v => rate(v) && Number(v) <= 1 })) });
+  positions: list(record({ id: text, product: count, tier: count, amount: some, rate, months: positive, smm: part, floats: part, over: number }, {
+    resets: record({ ages: v => list(part)(v) && Math.abs((v as number[]).reduce((a, b) => a + b, 0) - 1) < 1e-9, first: number, margin: number }) })) });
 
 const reading = record({ loan: some, balance: count, paying: flag, rate });
 const seen = record({ reading, stage: whole, modified: flag });
@@ -120,7 +124,7 @@ function holdingProblem(c: Catalog, book: PlayerMatchedBook | undefined, s: Game
       if (!face || !row) continue;
       row.face += face;
       // What pays has a position of its own. What has none is behind.
-      const at = left.findIndex(x => x.product === product && x.amount === face && x.months === loan.remaining);
+      const at = left.findIndex(x => x.id === loan.id && x.product === product && x.tier === loan.listing.lot.tier && x.amount === face && x.months === loan.remaining);
       if (at >= 0) left.splice(at, 1);
       else {
         row.pastDue += face;
@@ -200,12 +204,16 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
       const cells = own ? grid.tiers * buckets : model.cohortTiers * buckets, row = Math.floor(lot.cell / cells);
       if (own ? row !== lot.product : row !== Number(lot.owner) * model.books.length + book || loan.listing.borrower !== pooledBorrower(model, lot, book)) return `${name} is to no loan there could be`;
       if (model.books[book]?.id !== marketBook(c, lot.product) || lot.tier >= c.tiers || lot.bucket !== lot.cell % buckets || lot.partial > lot.principal ||
-        (typeof lot.owner === 'number' && lot.owner >= model.count) || loan.remaining > Math.max(1, lot.remaining) ||
+        (typeof lot.owner === 'number' && lot.owner >= model.count) || loan.remaining > Math.max(1, soldAs(loan).lot.remaining) ||
         loan.shares.some(x => typeof x.original === 'number' && x.original >= model.count)) return `${name} is to no loan there could be`;
+      const { joined } = loan, sold = soldAs(loan);
+      if (joined && (Number(joined.buyer) >= model.count || loan.primary || loan.placements || loan.follows || own !== (sold.lot.owner === 'player') || sold.right !== 'whole' || !sold.lot.whole || sold.lot.partial ||
+        sold.month < loan.listing.month || sold.month >= next || sold.borrower !== loan.listing.borrower || sold.lot.product !== lot.product || sold.lot.tier !== lot.tier || sold.lot.material !== lot.material ||
+        Math.floor(sold.lot.cell / buckets) !== Math.floor(lot.cell / buckets) || sold.lot.bucket !== sold.lot.cell % buckets || material.loans.some(x => x.id === lot.material))) return `${name} went with no sale there could be`;
       if (loan.primary) retainedBalances(c, loan);
       else {
         if (loan.listing.right === 'part' ? loan.listing.outside : !lot.whole) return `${name} is not what was sold`;
-        if (loan.listing.right === 'part' && lot.owner === 'player' && !loan.follows) return `${name} follows no file of the bank’s`;
+        if (loan.listing.right === 'part' && lot.owner === 'player' && !loan.follows && !loan.joined) return `${name} follows no file of the bank’s`;
         // A month in which nothing is paid: every rule of a title and its claims, and no change.
         serviceMatchedLoan(c.credit, loan, { id: loan.id, month: next, interest: 0, skim: 0, paying: false, movements: [] });
       }

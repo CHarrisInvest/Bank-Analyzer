@@ -120,6 +120,7 @@ import { monthSteps } from './month';
 import { advanceLoanMonth } from './loan-attempt';
 import { createMatchedCredit } from '../industry/matched-credit';
 import { followedProblem } from '../industry/followed-parts';
+import { loanOrderIssue } from './loan-sales';
 import { canTrade, hasLoanDesk, hasLoanOrders, loanPlans, type LoanJournal } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
@@ -786,6 +787,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};
       if(settings.poolSales.some(o=>[patch.securitization?.issue?.product,...(state.entityBooks?.trusts??[]).map(d=>d.pending?.issue?.product)].includes(catalog.loans[o.product]?.id)))
         return {ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
+      const barred = patch.loanActions && loanOrderIssue(catalog, state, settings.loanActions);
+      if (barred) return { ok: false, issues: [barred] };
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
       if(draft.entityBooks?.syndications&&(patch.style||patch.modes?.staffing)){

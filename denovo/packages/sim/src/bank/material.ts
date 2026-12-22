@@ -144,6 +144,8 @@ export interface LoanAction {
   readonly action: LoanActionKind;
   /** For `restructure`: the id of the modification program (07 §8.4); the config's program for a single loan when left out. */
   readonly program?: string;
+  /** For `sell`, in place of a loan of the bank's own (`loan` is then 0): the title, by its id, to a loan bought of another bank. */
+  readonly title?: string;
   /** For `participate`: the share of what the bank holds of the loan that it sells to other banks, above 0 and below 1. */
   readonly share?: number;
 }
@@ -171,6 +173,11 @@ export function gradeOf(config: MaterialConfig, tiers: number, loan: Pick<Materi
   if (loan.stage === LATE.troubled || loan.stage === LATE.days60) return tiers + 1;
   if (loan.health >= config.rating.specialMention) return tiers;
   return Math.min(tiers - 1, Math.max(0, loan.tier + Math.round(loan.health / config.rating.perGrade)));
+}
+
+/** What investors give for a dollar of a loan of a grade: a buyer sees it for what it is. `stress` is 1 in ordinary credit markets. */
+export function gradePrice(catalog: Catalog, grade: number, stress: number): number {
+  return 1 - Math.min(catalog.config.sales.market.highestDiscount, Number(catalog.config.material.actions.sale.discount[grade]) * stress);
 }
 
 /** What of each cohort, and of each stage of each cohort, is loans kept one by one. Loans made in `month` are left out of the paying part: they are among the month's new loans. */
@@ -727,14 +734,14 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
   }
   const byId = new Map(book.loans.map((loan) => [loan.id, loan]));
   /** What a buyer pays for a loan or a part of one: he sees it for what it is, whatever the bank's file says. */
-  const priceOf = (loan: MaterialLoan) => Math.max(0, 1 - Math.min(catalog.config.sales.market.highestDiscount, (config.actions.sale.discount[gradeOf(config, catalog.tiers, loan)] as number) * stress));
+  const priceOf = (loan: MaterialLoan) => Math.max(0, gradePrice(catalog, gradeOf(config, catalog.tiers, loan), stress));
   for (const { loan: id, action, program: named, share } of actions) {
     const loan = byId.get(id);
     if (!loan || loan.balance <= 0) continue;
     if(loan.sbaSold&&(action==='sell'||action==='participate'||action==='restructure'))continue;
     if (loan.lead !== '' && (action === 'secure' || action === 'restructure' || action === 'exitAtMaturity' || action === 'renewAtMaturity' || action === 'participate')) continue;
-    // The bank keeps its piece while it services the others' parts.
-    if (serviced(loan) && (action === 'sell' || action === 'participate')) continue;
+    // The bank keeps its piece of a credit it leads. What is left of a loan it sold parts of may go whole; another part goes through the market.
+    if (loan.agent !== undefined ? action === 'sell' || action === 'participate' : loan.titled && action === 'participate') continue;
     switch (action) {
       case 'review':
         if (review(catalog, loan, month)) out.downgraded += loan.balance;

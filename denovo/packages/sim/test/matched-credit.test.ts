@@ -2,6 +2,7 @@ import { appendFileSync } from 'node:fs';
 import { bankConfig as q } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { ordinaryBasis } from '../src/bank/loan-book';
+import { titleMonth, titlePays } from '../src/bank/title-rates';
 import { instId } from '../src/core/ids';
 import { createBookConditions, createDrivers, nationalConditions, nationalDrivers, SERIES, type SeriesSource } from '../src/credit/conditions';
 import { NO_CYCLE } from '../src/index';
@@ -325,5 +326,33 @@ describe('credit on matched rights', () => {
     x.s.creditMonths = 1;
     expect(() => x.service([loan, loan], 1)).toThrow();
     expect(x.service([{ ...loan, primary: {} } as unknown as MatchedLoan], 1).receipts).toEqual([]);
+  });
+});
+
+describe('what a title goes on to pay', () => {
+  it.each(['ci', 'creOffice', 'mortgage'])('is what the month after reads of it, whatever rates do: %s', book => {
+    const x = bench(book), basis = ordinaryBasis(c), conditions = createBookConditions(c.credit), { servicingFee } = q.sales.participations;
+    const at = (m: number) => ({ ...rates, sofr: 0.04 + 0.015 * Math.sin(m / 9), prime: 0.07 + 0.015 * Math.sin(m / 9),
+      mortgage30y: 0.06 + 0.01 * Math.sin(m / 14), curveYields: [0.04 + 0.015 * Math.sin(m / 9), 0.045 + 0.01 * Math.sin(m / 14)] });
+    let set = 0;
+    for (let bucket = 0; bucket < x.K; bucket++) {
+      const lot = x.lot(bucket, 1, 100_000_000), loan = need(issue(0, sell({ ...lot, principal: 200_000_000 }, 0, [['player', 100_000_000, 1]], 'part', 200_000_000))[0]);
+      let was: ReturnType<ReturnType<typeof x.pass.open>['assess']>[number] | undefined;
+      for (let month = 1; month < 100; month += 1) {
+        x.s.creditMonths = month;
+        const now = { ...loan, month }, pass = x.service([{ ...loan, month: month - 1 }], month, 0, { months: 240, at: ago => at(month - ago) });
+        const [row] = pass.assess({ issued: [], serviced: [{ loan: now }] }, { conditions, basis });
+        const title = { floats: need(row?.floats), over: need(row?.over), ...(row?.resets && { resets: row.resets }) };
+        if (was) {
+          const before = { floats: need(was.floats), over: need(was.over), ...(was.resets && { resets: was.resets }) };
+          expect(titlePays(c, x.product, before, at(month))).toBeCloseTo(need(row?.rate), 12);
+          expect(titleMonth(c, x.product, before, at(month)).over).toBeCloseTo(title.over, 12);
+          if (Math.abs(title.over - before.over) > 1e-6) set++;
+        } else if (!x.model.books[x.at]?.resetShare) expect(row?.rate).toBeCloseTo(lot.coupon - servicingFee, 2);
+        was = row;
+      }
+    }
+    // Loans on property are set again once they are five years old. The others keep what they have over their index.
+    expect(set > 0).toBe(book === 'creOffice');
   });
 });

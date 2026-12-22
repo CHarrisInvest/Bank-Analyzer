@@ -12,6 +12,7 @@ import { advancesOwed } from './borrowing';
 import type { Catalog } from './catalog';
 import type { PoolSale } from './loan-book';
 import { cellOf, loansApart, materialProblem, PAYING, type LoanAction } from './material';
+import { titleLots } from './title-sales';
 import { loanCollateral } from './pledging';
 
 function cents(n: number) {
@@ -76,12 +77,12 @@ function saleCapacity(c: Catalog, bank: PlayerBank, balance: Float64Array) {
  * quarter roll and recalculate available amounts after workouts and runoff.
  * Reservations are cents of pooled paying stock, excluding material loans.
  */
-type InventoryState = Pick<GameState, 'bank' | 'entityBooks'> & { meta: { monthIndex: number } };
+type InventoryState = Pick<GameState, 'bank' | 'entityBooks'> & Partial<Pick<GameState, 'industry'>> & { meta: { monthIndex: number } };
 export function playerLots(c: Catalog, s: InventoryState,
   signed: { loanActions: readonly LoanAction[]; poolSales: readonly PoolSale[] },
   reserved: ReadonlyMap<number, number>,
   pledged?: (cell: number, material?: number) => void): LoanLot[] {
-  return inventory(c, s, signed, reserved, pledged);
+  return [...inventory(c, s, signed, reserved, pledged), ...titleLots(c, s, signed.loanActions)];
 }
 
 /** At delivery eligibility and pledge room are current. Only the desk
@@ -181,7 +182,7 @@ function inventory(c: Catalog, s: InventoryState, signed: Parameters<typeof play
       keep = Math.max(keep, minimumRetained(cents(loan.balance + others(credit, loan.balance)), c.config.syndications.skin));
     }
     const whole = action.action === 'sell';
-    if (whole && (loan.agent !== undefined || loan.share !== 1)) continue;
+    if (whole && (loan.agent !== undefined || (loan.share !== 1 && !loan.titled))) continue;
     const share = action.share ?? 0;
     if (!whole && !(share > 0 && share < 1)) continue;
     const wanted = whole ? loan.balance : Math.max(0, Math.min(loan.balance - keep, roundHalfAway(loan.balance * share)));

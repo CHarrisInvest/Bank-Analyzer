@@ -157,7 +157,7 @@ export interface OpenIndustryMonth {
   deliver(state: IndustryState, claims: IndustrySettlement['claims']): DeliveryCheck;
   /** Post a single batch after accrual. A rejected batch has no effects.
    * Use the returned C2 records for the other side and the audit trail. */
-  settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal' | 'sales'>;
+  settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal' | 'sales' | 'servicing' | 'moves'>;
   /** After settlement, recognize tax and dividends, fund and publish results once. */
   close(state: IndustryState): IndustryFlows;
   /** Release scratch on an interrupted tick. The caller must discard its mutated state too. */
@@ -1068,7 +1068,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       settle(current, order) {
         check(current, 'accrued');
         if (settled || !openingAcl) throw new Error('Industry loans already settled');
-        const { reductions, transfers, journal, matched, issued, serviced, sales } = prepareSettlement(model, state,
+        const { reductions, transfers, journal, matched, issued, serviced, sales, servicing, moves } = prepareSettlement(model, state,
           order, volume, (bank) => tick.balances(bank).cash, true, traced?.verify(order, fundingOf));
         // Recompute one month's ACL target from the opening allowance,
         // never a second month's adjustment on the new ownership.
@@ -1126,7 +1126,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         if (matched.rights.length) state.matched = matched;
         else if (state.matched) delete state.matched;
         settled = true;
-        return { issued, serviced, journal, ...(sales && { sales }) };
+        return { issued, serviced, journal, ...(sales && { sales }), ...(servicing && { servicing }), ...(moves && { moves }) };
       },
       close(current) {
         check(current, 'accrued');

@@ -15,7 +15,7 @@ import { securityLadder, type Catalog } from './catalog';
 import { undrawnByProduct } from '../credit/draws';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { hedgeTotals, type HedgeBook } from './hedges';
-import { loanBalances } from './loan-book';
+import { loanBalances, titledLoans } from './loan-book';
 import { totalAssets } from './measures';
 
 export interface RiskWeightedItem {
@@ -205,7 +205,7 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: Arra
     if (held && (held[i] as number) === 0) continue;
     let behind = 0;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
-    out[i] = behind + (bank.loans.matched?.products[i]?.pastDue ?? 0) + (bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
+    out[i] = behind + titledLoans(bank.loans, i).late + (bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
   }
   return out;
 }

@@ -85,7 +85,7 @@ export function postLoanOffer(c: Catalog, model: IndustryModel, industry: Indust
   return Object.freeze({ id, listing: file.listing, amount, price, expires, file });
 }
 
-const listed = (file: ParticipationOffer): file is QuotedFile => 'listing' in file;
+export const listed = (file: ParticipationOffer): file is QuotedFile => 'listing' in file;
 
 /** The offers standing in the game as they were published. */
 export function postedLoans(s: Pick<GameState, 'programs'>): PostedLoan[] {
@@ -133,7 +133,7 @@ export function lockLoanOrders(c: Catalog, s: GameState, posted: readonly Posted
     d.poolSales.length !== settings.poolSales.length || d.participationOrders.length !== settings.participationOrders.length ||
     !own.every((x, i) => {
       const y = settings.loanActions[i];
-      return y && x.loan === y.loan && x.action === y.action && x.share === y.share && x.program === y.program;
+      return y && x.loan === y.loan && x.action === y.action && x.share === y.share && x.program === y.program && x.title === y.title;
     }) || !d.poolSales.every((x, i) => {
       const y = settings.poolSales[i];
       return y && x.product === y.product && x.kind === y.kind && x.share === y.share;

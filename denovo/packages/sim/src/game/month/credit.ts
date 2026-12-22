@@ -8,7 +8,7 @@ import { seven } from '../../businesses/sba-economics';
  * The month's credit: what the bank's loans meet, draws on commitments, sales out of the
  * portfolio, property held and sold, charge-offs, and the allowance.
  */
-import { assessLoans, chargeOffLoans, holdPropertyTaken, drawOnCommitments, provideForLoans, sellFromPortfolio } from '../../bank/loan-book';
+import { assessLoans, chargeOffLoans, holdPropertyTaken, drawOnCommitments, provideForLoans, sellFromPortfolio, titledLoans } from '../../bank/loan-book';
 import { saleMarketOf } from '../sales';
 import { LATE, LATE_SLOTS } from '../../kernels/loan-grid';
 import { createLossRates } from '../../credit/losses';
@@ -90,6 +90,12 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             if (held === 0) continue;
             owed += held;
             bad += (grid.late[cell * LATE_SLOTS + LATE.days90] as number) + (grid.late[cell * LATE_SLOTS + LATE.liquidation] as number);
+          }
+          // What is held by title settles at the month's end: read as the last month left it.
+          for (let i = 0; i < catalog.loans.length; i++) {
+            const titled = titledLoans(state.bank.loans, i);
+            owed += titled.owed;
+            bad += titled.late;
           }
           if(ndfi){
             owed+=ndfi.balance;

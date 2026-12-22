@@ -2,6 +2,7 @@
 import { isBalanceSheetClass, leafOf } from '../accounting/coa';
 import { entriesBetween, openPeriod, periodRecord, type Ledger } from '../accounting/ledger';
 import { securityLadder, type Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { hedgeTotals } from '../bank/hedges';
 import type { ReturnSchedule } from '../bank/tax';
 import { createCalendar, MONTHS_PER_QUARTER } from '../core/time';
@@ -127,6 +128,7 @@ function bankDetail(catalog: Catalog, state: GameState) {
         const k=r.nonaccrual?LATE.liquidation:r.late>=3?LATE.days90:r.late===2?LATE.days60:r.late?LATE.missed:-1;
         if(k>=0)stages[k]=Number(stages[k])+r.amount;
       }
+    stages[LATE.days90] = (stages[LATE.days90] as number) + titledLoans(loans, i).late;
     const stops = catalog.credit.nonaccrualAt90[i] === 1;
     const late = stages[LATE.days90] as number;
     return { id: p.id, days30: (stages[LATE.missed] as number) + (stages[LATE.troubled] as number),

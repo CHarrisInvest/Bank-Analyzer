@@ -136,6 +136,13 @@ export interface LoanLot {
   readonly partial: number;
   readonly material?: number;
   readonly agent?: number;
+  /** A loan the player bought of another bank and sells on: the title's id. */
+  readonly title?: string;
+}
+
+/** A slice of its owner's book, as its ticket names it. */
+export function sliceOf({ title, material, cell, tier }: Pick<LoanLot, 'title' | 'material' | 'cell' | 'tier'>) {
+  return title !== undefined ? 'title:' + title : material !== undefined ? 'loan:' + material : cell + ':' + tier;
 }
 
 /** How the other banks sell property they take on loans held by title, whole months and a share of what it is carried at. */

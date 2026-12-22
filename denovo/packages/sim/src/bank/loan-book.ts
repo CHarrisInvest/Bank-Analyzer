@@ -1138,6 +1138,14 @@ export function settleLoanFees(catalog: Catalog, book: LoanBook, ledger: Ledger,
   if (servicing > 0) post(chart, ledger, { period, phase: 'accrual', source: 'loans.servicingFees', lines: [debit(roles.cash, cents(servicing)), credit(roles.loanServicingFees, cents(servicing))] });
 }
 
+const NO_TITLES = { owed: 0, late: 0 };
+/** Loans of a product held by title, off the grid (`matched-book.ts`), cents: what is owed, and what of it is 90 days late or not
+ * accruing. A title is one or the other: none is read as earlier behind. Whatever adds up the grid for the bank's loans adds these. */
+export function titledLoans(book: { readonly matched?: LoanBook['matched'] | undefined }, product: number): { readonly owed: number; readonly late: number } {
+  const m = book.matched?.products[product];
+  return m ? { owed: m.face, late: m.pastDue } : NO_TITLES;
+}
+
 /** Outstanding principal by product, cents. */
 export function loanBalances(book: LoanBook, out: Float64Array): void {
   loanTotals(book.grid, out, book.weightedEnd);
@@ -1145,5 +1153,5 @@ export function loanBalances(book: LoanBook, out: Float64Array): void {
   if(book.grid.abl)out[book.grid.abl.product]=book.grid.abl.balance;
   if(book.grid.warehouse)out[book.grid.warehouse.product]=book.grid.warehouse.balance;
   if(book.grid.interbank)out[book.grid.interbank.product]=book.grid.interbank.balance;
-  if (book.matched) book.matched.products.forEach((m, i) => { out[i] = cents(Number(out[i]) + m.face); });
+  if (book.matched) for (let i = 0; i < out.length; i++) out[i] = cents(Number(out[i]) + titledLoans(book, i).owed);
 }

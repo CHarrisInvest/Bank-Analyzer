@@ -427,7 +427,8 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       check(amount >= 0);
       const member = typeof original === 'number' ? original : -1;
       let pair = -1;
-      if (lot.material !== undefined && member >= 0 && market >= 0) {
+      // One of which only a recovery is still to come keeps no place in a county.
+      if (loan.balance && lot.material !== undefined && member >= 0 && market >= 0) {
         const k = key(loan.id, member), saved = known.get(k);
         check(saved !== undefined && Number.isSafeInteger(saved) && saved >= -1 && saved < model.pairs);
         used.add(k);
@@ -504,7 +505,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     return lent;
   }
 
-  function settle({ issued, serviced, journal, sales = [] }: Settlement, closing: Files) {
+  function settle({ issued, serviced, journal, sales = [], moves = [] }: Settlement, closing: Files) {
     check(cleared && !applied && banks.creditMonths === month + 1 && serviced.length === due.size);
     const after = files(closing), seen = new Set<number>();
     const remaining: Piece[] = [], added: Piece[] = [];
@@ -549,7 +550,8 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       if (!('desk' in service)) {
         check(!old.loan.primary && !loan.primary && !resold.has(loan.id));
         due.delete(loan.id);
-        claim(loan, service.closed);
+        // Paid for the month to the player, who has since sold its part on.
+        claim(moves.find(m => m.loan.id === loan.id)?.loan ?? loan, service.closed);
         continue;
       }
       const sale = resold.get(loan.id), final = sale?.loan ?? loan;

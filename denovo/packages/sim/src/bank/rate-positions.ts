@@ -23,6 +23,7 @@ import type { Catalog } from './catalog';
 import { paidRate } from './deposit-book';
 import { collateralRate, quoteHedge, type HedgeBook } from './hedges';
 import { benchmarkRate, treasuryYield, type MarketRates } from './market-rates';
+import { titleBenchmarks, titleResetMonths } from './title-rates';
 import { lastingSpeeds } from './prepayment';
 import { totalAssets } from './measures';
 import { poolSmm, securitiesCost, securityYield } from './securities-book';
@@ -398,14 +399,26 @@ function addSecurities(catalog: Catalog, bank: PlayerBank, rates: MarketRates, r
 }
 
 export function addLoans(catalog: Catalog, bank: PlayerBank, rates: MarketRates, nextMonth: number, add: LoanObserver): void {
-  // Held by title, off the grid: level payments at the rate each pays now, set again where the loan's kind is.
-  for (const { product, amount, rate, months, smm } of bank.loans.matched?.positions ?? []) {
+  // Held by title, off the grid: level payments at the rate each pays now. The share of it that follows its book's index is set
+  // again every month; the rest once it is of the age, taken at the average of its loans.
+  for (const position of bank.loans.matched?.positions ?? []) {
+    const { product, amount, rate, months, smm, floats, over, resets } = position;
     const p = catalog.loans[product];
     if (!p) throw new RangeError('Unknown matched product');
-    const floats = p.rate.type === 'floating', floor = p.rate.floor ?? 0, key = benchmarkKey(p.rate.benchmark);
-    const market = Math.max(floor, benchmarkRate(rates, p.rate.benchmark) + p.rate.spread);
-    add({ exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line: LINE[`loans.${p.family}`], amount, rate, payments: Math.ceil(months), quiet: 0, smm,
-      until: Math.ceil(months), floats, reset: floats ? rate : market, key, passUp: 1, passDown: 1, floor, discount: floats ? rate : market, discountKey: key, valued: true, cell: -1, assumed: false }, product, -1);
+    const floor = p.rate.floor ?? 0, own = benchmarkKey(p.rate.benchmark), { index, fixed } = titleBenchmarks(catalog, product);
+    const market = Math.max(floor, benchmarkRate(rates, p.rate.benchmark) + p.rate.spread), left = Math.ceil(months);
+    const kind = { exempt: p.ledger.interestIncome === catalog.roles.municipalLoanInterest, line: LINE[`loans.${p.family}`], rate, payments: left, quiet: 0, smm,
+      passUp: 1, passDown: 1, valued: true, cell: -1, assumed: false };
+    const floating = index === null ? 0 : Math.round(amount * floats);
+    if (index !== null && floating) {
+      const now = floats * benchmarkRate(rates, index) + over, key = benchmarkKey(index);
+      add({ ...kind, amount: floating, until: left, floats: true, reset: now, key, floor: 0, discount: now, discountKey: key }, product, -1);
+    }
+    if (amount === floating) continue;
+    const again = titleResetMonths(catalog, product, position), sets = resets && fixed !== null && again !== null && again < left;
+    add({ ...kind, amount: amount - floating, until: sets ? Math.round(again) : left, floats: false, discount: market, discountKey: own,
+      ...(sets ? { reset: (index === null ? 0 : floats * benchmarkRate(rates, index)) + (1 - floats) * benchmarkRate(rates, fixed) + resets.margin, key: benchmarkKey(fixed), floor: 0 }
+        : { reset: market, key: own, floor }) }, product, -1);
   }
   const { grid, sales } = bank.loans;
   const { tiers, buckets, balance, coupon, spread, remTerm, late, floor: floors, floating } = grid;

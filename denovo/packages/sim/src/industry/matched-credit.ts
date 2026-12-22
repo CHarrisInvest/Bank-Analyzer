@@ -14,6 +14,7 @@ import type { Catalog } from '../bank/catalog';
 import type { MarketRates } from '../bank/market-rates';
 import { benchmarkRate } from '../bank/market-rates';
 import type { MatchedCredit } from '../bank/matched-book';
+import { ageMonth, titleMonth, type TitleRate } from '../bank/title-rates';
 import { mulDivFloor } from '../businesses/syndication-book';
 import { exp, log, pow } from '../core/dmath';
 import { cents, roundHalfAway } from '../core/money';
@@ -26,9 +27,9 @@ import { createLoanGrid, LATE, LATE_SLOTS, type BucketScheme } from '../kernels/
 import { scheduledPrincipalShare } from '../kernels/loan-kernels';
 import type { CreditConcentration, IndustryCreditEnv } from './credit';
 import { marketBook, successor, type LoanLot } from './loan-market';
-import { matchedBalances, type MatchedLoan, type MatchedMonth } from './matched-loans';
+import { matchedBalances, soldAs, type MatchedLoan, type MatchedMonth } from './matched-loans';
 import { monthlyPrepayment, TIER_SETS, type IndustryModel } from './model';
-import { bookIndex, bookReference, titledBooks, type IndustryState, type PastRates } from './state';
+import { bookIndex, bookReference, floatingShareOf, titledBooks, type IndustryState, type PastRates } from './state';
 
 const DAY_COUNT_BASIS = 365;
 /** Precision of the stages rebuilt each month, not a judgment on credit. */
@@ -167,16 +168,16 @@ const reachOf = (m: CreditModel, p: number) => Math.max(lagOf(m, p), memory(1 - 
 
 /** `terms` holds the months left as each month since the sale opened. The
  * stages move in the order of credit.ts, on shares of the last month's
- * opening balance. */
-function follow(x: Path, terms: Float64Array) {
+ * opening balance. `stage` is how far behind they were when sold. */
+function follow(x: Path, terms: Float64Array, stage?: number) {
   const { credit: m, product: p, filed } = x;
-  let missed = 0, troubled = 0, days60 = 0, days90 = 0, liquidation = 0;
+  let [missed, troubled, days60, days90, liquidation] = [LATE.missed, LATE.troubled, LATE.days60, LATE.days90, LATE.liquidation].map(at => Number(at === stage)) as [number, number, number, number, number];
   const { [p]: reaches = 1 } = m.reaches, { [p]: lateShare = 0 } = m.late, { [p]: lateCure = 0 } = m.lateCure;
   const { [p]: roll60 = 0 } = m.roll60, { [p]: cure60 = 0 } = m.cure60, { [p]: roll90 = 0 } = m.roll90, { [p]: cure90 = 0 } = m.cure90;
   const { [p]: selling = 0 } = m.liquidationRate;
   const behind = () => missed + troubled + days60 + days90 + liquidation;
   const written = m.collections[p] !== 1 && selling < 1;
-  let total = 1, opened = 1, scheduled = 0, prepaid = 0, off = 0, lost = 0, collected = 0, caught = 0, paying = 1;
+  let total = 1, opened = 1, scheduled = 0, prepaid = 0, off = 0, lost = 0, collected = 0, caught = 0, paying = 1 - behind();
   // scheduledPrincipalShare as the term runs down a month at a time.
   const step = 1 + x.coupon / MONTHS_PER_YEAR;
   let grown = 0, left = -1;
@@ -255,11 +256,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
     check(rows);
     while (rows.length <= months) {
       const next = Float64Array.from(rows[rows.length - 1] ?? []);
-      for (let k = K - 2; k >= 0; k--) {
-        const moving = Number(next[k]) / Number(model.seasoningWidths[k]);
-        next[k] = Number(next[k]) - moving;
-        next[k + 1] = Number(next[k + 1]) + moving;
-      }
+      ageMonth(next, model.seasoningWidths);
       rows.push(next);
     }
     const row = rows[months];
@@ -475,7 +472,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
     }
 
     function trace(loan: MatchedLoan) {
-      const { lot, month: sold } = loan.listing, { product, tier } = lot;
+      const { lot, month: sold, grade } = soldAs(loan), { product, tier } = lot;
       const p = bookOf(product), n = month - sold;
       check(!loan.primary && !loan.follows && lot.agent === undefined && n >= 0 && loan.remaining > 0 && lot.owner !== undefined);
       const back = (length: number) => {
@@ -498,13 +495,18 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         const { loss, multiple } = read.rates(seller, p, tier, agesOf(lot.bucket, n));
         const defaults = read.series(seller, p, tier, terms.length, ago => agesOf(lot.bucket, n - ago), lag);
         const path: Path = { credit, product: p, coupon, defaults, loss, filed: true, smm: monthlyPrepayment(book) };
-        return { path, multiple, age: Number(model.bucketAge[lot.bucket]) + n, year: daysInMonth / DAY_COUNT_BASIS, row: follow(path, terms) };
+        // What the player would go on being paid by it, should it hold a part.
+        const now = then(month), floats = book.floatingBenchmark === null ? 0 : floatingShareOf(book, community);
+        const over = coupon - bookIndex(book, now, community);
+        const pays = (): TitleRate => titleMonth(c, product, { floats, over, ...(book.resetBucket >= 0 && book.resetShare > 0 && {
+          resets: { ages: Array.from(agesOf(lot.bucket, n)), first: lot.coupon - bookIndex(book, then(sold - 1), community), margin } }) }, now);
+        return { path, multiple, age: Number(model.bucketAge[lot.bucket]) + n, year: daysInMonth / DAY_COUNT_BASIS, row: follow(path, terms), pays };
       }
       check(env.player);
       player ??= ownReference().history(conditions, s.creditMonths, env.player, null);
       const quarter = (m: number) => Math.floor(m / MONTHS_PER_QUARTER);
       const bucket = Math.min(quarters, lot.bucket + quarter(month) - quarter(sold));
-      const graded = Math.min(T - 1, loan.listing.grade ?? tier);
+      const graded = Math.min(T - 1, grade ?? tier);
       const cell = (product * T + graded) * (quarters + 1);
       const seen = player, { loss } = seen(0), lag = lagOf(c.credit, product);
       const terms = back(Math.min(n, reachOf(c.credit, product)));
@@ -517,19 +519,24 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
       const moved = terms0.rate.type === 'floating' ? benchmarkRate(then(month), terms0.rate.benchmark) - benchmarkRate(then(sold - 1), terms0.rate.benchmark) : 0;
       const path: Path = { credit: c.credit, product, coupon: Math.max(terms0.rate.floor ?? 0, lot.coupon + moved),
         defaults, loss: Number(loss[cell + bucket]), filed: false, smm: Number(c.loanSmm[product]) };
-      return { path, multiple: 1, age: bucket * MONTHS_PER_QUARTER, year: 1 / MONTHS_PER_YEAR, row: follow(path, terms) };
+      return { path, multiple: 1, age: bucket * MONTHS_PER_QUARTER, year: 1 / MONTHS_PER_YEAR,
+        // What was behind when it was sold has left every stage by the time the months read back stop short of the sale.
+        row: follow(path, terms, terms.length === n ? loan.joined?.stage : undefined),
+        pays: (): TitleRate => ({ floats: 0, over: path.coupon }) };
     }
 
     // A slice sold to many is one record of the same loans, whoever holds each part of it.
     const slices = new Map<LoanLot['owner'], { loan: MatchedLoan; row: ReturnType<typeof trace> }[]>();
     function traceOnce(loan: MatchedLoan) {
-      const { lot, month: sold, grade } = loan.listing;
+      const { lot, month: sold, grade } = soldAs(loan);
       check(!loan.primary && lot.agent === undefined);
       const known = slices.get(lot.owner) ?? [];
       if (!known.length) slices.set(lot.owner, known);
-      for (const { loan: { listing: { lot: l, month: m, grade: g }, remaining }, row } of known)
-        if (m === sold && l.bucket === lot.bucket && l.product === lot.product && l.tier === lot.tier && l.coupon === lot.coupon &&
+      for (const { loan: other, row } of known) {
+        const { lot: l, month: m, grade: g } = soldAs(other), { remaining } = other;
+        if (other.joined?.stage === loan.joined?.stage && m === sold && l.bucket === lot.bucket && l.product === lot.product && l.tier === lot.tier && l.coupon === lot.coupon &&
           l.remaining === lot.remaining && g === grade && remaining === loan.remaining) return row;
+      }
       const row = trace(loan);
       known.push({ loan, row });
       return row;
@@ -539,7 +546,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
     const receipts: MatchedMonth[] = [];
     for (const { loan } of s.matched?.rights ?? []) {
       if (loan.primary || loan.follows) continue;
-      check(loan.month === month - 1 && loan.listing.month < month && !traced.has(loan.id));
+      check(loan.month === month - 1 && soldAs(loan).month < month && !traced.has(loan.id));
       const held = loan.balance;
       if (!held) {
         check(loan.claims.length);
@@ -571,7 +578,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
       let skim = 0;
       if (loan.listing.right === 'part') {
         const total = loan.shares.reduce((n, y) => cents(n + y.face), 0);
-        const sold = cents(total - Number(loan.shares[0]?.face));
+        const sold = loan.joined ? total : cents(total - Number(loan.shares[0]?.face));
         skim = Math.min(mulDivFloor(sold, interest, total),
           roundHalfAway(accruing * (sold / total) * c.config.sales.participations.servicingFee * x.year));
       }
@@ -629,9 +636,12 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         grid.balance[cell] = 0;
         late.fill(0, cell * LATE_SLOTS, (cell + 1) * LATE_SLOTS);
         const serious = Number(x.row.late[LATE.days90]) + Number(x.row.late[LATE.liquidation]);
+        // The bank that services a part keeps its fee out of what the part is paid.
+        const fee = loan.listing.right === 'part' ? c.config.sales.participations.servicingFee : 0, { floats, over, resets } = x.pays();
         // The flag is for the whole right: set once most of it is.
         return { id: loan.id, acl: cents(Math.min(face, roundHalfAway(Number(funded[product]) * (1 + basis.overlay)))),
-          pastDue: serious > 1 / 2, rate: x.path.coupon, smm: x.path.smm };
+          pastDue: serious > 1 / 2, rate: Math.max(0, x.path.coupon - fee), smm: x.path.smm,
+          ...{ floats, over: over - fee, ...(resets && { resets: { ...resets, first: resets.first - fee, margin: resets.margin - fee } }) } };
       }).filter(row => row !== null);
     };
     return { receipts, assess };

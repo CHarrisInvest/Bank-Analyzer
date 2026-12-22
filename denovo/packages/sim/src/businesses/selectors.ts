@@ -24,6 +24,7 @@ import type { MarketModel } from '../markets/model';
 import { acquisition, deskEconomics, templateQuote } from './economics';
 import { loanTotals } from '../kernels/loan-kernels';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import type { GameState } from '../game/state';
 import type { RegionalModel } from '../regional/model';
 import { exposure, liquidity, powers, profile, readiness } from './powers';
@@ -506,7 +507,7 @@ export function productAttribution(c: Catalog, s: GameState) {
       through: p.offered.through,
       owner: p.offered.through === 'business' ? p.offered.business : p.family,
       offered: p.id==='ndfi_fund_finance'?!!s.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.ndfi?.input.eligible):p.id==='abl'?!!s.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.abl?.input.eligible):p.id==='ndfi_warehouse'?!!s.entityBooks?.services?.desks.some(d=>d.history.at(-1)?.warehouse?.input.eligible):p.id==='loans_to_depositories'?!!active:p.id==='equipment_lease'&&s.entityBooks?.leases?s.entityBooks.leases.some(d=>!!d.history.at(-1)?.capacity):decisions.loanOffered[i],
-      balance: Number(loan[i])+(s.bank.loans.grid.ndfi?.product===i?s.bank.loans.grid.ndfi.balance:0)+(s.bank.loans.grid.abl?.product===i?s.bank.loans.grid.abl.balance:0)+(s.bank.loans.grid.warehouse?.product===i?s.bank.loans.grid.warehouse.balance:0)+(s.bank.loans.grid.interbank?.product===i?s.bank.loans.grid.interbank.balance:0)+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
+      balance: Number(loan[i])+titledLoans(s.bank.loans,i).owed+(s.bank.loans.grid.ndfi?.product===i?s.bank.loans.grid.ndfi.balance:0)+(s.bank.loans.grid.abl?.product===i?s.bank.loans.grid.abl.balance:0)+(s.bank.loans.grid.warehouse?.product===i?s.bank.loans.grid.warehouse.balance:0)+(s.bank.loans.grid.interbank?.product===i?s.bank.loans.grid.interbank.balance:0)+(p.id==='equipment_lease'?s.bank.loans.equipment?.investment??0:0),
     })),
   };
 }

@@ -137,3 +137,35 @@ export function agent(o: Parameters<typeof open>[0] & { product?: string } = {})
   }
   return { ...x, ask, led, selldown, product };
 }
+
+/** Part of a loan the bank made alone, sold to the banks that bid for it. */
+export function parted(o: Parameters<typeof open>[0] = {}, share = 0.4, product = 'ci_term') {
+  const x = open(o), { s, engine } = x;
+  x.go(3);
+  // The stand-in's own borrowers are too few for a loan on a property to be of any size in a year.
+  const ask = () => {
+    const p = x.c.loans.findIndex(l => l.id === product), { material } = s.bank.loans;
+    if (product !== 'ci_term') material.forming[p] = material.pending[p] = Math.floor(Number(s.bank.capital?.totalCapital) * 0.06);
+  };
+  for (; s.meta.monthIndex < 24; x.go()) {
+    ask();
+    // Offered all together on a copy, to find one that a bank would take.
+    const alone = s.bank.loans.material.loans.filter(f => f.stage === -1 && !f.modified && f.made < s.meta.monthIndex && f.share === 1 && x.c.loans[f.product]?.id === product);
+    const trial = engine.load(engine.save(s));
+    x.submit({ loanActions: alone.map(f => ({ loan: f.id, action: 'participate' as const, share })) }, trial);
+    x.go(1, trial);
+    const taken = Math.max(0, ...x.rights(trial).flatMap(r => r.loan.follows ? [r.loan.balance] : []));
+    const found = x.rights(trial).find(r => r.loan.follows && r.loan.balance === taken)?.loan.follows?.loan;
+    if (found === undefined || taken < 1_000_000) continue;
+    const file = structuredClone(need(alone.find(f => f.id === found))), twin = engine.load(engine.save(s));
+    x.submit({ loanActions: [{ loan: file.id, action: 'participate', share }] });
+    x.go(1, twin);
+    x.go();
+    x.submit({ loanActions: [] });
+    const right = x.rights().find(r => r.loan.follows?.loan === file.id);
+    if (right) return { ...x, twin, file, id: right.loan.id };
+  }
+  throw Error('No bank took a part');
+}
+export const titleOf = (x: ReturnType<typeof parted>, g: GameState = x.s) => x.rights(g).find(r => r.loan.id === x.id)?.loan;
+export const fileOf = (x: ReturnType<typeof parted>, g: GameState = x.s) => g.bank.loans.material.loans.find(f => f.id === x.file.id);

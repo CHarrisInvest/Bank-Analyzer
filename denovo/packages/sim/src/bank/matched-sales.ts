@@ -8,7 +8,7 @@ import { serviceLedLoan } from '../industry/led-loans';
 import { positionBalances } from '../industry/matched-loans';
 import { serviceRetainedParts } from '../industry/retained-parts';
 import { sameListing, sameLot } from '../industry/loan-bids';
-import type { LoanLot } from '../industry/loan-market';
+import { sliceOf, type LoanLot } from '../industry/loan-market';
 import type { IndustrySettlement } from '../industry/matched-book';
 import type { OpenIndustryMonth } from '../industry/month';
 import { checkLoanLedger } from './bank';
@@ -35,8 +35,7 @@ function amount(n: number) {
 }
 
 function ticket(month: number, lot: LoanLot) {
-  const key = lot.material === undefined ? lot.cell + ':' + lot.tier : 'loan:' + lot.material;
-  return month + ':lot:player:' + key;
+  return month + ':lot:player:' + sliceOf(lot);
 }
 
 /** A sale paid entirely by outside buyers leaves no bank right. Check the
@@ -90,7 +89,7 @@ function verifyPart(row: Settlement['issued'][number], delivery: Delivery) {
 // deliveries. Rebuild service from the sealed material observations, then
 // tie the resulting sales to the funded title and the sparse bank index.
 function verifyRetained(c: Catalog, s: State, locked: NonNullable<Lock>, work: WholeSales,
-  deliveries: IndustrySettlement['deliveries'], result: Settlement) {
+  batch: IndustrySettlement['deliveries'], result: Settlement) {
   const { industry } = s;
   const opening = locked.sales.state.industry?.matched;
   check(industry?.matched && opening && work.runoff);
@@ -139,11 +138,12 @@ function verifyRetained(c: Catalog, s: State, locked: NonNullable<Lock>, work: W
     payments.set(owner, { cash: cents((prior?.cash ?? 0) + cents(cash)),
       spent: cents((prior?.spent ?? 0) + cents(spent)) });
   }
-  for (const d of deliveries) for (const f of d.match.fills) {
+  for (const d of batch) for (const f of d.match.fills) {
     payment(f.buyer, -f.consideration, amount(f.consideration));
     payment(d.match.listing.lot.owner, f.consideration);
   }
   for (const x of result.serviced) for (const row of x.rows) payment(row.owner, row.cash);
+  for (const row of result.servicing ?? []) payment(row.owner, row.cash);
   for (const x of result.issued) for (const row of x.accrued) payment(row.owner, row.cash);
   let prior = -1;
   for (const j of result.journal) {
@@ -163,7 +163,9 @@ function verifyRetained(c: Catalog, s: State, locked: NonNullable<Lock>, work: W
  * the lock, traces surviving stock through aging and remaps reservations.
  * On failure discard the entire tentative tick on both sides. */
 export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: ReadonlyMap<number, number>,
-  deliveries: IndustrySettlement['deliveries'], result: Settlement, work?: WholeSales): void {
+  batch: IndustrySettlement['deliveries'], result: Settlement, work?: WholeSales): void {
+  // What the bank held by title is off its other book (title-sales.ts).
+  const deliveries = batch.filter(d => d.match.listing.lot.title === undefined);
   const { bank } = s, { loans, ledger } = bank, { grid, material, sales } = loans;
   const month = openPeriod(ledger);
   const resales = result.sales ?? [];
@@ -214,7 +216,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
   const grants = work && verifyWholeSales(work, c, s, locked, reserved, deliveries);
   if (resales.length) {
     check(work && grants);
-    verifyRetained(c, s, locked, work, deliveries, result);
+    verifyRetained(c, s, locked, work, batch, result);
   }
   const available = work
     ? deliveryLots(c, s, locked.sales.state, locked.sales.instructions, reserved, () => undefined)

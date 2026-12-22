@@ -1124,6 +1124,8 @@ export function refusalText(issues: ValidationResult['issues']): string | null {
     const head = issue.control.split('.')[0] ?? '';
     if (issue.code === 'restricted') return `While the bank is undercapitalized or under a formal agreement or consent order, it may not ${BARRED_WHAT[head] ?? 'do that'} without the regulator’s approval. What holds it is under Risk, Regulatory status.`;
     if (issue.code === 'notInPlan') return `The bank’s de novo business plan does not cover ${head === 'partnerActions' ? 'lending through partners' : 'that kind of lending'}. It needs the regulator’s non-objection to an amended plan, asked for under Risk, Applications.`;
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.again')) return 'A loan is sold once a month: that loan already has an order to sell it, or a part of it, this month.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.led')) return 'The bank leads that loan for the banks that share it. It may sell them more of its own piece while the borrower pays on the original terms, and never the whole of it.';
     if (issue.code === 'notAllowed' && WAITS[head]) return WAITS[head] ?? null;
     if (issue.code === 'undercapitalized' && (head === 'approvals' || head === 'offices' || head === 'filings')) return 'The bank is too short of capital for the regulator to approve it.';
   }

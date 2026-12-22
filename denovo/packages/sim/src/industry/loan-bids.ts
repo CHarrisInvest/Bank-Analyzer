@@ -3,7 +3,7 @@
  */
 import type { Catalog } from '../bank/catalog';
 import { playerLots } from '../bank/loan-inventory';
-import { gradeOf } from '../bank/material';
+import { gradeOf, gradePrice } from '../bank/material';
 import { benchmarkRate, type MarketRates } from '../bank/market-rates';
 import { lifeYears, type SaleMarket } from '../bank/sales';
 import { cents, fromDollars, roundHalfAway } from '../core/money';
@@ -12,7 +12,7 @@ import { monthlyHazard } from '../credit/losses';
 import { probabilityAt } from '../credit/model';
 import type { ParticipationOrder } from '../game/programs';
 import { standardsAt } from './credit';
-import { canTrade, industryLots, marketBook, type BankOrders, type Claims, type LoanLot } from './loan-market';
+import { canTrade, industryLots, marketBook, sliceOf, type BankOrders, type Claims, type LoanLot } from './loan-market';
 import type { IndustryModel } from './model';
 import type { IndustryRuns } from './runs';
 import type { IndustryState } from './state';
@@ -133,13 +133,13 @@ function id(bank: Buyer) {
 
 // A material id survives a vintage roll. Pooled AI tiers share the same cell.
 function key(x: LoanLot) {
-  return x.material === undefined ? `${x.owner}:${x.cell}:${x.tier}` : `${x.owner}:loan:${x.material}`;
+  return `${x.owner}:${sliceOf(x)}`;
 }
 
 export function sameLot(a: LoanLot, b: LoanLot) {
   return a.owner === b.owner && a.product === b.product && a.tier === b.tier &&
     a.cell === b.cell && a.bucket === b.bucket && a.material === b.material &&
-    a.agent === b.agent && a.remaining === b.remaining && a.coupon === b.coupon &&
+    a.agent === b.agent && a.title === b.title && a.remaining === b.remaining && a.coupon === b.coupon &&
     a.whole === b.whole && a.principal === b.principal && a.partial === b.partial;
 }
 
@@ -149,7 +149,7 @@ export function sameListing(a: LoanListing, b: LoanListing) {
     a.monthlyLoss === b.monthlyLoss && a.outside === b.outside && a.grade === b.grade;
 }
 
-function face(x: LoanListing) {
+export function face(x: LoanListing) {
   return x.right === 'whole' ? x.lot.principal : x.lot.partial;
 }
 
@@ -191,11 +191,9 @@ export function loanQuote(c: Catalog, model: IndustryModel, x: LoanListing, rate
     return Math.min(portfolio.price.highest, Math.max(portfolio.price.lowest, pv));
   };
   let reserve = price(0);
-  if (l.material !== undefined) {
-    const grade = amount(Number(x.grade));
-    const discount = Number(c.config.material.actions.sale.discount[grade]);
-    check(Number.isFinite(discount));
-    reserve = 1 - Math.min(c.config.sales.market.highestDiscount, discount * market.stress);
+  if (l.material !== undefined || l.title !== undefined) {
+    reserve = gradePrice(c, amount(Number(x.grade)), market.stress);
+    check(Number.isFinite(reserve));
   }
   return { book, yieldRate, ordinary, life, liquidity, caution, reserve, price };
 }
@@ -600,8 +598,9 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     // Best price first, then the lower id: the player, the banks, then outside.
     const seats = read.seats.get(quote.book) ?? seated(read.rows, quote.book);
     read.seats.set(quote.book, seats);
-    const ranked = read.bids.get(listing)?.ranked ??
-      willing(model, s, read.rows, lot, quote, quote.reserve, seats).sort((a, b) => b.price - a.price || a.buyer - b.buyer);
+    // No bank bids for a title that does not pay: only investors do.
+    const ranked = read.bids.get(listing)?.ranked ?? (lot.title !== undefined && Number(listing.grade) >= c.tiers ? [] :
+      willing(model, s, read.rows, lot, quote, quote.reserve, seats).sort((a, b) => b.price - a.price || a.buyer - b.buyer));
     read.bids.set(listing, { quote, ranked });
     const others: Bid[] = [];
     const bid = bids.get(at);
@@ -648,7 +647,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
         if (offer.signed && n < wanted)
           shortfall = { offer: offer.signed.offer, overLimit: wanted - withinLimit, unfunded: withinLimit - n };
       }
-      if (!n || (right === 'whole' && lot.material !== undefined && n < left)) continue;
+      if (!n || (right === 'whole' && (lot.material !== undefined || lot.title !== undefined) && n < left)) continue;
       const consideration = amount(roundHalfAway(n * price));
       if (!consideration) continue;
       reserve(offer, borrower, n, consideration);

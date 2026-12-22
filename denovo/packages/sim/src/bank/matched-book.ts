@@ -3,7 +3,6 @@
 import { leafOf } from '../accounting/coa';
 import { credit, debit, entriesBetween, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents, roundHalfAway } from '../core/money';
-import { MONTHS_PER_YEAR } from '../core/time';
 import { sameListing } from '../industry/loan-bids';
 import type { LedRight } from '../industry/matched-book';
 import { retainedServicer } from '../industry/led-loans';
@@ -15,6 +14,10 @@ import { matchedBalances, type MatchedLoan } from '../industry/matched-loans';
 import type { OpenIndustryMonth } from '../industry/month';
 import { cashBalance, checkLoanLedger, type PlayerBank } from './bank';
 import type { Catalog } from './catalog';
+import type { MarketRates } from './market-rates';
+import { titleMonth, titlePays, type TitleRate } from './title-rates';
+
+const DAY_COUNT_BASIS = 365;
 
 function productTotals() {
   return { face: 0, premium: 0, discount: 0, pastDue: 0, lateBasis: 0, acl: 0, loss: 0 };
@@ -29,9 +32,13 @@ export interface PlayerMatchedBook {
   readonly positions?: readonly MatchedPosition[];
 }
 
-export interface MatchedPosition {
+export interface MatchedPosition extends TitleRate {
+  /** The title's. */
+  readonly id: string;
   readonly product: number;
+  readonly tier: number;
   readonly amount: number;
+  /** What it pays the bank now, a year, net of what its servicer keeps. */
   readonly rate: number;
   readonly months: number;
   /** Share of what is left repaid early in a month. */
@@ -51,6 +58,10 @@ export interface MatchedCredit {
   /** What it pays now, and the pace it is repaid ahead of its terms. */
   readonly rate?: number;
   readonly smm?: number;
+  /** How that rate goes on. Fixed where it does not say. */
+  readonly floats?: number;
+  readonly over?: number;
+  readonly resets?: NonNullable<TitleRate['resets']>;
 }
 
 function check(ok: unknown): asserts ok {
@@ -286,8 +297,10 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
     if (review.pastDue) {
       target.pastDue = amount(target.pastDue + face);
       target.lateBasis = cents(target.lateBasis + basis);
-    } else if (face) positions.push({ product: listing.lot.product, amount: face, rate: review.rate ?? listing.lot.coupon,
-      months: loan.remaining, smm: review.smm ?? 0 });
+    } else if (face) {
+      const rate = review.rate ?? listing.lot.coupon, { smm = 0, floats = 0, over = rate, resets } = review;
+      positions.push({ id, product: listing.lot.product, tier: listing.lot.tier, amount: face, rate, months: loan.remaining, smm, floats, over, ...(resets && { resets }) });
+    }
     return review.sale;
   }
 
@@ -383,8 +396,10 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
  * the bank holds pays its interest and its scheduled and early principal at
  * the terms last read. As with a led credit behind on its payments (9.26.34)
  * nothing new falls behind, cures or is lost, and what is behind stays as it
- * is. The reserve is released with the principal it was held against. */
-export function projectMatched(c: Catalog, bank: PlayerBank): void {
+ * is. The reserve is released with the principal it was held against.
+ * `daysInMonth` and `rates` are the month's: a title earns on what it owed
+ * at either end of the month, by the day, at the rate it is then set at. */
+export function projectMatched(c: Catalog, bank: PlayerBank, rates: MarketRates, daysInMonth: number): void {
   const { ledger, loans } = bank, old = loans.matched, { roles } = c;
   if (!old?.positions?.length) return;
   const month = openPeriod(ledger);
@@ -392,13 +407,14 @@ export function projectMatched(c: Catalog, bank: PlayerBank): void {
   const positions: MatchedPosition[] = [];
   const flows = products.map(() => ({ interest: 0, repaid: 0 }));
   for (const x of old.positions) {
+    const rate = titlePays(c, x.product, x, rates);
     const flow = flows[x.product];
     check(flow);
-    const scheduled = x.amount * Math.min(1, scheduledPrincipalShare(x.rate, x.months));
+    const scheduled = x.amount * Math.min(1, scheduledPrincipalShare(rate, x.months));
     const repaid = cents(Math.min(x.amount, roundHalfAway(scheduled + (x.amount - scheduled) * x.smm)));
     flow.repaid = cents(flow.repaid + repaid);
-    flow.interest = cents(flow.interest + roundHalfAway(x.amount * x.rate / MONTHS_PER_YEAR));
-    if (x.amount > repaid) positions.push({ ...x, amount: x.amount - repaid, months: Math.max(1, x.months - 1) });
+    flow.interest = cents(flow.interest + roundHalfAway((x.amount - repaid / 2) * rate * daysInMonth / DAY_COUNT_BASIS));
+    if (x.amount > repaid) positions.push({ ...x, ...titleMonth(c, x.product, x, rates), amount: x.amount - repaid, rate, months: Math.max(1, x.months - 1) });
   }
   flows.forEach(({ interest, repaid }, i) => {
     const p = c.loans[i], m = products[i];

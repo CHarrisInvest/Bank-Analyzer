@@ -8,6 +8,7 @@ import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
 import { LATE } from '../kernels/loan-grid';
 import { ledBalances, openLedLoan, retainedPositions, type LeadReading, type PrimaryOpening } from './led-loans';
+import { sliceOf } from './loan-market';
 import type { LoanFill, LoanListing, LoanMatch } from './loan-bids';
 
 type Holder = LoanFill['buyer'];
@@ -59,6 +60,16 @@ export interface FollowedPart {
   readonly kept: number;
 }
 
+/** A part of a loan the bank has since sold the rest of. The file is gone:
+ * the part goes on with the loan as its buyer has it, on the terms it was
+ * sold on. Whoever holds that right services this one and keeps the fee. */
+export interface JoinedPart {
+  readonly listing: LoanListing;
+  readonly buyer: Holder;
+  /** How far behind the loan was when it was sold, where it did not pay. */
+  readonly stage?: number;
+}
+
 export interface MatchedLoan {
   readonly id: string;
   readonly listing: LoanListing;
@@ -71,6 +82,24 @@ export interface MatchedLoan {
   readonly primary?: LeadReading;
   readonly placements?: readonly RetainedPlacement[];
   readonly follows?: FollowedPart;
+  readonly joined?: JoinedPart;
+}
+
+/** What the loans of a right were when they last left a book that kept them. */
+export const soldAs = ({ listing, joined }: Pick<MatchedLoan, 'listing' | 'joined'>) => joined?.listing ?? listing;
+
+/** The rest of the file a part followed has been sold. No cent of it moves. */
+export function joinPart(loan: MatchedLoan, joined: JoinedPart, remaining: number): MatchedLoan {
+  const { follows, ...rest } = loan;
+  check(follows !== undefined && joined.listing.right === 'whole' && joined.listing.lot.material === follows.loan);
+  return { ...rest, remaining, joined };
+}
+
+/** The bank that services a part whose loan has gone to it; none where investors have it. */
+export function servicerOf(rights: readonly { readonly loan: MatchedLoan }[], { joined }: MatchedLoan) {
+  if (typeof joined?.buyer !== 'number') return undefined;
+  const id = source(joined.listing) + ':whole:' + joined.buyer, owner = rights.find(({ loan }) => loan.id === id)?.loan.shares[0]?.owner;
+  return typeof owner === 'number' ? owner : undefined;
 }
 
 interface Delivery {
@@ -102,8 +131,7 @@ function rank(holder: Holder) {
 }
 
 function source({ lot, month }: LoanListing) {
-  const slice = lot.material === undefined ? `${lot.cell}:${lot.tier}` : `loan:${lot.material}`;
-  return `${month}:lot:${lot.owner}:${slice}`;
+  return `${month}:lot:${lot.owner}:${sliceOf(lot)}`;
 }
 
 function share(original: Holder, face: number, price: number, cost: number): MatchedShare {
@@ -184,6 +212,18 @@ export function assumeMatchedLoan(loan: MatchedLoan, from: Holder, to: Holder): 
   check(!(loan.primary && to === 'player'));
   check(Number.isFinite(rank(from)) && rank(to) !== rank(from) && loan.shares.some((s) => s.owner === from));
   return { ...loan, shares: loan.shares.map((s) => s.owner === from ? { ...s, owner: to } : s) };
+}
+
+/** The player sells its part of a right on. Its place and the principal it
+ * was for stay, as the rules of the right need them: the terms are the new
+ * holder's, at its own price. Nothing of the others' moves. */
+export function resellTitle(loan: MatchedLoan, { buyer, principal, price, consideration }: LoanFill) {
+  check(!loan.primary && !loan.follows && !loan.joined && buyer !== 'player' && Number.isFinite(rank(buyer)) === (buyer !== 'outside') && price > 0);
+  const balances = matchedBalances(loan), at = loan.shares.findIndex(s => s.owner === 'player'), held = loan.shares[at];
+  if (!held) throw new RangeError('Missing title to sell');
+  check(loan.shares.every((s, i) => i === at || s.owner !== 'player') && amount(principal) > 0 && balances[at] === principal && amount(consideration) === roundHalfAway(principal * price));
+  const share = { ...held, owner: buyer, price, cost: roundHalfAway(held.face * price), basis: cents(consideration - principal) };
+  return { loan: { ...loan, shares: loan.shares.map((s, i) => i === at ? share : s) }, buyer, face: principal, basis: held.basis, cash: consideration };
 }
 
 type Weights = readonly { readonly face: number }[];
@@ -286,17 +326,18 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
   const lead = shares[0];
   if (loan.primary) throw new RangeError('A primary requires retained material events');
   if (!lead) throw new RangeError('Missing matched owner');
-  const part = loan.listing.right === 'part', { follows } = loan;
+  const part = loan.listing.right === 'part', { follows, joined } = loan;
   const expected = source(loan.listing) + (part ? ':part' : ':whole:' + lead.original);
   check(id === loan.id && id === expected && amount(month) === amount(loan.month) + 1 &&
     loan.month >= amount(loan.listing.month) && (loan.month !== loan.listing.month || balance === total(shares)) &&
     Number.isFinite(loan.remaining) && loan.remaining > 0 && typeof paying === 'boolean' &&
     (balance > 0 || (claims.length > 0 && !interest && !paying)) &&
-    (follows ? part && loan.listing.lot.owner === 'player' && follows.loan === loan.listing.lot.material :
+    !(follows && joined) && (follows || joined ? part && loan.listing.lot.owner === 'player' &&
+      loan.listing.lot.material === (follows?.loan ?? joined?.listing.lot.material) :
       part ? shares.length > 1 && lead.original === loan.listing.lot.owner && lead.price === 1 :
       loan.listing.right === 'whole' && shares.length === 1 && lead.original !== loan.listing.lot.owner && !skim));
   const opening = matchedBalances(loan);
-  const income = follows ? passOn(shares, interest, skim) : distribute(shares, interest, skim);
+  const income = follows || joined ? passOn(shares, interest, skim) : distribute(shares, interest, skim);
   const originals = new Set<Holder>();
   const rows = shares.map((s, i) => {
     const principal = Number(opening[i]);
