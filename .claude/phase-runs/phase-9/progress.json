@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 470,
+  "sequence": 471,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:19:40.224Z"
+    "heartbeat": "2026-12-22T11:21:44.489Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "ba115f957093f76990f8833c1c949c48762715d7",
+  "candidate": "d8a22d435c4d89b79a8e7500dde9914454d446cc",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -577,6 +577,13 @@
       "blob": "9be30d11256caf5ff7411e0e3ba562a67d1160f8",
       "bytes": 15445,
       "sha256": "039bfe030b0999af2610cac7a4a0b31c124f04c642c8d6ad6de9625e69dd2536"
+    },
+    {
+      "path": "denovo/packages/sim/test/retained-settlement.test.ts",
+      "mode": "100644",
+      "blob": "bebcee7796bdc0fa4211bb56ef9de2d55c0e5be3",
+      "bytes": 9952,
+      "sha256": "10c4f074e7038c29e5f62a7dbece5162e15558792c48ca6238f3ff7acca3fe6c"
     },
     {
       "path": "denovo/packages/sim/test/sale-delivery.test.ts",
@@ -4407,8 +4414,8 @@
     "ciCheck": null,
     "nextAction": "C27 positions lint, 53 tests and sim typecheck passed. C28 open-panel accounting for retained sales after service per scope. Pause before checks."
   },
-  "parent": "2614ba3063a9f855e5e47366e8afc5bf7b51bd60",
+  "parent": "2a84e8d9cc1621d686b4018f4ac109743c3de2ad",
   "event": "autosave",
-  "nonce": "09efc6d1-2bdd-429e-b476-603db3ebd0e7",
-  "recordedAt": "2026-12-22T11:19:40.224Z"
+  "nonce": "22f31ce1-f57f-4ac0-a868-025b69e7611a",
+  "recordedAt": "2026-12-22T11:21:44.489Z"
 }
