@@ -88,6 +88,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     let tick: OpenIndustryMonth | undefined;
     let matched: Map<LoanMatch, LoanListing> | undefined;
     let sales: LoanMatch[] = [];
+    let prepared: IndustrySettlement['deliveries'] | undefined;
     let lock: Sealed | undefined;
     let currentContext: Context | undefined;
     let active = true, accrued = false, funded = false, closed = false;
@@ -158,6 +159,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         if (!sales.length) return [];
         const result = tick.deliver(industry, claims);
         if (result.refused) return attempt.withdraw(ctx, result.refused, result.reason);
+        prepared = result.deliveries.slice();
         return result.deliveries;
       },
       withdraw(ctx, match, reason): never {
@@ -172,7 +174,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         check(tick && accrued && !funded && lock && order.month === month && order.catalog === catalog);
         check(matched);
         const actual = order.deliveries.filter(d => d.match.listing.lot.owner !== 'player');
-        check(sales.length === actual.length && actual.every((d, i) => d.match === sales[i]));
+        check(sales.length === actual.length &&
+          actual.every((d, i) => d.match === sales[i] && (!prepared || d === prepared[i])));
         const result = fundLoanTrades(model, industry, tick, order, lock.mandates.attempt().room, refused);
         if (!result.funded) {
           for (const row of result.refusals) {

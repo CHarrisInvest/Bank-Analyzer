@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 416,
+  "sequence": 417,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:06:19.499Z"
+    "heartbeat": "2026-12-22T09:07:11.546Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "9b8e04f53e9fae99cecd89b9083c3ff7dcac3bcb",
+  "candidate": "17a9b8955d9ada40f2c0423f92f1dcedaa8f87df",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -126,9 +126,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-attempt.ts",
       "mode": "100644",
-      "blob": "b23b941bc0577ab4525f11c30f2c64ee08990c49",
-      "bytes": 9925,
-      "sha256": "f82c0bcb29d551ca1c37887a06d6e251f95164288b51b9907ea97a4bca3a775f"
+      "blob": "b251298f776aebc196394d77cb250ce416e2daee",
+      "bytes": 10081,
+      "sha256": "4baa85d6b783555406713d43b2278bbee0c002809285a55f60f03ad08bb98b1e"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
@@ -3649,6 +3649,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c19-sim.json"
+      },
+      {
+        "id": "s27-c20-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/src/industry/loan-delivery.ts packages/sim/src/industry/matched-book.ts packages/sim/src/game/loan-attempt.ts packages/sim/test/loan-delivery.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c20-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-delivery.test.ts packages/sim/test/industry-split.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-market.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c20-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3719,10 +3734,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C19 lint, 37 tests and sim types passed. Initial C20 AI sales delivery after aging per scope, preserve all outstanding checks. Pause before checks."
+    "nextAction": "Run c20 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "ed65d3289d8bdbd4ff848b071e884574574ac640",
-  "event": "autosave",
-  "nonce": "4219315b-5760-4ecc-a923-6bd3fa84d116",
-  "recordedAt": "2026-12-22T09:06:19.499Z"
+  "parent": "8b4c674bac111cb0a4ea308725df53a29339bf53",
+  "event": "save",
+  "nonce": "3b919667-551f-4656-9ba3-a0e73ed5f09e",
+  "recordedAt": "2026-12-22T09:07:11.546Z"
 }
