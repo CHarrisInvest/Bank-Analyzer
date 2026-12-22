@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 308,
+  "sequence": 309,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:41:45.496Z"
+    "heartbeat": "2026-12-22T02:43:49.607Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "58f668574461eb0aa3bac5f03295223001704691",
+  "candidate": "5b01553dc9fd288b7c91cdb03ba5e2db45b227d8",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -124,6 +124,13 @@
       "sha256": "ea361700c04ca05044cf9104f55a935d2d6dd021ba8ac24c678862b9d506f48f"
     },
     {
+      "path": "denovo/packages/sim/src/industry/loan-subscriptions.ts",
+      "mode": "100644",
+      "blob": "d146b515c1ece65227f0c3e58687fbc13d2fa09f",
+      "bytes": 6345,
+      "sha256": "e9805d9a41a807e76d1b78a72ac0b4eee0b2fff69daf67b0eadaab8a7e2a707e"
+    },
+    {
       "path": "denovo/packages/sim/src/industry/matched-book.ts",
       "mode": "100644",
       "blob": "a5f4fd821cba7c278169cefb93b88523a429961f",
@@ -213,6 +220,13 @@
       "blob": "e8c19f3af26280c27631ae8b9c5af39ae4df3497",
       "bytes": 22675,
       "sha256": "cdd467bc5079b3d2e42b52b98b4ebeebeed796d6a847442cd9ca30c527367422"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-subscriptions.test.ts",
+      "mode": "100644",
+      "blob": "bdcecbe7d9dc8700c9628a32af4db73182aaf557",
+      "bytes": 8265,
+      "sha256": "a317032b1418224446c0bce572f67d947a96837e5552f6d2d33d591d6c9b2831"
     },
     {
       "path": "denovo/packages/sim/test/matched-book.test.ts",
@@ -2339,8 +2353,8 @@
     "ciCheck": null,
     "nextAction": "Fresh C6 builder to implement real quarterly primary commitments at face. Pause before focused verification. See s27-c6-scope.md."
   },
-  "parent": "66f1e7f094df2e8eb16dbaf7fe0a12d5b88002de",
+  "parent": "525e8a297683c61a57edb03e6d40637a0c436b79",
   "event": "autosave",
-  "nonce": "798cc6e0-81c6-448b-a88c-c621d3976a3f",
-  "recordedAt": "2026-12-22T02:41:45.496Z"
+  "nonce": "e5f1ff5f-2a9b-4f37-a759-ab3d5e75f235",
+  "recordedAt": "2026-12-22T02:43:49.607Z"
 }
