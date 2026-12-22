@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 288,
+  "sequence": 289,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:46:04.324Z"
+    "heartbeat": "2026-12-22T01:08:12.712Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
@@ -742,6 +742,13 @@
       "sha256": "0a6660b15688217816c54d03abc40147257ff200d4f13f10d4bee0f46fba36b4"
     },
     {
+      "path": "s27-c4-interruption.md",
+      "mode": "100644",
+      "blob": "842d5875574e1c151e90e676fb374c0b7208e69f",
+      "bytes": 946,
+      "sha256": "ff98ab3f080e16e39f0bbec7810dbe105b6fe5003c85d12d73a8aaff861b1973"
+    },
+    {
       "path": "s27-c4-scope.md",
       "mode": "100644",
       "blob": "552a62d4955f3321ab12462cd6ad05be3aeb6f8e",
@@ -1369,9 +1376,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "INTERRUPTED",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2125,10 +2132,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Initial C4 player holder postings, basis, allowance, risk weights and focused tests on both open books. Pause before checks."
+    "nextAction": "C4 interrupted before edits or checks. Source and lease reconciled. Recheck startup and assign same C4 scope to a fresh agent with new watcher."
   },
-  "parent": "0a33c00d12c7ac452d183b631425b0ee9b62bde2",
+  "parent": "be8406143ac73859adc0785741b0bf2b027d8b0d",
   "event": "save",
-  "nonce": "8325e841-cf7f-4039-9a90-b17f31755153",
-  "recordedAt": "2026-12-22T00:46:04.324Z"
+  "nonce": "9217b11f-bd75-4a6f-8124-ab7bc116496e",
+  "recordedAt": "2026-12-22T01:08:12.712Z"
 }
