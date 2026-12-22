@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 379,
+  "sequence": 380,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:29:04.067Z"
+    "heartbeat": "2026-12-22T07:31:38.172Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c908d367b9186c3163a1b30c243b0791de4ea23",
@@ -1020,6 +1020,27 @@
       "blob": "bc6436c07990f4270a80aad77bf5dfe448ab1f90",
       "bytes": 3721,
       "sha256": "0af40b96531ff21dd0c86699678de00844b5f63718481f0b8d115fe034468fa7"
+    },
+    {
+      "path": "s27-c15-sim.json",
+      "mode": "100644",
+      "blob": "3bdd089b3d3031f4e26f771eb8304551e394158d",
+      "bytes": 500,
+      "sha256": "859c728330e1ec1421bcaa796d19679bc78871c97dc1005ba8ca6ea1e2ed744e"
+    },
+    {
+      "path": "s27-c15.md",
+      "mode": "100644",
+      "blob": "9b73182beae32330669434dbac81f80e486f39d1",
+      "bytes": 7412,
+      "sha256": "fe0e2360db6f8017ca95279e3a0f686f46385329372e8acceee655a3c5d1ae93"
+    },
+    {
+      "path": "s27-c15a-scope.md",
+      "mode": "100644",
+      "blob": "85504a2a4806d5f0453fbd19514ea4cf01df0c0d",
+      "bytes": 1309,
+      "sha256": "9d308b393871d49b00f000a2a33b7e13a41ce137a0a05d96aa114350e29167cf"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3128,7 +3149,9 @@
       {
         "id": "s27-c15-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c15-sim.json"
       }
     ],
     "decisions": [
@@ -3199,10 +3222,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C15 Vitest 72/72 exit 0. ESLint exit 1 preserve-caught-error in new loan-attempt.ts:183. Capture s27-c15-sim before finishing initial build diagnostics."
+    "nextAction": "C15 s27-c15-sim passed, retain lint failure. Complete preserve-caught-error diagnostic only in the initial C15 build, then pause before checks."
   },
-  "parent": "d5c17719278ec7a78b449b15edf9abc6eb13572e",
+  "parent": "f51afa0408e8efa2c9e9e9d6ff26c76cf10da891",
   "event": "save",
-  "nonce": "6091d4ed-be49-41be-b900-5d9b52ff250d",
-  "recordedAt": "2026-12-22T07:29:04.067Z"
+  "nonce": "fe9c33ef-d9ae-48df-b18d-3c853aed402c",
+  "recordedAt": "2026-12-22T07:31:38.172Z"
 }
