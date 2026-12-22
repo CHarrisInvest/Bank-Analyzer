@@ -1,0 +1,4 @@
+{ pooled: true, game: true, months: 600, banks: 4, rows: 2400 }
+{ pooled: true, game: false, months: 600, banks: 4, rows: 2400 }
+{ pooled: false, game: true, months: 600, banks: 4, rows: 2400 }
+{ pooled: false, game: false, months: 600, banks: 4, rows: 2400 }

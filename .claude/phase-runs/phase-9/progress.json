@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 286,
+  "sequence": 287,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:44:33.553Z"
+    "heartbeat": "2026-12-22T00:45:31.026Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
@@ -707,6 +707,13 @@
       "sha256": "51252f53c7fb42d564772a7efe1698fdb035009a055ecffad34dcc4f631ae50d"
     },
     {
+      "path": "s27-c3p-parity.json",
+      "mode": "100644",
+      "blob": "819756d399597308818a54cbb44a2c32a6a9fe36",
+      "bytes": 526,
+      "sha256": "26703cf0dce9d36ca618b55577513e731486531776065f72053f8c9a2f1d5d88"
+    },
+    {
       "path": "s27-c3p-parity.txt",
       "mode": "100644",
       "blob": "2dcbbfe285dd8ba2e2498c9c2851e17858511e58",
@@ -719,6 +726,13 @@
       "blob": "d42170e74e9ad3de34a644aafc77248cdb6a88a5",
       "bytes": 528,
       "sha256": "d6f9ac0615d2c573d7b9e755ae9a9363dd0817ea432559a5637c907259de413d"
+    },
+    {
+      "path": "s27-c3p-results.txt",
+      "mode": "100644",
+      "blob": "f8ae2e9e4333ac3d89e7138511fe8cf5607dea71",
+      "bytes": 260,
+      "sha256": "289b7a0eb108c9e28a750020684d42eb6cc29b23b88e22328746b06702cc99fe"
     },
     {
       "path": "s27-c3p-source.txt",
@@ -2036,7 +2050,9 @@
       {
         "id": "s27-c3p-parity",
         "command": "node --import tsx /workspace/scratch/stage27/c3p/parity.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c3p-parity.json"
       }
     ],
     "decisions": [
@@ -2102,10 +2118,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C3a focused checks complete. Compare industry state, credit and month to Stage 26 across 4 x 600 months including historical timing. Execute only declared s27-c3p-parity on this tree, then fresh initial C4."
+    "nextAction": "Original vs revised ordinary industry state, credit and month exact on 4 x 600 months x 4 banks both immediate and delayed. No historical backtest claim. Continue initial C4 player purchase postings. No verdict, retain all gates."
   },
-  "parent": "cd9103e850fefb1d2040f76a5d4878de7fba4a7f",
+  "parent": "68c072b03b093af165e71657eeb6e468843be041",
   "event": "save",
-  "nonce": "296e65f9-1306-4f07-9b55-90dcd965201c",
-  "recordedAt": "2026-12-22T00:44:33.553Z"
+  "nonce": "4f341bb1-db4e-4dbc-a3ad-a17566828c08",
+  "recordedAt": "2026-12-22T00:45:31.026Z"
 }
