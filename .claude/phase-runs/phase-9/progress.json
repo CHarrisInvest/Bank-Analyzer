@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 339,
+  "sequence": 340,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T04:05:02.019Z"
+    "heartbeat": "2026-12-22T04:07:42.618Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
@@ -1169,11 +1169,32 @@
       "sha256": "0f82904e42ce249b7c529b42fd53ecdff56cd7a28f9e9e361f2435c119d7aef6"
     },
     {
+      "path": "s27-c9-missed-choice.md",
+      "mode": "100644",
+      "blob": "78587b125efbec35a4aa39b0bf950f567dcf3a45",
+      "bytes": 6690,
+      "sha256": "3b4d4f671e79492528a9fb40b2855655ffe479b1c01e6ad4de6cacc98c5c6c05"
+    },
+    {
       "path": "s27-c9-scope.md",
       "mode": "100644",
       "blob": "10a34ff71631c2e1db9ddd6f911750962af3963e",
       "bytes": 3386,
       "sha256": "addbdabea19eeae2db9bce4b4fca5e5b27f2d5bce5c2f33c35a2f57bf18dee9b"
+    },
+    {
+      "path": "s27-c9-sim.json",
+      "mode": "100644",
+      "blob": "d22b9cf58350fb3fa1b44536da201e4fc3301b54",
+      "bytes": 499,
+      "sha256": "bb54ed93161d5c487f4eb5834c557abfdd310854a2d9a27055dbb0dc632ca6f1"
+    },
+    {
+      "path": "s27-c9.md",
+      "mode": "100644",
+      "blob": "21c599abe85e3a46700ea219eb569010760fc9e4",
+      "bytes": 6141,
+      "sha256": "3300c7628e959b3156257793cca4219a4b383a5ead969972c992d3e5def923ed"
     },
     {
       "path": "s27-checklist.md",
@@ -1796,9 +1817,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BLOCKED",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2645,7 +2666,9 @@
       {
         "id": "s27-c9-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c9-sim.json"
       }
     ],
     "decisions": [
@@ -2695,7 +2718,8 @@
       "Unchanged candidate passed the full franchise file under original limit 27/27, real capture exit 0. See s27-c1-idle-check.md. Host scheduling variable. Preserve all preceding timeouts, use real subprocess receipts, and reserve W13 for idle hardware.",
       "Control diagnostic complete. Official Stage 26 repeated 22057ms timeout at franchise.test.ts:451, 26/27. Stage 27 candidate 27/27. Preserve all timing results in s27-c1-control-check.md. Variable host steal requires readiness checks before W13. No deadlines changed and no stage-wide pass.",
       "C3 will extend A inventory on matched positions and interact with B. Reopen affected A/B for fresh review with C. Earlier A and B pass evidence preserved. No new correction or change to frozen gates.",
-      "C5 initial build and read-only pricing evidence saved. Secondary C&I price on $5M can leave a $50,485.18 gap on a primary advance or generate a surplus. No independent C verdict. Preserve A and B re-review, existing control failures and all gates."
+      "C5 initial build and read-only pricing evidence saved. Secondary C&I price on $5M can leave a $50,485.18 gap on a primary advance or generate a surplus. No independent C verdict. Preserve A and B re-review, existing control failures and all gates.",
+      "Initial C9 builder reproduced rejection of the inherited manual missed-payment state on a funded title, confirmed a settled miss and cure. C9 lint, 52/52 and sim typecheck exit 0. No live graph or review verdict. Five correction rounds spent."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -2709,15 +2733,17 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [],
+    "blockers": [
+      "Owner decision on the separate inherited missed-payment setup. The two-field hand edit breaks a real funded close. See s27-c9-missed-choice.md and s27-c9.md. No permission assumed from C6f."
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C9 ESLint and Vitest exit 0, 52/52 across five files. Capture sim typecheck. Real funded title rejects the inherited two-field missed setup. Await owner before changing protected inputs or advancing."
+    "nextAction": "Await owner on s27-c9-missed-choice.md. On approval record the narrow fixture exception. Continue initial C with fresh builders for a real seeded miss, provisional funded formation, individual retained recoveries and joint 11a settlement. Preserve all evidence, guards and remaining checks. No sixth fix."
   },
-  "parent": "0b290909ef23018a4a33077fb43fbd57263eeb8b",
+  "parent": "9a1e7a995515afcfc5aba4cd1ed9547fc58ac409",
   "event": "save",
-  "nonce": "36e15272-0b7a-441a-99eb-a391cd9d1305",
-  "recordedAt": "2026-12-22T04:05:02.019Z"
+  "nonce": "ab46b861-c9a0-4729-bb07-241e2cdd231d",
+  "recordedAt": "2026-12-22T04:07:42.618Z"
 }
