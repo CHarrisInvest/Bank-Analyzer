@@ -1,0 +1,36 @@
+{
+  "tip": "0389787c9a2a0835bbe735c23f8f1fe454fc8e69",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "e30478e6d36ac02ec549e8ae155ca1c629451f15",
+  "patchSha256": "5596257c913447544d0d823dd54b1716448414199ff8d8fb80331e8efdaf276e",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c8-eslint",
+      "command": "pnpm exec eslint packages/sim/src/industry/matched-book.ts packages/sim/src/industry/month.ts packages/sim/src/bank/matched-book.ts packages/sim/src/bank/matched-sales.ts packages/sim/test/led-settlement.test.ts",
+      "start": "2026-12-22T03:50:11.090+00:00",
+      "end": "2026-12-22T03:50:17.211+00:00",
+      "ms": 6121,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c8-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/led-settlement.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/matched-player.test.ts packages/sim/test/matched-sales.test.ts packages/sim/test/industry-split.test.ts",
+      "start": "2026-12-22T03:50:22.672+00:00",
+      "end": "2026-12-22T03:51:04.574+00:00",
+      "ms": 41902,
+      "exit": 0,
+      "sha256": "c45dddaa090b09f1f1da786e21549f38b5fa75a4c77c1c227218d9b2ea878430",
+      "summary": [
+        "Test Files  6 passed (6)",
+        "Tests  51 passed (51)",
+        "Duration  39.89s (import 54%, tests 35%, transform 11%)"
+      ]
+    }
+  ]
+}

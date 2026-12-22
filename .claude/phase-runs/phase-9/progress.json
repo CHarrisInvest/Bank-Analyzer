@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 332,
+  "sequence": 333,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:49:48.301Z"
+    "heartbeat": "2026-12-22T03:51:30.775Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e30478e6d36ac02ec549e8ae155ca1c629451f15",
@@ -1111,6 +1111,13 @@
       "blob": "27a7ab05a562e93081f482fd44b8a181dd57267b",
       "bytes": 7032,
       "sha256": "4500ac733228727dc8327ead6a94896442972f14041113531cbacc49e8252048"
+    },
+    {
+      "path": "s27-c8-lint-vitest.json",
+      "mode": "100644",
+      "blob": "65687677cda7547c4bd2834d947f94a35a83c40d",
+      "bytes": 1564,
+      "sha256": "2d12f1169f0e0c6ab0bf5e9c3e629064a030e015d159ff2b33819841db56323b"
     },
     {
       "path": "s27-c8-scope.md",
@@ -2554,12 +2561,16 @@
       {
         "id": "s27-c8-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/matched-book.ts packages/sim/src/industry/month.ts packages/sim/src/bank/matched-book.ts packages/sim/src/bank/matched-sales.ts packages/sim/test/led-settlement.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c8-lint-vitest.json"
       },
       {
         "id": "s27-c8-vitest",
         "command": "pnpm exec vitest run packages/sim/test/led-settlement.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/matched-player.test.ts packages/sim/test/matched-sales.test.ts packages/sim/test/industry-split.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c8-lint-vitest.json"
       },
       {
         "id": "s27-c8-sim",
@@ -2633,10 +2644,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c8 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C8 ESLint and Vitest exit 0, 51/51 across six files. Capture sim typecheck before C9 lead desk settlement."
   },
-  "parent": "5abd19d9acd707a64c74c9b7738917a94f0f9cab",
+  "parent": "0389787c9a2a0835bbe735c23f8f1fe454fc8e69",
   "event": "save",
-  "nonce": "35b2fbbe-19be-4aba-912d-9e07b876370b",
-  "recordedAt": "2026-12-22T03:49:48.301Z"
+  "nonce": "f0605820-5fd9-42ed-bb7b-00166efbc75e",
+  "recordedAt": "2026-12-22T03:51:30.775Z"
 }
