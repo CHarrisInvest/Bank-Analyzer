@@ -1,0 +1,174 @@
+[
+  {
+    "config": "shipped",
+    "month": 8,
+    "nextId": 14,
+    "id": 14,
+    "desk": {
+      "id": 1,
+      "month": 8,
+      "expires": 180,
+      "reason": "",
+      "legal": 411471279,
+      "house": 411471279,
+      "slots": 4,
+      "room": 6000000000,
+      "hold": 0.5
+    },
+    "attempt": {
+      "prior": "Funding",
+      "current": "Funding"
+    },
+    "stress": 1,
+    "totalCapital": 2743141862,
+    "legal": 411471279,
+    "asked": 1645885116,
+    "retained": 205735639,
+    "placed": 1440149477,
+    "fee": 7200747,
+    "ticket": 500000000,
+    "industryCount": 4,
+    "filed": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "before": [
+      {
+        "bank": 0,
+        "from": 6,
+        "expires": 9,
+        "buy": 229198559,
+        "cash": 409216288,
+        "principal": 54670547719,
+        "perBorrower": 1650094776,
+        "limit": 229198559,
+        "posture": 0.014818135648965836
+      },
+      {
+        "bank": 1,
+        "from": 6,
+        "expires": 9,
+        "buy": 3728188242,
+        "cash": 4908238885,
+        "principal": 294513912253,
+        "perBorrower": 13711953993,
+        "limit": 500000000,
+        "posture": -0.012328441254794598
+      }
+    ],
+    "upper": 729198559,
+    "shortageIgnoringPrice": 710950918,
+    "observedTerms": {
+      "tier": 2,
+      "rating": 0,
+      "coupon": 0.07067573815584183,
+      "remaining": 59.581966400146484,
+      "prior": {
+        "yieldRate": 0.07185701842204947,
+        "life": 1.969644720908405,
+        "liquidity": 0.02,
+        "values": [
+          0.9726032534442064,
+          0.9728705990036525
+        ]
+      },
+      "current": {
+        "yieldRate": 0.07226024985310187,
+        "life": 1.969644720908405,
+        "liquidity": 0.02,
+        "values": [
+          0.9718090307847297,
+          0.9720763763441758
+        ]
+      }
+    }
+  },
+  {
+    "config": "lenient",
+    "month": 8,
+    "nextId": 14,
+    "id": 14,
+    "desk": {
+      "id": 1,
+      "month": 8,
+      "expires": 180,
+      "reason": "",
+      "legal": 411471279,
+      "house": 411471279,
+      "slots": 4,
+      "room": 6000000000,
+      "hold": 0.5
+    },
+    "attempt": {
+      "prior": "Funding",
+      "current": "Funding"
+    },
+    "stress": 1,
+    "totalCapital": 2743141862,
+    "legal": 411471279,
+    "asked": 1645885116,
+    "retained": 205735639,
+    "placed": 1440149477,
+    "fee": 7200747,
+    "ticket": 500000000,
+    "industryCount": 4,
+    "filed": [
+      1,
+      1,
+      1,
+      0
+    ],
+    "before": [
+      {
+        "bank": 0,
+        "from": 6,
+        "expires": 9,
+        "buy": 229198559,
+        "cash": 409216288,
+        "principal": 54670547719,
+        "perBorrower": 1650094776,
+        "limit": 229198559,
+        "posture": 0.014818135648965836
+      },
+      {
+        "bank": 1,
+        "from": 6,
+        "expires": 9,
+        "buy": 3728188242,
+        "cash": 4908238885,
+        "principal": 294513912253,
+        "perBorrower": 13711953993,
+        "limit": 500000000,
+        "posture": -0.012328441254794598
+      }
+    ],
+    "upper": 729198559,
+    "shortageIgnoringPrice": 710950918,
+    "observedTerms": {
+      "tier": 2,
+      "rating": 0,
+      "coupon": 0.07067573815584183,
+      "remaining": 59.581966400146484,
+      "prior": {
+        "yieldRate": 0.07185701842204947,
+        "life": 1.969644720908405,
+        "liquidity": 0.02,
+        "values": [
+          0.9726032534442064,
+          0.9728705990036525
+        ]
+      },
+      "current": {
+        "yieldRate": 0.07226024985310187,
+        "life": 1.969644720908405,
+        "liquidity": 0.02,
+        "values": [
+          0.9718090307847297,
+          0.9720763763441758
+        ]
+      }
+    }
+  }
+]

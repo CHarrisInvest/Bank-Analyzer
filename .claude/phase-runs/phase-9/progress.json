@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 312,
+  "sequence": 313,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:49:31.574Z"
+    "heartbeat": "2026-12-22T02:51:53.527Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
@@ -889,11 +889,32 @@
       "sha256": "9a1076e47cfe495b92512149e2fb1d4ad738a5e3aeaf039dfce9c05874eda93b"
     },
     {
+      "path": "s27-c6-availability-results.json",
+      "mode": "100644",
+      "blob": "872ea2f645f96e4ea9c139bd98068de4750626d8",
+      "bytes": 3705,
+      "sha256": "fc445aa3722805e5bf8da8a97fb0dec10c5fd4a6dc0b181672fd320df7146e33"
+    },
+    {
       "path": "s27-c6-availability-source.txt",
       "mode": "100644",
       "blob": "f6728a5add0637440c87349640fd840027750851",
       "bytes": 5578,
       "sha256": "824f72267aabd742b66cbaf7ec311fbcc7dfba9e7487987d70dd9061d1e7fe31"
+    },
+    {
+      "path": "s27-c6-availability.json",
+      "mode": "100644",
+      "blob": "1525efb60e844b79e0ff5e0944dbc4f045b96735",
+      "bytes": 542,
+      "sha256": "93429e31b696fe2a3e70ca03f728403963c57502a5333f00a9f2568f7aaa6acc"
+    },
+    {
+      "path": "s27-c6-fixture-choice.md",
+      "mode": "100644",
+      "blob": "dbff9919e63fb790252454831dd6ee76a6fa307b",
+      "bytes": 5968,
+      "sha256": "41d2413b50ae747251861bd6dcb599d563fc13c4f853fc824fa15fafc1cf3625"
     },
     {
       "path": "s27-c6-funding-choice.md",
@@ -1572,7 +1593,7 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BLOCKED",
     "unit": "C",
     "role": "coordinator",
     "completedUnits": [],
@@ -2337,7 +2358,9 @@
       {
         "id": "s27-c6-availability",
         "command": "node --import tsx /workspace/scratch/stage27/c6compat/availability.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6-availability.json"
       }
     ],
     "decisions": [
@@ -2400,15 +2423,17 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [],
+    "blockers": [
+      "Inherited capital and held tests need a funded live credit their original banks cannot subscribe. Owner decision required before changing the two setups. See s27-c6-fixture-choice.md."
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Check inherited capital and playAlong setup compatibility against the real subscription constraints on the unchanged input before further C assignments."
+    "nextAction": "Await narrow baseline authority for two live fixture setups in s27-c6-fixture-choice.md. On approval preserve every assertion and the original as a refusal case, continue initial Stage 27 C serially. No sixth fix, merge or deployment."
   },
-  "parent": "2f241a67534b718878b821a85c653b25976cfa64",
+  "parent": "a56619539bf408f3fbcbc47da55c2c2fe2e6d40c",
   "event": "save",
-  "nonce": "744bad79-12ec-4611-9e61-43636bcb1650",
-  "recordedAt": "2026-12-22T02:49:31.574Z"
+  "nonce": "007ac906-d953-4e62-8cbd-e922316c3969",
+  "recordedAt": "2026-12-22T02:51:53.527Z"
 }
