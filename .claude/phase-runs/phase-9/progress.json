@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 425,
+  "sequence": 426,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:28:01.687Z"
+    "heartbeat": "2026-12-22T09:28:47.319Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "11c71cf751377c7da93071eed58aef801d46f300",
@@ -3768,6 +3768,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c20a-sim.json"
+      },
+      {
+        "id": "s27-c21-eslint",
+        "command": "pnpm exec eslint packages/sim/src/game/loan-orders.ts packages/sim/src/game/loan-purchases.ts packages/sim/src/businesses/syndications.ts packages/sim/src/game/programs.ts packages/sim/test/loan-purchases.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c21-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-purchases.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/syndication-purchases.test.ts packages/sim/test/programs.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c21-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3838,10 +3853,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C20a ESLint, 59 tests and types passed. Initial C21 record only signed purchases and actual completed look charges per B and STATUS 17. Pause before checks."
+    "nextAction": "Run c21 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "82ed1ca2fa14ea9b0969a946d13459f389e6b6a0",
-  "event": "autosave",
-  "nonce": "9c919769-b22b-42f7-8c60-7eb056eba3a1",
-  "recordedAt": "2026-12-22T09:28:01.687Z"
+  "parent": "e87bc2e0a948208cd3c23d2d1bf2de27fdbf9725",
+  "event": "save",
+  "nonce": "45041f5a-9837-4a81-8e50-bdcd5ce663cb",
+  "recordedAt": "2026-12-22T09:28:47.319Z"
 }
