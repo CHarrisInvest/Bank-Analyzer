@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 344,
+  "sequence": 345,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:03:01.062Z"
+    "heartbeat": "2026-12-22T06:04:21.896Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
@@ -756,6 +756,13 @@
       "sha256": "3f4f4c9456cdbf5def31c0286cba11f98fe01975f6472633df77019510acdfbf"
     },
     {
+      "path": "s27-c10-scope.md",
+      "mode": "100644",
+      "blob": "152b0e88f43fbdfc0470007c97ce9ac6b890b539",
+      "bytes": 3396,
+      "sha256": "58b10f9f95b396af6b7ca2ff633d3541827b8656a7bf4eff7e1b58a460f57ed1"
+    },
+    {
       "path": "s27-c1a-lint-vitest.json",
       "mode": "100644",
       "blob": "f8984e1674e64619a4533f0bf955991a4860bf63",
@@ -1211,11 +1218,25 @@
       "sha256": "3cc417826467b41fac119b73cca4942c105fc854b7eb410258d423605bc9f920"
     },
     {
+      "path": "s27-c9m-seed-results.json",
+      "mode": "100644",
+      "blob": "96c10375e243f6e6b7ac8208b7f1fcfcfa75d8ca",
+      "bytes": 1892,
+      "sha256": "94aff1d7040ff363b9c589327aa3e6a988169c42a30bd90017ddb362e242f886"
+    },
+    {
       "path": "s27-c9m-seed-source.txt",
       "mode": "100644",
       "blob": "729d6db0a99e2f5bdf3daff4f62b6e201877befc",
       "bytes": 14962,
       "sha256": "17384b05d6440b94da772f5b9f3985fd64d5caaeeca491356a38dc0a66eed363"
+    },
+    {
+      "path": "s27-c9m-seed.json",
+      "mode": "100644",
+      "blob": "04cf170e0d17fc67307775a6c5b56226c849341e",
+      "bytes": 524,
+      "sha256": "715aca5bfb322b7be5d80f443a0f3c53915263a6488db91dffb817651e6f8a4f"
     },
     {
       "path": "s27-c9m.md",
@@ -1847,7 +1868,7 @@
     "lastApprovedStage": 26,
     "status": "BUILDING",
     "unit": "C",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2701,7 +2722,9 @@
       {
         "id": "s27-c9m-seed",
         "command": "node --import tsx /workspace/scratch/stage27/c9m/seeded.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c9m-seed.json"
       }
     ],
     "decisions": [
@@ -2772,10 +2795,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Capture the bounded invented seeded miss selection once. Verify input stayed unchanged before planning C10 provisional subscriptions."
+    "nextAction": "C9m selected TERM-16134 from invented games. Live proof and fixture update pending. C10 initial formation per scope. Pause before tests."
   },
-  "parent": "e52aa4fa8ec95e41b3e34d6a2382054afe813444",
+  "parent": "96965ce465a3e7395e4425ca9bda755f90b27e1f",
   "event": "save",
-  "nonce": "7b2bbdb1-ad93-451c-bf01-be67686cb203",
-  "recordedAt": "2026-12-22T06:03:01.062Z"
+  "nonce": "a0d1cb41-2e44-4b3c-87f8-70015f2f22ee",
+  "recordedAt": "2026-12-22T06:04:21.896Z"
 }

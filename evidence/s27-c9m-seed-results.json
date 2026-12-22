@@ -1,0 +1,88 @@
+{
+  "selected": {
+    "seed": "TERM-16134",
+    "made": 8,
+    "ordinal": 13,
+    "id": 14,
+    "month": 9,
+    "months": 1,
+    "tier": 0,
+    "borrower": "Meadowlark Logistics LLC",
+    "legal": 411456861,
+    "asked": 1645827444,
+    "lent": 205728430,
+    "participated": 1440099014,
+    "fee": 7200495,
+    "isolated": {
+      "coupon": 0.08873500000000001,
+      "remaining": 60,
+      "monthlyLoss": 7.348581290475286e-05,
+      "cash": 1611473802,
+      "principal": 1611473802,
+      "par": [
+        [
+          1,
+          500000000
+        ],
+        [
+          5,
+          500000000
+        ],
+        [
+          6,
+          440099014
+        ]
+      ]
+    },
+    "index": 13,
+    "normal": -0.4874585555513761,
+    "draw": 0.0020217611596576868,
+    "hazard": 0.00022075867750433415,
+    "trouble": 0.0006026043631869427,
+    "ceiling": 0.006598988737007821,
+    "late": 0.006,
+    "priorHealth": 0.6438037008598242,
+    "health": 0.5341870901221569,
+    "cell": 206,
+    "slot": 199349210,
+    "opening": 205728430,
+    "balance": 199273160,
+    "outstanding": 1394912123,
+    "principal": 45186891,
+    "interest": 0,
+    "skim": 0,
+    "remitted": 45186891,
+    "custody": 0,
+    "cash": 1944688043,
+    "capital": 2723237607,
+    "netIncome": -16724209,
+    "hash": "b895399bfc58c762"
+  },
+  "rejected": [
+    {
+      "seed": "APPLICATIONS-1",
+      "made": 8,
+      "ordinal": 13,
+      "id": 14,
+      "reason": "another issue",
+      "month": 12
+    },
+    {
+      "seed": "TERM-9107",
+      "made": 8,
+      "ordinal": 10,
+      "id": 12,
+      "reason": "another issue",
+      "month": 12
+    }
+  ],
+  "unplayed": [
+    "TERM-30004",
+    "TERM-36528",
+    "TERM-342",
+    "TERM-13767",
+    "TERM-10676"
+  ],
+  "limitations": "Synthetic game panel. Isolated C6f opening only. No live commitments, C9, 11a matched close or projection proof.",
+  "elapsedMs": 13084
+}
