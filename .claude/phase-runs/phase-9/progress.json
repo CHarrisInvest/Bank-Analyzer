@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 296,
+  "sequence": 297,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:23:38.837Z"
+    "heartbeat": "2026-12-22T01:28:00.002Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "e9bb5fca50f3b2e8c9a8c0277edab0fa81e70fd6",
+  "candidate": "d2a2e7ac30d37d996097bd2317e556dd0a1041b1",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -80,6 +80,20 @@
       "blob": "ce43ec142e47181f4dc31ad6f659a0bedc757482",
       "bytes": 11194,
       "sha256": "e34efe67ab6b9ac7fb13b696059cbb38d9c06ab8cbd5c4950746254cf33c6c23"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/matched-sales.ts",
+      "mode": "100644",
+      "blob": "6f74356b6602bc4633c4195abc4f5a7471cf6d3e",
+      "bytes": 9350,
+      "sha256": "aea04d2788bd2b75dc402d45fdec0d9ccf5a5994c4a9376b13312a1655faaff8"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
+      "mode": "100644",
+      "blob": "10dd43d47c917c60d441137f618ffab5b4d945ef",
+      "bytes": 5027,
+      "sha256": "f12285dd65ab6360837c1353567ef8b20c00de3c9a9a1f408683615beb34deb1"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -2225,8 +2239,8 @@
     "ciCheck": null,
     "nextAction": "Initial C5 player whole sales and ordinary trust reserve protection. Verify actual industry settlement and buyer and seller cash. Pause before checks."
   },
-  "parent": "fb08c6f17b54da022eb9a5af72b9a2648650f3da",
-  "event": "save",
-  "nonce": "0e598fd5-7304-460a-bc7c-9a5856958569",
-  "recordedAt": "2026-12-22T01:23:38.837Z"
+  "parent": "67576187d42c4e2f3062436aa225add29150c9a6",
+  "event": "autosave",
+  "nonce": "5f98ca19-d060-4590-8bdd-d9c7cb9b1377",
+  "recordedAt": "2026-12-22T01:28:00.002Z"
 }
