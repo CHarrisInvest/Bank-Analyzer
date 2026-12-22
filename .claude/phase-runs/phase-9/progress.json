@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 420,
+  "sequence": 421,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:15:06.259Z"
+    "heartbeat": "2026-12-22T09:17:02.148Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "f99c4de204bf925a731b57a5adbd3da5fe00a365",
@@ -1440,6 +1440,13 @@
       "blob": "66ec81bc375d5423d8e5ffbaf777b604b978a3ec",
       "bytes": 6779,
       "sha256": "4c65d815867eceb33bcaafa60fd45dc0b7f5e9dc758f15caa5d161c4e0605c75"
+    },
+    {
+      "path": "s27-c20a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "8571e419e1938689007b394389f4a1b4eb745871",
+      "bytes": 1490,
+      "sha256": "712f3aa02edc74610edcb470e8bbe31c2f200dc7a9b321d534f595329cbfe720"
     },
     {
       "path": "s27-c20a-scope.md",
@@ -3702,12 +3709,16 @@
       {
         "id": "s27-c20a-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/src/industry/loan-delivery.ts packages/sim/src/industry/matched-book.ts packages/sim/src/game/loan-attempt.ts packages/sim/test/loan-delivery.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c20a-lint-vitest.json"
       },
       {
         "id": "s27-c20a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-delivery.test.ts packages/sim/test/industry-split.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-market.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c20a-lint-vitest.json"
       },
       {
         "id": "s27-c20a-sim",
@@ -3783,10 +3794,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c20a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C20a lint exit 0, 59/59 including the original unmodified pledge assertions. Capture sim types before C21 signed purchase evidence."
   },
-  "parent": "19dbc49106b6a71250a9ed087b0d48722d9c62a9",
+  "parent": "1376250b35eb9c72c21cb9fd5546fc0010e85d88",
   "event": "save",
-  "nonce": "00d99547-b5a9-4018-a366-a448d6155197",
-  "recordedAt": "2026-12-22T09:15:06.259Z"
+  "nonce": "03399a61-61ee-488f-a598-3ec3844dc6d8",
+  "recordedAt": "2026-12-22T09:17:02.148Z"
 }
