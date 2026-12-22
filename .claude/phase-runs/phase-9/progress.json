@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 421,
+  "sequence": 422,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:17:02.148Z"
+    "heartbeat": "2026-12-22T09:19:26.997Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "f99c4de204bf925a731b57a5adbd3da5fe00a365",
@@ -1454,6 +1454,27 @@
       "blob": "40507c07c19ebad5bd96f19687374430bf0caf65",
       "bytes": 2001,
       "sha256": "34c614ec050069fcc2811825106ac46e2076bb6e926f88a3b58f45f325992b32"
+    },
+    {
+      "path": "s27-c20a-sim.json",
+      "mode": "100644",
+      "blob": "783f1266a5d3ed99b4309afa9b73b8216ab5c699",
+      "bytes": 501,
+      "sha256": "cb98f5b7439a69901a8aa28e80170542b79091dbc52f80f6c6b229853851cfdd"
+    },
+    {
+      "path": "s27-c20a.md",
+      "mode": "100644",
+      "blob": "ec06450a5eb5dd0d862974637750e7d9f79990ea",
+      "bytes": 6133,
+      "sha256": "6e41bb8c8da1fd74279bfd7bbea7f5c9aa70a3fc07af63ea6c4d27cd0402c019"
+    },
+    {
+      "path": "s27-c21-scope.md",
+      "mode": "100644",
+      "blob": "fc99bd16fe4d8a6cab943f4649f0da23339e20cf",
+      "bytes": 3153,
+      "sha256": "cf6e1f1c58601830daeb743ae6368fda1b51520c7047d49234be101773c27c96"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3723,7 +3744,9 @@
       {
         "id": "s27-c20a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c20a-sim.json"
       }
     ],
     "decisions": [
@@ -3794,10 +3817,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C20a lint exit 0, 59/59 including the original unmodified pledge assertions. Capture sim types before C21 signed purchase evidence."
+    "nextAction": "C20a ESLint, 59 tests and types passed. Initial C21 record only signed purchases and actual completed look charges per B and STATUS 17. Pause before checks."
   },
-  "parent": "1376250b35eb9c72c21cb9fd5546fc0010e85d88",
+  "parent": "bdacbb23aec901ba00cc76332b4c04b3458fdfe3",
   "event": "save",
-  "nonce": "03399a61-61ee-488f-a598-3ec3844dc6d8",
-  "recordedAt": "2026-12-22T09:17:02.148Z"
+  "nonce": "23dcb548-83ad-420c-b08d-824ae73bf840",
+  "recordedAt": "2026-12-22T09:19:26.997Z"
 }
