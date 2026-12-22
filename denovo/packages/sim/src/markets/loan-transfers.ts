@@ -72,7 +72,11 @@ function change(held: number, delta: number, terms: number) {
   return after;
 }
 
-function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign: 1 | -1, thinned = false) {
+/** Half a cent, in dollars: the most that rounding is allowed to leave in a pool a receiver has thinned. */
+const HALF_CENT = 0.005;
+
+/** Adds pieces to the county markets, or takes them out. `thinned` once a bank has closed. */
+export function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign: 1 | -1, thinned = false) {
   const M = model.loanMarkets.length, C = model.counties, n = s.owner.length;
   const local = new Map<number, number>();
   for (const piece of pieces) if (piece.pair >= 0) {
@@ -101,6 +105,7 @@ function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign
     // equal only for an empty market. Fixed weights let later payments
     // undo that placement without inventing a borrower location.
     let after = 0, owned = 0;
+    const dust = thinned ? HALF_CENT : 0;
     const terms = C + n + pieces.length;
     for (let c = 0; c < C; c++) {
       const at = c * M + m;
@@ -115,11 +120,16 @@ function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign
     }
     for (let b = 0; b < n; b++) {
       const share = Number(s.remoteShare[b * M + m]);
-      check(share >= 0 && share <= 1);
-      byBank[b] = change(share * total, sign * Number(byBank[b]) / 100, terms);
+      check(share >= 0 && (share <= 1 || (total > 0 && share <= 1 + dust / total)));
+      const held = share * total, delta = sign * Number(byBank[b]) / 100;
+      byBank[b] = dust && delta && Math.abs(held + delta) <= dust ? 0 : change(held, delta, terms);
       owned += Number(byBank[b]);
     }
-    if (short) {
+    if (dust && !owned && Math.abs(after - short) <= dust) {
+      // No bank has any left, and the counties agree to within the rounding.
+      for (let c = 0; c < C; c++) s.loanRemote[c * M + m] = 0;
+      after = 0;
+    } else if (short) {
       check(after > 0 && Math.abs(after - short - owned) < MARKET_TOLERANCE);
       for (let c = 0; c < C; c++) s.loanRemote[c * M + m] = Number(s.loanRemote[c * M + m]) * (owned / after);
       after = owned;
