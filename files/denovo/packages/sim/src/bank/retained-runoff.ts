@@ -152,7 +152,23 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
         const row = rows[index], sealed = evidence[index];
         check(row && sealed && same(terminal[index], material.loans.find(x => x.id === row.runoff.loan)) &&
           same(read(row), sealed) && same(title, sealed.title) && same(receipt, sealed.receipt));
-        return serviceRetainedParts(c, sealed.title.loan, sealed.receipt);
+        // Keep even nested terms in the returned loan separate from the
+        // private evidence in case the same close is read again.
+        const { title: { loan }, receipt: observed } = structuredClone(sealed);
+        const { workout } = row, { runoff } = observed;
+        if (!workout || !runoff.exited) return serviceRetainedParts(c, loan, observed);
+
+        // Only the action loop can witness a late borrower returning to
+        // paying and then leaving on a collateral call. No kernel cents
+        // moved. For basis and cash, apply the actual departure as a full
+        // prepayment after the cut, leaving the zero readings on the tape.
+        const paid = departures.get(runoff.loan);
+        check(workout.month === month && workout.stage === row.begin.stage &&
+          workout.before === observed.begin.balance && workout.product === loan.listing.lot.product &&
+          paid !== undefined && paid > 0 && paid === workout.before - workout.written &&
+          !observed.close.balance && !runoff.before && !runoff.afterScheduled && !runoff.after);
+        const payoff = { loan: runoff.loan, month, before: paid, afterScheduled: paid, after: 0 };
+        return serviceRetainedParts(c, loan, { ...observed, runoff: payoff });
       }
       return { evidence: structuredClone(evidence), service };
     }
