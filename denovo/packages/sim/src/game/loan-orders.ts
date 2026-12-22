@@ -171,10 +171,19 @@ export function purchaseAuthority(bids: ClearedLoans, s: GameState) {
  * buyers on each retry. Replace all provisional results with the last one.
  * Only completed reviews and their expense survive a replacement.
  */
-export function loanClearing(c: Catalog, model: IndustryModel, industry: IndustryState, runs: IndustryRuns,
+export function loanClearing(c: Catalog, model: IndustryModel, industry: IndustryState, live: IndustryRuns,
   market: Market, locked: Lock, rng: Rng | null) {
   const { month, room } = market;
   const lock = locked?.month === month ? locked : null;
+  // The panel is the prior close, which no attempt touches: measure each
+  // bank's capital once, however often the market is cleared on it.
+  const measured = new Map<number, ReturnType<IndustryRuns['capital']['measure']>>();
+  const runs: IndustryRuns = { ...live, capital: { ...live.capital, measure(state, bank, assets) {
+    if (state !== industry || assets !== undefined) return live.capital.measure(state, bank, assets);
+    const known = measured.get(bank) ?? live.capital.measure(state, bank);
+    measured.set(bank, known);
+    return known;
+  } } };
   let current: object | undefined;
   const charged = new WeakSet<GameState>();
   // Replay a legacy outside order on the tentative copy without drawing

@@ -27,7 +27,7 @@ import { scheduledPrincipalShare } from '../kernels/loan-kernels';
 import type { CreditConcentration, IndustryCreditEnv } from './credit';
 import { marketBook, successor, type LoanLot } from './loan-market';
 import { matchedBalances, type MatchedLoan, type MatchedMonth } from './matched-loans';
-import { TIER_SETS, type IndustryModel } from './model';
+import { monthlyPrepayment, TIER_SETS, type IndustryModel } from './model';
 import { bookIndex, bookReference, type IndustryState, type PastRates } from './state';
 
 const DAY_COUNT_BASIS = 365;
@@ -484,8 +484,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         const terms = back(Math.min(n, reachOf(credit, p)));
         const { loss, multiple } = read.rates(seller, p, tier, agesOf(lot.bucket, n));
         const defaults = read.series(seller, p, tier, terms.length, ago => agesOf(lot.bucket, n - ago), lag);
-        const monthly = 1 - pow(1 - Math.min(0.999, book.runoff), 1 / MONTHS_PER_YEAR);
-        const path: Path = { credit, product: p, coupon, defaults, loss, filed: true, smm: Math.max(0, monthly - 1 / book.termMonths) };
+        const path: Path = { credit, product: p, coupon, defaults, loss, filed: true, smm: monthlyPrepayment(book) };
         return { path, multiple, age: Number(model.bucketAge[lot.bucket]) + n, year: daysInMonth / DAY_COUNT_BASIS, row: follow(path, terms) };
       }
       check(env.player);

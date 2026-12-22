@@ -27,6 +27,12 @@ type Bids = ReturnType<LoanAttempt['clear']>;
 type Funds = NonNullable<LoanReservations['player']>;
 type Service = Pick<LedSources, 'opening' | 'workouts'>;
 type Counties = ReturnType<typeof participantCounties> | null;
+type Fund = (order: IndustrySettlement) => ReturnType<LoanAttempt['fund']>;
+/** The month of every title but the player's primaries: what each came to,
+ * and the sales between other parties. They settle in one batch with the
+ * primaries, so that a buyer's cash and limits are tested once. */
+export type Trades = Pick<IndustrySettlement, 'deliveries' | 'receipts'>;
+const NO_TRADES: Trades = { deliveries: [], receipts: [] };
 
 function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid primary loan month');
@@ -136,12 +142,12 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
     } };
 }
 
-function deliver(c: Catalog, s: GameState, source: LedSources, counties: Counties,
-  fund: (order: IndustrySettlement) => ReturnType<LoanAttempt['fund']>) {
+function deliver(c: Catalog, s: GameState, trades: Trades, source: LedSources | null, counties: Counties, fund: Fund) {
   check(s.industry && !!counties === !!s.markets);
-  const { deliveries, receipts, evidence } = prepareLedSettlement(c, s, source);
-  const result = fund({ catalog: c, month: s.meta.monthIndex, deliveries, receipts, claims: new Map() });
-  settleSyndications(c, s, { source, evidence, result });
+  const led = source && prepareLedSettlement(c, s, source);
+  const result = fund({ catalog: c, month: s.meta.monthIndex, claims: new Map(),
+    deliveries: [...trades.deliveries, ...led?.deliveries ?? []], receipts: [...trades.receipts, ...led?.receipts ?? []] });
+  if (source && led) settleSyndications(c, s, { source, evidence: led.evidence, result });
   const pairs = counties?.settle(result, s.bank.loans.material.loans) ?? [];
   return { result, pairs };
 }
@@ -149,24 +155,33 @@ function deliver(c: Catalog, s: GameState, source: LedSources, counties: Countie
 /** Corporate, both books still open. Only C15 catches a refusal. The
  * caller closes the panel after success and keeps only the final limits. */
 export function settlePrimaryLoans(c: Catalog, s: GameState, ctx: Parameters<LoanAttempt['fund']>[0],
-  attempt: LoanAttempt, bids: Bids, formation: ReturnType<typeof formPrimaryLoans>, service: Service, counties: Counties) {
-  check(!bids.matches.some(m => m.fills.length));
-  const paid = deliver(c, s, { ...service, funded: formation.funded }, counties, order => attempt.fund(ctx, order));
+  attempt: LoanAttempt, bids: Bids, formation: ReturnType<typeof formPrimaryLoans>, service: Service, counties: Counties,
+  trades = NO_TRADES) {
+  // Every approved fill arrives in this batch, or the month is replayed.
+  const filled = bids.matches.filter(m => m.fills.length);
+  check(filled.length === trades.deliveries.length && trades.deliveries.every(d => filled.includes(d.match)));
+  const paid = deliver(c, s, trades, { ...service, funded: formation.funded }, counties, order => attempt.fund(ctx, order));
   return { ...paid, mandates: formation.reconcile(attempt, bids) };
+}
+
+/** The same month for a player that leads nothing. Its own books hold no
+ * part of these titles, so only the banks' and the counties' move. */
+export function settleTitles(c: Catalog, s: GameState, trades: Trades, counties: Counties, fund: Fund) {
+  return deliver(c, s, trades, null, counties, fund);
 }
 
 /** A driven month with an industry must open and accrue a real tick.
  * A detached forecast has no panel and replays the same desk evidence.
  * Neither path has orders or carries buying room into another month. */
 export function servicePrimaryLoans(c: Catalog, s: GameState, service: Service,
-  tick: OpenIndustryMonth | null, counties: Counties) {
+  tick: OpenIndustryMonth | null, counties: Counties, trades = NO_TRADES) {
   const banks = s.industry;
   if (!banks) {
-    check(!tick && !counties);
+    check(!tick && !counties && !trades.receipts.length);
     projectSyndications(c, s, service);
     return { result: null, pairs: [], mandates: null };
   }
   check(tick);
-  const paid = deliver(c, s, { ...service, funded: [] }, counties, order => tick.settle(banks, order));
+  const paid = deliver(c, s, trades, { ...service, funded: [] }, counties, order => tick.settle(banks, order));
   return { ...paid, mandates: null };
 }

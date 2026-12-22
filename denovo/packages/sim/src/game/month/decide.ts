@@ -56,8 +56,10 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           }
         };
         // Keep historical and idle timing. A primary lock must also
-        // capture the assembled queues before either party acts.
-        if (!work.loans.trade) decideIndustry();
+        // capture the assembled queues before either party acts. Banks that
+        // only trade with each other lock on the prior close either way.
+        const desk = work.loans.trade && !work.loans.bystander;
+        if (!desk) decideIndustry();
         work.depositFactors = null;
         work.loanOriginations = null;
         // Before the bank's first month nothing has been decided: what it asks for then comes with its charter.
@@ -136,7 +138,7 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (ctx.mode === 'stochastic') flagOperations(catalog, markets, state, ctx.month);
         state.decisions = next;
         lockPrimary(parts, work, state, ctx);
-        if (work.loans.trade) decideIndustry();
+        if (desk) decideIndustry();
         // Settings follow what was decided, and what was queued for the month is emptied.
         settleSettings(state.settings, next);
         // Applications whose day has come are decided on the bank as the last month left it, the game drawing on their odds; then this month's are filed (10 §7). Offices are filed as they are started, below.

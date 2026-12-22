@@ -19,18 +19,19 @@ import type { CycleEffects } from '../bank/cycle';
 import { treasuryYield, type MarketRates } from '../bank/market-rates';
 import { bulletPrice } from '../bank/securities-book';
 import { moveToward, postureWanted, premiumWanted } from '../agents/funding-rule';
-import { log, pow } from '../core/dmath';
+import { log } from '../core/dmath';
 import { MONTHS_PER_YEAR } from '../core/time';
 import { bunchingCap } from '../bank/thresholds';
 import { createLoanFlows, createLoanProductParams } from '../kernels/loan-grid';
 import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runoff } from '../kernels/loan-kernels';
 import { capitalPlan, planHolds, type BankCapital } from './capital';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
-import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
+import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type CreditConcentration, type IndustryCreditEnv, type Tightening } from './credit';
+import type { LoanMatch } from './loan-bids';
 import { traceLoanSources, type DeliveryCheck, type LoanSources } from './loan-delivery';
 import { readRetainedClose } from '../bank/retained-runoff';
 import { withRetainedRunoff, type IndustrySettlement } from './matched-book';
-import { TIER_SETS, type IndustryModel } from './model';
+import { monthlyPrepayment, TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
 import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, validRights, type IndustryState } from './state';
 
@@ -146,6 +147,10 @@ export interface OpenIndustryMonth {
    * These are a snapshot, before any further reservations or capital checks.
    */
   balances(bank: number): { readonly cash: number; readonly pretax: number; readonly maturing: number };
+  /** Every slice sold, in the market's order: replaces what `open` was given, where the market was cleared again on this month's end. */
+  rebid(state: IndustryState, matches: readonly LoanMatch[]): void;
+  /** Takes back a settlement that cannot be funded, to the last bit, so that another can be tried. */
+  unsettle(state: IndustryState): void;
   /** Measure this bank as it would close, before or after settlement. */
   funding(state: IndustryState, bank: number): IndustryFunding;
   /** Re-read current claims on provisional AI sales before funding. */
@@ -192,6 +197,8 @@ export interface IndustryMonth {
   readonly payoutHeld: Float64Array;
   /** How the banks' costs are built in a game; null where the month was built without the costs' config, and every bank's costs then keep their share of its assets as filed. */
   readonly costs: IndustryCosts | null;
+  /** What the credit pass reads a bank's concentration with, for the pass over the loans it traded (`matched-credit.ts`). */
+  readonly concentration: CreditConcentration | null;
 }
 
 /**
@@ -231,9 +238,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   const params = createLoanProductParams(B);
   books.forEach((book, p) => {
     params.floating[p] = book.floating ? 1 : 0;
-    // The share that leaves in a month beyond scheduled payments: the book's yearly turnover, less a straight-line payment.
-    const monthly = 1 - pow(1 - Math.min(0.999, book.runoff), 1 / MONTHS_PER_YEAR);
-    params.smm[p] = Math.max(0, monthly - 1 / book.termMonths);
+    params.smm[p] = monthlyPrepayment(book);
   });
   const community = Uint8Array.from(model.banks, (bank) => (bank.flags.communityBank ? 1 : 0));
   // Rates set again as loans age: the loans leaving a book's reset bucket, and each month one cycle's share of its oldest loans.
@@ -304,7 +309,8 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
   let ranOff: IndustryState | null = null;
   let runoffSlot = -1;
   let pending: OpenIndustryMonth | null = null;
-  const credit = createIndustryCredit(model, runs && funding?.concentration ? { totalCapital: (state, b) => runs.capital.measure(state, b).totalCapital, measure: createConcentrationMeasure(model, funding.concentration.guidance, funding.concentration.books) } : null);
+  const concentration: CreditConcentration | null = runs && funding?.concentration ? { totalCapital: (state, b) => runs.capital.measure(state, b).totalCapital, measure: createConcentrationMeasure(model, funding.concentration.guidance, funding.concentration.books) } : null;
+  const credit = createIndustryCredit(model, concentration);
   /** What a bank under an enforcement action does to turn around (14 §4.5); none where the month was built without the enforcement config. */
   const turnaround = funding?.enforcement ? { from: ENFORCEMENT_ACTIONS.indexOf(funding.enforcement.otherBanks.turnaroundFrom), standardsTighter: funding.enforcement.otherBanks.standardsTighter, growthAtMost: funding.enforcement.otherBanks.growthAtMost, costsPerMonth: funding.enforcement.otherBanks.costsTowardPeersMonths > 0 ? 1 / funding.enforcement.otherBanks.costsTowardPeersMonths : 0 } : null;
   const turned = (state: IndustryState, b: number): boolean => turnaround !== null && (state.enforcement[b] as number) >= turnaround.from;
@@ -968,6 +974,13 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     const fundingOf = (bank: number) => tick.funding(state, bank);
 
     let settled = false;
+    // What the settlement wrote over, in order.
+    let undo: (() => void)[] = [];
+    function put(array: { [at: number]: number }, at: number, value: number) {
+      const prior = Number(array[at]);
+      undo.push(() => { array[at] = prior; });
+      array[at] = value;
+    }
     let phase: 'lent' | 'busy' | 'accrued' = 'lent';
     function check(current: IndustryState, expected: 'lent' | 'accrued') {
       if (pending !== tick || state !== current || state.resultsAt !== slot || phase !== expected) throw new Error('Invalid industry month continuation');
@@ -1010,6 +1023,18 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         if (settled || !traced) throw new Error('Missing cleared loan sources');
         return traced.deliver(claims, fundingOf);
       },
+      rebid(current, matches) {
+        check(current, 'accrued');
+        if (settled || !traced) throw new Error('Missing cleared loan sources');
+        traced.replace(matches);
+      },
+      unsettle(current) {
+        check(current, 'accrued');
+        if (!settled) throw new Error('No industry settlement to take back');
+        for (const back of undo.reverse()) back();
+        undo = [];
+        settled = false;
+      },
       settle(current, order) {
         check(current, 'accrued');
         if (settled || !openingAcl) throw new Error('Industry loans already settled');
@@ -1024,28 +1049,37 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           if (!(after >= 0 && Number.isFinite(after))) throw new RangeError('Invalid matched allowance');
           return after;
         });
-        for (const { at, after } of transfers) state.sheet[at] = after;
-        for (const { cell, after } of reductions) state.loans.balance[cell] = after;
+        const held = state.matched;
+        undo = [() => {
+          if (held) state.matched = held;
+          else delete state.matched;
+        }];
+        for (const { at, after } of transfers) put(state.sheet, at, after);
+        for (const { cell, after } of reductions) put(state.loans.balance, cell, after);
         journal.forEach(({ bank, book, bp, line, carrying, nco, interest, fees, cash }, i) => {
           const at = bank * L, out = (slot * n + bank) * R;
           const reserve = Number(reserves[i]), change = reserve - Number(state.allowance[bp]);
-          state.sheet[line] = carrying;
-          state.allowance[bp] = reserve;
-          state.sheet[at + sheet.allowance] = Number(state.sheet[at + sheet.allowance]) + change;
-          provisionOf[bank] = Number(provisionOf[bank]) + change + nco / 100;
-          state.results[out + RESULT_AT.provision] = Number(provisionOf[bank]);
-          state.bookChargeOffs[book] = Number(state.bookChargeOffs[book]) + nco / 100;
+          put(state.sheet, line, carrying);
+          put(state.allowance, bp, reserve);
+          put(state.sheet, at + sheet.allowance, Number(state.sheet[at + sheet.allowance]) + change);
+          put(provisionOf, bank, Number(provisionOf[bank]) + change + nco / 100);
+          put(state.results, out + RESULT_AT.provision, Number(provisionOf[bank]));
+          put(state.bookChargeOffs, book, Number(state.bookChargeOffs[book]) + nco / 100);
           const lost = Number(creditClose[bank]) + nco / 100;
-          state.results[out + RESULT_AT.chargeOffs] = lost;
-          creditClose[bank] = lost;
-          if (observe) creditClose[n + bank] = Number(creditClose[n + bank]) + change;
+          put(state.results, out + RESULT_AT.chargeOffs, lost);
+          put(creditClose, bank, lost);
+          if (observe) put(creditClose, n + bank, Number(creditClose[n + bank]) + change);
           const trace = detail?.[bank];
-          if (trace) trace.loanIncome += interest / 100;
-          income[bank] = Number(income[bank]) + interest / 100;
-          feeIncome[bank] = Number(feeIncome[bank]) + fees / 100;
+          if (trace) {
+            const { loanIncome } = trace;
+            undo.push(() => { trace.loanIncome = loanIncome; });
+            trace.loanIncome += interest / 100;
+          }
+          put(income, bank, Number(income[bank]) + interest / 100);
+          put(feeIncome, bank, Number(feeIncome[bank]) + fees / 100);
           // balances and close add both income lines. Exclude them here
           // so a realization or noncash accretion never creates extra cash.
-          state.sheet[at + sheet.cash] = Number(state.sheet[at + sheet.cash]) + (cash - interest - fees) / 100;
+          put(state.sheet, at + sheet.cash, Number(state.sheet[at + sheet.cash]) + (cash - interest - fees) / 100);
         });
         if (matched.rights.length) state.matched = matched;
         else if (state.matched) delete state.matched;
@@ -1093,7 +1127,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return tick.close(state);
   }
 
-  return { decide, runOff, open, resolve, runs, brokeredLeaving, payoutHeld, costs };
+  return { decide, runOff, open, resolve, runs, brokeredLeaving, payoutHeld, costs, concentration };
 }
 
 /** The filed coverage follows a share of the capped outlook (6.13.6).

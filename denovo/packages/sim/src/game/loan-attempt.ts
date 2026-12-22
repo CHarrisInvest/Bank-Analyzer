@@ -10,6 +10,7 @@ import type { LoanListing, LoanMatch } from '../industry/loan-bids';
 import { fundLoanTrades, type FundingRefusal } from '../industry/loan-funding';
 import { marketBook, type Claims } from '../industry/loan-market';
 import type { IndustrySettlement } from '../industry/matched-book';
+import { removeSoldTiers } from '../industry/matched-credit';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryMonth, IndustryMonthEnv, OpenIndustryMonth } from '../industry/month';
 import type { IndustryRuns } from '../industry/runs';
@@ -30,13 +31,19 @@ interface Sealed {
   clear: Clearing;
   signed: Lock['signed'];
   claims: Claims;
+  /** The tape, where the player has no part in the month's market. */
+  alone: readonly LoanListing[] | null;
 }
 
 interface Lock {
   mandates: Mandates;
   signed: ReturnType<typeof lockLoanOrders>;
   listings: readonly LoanListing[];
+  /** On the opening stock: what of it is not the seller's to deliver. */
   claims: Claims;
+  /** The claims a bid must also leave, for what the month itself will
+   * repay. Read the tape under the same ones. Defaults to the claims. */
+  bidding?: Claims;
 }
 
 export interface LoanAttempt {
@@ -64,6 +71,11 @@ export interface LoanAttempt {
    * its inventory after ageing. Invalid evidence must throw instead. */
   withdraw(ctx: Context, match: LoanMatch, reason: 'stock' | 'pledge' | 'authority'): never;
   fund(ctx: Context, order: IndustrySettlement): ReturnType<OpenIndustryMonth['settle']>;
+  /** In place of deliver and fund where the market is the other banks'
+   * alone. A refusal clears it again on the same month's end, which is what
+   * replaying the month would come to: no more of the month depends on it. */
+  trade(ctx: Context, order: (deliveries: IndustrySettlement['deliveries']) => IndustrySettlement):
+    { bids: ReturnType<Clearing>; deliveries: IndustrySettlement['deliveries']; result: Settlement };
   close(ctx: Context): ReturnType<OpenIndustryMonth['close']>;
   /** Route host observations and transient reports through this queue. */
   defer(publish: () => void): void;
@@ -73,6 +85,11 @@ interface Market {
   catalog: Catalog;
   model: IndustryModel;
   runs: IndustryRuns;
+  /** The player neither sells, buys nor leads this month: nothing before
+   * the month's end reads who bought what, and nothing can refuse the month
+   * once it has begun. It is played on the game itself, once, as any other
+   * month is, and `trade` settles it. Only the panel's prior close is kept. */
+  alone?: boolean;
   /** buildRunner supplies its normal options with fresh MonthWork and
    * monthSteps closing over this attempt. No mutable work is shared. */
   build(attempt: LoanAttempt): TickRunnerOptions<GameState, BankConfig>;
@@ -173,20 +190,32 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
   } };
 }
 
+/** A working copy of the whole game. What is in the ledger is never
+ * written over: an entry or a closed period is added or trimmed whole
+ * (ledger.ts), so the copy takes its own lists of the same ones. */
+function tentative(state: GameState): GameState {
+  const { bank } = state, { ledger } = bank;
+  const copy = structuredClone({ ...state, bank: { ...bank, ledger: { ...ledger, journal: [] as typeof ledger.journal, periods: [] as typeof ledger.periods } } });
+  copy.bank.ledger.journal = ledger.journal.slice();
+  copy.bank.ledger.periods = ledger.periods.slice();
+  return copy;
+}
+
 /** Pass null for a driven path, projection or month without any possible
  * trade. Such months keep their original runner, scratch and service path.
  * No retry cap: at most two sides per AI and one withdrawal per sealed lot. */
 export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>, market: Market | null) {
   if (!market) return runner.advanceMonth(state);
   const { model, runs, catalog } = market;
-  const { industry: opening, meta: { monthIndex: month } } = state;
-  check(opening && state.status === 'active');
+  const { industry: prior, meta: { monthIndex: month } } = state;
+  check(prior && state.status === 'active');
+  const opening = market.alone ? structuredClone(prior) : prior;
   const buyers = new Set<Party>(), sellers = new Set<Party>(), withdrawn = new Set<LoanListing>();
   const refused: FundingRefusal[] = [];
   let sealed: Sealed | undefined;
 
   for (;;) {
-    const copy = structuredClone(state);
+    const copy = market.alone ? state : tentative(state);
     const industry = copy.industry;
     check(industry);
     const retry = new Error('Replace provisional loan trades');
@@ -194,6 +223,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     let tick: OpenIndustryMonth | undefined;
     let matched: Map<LoanMatch, LoanListing> | undefined;
     let sales: LoanMatch[] = [];
+    let cleared: ReturnType<Clearing> | undefined;
     let prepared: IndustrySettlement['deliveries'] | undefined;
     let rollSales: RollSales | undefined;
     let runoffSales: RunoffSales | undefined;
@@ -210,6 +240,33 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         ctx.month === month && ctx.phase === phase && ctx.mode === 'stochastic');
     }
 
+    function clearMarket(current: Sealed) {
+      const bids = current.clear(buyers, sellers, withdrawn);
+      // Pin the identity of each actual provisional trade before the
+      // caller builds aged delivery records from the clearing result.
+      const filled = new Map(bids.matches.filter(m => m.fills.length).map(m => [m, m.listing]));
+      matched = filled;
+      sales = [...filled.keys()].filter(m => m.listing.lot.owner !== 'player');
+      check(!current.alone || sales.length === filled.size);
+      for (const match of bids.matches) {
+        for (const fill of match.fills) Object.freeze(fill);
+        Object.freeze(match.fills);
+        if (match.look) Object.freeze(match.look);
+        if (match.shortfall) Object.freeze(match.shortfall);
+        Object.freeze(match);
+      }
+      Object.freeze(bids.matches);
+      cleared = bids;
+      return { bids, filled };
+    }
+
+    function refuse(rows: readonly FundingRefusal[]) {
+      for (const row of rows) {
+        (row.side === 'buy' ? buyers : sellers).add(row.bank);
+        refused.push(Object.freeze(row));
+      }
+    }
+
     const attempt: LoanAttempt = {
       opening, failed: new Set(buyers), refusals: refused.slice(),
       lock(ctx, make) {
@@ -217,7 +274,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         check(!lock);
         currentContext = ctx;
         if (!sealed) {
-          const { mandates, signed, listings, claims } = make();
+          const { mandates, signed, listings, claims, bidding = claims } = make();
           const terms = mandates.attempt();
           check(terms.month === month && (!signed || signed.month === month));
           // Sales re-read material files on every clearing. Bind that read
@@ -227,8 +284,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           } };
           const tape = listings.map(x => Object.freeze({ ...x, lot: Object.freeze({ ...x.lot }) }));
           const priorClaims = structuredClone(claims);
-          sealed = { mandates, signed: orders, claims: priorClaims, clear: loanClearing(catalog, model, opening, runs,
-            { ...terms, listings: tape, claims: priorClaims }, orders,
+          sealed = { mandates, signed: orders, claims: priorClaims, alone: market.alone ? tape : null, clear: loanClearing(catalog, model, opening, runs,
+            { ...terms, listings: tape, claims: structuredClone(bidding) }, orders,
             ctx.rngFor('credit', PARTICIPATION_BUYS)) };
         }
         lock = sealed;
@@ -236,20 +293,8 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       clear(ctx) {
         requirePhase(ctx, 'clearing');
         check(lock && !matched);
-        const bids = lock.clear(buyers, sellers, withdrawn);
-        // Pin the identity of each actual provisional trade before the
-        // caller builds aged delivery records from the clearing result.
-        matched = new Map(bids.matches.filter(m => m.fills.length).map(m => [m, m.listing]));
-        sales = [...matched.keys()].filter(m => m.listing.lot.owner !== 'player');
-        for (const match of bids.matches) {
-          for (const fill of match.fills) Object.freeze(fill);
-          Object.freeze(match.fills);
-          if (match.look) Object.freeze(match.look);
-          if (match.shortfall) Object.freeze(match.shortfall);
-          Object.freeze(match);
-        }
-        Object.freeze(bids.matches);
-        const whole = [...matched.keys()].filter(m => m.listing.lot.owner === 'player' && m.listing.right === 'whole');
+        const { bids, filled } = clearMarket(lock);
+        const whole = [...filled.keys()].filter(m => m.listing.lot.owner === 'player' && m.listing.right === 'whole');
         if (whole.length) {
           check(lock.signed);
           rollSales = traceWholeSales(catalog, copy, lock.signed, whole,
@@ -265,8 +310,9 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       open(ctx, panel, env) {
         requirePhase(ctx, 'originations');
         check(matched && !tick && lock);
+        const { claims, alone: listings } = lock;
         tick = panel.open(industry, env, sales.length
-          ? { catalog, opening, month, claims: lock.claims, matches: sales } : undefined);
+          ? { catalog, opening, month, claims, matches: sales, ...(listings && { listings }) } : undefined);
       },
       accrue(ctx) {
         requirePhase(ctx, 'opex');
@@ -303,7 +349,10 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         check(tick && accrued && !funded && matched);
         if (!sales.length) return [];
         const result = tick.deliver(industry, claims);
-        if (result.refused) return attempt.withdraw(ctx, result.refused, result.reason);
+        if (result.refused) {
+          for (const match of result.others) withdrawn.add(match.listing);
+          return attempt.withdraw(ctx, result.refused, result.reason);
+        }
         prepared = result.deliveries.slice();
         return result.deliveries;
       },
@@ -327,12 +376,11 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         } else check(!order.deliveries.some(d => d.match.listing.lot.owner === 'player' && d.match.listing.right === 'whole'));
         const result = fundLoanTrades(model, industry, tick, order, lock.mandates.attempt().room, refused);
         if (!result.funded) {
-          for (const row of result.refusals) {
-            (row.side === 'buy' ? buyers : sellers).add(row.bank);
-            refused.push(Object.freeze(row));
-          }
+          refuse(result.refusals);
           throw retry;
         }
+        // Before the next lock reads the pools these slices came out of.
+        removeSoldTiers(catalog, model, industry, actual);
         if (player) {
           settlePlayerSales(catalog, copy, lock.signed, player.reserved, order.deliveries, result.settlement, player);
           const primaries = JSON.stringify(order.deliveries.filter(d => d.primary).map(d => d.match));
@@ -344,6 +392,44 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         }
         funded = true;
         return result.settlement;
+      },
+      trade(ctx, order) {
+        requirePhase(ctx, 'corporate');
+        check(tick && accrued && !funded && matched && lock?.alone);
+        const { mandates } = lock, { plans = [], exposure = [] } = mandates.attempt().room;
+        // The slices were followed from the first clearing, if it sold any.
+        const followed = sales.length > 0;
+        for (;;) {
+          const count = buyers.size + sellers.size + withdrawn.size;
+          // A refusal leaves nothing cleared: the market is made again.
+          const bids = cleared ?? clearMarket(lock).bids;
+          let deliveries: IndustrySettlement['deliveries'] = [];
+          if (followed) {
+            tick.rebid(industry, sales);
+            const result = tick.deliver(industry, new Map());
+            if (result.refused) {
+              for (const match of [result.refused, ...result.others]) withdrawn.add(match.listing);
+              cleared = undefined;
+              check(count < buyers.size + sellers.size + withdrawn.size);
+              continue;
+            }
+            deliveries = result.deliveries;
+          }
+          const batch = order(deliveries);
+          check(batch.month === month && batch.catalog === catalog &&
+            batch.deliveries.length === sales.length && batch.deliveries.every((d, i) => d === deliveries[i] && d.match === sales[i]));
+          const result = fundLoanTrades(model, industry, tick, batch, { plans, exposure }, refused);
+          if (result.funded) {
+            // Before the next lock reads the pools these slices came out of.
+            removeSoldTiers(catalog, model, industry, deliveries);
+            funded = true;
+            return { bids, deliveries, result: result.settlement };
+          }
+          if (result.refusals.every(row => row.stage === 'funded')) tick.unsettle(industry);
+          refuse(result.refusals);
+          cleared = undefined;
+          check(count < buyers.size + sellers.size + withdrawn.size);
+        }
       },
       close(ctx) {
         requirePhase(ctx, 'corporate');
@@ -363,9 +449,9 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     let report: TickReport;
     try {
       report = createTickRunner(market.build(attempt)).advanceMonth(copy);
-      check(closed && progress === buyers.size + sellers.size + withdrawn.size);
+      check(closed && (market.alone || progress === buyers.size + sellers.size + withdrawn.size));
     } catch (error) {
-      if (error !== retry) throw error;
+      if (error !== retry || market.alone) throw error;
       if (progress === buyers.size + sellers.size + withdrawn.size)
         throw new Error('Repeated loan funding refusal', { cause: error });
       continue;
@@ -376,6 +462,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     // The clock, invariants and all normal steps have finished. Observer
     // errors propagate outside the retry boundary. Preserve root identity.
     for (const publish of effects) publish();
+    if (market.alone) return report;
     for (const key of Object.keys(state)) if (!Object.hasOwn(copy, key)) Reflect.deleteProperty(state, key);
     Object.assign(state, copy);
     return report;

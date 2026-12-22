@@ -105,6 +105,10 @@ function balances(c: Catalog, model: IndustryModel, month: number, source: reado
   });
 }
 
+/** A few thousand plain rows, several times a month: copied by hand. */
+const copyPlans = <P extends { readonly orders: readonly object[] }>(plans: readonly P[]): P[] =>
+  plans.map(p => ({ ...p, orders: p.orders.map(o => ({ ...o })) }));
+
 type Opening = Pick<FormationLock, 'month' | 'mode' | 'rates' | 'market' | 'conditions'> & {
   readonly material: Pick<MaterialBook, 'loans'>;
   readonly player: NonNullable<LoanReservations['player']>;
@@ -142,14 +146,14 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
   for (const row of exposure) check(row.buyer === 'player' || s.closed[row.buyer] === -1);
   const funds = { cash: amount(player.cash), principal: amount(player.principal), perBorrower: amount(player.perBorrower) };
   const terms = structuredClone({ month, mode, rates, market, conditions } as const);
-  const attempt = () => structuredClone({ ...terms, room: { plans, exposure, player: funds } });
+  const attempt = () => ({ ...structuredClone(terms), room: { plans: copyPlans(plans), exposure: exposure.map(x => ({ ...x })), player: { ...funds } } });
 
   /** Use only the approved fills for this entire lock, once the final
    * attempt is known. Nothing from a superseded batch is subtracted.
    * Player closings and paid looks are monthly, outside AI mandates. */
   function close(remaining: LoanReservations, approved: Approved = {}): LoanMandates {
     const { matches = [], funded = [], ordinary = [] } = approved;
-    const next = structuredClone(plans);
+    const next = copyPlans(plans);
     const bank = new Map(next.map(p => [p.bank, p]));
     const names = new Map(exposure.map(row => [row.buyer + ':' + row.borrower, row]));
     const batch = remaining.batch;

@@ -116,7 +116,8 @@ import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { GROWTH_AT } from '../regional/state';
 import { monthSteps } from './month';
 import { advanceLoanMonth } from './loan-attempt';
-import { hasLoanDesk, type LoanJournal } from './month/loans';
+import { createMatchedCredit } from '../industry/matched-credit';
+import { canTrade, hasLoanDesk, loanPlans, type LoanJournal } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
@@ -418,7 +419,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
   const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts };
-  const industryMonth = industry ? createIndustryMonth(industry, industryFunding, options.observeIndustry) : null;
+  /** A month still to be accepted holds its lines back until it is. */
+  let observeLine = options.observeIndustry;
+  const industryMonth = industry ? createIndustryMonth(industry, industryFunding, observeLine && (line => observeLine?.(line))) : null;
+  const matchedCredit = industry && industryMonth ? createMatchedCredit(catalog, industry, industryMonth.concentration) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   /** The media markets marketing is bought in, and the other banks' budgets (11 §4.2, §5). */
@@ -436,7 +440,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
   const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, costs: config.industryCosts, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
   const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing };
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, matchedCredit, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing };
   const marketingParts: MarketingParts = { catalog, media, markets, franchise, incomeAreas };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
@@ -498,21 +502,26 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     const runner = createTickRunner<GameState, BankConfig>(tick);
     return {
       advanceMonth(state: GameState) {
-        const runs = industryMonth?.runs;
-        if (mode === 'stochastic' && !work.driven && industry && runs && hasLoanDesk(state)) {
-          const model = industry;
-          return advanceLoanMonth(state, runner, { catalog, model, runs, build(attempt) {
-            const observe = options.observeIndustry, publish = options.observeLoanJournal;
-            const panel = observe ? createIndustryMonth(model, industryFunding,
-              line => attempt.defer(() => observe(line))) : industryMonth;
-            const active = { ...parts, industryMonth: panel };
-            const next = createMonthWork(active);
-            next.loans.trade = { attempt, prior: state, ...(publish && { publish }) };
-            const report = work.profitReport;
-            if (report) next.profitReport = close => attempt.defer(() => report(close));
-            return { ...tick, steps: monthSteps(active, next) };
-          } });
+        const runs = industryMonth?.runs, publish = options.observeLoanJournal;
+        const live = mode === 'stochastic' && !work.driven && industry && runs ? { model: industry, runs } : null;
+        const plans = live ? loanPlans(parts, state) : undefined;
+        const leads = hasLoanDesk(state);
+        if (live && plans && (leads || canTrade(catalog, plans))) {
+          const observe = options.observeIndustry;
+          try {
+            return advanceLoanMonth(state, runner, { catalog, ...live, alone: !leads, build(attempt) {
+              if (observe) observeLine = line => attempt.defer(() => observe(line));
+              const next = createMonthWork(parts);
+              next.loans.trade = { attempt, prior: { ...state, industry: attempt.opening }, ...(publish && { publish }) };
+              const report = work.profitReport;
+              if (report) next.profitReport = close => attempt.defer(() => report(close));
+              return { ...tick, steps: monthSteps(parts, next) };
+            } });
+          } finally {
+            observeLine = observe;
+          }
         }
+        work.loans = { ...(plans && { plans }), ...(live && publish && { publish }) };
         try {
           return runner.advanceMonth(state);
         } finally {

@@ -8,6 +8,8 @@ export const loanMarketSchema = versioned(1, {
   margin: z.number().min(0).max(1),
   adjustment: share,
   cashShare: share,
+  /** Held back of a slice beyond its month's payments, for what falls behind or is lost before delivery. */
+  reserve: share,
   /** The least a slice must be to be listed, cents. */
   smallestCents: z.number().int().positive().safe(),
   /** The most slices listed in a month by every bank together. */

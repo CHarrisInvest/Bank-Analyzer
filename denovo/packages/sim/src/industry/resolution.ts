@@ -34,14 +34,16 @@
  */
 import { CAMELS_COMPONENTS, CRA_RATINGS, ENFORCEMENT_ACTIONS, PCA_CATEGORIES, type FailureReason, type IndustryCostsConfig, type LoanProduct, type ResolutionConfig, type ResolutionKind } from '@denovo/config';
 import { RATING_SLOTS } from '../bank/camels';
+import { instId } from '../core/ids';
 import type { Rng } from '../core/rng';
 import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { BANK, CHANNEL, type MarketModel } from '../markets/model';
 import type { MarketState } from '../markets/state';
 import type { IndustryCapital } from './capital';
 import { mergeCosts } from './costs';
+import { assumeMatchedLoan } from './matched-loans';
 import type { IndustryModel } from './model';
-import { FUND_AT, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, type FailedBank, type IndustryState } from './state';
+import { FUND_AT, indexRights, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, type FailedBank, type IndustryState } from './state';
 
 const QUARTERS_PER_YEAR = 4;
 const COMPOSITE = CAMELS_COMPONENTS.length;
@@ -416,6 +418,9 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
         const owed = value(state, failed, (books[p] as (typeof books)[number]).line);
         if (!(owed > 0)) continue;
         const own = value(state, buyer, (books[p] as (typeof books)[number]).line);
+        // A title is on the line and in no cohort: the pools blend by what is in them.
+        const pooled = ordinary(state, failed, p);
+        const mixed = pooled + ordinary(state, buyer, p);
         const fromAt = (failed * B + p) * perBook;
         const intoAt = (buyer * B + p) * perBook;
         for (let c = 0; c < perBook; c++) {
@@ -430,7 +435,7 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
           grid.balance[i] = total;
         }
         for (let s = 0; s < LATE_SLOTS; s++) state.late[(buyer * B + p) * LATE_SLOTS + s] = (state.late[(buyer * B + p) * LATE_SLOTS + s] as number) + (state.late[(failed * B + p) * LATE_SLOTS + s] as number);
-        const share = owed / (own + owed);
+        const share = pooled === owed && mixed === own + owed ? owed / (own + owed) : mixed > 0 ? Math.max(0, pooled) / mixed : 0;
         const bp = buyer * B + p;
         const fp = failed * B + p;
         state.risk[bp] = (state.risk[bp] as number) + ((state.risk[fp] as number) - (state.risk[bp] as number)) * share;
@@ -465,6 +470,36 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
       add(state, buyer, sheet.plugBorrowing, -cash);
     }
     return assumed;
+  }
+
+  /** A bank's own pool of a book: its line less the loans it holds by title. */
+  const ordinary = (state: IndustryState, bank: number, p: number) =>
+    state.matched?.positions[bank * B + p]?.ordinary ?? Number(state.sheet[bank * L + Number(books[p]?.line)]);
+
+  /**
+   * The titles a closed bank held go where its loans went: to the buyer of the whole bank, slot by
+   * slot at the same face, basis and claims, or to its receiver, which is outside the banks. Read
+   * the pools before the closed bank's books are emptied and pass them here after. The buyer's line
+   * is its pools and its titles to the cent, whatever adding the two lines rounded to. A title no
+   * bank and no player has any part in is the receiver's alone and is serviced here no longer.
+   */
+  function reassignTitles(state: IndustryState, failed: number, buyer: number, pools: Float64Array | null): void {
+    if (!state.matched) return;
+    const from = instId(failed), to = pools ? instId(buyer) : 'outside';
+    const rights = state.matched.rights.map((right) => (right.loan.shares.some((share) => share.owner === from) ? { ...right, loan: assumeMatchedLoan(right.loan, from, to) } : right))
+      .filter(({ loan }) => loan.shares.some((share) => share.owner !== 'outside'));
+    const before = state.matched.positions;
+    delete state.matched;
+    if (rights.length === 0) return;
+    const positions = indexRights(model, state, rights);
+    for (const [key, position] of Object.entries(positions)) {
+      const bp = Number(key);
+      const bank = Math.floor(bp / B);
+      const at = bank * L + Number(books[bp % B]?.line);
+      position.ordinary = bank === buyer && pools ? pools[bp % B] as number : before[bp]?.ordinary ?? Number(state.sheet[at]);
+      state.sheet[at] = position.ordinary + (position.face + position.basis) / 100;
+    }
+    state.matched = { rights, positions };
   }
 
   /** A closed bank's books emptied, and every record of it cleared but its results. */
@@ -652,6 +687,7 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
       const covered = choice.kind === 'wholeBank' || choice.kind === 'allDeposits' || systemic;
       const keptShare = f.deposits > 0 ? (covered ? 1 : (f.insured + choice.recovery * f.uninsured) / f.deposits) : 1;
       const buyer = choice.bid?.bidder ?? -1;
+      let titles: Float64Array | null = null;
       if (buyer >= 0 && choice.bid) {
         const before = marketState ? marketDeposits(marketState, buyer) : 0;
         let buyerDomestic = 0;
@@ -662,6 +698,8 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
         const uninsuredKept = covered ? f.uninsured : choice.recovery * f.uninsured;
         const failedAssets = assetsOf(state, bank);
         const buyerAssets = assetsOf(state, buyer);
+        // What the two pools come to: a book the buyer takes nothing of stays its own.
+        titles = whole && state.matched ? Float64Array.from(books, (book, p) => ordinary(state, buyer, p) + (value(state, bank, book.line) > 0 ? ordinary(state, bank, p) : 0)) : null;
         const assumed = absorb(state, bank, buyer, keptShare, uninsuredKept, whole, discounts, choice.bid.premium * premiumBase);
         // Its people and what they cost go with it: all of them with the whole bank, and with its deposits alone the share of its assets they came to.
         if (parts.costs) mergeCosts(parts.costs, state, bank, buyer, whole ? 1 : Math.min(1, assumed / Math.max(1, failedAssets)), { failed: failedAssets, buyer: buyerAssets, after: assetsOf(state, buyer) });
@@ -696,6 +734,7 @@ export function createIndustryResolution(model: IndustryModel, markets: MarketMo
         payoffCost: quoted.payoff,
       };
       empty(state, bank, env.month);
+      reassignTitles(state, bank, buyer, titles);
       if (env.fund) {
         state.fund[FUND_AT.balance] = (state.fund[FUND_AT.balance] as number) - choice.cost;
         state.fund[FUND_AT.losses] = (state.fund[FUND_AT.losses] as number) + choice.cost;

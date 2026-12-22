@@ -163,6 +163,15 @@ export function successor(state: IndustryState, bank: InstId): InstId | null {
  * office proxy also uses ci_term but cannot deliver a domestic business loan.
  */
 export function marketBook(c: Catalog, product: number): string | undefined {
+  // The desk asks for every order of every bank: read the routes once.
+  const known = routes.get(c) ?? c.loans.map((_, i) => routeOf(c, i));
+  routes.set(c, known);
+  return known[product];
+}
+
+const routes = new WeakMap<Catalog, readonly (string | undefined)[]>();
+
+function routeOf(c: Catalog, product: number): string | undefined {
   const p = c.loans[product];
   if (!p || p.guarantee) return;
   if (p.id === 'auto_direct' || p.id === 'auto_indirect') return 'auto';

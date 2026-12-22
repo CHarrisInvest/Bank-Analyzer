@@ -30,6 +30,7 @@ export interface ParticipantPair {
   readonly member: number;
   readonly pair: number;
 }
+/** The bank is -1 for a receiver's: outside the banks, so in no array here. */
 type Piece = { bank: number; market: number; county: number; pair: number; amount: number };
 /** One owner's part of a traded slice, at carrying amount in cents. The
  * seller is the AI bank whose borrowers these are, or -1 for the player. */
@@ -42,6 +43,8 @@ interface Layout {
 }
 /** What left a seller's ordinary book this month, and how much of it left the banks. */
 interface Removal { bank: number; market: number; removed: number; outside: number }
+
+const ofBank = (p: Piece) => p.bank !== -1 && p.amount > 0;
 
 function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid participant geography');
@@ -69,7 +72,7 @@ function change(held: number, delta: number, terms: number) {
   return after;
 }
 
-function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign: 1 | -1) {
+function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign: 1 | -1, thinned = false) {
   const M = model.loanMarkets.length, C = model.counties, n = s.owner.length;
   const local = new Map<number, number>();
   for (const piece of pieces) if (piece.pair >= 0) {
@@ -83,7 +86,7 @@ function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign
     const remote = pieces.filter(p => p.market === m && p.pair < 0);
     if (!remote.length) return;
     const byCounty = new Float64Array(C), byBank = new Float64Array(n);
-    let unknown = 0, total = 0, weights = 0;
+    let unknown = 0, total = 0, weights = 0, short = 0;
     for (const { county, bank, amount } of remote) {
       if (county < 0) unknown = cents(unknown + amount);
       else byCounty[county] = cents(Number(byCounty[county]) + amount);
@@ -102,7 +105,12 @@ function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign
     for (let c = 0; c < C; c++) {
       const at = c * M + m;
       const amount = Number(byCounty[c]) + unknown * (weights > 0 ? Number(stock[c]) / weights : 1 / C);
-      s.loanRemote[at] = change(Number(s.loanRemote[at]), sign * amount / 100, terms);
+      const held = Number(s.loanRemote[at]), delta = sign * amount / 100;
+      // A receiver thins the pool evenly (resolution.ts). Once one has, what a county
+      // no longer has of these pieces comes from the others, as in shift.
+      const gap = thinned && held + delta < -Number.EPSILON * terms * Math.max(held, -delta) ? -delta - held : 0;
+      short += gap;
+      s.loanRemote[at] = gap ? 0 : change(held, delta, terms);
       after += Number(s.loanRemote[at]);
     }
     for (let b = 0; b < n; b++) {
@@ -110,6 +118,11 @@ function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign
       check(share >= 0 && share <= 1);
       byBank[b] = change(share * total, sign * Number(byBank[b]) / 100, terms);
       owned += Number(byBank[b]);
+    }
+    if (short) {
+      check(after > 0 && Math.abs(after - short - owned) < MARKET_TOLERANCE);
+      for (let c = 0; c < C; c++) s.loanRemote[c * M + m] = Number(s.loanRemote[c * M + m]) * (owned / after);
+      after = owned;
     }
     check(Math.abs(after - owned) < MARKET_TOLERANCE && (after === 0) === (owned === 0));
     for (let b = 0; b < n; b++) s.remoteShare[b * M + m] = owned ? Number(byBank[b]) / owned : 0;
@@ -288,7 +301,7 @@ function release(model: MarketModel, s: MarketState, removals: readonly Removal[
  * Primaries keep the borrower's own county. Traded slices follow layout. */
 export function participantCounties(catalog: Catalog, model: MarketModel, industry: IndustryModel,
   state: MarketState, banks: IndustryState, opening: Files, prior: readonly ParticipantPair[] = []) {
-  const B = industry.books.length, month = banks.creditMonths;
+  const B = industry.books.length, month = banks.creditMonths, thinned = banks.closed.some(m => m !== -1);
   const files = (list: Files) => {
     const index = new Map(list.map(f => [f.id, f]));
     check(index.size === list.length);
@@ -344,8 +357,11 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     check(market >= 0 && loan.shares[0]?.owner === 'player');
     return loan.shares.slice(1).map(({ owner, original, basis }, i): Piece => {
       check(typeof original === 'number');
-      holder(owner);
-      const { native, inherited } = officeIn(county, original, owner);
+      // A payoff leaves the part with the failed subscriber's receiver. Its
+      // place is still on record, and keeps this list in slot order.
+      const bank = owner === 'outside' ? -1 : owner;
+      if (bank !== -1) holder(bank);
+      const { native, inherited } = officeIn(county, original, Number(bank));
       let pair = native;
       if (native < 0 && county >= 0) {
         // A bank that buys twice into one credit keeps its first place.
@@ -360,8 +376,8 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
           pair = saved;
         }
       }
-      if (pair >= 0) check(model.pairCounty[pair] === county && ownerOf(state, Number(model.pairBank[pair])) === owner);
-      return { market, bank: owner, pair, county, amount: cents(Number(amounts[i + 1]) + basis) };
+      if (pair >= 0) check(model.pairCounty[pair] === county && (bank === -1 || ownerOf(state, Number(model.pairBank[pair])) === bank));
+      return { market, bank: Number(bank), pair, county, amount: cents(Number(amounts[i + 1]) + basis) };
     });
   }
   /** The banks' parts of a traded slice. A loan whose book is no county
@@ -414,7 +430,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     }
     const county = location(loan, before), pieces = allocate(loan, county, links);
     due.set(loan.id, { loan, county, pieces });
-    held.push(...pieces.filter(p => p.amount > 0));
+    held.push(...pieces.filter(ofBank));
   }
 
   check(used.size === links.size);
@@ -422,7 +438,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
   const pooled = slices.length ? layout(model, industry, state, slices) : null;
   // A primary's own counties come out first and exactly, as they do alone.
   function strip(s: MarketState) {
-    if (held.length) move(model, s, held, -1);
+    if (held.length) move(model, s, held, -1, thinned);
     if (pooled) shift(model, s, pooled, -1);
   }
   let cleared = false, applied = false;
@@ -515,18 +531,18 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       rows.forEach((r, i) => {
         const p = old.pieces[i - 1];
         const amount = Number(removed[i]);
-        check('slot' in r && r.slot === i && (!i || r.owner === p?.bank));
+        check('slot' in r && r.slot === i && (!i || (p && r.owner === (p.bank === -1 ? 'outside' : p.bank))));
         check(amount === service.movements.reduce((sum, move) => cents(sum + cents(Number(move.removed[i]))), 0));
         check(r.disposed === r.proceeds + r.inKind);
         if (!p) return;
         check(service.desk.row.holding[i - 1] === r.principal);
         const left = cents(r.principal + r.basis);
-        if (amount || left !== p.amount) reduced = true;
-        if (left && !sale) remaining.push({ ...p, amount: left });
+        if (p.bank !== -1 && (amount || left !== p.amount)) reduced = true;
+        if (left && !sale && p.bank !== -1) remaining.push({ ...p, amount: left });
       });
       if (sale) {
         reduced = true;
-        remaining.push(...allocate(final, county, known, fresh).filter(p => p.amount > 0));
+        remaining.push(...allocate(final, county, known, fresh).filter(ofBank));
       }
     }
     check(!resold.size);
@@ -599,7 +615,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     if (pooled || ending.length || removals.length) {
       const next = copy(state);
       next.loanOther = state.loanOther.slice();
-      const pieces = remaining.concat(added).filter(p => p.amount > 0);
+      const pieces = remaining.concat(added).filter(ofBank);
       reconcile([...pieces, ...ending]);
       strip(next);
       if (removals.length) release(model, next, removals);
@@ -611,7 +627,7 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       const next = copy(state);
       // Replace full endpoints in one pass, so a last cent after a
       // large payment isn't the difference of two large dollar floats.
-      if (reduced) move(model, next, held, -1);
+      if (reduced) move(model, next, held, -1, thinned);
       move(model, next, reduced ? remaining.concat(added) : added, 1);
       commit(state, next);
     }

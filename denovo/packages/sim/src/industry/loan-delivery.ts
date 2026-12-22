@@ -2,7 +2,7 @@
  * passes. These witnesses live only as long as the open industry month. */
 import type { Catalog } from '../bank/catalog';
 import { cents } from '../core/money';
-import { sameListing, type LoanMatch } from './loan-bids';
+import { sameListing, type LoanListing, type LoanMatch } from './loan-bids';
 import { deliverableLots, marketBook, type Claims, type LoanLot } from './loan-market';
 import type { IndustrySettlement } from './matched-book';
 import type { IndustryModel } from './model';
@@ -15,12 +15,17 @@ export interface LoanSources {
   readonly opening: IndustryState;
   readonly claims: Claims;
   readonly matches: readonly LoanMatch[];
+  /** The rest of the tape, where the market may be cleared again on the
+   * same month's end: every slice is followed, sold yet or not. */
+  readonly listings?: readonly LoanListing[];
 }
 
 type Delivery = IndustrySettlement['deliveries'][number];
 export type DeliveryCheck =
-  | { deliveries: Delivery[]; refused?: never; reason?: never }
-  | { refused: LoanMatch; reason: 'stock' | 'pledge'; deliveries?: never };
+  | { deliveries: Delivery[]; refused?: never; reason?: never; others?: never }
+  /** The first in B order, then every other that cannot be delivered with
+   * it gone. One replay of the month withdraws them all. */
+  | { refused: LoanMatch; reason: 'stock' | 'pledge'; others: readonly LoanMatch[]; deliveries?: never };
 type Removal = { cell: number; principal: number };
 export type LoanRemovals = ReadonlyMap<LoanMatch, readonly Removal[]>;
 
@@ -54,12 +59,13 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
   check(opening !== s && opening.creditMonths === month && s.creditMonths === month + 1);
   const atLock = coverage(model, opening, source, source.claims, opening.loans.fresh);
   const seen = new Set<string>();
-  const tracked = source.matches.map(match => {
-    const { lot } = match.listing;
+  const followed = new Set([...source.matches.map(m => m.listing), ...source.listings ?? []]);
+  const tracked = [...followed].map(listing => {
+    const { lot } = listing;
     const { cell, bucket, tier } = lot;
     const key = cell + ':' + tier;
     const prior = atLock(lot, cell);
-    check(prior && match.listing.month === month && match.fills.length && !seen.has(key) &&
+    check(prior && listing.month === month && !seen.has(key) &&
       prior.bucket === bucket && prior.coupon === lot.coupon && prior.remaining === lot.remaining &&
       prior.principal >= lot.principal && prior.partial >= lot.partial && lot.agent === undefined && lot.material === undefined);
     seen.add(key);
@@ -70,16 +76,21 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
       (prior.remaining > 1 || !surviving));
     const width = bucket === g.buckets - 1 ? Infinity : Number(g.scheme.widthsMonths[bucket]);
     check(width >= 1);
-    const sold = match.fills.reduce((n, f) => cents(n + f.principal), 0);
-    check(sold > 0 && match.unfilled >= 0 &&
-      sold + match.unfilled === (match.listing.right === 'part' ? lot.partial : lot.principal));
-    return { match, bid: structuredClone(match), prior, initial, surviving, remaining, width, sold };
+    return { listing, prior, initial, surviving, remaining, width };
   });
+  function seal(match: LoanMatch) {
+    const { lot, right } = match.listing;
+    const sold = match.fills.reduce((n, f) => cents(n + f.principal), 0);
+    check(match.fills.length && sold > 0 && match.unfilled >= 0 &&
+      sold + match.unfilled === (right === 'part' ? lot.partial : lot.principal));
+    return { match, bid: structuredClone(match), sold };
+  }
+  let bids = source.matches.map(seal);
 
   // Observe immediately after ageSeasoning. It moves the old stock
   // oldest first, with the exact bucket-zero subtraction shown here.
   return (volume: Float64Array) => {
-    const aged = tracked.map(row => {
+    const aged = new Map(tracked.map(row => {
       const { cell, bucket } = row.prior;
       const fresh = bucket ? 0 : Number(volume[cell / g.buckets]);
       const moved = (row.surviving + fresh - fresh) / row.width;
@@ -90,16 +101,19 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
         check(old >= 0 && Number.isFinite(old));
         return [{ at, dollars, balance, old, coupon: g.coupon[at], term: g.remTerm[at] }];
       });
-      return { ...row, portions };
-    });
+      return [row.listing, { ...row, portions }] as const;
+    }));
 
     function prepare(claims: Claims, funding: (bank: number) => IndustryFunding) {
       const current = coverage(model, s, source, claims, volume);
       const used = new Map<string, number>(), pledged = new Map<number, number>();
       const terms = new Map<number, IndustryFunding>();
       const removals = new Map<LoanMatch, Removal[]>();
-      const deliveries: Delivery[] = [];
-      for (const { match, bid, initial, prior, sold, remaining, portions } of aged) {
+      const deliveries: Delivery[] = [], refused: { match: LoanMatch; reason: 'stock' | 'pledge' }[] = [];
+      for (const { match, bid, sold } of bids) {
+        const row = aged.get(match.listing);
+        check(row);
+        const { initial, prior, remaining, portions } = row;
         // C15 seals these objects at clearing. Check the same boundary
         // for a direct panel caller before trusting its delivery again.
         check(match.listing.month === month && sameListing(match.listing, bid.listing) &&
@@ -113,7 +127,7 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
         check(typeof owner === 'number');
         const part = match.listing.right === 'part';
         let stock = 0;
-        const take: Removal[] = [];
+        const take: Removal[] = [], taken: [string, number][] = [];
         for (const { at, dollars, balance, old, coupon, term } of portions) {
           check(g.balance[at] === balance && g.coupon[at] === coupon && g.remTerm[at] === term);
           const now = current(prior, at);
@@ -130,30 +144,43 @@ export function traceLoanSources(model: IndustryModel, s: IndustryState, source:
           const remove = part ? available : Math.min(available, Math.max(0, sold - stock));
           if (remove) {
             take.push({ cell: at, principal: remove });
-            used.set(key, cents(earlier + remove));
+            taken.push([key, cents(earlier + remove)]);
           }
           stock = cents(stock + available);
         }
-        if (stock < sold || (part && stock === sold)) return { refused: match, reason: 'stock' as const };
+        if (stock < sold || (part && stock === sold)) {
+          refused.push({ match, reason: 'stock' });
+          continue;
+        }
         const pledgedFace = cents((pledged.get(owner) ?? 0) + sold);
         const view = terms.get(owner) ?? funding(owner);
         terms.set(owner, view);
         const { capacity, owed } = view;
         check(Number.isFinite(capacity) && Number.isFinite(owed) && capacity >= 0 && owed >= 0);
-        if (pledgedFace / 100 > capacity - owed) return { refused: match, reason: 'pledge' as const };
+        if (pledgedFace / 100 > capacity - owed) {
+          refused.push({ match, reason: 'pledge' });
+          continue;
+        }
         pledged.set(owner, pledgedFace);
+        for (const [key, face] of taken) used.set(key, face);
         removals.set(match, take);
         deliveries.push(Object.freeze({ match, stock, remaining }));
       }
-      return { deliveries, removals };
+      const [first, ...others] = refused;
+      return first ? { refused: first.match, reason: first.reason, others: others.map(x => x.match) } : { deliveries, removals };
     }
 
     let prepared: Delivery[] | undefined;
     return {
+      /** The same slices at the same month's end, cleared again. */
+      replace(matches: readonly LoanMatch[]): void {
+        bids = matches.map(seal);
+        prepared = undefined;
+      },
       deliver(claims: Claims, funding: (bank: number) => IndustryFunding): DeliveryCheck {
         check(!prepared);
         const result = prepare(claims, funding);
-        if (result.refused) return { refused: result.refused, reason: result.reason };
+        if (result.refused) return { refused: result.refused, reason: result.reason, others: result.others };
         prepared = result.deliveries.slice();
         return { deliveries: result.deliveries };
       },

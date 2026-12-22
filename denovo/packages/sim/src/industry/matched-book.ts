@@ -12,7 +12,7 @@ import type { LoanRemovals } from './loan-delivery';
 import { deliverableLots, marketBook, type Claims } from './loan-market';
 import { issueMatchedLoans, serviceMatchedLoan, type MatchedMonth, type MatchedLoan } from './matched-loans';
 import type { IndustryModel } from './model';
-import { indexRights, validRights, type IndustryState } from './state';
+import { indexRights, validRights, type IndustryRights, type IndustryState } from './state';
 
 // A payment deferral or term change restores payment without a cure
 // receipt or a write-off. The material action must supply this evidence.
@@ -33,6 +33,14 @@ export interface IndustrySettlement {
   readonly claims: Claims;
   /** Exactly one receipt per outstanding right, including claims only. */
   readonly receipts: readonly (MatchedMonth | LedReceipt | RetainedReceipt)[];
+}
+
+/** A title apart from the one it came from. Thousands are carried each
+ * month and most are plain rows: only those with a past are cloned. */
+function detached(right: IndustryRights['rights'][number]): IndustryRights['rights'][number] {
+  const { loan } = right;
+  if (loan.primary || loan.placements || loan.claims.length) return structuredClone(right);
+  return { ...right, loan: { ...loan, listing: { ...loan.listing, lot: { ...loan.listing.lot } }, shares: loan.shares.map(x => ({ ...x })), claims: [] } };
 }
 
 function check(ok: unknown): asserts ok {
@@ -333,5 +341,5 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
   });
   // Detached copies keep the returned journal independent of future ticks
   // and prevent a consumer from changing the bank's title through that journal.
-  return { reductions, transfers, journal, matched: { positions, rights: structuredClone(rights) }, issued, serviced, ...(sales.length && { sales }) };
+  return { reductions, transfers, journal, matched: { positions, rights: rights.map(detached) }, issued, serviced, ...(sales.length && { sales }) };
 }

@@ -64,8 +64,9 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       (s,ctx) => {
         if (work.loans.trade) {
           work.loans.bids = work.loans.trade.attempt.clear(ctx);
-          clearPrimaryLoans(catalog, s, work.loans.bids);
-        } else if(s.entityBooks?.syndications)clearSyndications(catalog,s);
+        }
+        if (work.loans.bids && !work.loans.bystander) clearPrimaryLoans(catalog, s, work.loans.bids);
+        else if(s.entityBooks?.syndications)clearSyndications(catalog,s);
         if(s.entityBooks?.swaps)clearSwaps(catalog,s);
         const book = s.entityBooks?.services;
         if (book?.desks.length) compete(parts, work, s, book, plans,

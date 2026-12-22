@@ -72,14 +72,17 @@ describe('binding primary loan subscriptions', () => {
     expect(subscribe({ room: remaining })).toMatchObject({ funded: false, reason: 'Already committed' });
     expect({ s, input }).toEqual(before);
     const open = { ...s, creditMonths: month + 1 };
+    // The piece kept is serviced in the month it is made: half a month at 8.25%.
+    const primary = { close: { loan: 7, balance: 500e6, paying: true, rate: 0.0825 }, servicingFee: 0.0024, agentFee: 0.005 };
     const settle = (cash: number) => prepareSettlement(model, open, {
-      month, catalog: c, receipts: [], claims: new Map(), deliveries: [delivery],
+      month, catalog: c, receipts: [], claims: new Map(), deliveries: [{ ...delivery, primary }],
     }, new Float64Array(0), () => cash);
     expect(() => settle(2499999.99)).toThrow();
     const batch = settle(2500000);
     expect(batch.reductions).toEqual([]);
     expect(batch.issued).toMatchObject([{ cash: 500e6, sold: 500e6, gain: 0, retained: 500e6 }]);
-    expect(batch.journal.map((row) => [row.bank, row.cash, row.spent])).toEqual([[1, -250e6, 250e6], [2, -250e6, 250e6]]);
+    // Each $2.5M piece earns $8,593.75 less the $250 skim; the purchase is still funded in full.
+    expect(batch.journal.map((row) => [row.bank, row.cash, row.interest, row.spent])).toEqual([1, 2].map((bank) => [bank, -249165625, 834375, 250e6]));
     expect(batch.matched.rights).toMatchObject([{ loan: { balance: 1e9, shares: [
       { owner: 'player', face: 500e6 }, { owner: 1, face: 250e6, basis: 0 }, { owner: 2, face: 250e6, basis: 0 },
     ] } }]);

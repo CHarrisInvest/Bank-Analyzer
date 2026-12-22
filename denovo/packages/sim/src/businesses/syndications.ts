@@ -24,7 +24,9 @@ import { leafOf } from '../accounting/coa';
 import type { Catalog } from '../bank/catalog';
 import { decideMaterial } from '../agents/assemble';
 import { cellOf, lendingLimits, PAYING, type LeadDesk, type MaterialLoan, type MaterialSettings } from '../bank/material';
+import type { InstId } from '../core/ids';
 import { cents, roundHalfAway as round } from '../core/money';
+import { assumeMatchedLoan } from '../industry/matched-loans';
 import { LATE } from '../kernels/loan-grid';
 import type { ValidationResult } from '../game/decisions';
 import { decisionsOf } from '../game/month/parts';
@@ -75,6 +77,7 @@ export interface Purchases extends BuyFacts {
   diligence: number;
   declined: number;
 }
+export interface Assumption { readonly from: InstId; readonly to: InstId | 'outside' }
 export interface Plan {
   month: number;
   /** The policy in force this month, after the desk's mode, and the order locked for it. */
@@ -98,6 +101,10 @@ export interface Plan {
   led: Led[];
   /** The month's buying under the rule; on the one desk whose rule governs. */
   purchase?: Purchases;
+  /** The participants closed after the month settled, in the order they
+   * were resolved, and who holds their parts since: the bank that assumed
+   * them, or their receiver. The month's book is as it stands after them. */
+  assumed?: Assumption[];
   /** Actual quoted terms at lock, separate from the completed looks. */
   quoted?: { offer: number; right: 'part' | 'whole'; price: number; product: number; tier: number;
     cell: number; approved: number; review: 'accepted' | 'declined' | 'unavailable' | 'unaffordable';
@@ -417,14 +424,34 @@ function executePanel(c: Catalog, p: Plan, tape: Tape, opening: Book) {
   return { credits: [...credits, ...opened], opened, rows, placed, fee, titles: undefined };
 }
 
+function assume(titles: LedTitle[] | undefined, { from, to }: Assumption) {
+  return titles?.map(t => t.loan.shares.some(x => x.owner === from) ? { ...t, loan: assumeMatchedLoan(t.loan, from, to) } : t);
+}
+
+/** At the resolution of other banks, once their titles have moved. The
+ * desk's own copy follows, and the close keeps why it changed. */
+export function assumeSyndications(s: GameState, moves: readonly Assumption[]) {
+  for (const d of s.entityBooks?.syndications ?? []) {
+    const h = d.history.at(-1);
+    for (const move of moves) {
+      if (!h || !d.book.titles?.some(t => t.loan.shares.some(x => x.owner === move.from))) continue;
+      const titles = assume(d.book.titles, move);
+      d.book = { ...d.book, ...(titles && { titles }) };
+      h.book = d.book;
+      h.assumed = [...h.assumed ?? [], move];
+    }
+  }
+}
+
 export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book, result?: LedSettlement['result']) {
   if (!tape.primary && (opening.titles || result)) throw Error('Missing primary syndication tape');
   const out = tape.primary ? executeLed(c, p, tape, opening, result) : executePanel(c, p, tape, opening);
   const { credits, opened, rows, placed, fee } = out;
+  const titles = (p.assumed ?? []).reduce(assume, out.titles);
   const partner = round(fee * (1 - tape.share));
   const sum = (f: (r: Serviced) => number) => rows.reduce((n, r) => n + f(r), 0);
   const collected = sum((r) => r.principal + r.interest + r.proceeds + r.recovered), skim = sum((r) => r.skim);
-  const book: Book = { credits, ...(out.titles?.length ? { titles: out.titles } : {}) };
+  const book: Book = { credits, ...(titles?.length ? { titles } : {}) };
   return { tape, book, rows, opened: opened.map((x) => x.loan), placed, fee, partner, collected, skim, remitted: collected - skim,
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
     // What a workout wrote off for good is a loss with the rest; what it wrote off and still expects is a claim until it is collected.

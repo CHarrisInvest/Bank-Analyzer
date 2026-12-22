@@ -64,7 +64,7 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         });
         const actions = drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null;
         let downgraded: number;
-        if (work.loans.opening) {
+        if (work.loans.opening && !work.loans.bystander) {
           const done = actOnRetainedLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material,
             chosen.loanActions, actions, work.loans.opening, market);
           work.loans.workouts = done.workouts;
@@ -174,7 +174,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Closed purchases require the premium as well as principal.
         const buying=state.mortgages?.at(-1)?.history.at(-1);
         const premium=buying?.closingChannel==='correspondent'?roundHalfAway(buying.due*config.mortgage.purchasePremium):0;
-        const { trade, bids } = work.loans;
+        const { bids } = work.loans;
+        // Trades between the other banks leave the bank's own lending as it is.
+        const trade = work.loans.bystander ? undefined : work.loans.trade;
         const locked = bids?.remaining.player;
         const own = trade && ownLoanFunds(catalog, state, chosen);
         const principalRoom = Math.max(0, room - premium);

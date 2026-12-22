@@ -2,10 +2,11 @@
  * Read at lock from the prior close. Nothing is drawn or written.
  */
 import type { Catalog } from '../bank/catalog';
+import { scheduledPrincipalShare } from '../kernels/loan-kernels';
 import type { LoanListing } from './loan-bids';
 import { industryLots, type BankOrders, type Claims, type LoanLot } from './loan-market';
 import type { LoanEstimate } from './matched-credit';
-import type { IndustryModel } from './model';
+import { monthlyPrepayment, type IndustryModel } from './model';
 import type { IndustryState } from './state';
 
 /** The loans of a pooled slice have no names, and nothing shows that two
@@ -23,6 +24,33 @@ export function pooledBorrower(model: IndustryModel, lot: Pick<LoanLot, 'owner'>
  * guidance, when it has to be off the books and not only shared. */
 function rightOf(plan: BankOrders, lot: LoanLot, cre: boolean): LoanListing['right'] {
   return lot.partial > 0 && !(cre && plan.creRoom === 0) ? 'part' : 'whole';
+}
+
+/** What each slice on order is likely to lose before it is delivered at the
+ * month's end, added to the claims on it: a month's scheduled principal and
+ * prepayment at the pass's own pace (month.ts), and a little for loans that
+ * fall behind or are written off. Bid on what is left. A slice sold to its
+ * last cent at lock could never be delivered. */
+export function reserveRunoff(c: Catalog, model: IndustryModel, s: IndustryState, plans: readonly BankOrders[],
+  month: number, claims: Claims): Claims {
+  const { reserve, smallestCents } = c.config.loanMarket;
+  const held = new Map([...claims].map(([cell, row]) => [cell, new Map(row)]));
+  for (const plan of plans) for (const { book, sell } of plan.orders) if (sell >= smallestCents) {
+    const source = model.books[book];
+    if (!source) throw new RangeError('Invalid market book');
+    // The slices are as deep as the bank has them: an order can stop short.
+    const orders = plan.orders.map(o => o.book === book ? { ...o, sell: Number.MAX_SAFE_INTEGER } : o);
+    const deep = { ...plan, saleRoom: Number.MAX_SAFE_INTEGER, orders };
+    const prepaid = monthlyPrepayment(source);
+    for (const { cell, tier, coupon, remaining, principal } of industryLots(c, model, s, deep, book, month, claims)) {
+      const due = scheduledPrincipalShare(coupon, remaining);
+      const share = Math.min(1, due + (1 - due) * prepaid + reserve);
+      const row = held.get(cell) ?? new Map<number, number>();
+      held.set(cell, row);
+      row.set(tier, (row.get(tier) ?? 0) + Math.ceil(principal * share));
+    }
+  }
+  return held;
 }
 
 export function loanListings(c: Catalog, model: IndustryModel, s: IndustryState, plans: readonly BankOrders[],
