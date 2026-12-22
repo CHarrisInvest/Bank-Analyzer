@@ -26,7 +26,7 @@ import { createBookConditions, ordinaryConditions, SERIES, type BookConditions, 
 import { createLossRates, lossRates } from '../credit/losses';
 import { createLoanGrid, LATE, LATE_SLOTS, type LoanGrid } from '../kernels/loan-grid';
 import { TIER_SETS, type IndustryModel } from './model';
-import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
+import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, titledBooks, type IndustryState } from './state';
 
 /** What the month's credit pass needs of the world outside the banks. Left out, the banks lend in ordinary times and nothing is drawn. */
 export interface IndustryCreditEnv {
@@ -76,8 +76,12 @@ export function createConcentrationMeasure(model: IndustryModel, guidance: Credi
     });
   const creLines = linesOf(books.commercialRealEstateBooks);
   const constructionLines = linesOf(books.constructionBooks);
-  const sum = (state: IndustryState, bank: number, lines: typeof creLines) => lines.reduce((total, { line, p }) =>
-    total + Math.max(0, Number(state.sheet[bank * L + line]) - (state.matched?.positions[bank * model.books.length + p]?.basis ?? 0) / 100), 0);
+  function sum(state: IndustryState, bank: number, lines: typeof creLines) {
+    const { sheet } = state, titled = titledBooks(model, state);
+    let total = 0;
+    for (const { line, p } of lines) total += Math.max(0, Number(sheet[bank * L + line]) - (titled[bank * model.books.length + p]?.basis ?? 0) / 100);
+    return total;
+  }
   return (state, bank, total) => (total > 0 ? Math.max(sum(state, bank, creLines) / (guidance.commercialRealEstate.ofCapital * total), sum(state, bank, constructionLines) / (guidance.construction.ofCapital * total)) : 0);
 }
 
@@ -355,7 +359,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
     readStart(state);
     if (first) begin(state, repaid);
     const { standing } = settings.record;
-    const { balance } = state.loans;
+    const { balance } = state.loans, titled = titledBooks(model, state);
     // A bad record fades more slowly while the economy is bad: in proportion to how hard it is pressed, 0 in ordinary times to 1 in a severe recession.
     const stress = clamp(env.conditions?.stress ?? 0, 0, 1);
     const fade = settings.record.fadePerYear;
@@ -376,7 +380,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
         const bp = b * B + p;
         const book = books[p] as (typeof books)[number];
         // What is owed after the month's payments.
-        const held = (state.matched?.positions[bp]?.ordinary ?? Number(state.sheet[b * L + book.line])) - (repaid[bp] as number);
+        const held = (titled[bp]?.ordinary ?? Number(state.sheet[b * L + book.line])) - (repaid[bp] as number);
         heldAt[bp] = held;
         if (!(held > 0)) continue;
         bookRates(state, b, p, held);
@@ -529,13 +533,14 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
   function decide(state: IndustryState, tightening: Tightening | null, tighterBy: ((bank: number) => number) | null = null): void {
     const { standards } = settings;
     const levels = model.tierSets.standards.length;
+    const titled = titledBooks(model, state);
     const index = [tightening?.consumer ?? 0, tightening?.commercialRealEstate ?? 0, tightening?.business ?? 0];
     for (let b = 0; b < n; b++) {
       // Its charge-offs over the last year against where they started.
       let lost = 0;
       for (let slot = 0; slot < RESULT_MONTHS; slot++) lost += state.results[(slot * n + b) * R + RESULT_AT.chargeOffs] as number;
       let loans = 0;
-      for (let p = 0; p < B; p++) loans += Number(state.sheet[b * L + Number(books[p]?.line)]) - (state.matched?.positions[b * B + p]?.basis ?? 0) / 100;
+      for (let p = 0; p < B; p++) loans += Number(state.sheet[b * L + Number(books[p]?.line)]) - (titled[b * B + p]?.basis ?? 0) / 100;
       const rate = loans > 0 ? lost / loans : 0;
       const tone = (kindShare[b * 3] as number) * (index[0] as number) + (kindShare[b * 3 + 1] as number) * (index[1] as number) + (kindShare[b * 3 + 2] as number) * (index[2] as number);
       const moved = clamp(standards.perTightening * tone + standards.perChargeOffPoint * (rate - (startRate[b] as number)) * 100, -standards.mostMove, standards.mostMove);

@@ -73,9 +73,35 @@ const big = (n: number) => {
   if (!Number.isSafeInteger(n) || n < 0) throw new RangeError('A syndicated amount must be whole cents');
   return BigInt(n);
 };
+/** Below this a quotient found in doubles is within one of the exact, and what it leaves over is whole. */
+const EXACT = 1125899906842624;
+const HALVES = 134217729;
+/** a × b less p, its product as rounded: exact, by splitting each side into halves whose products are. */
+function lostIn(a: number, b: number, p: number): number {
+  const u = HALVES * a, v = HALVES * b;
+  const high = u - (u - a), top = v - (v - b), low = a - high, end = b - top;
+  return low * end - (p - high * top - low * top - high * end);
+}
+/** What is left of a × b once q × c is taken, exact where q is within one of the quotient and c under 2^50. */
+function leftOver(a: number, b: number, q: number, c: number): number {
+  const p = a * b, s = q * c;
+  return p - s + (lostIn(a, b, p) - lostIn(q, c, s));
+}
+
+const isWhole = (n: number) => Number.isSafeInteger(n) && n >= 0;
 /** floor(a × b / c), exactly. */
 export function mulDivFloor(a: number, b: number, c: number): number {
   if (!(c > 0)) throw new RangeError('A share needs a positive whole');
+  if (isWhole(a) && isWhole(b) && Number.isSafeInteger(c) && c < EXACT) {
+    // Big integers cost most of a month's splits: use them only past a double's reach.
+    const p = a * b;
+    if (p <= Number.MAX_SAFE_INTEGER) return (p - p % c) / c;
+    const q = Math.floor(p / c);
+    if (q < EXACT) {
+      const left = leftOver(a, b, q, c);
+      return left < 0 ? q - 1 : left >= c ? q + 1 : q;
+    }
+  }
   return Number((big(a) * big(b)) / big(c));
 }
 /** ceil(a × b / c), exactly. */
@@ -87,6 +113,14 @@ export function mulDivCeil(a: number, b: number, c: number): number {
 
 // Nearest cent, half away from zero, including products beyond binary64.
 export function basisPortion(basis: number, part: number, whole: number): number {
+  const size = Math.abs(basis);
+  if (isWhole(size) && isWhole(part) && Number.isSafeInteger(whole) && whole > 0 && whole < EXACT) {
+    const down = mulDivFloor(size, part, whole);
+    if (down < EXACT) {
+      const up = leftOver(size, part, down, whole) >= whole - Math.floor(whole / 2);
+      return cents(Math.sign(basis) * (up ? down + 1 : down));
+    }
+  }
   const numerator = BigInt(Math.abs(basis)) * BigInt(part);
   const divisor = BigInt(whole);
   return cents(Math.sign(basis) * Number((numerator + divisor / 2n) / divisor));
@@ -122,25 +156,27 @@ export function others(credit: Pick<Credit, 'placed' | 'retained' | 'placements'
  */
 export function divideParts(weights: readonly number[], value: number) {
   const prefix = [0], out: number[] = [];
+  let total = 0;
   for (const face of weights) {
     if (face < 0) throw new RangeError('Negative loan share');
-    prefix.push(cents(Number(prefix.at(-1)) + cents(face)));
+    total = cents(total + cents(face));
+    prefix.push(total);
   }
-  function assign(lo: number, hi: number, n: number) {
-    if (hi - lo === 1) {
-      out.push(n);
-      return;
-    }
-    const mid = Math.floor((lo + hi) / 2);
-    const base = Number(prefix[lo]);
-    const left = n ? mulDivFloor(Number(prefix[mid]) - base, n, Number(prefix[hi]) - base) : 0;
-    assign(lo, mid, left);
-    assign(mid, hi, n - left);
-  }
-  if (!prefix.at(-1)) throw new RangeError('Missing loan shares');
+  if (!total) throw new RangeError('Missing loan shares');
   if (value < 0) throw new RangeError('Negative amount to divide');
-  assign(0, weights.length, cents(value));
+  assign(prefix, 0, weights.length, cents(value), out);
   return out;
+}
+function assign(prefix: readonly number[], lo: number, hi: number, n: number, out: number[]): void {
+  if (hi - lo === 1) {
+    out.push(n);
+    return;
+  }
+  const mid = Math.floor((lo + hi) / 2);
+  const base = Number(prefix[lo]);
+  const left = n ? mulDivFloor(Number(prefix[mid]) - base, n, Number(prefix[hi]) - base) : 0;
+  assign(prefix, lo, mid, left, out);
+  assign(prefix, mid, hi, n - left, out);
 }
 
 /** Each earlier contract sees the sum of retained cents and all

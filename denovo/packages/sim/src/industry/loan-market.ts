@@ -8,7 +8,7 @@ import { MONTHS_PER_QUARTER } from '../core/time';
 import { LATE_SLOTS } from '../kernels/loan-grid';
 import type { IndustryModel } from './model';
 import type { IndustryRuns } from './runs';
-import { TIE_TOLERANCE, type IndustryState } from './state';
+import { TIE_TOLERANCE, titledBooks, type IndustryState } from './state';
 
 function amount(n: number) {
   if (!Number.isFinite(n) || n < 0) throw new RangeError('Invalid industry loan amount');
@@ -79,22 +79,16 @@ function inventory(model: IndustryModel, s: IndustryState, bank: number, through
   stocks: Float64Array, requested?: number) {
   const width = model.cohortTiers * model.buckets;
   let requestedTotal = 0, residue = 0, correction = 0;
-  // Compensated addition keeps small cells beside larger remainders
-  // when comparing their combined magnitude with one cent.
-  function add(value: number) {
-    const next = residue + value;
-    correction += (Math.max(residue, value) - next) + Math.min(residue, value);
-    residue = next;
-  }
-  model.books.forEach(({ line }, book) => {
-    const position = s.matched?.positions[bank * model.books.length + book];
-    const carried = Number(s.sheet[bank * model.sheet.count + line]);
+  const { sheet, loans: { balance } } = s, titled = titledBooks(model, s);
+  for (let book = 0; book < model.books.length; book++) {
+    const position = titled[bank * model.books.length + book];
+    const carried = Number(sheet[bank * model.sheet.count + Number(model.books[book]?.line)]);
     const stock = position?.ordinary ?? carried;
     if (position && stock + (position.face + position.basis) / 100 !== carried)
       throw new RangeError('Loan inventory differs from book');
     const start = (bank * model.books.length + book) * width;
     let total = 0;
-    for (let i = start; i < start + width; i++) total += amount(Number(s.loans.balance[i]));
+    for (let i = start; i < start + width; i++) total += amount(Number(balance[i]));
     const difference = Math.abs(stock - total);
     if (!(difference < TIE_TOLERANCE)) throw new RangeError('Loan inventory differs from book');
     if (book === requested) requestedTotal = total;
@@ -102,11 +96,17 @@ function inventory(model: IndustryModel, s: IndustryState, bank: number, through
       if (!Number.isSafeInteger(s.creditMonths) || s.creditMonths < 1 || s.creditMonths > through ||
         !runoffResidue(model, s, bank, book, start, stock, total)) throw new RangeError('Invalid industry loan amount');
       // Opposite signs or an empty side: the gap is the sum of magnitudes.
-      add(Math.abs(stock));
-      if (total > 0) for (let i = start; i < start + width; i++) add(Number(s.loans.balance[i]));
+      // Compensated addition keeps small cells beside larger remainders
+      // when comparing their combined magnitude with one cent.
+      // The stock comes first, then what is left in the cells.
+      for (let i = start - 1; i < (total > 0 ? start + width : start); i++) {
+        const value = i < start ? Math.abs(stock) : Number(balance[i]), next = residue + value;
+        correction += (Math.max(residue, value) - next) + Math.min(residue, value);
+        residue = next;
+      }
       stocks[book] = 0;
     } else stocks[book] = amount(stock);
-  });
+  }
   if (residue + correction >= 1 / 100) throw new RangeError('Invalid industry loan amount');
   return requestedTotal;
 }
@@ -234,7 +234,7 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
     !minimum(well.total) || !minimum(well.leverage)) throw new RangeError('Invalid well-capitalized thresholds');
   const plan: BankOrders[] = [];
   const lines = books.map(({ line }) => model.column(String(sheet.columns[line])));
-  const stock = new Float64Array(books.length);
+  const stock = new Float64Array(books.length), titled = titledBooks(model, s);
   const routes = books.map(({ id }) => {
     const product = c.loans.findIndex((p) => p.id === model.config.books[id]?.product);
     return { product: marketBook(c, product) === id ? product : -1,
@@ -243,13 +243,12 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
   for (let b = 0; b < model.count; b++) {
     if (model.filed[b] !== 1 || s.closed[b] !== -1 || s.marketed[b] !== -1 ||
       s.enforcement[b] !== 0 || s.runMonths[b] !== 0 || s.emergency[b] !== 0) continue;
-    const balance = (line: number) => amount(Number(s.sheet[b * sheet.count + line]));
     let filed = 0, held = 0, cre = 0;
     // Lock reads completed credit passes only.
     inventory(model, s, b, month, stock);
     books.forEach((_, k) => {
       filed += amount(Number(lines[k]?.[b]));
-      const current = Number(stock[k]) + (s.matched?.positions[b * books.length + k]?.face ?? 0) / 100;
+      const current = Number(stock[k]) + (titled[b * books.length + k]?.face ?? 0) / 100;
       stock[k] = current;
       held += current;
       if (routes[k]?.cre) cre += current;
@@ -263,10 +262,10 @@ export function quarterlyLoanMarket(c: Catalog, model: IndustryModel, s: Industr
     // funded book including calibrated weights, ACL, premium and any capital hit.
     const room = Math.min(cap.cet1 / well.cet1, cap.tier1 / well.tier1, cap.totalCapital / well.total) - cap.riskWeightedAssets;
     const perBorrower = cents(cap.totalCapital * c.config.material.lendingLimit.shareOfCapital);
-    const cash = cents(balance(sheet.cash) * q.cashShare / stress);
+    const cash = cents(amount(Number(s.sheet[b * sheet.count + sheet.cash])) * q.cashShare / stress);
     const principal = cash && cap.category === 'wellCapitalized' && perBorrower ? cents(Math.max(0, room)) : 0;
     const creRoom = cents(Math.max(0, cap.totalCapital * c.config.credit.concentration.commercialRealEstate.ofCapital - cre));
-    const owed = sheet.borrowings.reduce((n, line) => n + balance(line), 0);
+    const owed = sheet.borrowings.reduce((n, line) => n + amount(Number(s.sheet[b * sheet.count + line])), 0);
     // Conservatively reserve a full dollar of collateral for each dollar sold.
     const saleRoom = cents(Math.min(held, Math.max(0, runs.capacity(s, b, cap.totalAssets, false) - owed)));
     const orders: BookOrder[] = [];

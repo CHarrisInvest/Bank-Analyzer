@@ -28,7 +28,7 @@ import type { CreditConcentration, IndustryCreditEnv } from './credit';
 import { marketBook, successor, type LoanLot } from './loan-market';
 import { matchedBalances, type MatchedLoan, type MatchedMonth } from './matched-loans';
 import { monthlyPrepayment, TIER_SETS, type IndustryModel } from './model';
-import { bookIndex, bookReference, type IndustryState, type PastRates } from './state';
+import { bookIndex, bookReference, titledBooks, type IndustryState, type PastRates } from './state';
 
 const DAY_COUNT_BASIS = 365;
 /** Precision of the stages rebuilt each month, not a judgment on credit. */
@@ -223,6 +223,17 @@ function follow(x: Path, terms: Float64Array) {
   return { opened, scheduled, prepaid, off, lost, collected, caught, paying, late };
 }
 
+/** What a right has of an amount of its slice, by its principal. */
+function partOf(held: number, value: number, opened: number) {
+  return opened > 0 ? cents(roundHalfAway(held * value / opened)) : 0;
+}
+/** Pays down what is left by what is wanted, and says by how much. */
+function repay(movements: MatchedMonth['movements'][number][], kind: 'scheduled' | 'prepaid', left: number, wanted: number) {
+  const face = Math.min(left, wanted);
+  if (face) movements.push({ kind, before: left, face });
+  return face;
+}
+
 /** Read the seller's own estimate off a panel. Valid until it moves. */
 export type LoanEstimate = (lot: Pick<LoanLot, 'owner' | 'product' | 'tier' | 'bucket'>) => number;
 
@@ -279,15 +290,16 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
     const spreads = new Map<number, number>();
     const amplified = new Map<number, number>();
     const group = (b: number) => clamp(Number(model.peerGroup[b]), 0, model.peerGroups.length - 1);
-    const owed = (b: number, p: number) => s.matched?.positions[b * B + p]?.ordinary ?? Number(s.sheet[b * sheet.count + Number(books[p]?.line)]);
+    const titled = titledBooks(model, s), { loans: { balance }, tierMix } = s;
+    const owed = (b: number, p: number) => titled[b * B + p]?.ordinary ?? Number(s.sheet[b * sheet.count + Number(books[p]?.line)]);
 
     function mixed(b: number, p: number) {
       let hazard = 0, lost = 0, before = 0;
       for (let t = 0; t < T; t++) {
-        const share = S === 1 ? Number(s.tierMix[(b * B + p) * T + t]) : 1;
+        const share = S === 1 ? Number(tierMix[(b * B + p) * T + t]) : 1;
         const cells = (b * B + p) * S * K + (S === 1 ? 0 : t * K), row = (p * T + t) * K;
         if (share) for (let k = 0; k < K; k++) {
-          const w = Number(s.loans.balance[cells + k]) * share, h = w * Number(now.hazard[row + k]);
+          const w = Number(balance[cells + k]) * share, h = w * Number(now.hazard[row + k]);
           hazard += h;
           lost += h * Number(now.loss[row + k]);
           before += w * Number(now.before[row + k]);
@@ -384,7 +396,8 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
 
     /** Chances of default over the months to this one, which is the last. */
     function series(seller: number, p: number, tier: number, months: number, agesAgo: (ago: number) => ArrayLike<number>, lag: number) {
-      const own = standing(seller, p), shared = own.weight * spread(p), from = (p * T + tier) * K;
+      // The economy's addition takes every bank's book: work it out only where one is added.
+      const own = standing(seller, p), from = (p * T + tier) * K;
       const out = new Float64Array(months);
       for (let ago = 0; ago < months; ago++) {
         const seen = history(Math.min(lag, ago)), ages = agesAgo(ago);
@@ -395,7 +408,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
           before += w * Number(seen.before[from + k]);
         }
         let rate = own.record * before;
-        if (hazard > before) rate += (hazard - before) * shared;
+        if (hazard > before) rate += (hazard - before) * (own.weight * spread(p));
         else if (before > 0) rate *= hazard / before;
         out[months - 1 - ago] = Math.min(settings.mostDefaultsPerMonth, rate * own.multiple);
       }
@@ -507,6 +520,21 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
       return { path, multiple: 1, age: bucket * MONTHS_PER_QUARTER, year: 1 / MONTHS_PER_YEAR, row: follow(path, terms) };
     }
 
+    // A slice sold to many is one record of the same loans, whoever holds each part of it.
+    const slices = new Map<LoanLot['owner'], { loan: MatchedLoan; row: ReturnType<typeof trace> }[]>();
+    function traceOnce(loan: MatchedLoan) {
+      const { lot, month: sold, grade } = loan.listing;
+      check(!loan.primary && lot.agent === undefined);
+      const known = slices.get(lot.owner) ?? [];
+      if (!known.length) slices.set(lot.owner, known);
+      for (const { loan: { listing: { lot: l, month: m, grade: g }, remaining }, row } of known)
+        if (m === sold && l.bucket === lot.bucket && l.product === lot.product && l.tier === lot.tier && l.coupon === lot.coupon &&
+          l.remaining === lot.remaining && g === grade && remaining === loan.remaining) return row;
+      const row = trace(loan);
+      known.push({ loan, row });
+      return row;
+    }
+
     const traced = new Map<string, ReturnType<typeof trace>>();
     const receipts: MatchedMonth[] = [];
     for (const { loan } of s.matched?.rights ?? []) {
@@ -518,30 +546,24 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         receipts.push({ id: loan.id, month, paying: false, interest: 0, skim: 0, movements: [] });
         continue;
       }
-      const x = trace(loan), { row, path } = x;
+      const x = traceOnce(loan), { row, path } = x;
       traced.set(loan.id, x);
-      const part = (value: number) => row.opened > 0 ? cents(roundHalfAway(held * value / row.opened)) : 0;
+      const { opened } = row;
       const movements: MatchedMonth['movements'][number][] = [];
       let left = held;
-      function repay(kind: 'scheduled' | 'prepaid', wanted: number) {
-        const face = Math.min(left, wanted);
-        if (!face) return;
-        movements.push({ kind, before: left, face });
-        left -= face;
-      }
-      repay('scheduled', part(row.scheduled));
-      repay('prepaid', part(row.prepaid));
+      left -= repay(movements, 'scheduled', left, partOf(held, row.scheduled, opened));
+      left -= repay(movements, 'prepaid', left, partOf(held, row.prepaid, opened));
       // A bank's book takes a loss net of what comes back, which it has at
       // once. The player's writes the loan off whole and collects later.
       const whole = !path.filed && c.credit.collections[path.product] === 1;
-      const face = Math.min(left, part(whole ? row.off : row.lost));
+      const face = Math.min(left, partOf(held, whole ? row.off : row.lost, opened));
       if (face) {
-        movements.push({ kind: 'charged', before: left, face, back: whole ? face - Math.min(face, part(row.lost)) : 0 });
+        movements.push({ kind: 'charged', before: left, face, back: whole ? face - Math.min(face, partOf(held, row.lost, opened)) : 0 });
         left -= face;
       }
-      if (!whole) repay('prepaid', part(row.collected));
+      if (!whole) left -= repay(movements, 'prepaid', left, partOf(held, row.collected, opened));
       // Past maturity the last cents would never round to a payment.
-      if (!movements.length && loan.remaining <= 1) repay('prepaid', left);
+      if (!movements.length && loan.remaining <= 1) left -= repay(movements, 'prepaid', left, left);
 
       const accruing = path.filed || !(row.opened > 0) ? (held + left) / 2 : held * row.paying / row.opened;
       const interest = cents(roundHalfAway(accruing * path.coupon * x.year) +
@@ -581,7 +603,7 @@ export function createMatchedCredit(c: Catalog, model: IndustryModel, concentrat
         // A title of this month is read off the opening panel. Once that has moved on, only what was read as the month opened can be.
         const kept = traced.get(loan.id);
         check(kept || s.creditMonths === played);
-        const x = kept ?? trace(loan);
+        const x = kept ?? traceOnce(loan);
         const balances = matchedBalances(loan);
         const face = loan.shares.reduce((n, y, i) => y.owner === 'player' ? cents(n + Number(balances[i])) : n, 0);
         if (!face) return null;

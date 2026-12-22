@@ -172,12 +172,21 @@ function total(weights: Weights) {
 }
 
 function split(weights: Weights, value: number) {
+  // Most rights have one owner, whose part is the whole.
+  if (weights.length === 1 && amount(Number(weights[0]?.face)) > 0) return [amount(value)];
   return divideParts(weights.map((s) => s.face), value);
 }
 
 // Retained interest plus the fee, with net interest split once. Never
 // split gross and fees independently: odd cents can overdraw a participant.
 function distribute(shares: readonly MatchedShare[], interest: number, skim: number) {
+  const { 0: only } = shares;
+  if (only && shares.length === 1 && amount(only.face) > 0) {
+    // One owner has it all, and nobody to charge a fee.
+    amount(interest);
+    check(amount(skim) <= 0);
+    return [{ owner: only.owner, interest, fee: skim, cash: amount(interest + skim) }];
+  }
   const participants = shares.slice(1);
   const gross = mulDivFloor(total(participants), amount(interest), total(shares));
   check(amount(skim) <= gross);

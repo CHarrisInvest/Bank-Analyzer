@@ -15,7 +15,7 @@ import { removeSoldTiers } from '../industry/matched-credit';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryMonth, IndustryMonthEnv, OpenIndustryMonth } from '../industry/month';
 import type { IndustryRuns } from '../industry/runs';
-import type { IndustryState } from '../industry/state';
+import { copyIndustry, type IndustryState } from '../industry/state';
 import type { lockLoanMandates } from './loan-mandates';
 import { loanClearing, type lockLoanOrders } from './loan-orders';
 import { PARTICIPATION_BUYS } from './month/parts';
@@ -197,6 +197,8 @@ function saleClose(c: Catalog, model: IndustryModel, lock: Mandates, bids: Retur
   } };
 }
 
+const copyClaims = (claims: IndustrySettlement['claims']) => new Map([...claims].map(([cell, row]) => [cell, new Map(row)]));
+
 /** A working copy of the whole game. What is in the ledger is never
  * written over: an entry or a closed period is added or trimmed whole
  * (ledger.ts), so the copy takes its own lists of the same ones. */
@@ -216,7 +218,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
   const { model, runs, catalog } = market;
   const { industry: prior, meta: { monthIndex: month } } = state;
   check(prior && state.status === 'active');
-  const opening = market.alone ? structuredClone(prior) : prior;
+  const opening = market.alone ? copyIndustry(prior) : prior;
   const buyers = new Set<Party>(), sellers = new Set<Party>(), withdrawn = new Set<LoanListing>();
   const refused: FundingRefusal[] = [];
   let sealed: Sealed | undefined;
@@ -291,9 +293,9 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
             state, instructions: structuredClone(signed.sales.instructions), reserved: new Map(signed.sales.reserved),
           } };
           const tape = listings.map(x => Object.freeze({ ...x, lot: Object.freeze({ ...x.lot }) }));
-          const priorClaims = structuredClone(claims);
+          const priorClaims = copyClaims(claims);
           sealed = { mandates, signed: orders, claims: priorClaims, alone: market.alone ? tape : null, clear: loanClearing(catalog, model, opening, runs,
-            { ...terms, listings: tape, claims: structuredClone(bidding) }, orders,
+            { ...terms, listings: tape, claims: copyClaims(bidding) }, orders,
             ctx.rngFor('credit', PARTICIPATION_BUYS)) };
         }
         lock = sealed;

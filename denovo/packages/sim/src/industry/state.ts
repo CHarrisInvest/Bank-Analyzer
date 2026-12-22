@@ -38,8 +38,12 @@ export interface IndustryRights {
   readonly positions: Readonly<Record<number, Position>>;
 }
 
-export function indexRights(model: IndustryModel, state: IndustryState, rights: IndustryRights['rights']) {
-  const positions: Record<number, Position> = {};
+export function indexRights(model: IndustryModel, state: IndustryState, rights: IndustryRights['rights']): Record<number, Position> {
+  return Object.fromEntries(totalRights(model, state, rights));
+}
+
+function totalRights(model: IndustryModel, state: IndustryState, rights: IndustryRights['rights']) {
+  const found = new Map<number, Position>(), { closed } = state;
   const seen = new Set<string>(), material = new Set<number>();
   for (const { loan, book } of rights) {
     const source = model.books[book];
@@ -49,21 +53,39 @@ export function indexRights(model: IndustryModel, state: IndustryState, rights: 
       if (material.has(loan.primary.loan)) throw new RangeError('Duplicate retained loan');
       material.add(loan.primary.loan);
     }
-    const balances = positionBalances(loan);
-    if (loan.placements && loan.shares.some(s => typeof s.original === 'number' && s.original >= model.count))
+    const balances = positionBalances(loan), { shares } = loan;
+    if (loan.placements && shares.some(s => typeof s.original === 'number' && s.original >= model.count))
       throw new RangeError('Invalid original participant');
-    loan.shares.forEach(({ owner, basis }, i) => {
-      if (typeof owner !== 'number') return;
-      if (state.closed[owner] !== -1) throw new RangeError('Invalid matched holder');
+    for (let i = 0; i < shares.length; i++) {
+      const { owner, basis } = shares[i] as typeof shares[number];
+      if (typeof owner !== 'number') continue;
+      if (closed[owner] !== -1) throw new RangeError('Invalid matched holder');
       const bp = owner * model.books.length + book;
-      const row = positions[bp] ??= { face: 0, basis: 0, ordinary: 0 };
+      let row = found.get(bp);
+      if (!row) found.set(bp, row = { face: 0, basis: 0, ordinary: 0 });
       row.face = cents(row.face + Number(balances[i]));
       row.basis = cents(row.basis + basis);
       cents(row.face + row.basis);
-    });
+    }
   }
-  return positions;
+  return found;
 }
+
+/** The same positions by place, for a pass over every bank and book: most
+ * have none, and asking a sparse record that many times costs more than the
+ * pass. A position itself may change under it; which there are does not. */
+export function titledBooks(model: IndustryModel, state: IndustryState): readonly (Position | undefined)[] {
+  const positions = state.matched?.positions;
+  if (!positions) return NONE;
+  const known = places.get(positions);
+  if (known) return known;
+  const row = new Array<Position | undefined>(model.count * model.books.length).fill(undefined);
+  for (const bp of Object.keys(positions)) row[Number(bp)] = positions[Number(bp)];
+  places.set(positions, row);
+  return row;
+}
+const places = new WeakMap<IndustryRights['positions'], readonly (Position | undefined)[]>();
+const NONE: readonly undefined[] = [];
 
 export function validRights(model: IndustryModel, state: IndustryState) {
   try {
@@ -76,14 +98,31 @@ export function validRights(model: IndustryModel, state: IndustryState) {
 function checkRights(model: IndustryModel, state: IndustryState) {
   if (!state.matched) return true;
   const { rights, positions } = state.matched;
-  const actual = indexRights(model, state, rights);
-  return rights.length > 0 && Object.keys(actual).length === Object.keys(positions).length &&
-    Object.entries(actual).every(([key, { face, basis }]) => {
-      const bp = Number(key), row = positions[bp], bank = Math.floor(bp / model.books.length);
-      const line = Number(model.books[bp % model.books.length]?.line);
-      return row?.face === face && row.basis === basis &&
-        row.ordinary + (face + basis) / 100 === state.sheet[bank * model.sheet.count + line];
-    });
+  const actual = totalRights(model, state, rights), { sheet } = state;
+  if (!rights.length || actual.size !== Object.keys(positions).length) return false;
+  for (const [bp, { face, basis }] of actual) {
+    const row = positions[bp], bank = Math.floor(bp / model.books.length);
+    const line = Number(model.books[bp % model.books.length]?.line);
+    if (!(row?.face === face && row.basis === basis &&
+      row.ordinary + (face + basis) / 100 === sheet[bank * model.sheet.count + line])) return false;
+  }
+  return true;
+}
+
+/** The banks as they stand, kept apart from the ones that go on through the
+ * month. No right is ever written over: a month, a sale and an assumption
+ * each make new ones. So the copy lists the same rights, and takes its own
+ * of whatever a month writes over, the pools beside the titles included. */
+export function copyIndustry(state: IndustryState): IndustryState {
+  const apart = <T>(value: T): T => ArrayBuffer.isView(value) && 'slice' in value
+    ? (value as unknown as Float64Array).slice() as unknown as T : structuredClone(value);
+  const own = <T extends object>(from: T): T => {
+    const to = { ...from };
+    for (const key of Object.keys(from) as (keyof T)[]) to[key] = apart(from[key]);
+    return to;
+  };
+  const { matched, loans, ...rest } = state;
+  return { ...own(rest), loans: own(loans), ...(matched && { matched: { ...matched, positions: structuredClone(matched.positions) } }) };
 }
 
 export interface IndustryState {
@@ -798,7 +837,7 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
   const fail = (text: string) => {
     if (failures.length < limit) failures.push(text);
   };
-  const { balance } = state.loans;
+  const { balance } = state.loans, titled = titledBooks(model, state);
   for (let b = 0; b < n && failures.length < limit; b++) {
     let net = 0;
     for (let line = 0; line < L; line++) net += (sheet.sign[line] as number) * (state.sheet[b * L + line] as number);
@@ -812,7 +851,7 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
         if (cell < 0) fail(`${name(b)}: a ${books[p]?.id} cohort is $${cell}`);
         cohorts += cell;
       }
-      const line = state.matched?.positions[b * B + p]?.ordinary ?? Number(state.sheet[b * L + (books[p]?.line ?? 0)]);
+      const line = titled[b * B + p]?.ordinary ?? Number(state.sheet[b * L + (books[p]?.line ?? 0)]);
       if (!(Math.abs(cohorts - line) < TIE_TOLERANCE)) fail(`${name(b)}: ${books[p]?.id} cohorts add up to $${cohorts} and the book is $${line}`);
       reserved += state.allowance[b * B + p] as number;
     }

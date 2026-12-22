@@ -89,25 +89,22 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
 
 function balances(c: Catalog, model: IndustryModel, month: number, source: readonly BankOrders[]) {
   const from = month - month % MONTHS_PER_QUARTER;
+  const known = model.books.map(({ id }) => ({ id, product: model.config.books[id]?.product,
+    cre: c.config.exams.otherBanks.commercialRealEstateBooks.includes(id) }));
   return [...source].sort((a, b) => a.bank - b.bank).map((p, i, all) => {
     const { bank, expires, cash, principal, perBorrower, creRoom, saleRoom } = p;
     check(amount(bank) < model.count && model.filed[bank] === 1 && all[i - 1]?.bank !== bank &&
       p.from === from && expires === from + MONTHS_PER_QUARTER && p.orders.length);
     const orders = [...p.orders].sort((a, b) => a.book - b.book).map(({ book, product, cre, buy, sell }, j, orders) => {
-      const id = model.books[amount(book)]?.id;
-      check(id && book !== orders[j - 1]?.book && marketBook(c, amount(product)) === id &&
-        c.loans[product]?.id === model.config.books[id]?.product &&
-        cre === c.config.exams.otherBanks.commercialRealEstateBooks.includes(id) && !(buy && sell));
+      const route = known[amount(book)];
+      check(route?.id && book !== orders[j - 1]?.book && marketBook(c, amount(product)) === route.id &&
+        c.loans[product]?.id === route.product && cre === route.cre && !(buy && sell));
       return { book, product, cre, buy: amount(buy), sell: amount(sell) };
     });
     return { bank, from, expires, cash: amount(cash), principal: amount(principal), perBorrower: amount(perBorrower),
       creRoom: amount(creRoom), saleRoom: amount(saleRoom), orders };
   });
 }
-
-/** A few thousand plain rows, several times a month: copied by hand. */
-const copyPlans = <P extends { readonly orders: readonly object[] }>(plans: readonly P[]): P[] =>
-  plans.map(p => ({ ...p, orders: p.orders.map(o => ({ ...o })) }));
 
 type Opening = Pick<FormationLock, 'month' | 'mode' | 'rates' | 'market' | 'conditions'> & {
   readonly material: Pick<MaterialBook, 'loans'>;
@@ -146,15 +143,22 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
   for (const row of exposure) check(row.buyer === 'player' || s.closed[row.buyer] === -1);
   const funds = { cash: amount(player.cash), principal: amount(player.principal), perBorrower: amount(player.perBorrower) };
   const terms = structuredClone({ month, mode, rates, market, conditions } as const);
-  const attempt = () => ({ ...structuredClone(terms), room: { plans: copyPlans(plans), exposure: exposure.map(x => ({ ...x })), player: { ...funds } } });
+  // Thousands of plain rows, asked for several times a month: whoever
+  // spends from one takes its own copy of that one (loan-bids.ts, close).
+  const attempt = () => ({ ...structuredClone(terms), room: { plans: plans.slice(), exposure: exposure.slice(), player: { ...funds } } });
 
   /** Use only the approved fills for this entire lock, once the final
    * attempt is known. Nothing from a superseded batch is subtracted.
    * Player closings and paid looks are monthly, outside AI mandates. */
   function close(remaining: LoanReservations, approved: Approved = {}): LoanMandates {
     const { matches = [], funded = [], ordinary = [] } = approved;
-    const next = copyPlans(plans);
-    const bank = new Map(next.map(p => [p.bank, p]));
+    const next: (typeof plans[number])[] = plans.slice();
+    const at = new Map(plans.map((p, i) => [p.bank, i]));
+    function spending(id: BankOrders['bank']) {
+      const i = at.get(id) ?? -1, p = next[i];
+      if (!p || p !== plans[i]) return p;
+      return next[i] = { ...p, orders: p.orders.map(o => ({ ...o })) };
+    }
     const names = new Map(exposure.map(row => [row.buyer + ':' + row.borrower, row]));
     const batch = remaining.batch;
     const used = new Set(batch?.used);
@@ -198,7 +202,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
       const route = marketBook(c, lot.product);
       check(route && (right === 'whole' ? lot.whole : right === 'part' && !listing.outside));
       const order = (id: BankOrders['bank']) => {
-        const p = bank.get(id);
+        const p = spending(id);
         const o = p?.orders.find(x => model.books[x.book]?.id === route);
         check(p && o);
         return { p, o };
@@ -248,11 +252,14 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
     // B can consume an order id before discovering even its look is
     // unaffordable. Such ids expire here, with neither cost nor title.
     for (const ticket of used) check(ticket.startsWith(month + ':order:'));
-    const actual = balances(c, model, month, remaining.plans);
+    const actual = [...remaining.plans].sort((a, b) => a.bank - b.bank);
     check(actual.length === next.length);
     let spent = 0, sales = 0;
     next.forEach((p, i) => {
-      const a = actual[i], start = plans[i];
+      const start = plans[i], left = actual[i];
+      // The very plan locked, untouched on both sides.
+      if (p === start && left === start) return;
+      const a = left && balances(c, model, month, [left])[0];
       check(start && a && a.bank === p.bank && p.cash === a.cash && p.principal === a.principal &&
         p.perBorrower === a.perBorrower && p.saleRoom === a.saleRoom && p.creRoom === a.creRoom &&
         p.orders.length === a.orders.length);

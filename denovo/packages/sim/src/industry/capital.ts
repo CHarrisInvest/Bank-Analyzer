@@ -87,6 +87,7 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     weights[line] = weight;
   }
   for (const id of other.residentialBooks) if (!books.some((book) => book.id === id)) throw new RangeError(`regulation/capital.json: otherBanks.residentialBooks names "${id}", which is no book of the banks`);
+  const weightedLines = Int32Array.from(weights.keys()).filter((line) => weights[line] !== 0);
   /** By book: what a dollar past due weighs over what it weighed paying. */
   const lateExtra = Float64Array.from(books, (book) => Math.max(0, (other.residentialBooks.includes(book.id) ? rules.riskWeights.pastDueResidential : rules.riskWeights.pastDue) - (weights[book.line] as number)));
   const col = (name: string) => model.column(name);
@@ -164,11 +165,8 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     tier2Other[b] = (totalFiled[b] as number) > 0 ? Math.max(0, filedTier2 - Math.min(allowance, allowanceCap * rwa)) : 0;
   }
 
-  const lateOf = (state: IndustryState, bank: number, p: number): number => {
-    if (state.creditMonths === 0) return Math.max(0, (state.sheet[bank * L + (books[p] as (typeof books)[number]).line] as number) * (((pastDue90[p] as ArrayLike<number>)[bank] as number) + ((nonaccrual[p] as ArrayLike<number>)[bank] as number)));
-    const at = (bank * B + p) * LATE_SLOTS;
-    return Math.max(0, (state.late[at + LATE.days90] as number) + (state.late[at + LATE.liquidation] as number));
-  };
+  /** Before the credit model has first read a bank, what is late is what it filed. */
+  const lateAtStart = (state: IndustryState, bank: number, p: number): number => Math.max(0, (state.sheet[bank * L + (books[p] as (typeof books)[number]).line] as number) * (((pastDue90[p] as ArrayLike<number>)[bank] as number) + ((nonaccrual[p] as ArrayLike<number>)[bank] as number)));
 
   function categoryOf(r: CapitalRatios): PcaCategory {
     if (r.tangible <= rules.criticallyUndercapitalizedTangibleEquityRatio) return 'criticallyUndercapitalized';
@@ -179,8 +177,9 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
   }
 
   function measure(state: IndustryState, bank: number, assetsGiven?: number): BankCapital {
+    const { sheet: held, late } = state, { assetSign } = sheet;
     let assets = 0;
-    for (let line = 0, at = bank * L; line < L; line++, at++) assets += (sheet.assetSign[line] as number) * (state.sheet[at] as number);
+    for (let line = 0, at = bank * L; line < L; line++, at++) assets += (assetSign[line] as number) * (held[at] as number);
     const measuredOn = assetsGiven ?? assets;
     // A bank that files no capital (an insured branch of a foreign bank), or one closed, whose books are its buyer's or its receiver's.
     if (model.filed[bank] !== 1 || (state.closed[bank] as number) >= 0) {
@@ -193,7 +192,21 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     const issued = stockAtStart ? Number(state.sheet[bank * L + stockLine]) - Number(stockAtStart[bank]) : 0;
     const cet1 = (cet1Filed[bank] as number) + retained + issued + marks - Math.max(0, intangible);
     const tier1 = cet1 + Math.max(0, (tier1Filed[bank] as number) - (cet1Filed[bank] as number));
-    const riskWeightedAssets = (calibration[bank] as number) * weighted((line) => state.sheet[bank * L + line] as number, (p) => lateOf(state, bank, p));
+    // As `weighted`, in the same order. Every bank is measured many times a month, so its loans past due are read once.
+    let sum = 0;
+    for (let i = 0; i < weightedLines.length; i++) {
+      const line = weightedLines[i] as number;
+      sum += (weights[line] as number) * Math.max(0, held[bank * L + line] as number);
+    }
+    const opening = state.creditMonths === 0;
+    let pastDue = 0;
+    for (let p = 0; p < B; p++) {
+      const at = (bank * B + p) * LATE_SLOTS;
+      const behind = opening ? lateAtStart(state, bank, p) : Math.max(0, (late[at + LATE.days90] as number) + (late[at + LATE.liquidation] as number));
+      sum += (lateExtra[p] as number) * behind;
+      pastDue += behind;
+    }
+    const riskWeightedAssets = (calibration[bank] as number) * sum;
     const allowance = Math.max(0, state.sheet[bank * L + sheet.allowance] as number);
     const totalCapital = tier1 + (tier2Other[bank] as number) + Math.min(allowance, allowanceCap * riskWeightedAssets);
     const leverageAssets = measuredOn * (leverageShare[bank] as number);
@@ -209,8 +222,6 @@ export function createIndustryCapital(model: IndustryModel, rules: CapitalConfig
     // All in: the marks capital leaves out, after tax. A bank whose capital counts the marks on securities for sale leaves out only those held to maturity.
     const left = (ociIncluded[bank] ? 1 - (afsShare[bank] as number) : 1) * (state.securitiesGain[bank] as number) * taxed;
     const tier1AllIn = tier1 + left;
-    let pastDue = 0;
-    for (let p = 0; p < B; p++) pastDue += lateOf(state, bank, p);
     return { reported: true, cet1, tier1, totalCapital, riskWeightedAssets, totalAssets: assets, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio, tangibleEquityRatio, tier1AllIn, tangibleEquityAllInRatio: ratio(tier1AllIn, measuredOn + left), pastDue, allowance, category, framework, buffer, maxPayoutShare: maxPayoutShare(rules, buffer) };
   }
 

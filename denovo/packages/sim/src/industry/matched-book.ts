@@ -132,12 +132,17 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
   const rights: { book: number; loan: MatchedLoan }[] = [];
   const entries = new Map<number, ReturnType<typeof account>>();
   const cells = new Map<number, number>();
-  const route = (product: number) => {
-    const id = marketBook(c, product);
-    const book = model.books.findIndex((b) => b.id === id);
-    check(book >= 0);
+  const routes = new Map<number, number>();
+  function route(product: number) {
+    let book = routes.get(product);
+    if (book === undefined) {
+      const id = marketBook(c, product);
+      book = model.books.findIndex((b) => b.id === id);
+      check(book >= 0);
+      routes.set(product, book);
+    }
     return book;
-  };
+  }
   function entry(bank: number, book: number) {
     check(s.closed[bank] === -1 && model.filed[bank] === 1);
     const bp = bank * B + book;
@@ -159,6 +164,22 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
   const material = new Set<number>();
   const fee = c.config.sales.participations.servicingFee;
   type Service = ReturnType<typeof servicePrimary> | ReturnType<typeof serviceMatchedLoan>;
+  type Observed = ReturnType<typeof readRetainedClose>[number];
+  function service(loan: MatchedLoan, r: MatchedMonth | LedReceipt, observation: Observed | undefined): Service {
+    if ('events' in r) {
+      check(loan.primary && (!live || r.servicingFee === fee) && !material.has(loan.primary.loan));
+      material.add(loan.primary.loan);
+      if (loan.placements !== undefined) {
+        check(observation?.runoff && 'runoff' in r);
+        return serviceRetainedParts(c, loan, { ...observation.receipt, runoff: observation.runoff });
+      }
+      check(!('runoff' in r));
+      return servicePrimary(c, loan, observation?.receipt ?? r);
+    }
+    check(!('runoff' in r) && loan.primary === undefined && loan.listing.lot.agent === undefined && !('liquidating' in loan) &&
+      !('begin' in r || 'close' in r || 'servicingFee' in r || 'restructured' in r) && !r.movements.some(m => m.kind === 'taken'));
+    return serviceMatchedLoan(c.credit, loan, r);
+  }
   const serviced = (s.matched?.rights ?? []).map<Service>(({ book, loan }) => {
     const receipt = due.get(loan.id);
     const lot = loan.listing.lot;
@@ -175,22 +196,7 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
         files.set(file.id, { file, cell });
       }
     }
-    function service(r: MatchedMonth | LedReceipt): Service {
-      if ('events' in r) {
-        check(loan.primary && (!live || r.servicingFee === fee) && !material.has(loan.primary.loan));
-        material.add(loan.primary.loan);
-        if (loan.placements !== undefined) {
-          check(observation?.runoff && 'runoff' in r);
-          return serviceRetainedParts(c, loan, { ...observation.receipt, runoff: observation.runoff });
-        }
-        check(!('runoff' in r));
-        return servicePrimary(c, loan, observation?.receipt ?? r);
-      }
-      check(!('runoff' in r) && loan.primary === undefined && lot.agent === undefined && !('liquidating' in loan) &&
-        !('begin' in r || 'close' in r || 'servicingFee' in r || 'restructured' in r) && !r.movements.some(m => m.kind === 'taken'));
-      return serviceMatchedLoan(c.credit, loan, r);
-    }
-    const result = service(receipt);
+    const result = service(loan, receipt, observation);
     if (!result.closed) rights.push({ book, loan: result.loan });
     for (const r of result.rows) {
       if (typeof r.owner !== 'number') continue;

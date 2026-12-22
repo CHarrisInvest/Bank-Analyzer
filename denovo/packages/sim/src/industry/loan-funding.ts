@@ -40,6 +40,11 @@ function add<K>(totals: Map<K, number>, key: K, value: number) {
   return total;
 }
 
+/** The rows of one list by its key. A market cleared again on the same
+ * month's end brings the very same lists: each is read and compared once. */
+const plansByBank = new WeakMap<Opening['plans'], ReadonlyMap<InstId, BankOrders>>();
+const heldBefore = new WeakMap<object, { month: number; catalog: object; model: object; names: ReadonlyMap<string, number>; agreed?: Opening['exposure'] }>();
+
 // Same holder can own several slots after assumption. Count gross remaining
 // principal, never basis, claims or the player's material file.
 function exposures(model: IndustryModel, state: IndustryState, order: IndustrySettlement, month: number) {
@@ -47,12 +52,34 @@ function exposures(model: IndustryModel, state: IndustryState, order: IndustrySe
   for (const { book, loan } of state.matched?.rights ?? []) {
     if (loan.placements !== undefined) check(loan.month === month);
     const balances = marketPositions(loan, book, { catalog: order.catalog, model });
-    loan.shares.forEach(({ owner }, i) => {
-      const balance = amount(Number(balances[i]));
-      if (typeof owner === 'number' && balance) add(names, owner + ':' + loan.listing.borrower, balance);
-    });
+    const { shares, listing: { borrower } } = loan;
+    for (let i = 0; i < shares.length; i++) {
+      const balance = amount(Number(balances[i])), owner = shares[i]?.owner;
+      if (typeof owner === 'number' && balance) add(names, owner + ':' + borrower, balance);
+    }
   }
   return names;
+}
+
+/** As the month opened, on titles no settlement has touched. */
+function opened(model: IndustryModel, state: IndustryState, order: IndustrySettlement, exposure: Opening['exposure']) {
+  const month = order.month - 1, { catalog } = order, rights = state.matched?.rights;
+  const known = rights && heldBefore.get(rights);
+  const row = known?.month === month && known.catalog === catalog && known.model === model ? known
+    : { month, catalog, model, names: exposures(model, state, order, month) };
+  if (row.agreed !== exposure) {
+    const { names } = row, seen = new Set<string>();
+    for (const { buyer, borrower, principal } of exposure) {
+      if (buyer === 'player') continue;
+      const key = buyer + ':' + borrower;
+      check(!seen.has(key) && names.get(key) === amount(principal));
+      seen.add(key);
+    }
+    check(names.size === seen.size);
+    row.agreed = exposure;
+  }
+  if (rights) heldBefore.set(rights, row);
+  return row.names;
 }
 
 // Cross-check the proposed deliveries against C12 opening ceilings. C12
@@ -61,18 +88,11 @@ function commitments(model: IndustryModel, state: IndustryState, order: Industry
   const { catalog, month } = order;
   check(amount(month) === state.creditMonths - 1);
   if (!order.deliveries.length && !state.matched?.rights.some(r => r.loan.placements !== undefined)) return [];
-  const plans = new Map(opening.plans.map(p => [p.bank, p]));
+  const plans = plansByBank.get(opening.plans) ?? new Map(opening.plans.map(p => [p.bank, p]));
+  plansByBank.set(opening.plans, plans);
   check(plans.size === opening.plans.length);
   const parties = new Map<InstId, ReturnType<typeof counterparty>>();
-  const prior = exposures(model, state, order, month - 1);
-  const seen = new Set<string>();
-  for (const { buyer, borrower, principal } of opening.exposure) {
-    if (buyer === 'player') continue;
-    const key = buyer + ':' + borrower;
-    check(!seen.has(key) && prior.get(key) === amount(principal));
-    seen.add(key);
-  }
-  check(prior.size === seen.size);
+  const prior = opened(model, state, order, opening.exposure);
   const tickets = new Set<string>();
   for (const { match: { listing, fills, unfilled } } of order.deliveries) {
     const { lot, borrower, right } = listing;

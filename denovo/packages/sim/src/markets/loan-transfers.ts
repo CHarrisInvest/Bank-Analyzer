@@ -149,6 +149,36 @@ function footprintRows(model: MarketModel) {
   return rows;
 }
 
+/** What a bank filed in a market: its offices' counties, the dollars placed in
+ * each, and the book they are part of. It is the model's own and never moves. */
+interface Filing { readonly pairs: number; readonly counties: Int32Array; readonly dollars: Float64Array; readonly book: number }
+const filings = new WeakMap<MarketModel, WeakMap<IndustryModel, Map<number, Filing>>>();
+function filing(model: MarketModel, industry: IndustryModel, seller: number, m: number): Filing {
+  const byIndustry = filings.get(model) ?? new WeakMap<IndustryModel, Map<number, Filing>>();
+  const known = byIndustry.get(industry) ?? new Map<number, Filing>();
+  filings.set(model, byIndustry.set(industry, known));
+  const at = seller * model.loanMarkets.length + m, row = known.get(at);
+  if (row) return row;
+  const { meta, table } = model.assets.loanFootprint, rows = footprintRows(model);
+  const market = model.loanMarkets[m];
+  const filed = table.columns[meta.markets.find(x => x.id === market?.id)?.column ?? ''];
+  check(market && filed);
+  const from = Number(model.bankPairStart[seller]), pairs = Number(model.bankPairStart[seller + 1]) - from;
+  const line = String(industry.sheet.columns[Number(industry.books[market.book]?.line)]);
+  const counties = new Int32Array(pairs), dollars = new Float64Array(pairs);
+  let placed = 0;
+  for (let i = 0; i < pairs; i++) {
+    const p = Number(model.bankPairs[from + i]);
+    counties[i] = Number(model.pairCounty[p]);
+    dollars[i] = Number(filed[Number(rows[p])] ?? 0);
+    placed += Number(dollars[i]);
+  }
+  // Single precision can place a few dollars more than the book (state.ts).
+  const next = { pairs, counties, dollars, book: Math.max(placed, Number(industry.column(line)[seller])) };
+  known.set(at, next);
+  return next;
+}
+
 /** Borrowers do not move when their loans are sold. A pooled slice names
  * no county, so it is spread as its original seller's book was filed:
  * over the counties of the seller's offices, and the rest by the
@@ -168,39 +198,30 @@ function layout(model: MarketModel, industry: IndustryModel, state: MarketState,
     else groups.set(key, { ...x });
   }
   const at = new Int32Array(C).fill(-1);
+  function put(p: number, m: number, bank: number, dollars: number) {
+    check(ownerOf(state, Number(model.pairBank[p])) === bank);
+    local.set(p * M + m, (local.get(p * M + m) ?? 0) + dollars);
+  }
   for (const { seller, market: m, original, bank, pair, amount } of groups.values()) {
-    const put = (p: number, dollars: number) => {
-      check(ownerOf(state, Number(model.pairBank[p])) === bank);
-      local.set(p * M + m, (local.get(p * M + m) ?? 0) + dollars);
-    };
     let left = amount / 100;
     if (pair >= 0) {
-      put(pair, left);
+      put(pair, m, bank, left);
       continue;
     }
     const row = remote.get(m) ?? { county: new Float64Array(C), bank: new Float64Array(state.owner.length) };
     remote.set(m, row);
     let known = 0;
     if (seller >= 0) {
-      const { meta, table } = model.assets.loanFootprint, rows = footprintRows(model);
-      const market = model.loanMarkets[m];
-      const filed = table.columns[meta.markets.find(x => x.id === market?.id)?.column ?? ''];
-      check(market && filed);
-      const from = Number(model.bankPairStart[seller]), to = Number(model.bankPairStart[seller + 1]);
-      const line = String(industry.sheet.columns[Number(industry.books[market.book]?.line)]);
-      let placed = 0;
-      for (let i = from; i < to; i++) placed += Number(filed[Number(rows[Number(model.bankPairs[i])])] ?? 0);
-      // Single precision can place a few dollars more than the book (state.ts).
-      const book = Math.max(placed, Number(industry.column(line)[seller]));
+      const { counties, dollars: filed, pairs, book } = filing(model, industry, seller, m);
       const own = original >= 0 ? model.bankPairs.subarray(model.bankPairStart[original], model.bankPairStart[original + 1]) : [];
       for (const p of own) at[Number(model.pairCounty[p])] = p;
-      for (let i = from; i < to; i++) {
-        const p = Number(model.bankPairs[i]), c = Number(model.pairCounty[p]);
-        const dollars = book > 0 ? amount / 100 * (Number(filed[Number(rows[p])] ?? 0) / book) : 0;
+      for (let i = 0; i < pairs; i++) {
+        const c = Number(counties[i]);
+        const dollars = book > 0 ? amount / 100 * (Number(filed[i]) / book) : 0;
         if (!dollars) continue;
         const office = Number(at[c]);
         if (office >= 0) {
-          put(office, dollars);
+          put(office, m, bank, dollars);
           left -= dollars;
         } else {
           row.county[c] = Number(row.county[c]) + dollars;

@@ -34,6 +34,8 @@ export interface LoanListing {
   readonly grade?: number;
 }
 
+type Exposure = NonNullable<LoanReservations['exposure']>[number];
+
 interface Limits {
   readonly cash: number;
   readonly principal: number;
@@ -216,56 +218,106 @@ function limits(x: Limits) {
 
 type LoanLock = Pick<LoanAuction, 'month' | 'room' | 'failed'>;
 
-function mandates(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanLock,
-  spent: ReadonlyMap<Bank, number>, sold: ReadonlyMap<string, number>) {
+/** Each bank's standing and authority at one lock, before anything is bid.
+ * Nothing in it changes while the lock is cleared, however often that is. */
+function standings(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: Pick<LoanLock, 'month' | 'room'>) {
   const seen = new Set<Bank>();
+  const known = model.books.map(({ id }) => ({ id, product: model.config.books[id]?.product,
+    cre: c.config.exams.otherBanks.commercialRealEstateBooks.includes(id) }));
   return [...input.room.plans].sort((a, b) => a.bank - b.bank).flatMap((plan) => {
     const { bank, from, expires } = plan;
     check(amount(bank) < model.count && !seen.has(bank) && amount(from) % MONTHS_PER_QUARTER === 0 &&
       amount(expires) === from + MONTHS_PER_QUARTER);
     seen.add(bank);
     if (from > input.month || input.month >= expires) return [];
-    let saleRoom = Number(amount(plan.saleRoom));
-    const orders = [...plan.orders].sort((a, b) => a.book - b.book).map((o, i, sorted) => {
-      const book = model.books[amount(o.book)];
-      check(book !== undefined && o.book !== sorted[i - 1]?.book && marketBook(c, amount(o.product)) === book.id &&
-        c.loans[o.product]?.id === model.config.books[book.id]?.product &&
-        o.cre === c.config.exams.otherBanks.commercialRealEstateBooks.includes(book.id));
+    const sorted = plan.orders.every((o, i, all) => !i || o.book > Number(all[i - 1]?.book));
+    const orders = sorted ? plan.orders : [...plan.orders].sort((a, b) => a.book - b.book);
+    orders.forEach((o, i) => {
+      const book = known[amount(o.book)];
+      check(book !== undefined && o.book !== orders[i - 1]?.book && marketBook(c, amount(o.product)) === book.id &&
+        c.loans[o.product]?.id === book.product && o.cre === book.cre);
+      amount(o.buy);
+      amount(o.sell);
       check(!o.sell || !o.buy);
-      return { ...o, buy: Number(amount(o.buy)), sell: Number(amount(o.sell)) };
     });
-    const room = { bank, from, expires, ...limits(plan), orders,
-      creRoom: Number(amount(plan.creRoom)), saleRoom: Number(amount(plan.saleRoom)) };
+    limits(plan);
+    amount(plan.creRoom);
+    amount(plan.saleRoom);
+    // Only a bank that trades writes on its room, and then on its own copy.
+    const room: BankOrders = sorted ? plan : { ...plan, orders };
     const open = model.filed[bank] === 1 && s.closed[bank] === -1 && s.marketed[bank] === -1 &&
       s.enforcement[bank] === 0 && s.runMonths[bank] === 0 && s.emergency[bank] === 0;
     const cap = open ? runs.capital.measure(s, bank) : null;
     const eligible = !!cap?.reported && cap.totalCapital > 0;
-    const buying = eligible && cap?.category === 'wellCapitalized' && !input.failed?.has(bank);
     const cash = Number(s.sheet[bank * model.sheet.count + model.sheet.cash]);
     // Scale then compare back in dollars as at settlement. Flooring
     // first loses a cent on an exact $1.15 balance in binary64.
-    let pocket = buying ? Number(amount(roundHalfAway(Math.max(0, cash) * 100))) : 0;
+    let pocket = eligible && cap?.category === 'wellCapitalized' ? Number(amount(roundHalfAway(Math.max(0, cash) * 100))) : 0;
     if (pocket / 100 > cash && pocket > 0) pocket--;
-    // Use the same opening snapshot through every batch at this lock.
-    // Reconstruct supply before book limits were spent, but clear only
-    // the uncommitted slices against the remaining authority.
-    const opening = orders.map((o) => {
-      const prior = sold.get(`${bank}:${o.book}`) ?? 0;
-      saleRoom = amount(saleRoom + prior);
-      return { ...o, sell: amount(o.sell + prior) };
-    });
-    return [{ plan: { ...plan, saleRoom, orders: opening }, room, eligible,
-      pocket: Math.max(0, pocket - (spent.get(bank) ?? 0)) }];
+    return [{ room, eligible, pocket }];
   });
 }
 
-type Desk = ReturnType<typeof mandates>[number];
+function mandates(rows: ReturnType<typeof standings>, failed: LoanLock['failed'],
+  spent: ReadonlyMap<Bank, number>, sold: ReadonlyMap<string, number>) {
+  return rows.map(({ room, eligible, pocket }): Desk => {
+    const { bank } = room;
+    let { saleRoom } = room, plan = room;
+    // Use the same opening snapshot through every batch at this lock.
+    // Reconstruct supply before book limits were spent, but clear only
+    // the uncommitted slices against the remaining authority.
+    if (sold.size) {
+      const orders = room.orders.map((o) => {
+        const prior = sold.get(`${bank}:${o.book}`) ?? 0;
+        saleRoom = amount(saleRoom + prior);
+        return { ...o, sell: amount(o.sell + prior) };
+      });
+      plan = { ...room, saleRoom, orders };
+    }
+    return { plan, room, eligible,
+      pocket: failed?.has(bank) ? 0 : Math.max(0, pocket - (spent.get(bank) ?? 0)) };
+  });
+}
+
+interface Desk {
+  /** What the bank may sell in all, before earlier batches of this lock. */
+  readonly plan: BankOrders;
+  /** What is left. The lock's own object until the bank trades (`own`). */
+  room: BankOrders;
+  mine?: Working;
+  readonly eligible: boolean;
+  pocket: number;
+}
+type Working = { -readonly [K in Exclude<keyof BankOrders, 'orders'>]: BankOrders[K] } & { orders: { -readonly [K in keyof BankOrders['orders'][number]]: BankOrders['orders'][number][K] }[] };
+
+/** The bank's own room, to write on. */
+function own(desk: Desk): Working {
+  if (!desk.mine) desk.room = desk.mine = { ...desk.room, orders: desk.room.orders.map((o) => ({ ...o })) };
+  return desk.mine;
+}
+
 interface Bid {
   buyer: Buyer;
   price: number;
   desk?: Desk;
-  order?: Desk['room']['orders'][number];
+  /** As it stood at the bid. What is left of it is in the desk's room. */
+  order?: BankOrders['orders'][number];
   signed?: ParticipationOrder;
+}
+
+function first(a: Bid, b: Bid) {
+  return b.price - a.price || id(a.buyer) - id(b.buyer);
+}
+
+/** Two lists already in turn, as one. A bank is asked for its room only when
+ * its turn comes: nothing before it on the slice has touched that. */
+function* inTurn(others: readonly Bid[], banks: Iterable<Bid>): Generator<Bid> {
+  let next = 0;
+  for (const bank of banks) {
+    for (let x = others[next]; x && first(x, bank) < 0; x = others[++next]) yield x;
+    yield bank;
+  }
+  yield* others.slice(next);
 }
 
 function signatures(c: Catalog, signed: SignedLoanOrders | undefined) {
@@ -304,89 +356,174 @@ function compare(a: LoanListing, b: LoanListing) {
     x.tier - y.tier || x.cell - y.cell || (x.material ?? 0) - (y.material ?? 0);
 }
 
+/** The banks that would pay the least asked or more for a slice, whatever
+ * room they have left. It is their standards and posture at the lock. */
+function willing(model: IndustryModel, s: IndustryState, rows: ReturnType<typeof standings>, lot: LoanLot,
+  quote: ReturnType<typeof loanQuote>, minimum: number, seats = seated(rows, quote.book)) {
+  const found: { buyer: BankOrders['bank']; price: number; at: number; place: number }[] = [];
+  const approved = (r: IndustryModel['tierSets']['standards'][number]) => Number(r.approval[lot.tier]);
+  const { standards, loanPosture } = s;
+  for (const { bank, at, place } of seats) {
+    if (!canTrade(lot, bank) || !(standardsAt(model, Number(standards[bank]), approved) > 0)) continue;
+    const price = quote.price(Number(loanPosture[bank]));
+    if (price >= minimum) found.push({ buyer: bank, price, at, place });
+  }
+  return found;
+}
+
+/** The banks with money that have an order for a book, and where it stands among each one's. */
+function seated(rows: ReturnType<typeof standings>, book: number) {
+  const seats: { bank: BankOrders['bank']; at: number; place: number }[] = [];
+  for (let at = 0; at < rows.length; at++) {
+    const { room: { bank, orders }, pocket } = rows[at] as typeof rows[number];
+    if (pocket) for (let place = 0; place < orders.length; place++) {
+      const order = orders[place];
+      if (order?.book === book && order.buy) seats.push({ bank, at, place });
+    }
+  }
+  return seats;
+}
+
+/** Everything of the panel that a lock's reading rests on, but for capital,
+ * which a lock measures once (loanClearing). */
+function facts(model: IndustryModel, s: IndustryState): readonly ArrayLike<number>[] {
+  const cash = new Float64Array(model.count), { sheet } = s;
+  for (let b = 0; b < cash.length; b++) cash[b] = Number(sheet[b * model.sheet.count + model.sheet.cash]);
+  return [cash, s.closed, s.marketed, s.enforcement, s.runMonths, s.emergency, s.standards, s.loanPosture];
+}
+
+/** What one lock comes to however often it is cleared: each bank's standing
+ * and who would bid on each slice. `stands` says whether the panel is still
+ * the one it was read on: once it is not, the lock is read again. */
+export function readLoanLock(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: Pick<LoanLock, 'month' | 'room'>) {
+  const names = new Map<string, Exposure>();
+  for (const row of input.room.exposure ?? []) {
+    const label = `${row.buyer}:${row.borrower}`;
+    check(!names.has(label) && !!row.borrower);
+    amount(row.principal);
+    names.set(label, row);
+  }
+  const seen = facts(model, s).map((x) => Array.from(x));
+  const stands = () => facts(model, s).every((x, i) => {
+    const before = seen[i] ?? [];
+    for (let b = 0; b < before.length; b++) if (x[b] !== before[b]) return false;
+    return x.length === before.length;
+  });
+  return { rows: standings(c, model, s, runs, input), names, stands,
+    seats: new Map<number, ReturnType<typeof seated>>(),
+    bids: new Map<LoanListing, { quote: ReturnType<typeof loanQuote>; ranked: ReturnType<typeof willing> }>() };
+}
+
+const byName = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]) => a < b ? -1 : a > b ? 1 : 0;
+
+/** By name: those there were, in order as they come from the lock, with this
+ * clearing's own in their places. */
+function inOrder(names: ReadonlyMap<string, Exposure>, changed: ReadonlyMap<string, Exposure>): Exposure[] {
+  let last = '', sorted = true;
+  for (const key of names.keys()) {
+    if (key < last) sorted = false;
+    last = key;
+  }
+  if (!sorted) return [...new Map([...names, ...changed])].sort(byName).map(([, row]) => row);
+  if (!changed.size) return [...names.values()];
+  const added = [...changed].sort(byName), out: Exposure[] = [];
+  let next = 0;
+  for (const [key, row] of names) {
+    let own = added[next];
+    while (own && own[0] < key) {
+      out.push(own[1]);
+      own = added[++next];
+    }
+    if (own?.[0] === key) {
+      out.push(own[1]);
+      next++;
+    } else out.push(row);
+  }
+  for (; next < added.length; next++) out.push((added[next] as readonly [string, Exposure])[1]);
+  return out;
+}
+
+function soldBy(desks: readonly Desk[], sold: ReadonlyMap<string, number>) {
+  const rows: { bank: BankOrders['bank']; book: number; principal: number }[] = [];
+  const sellers = new Set([...sold.keys()].map((key) => key.slice(0, key.indexOf(':'))));
+  if (sellers.size) for (const { room: { bank, orders } } of desks) if (sellers.has(String(bank))) for (const { book } of orders) {
+    const principal = sold.get(`${bank}:${book}`);
+    if (principal) rows.push({ bank, book, principal });
+  }
+  return rows;
+}
+
 /** Private working balances for a single clearing. Both primary and
  * secondary buyers consume the same authority and the same opening cash.
  * Only publish remaining() after accepting the batch in full. */
-export function openLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanLock) {
+export function openLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanLock,
+  { rows, names }: Pick<ReturnType<typeof readLoanLock>, 'rows' | 'names'> = readLoanLock(c, model, s, runs, input)) {
   const { month, room } = input;
   amount(month);
   const priorBatch = room.batch?.month === month ? room.batch : undefined;
   const spent = new Map(priorBatch?.spent.map((x) => [x.bank, Number(amount(x.cash))]));
   const sold = new Map(priorBatch?.sold.map((x) => [`${x.bank}:${x.book}`, Number(amount(x.principal))]));
-  const desks = mandates(c, model, s, runs, input, spent, sold);
+  const desks = mandates(rows, input.failed, spent, sold);
   const banks = new Map(desks.map((x) => [x.room.bank, x]));
   const player = room.player && limits(room.player);
   const used = new Set(priorBatch?.used);
-  const exposure = new Map<string, { buyer: Bank; borrower: string; principal: number }>();
-  const account = (bank: Bank, borrower: string) => {
+  // The names of this clearing's buyers alone. The rest stand as they were.
+  const exposure = new Map<string, Exposure>();
+  const heldBy = (bank: Buyer, borrower: string) => {
     const label = `${bank}:${borrower}`;
-    let row = exposure.get(label);
-    if (!row) {
-      row = { buyer: bank, borrower, principal: 0 };
-      exposure.set(label, row);
-    }
-    return row;
+    return (exposure.get(label) ?? names.get(label))?.principal ?? 0;
   };
-  for (const row of room.exposure ?? []) {
-    check(!exposure.has(`${row.buyer}:${row.borrower}`) && !!row.borrower);
-    account(row.buyer, row.borrower).principal = amount(row.principal);
-  }
-
-  const buyers = model.books.map(() => [] as { desk: Desk; order: Desk['room']['orders'][number] }[]);
-  for (const desk of desks) if (desk.pocket) {
-    for (const order of desk.room.orders) if (order.buy) buyers[order.book]?.push({ desk, order });
-  }
 
   function bankBids(lot: LoanLot, quote: ReturnType<typeof loanQuote>, minimum: number) {
-    const offers: { buyer: BankOrders['bank']; price: number; desk: Desk; order: Desk['room']['orders'][number] }[] = [];
-    for (const { desk, order } of buyers[quote.book] ?? []) {
-      const { bank, principal, cash, creRoom } = desk.room;
-      if (!canTrade(lot, bank) || !order.buy || !principal || !cash || !desk.pocket || (order.cre && !creRoom)) continue;
-      if (!(standardsAt(model, Number(s.standards[bank]), (r) => Number(r.approval[lot.tier])) > 0)) continue;
-      const price = quote.price(Number(s.loanPosture[bank]));
-      if (price >= minimum) offers.push({ buyer: bank, price, desk, order });
-    }
-    return offers;
+    return [...bidders(willing(model, s, rows, lot, quote, minimum))];
   }
 
-  function limit({ buyer, desk, order, price }: Bid, borrower: string, wanted: number) {
-    const funds = desk?.room ?? player;
+  /** Those of the willing with room and money left when their turn comes. */
+  function* bidders(row: ReturnType<typeof willing>) {
+    for (const { buyer, price, at, place } of row) {
+      const desk = desks[at], order = desk?.room.orders[place];
+      if (!desk || !order) throw new RangeError('Missing buyer');
+      const { principal, cash, creRoom } = desk.room;
+      if (!order.buy || !principal || !cash || !desk.pocket || (order.cre && !creRoom)) continue;
+      yield { buyer, price, desk, order };
+    }
+  }
+
+  function limit({ buyer, desk, order: bid, price }: Bid, borrower: string, wanted: number) {
+    const funds = desk?.room ?? player, order = bid && desk?.room.orders.find((o) => o.book === bid.book);
     if (!funds) throw new RangeError('Missing buyer limits');
-    const prior = exposure.get(`${buyer}:${borrower}`)?.principal ?? 0;
+    const prior = heldBy(buyer, borrower);
     const withinLimit = Math.min(wanted, Math.max(0, funds.perBorrower - prior));
     let n = Math.min(withinLimit, funds.principal);
     if (desk && order) n = Math.min(n, order.buy, order.cre ? desk.room.creRoom : n);
     return { withinLimit, principal: affordable(n, Math.min(funds.cash, desk?.pocket ?? funds.cash), price) };
   }
 
-  function reserve({ buyer, desk, order }: Bid, borrower: string, n: number, consideration: number) {
+  function reserve({ buyer, desk, order: bid }: Bid, borrower: string, n: number, consideration: number) {
     if (buyer === 'outside') return;
-    const funds = desk?.room ?? player;
+    const room = desk && own(desk), funds = room ?? player, order = bid && room?.orders.find((o) => o.book === bid.book);
     if (!funds) throw new RangeError('Missing buyer limits');
     funds.cash -= consideration;
     funds.principal -= n;
-    account(buyer, borrower).principal += n;
-    if (desk && order) {
-      spent.set(desk.room.bank, amount((spent.get(desk.room.bank) ?? 0) + consideration));
+    exposure.set(`${buyer}:${borrower}`, { buyer, borrower, principal: heldBy(buyer, borrower) + n });
+    if (desk && room && order) {
+      spent.set(room.bank, amount((spent.get(room.bank) ?? 0) + consideration));
       desk.pocket -= consideration;
       order.buy -= n;
-      if (order.cre) desk.room.creRoom -= n;
+      if (order.cre) room.creRoom -= n;
     }
   }
 
   const remaining = (): LoanReservations => ({
     plans: desks.map((d) => d.room), ...(player && { player }),
-    exposure: [...exposure.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([, row]) => row),
+    exposure: inOrder(names, exposure),
     batch: {
       month, used: [...used].sort(),
       spent: [...spent.entries()].sort(([a], [b]) => a - b).map(([bank, cash]) => ({ bank, cash })),
-      sold: desks.flatMap(({ room: { bank, orders } }) => orders.flatMap(({ book }) => {
-        const principal = sold.get(`${bank}:${book}`);
-        return principal ? [{ bank, book, principal }] : [];
-      })),
+      sold: soldBy(desks, sold),
     },
   });
-  return { banks, player, used, sold, bankBids, limit, reserve, remaining };
+  return { banks, player, used, sold, bankBids, bidders, limit, reserve, remaining };
 }
 
 /** Build the winning fills. The caller replaces the returned reservations
@@ -395,11 +532,12 @@ export function openLoanBids(c: Catalog, model: IndustryModel, s: IndustryState,
  * Cache completed looks by order across such a retry. Book a performed
  * look once, even where a changed funding decision leaves no purchase.
  */
-export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction) {
+export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState, runs: IndustryRuns, input: LoanAuction,
+  read = readLoanLock(c, model, s, runs, input)) {
   const { month } = input;
   const signed = input.signed?.month === month ? input.signed : undefined;
   const { sales, bids } = signatures(c, signed);
-  const { banks, player, used, sold, bankBids, limit, reserve, remaining } = openLoanBids(c, model, s, runs, input);
+  const { banks, player, used, sold, bidders, limit, reserve, remaining } = openLoanBids(c, model, s, runs, input, read);
   // A replacement run releases provisional principal, never the expense
   // of a performed look. Protect even a later order's sunk cost before
   // giving an earlier order the money to take a newly available slice.
@@ -438,9 +576,9 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
     matches.push(result);
     if (listing.month !== month || used.has(ticket)) continue;
 
-    const quote = loanQuote(c, model, listing, input.rates, input.market);
+    const quote = read.bids.get(listing)?.quote ?? loanQuote(c, model, listing, input.rates, input.market);
     const seller = lot.owner === 'player' ? undefined : banks.get(lot.owner);
-    const sellOrder = seller?.room.orders.find((o) => o.book === quote.book);
+    let sellOrder = seller?.room.orders.find((o) => o.book === quote.book);
     if (lot.owner === 'player') {
       const sale = sales.get(at);
       if (!sale || !sameLot(sale, lot) || (right === 'whole') !== lot.whole) continue;
@@ -459,18 +597,24 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
       const current = available.get(at);
       if (!current || !sameLot(current, lot)) continue;
     }
-    const offers: Bid[] = bankBids(lot, quote, quote.reserve);
+    // Best price first, then the lower id: the player, the banks, then outside.
+    const seats = read.seats.get(quote.book) ?? seated(read.rows, quote.book);
+    read.seats.set(quote.book, seats);
+    const ranked = read.bids.get(listing)?.ranked ??
+      willing(model, s, read.rows, lot, quote, quote.reserve, seats).sort((a, b) => b.price - a.price || a.buyer - b.buyer);
+    read.bids.set(listing, { quote, ranked });
+    const others: Bid[] = [];
     const bid = bids.get(at);
     if (player && bid && canTrade(lot, 'player') && !input.failed?.has('player') &&
       !used.has(`${month}:order:${bid.order.offer}`) && bid.offer.price >= quote.reserve &&
       sameListing(bid.offer.listing, listing)) {
-      offers.push({ buyer: 'player', price: bid.offer.price, signed: bid.order });
+      others.push({ buyer: 'player', price: bid.offer.price, signed: bid.order });
     }
-    if (listing.outside) offers.push({ buyer: 'outside', price: quote.reserve });
+    if (listing.outside) others.push({ buyer: 'outside', price: quote.reserve });
 
     let look: LoanMatch['look'];
     let shortfall: LoanMatch['shortfall'];
-    for (const offer of offers.sort((a, b) => b.price - a.price || id(a.buyer) - id(b.buyer))) {
+    for (const offer of inTurn(others.sort(first), bidders(ranked))) {
       const { buyer, price, desk } = offer;
       let n = left;
       if (seller && sellOrder) n = Math.min(n, seller.room.saleRoom, sellOrder.sell);
@@ -478,7 +622,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
       if (buyer !== 'outside') {
         const funds = desk?.room ?? player;
         if (!funds) throw new RangeError('Missing buyer limits');
-        if (signed && offer.signed) {
+        if (signed && player && offer.signed) {
           const request = offer.signed;
           used.add(`${month}:order:${request.offer}`);
           const level = c.config.programs.participations.diligence[request.diligence];
@@ -491,7 +635,7 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
               shortfall = { offer: request.offer, overLimit: 0, unfunded: n };
               continue;
             }
-            funds.cash -= cost;
+            player.cash -= cost;
             const review = signed.review(request);
             check(review === 'decline' || review === 'accept');
             look = { offer: request.offer, cost, declined: review === 'decline' };
@@ -511,8 +655,11 @@ export function clearLoanBids(c: Catalog, model: IndustryModel, s: IndustryState
       if (seller && sellOrder) {
         const label = `${seller.room.bank}:${sellOrder.book}`;
         sold.set(label, amount((sold.get(label) ?? 0) + n));
-        seller.room.saleRoom -= n;
-        sellOrder.sell -= n;
+        const mine = own(seller), order = mine.orders.find((o) => o.book === quote.book);
+        if (!order) throw new RangeError('Missing sale order');
+        mine.saleRoom -= n;
+        order.sell -= n;
+        sellOrder = order;
       }
       fills.push({ buyer, principal: n, price, consideration });
       left -= n;

@@ -8,7 +8,7 @@ import { benchmarkRate } from '../bank/market-rates';
 import { gradeOf, lendingLimits, PAYING } from '../bank/material';
 import { cents } from '../core/money';
 import type { Rng } from '../core/rng';
-import { clearLoanBids, loanQuote, sameListing, sameLot, type LoanAuction, type LoanListing,
+import { clearLoanBids, loanQuote, readLoanLock, sameListing, sameLot, type LoanAuction, type LoanListing,
   type LoanLook, type MarketOffer, type SignedLoanOrders } from '../industry/loan-bids';
 import { industryLots } from '../industry/loan-market';
 import type { IndustryModel } from '../industry/model';
@@ -207,6 +207,7 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
     measured.set(bank, known);
     return known;
   } } };
+  let read: ReturnType<typeof readLoanLock> | undefined;
   let current: object | undefined;
   const charged = new WeakSet<GameState>();
   // Replay a legacy outside order on the tentative copy without drawing
@@ -247,10 +248,11 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
       : market.listings;
     const signed = lock && { month, sales: lock.sales, purchases: lock.purchases, offers: lock.offers,
       completed: [...completed.values()], review };
+    if (!read?.stands()) read = readLoanLock(c, model, industry, runs, { month, room: limits });
     const result = clearLoanBids(c, model, industry, runs, {
       month, rates: market.rates, market: market.market, claims: market.claims, listings,
       room: limits, failed, ...(signed && { signed }),
-    });
+    }, read);
     const purchases: PurchaseResults = { bought: 0, byProduct: new Float64Array(c.loans.length),
       diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
     const changes: ChangeEntry[] = [];

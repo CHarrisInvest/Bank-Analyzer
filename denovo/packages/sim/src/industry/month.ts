@@ -33,7 +33,7 @@ import { readRetainedClose } from '../bank/retained-runoff';
 import { withRetainedRunoff, type IndustrySettlement } from './matched-book';
 import { monthlyPrepayment, TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
-import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, validRights, type IndustryState } from './state';
+import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, titledBooks, validRights, type IndustryState } from './state';
 
 const prepareSettlement = withRetainedRunoff(readRetainedClose);
 const DAY_COUNT_BASIS = 365;
@@ -457,6 +457,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     const grid = state.loans;
     const results = state.results;
     const slot = state.resultsAt;
+    const titled = titledBooks(model, state);
     // What each bank's conservation buffer lets it pay out this quarter, on its capital as the month opened. With no funding parts there is no capital to read, and no limit.
     // A bank turning around pays none.
     if (env.quarterEnd) for (let b = 0; b < n; b++) payoutCap[b] = (state.closed[b] as number) >= 0 || (turnaround && turned(state, b)) ? 0 : runs ? runs.capital.measure(state, b).maxPayoutShare : 1;
@@ -489,7 +490,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         const line = b * L + book.line;
         // Matched rights have their own credit pass. Neither replacement
         // lending nor earnings on the ordinary grid include those rights.
-        const position = state.matched?.positions[bp];
+        const position = titled[bp];
         const before = position?.ordinary ?? Number(state.sheet[line]);
         loanFactor[bp] = 1;
         if (!(before > 0)) {
@@ -572,6 +573,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     accrueOnAverage(weighted0, weighted1, env.daysInMonth, DAY_COUNT_BASIS, false, loanInterest);
   }
 
+  const depositLine = Int32Array.from(sheet.deposits, ({ line }) => line);
   function accrue(state: IndustryState, env: IndustryMonthEnv): void {
     const { rates } = env;
     const year = env.daysInMonth / DAY_COUNT_BASIS;
@@ -699,32 +701,31 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         const step = shiftStep[j] as number;
         if (step === 0) continue;
         const shift = model.shifts[j] as (typeof model.shifts)[number];
-        const lineAt = (d: number) => at + (sheet.deposits[d]?.line ?? 0);
         if (step > 0) {
           let moving = 0;
           for (const d of shift.from) {
-            const out = Math.max(0, state.sheet[lineAt(d)] as number) * Math.min(1, step);
+            const out = Math.max(0, state.sheet[at + (depositLine[d] as number)] as number) * Math.min(1, step);
             // Never below nothing by what rounding leaves.
-            state.sheet[lineAt(d)] = Math.max(0, (state.sheet[lineAt(d)] as number) - out);
+            state.sheet[at + (depositLine[d] as number)] = Math.max(0, (state.sheet[at + (depositLine[d] as number)] as number) - out);
             moving += out;
           }
           if (!(moving > 0)) continue;
           // To each kind by its share; among the lines of a kind, by what each holds.
           for (const kind of shift.to) {
             let held = 0;
-            for (const d of kind.lines) held += Math.max(0, state.sheet[lineAt(d)] as number);
-            for (const d of kind.lines) state.sheet[lineAt(d)] = (state.sheet[lineAt(d)] as number) + moving * kind.share * (held > 0 ? Math.max(0, state.sheet[lineAt(d)] as number) / held : 1 / kind.lines.length);
+            for (const d of kind.lines) held += Math.max(0, state.sheet[at + (depositLine[d] as number)] as number);
+            for (const d of kind.lines) state.sheet[at + (depositLine[d] as number)] = (state.sheet[at + (depositLine[d] as number)] as number) + moving * kind.share * (held > 0 ? Math.max(0, state.sheet[at + (depositLine[d] as number)] as number) / held : 1 / kind.lines.length);
           }
         } else {
           // The way back: out of the lines without a term the money went to, into those it left.
           let base = 0;
-          for (const d of shift.from) base += Math.max(0, state.sheet[lineAt(d)] as number);
+          for (const d of shift.from) base += Math.max(0, state.sheet[at + (depositLine[d] as number)] as number);
           let sources = 0;
-          for (const kind of shift.to) for (const d of kind.lines) if (!isTime[d]) sources += Math.max(0, state.sheet[lineAt(d)] as number);
+          for (const kind of shift.to) for (const d of kind.lines) if (!isTime[d]) sources += Math.max(0, state.sheet[at + (depositLine[d] as number)] as number);
           const back = Math.min(sources, base * Math.min(1, -step));
           if (!(back > 0)) continue;
-          for (const kind of shift.to) for (const d of kind.lines) if (!isTime[d]) state.sheet[lineAt(d)] = Math.max(0, (state.sheet[lineAt(d)] as number) - back * (Math.max(0, state.sheet[lineAt(d)] as number) / sources));
-          for (const d of shift.from) state.sheet[lineAt(d)] = (state.sheet[lineAt(d)] as number) + back * (base > 0 ? Math.max(0, state.sheet[lineAt(d)] as number) / base : 1 / shift.from.length);
+          for (const kind of shift.to) for (const d of kind.lines) if (!isTime[d]) state.sheet[at + (depositLine[d] as number)] = Math.max(0, (state.sheet[at + (depositLine[d] as number)] as number) - back * (Math.max(0, state.sheet[at + (depositLine[d] as number)] as number) / sources));
+          for (const d of shift.from) state.sheet[at + (depositLine[d] as number)] = (state.sheet[at + (depositLine[d] as number)] as number) + back * (base > 0 ? Math.max(0, state.sheet[at + (depositLine[d] as number)] as number) / base : 1 / shift.from.length);
         }
       }
 
@@ -974,12 +975,20 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     const fundingOf = (bank: number) => tick.funding(state, bank);
 
     let settled = false;
-    // What the settlement wrote over, in order.
+    // What the settlement wrote over, in order: where, and what was there.
     let undo: (() => void)[] = [];
+    let written: { [at: number]: number }[] = [], places: number[] = [], priors: number[] = [];
     function put(array: { [at: number]: number }, at: number, value: number) {
-      const prior = Number(array[at]);
-      undo.push(() => { array[at] = prior; });
+      written.push(array);
+      places.push(at);
+      priors.push(Number(array[at]));
       array[at] = value;
+    }
+    function forget() {
+      undo = [];
+      written = [];
+      places = [];
+      priors = [];
     }
     let phase: 'lent' | 'busy' | 'accrued' = 'lent';
     function check(current: IndustryState, expected: 'lent' | 'accrued') {
@@ -1031,8 +1040,9 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       unsettle(current) {
         check(current, 'accrued');
         if (!settled) throw new Error('No industry settlement to take back');
+        for (let i = written.length - 1; i >= 0; i--) (written[i] as { [at: number]: number })[places[i] as number] = priors[i] as number;
         for (const back of undo.reverse()) back();
-        undo = [];
+        forget();
         settled = false;
       },
       settle(current, order) {
@@ -1050,10 +1060,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
           return after;
         });
         const held = state.matched;
-        undo = [() => {
+        forget();
+        undo.push(() => {
           if (held) state.matched = held;
           else delete state.matched;
-        }];
+        });
         for (const { at, after } of transfers) put(state.sheet, at, after);
         for (const { cell, after } of reductions) put(state.loans.balance, cell, after);
         journal.forEach(({ bank, book, bp, line, carrying, nco, interest, fees, cash }, i) => {
