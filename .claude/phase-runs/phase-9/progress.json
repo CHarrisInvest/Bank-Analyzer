@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 405,
+  "sequence": 406,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:32:16.536Z"
+    "heartbeat": "2026-12-22T08:36:12.988Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "a0d385f31f5e863e90ab28b6c1e6de41bc54a45d",
+  "candidate": "7d2074e96d91413c7218d01180b9b6c1d5703d6d",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -497,9 +497,9 @@
     {
       "path": "denovo/packages/sim/test/syndication-held.test.ts",
       "mode": "100644",
-      "blob": "d184d1a78f7eb4bf4b6fce24e0608f96a2cc660f",
-      "bytes": 17499,
-      "sha256": "bdd2b18782bd20ddc2731b06d733a73217651d0695a27afce00a5a8e75c12853"
+      "blob": "706040493ace3f571da27af0ab887a5a0ca385d4",
+      "bytes": 19098,
+      "sha256": "3cdede4d8be1ea9a1468e267ccc6d49698562569bb712f39497ebe6e999ac650"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -1293,6 +1293,13 @@
       "blob": "6fdc7ec7ae43c33d89484149a1eb27a4a3719338",
       "bytes": 5887,
       "sha256": "d722f40a9365e5563b42fc522e8487f35a10578366c97583e65339d5ab7fb013"
+    },
+    {
+      "path": "s27-c18-preservation.json",
+      "mode": "100644",
+      "blob": "fad4da47f3ebd93321b8644a76e34dd2bf95cc15",
+      "bytes": 4552,
+      "sha256": "6c7c0fa4e146bc40eb261b77e375eeb60d8a8b255a783baddf54120c44fc2339"
     },
     {
       "path": "s27-c18-scope.md",
@@ -3523,6 +3530,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c17a-live.json"
+      },
+      {
+        "id": "s27-c18-eslint",
+        "command": "pnpm exec eslint packages/sim/test/syndication-held.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c18-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/syndication-held.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-market-live.test.ts packages/sim/test/syndication-funding.test.ts packages/sim/test/syndication-capital.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c18-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3593,10 +3615,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unobserved TERM-16134 proof including funding, ownership and reload checked. Initial C18 only the approved missed setup in syndication-held.test.ts. Keep all assertions and hand edit corruption test. Pause before checks."
+    "nextAction": "Run c18 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "c43976aea6b0d2e8f5582816e78b813beb386100",
+  "parent": "62fe17dbd6f164def534f838419b98c1bf3b64db",
   "event": "save",
-  "nonce": "c0c6b31e-7ffa-4310-88f5-18844048eaff",
-  "recordedAt": "2026-12-22T08:32:16.536Z"
+  "nonce": "8d740ecb-aed3-4771-aa81-89f1804f30ff",
+  "recordedAt": "2026-12-22T08:36:12.988Z"
 }

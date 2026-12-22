@@ -43,8 +43,7 @@ const slot = (s: GameState, l: MaterialLoan, stage: number) => Number(need(s.ban
 const cashOf = (s: GameState, m: number, source: string) => s.bank.ledger.journal.filter((e) => e.period === m && e.source === source).flatMap((e) => e.lines).filter((l) => l.account === CASH).reduce((n, l) => n + l.amount, 0);
 
 // A bank in three invented counties with an invented economy: a partner desk, and one business term loan of four times the legal limit led.
-const led = (() => {
-  const s = live.newGame(national);
+function lead(s: GameState) {
   submit(s, { modes: { securities: 'manual' } });
   go(s);
   submit(s, { business: { month: 1, id: 1, action: 'launch', terms: partner } });
@@ -63,15 +62,44 @@ const led = (() => {
   go(s);
   if (last(s).led.length !== 1) throw Error('No credit was led');
   return s;
-})();
+}
+const led = lead(live.newGame(national));
 
-/** The game with its piece at each stage. The borrower is driven into trouble in the game itself; only a missed payment, which is a draw no fortune forces, is put there by hand. */
+// Only this standing needs a different draw. Let the first installment miss
+// in the game so the retained file, desk and holders all close the same month.
+function missedPayment() {
+  const s = lead(live.newGame({ ...national, seed: 'TERM-16134' }));
+  const issue = last(s), { id, made, borrower, lent, participated } = piece(s);
+  const title = need(s.industry?.matched?.rights[0]).loan;
+  expect(piece(s)).toMatchObject({ id: 14, made: 8, product: TERM, stage: PAYING, balance: lent });
+  expect(issue.led).toEqual([{ loan: id, asked: 4 * issue.legal, retained: lent, placed: participated }]);
+  expect(title.listing).toMatchObject({ month: made, borrower, lot: { material: id, agent: 1 } });
+  expect(title.primary).toMatchObject({ loan: id, paying: true, balance: lent });
+  expect(cashOf(s, made, 'syndications.funded')).toBe(participated);
+  expect(cashOf(s, made, 'syndications.advanced')).toBe(-participated);
+  expect(periodRecord(s.bank.ledger, made).closing[CUSTODY]).toBe(0);
+
+  go(s);
+  const l = piece(s), h = last(s), next = need(s.industry?.matched?.rights[0]).loan;
+  const outstanding = Number(BigInt(participated) * BigInt(l.balance) / BigInt(lent));
+  expect(l).toMatchObject({ id, made, borrower, stage: LATE.missed });
+  expect(slot(s, l, LATE.missed)).toBeGreaterThanOrEqual(l.balance);
+  expect(next.id).toBe(title.id);
+  expect(next.primary).toMatchObject({ loan: id, paying: false, balance: l.balance });
+  expect(next.balance).toBe(l.balance + outstanding);
+  expect(h).toMatchObject({ month: made + 1, led: [], fee: 0, stock: outstanding, principal: participated - outstanding });
+  expect(h.book.credits[0]).toMatchObject({ loan: id, borrower, paying: false, balance: l.balance });
+  expect(h.remitted).toBe(h.collected - h.skim);
+  expect(cashOf(s, h.month, 'syndications.collected')).toBe(h.collected);
+  expect(cashOf(s, h.month, 'syndications.remitted')).toBe(-h.remitted);
+  expect(periodRecord(s.bank.ledger, h.month).closing[CUSTODY]).toBe(0);
+  return s;
+}
+
+/** The other five standings share the original game, including the path driven into trouble. */
 const STAGES = (() => {
   const at = new Map<number, GameState>([[PAYING, led]]);
-  const missed = clone(led), l = piece(missed), late = need(missed.bank.loans.grid.late);
-  l.stage = LATE.missed;
-  late[cellOf(missed.bank.loans.grid, missed.bank.loans.material, l) * LATE_SLOTS + LATE.missed] = (late[cellOf(missed.bank.loans.grid, missed.bank.loans.material, l) * LATE_SLOTS + LATE.missed] as number) + l.balance;
-  at.set(LATE.missed, missed);
+  at.set(LATE.missed, missedPayment());
   const s = clone(led);
   for (let k = 0; k < 40 && at.size < 6; k++) {
     piece(s).health = 30;
