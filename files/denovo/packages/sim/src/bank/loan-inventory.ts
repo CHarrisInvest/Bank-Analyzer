@@ -78,7 +78,8 @@ function saleCapacity(c: Catalog, bank: PlayerBank, balance: Float64Array) {
  */
 export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'> & { meta: { monthIndex: number } },
   signed: { loanActions: readonly LoanAction[]; poolSales: readonly PoolSale[] },
-  reserved: ReadonlyMap<number, number>): LoanLot[] {
+  reserved: ReadonlyMap<number, number>,
+  pledged?: (cell: number, material?: number) => void): LoanLot[] {
   const { bank } = s, book = bank.loans, g = book.grid, m = book.material;
   const month = s.meta.monthIndex, lots: LoanLot[] = [];
   if (!signed.poolSales.length && !signed.loanActions.some((x) => x.action === 'sell' || x.action === 'participate')) return lots;
@@ -159,6 +160,7 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
     if (!whole && !(share > 0 && share < 1)) continue;
     const wanted = whole ? loan.balance : Math.max(0, Math.min(loan.balance - keep, roundHalfAway(loan.balance * share)));
     const principal = available(loan.product, wanted, whole);
+    if (principal < wanted) pledged?.(cell, loan.id);
     if (principal) lots.push({ owner: 'player', product: loan.product, tier: loan.tier, ...file, material: loan.id,
       ...(loan.agent === undefined ? {} : { agent: loan.agent }), principal, whole, partial: whole ? 0 : principal });
   }
@@ -174,7 +176,9 @@ export function playerLots(c: Catalog, s: Pick<GameState, 'bank' | 'entityBooks'
       if (paying <= 0) continue;
       const file = terms(cell);
       if (!file.remaining) continue;
-      const principal = available(product, Math.floor(paying * share), false);
+      const wanted = Math.floor(paying * share);
+      const principal = available(product, wanted, false);
+      if (principal < wanted) pledged?.(cell);
       if (principal) lots.push({ owner: 'player', product, tier, ...file, principal, whole: true, partial: 0 });
     }
   }
