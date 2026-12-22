@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 343,
+  "sequence": 344,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T05:58:31.591Z"
+    "heartbeat": "2026-12-22T06:03:01.062Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "88bfd9c6f96ffa76937ddf21bc9cc2efb153a7a6",
@@ -1211,6 +1211,20 @@
       "sha256": "3cc417826467b41fac119b73cca4942c105fc854b7eb410258d423605bc9f920"
     },
     {
+      "path": "s27-c9m-seed-source.txt",
+      "mode": "100644",
+      "blob": "729d6db0a99e2f5bdf3daff4f62b6e201877befc",
+      "bytes": 14962,
+      "sha256": "17384b05d6440b94da772f5b9f3985fd64d5caaeeca491356a38dc0a66eed363"
+    },
+    {
+      "path": "s27-c9m.md",
+      "mode": "100644",
+      "blob": "bca84b99ca891f42ca3093ec213630aaebe4aac4",
+      "bytes": 2512,
+      "sha256": "3b3a435ede985eaabf841ab41f8e603753152c433f68e7627084e32c459e1148"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1833,7 +1847,7 @@
     "lastApprovedStage": 26,
     "status": "BUILDING",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2683,6 +2697,11 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c9-sim.json"
+      },
+      {
+        "id": "s27-c9m-seed",
+        "command": "node --import tsx /workspace/scratch/stage27/c9m/seeded.ts",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -2753,10 +2772,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C9m fresh scratch-only builder to prepare seeded miss selection on invented games for coordinator capture, preserve baseline pending real funding and live proof."
+    "nextAction": "Capture the bounded invented seeded miss selection once. Verify input stayed unchanged before planning C10 provisional subscriptions."
   },
-  "parent": "a21a106080b37d1213cc101cfc7618cf607b9701",
+  "parent": "e52aa4fa8ec95e41b3e34d6a2382054afe813444",
   "event": "save",
-  "nonce": "d68c73ac-6a90-4dc0-87b3-d0979c5342e8",
-  "recordedAt": "2026-12-22T05:58:31.591Z"
+  "nonce": "7b2bbdb1-ad93-451c-bf01-be67686cb203",
+  "recordedAt": "2026-12-22T06:03:01.062Z"
 }

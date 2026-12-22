@@ -1,0 +1,229 @@
+// Invented fixtures. The live connector is still synthetic on 88bfd9c6.
+// Isolated C6f check on a detached opening, independent of live formation.
+import assert from 'node:assert/strict';
+import { bankConfig, type BusinessTerms } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts';
+import { markets, setup } from '/workspace/Bank-Analyzer/denovo/packages/sim/bin/treasury.ts';
+import { createEngine, type DecisionPatch } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts';
+import { cashBalance } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/bank.ts';
+import { capitalRoom } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/capital.ts';
+import { createLoanPlan } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/demand.ts';
+import { fundingMix, lendingWithinLimits } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/liquidity.ts';
+import { advancePipeline, createClosings, loanParams } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/loan-book.ts';
+import { totalDeposits } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/measures.ts';
+import { collateralPosition } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/pledging.ts';
+import { clearSyndications, leadingDesk, lockSyndications } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/businesses/syndications.ts';
+import { exp } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/core/dmath.ts';
+import { monthlyHazard, createLossRates, lossRates } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/credit/losses.ts';
+import { probabilityAt } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/credit/model.ts';
+import { createConditionsWork, playerConditions } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/credit.ts';
+import { holdToGate } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/growth-gate.ts';
+import { saleMarketOf } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/sales.ts';
+import { lendingCapacityOf } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/staffing.ts';
+import { quarterlyLoanMarket, type BankOrders } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts';
+import { subscribeLoan } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-subscriptions.ts';
+import { createIndustryRuns } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts';
+import { fixtureAssets } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/macro-fixture.ts';
+import { desk as deskOf, mandate, need } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-fixture.ts';
+import { lockTermPipeline, participantIndustry } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-funding.ts';
+import { derivedRng, parseSeed } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/core/rng.ts';
+import { MATERIAL_MONTH } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/month/parts.ts';
+import { cellOf, PAYING } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/material.ts';
+import { LATE, LATE_SLOTS } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/kernels/loan-grid.ts';
+import { leafOf } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/accounting/coa.ts';
+import { periodRecord } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/accounting/ledger.ts';
+
+const started = performance.now(), q = bankConfig;
+const live = createEngine(q, { assets: { ...fixtureAssets(), industry: participantIndustry(), markets }, checkInvariants: true });
+const c = live.catalog, model = need(live.industry), product = c.loans.findIndex(p => p.id === 'ci_term');
+const custody = leafOf(c.chart, '2377'), late = Number(c.credit.late[product]);
+const { sd, carryOver } = q.material.health, mean = -(sd * sd) / 2, shock = sd * Math.sqrt(1 - carryOver * carryOver);
+const step = s => live.advance(s, { target: { months: 1 }, stopOn: [] });
+const last = s => need(deskOf(s).history.at(-1));
+const piece = s => need(s.bank.loans.material.loans.find(l => l.agent === 1));
+const partner: BusinessTerms = { line: 'syndications', syndication: mandate,
+  route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
+const runs = createIndustryRuns(model, { runs: q.runs, capital: q.capital, borrowing: q.borrowing, loans: q.loanProducts });
+
+// Same opening and isolated first commitment as syndication-funding.test.ts.
+// Use the actual tier and name, observed issue-close health only in this detached quote.
+function screen(s, plans, file) {
+  const month = s.meta.monthIndex, { bank, rates } = s, { material } = bank.loans;
+  const industry = need(s.industry);
+  const capital = need(bank.capital), legal = Number(BigInt(capital.totalCapital) * 15n / 100n);
+  const product = c.loans.findIndex((p) => p.id === 'ci_term'), asked = 4 * legal;
+  lockSyndications(c, s);
+  clearSyndications(c, s);
+  const lead = need(leadingDesk(c, s, capital.totalCapital)), plan = need(deskOf(s).plan);
+  const desk = { ...plan, id: lead.desk, hold: lead.hold };
+  const retained = Math.floor(legal / 2), placed = asked - retained;
+  const decision = need(s.decisions), closing = createClosings(c);
+  advancePipeline(c, bank.loans, createLoanPlan(c), lendingCapacityOf(c, s), loanParams(c, rates), closing);
+  if (decision.growthGate) holdToGate(c, bank.loans.grid, capital, decision.capitalTargets, decision.growthGate,
+    s.settings.takenOver.loans, closing, s.governance.late > s.governance.creditLimit);
+  const reserve = Math.round(totalDeposits(c, bank.ledger.balances) * decision.minimumCashShareOfDeposits);
+  const bills = Math.round(need(s.summaries.at(-1)).noninterestExpense * q.liquidity.lendingReserveExpenseMonths);
+  const mix = fundingMix(c, bank, rates, collateralPosition(c, bank, rates));
+  const own = lendingWithinLimits(mix, decision.liquidityLimits, cashBalance(c, bank) - reserve, 0).capacity;
+  const other = closing.volume.reduce((sum, n, row) => sum + (Math.floor(row / c.tiers) === product ? 0 : n), 0);
+  const cash = own - bills - other;
+  const rwa = capitalRoom(capital, decision.capitalTargets).byTarget;
+  const principal = Math.min(cash, rwa.cet1 - other, rwa.total - other);
+  if (principal < retained || file.id !== material.nextId) return { reason: 'room or prior file' };
+  const room = { plans, player: { cash, principal, perBorrower: legal } };
+  const market = saleMarketOf(c, s.macro), { credit } = c;
+  const { id, tier, borrower } = file, row = product * c.tiers + tier;
+  if (!closing.volume[row]) return { reason: 'no closing' };
+  const conditions = playerConditions(c, live.regional, null, s, createConditionsWork(c), false);
+  const coefficient = Number(credit.scale[product]) * Number(conditions.amplify[product]) * Number(conditions.cycle[product]);
+  const logit = Number(credit.intercept[row]) + Number(closing.risk[row]) + coefficient + Number(credit.seasoning[product * credit.buckets]);
+  const monthlyLoss = monthlyHazard(probabilityAt(logit)) * Math.min(1, Number(credit.lgd[product]) * Number(closing.severity[row]));
+  const coupon = Number(closing.coupon[row]), remaining = Number(closing.amort[row]);
+  const loan = { id, made: month, asked, borrower, product, tier, health: file.health, coupon, remaining, monthlyLoss };
+  const result = subscribeLoan(c, model, industry, runs, { mode: 'game', month, desk, rates, market, room, book: material, loan });
+  if (!result.funded) return { reason: result.reason };
+  const { fills, unfilled } = result.delivery.match;
+  assert.equal(unfilled, 0);
+  assert.equal(result.retained, retained);
+  assert.equal(result.placed, placed);
+  assert.equal(new Set(fills.map(f => f.buyer)).size, fills.length);
+  assert(fills.length >= 3 && fills.every(f => f.price === 1 && f.principal === f.consideration && f.principal > 0));
+  assert.equal(fills.reduce((n,f) => n + f.principal, 0), placed);
+  return { coupon, remaining, monthlyLoss, cash, principal, par: fills.map(f => [f.buyer, f.principal]) };
+}
+
+function trial(seed, limit) {
+  const s = live.newGame({ ...setup, seed });
+  let plans: BankOrders[] = [];
+  function sign(patch: DecisionPatch) {
+    assert.equal(live.submitDecisions(s, patch).ok, true);
+  }
+  // First trade in this isolated auction. Carry the last quarter opening,
+  // with no bids or commitments in the intervening months.
+  function lockQuarter() {
+    const month = s.meta.monthIndex;
+    if (month % 3 === 0) plans = quarterlyLoanMarket(c, model, need(s.industry), runs, month, 'game', saleMarketOf(c, s.macro).stress);
+  }
+  function go() {
+    lockQuarter();
+    live.advance(s, { target: { months: 1 }, stopOn: [] });
+  }
+  sign({ modes: { securities: 'manual' } });
+  go();
+  sign({ business: { month: 1, id: 1, action: 'launch', terms: partner } });
+  while (need(s.businesses.cases[0]).status !== 'effective') {
+    if (s.meta.monthIndex > 30) throw Error('The desk never became effective');
+    if (need(s.businesses.cases[0]).status === 'expired') sign({ business: { month: s.meta.monthIndex, id: 1, action: 'renew' } });
+    go();
+  }
+  sign({ entityOrders: [{ id: 1, action: 'commit', month: s.meta.monthIndex, amount: 500_000 }] });
+  go();
+  sign({ modes: { staffing: 'manual' } });
+  const { bank } = s, { material } = bank.loans;
+  const capital = need(bank.capital), legal = Number(BigInt(capital.totalCapital) * 15n / 100n);
+  const asked = 4 * legal;
+  lockTermPipeline(c, s, product);
+  material.forming[product] = asked;
+  material.pending[product] = asked;
+  lockQuarter();
+  const opening = structuredClone(s);
+  step(s);
+  const issue = last(s);
+  if (issue.led.length !== 1 && seed !== setup.seed) return { seed, reason: 'led count ' + issue.led.length };
+  assert.equal(issue.led.length, 1);
+  const loan = piece(s), { made, id, tier, borrower, lent, participated } = loan;
+  const ordinal = s.bank.loans.material.loans.indexOf(loan);
+  const info = { seed, made, ordinal, id };
+  assert.equal(made, issue.month);
+  if (loan.product !== product || lent + participated !== asked) return { ...info, reason: 'different issue' };
+  assert.equal(loan.stage, PAYING);
+  assert.equal(lent, Math.floor(legal / 2));
+  assert.equal(issue.fee, Math.round(participated * issue.policy.fee));
+  assert.equal(periodRecord(s.bank.ledger, made).closing[custody], 0);
+  const isolated = screen(opening, plans, loan);
+  if (!isolated.par && seed !== setup.seed) return { ...info, reason: isolated.reason };
+  for (let months = 1; months <= limit; months++) {
+    const before = structuredClone(s), prior = piece(before), month = s.meta.monthIndex;
+    step(s);
+    if (last(s).led.length) return { ...info, reason: 'another issue', month };
+    const l = piece(s);
+    if (l.stage === PAYING) continue;
+    if (l.stage !== LATE.missed || !isolated.par) return { ...info, reason: isolated.reason ?? 'trouble', month };
+    assert.equal(l.id, id);
+    const { grid, material } = s.bank.loans, cell = cellOf(grid, material, l);
+    const slot = grid.late[cell * LATE_SLOTS + LATE.missed];
+    assert(slot >= l.balance && grid.balance[cell] >= slot);
+    // Prove which record took this draw, even if an earlier loan left the book.
+    const rng = derivedRng(parseSeed(seed), 'credit', MATERIAL_MONTH, month);
+    let draw, normal, index = -1;
+    for (let i = 0; i <= id; i++) {
+      const z = rng.normal(), u = rng.uniform();
+      if (mean + carryOver * (prior.health - mean) + shock * z === l.health) {
+        index = i; normal = z; draw = u; break;
+      }
+    }
+    assert(index >= 0);
+    const rates = createLossRates(grid);
+    lossRates(c.credit, grid, 0, playerConditions(c, live.regional, null, s, createConditionsWork(c), false), rates);
+    const hazard = rates.hazard[cell], trouble = Math.min(1, hazard * exp(l.health) / c.credit.reaches[product]);
+    const ceiling = trouble + (1 - trouble) * late;
+    assert(draw >= trouble && draw < ceiling);
+    const h = last(s), row = need(h.rows[0]), credit = need(h.book.credits[0]);
+    assert.equal(row.loan, id);
+    assert.equal(credit.balance, l.balance);
+    assert.equal(credit.paying, false);
+    assert.equal(row.paying, false);
+    assert.equal(row.outstanding, Number(BigInt(participated) * BigInt(l.balance) / BigInt(lent)));
+    assert.equal(last(before).stock - row.principal, row.outstanding);
+    assert.equal(h.collected - h.skim, h.remitted);
+    const period = periodRecord(s.bank.ledger, month);
+    assert.equal(period.closing[custody], 0);
+    const twin = live.load(live.save(before));
+    assert.equal(live.hash(twin), live.hash(before));
+    step(twin);
+    const hash = live.hash(s);
+    assert.equal(live.hash(twin), hash);
+    assert.equal(live.hash(live.load(live.save(s))), hash);
+    return { ...info, month, months, tier, borrower, legal, asked, lent, participated, fee: issue.fee,
+      isolated, index, normal, draw, hazard, trouble, ceiling, late, priorHealth: prior.health, health: l.health, cell, slot,
+      opening: prior.balance, balance: l.balance, outstanding: row.outstanding, principal: row.principal,
+      interest: h.interest, skim: h.skim, remitted: h.remitted, custody: period.closing[custody],
+      cash: cashBalance(c,s.bank), capital: s.bank.capital.totalCapital, netIncome: period.netIncome, hash };
+  }
+  return { ...info, reason: isolated.reason ?? 'paying', limit };
+}
+
+// Prioritize seeds with several distinct plausible record positions near
+// the observed ordinal. Only the ordinary tick determines success.
+function shortlist(made, center) {
+  const ranked = [];
+  for (let n = 1; n <= 40000; n++) {
+    const seed = 'TERM-' + n, key = parseSeed(seed), hits = new Set<number>();
+    let score = 0;
+    for (let k = 1; k <= 6; k++) {
+      const rng = derivedRng(key, 'credit', MATERIAL_MONTH, made + k);
+      for (let i = 0; i <= center + 10; i++) {
+        rng.normal();
+        const d = rng.uniform();
+        if (d >= late * 0.32 && d < late && !hits.has(i)) {
+          hits.add(i);
+          score += (8 - 0.5 * k) / (6 + Math.abs(i - center));
+        }
+      }
+    }
+    if (hits.size >= 2) ranked.push({ seed, score });
+  }
+  return ranked.sort((a,b) => b.score - a.score).slice(0, 32).map(v => v.seed);
+}
+
+const initial = trial(setup.seed, 12), attempts = [initial];
+const reserve = initial.hash ? [] : shortlist(initial.made, initial.ordinal);
+let selected = initial.hash ? initial : null;
+while (!selected && attempts.length < 25 && reserve.length && performance.now() - started < 150000) {
+  const result = trial(reserve.shift(), 6);
+  attempts.push(result);
+  if (result.hash) selected = result;
+}
+console.log(JSON.stringify({ selected, rejected: attempts.filter(x => !x.hash), unplayed: reserve.slice(0,5),
+  limitations: 'Synthetic game panel. Isolated C6f opening only. No live commitments, C9, 11a matched close or projection proof.',
+  elapsedMs: Math.round(performance.now() - started) }));
+if (!selected) process.exitCode = 1;
