@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 284,
+  "sequence": 285,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:40:53.392Z"
+    "heartbeat": "2026-12-22T00:42:35.142Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
@@ -677,6 +677,13 @@
       "blob": "0a22ec06ccf62de374248b1a02d25d8d66a7c68e",
       "bytes": 7718,
       "sha256": "f0b60e687d12e2307965b90a8801e8964c9d9ffc337900cfc997e5693de5ffa0"
+    },
+    {
+      "path": "s27-c3a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "32546f2eb6b84e85808817c6211799e450305570",
+      "bytes": 1597,
+      "sha256": "00b012e5776da5e867d01b80be1bfe249c3ecbe19762e9dfbd8e41ce57b480aa"
     },
     {
       "path": "s27-c3a-scope.md",
@@ -1973,12 +1980,16 @@
       {
         "id": "s27-c3a-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/matched-book.ts packages/sim/src/industry/month.ts packages/sim/src/industry/state.ts packages/sim/src/industry/credit.ts packages/sim/src/industry/loan-market.ts packages/sim/test/matched-book.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c3a-lint-vitest.json"
       },
       {
         "id": "s27-c3a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/matched-book.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/industry-split.test.ts packages/sim/test/industry-credit.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-bids.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c3a-lint-vitest.json"
       },
       {
         "id": "s27-c3a-sim",
@@ -2049,10 +2060,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "c3a edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "C3a lint and all 79 cases passed on 6 files. Run supervised sim types on this exact tree, then baseline industry parity. Preserve C3 test construction failures."
   },
-  "parent": "c0cf108feb71d94c6aeadb064b08f4559e5da6f9",
+  "parent": "4074a92bf49507acf5fd00bb76853c8207fdd918",
   "event": "save",
-  "nonce": "601727ba-dcf2-47be-bf15-2d553ebe599c",
-  "recordedAt": "2026-12-22T00:40:53.392Z"
+  "nonce": "2bfc797d-0a1f-4583-903c-2edadc4a94bc",
+  "recordedAt": "2026-12-22T00:42:35.142Z"
 }
