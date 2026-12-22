@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 432,
+  "sequence": 433,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:43:39.831Z"
+    "heartbeat": "2026-12-22T09:45:42.501Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c82e3fe2eeab274cbd91a565d63860405e131985",
@@ -1531,6 +1531,13 @@
       "blob": "368b2db98f0658099021e3e6fdeb52686e0295cb",
       "bytes": 8361,
       "sha256": "4ae0d7967eabc72d59f0e8feb4805625cb154e98009772ce5596bd1af8ab1fc8"
+    },
+    {
+      "path": "s27-c22-lint-vitest.json",
+      "mode": "100644",
+      "blob": "7655e6072d951e7bd0b0678a8b0bf8931af1625b",
+      "bytes": 1515,
+      "sha256": "05a79908347de7abec235bda55079016760c46460963e7910d7261b482c8f670"
     },
     {
       "path": "s27-c22-scope.md",
@@ -3835,12 +3842,16 @@
       {
         "id": "s27-c22-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/sale-delivery.ts packages/sim/src/bank/matched-sales.ts packages/sim/src/bank/loan-inventory.ts packages/sim/src/game/loan-attempt.ts packages/sim/test/sale-delivery.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c22-lint-vitest.json"
       },
       {
         "id": "s27-c22-vitest",
         "command": "pnpm exec vitest run packages/sim/test/sale-delivery.test.ts packages/sim/test/matched-sales.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-market-pledge.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c22-lint-vitest.json"
       },
       {
         "id": "s27-c22-sim",
@@ -3916,10 +3927,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c22 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C22 lint exit 0. Vitest exit 1, 55/56, only new fractional claim rejected by safe cents with generic error. Keep strict assertion. Capture sim types."
   },
-  "parent": "6429a339203a19edc7f6d793d5a6165d9b75a7f6",
+  "parent": "3d904f151f7f790d4ffb100b51bb8831d34a4080",
   "event": "save",
-  "nonce": "b262e330-fd60-43eb-9843-692c8056b9db",
-  "recordedAt": "2026-12-22T09:43:39.831Z"
+  "nonce": "31b7f208-10d3-4360-a33d-c0bca4c59796",
+  "recordedAt": "2026-12-22T09:45:42.501Z"
 }
