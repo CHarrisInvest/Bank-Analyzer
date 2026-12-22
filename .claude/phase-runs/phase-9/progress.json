@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 333,
+  "sequence": 334,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:51:30.775Z"
+    "heartbeat": "2026-12-22T03:53:27.462Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e30478e6d36ac02ec549e8ae155ca1c629451f15",
@@ -1125,6 +1125,27 @@
       "blob": "182e80a874428f642cb626d80f36d3d94bf4d4dd",
       "bytes": 3109,
       "sha256": "d21df24e6a7c2e9437b412ad6eca561cdbfe849a56e333e8320ab6f410cdbeb0"
+    },
+    {
+      "path": "s27-c8-sim.json",
+      "mode": "100644",
+      "blob": "8f3162ca3205a1ee680e90d30585a6f63f5923f0",
+      "bytes": 499,
+      "sha256": "01c54967f24ac7a71cd228c63e05de9434c6914e2b4d8473f3d5a7abc9552d77"
+    },
+    {
+      "path": "s27-c8.md",
+      "mode": "100644",
+      "blob": "b4bf4b814fedab34f9b3cd623f11f4fa5fd28aa8",
+      "bytes": 6864,
+      "sha256": "59d7344ff20eef0c11cc17124d7e2531986303508295a6c8eb9f03873ec9f5bb"
+    },
+    {
+      "path": "s27-c9-scope.md",
+      "mode": "100644",
+      "blob": "10a34ff71631c2e1db9ddd6f911750962af3963e",
+      "bytes": 3386,
+      "sha256": "addbdabea19eeae2db9bce4b4fca5e5b27f2d5bce5c2f33c35a2f57bf18dee9b"
     },
     {
       "path": "s27-checklist.md",
@@ -2575,7 +2596,9 @@
       {
         "id": "s27-c8-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c8-sim.json"
       }
     ],
     "decisions": [
@@ -2644,10 +2667,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C8 ESLint and Vitest exit 0, 51/51 across six files. Capture sim typecheck before C9 lead desk settlement."
+    "nextAction": "C8 51/51 and lint and sim types passed. Initial C9 desk fees, custody and actual settlement evidence per scope. Pause before testing."
   },
-  "parent": "0389787c9a2a0835bbe735c23f8f1fe454fc8e69",
+  "parent": "22c315150bb031adf740d278409297c060af29b3",
   "event": "save",
-  "nonce": "f0605820-5fd9-42ed-bb7b-00166efbc75e",
-  "recordedAt": "2026-12-22T03:51:30.775Z"
+  "nonce": "5b9619f3-dc88-4276-8ec2-729c5076206f",
+  "recordedAt": "2026-12-22T03:53:27.462Z"
 }
