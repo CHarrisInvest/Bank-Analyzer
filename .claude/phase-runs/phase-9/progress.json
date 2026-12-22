@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 359,
+  "sequence": 360,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:40:32.045Z"
+    "heartbeat": "2026-12-22T06:42:15.666Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "378d0b054757ba12348a3a7b20066b42f940769d",
@@ -852,6 +852,13 @@
       "blob": "86b60b38e9b031638a294c381019abe76a4a2bcf",
       "bytes": 6588,
       "sha256": "d6b631e8eeb487fbc11c0ed2d141a9541806cebb2d0e81fbad50acbf87754a5f"
+    },
+    {
+      "path": "s27-c12-lint-vitest.json",
+      "mode": "100644",
+      "blob": "cfdb0281cdf5765e2ecda53386a616736aaa8f27",
+      "bytes": 1450,
+      "sha256": "6632c9c93e6c5f813a015a7b32457c9c96faefe5d51f0b72f5eb871c0c0dbdf6"
     },
     {
       "path": "s27-c12-scope.md",
@@ -2869,12 +2876,16 @@
       {
         "id": "s27-c12-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/loan-mandates.ts packages/sim/test/loan-mandates.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c12-lint-vitest.json"
       },
       {
         "id": "s27-c12-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-market.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/loan-orders.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c12-lint-vitest.json"
       },
       {
         "id": "s27-c12-sim",
@@ -2950,10 +2961,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c12 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C12 ESLint and Vitest exit 0, 76/76 across six files. Capture sim typecheck before C13 geography."
   },
-  "parent": "1266dda13db6a46cdf38384bc6da61f14bba1d8c",
+  "parent": "11bcfeddfe07a22dc8097725165e627510becc67",
   "event": "save",
-  "nonce": "5f204f84-64c6-4c46-8939-7e8a49b3f4cd",
-  "recordedAt": "2026-12-22T06:40:32.045Z"
+  "nonce": "75f4cdf4-1907-4d71-8573-8b2c861e15ef",
+  "recordedAt": "2026-12-22T06:42:15.666Z"
 }
