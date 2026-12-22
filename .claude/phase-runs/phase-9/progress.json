@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 375,
+  "sequence": 376,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:18:13.990Z"
+    "heartbeat": "2026-12-22T07:22:40.203Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "f3c02eb94183696b6f6f4712da8be4098d123a48",
+  "candidate": "683dd24637b15d6a40d4be5e4d8aa0dd835c451e",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -124,6 +124,13 @@
       "sha256": "f12285dd65ab6360837c1353567ef8b20c00de3c9a9a1f408683615beb34deb1"
     },
     {
+      "path": "denovo/packages/sim/src/game/loan-attempt.ts",
+      "mode": "100644",
+      "blob": "e6f643542349e627fcc01b3a3f835e1fb3da6db8",
+      "bytes": 8126,
+      "sha256": "b8f5673652011cf8902ef0e9b7e3d490062df4c4193da89ea58f953ff0cf72b0"
+    },
+    {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
       "mode": "100644",
       "blob": "5117e4f0316e3982ca64a3ca7fef025664fce0f5",
@@ -140,9 +147,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
       "mode": "100644",
-      "blob": "69f267a0d919248729643201b17d09b000e60f55",
-      "bytes": 13590,
-      "sha256": "5fa9fa7acb73b9462b6d80f911718a42aca8f4ea7cbc273a2dfb8855eb87fde5"
+      "blob": "c7ee6fd90596909df5198dcb33ed1a5364501b2d",
+      "bytes": 14002,
+      "sha256": "6795297d34dd689a3eb3c35c36dc69ff7f8515fd1773dcfdf706710d68b15238"
     },
     {
       "path": "denovo/packages/sim/src/industry/credit.ts",
@@ -3161,8 +3168,8 @@
     "ciCheck": null,
     "nextAction": "C14 39/39, lint and sim typecheck passed. Initial C15 discard and replace failed tentative months per scope. Pause before checks."
   },
-  "parent": "6e40b056f0ac47be8f9c72dba7d0f7a0f0d6176e",
-  "event": "save",
-  "nonce": "d9d970f5-b357-4841-8bc6-2ecca6e2f30a",
-  "recordedAt": "2026-12-22T07:18:13.990Z"
+  "parent": "7fc494bb02ae1aef150a16d2dae9ab6d8bef389f",
+  "event": "autosave",
+  "nonce": "863379dd-9e9f-47a8-8a2b-27d3a7c0b775",
+  "recordedAt": "2026-12-22T07:22:40.203Z"
 }

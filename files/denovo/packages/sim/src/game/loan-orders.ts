@@ -168,11 +168,18 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
   };
   const limits = lock && room.player ? { ...room, player: { ...room.player,
     perBorrower: Math.min(lock.house, room.player.perBorrower) } } : room;
-  return (failed: NonNullable<LoanAuction['failed']> = new Set()) => {
+  return (failed: NonNullable<LoanAuction['failed']> = new Set(),
+    sellers: ReadonlySet<LoanListing['lot']['owner']> = new Set(),
+    withdrawn: ReadonlySet<LoanListing> = new Set()) => {
+    // Withdraw the exact sealed ticket, or every listing by a suspended
+    // seller. Keep all signatures and completed reviews in the cash test.
+    const listings = sellers.size || withdrawn.size
+      ? market.listings.filter(x => !sellers.has(x.lot.owner) && !withdrawn.has(x))
+      : market.listings;
     const signed = lock && { month, sales: lock.sales, purchases: lock.purchases, offers: lock.offers,
       completed: [...completed.values()], review };
     const result = clearLoanBids(c, model, industry, runs, {
-      month, rates: market.rates, market: market.market, claims: market.claims, listings: market.listings,
+      month, rates: market.rates, market: market.market, claims: market.claims, listings,
       room: limits, failed, ...(signed && { signed }),
     });
     const purchases: PurchaseResults = { bought: 0, byProduct: new Float64Array(c.loans.length),
