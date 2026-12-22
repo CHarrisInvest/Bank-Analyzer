@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 271,
+  "sequence": 272,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:10:21.934Z"
+    "heartbeat": "2026-12-22T00:12:25.667Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "0dfda2886281d3ec739736aa88c9024a57984400",
+  "candidate": "6011f003029282c80c6f892520d71f14157ccdf5",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -77,9 +77,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
       "mode": "100644",
-      "blob": "a1ecc40ebc664ac7f8c42090b510ed27c2ef1018",
-      "bytes": 13577,
-      "sha256": "2bbc932bcc669413cb67a5007b30e247d5fe5f8ea6a5dc9f25eb174110bdbb36"
+      "blob": "2edcaa74264e3ec2820918e97c4aa4cca5a6427d",
+      "bytes": 15776,
+      "sha256": "7773b285f70db807baf250ec7c59cdb180aea3185c6fa111c5526e2989963ddf"
     },
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
@@ -1898,8 +1898,8 @@
     "ciCheck": null,
     "nextAction": "Fresh C2 continuation in /workspace/scratch/stage27/c2. Implement the approved shared ownership and cash-flow record with focused tests. No live integration in this slice."
   },
-  "parent": "7150b5a022f01b7fe62406d25650e5430e1bb341",
+  "parent": "d593f9b86bbc1c649c427aa8a90970a4ca2f8425",
   "event": "autosave",
-  "nonce": "dddf304e-0c43-4ca7-a0d7-cb9e242c573f",
-  "recordedAt": "2026-12-22T00:10:21.934Z"
+  "nonce": "51e5a15d-59be-488c-a8ba-d096bd279b21",
+  "recordedAt": "2026-12-22T00:12:25.667Z"
 }

@@ -46,6 +46,9 @@ interface Delivery {
   /** Actual identified stock and term after runoff, before delivering the fills. */
   readonly stock: number;
   readonly remaining: number;
+  /** Newly led part only. Ordinary transfers leave that month's accrual
+   * with the seller through 11a. No day-one basis income. */
+  readonly opening?: { readonly interest: number; readonly skim: number };
 }
 
 function check(ok: boolean) {
@@ -61,7 +64,7 @@ function rank(holder: Holder) {
   return holder === 'player' ? -1 : holder === 'outside' ? Infinity : amount(holder);
 }
 
-function source({ listing: { lot, month } }: LoanMatch) {
+function source({ lot, month }: LoanListing) {
   const slice = lot.material === undefined ? `${lot.cell}:${lot.tier}` : `loan:${lot.material}`;
   return `${month}:lot:${lot.owner}:${slice}`;
 }
@@ -78,8 +81,8 @@ function share(original: Holder, face: number, price: number, cost: number): Mat
 export function issueMatchedLoans(month: number, batch: readonly Delivery[], issued: ReadonlySet<string> = new Set()) {
   amount(month);
   const seen = new Set(issued);
-  return batch.map(({ match, stock, remaining }) => {
-    const ticket = source(match);
+  return batch.map(({ match, stock, remaining, opening }) => {
+    const ticket = source(match.listing);
     const { listing, unfilled, fills } = match;
     const { lot, right } = listing;
     const part = right === 'part';
@@ -117,7 +120,10 @@ export function issueMatchedLoans(month: number, batch: readonly Delivery[], iss
       loans.push({ id: ticket + ':part', listing: file, shares: [share(lot.owner, retained, 1, retained), ...participants],
         month, balance: stock, remaining, claims: [] });
     } else if (lot.material !== undefined) check(fills.length === 1 && !retained && !unfilled);
-    return { ticket, sold, retained, cash, gain: cents(cash - sold), loans };
+    const lead = loans[0];
+    if (opening && (!part || !lead)) throw new RangeError('Opening interest requires a participation');
+    const accrued = opening && lead ? distribute(lead.shares, opening.interest, opening.skim) : [];
+    return { ticket, sold, retained, cash, gain: cents(cash - sold), loans, accrued };
   }).sort((a, b) => a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0);
 }
 
@@ -156,6 +162,20 @@ function split(weights: Weights, value: number) {
   check(Number(prefix.at(-1)) > 0);
   assign(0, weights.length, amount(value));
   return out;
+}
+
+// Retained interest plus the fee, with net interest split once. Never
+// split gross and fees independently: odd cents can overdraw a participant.
+function distribute(shares: readonly MatchedShare[], interest: number, skim: number) {
+  const participants = shares.slice(1);
+  const gross = mulDivFloor(total(participants), amount(interest), total(shares));
+  check(amount(skim) <= gross);
+  const net = participants.length ? split(participants, gross - skim) : [];
+  return shares.map(({ owner }, i) => {
+    const earned = i ? Number(net[i - 1]) : interest - gross;
+    const fee = i ? 0 : skim;
+    return { owner, interest: earned, fee, cash: amount(earned + fee) };
+  });
 }
 
 export function matchedBalances(loan: MatchedLoan) {
@@ -201,21 +221,28 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
   const lead = shares[0];
   if (!lead) throw new RangeError('Missing matched owner');
   const part = loan.listing.right === 'part';
-  check(id === loan.id && amount(month) === amount(loan.month) + 1 && loan.month >= loan.listing.month &&
+  const expected = source(loan.listing) + (part ? ':part' : ':whole:' + lead.original);
+  check(id === loan.id && id === expected && amount(month) === amount(loan.month) + 1 &&
+    loan.month >= amount(loan.listing.month) && (loan.month !== loan.listing.month || balance === total(shares)) &&
     Number.isFinite(loan.remaining) && loan.remaining > 0 && typeof paying === 'boolean' &&
     (balance > 0 || (claims.length > 0 && !interest && !paying)) &&
-    (part ? shares.length > 1 && lead.original === loan.listing.lot.owner : shares.length === 1 && !skim));
+    (part ? shares.length > 1 && lead.original === loan.listing.lot.owner && lead.price === 1 :
+      loan.listing.right === 'whole' && shares.length === 1 && lead.original !== loan.listing.lot.owner && !skim));
   const opening = matchedBalances(loan);
-  const gross = split(shares, amount(interest));
-  check(amount(skim) <= interest - Number(gross[0]));
-  const fees = skim ? split(shares.slice(1), skim) : [];
+  const income = distribute(shares, interest, skim);
+  const originals = new Set<Holder>();
   const rows = shares.map((s, i) => {
     const principal = Number(opening[i]);
-    check(amount(s.face) > 0 && Math.abs(cents(s.basis)) <= Math.abs(s.cost - s.face) &&
+    rank(s.owner);
+    check(Number.isFinite(rank(s.original)) && !originals.has(s.original) &&
+      amount(s.face) > 0 && s.price > 0 && amount(s.cost) > 0 && s.cost === roundHalfAway(s.price * s.face) &&
+      (loan.month !== loan.listing.month || s.basis === s.cost - s.face) &&
+      Math.abs(cents(s.basis)) <= Math.abs(s.cost - s.face) &&
       (s.basis === 0 || (principal > 0 && Math.sign(s.basis) === Math.sign(s.cost - s.face))));
+    originals.add(s.original);
     amount(principal + s.basis);
     return { owner: s.owner, opening: principal, principal, basis: s.basis,
-      interest: amount(Number(gross[i]) - (fees[i - 1] ?? 0)), fee: i === 0 ? skim : 0,
+      interest: Number(income[i]?.interest), fee: Number(income[i]?.fee),
       repaid: 0, charged: 0, loss: 0, disposed: 0, proceeds: 0, inKind: 0, gain: 0,
       noted: 0, recovered: 0, claims: 0, accretion: 0, cash: 0 };
   });
@@ -223,17 +250,24 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
   // Each note uses the same product rule once. No bank's pooled ring
   // adds a second recovery. Freeze recipients through the final odd cent.
   const outstanding: Claim[] = [];
+  const available = shares.map((s, i) => s.face - Number(opening[i]));
+  const { fromMonth, toMonth } = model.config.recoveries;
   const collections = claims.map((note, i) => {
     const prior = claims[i - 1];
     const back = total(note.parts);
     check(note.parts.length === shares.length && amount(note.month) > loan.listing.month && note.month < month &&
       amount(note.collected) < back && amount(note.event) >= 0 && (!prior || prior.month < note.month ||
         (prior.month === note.month && prior.event < note.event)));
-    const due = amount(recoveryDue(model, back, month - note.month));
+    const age = month - note.month;
+    // All earlier installments are equal under recoveryDue. A stale or
+    // advanced cursor must not cause a repeated or skipped collection.
+    check(age <= toMonth && note.collected === Math.max(0, age - fromMonth) * recoveryDue(model, back, fromMonth));
+    const due = amount(recoveryDue(model, back, age));
     const collected = amount(note.collected + due);
-    check(collected <= back && (collected === back || month - note.month < model.config.recoveries.toMonth));
+    check(collected <= back && (collected === back || age < toMonth));
     const before = split(note.parts, note.collected), after = split(note.parts, collected);
     rows.forEach((r, j) => {
+      available[j] = amount(Number(available[j]) - Number(note.parts[j]?.face));
       r.recovered = amount(r.recovered + amount(Number(after[j]) - Number(before[j])));
       r.claims = amount(r.claims + amount(Number(note.parts[j]?.face) - Number(after[j])));
     });
@@ -243,7 +277,8 @@ export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receip
 
   for (const [event, move] of movements.entries()) {
     const { kind, before, face } = move;
-    check(before === balance && amount(face) > 0 && face <= before);
+    check(before === balance && amount(face) > 0 && face <= before &&
+      (kind === 'charged') === ('back' in move) && (kind === 'sold' || kind === 'taken') === ('value' in move));
     balance -= face;
     const next = split(shares, balance);
     const removed = rows.map((r, i) => ({ face: amount(r.principal - Number(next[i])) }));
