@@ -1,0 +1,36 @@
+{
+  "tip": "eb8635fd8d3d1739f4ac0e39794a7dfbe0362b67",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "80cd283b2d953ecf02e5cdaff12388c7e7143db5",
+  "patchSha256": "a3db4aea63eca55e6d7f72772d599d33b23cdacd47d0907993d1ef27b69e3cda",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c27-eslint",
+      "command": "pnpm exec eslint packages/sim/src/industry/retained-parts.ts packages/sim/src/industry/led-loans.ts packages/sim/src/industry/matched-loans.ts packages/sim/src/industry/state.ts packages/sim/src/industry/loan-funding.ts packages/sim/src/game/loan-mandates.ts packages/sim/test/retained-positions.test.ts",
+      "start": "2026-12-22T11:11:41.597+00:00",
+      "end": "2026-12-22T11:11:47.125+00:00",
+      "ms": 5528,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c27-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/retained-positions.test.ts packages/sim/test/retained-service.test.ts packages/sim/test/retained-parts.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts",
+      "start": "2026-12-22T11:11:53.142+00:00",
+      "end": "2026-12-22T11:12:22.235+00:00",
+      "ms": 29093,
+      "exit": 0,
+      "sha256": "fc16fba70e6e7c23ca3c8dcfc7a35447cdec16d11e114d3d915acfde8129e6b3",
+      "summary": [
+        "Test Files  6 passed (6)",
+        "Tests  53 passed (53)",
+        "Duration  28.09s (import 69%, transform 16%, tests 15%)"
+      ]
+    }
+  ]
+}
