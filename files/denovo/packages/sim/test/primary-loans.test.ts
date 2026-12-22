@@ -83,7 +83,7 @@ function clear(s: GameState, panel: ReturnType<typeof createIndustryMonth>,
 
 // Use the launched desk and a separate, initially empty retained book.
 // Bring both books to the same quarter start before admitting borrowers.
-function fixture() {
+function fixture(geography?: 'county') {
   const state = structuredClone(initial), panel = createIndustryMonth(model, parts);
   const bank = createPlayerBank(c, 'Agent'), runs = need(panel.runs);
   bank.capital = { ...need(state.bank.capital), totalCapital: capital };
@@ -91,16 +91,29 @@ function fixture() {
   state.rates = rates;
   state.industry = createIndustryState(model, rates);
   capitalize(c, bank, { commonStock: cents(capital), surplus: cents(0), preOpeningCosts: cents(0) });
+  function reconcile() {
+    const banks = need(state.industry);
+    expect(industryFailures(model, banks)).toEqual([]);
+    expect(marketFailures(markets, model, need(state.markets), banks)).toEqual([]);
+  }
+  // Counties start from the original filing and must see every month's runoff.
+  if (geography) {
+    state.markets = createMarketState(markets, model, state.industry);
+    reconcile();
+  }
   for (let m = 0; m < state.meta.monthIndex; m++) {
     closePeriod(c.chart, bank.ledger);
-    panel.resolve(state.industry, env);
+    if (geography) {
+      const counties = primaryCounties(c, model, markets, state);
+      panel.resolve(state.industry, clear(state, panel, counties));
+      reconcile();
+    } else panel.resolve(state.industry, env);
   }
   desk(state).policy = { mode: 'manual', hold: 0.5, fee: 0.005, lead: true };
   const formed: Formed[] = [], attempts: LoanAttempt[] = [];
   const paid: ReturnType<typeof settlePrimaryLoans>[] = [];
   const cash: number[] = [];
-  function issue(test: 'open' | 'short' | 'cheap' | 'corrupt' | 'after' | 'replace' | 'county' | 'paused' = 'open') {
-    if (test === 'county') state.markets = createMarketState(markets, model, need(state.industry));
+  function issue(test: 'open' | 'short' | 'cheap' | 'corrupt' | 'after' | 'replace' | 'paused' = 'open') {
     if (test === 'paused') desk(state).policy = { ...desk(state).policy, lead: false };
     const held = test === 'paused' ? 15000000 : retained;
     const limit = approved + held - retained;
@@ -240,8 +253,9 @@ describe('primary delivery on the open books', () => {
   });
 
   it('services identical rights through a driven panel and a detached projection', () => {
-    const { state, issue } = fixture();
-    const { pairs } = issue('county');
+    const { state, issue } = fixture('county');
+    const { pairs } = issue();
+    expect(marketFailures(markets, model, need(state.markets), need(state.industry))).toEqual([]);
     const before = structuredClone(state), projected = structuredClone(state);
     projected.industry = projected.markets = null;
     expect(follow(projected)).toEqual({ result: null, pairs: [], mandates: null });

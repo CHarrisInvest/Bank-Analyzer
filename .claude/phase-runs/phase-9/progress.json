@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 390,
+  "sequence": 391,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:59:18.316Z"
+    "heartbeat": "2026-12-22T08:01:42.362Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "acd4fa95241c938e82ad9f6e59f1bfd412060f91",
+  "candidate": "d2e16405cac5bf5d56e742b3d3a25b1a81914fee",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -399,9 +399,9 @@
     {
       "path": "denovo/packages/sim/test/primary-loans.test.ts",
       "mode": "100644",
-      "blob": "b0c3a99ba36f0c18307377735b7be2a2648a89c9",
-      "bytes": 15131,
-      "sha256": "1bc7b2fc7c2c6b301b1502010fb815ca9682619bfb0699b1729c7fd27edfbd6e"
+      "blob": "893ab985feca165d388402f495d5c2140f36a7c2",
+      "bytes": 15720,
+      "sha256": "2d34cd1c2971e9504697b48ca69e68b77b4d43c1c787616d06dfa182e6b04227"
     },
     {
       "path": "denovo/packages/sim/test/syndication-capital.test.ts",
@@ -3350,8 +3350,8 @@
     "ciCheck": null,
     "nextAction": "C16 sim typecheck passed. New C16 county setup incomplete, preserve 36/37. Fresh C16a aligns geographic warmup only, every assertion retained. Pause before checks."
   },
-  "parent": "7b9830c8301d85a2ab96a922fb992f1bfa90733e",
-  "event": "save",
-  "nonce": "9a99a942-3a7d-4816-b53c-2e7a5dfeb0e7",
-  "recordedAt": "2026-12-22T07:59:18.316Z"
+  "parent": "0e4210fb4840802fccda4176100683d5fff5450a",
+  "event": "autosave",
+  "nonce": "bd95754d-b20f-4c0c-bef6-82e3182183f6",
+  "recordedAt": "2026-12-22T08:01:42.362Z"
 }
