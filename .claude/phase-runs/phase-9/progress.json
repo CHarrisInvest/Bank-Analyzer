@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 367,
+  "sequence": 368,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:59:21.100Z"
+    "heartbeat": "2026-12-22T07:00:14.823Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "62b40c34b7852bab11176cdf1c4bb44f435a6e99",
+  "candidate": "ae3b1d42dd249e10f38b00c31f7e1be2b6261c5f",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -210,9 +210,9 @@
     {
       "path": "denovo/packages/sim/src/markets/loan-transfers.ts",
       "mode": "100644",
-      "blob": "bcb1b0419a752be8a2e4a050837df267473a1753",
-      "bytes": 12908,
-      "sha256": "621fe1493b9ce0ef4ef68ab7c4bdf7f20d99d6a4e3915b7836810984f465c8eb"
+      "blob": "96c1320a7bcc0e5717d01c3c8d39cf848e7b178b",
+      "bytes": 13445,
+      "sha256": "94d566b3134bae0bc88305040e323ea0b8b93b310b46e879ed0cf4cf71274cdb"
     },
     {
       "path": "denovo/packages/sim/test/industry-split.test.ts",
@@ -329,9 +329,9 @@
     {
       "path": "denovo/packages/sim/test/loan-transfers.test.ts",
       "mode": "100644",
-      "blob": "ed9423dbe3ecb46789e2dbecf4d6759dce3fa453",
-      "bytes": 12566,
-      "sha256": "26030f74845a622f2849ffd3d3c4d2de7a9faf6b48468b7ef56e06794dc709a8"
+      "blob": "4d25d357d038c16269ce9f3aa94464731d03132d",
+      "bytes": 12663,
+      "sha256": "ad62a0a1f00635493323d9937d85385bda70f2602bf7e92f0256c455be8221eb"
     },
     {
       "path": "denovo/packages/sim/test/matched-book.test.ts",
@@ -2977,6 +2977,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c12a-sim.json"
+      },
+      {
+        "id": "s27-c13-eslint",
+        "command": "pnpm exec eslint packages/sim/src/markets/loan-transfers.ts packages/sim/test/loan-transfers.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c13-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-transfers.test.ts packages/sim/test/markets.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/led-settlement.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c13-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3047,10 +3062,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C12a 76/76, lint and sim types passed after TS2339. Initial C13 primary loan geography per scope. Pause before tests."
+    "nextAction": "Run c13 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "202e95c41fac5362bcb30b6ec48b412226f7abf0",
-  "event": "autosave",
-  "nonce": "d49b6746-f2df-41a4-a7f9-929456b08dca",
-  "recordedAt": "2026-12-22T06:59:21.100Z"
+  "parent": "98b31c0c34c55dde9cea7b727ae3461cfa9fe055",
+  "event": "save",
+  "nonce": "bfc898d9-6c8d-40ba-b868-4f3b8e37c33c",
+  "recordedAt": "2026-12-22T07:00:14.823Z"
 }

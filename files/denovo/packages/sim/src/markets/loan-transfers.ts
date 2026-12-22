@@ -176,12 +176,14 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
   let cleared = false, applied = false;
   function clear(clearing: LoanClearing, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>,
     growth: ArrayLike<number> | null, demand: Parameters<LoanClearing['clear']>[5], visitor?: LoanVisitor) {
-    check(!cleared && !applied);
+    check(!cleared && !applied && banks.creditMonths === month + 1);
     cleared = true;
     if (!held.length) return clearing.clear(state, banks, repaid, chargedOff, growth, demand, visitor);
     // The syndicate does not originate again. Exclude it from turnover,
     // growth, pull AND the denominator of the ordinary runoff fraction.
     const ordinary = copy(state), sheet = banks.sheet.slice();
+    ordinary.loanCreditUnions = state.loanCreditUnions.slice();
+    ordinary.loanOther = state.loanOther.slice();
     move(model, ordinary, held, -1);
     for (const { bank, market } of held) {
       const book = Number(model.loanMarkets[market]?.book);
@@ -192,11 +194,13 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     const lent = clearing.clear(ordinary, { ...banks, sheet }, repaid, chargedOff, growth, demand, visitor);
     move(model, ordinary, held, 1);
     commit(state, ordinary);
+    state.loanCreditUnions.set(ordinary.loanCreditUnions);
+    state.loanOther.set(ordinary.loanOther);
     return lent;
   }
 
   function settle({ issued, serviced }: Settlement, closing: Files) {
-    check(!applied && banks.creditMonths === month + 1 && serviced.length === due.size);
+    check(cleared && !applied && banks.creditMonths === month + 1 && serviced.length === due.size);
     const after = files(closing), seen = new Set<number>();
     const remaining: Piece[] = [], added: Piece[] = [];
     let reduced = false;
@@ -226,12 +230,13 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       check(service.desk.row.outstanding === loan.balance - Number(balances[0]));
       rows.forEach((r, i) => {
         const p = old.pieces[i - 1];
-        check(r.owner === loan.shares[i]?.owner && r.principal === balances[i] &&
+        check(r.slot === i && r.owner === loan.shares[i]?.owner && r.principal === balances[i] &&
           r.opening === (i ? p?.amount : old.loan.primary?.balance) && (!i || r.owner === p?.bank));
         const amount = cents(cents(r.repaid) + cents(r.charged) + cents(r.disposed));
         check(r.repaid >= 0 && r.charged >= 0 && r.disposed >= 0 && amount === r.opening - r.principal);
         check(r.disposed === r.proceeds + r.inKind && amount === service.movements.reduce((sum, move) =>
           cents(sum + cents(Number(move.removed[i]))), 0));
+        if (p) check(service.desk.row.holding[i - 1] === r.principal);
         if (p && amount) reduced = true;
         if (p && r.principal) remaining.push({ ...p, amount: r.principal });
       });
@@ -241,7 +246,9 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
       const loan = sale.loans[0];
       check(sale.primary && loan?.primary && sale.loans.length === 1 && !before.has(loan.primary.loan) &&
         loan.listing.month === month && sale.sold === loan.listing.lot.partial &&
-        sale.retained === loan.primary.balance && sale.primary.row.outstanding === sale.sold);
+        sale.retained === loan.primary.balance && sale.primary.row.outstanding === sale.sold &&
+        sale.primary.row.holding.length === loan.shares.length - 1 &&
+        loan.shares.slice(1).every((s, i) => s.owner === s.original && s.face === sale.primary?.row.holding[i]));
       added.push(...allocate(loan, confirm(loan, false), nextLinks));
     }
     check(!titles.size);

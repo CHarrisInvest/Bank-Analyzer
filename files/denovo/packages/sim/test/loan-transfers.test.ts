@@ -224,6 +224,7 @@ describe('participant principal in county markets', () => {
     need(rows.at(-1)).repaid++;
     expect(() => next.apply({ ...next.result, serviced: [{ ...service, rows }] })).toThrow();
     expect(() => next.apply({ ...next.result, serviced: [service, service] })).toThrow();
+    expect(() => next.apply(next.result, [{ ...need(p.file(20000)[0]), county: 1 }])).toThrow();
     expect(p.markets).toEqual(snapshot);
     next.finish();
   });
