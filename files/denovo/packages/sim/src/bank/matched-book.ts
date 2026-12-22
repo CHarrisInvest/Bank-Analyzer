@@ -2,6 +2,10 @@
  * 10 §3). The industry book owns the rights and collection calendar. */
 import { credit, debit, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents } from '../core/money';
+import { sameListing } from '../industry/loan-bids';
+import { verifyPrimary, type LedRight } from '../industry/matched-book';
+import { LATE } from '../kernels/loan-grid';
+import { cellOf, materialProblem, PAYING } from './material';
 import { matchedBalances, type MatchedLoan } from '../industry/matched-loans';
 import type { OpenIndustryMonth } from '../industry/month';
 import { cashBalance, checkLoanLedger, type PlayerBank } from './bank';
@@ -30,7 +34,7 @@ export interface MatchedCredit {
   readonly sale?: 'performing' | 'default';
 }
 
-function check(ok: boolean): asserts ok {
+function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid player loan settlement');
 }
 
@@ -50,7 +54,72 @@ function hold(row: ReturnType<typeof productTotals>, face: number, basis: number
 type Settlement = ReturnType<OpenIndustryMonth['settle']>;
 type Rights = readonly { readonly loan: MatchedLoan }[];
 
-const owns = (loan: MatchedLoan) => loan.shares.some(s => s.owner === 'player');
+// Only an actual retained material credit can bypass ordinary delivery
+// and purchase. A departed file must have zero face, including while
+// collecting the last workout notes. Check before either book writes.
+export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, result: Settlement) {
+  const { grid, material } = bank.loans;
+  const issued = new Set<string>(), serviced = new Map<string, MatchedLoan>();
+  const seen = new Set<number>();
+  function retained(loan: LedRight, desk: NonNullable<Settlement['issued'][number]['primary']>) {
+    verifyPrimary(c, loan);
+    const { primary, listing } = loan, { lot } = listing;
+    const { credit, row } = desk;
+    check(primary && loan.month === month && credit.primary && !seen.has(primary.loan) &&
+      credit.loan === primary.loan && credit.opened === listing.month && credit.product === lot.product &&
+      credit.tier === lot.tier && credit.borrower === listing.borrower && credit.asked === lot.principal &&
+      credit.retained === loan.shares[0]?.face && credit.placed === lot.partial &&
+      credit.balance === primary.balance && credit.paying === primary.paying && credit.rate === primary.rate &&
+      row.loan === credit.loan && row.balance === primary.balance && row.rate === primary.rate &&
+      row.paying === primary.paying && row.outstanding === loan.balance - primary.balance);
+    seen.add(primary.loan);
+    const balances = matchedBalances(loan);
+    check(credit.parts.length === loan.shares.length - 1 && row.holding.length === credit.parts.length &&
+      credit.parts.every((p, i) => p.member === loan.shares[i + 1]?.original &&
+        p.original === loan.shares[i + 1]?.face && row.holding[i] === balances[i + 1]));
+    const file = material.loans.find(l => l.id === primary.loan);
+    if (!primary.balance) {
+      check(!file && !loan.liquidating);
+      return;
+    }
+    check(file && file.agent === lot.agent && file.product === lot.product && file.tier === lot.tier &&
+      file.borrower === listing.borrower && file.made === listing.month && file.lent === credit.retained &&
+      file.participated === lot.partial && !file.lead && !file.sbaSold && file.balance === primary.balance &&
+      (file.stage === PAYING) === primary.paying && (file.stage === LATE.liquidation) === !!loan.liquidating &&
+      grid.coupon[cellOf(grid, material, file)] === primary.rate);
+  }
+  for (const sale of result.issued) {
+    if (!sale.primary) {
+      check(!sale.loans.some(l => l.primary || l.listing.lot.agent !== undefined));
+      continue;
+    }
+    const loan = sale.loans[0];
+    check(loan && sale.loans.length === 1 && loan.id === sale.ticket + ':part' &&
+      loan.listing.month === month && loan.remaining === loan.listing.lot.remaining &&
+      sale.sold === sale.primary.credit.placed && sale.cash === sale.sold && !sale.gain &&
+      sale.retained === sale.primary.credit.retained && !issued.has(sale.ticket) &&
+      sale.accrued.length === loan.shares.length && loan.shares.every((s, i) =>
+        s.original === s.owner && s.owner === sale.accrued[i]?.owner));
+    retained(loan, sale.primary);
+    issued.add(sale.ticket);
+  }
+  for (const service of result.serviced) {
+    const { loan, rows } = service;
+    if (!('desk' in service)) {
+      check(!loan.primary && loan.listing.lot.agent === undefined);
+      continue;
+    }
+    check(!service.desk.fee && loan.listing.month < month && !serviced.has(loan.id) &&
+      rows.length === loan.shares.length && rows.every((r, i) => r.owner === loan.shares[i]?.owner) &&
+      service.closed === (!loan.balance && !loan.claims.length));
+    retained(loan, service.desk);
+    serviced.set(loan.id, loan);
+  }
+  if (seen.size) check(!materialProblem(c, grid, material) && !checkLoanLedger(c, bank).length);
+  return { issued, serviced };
+}
+
+const owns = (loan: MatchedLoan) => !loan.primary && loan.shares.some(s => s.owner === 'player');
 
 /** After ordinary credit, provision and accrual, before funding and tax.
  * Keep the opening industry rights across tick.settle. Consume its result
@@ -60,6 +129,17 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
   result: Settlement, assessments: readonly MatchedCredit[]): void {
   const { ledger, loans } = bank;
   const month = openPeriod(ledger);
+  const { serviced } = retainedPrimaries(c, bank, month, result);
+  for (const { loan } of opening) if (loan.primary) {
+    verifyPrimary(c, loan);
+    const closed = serviced.get(loan.id);
+    check(closed && loan.month === month - 1 && loan.listing.month === closed.listing.month &&
+      sameListing(loan.listing, closed.listing) && loan.shares.length === closed.shares.length &&
+      loan.shares.every((s, i) => s.original === closed.shares[i]?.original &&
+        s.owner === closed.shares[i]?.owner && s.face === closed.shares[i]?.face));
+    serviced.delete(loan.id);
+  }
+  check(!serviced.size);
   const old = loans.matched;
   const before = new Map<string, MatchedLoan>();
   for (const { loan } of opening) if (owns(loan)) {

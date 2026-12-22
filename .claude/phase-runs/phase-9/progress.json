@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 329,
+  "sequence": 330,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:44:30.112Z"
+    "heartbeat": "2026-12-22T03:46:34.569Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "f221acafbf78354af774981e0959fb8bc92f2ab3",
+  "candidate": "37bd0f0d21a45a2d9a1aeb0c6191a5e320ef821f",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -77,16 +77,16 @@
     {
       "path": "denovo/packages/sim/src/bank/matched-book.ts",
       "mode": "100644",
-      "blob": "ce43ec142e47181f4dc31ad6f659a0bedc757482",
-      "bytes": 11194,
-      "sha256": "e34efe67ab6b9ac7fb13b696059cbb38d9c06ab8cbd5c4950746254cf33c6c23"
+      "blob": "5654d2783bac6b5c441849e717ad83984aceb714",
+      "bytes": 15855,
+      "sha256": "18147b787bb662d8751e68b03725a21b9ff45b314a66e8c42fe263f88b0b70a1"
     },
     {
       "path": "denovo/packages/sim/src/bank/matched-sales.ts",
       "mode": "100644",
-      "blob": "98c3576aebac8c1fa50082a3876bab8355ad25ec",
-      "bytes": 9950,
-      "sha256": "0146013e9a207450b30901bbc741831b0cbb63bf7a27aa3dadf2d9aa886ffad2"
+      "blob": "ac8c9a61407e5b7d2004fdbad2f53f5767bf16a2",
+      "bytes": 11349,
+      "sha256": "f312b978feb10e8ff928e156e51ae8cffd6bbc906f472e39eeab0f80b26710f0"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
@@ -147,9 +147,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-book.ts",
       "mode": "100644",
-      "blob": "e3c4ed535a543d742b4882aa92915f8cacc0aaf3",
-      "bytes": 13542,
-      "sha256": "0cdf5e1dd930915a448086ad2a53d74452d7dfdfba4361b4aeb8801ac8e3f605"
+      "blob": "fcd404997c5dfb078fa0f4d825da620297c491b6",
+      "bytes": 13552,
+      "sha256": "b3233cf3b891b85966335a3fdaa6e16e211f700114415305a054c707f55040c0"
     },
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
@@ -185,6 +185,13 @@
       "blob": "727aa4d63be18768877d4ec3a631f3e6b8825d41",
       "bytes": 14569,
       "sha256": "2a7a3e3e2ea77550465f1be968df753fdd8809c3cacb90cf9fc5b0b032b27872"
+    },
+    {
+      "path": "denovo/packages/sim/test/led-settlement.test.ts",
+      "mode": "100644",
+      "blob": "0e7de0d6c881611649dd9be623aa3e2ea3a0c9e0",
+      "bytes": 11502,
+      "sha256": "5c2441e5ac6625930572373fa30b64b2ad209da65756c9e719f463f83abdaccf"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -2613,8 +2620,8 @@
     "ciCheck": null,
     "nextAction": "C7a focused checks all passed. Fresh C8 builder for AI led participation settlement and mixed batch retention handling. Pause before tests."
   },
-  "parent": "38271e5c5c3b189605ffdfbd0e2871e06f0c84a0",
+  "parent": "91696bede8035a84b5c8574a426009d6b76f71d9",
   "event": "autosave",
-  "nonce": "a97c4c6d-a263-4117-b417-4d68e7f3ec1e",
-  "recordedAt": "2026-12-22T03:44:30.112Z"
+  "nonce": "a86d3c1a-537f-426d-bb7d-c23a9e4cb355",
+  "recordedAt": "2026-12-22T03:46:34.569Z"
 }

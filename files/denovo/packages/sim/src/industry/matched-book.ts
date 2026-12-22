@@ -165,7 +165,7 @@ export function prepareSettlement(model: IndustryModel, s: IndustryState, order:
           syndicationPolicy.shape.fee.safeParse(delivery.primary.agentFee).success)));
       verifyPrimary(c, loan);
       material.add(loan.primary.loan);
-    } else check(delivery.primary === undefined && lot.agent === undefined &&
+    } else if (live) check(delivery.primary === undefined && lot.agent === undefined &&
       !(owner === 'player' && lot.material !== undefined && right === 'part' && lot.partial < lot.principal));
     if (owner === 'player' && lot.material !== undefined && !delivery.primary) check(!material.has(lot.material));
     if (typeof owner === 'number') {

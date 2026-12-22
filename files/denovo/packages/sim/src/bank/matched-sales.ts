@@ -1,7 +1,7 @@
 /** Deliver the player's paying whole loans at 11a (06 §2.3, 07 §11).
  * Ordinary credit, provision and accrual are already complete. */
 import { credit, debit, entriesBetween, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
-import { cents } from '../core/money';
+import { cents, roundHalfAway } from '../core/money';
 import type { lockLoanOrders } from '../game/loan-orders';
 import { sameListing, sameLot } from '../industry/loan-bids';
 import type { LoanLot } from '../industry/loan-market';
@@ -10,6 +10,7 @@ import type { OpenIndustryMonth } from '../industry/month';
 import { checkLoanLedger } from './bank';
 import type { Catalog } from './catalog';
 import { playerLots } from './loan-inventory';
+import { retainedPrimaries } from './matched-book';
 import { materialProblem } from './material';
 
 type Delivery = IndustrySettlement['deliveries'][number];
@@ -17,7 +18,7 @@ type Settlement = ReturnType<OpenIndustryMonth['settle']>;
 type Lock = ReturnType<typeof lockLoanOrders>;
 type State = Parameters<typeof playerLots>[1];
 
-function check(ok: boolean): asserts ok {
+function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid player whole-loan sale');
 }
 
@@ -73,15 +74,39 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
   const { bank } = s, { loans, ledger } = bank, { grid, material, sales } = loans;
   const month = openPeriod(ledger);
   check(result.issued.length === deliveries.length);
+  const { issued: led } = retainedPrimaries(c, bank, month, result);
+  const seen = new Set<string>();
   const pending = new Map<string, Delivery>();
   for (const d of deliveries) {
     const { lot, month: date, right } = d.match.listing;
-    if (lot.owner !== 'player') continue;
+    if (lot.owner !== 'player') {
+      check(!d.primary);
+      continue;
+    }
     const id = ticket(month, lot);
-    check(date === month && right === 'whole' && !pending.has(id));
+    check(date === month && !seen.has(id));
+    seen.add(id);
+    if (d.primary) {
+      const sale = result.issued.find(x => x.ticket === id);
+      const loan = sale?.loans[0], reading = loan?.primary;
+      const { close, agentFee, servicingFee } = d.primary;
+      const fills = new Map(d.match.fills.map(f => [f.buyer, f]));
+      check(led.has(id) && sale?.primary && loan && reading && sameListing(loan.listing, d.match.listing) &&
+        !d.opening && !d.match.unfilled && d.stock === lot.principal && d.remaining === lot.remaining &&
+        close.loan === reading.loan && close.balance === reading.balance && close.paying === reading.paying &&
+        close.rate === reading.rate && servicingFee === c.config.sales.participations.servicingFee &&
+        sale.primary.fee === roundHalfAway(sale.sold * agentFee) && fills.size === d.match.fills.length &&
+        fills.size === loan.shares.length - 1 && loan.shares.slice(1).every(s => {
+          const f = fills.get(s.owner);
+          return f && f.price === 1 && f.principal === s.face && f.consideration === s.cost;
+        }));
+      continue;
+    }
+    check(!led.has(id) && lot.agent === undefined && right === 'whole');
     pending.set(id, d);
   }
-  const issued = result.issued.filter(x => x.ticket.includes(':lot:player:'));
+  check(seen.size === led.size + pending.size);
+  const issued = result.issued.filter(x => x.ticket.includes(':lot:player:') && !led.has(x.ticket));
   if (!pending.size && !issued.length) return;
   check(!!locked && locked.month === month && s.meta.monthIndex === month &&
     !checkLoanLedger(c, bank).length && issued.length === pending.size);
