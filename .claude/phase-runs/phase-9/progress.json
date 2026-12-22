@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 383,
+  "sequence": 384,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:43:29.347Z"
+    "heartbeat": "2026-12-22T07:45:47.934Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "cb634d429f6eac994c660f2b6709ad91524e4631",
@@ -1062,6 +1062,27 @@
       "blob": "deb09cef011bd731bb6501f81b17b9790b4cd6bb",
       "bytes": 1376,
       "sha256": "41a00ae3adb640bdbb5ab7052ba76a6123b8a01393d23ad1c8a6ac8e1f5abbcf"
+    },
+    {
+      "path": "s27-c15b-sim.json",
+      "mode": "100644",
+      "blob": "d4bd5fa20041d7aeaef0053b38efa582c773ed7a",
+      "bytes": 501,
+      "sha256": "3885b84953361213d4dd3bc557f9117c88561ff37ee4ff1097a2924255b08b53"
+    },
+    {
+      "path": "s27-c15b.md",
+      "mode": "100644",
+      "blob": "956daf4062d367199ec3d44adc39b27ba36375b4",
+      "bytes": 2881,
+      "sha256": "3fa0a7876f2d0397c65aec25bab0ff4ce9f9f8505563b1fdae2ca058f3208a94"
+    },
+    {
+      "path": "s27-c16-scope.md",
+      "mode": "100644",
+      "blob": "149f9c9aa4b399e7e3a3662a733824ce072d27d5",
+      "bytes": 4513,
+      "sha256": "15cdced83a1301d08c9588417bd3493a816c7f9498ebd35fbe30d8d8f899ec08"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3191,7 +3212,9 @@
       {
         "id": "s27-c15b-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c15b-sim.json"
       }
     ],
     "decisions": [
@@ -3262,10 +3285,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C15b caught cause only. ESLint clean and 72/72 Vitest exit 0. Capture s27-c15b-sim before primary caller."
+    "nextAction": "C15b 72/72, ESLint and sim typecheck passed. Initial C16 primary delivery and service caller per scope. Pause before checks."
   },
-  "parent": "ae0348993759a90bcff08f85850c26550431d0ec",
+  "parent": "bebde39fba9773d00a93c03db034032f4ff3c5a8",
   "event": "save",
-  "nonce": "f649bde3-e701-40d7-9020-b7a1906a5eba",
-  "recordedAt": "2026-12-22T07:43:29.347Z"
+  "nonce": "ef20ef2d-dc36-403b-a3ed-6310d1e9e110",
+  "recordedAt": "2026-12-22T07:45:47.934Z"
 }
