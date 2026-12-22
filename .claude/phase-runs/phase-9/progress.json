@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 392,
+  "sequence": 393,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:02:18.846Z"
+    "heartbeat": "2026-12-22T08:04:08.003Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d2e16405cac5bf5d56e742b3d3a25b1a81914fee",
@@ -1118,6 +1118,13 @@
       "blob": "bf4cb6f9c2b4f39e46d34a8fac575e178a33d475",
       "bytes": 8116,
       "sha256": "b84facc5740ed30482c7c47f212a22908330d4481059f7bf5accf2b4919a7619"
+    },
+    {
+      "path": "s27-c16a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "0f2fa501ea30d87735aca588b05a68f3290757cf",
+      "bytes": 1494,
+      "sha256": "e2e34e84d2dfcc93078027d2b4bf9927f623556f0ae09efb83e653b3476951e9"
     },
     {
       "path": "s27-c16a-scope.md",
@@ -3282,12 +3289,16 @@
       {
         "id": "s27-c16a-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-formation.ts packages/sim/src/businesses/syndications.ts packages/sim/test/primary-loans.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c16a-lint-vitest.json"
       },
       {
         "id": "s27-c16a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/primary-loans.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c16a-lint-vitest.json"
       },
       {
         "id": "s27-c16a-sim",
@@ -3363,10 +3374,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c16a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C16a new paired warmup ESLint and Vitest exit 0. All 37 across five files passed. Capture sim typecheck before primary integration."
   },
-  "parent": "c42ebae27f2864d0fb9b33a7d42fc6adf159011c",
+  "parent": "d30c8b00fa4ba41401fa78e8a9941e9bb0ffa8ec",
   "event": "save",
-  "nonce": "d5531ba6-966e-417c-9402-596275632d03",
-  "recordedAt": "2026-12-22T08:02:18.846Z"
+  "nonce": "f9f38e8f-53a3-4cf0-bc37-046d815a9cc4",
+  "recordedAt": "2026-12-22T08:04:08.003Z"
 }
