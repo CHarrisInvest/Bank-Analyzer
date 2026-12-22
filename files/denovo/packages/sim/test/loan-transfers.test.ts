@@ -6,7 +6,7 @@ import { NO_CYCLE, buildIndustryModel, industryCreditParts, buildMarketModel, cr
   industryFailures } from '../src/index';
 import type { LeadMonth } from '../src/industry/led-loans';
 import type { IndustrySettlement } from '../src/industry/matched-book';
-import { participantCounties } from '../src/markets/loan-transfers';
+import { participantCounties, type ParticipantPair } from '../src/markets/loan-transfers';
 import { marketsFixture, OFFICES } from './markets-fixture';
 import { engine, need, OFFICE } from './syndication-fixture';
 import { participantIndustry } from './syndication-funding';
@@ -23,12 +23,12 @@ type Delivery = IndustrySettlement['deliveries'][number];
 
 // 400 dollars retained. Local, remote and remote participants hold
 // 200, 100 and 300 respectively. None has an ordinary office loan.
-function delivery(product: number, first = product === office ? 1 : 0): Delivery {
+function delivery(product: number): Delivery {
   const lot = { owner: 'player' as const, agent: 1, material: 7, product, bucket: 0, tier: 2,
     cell: (product * c.tiers + 2) * c.credit.buckets, coupon: 0.12, remaining: 60,
     principal: 100000, whole: false, partial: 60000 };
   const listing = { lot, month: 0, borrower: 'Oak', grade: 2, right: 'part' as const, outside: false, monthlyLoss: 0 };
-  const fills = [first, product === office ? 2 : 1, 4].map((b, i) => {
+  const fills = (product === office ? [1, 2, 4] : [0, 1, 4]).map((b, i) => {
     const principal = [20000, 10000, 30000][i] as number;
     return { buyer: instId(b), principal, consideration: principal, price: 1 };
   });
@@ -57,9 +57,10 @@ function panel(product = office, county = 2, inherited = false) {
   const away = (bank: number) => share(bank) * (remote(0) + remote(1) + remote(2));
   const file = (balance: number) => balance ? [{ id: 7, county, product, agent: 1, balance }] : [];
   const growth = [0.06, 0.01, -0.02];
+  let links: ParticipantPair[] = [];
   function open() {
     const month = banks.creditMonths, loan = banks.matched?.rights[0]?.loan;
-    const transfers = participantCounties(c, model, industry, markets, banks, file(loan?.primary?.balance ?? 0));
+    const transfers = participantCounties(c, model, industry, markets, banks, file(loan?.primary?.balance ?? 0), links);
     const depositLineFactor = deposits.clear(markets, banks, [0.05, 0.02, -0.01]);
     const left = runner.runOff(banks, { rates, cycle: NO_CYCLE });
     const sheet = banks.sheet.slice();
@@ -72,7 +73,7 @@ function panel(product = office, county = 2, inherited = false) {
       const result = tick.settle(banks, { month, catalog: c, deliveries, receipts, claims: new Map() });
       const apply = (batch = result, closing = file(balance)) => transfers.settle(batch, closing);
       function finish() {
-        apply();
+        links = apply();
         tick.close(banks);
         expect(industryFailures(industry, banks)).toEqual([]);
         expect(marketFailures(model, industry, markets, banks)).toEqual([]);
@@ -91,7 +92,9 @@ function panel(product = office, county = 2, inherited = false) {
     }
     return { lent, settle, service, issue: () => settle([delivery(product)], [], 40000) };
   }
-  return { open, markets, banks, remote, local, share, away, book, file };
+  const reopen = (pairs: ParticipantPair[]) => participantCounties(c, model, industry, markets, banks,
+    file(need(banks.matched?.rights[0]?.loan.primary).balance), pairs);
+  return { open, markets, remote, local, share, away, book, file, reopen, links: () => links };
 }
 
 describe('participant principal in county markets', () => {
@@ -137,9 +140,20 @@ describe('participant principal in county markets', () => {
       const service = need(result.serviced[0]);
       expect(service.loan.balance).toBe(balance * 2.5);
       expect(p.local(1) + p.remote() + balance / 100).toBe(service.loan.balance / 100);
+      if (!('desk' in service)) throw Error('Missing agent');
       if (!balance) expect(service.movements[0]?.kind).toBe('matured');
     }
     expect([p.share(2), p.share(4)]).toEqual([0, 0]);
+  });
+
+  it('keeps the last cents of a divided credit until the last payment', () => {
+    const p = panel();
+    p.open().issue().finish();
+    p.open().service(1, true).finish();
+    // floor(1 x 600 / 400) is one cent, on the last participant.
+    expect([p.local(1), p.remote(), p.share(4)]).toEqual([0, 0.01, 1]);
+    p.open().service(0, false).finish();
+    expect([p.remote(), p.share(4)]).toEqual([0, 0]);
   });
 
   it('takes property off both local and remote loans at the foreclosure, including the final charge', () => {
@@ -174,10 +188,24 @@ describe('participant principal in county markets', () => {
     const p = panel(office, 1, true);
     p.open().issue().finish();
     expect(p.local(5)).toBe(200);
+    expect(() => p.reopen([])).toThrow();
+    expect(() => p.reopen(p.links().map(link => ({ ...link, pair: 0 })))).toThrow();
     expect(p.local(2)).toBe(100);
     expect(p.remote()).toBe(300);
     p.open().service(0, false).finish();
     expect([p.local(5), p.local(2), p.remote()]).toEqual([0, 0, 0]);
+  });
+
+  it('keeps remote principal remote after the subscriber acquires an office there', () => {
+    const p = panel(office, 1, true);
+    p.markets.owner[5] = 5;
+    p.open().issue().finish();
+    expect(p.remote()).toBe(500);
+    p.markets.owner[5] = 1;
+    p.open().service(20000, true).finish();
+    expect([p.local(5), p.local(2), p.remote()]).toEqual([0, 50, 250]);
+    p.open().service(0, false).finish();
+    expect(p.remote()).toBe(0);
   });
 
   it('refuses corrupted or repeated activity before changing any county or share', () => {

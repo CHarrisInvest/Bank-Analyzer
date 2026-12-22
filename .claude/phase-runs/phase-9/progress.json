@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 366,
+  "sequence": 367,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:57:16.862Z"
+    "heartbeat": "2026-12-22T06:59:21.100Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "b771080f411a07d6d309c9e8c9f0087029e24997",
+  "candidate": "62b40c34b7852bab11176cdf1c4bb44f435a6e99",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -210,9 +210,9 @@
     {
       "path": "denovo/packages/sim/src/markets/loan-transfers.ts",
       "mode": "100644",
-      "blob": "d20acfd82504caff085f035a4bc03ef266b63af3",
-      "bytes": 10668,
-      "sha256": "6f4d12d175d249fea52441a6a327a169e2737624073e91236f83cb7f3c730737"
+      "blob": "bcb1b0419a752be8a2e4a050837df267473a1753",
+      "bytes": 12908,
+      "sha256": "621fe1493b9ce0ef4ef68ab7c4bdf7f20d99d6a4e3915b7836810984f465c8eb"
     },
     {
       "path": "denovo/packages/sim/test/industry-split.test.ts",
@@ -329,9 +329,9 @@
     {
       "path": "denovo/packages/sim/test/loan-transfers.test.ts",
       "mode": "100644",
-      "blob": "19e15b40b321a967278afa91c336bd374bcb61c6",
-      "bytes": 11276,
-      "sha256": "71b75aefbd81d8c1587f0d03fc7baffbaf9450501f6ddb3b7ef10b55df248b37"
+      "blob": "ed9423dbe3ecb46789e2dbecf4d6759dce3fa453",
+      "bytes": 12566,
+      "sha256": "26030f74845a622f2849ffd3d3c4d2de7a9faf6b48468b7ef56e06794dc709a8"
     },
     {
       "path": "denovo/packages/sim/test/matched-book.test.ts",
@@ -3049,8 +3049,8 @@
     "ciCheck": null,
     "nextAction": "C12a 76/76, lint and sim types passed after TS2339. Initial C13 primary loan geography per scope. Pause before tests."
   },
-  "parent": "6a5228f4a30201b4be596c081008912d35c1ea41",
+  "parent": "202e95c41fac5362bcb30b6ec48b412226f7abf0",
   "event": "autosave",
-  "nonce": "8db737d2-55a4-4a62-bfc2-bb127281a588",
-  "recordedAt": "2026-12-22T06:57:16.862Z"
+  "nonce": "d49b6746-f2df-41a4-a7f9-929456b08dca",
+  "recordedAt": "2026-12-22T06:59:21.100Z"
 }
