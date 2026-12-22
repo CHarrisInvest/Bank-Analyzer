@@ -152,7 +152,8 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
       check(owner !== 'player' && loan.listing.month === month && !before.has(loan.id));
       closing(loan, 0);
       for (const s of loan.shares) if (s.owner === 'player') {
-        check(s.face > 0 && s.cost > 0 && s.basis === s.cost - s.face);
+        check(s.face > 0 && s.cost > 0 && s.basis === s.cost - s.face && !loan.claims.length &&
+          loan.balance === loan.shares.reduce((n, x) => amount(n + amount(x.face)), 0));
         spent = amount(spent + amount(s.cost));
         const e = entry(product, loan.id, 'loans.matchedPurchase');
         e.line(e.account, s.face, 'purchased');
@@ -187,7 +188,8 @@ export function settlePlayerPurchases(c: Catalog, bank: PlayerBank, opening: Rig
       const s = start.shares[i], end = loan.shares[i];
       if (!s || !end || s.owner !== r.owner || end.owner !== r.owner) throw new RangeError('Wrong matched owner');
       if (r.owner !== 'player') return;
-      check(r.opening === first[i] && r.principal === last[i] && end.basis === r.basis &&
+      check(r.cash === amount(amount(r.interest) + amount(r.fee) + r.repaid + amount(r.proceeds) + amount(r.recovered)) &&
+        r.opening === first[i] && r.principal === last[i] && end.basis === r.basis &&
         r.opening - amount(r.repaid) - amount(r.charged) - r.disposed === r.principal && r.inKind === 0);
       hold(was, r.opening, s.basis);
       const shortfall = sale === 'default' ? Math.max(0, -r.gain) : 0;

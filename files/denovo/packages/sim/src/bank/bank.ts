@@ -188,7 +188,8 @@ export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
       const m = matched.products[product];
       if (!m || ![m.face, m.premium, m.discount, m.pastDue, m.acl, m.loss].every(n => Number.isSafeInteger(n) && n >= 0)
         || !Number.isSafeInteger(m.lateBasis) || m.lateBasis > m.premium || -m.lateBasis > m.discount
-        || m.pastDue > m.face || m.discount > m.face || m.pastDue + m.lateBasis < 0
+        || !Number.isSafeInteger(m.face + m.premium) || m.pastDue > m.face || m.discount > m.face
+        || m.pastDue + m.lateBasis < 0
         || m.face - m.pastDue + m.premium - m.discount - m.lateBasis < 0
         || (!m.pastDue && m.lateBasis) || (m.pastDue === m.face && m.lateBasis !== m.premium - m.discount)
         || (!m.face && (m.premium || m.acl)) || (!matched.rights && m.face)
