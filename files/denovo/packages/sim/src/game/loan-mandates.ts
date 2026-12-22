@@ -1,17 +1,16 @@
 /** Quarterly concentration decisions (14 §4.2). Only unused AI authority
  * survives a close. Rebuild current exposures from the books every month. */
 import type { Catalog } from '../bank/catalog';
-import type { MaterialBook } from '../bank/material';
+import { PAYING, type MaterialBook } from '../bank/material';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanLook, LoanMatch, LoanReservations } from '../industry/loan-bids';
 import { marketBook, quarterlyLoanMarket, type BankOrders } from '../industry/loan-market';
 import { marketPositions } from '../industry/retained-parts';
-import { PAYING } from '../bank/material';
-import { LATE } from '../kernels/loan-grid';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryRuns } from '../industry/runs';
 import { validRights, type IndustryRights, type IndustryState } from '../industry/state';
+import { LATE } from '../kernels/loan-grid';
 import type { FormationLock, loanFormation } from './loan-formation';
 
 export interface LoanMandates {
@@ -64,7 +63,8 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
           file.borrower === borrower && file.made === listing.month && file.balance === primary.balance &&
           file.lent === shares[0].face && file.participated === lot.partial);
         if (loan.placements) check(file.lead === '' && file.share === file.lent / lot.principal &&
-          file.sbaSold === undefined && file.sbaSeverity === undefined && (file.stage === PAYING) === primary.paying &&
+          file.sbaSold === undefined && file.sbaSeverity === undefined && Number.isInteger(file.stage) &&
+          file.stage >= PAYING && file.stage <= LATE.liquidation && (file.stage === PAYING) === primary.paying &&
           (file.stage === LATE.liquidation) === ('liquidating' in loan) && (!loan.claims.length || file.modified));
       } else check(!file);
     }

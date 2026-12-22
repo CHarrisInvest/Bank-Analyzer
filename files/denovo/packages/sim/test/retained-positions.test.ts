@@ -125,6 +125,30 @@ describe('retained positions at close and at the next lock', () => {
     expect(() => lock()).toThrow();
   });
 
+  it('leaves a released whole and its premium in their product while a tiny retained balance runs off', () => {
+    const split = sell(), one = step(split, 1, true, [], 29999);
+    // 1 retained, floor(1 / 3) later and floor(1.5 × 1) original,
+    // the original odd cent going to the second holder.
+    expect(positionBalances(one.loan)).toEqual([1, 0, 1, 0, 0]);
+    const p = c.loans.findIndex(x => x.id === 'ci_term');
+    const lot = { owner: 'player' as const, product: p, tier, cell: (p * c.tiers + tier) * c.credit.buckets,
+      bucket: 0, coupon: 0.12, remaining: 5, whole: true, principal: 2000, partial: 0 };
+    const match: LoanMatch = { listing: { lot, month: 3, right: 'whole', borrower, monthlyLoss: 0, outside: false },
+      fills: [fill(1, 2000, 1.05)], unfilled: 0 };
+    const whole = need(issueMatchedLoans(3, [{ match, remaining: 5, stock: 2000 }])[0]?.loans[0]);
+    const mixed = panel(one.loan, [{ book: ci, loan: whole }]);
+    expect(mixed.positions[office]).toMatchObject({ face: 0, basis: 0 });
+    expect(mixed.positions[key]).toMatchObject({ face: 1, basis: 0 });
+    expect(mixed.positions[key + books.length]).toMatchObject({ face: 0, basis: 0 });
+    expect(mixed.positions[books.length + ci]).toMatchObject({ face: 2000, basis: 100 });
+    expect(mixed.lock().attempt().room.exposure).toEqual([
+      { buyer, borrower, principal: 2001 }, { buyer: 'player', borrower, principal: 1 },
+    ]);
+    const outside = panel(assumeMatchedLoan(one.loan, buyer, 'outside'));
+    expect(outside.positions[key]).toBeUndefined();
+    expect(outside.exposure()).toEqual([{ buyer: 'player', borrower, principal: 1 }]);
+  });
+
   it('uses gross face in CRE mix and spends each scarce cent once on a second sale to the same bank', () => {
     const split = sell(), start = panel(split);
     const quarter = start.lock(), opening = quarter.attempt().room;
@@ -197,12 +221,11 @@ describe('retained positions at close and at the next lock', () => {
     expect(close.positions[key]).toMatchObject({ face: 33000, basis: -100 });
     const end = step(written.loan, 0, false, [], 22500);
     let loan = assumeMatchedLoan(end.loan, instId(2), buyer), collected = 0;
-    for (let age = 1; age <= 24; age++) {
+    for (let age = 1; age < 24; age++) {
       const state = panel(loan);
       expect(validRights(model, state.s)).toBe(true);
       expect(state.positions[key]).toEqual({ ordinary: 50e6, face: 0, basis: 0 });
       expect(state.lock().attempt().room.exposure).toEqual([]);
-      if (age === 24) break;
       const service = step(loan, 0, false);
       expect(service.closed).toBe(age === 23);
       for (const row of service.rows) if (row.owner === buyer) collected += row.recovered;
@@ -210,6 +233,8 @@ describe('retained positions at close and at the next lock', () => {
     }
     expect(collected).toBe(3750);
     expect(loan.claims).toEqual([]);
+    expect(positionBalances(loan)).toEqual([0, 0, 0, 0, 0]);
+    expect(indexRights(model, close.s, [])).toEqual({});
   });
 
   it('rechecks the opening name and book limits before a failed delivery, leaving the earlier purchase in place', () => {
@@ -240,9 +265,11 @@ describe('retained positions at close and at the next lock', () => {
     const split = sell(), { s, lock, loans } = panel(split);
     const sale = need(split.placements?.[0]);
     const { primary, placements, ...ordinary } = split;
-    expect(primary && placements).toHaveLength(1);
+    expect(primary?.balance).toBe(30000);
+    expect(placements).toHaveLength(1);
     const bad: LedRight[] = [
       { ...ordinary, placements: need(placements) }, ordinary, { ...split, placements: [] },
+      { ...split, liquidating: true },
       { ...split, balance: 99999 }, { ...split, remaining: 5 }, { ...split, placements: [{ ...sale, first: 2 }] },
       { ...split, placements: [{ ...sale, whole: 99999 }] }, { ...split, placements: [{ ...sale, ticket: 'wrong' }] },
       { ...split, shares: split.shares.map((x, i) => i === 1 ? { ...x, owner: 'player' as const } : x) },
@@ -251,6 +278,8 @@ describe('retained positions at close and at the next lock', () => {
       { ...split, shares: split.shares.map((x, i) => i === 4 ? { ...x, basis: 0.1 } : x) },
     ];
     for (const loan of bad) expect(() => indexRights(model, s, [{ loan, book: office }])).toThrow();
+    const otherDate = { ...split, id: '0:lot:player:loan:7:part', remaining: 3, listing: { ...split.listing, month: 0 } };
+    expect(() => indexRights(model, s, [{ loan: split, book: office }, { loan: otherDate, book: office }])).toThrow();
     expect(() => matchedBalances(split)).toThrow();
     const begin = need(split.primary);
     expect(() => serviceLedLoan(c.credit, split, { id: split.id, month: 3, begin, close: begin,

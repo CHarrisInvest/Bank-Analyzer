@@ -60,7 +60,7 @@ function exposures(model: IndustryModel, state: IndustryState, order: IndustrySe
 function commitments(model: IndustryModel, state: IndustryState, order: IndustrySettlement, opening: Opening) {
   const { catalog, month } = order;
   check(amount(month) === state.creditMonths - 1);
-  if (!order.deliveries.length) return [];
+  if (!order.deliveries.length && !state.matched?.rights.some(r => r.loan.placements !== undefined)) return [];
   const plans = new Map(opening.plans.map(p => [p.bank, p]));
   check(plans.size === opening.plans.length);
   const parties = new Map<InstId, ReturnType<typeof counterparty>>();
@@ -166,7 +166,8 @@ export function fundLoanTrades(model: IndustryModel, state: IndustryState, tick:
   const refusals: FundingRefusal[] = [];
   const { config } = order.catalog;
   function inspect(stage: FundingRefusal['stage']) {
-    const current = stage === 'funded' && parties.length ? exposures(model, state, order, order.month) : undefined;
+    const current = stage === 'funded' && (parties.length || state.matched?.rights.some(r => r.loan.placements !== undefined))
+      ? exposures(model, state, order, order.month) : undefined;
     for (const party of parties) {
       const { bank } = party.plan;
       const restriction = standing(model, state, bank);

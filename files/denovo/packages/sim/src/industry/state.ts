@@ -40,11 +40,15 @@ export interface IndustryRights {
 
 export function indexRights(model: IndustryModel, state: IndustryState, rights: IndustryRights['rights']) {
   const positions: Record<number, Position> = {};
-  const seen = new Set<string>();
+  const seen = new Set<string>(), material = new Set<number>();
   for (const { loan, book } of rights) {
     const source = model.books[book];
     if (!source || seen.has(loan.id)) throw new RangeError('Invalid matched right');
     seen.add(loan.id);
+    if (loan.primary) {
+      if (material.has(loan.primary.loan)) throw new RangeError('Duplicate retained loan');
+      material.add(loan.primary.loan);
+    }
     const balances = positionBalances(loan);
     if (loan.placements && loan.shares.some(s => typeof s.original === 'number' && s.original >= model.count))
       throw new RangeError('Invalid original participant');

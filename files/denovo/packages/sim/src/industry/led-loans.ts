@@ -126,7 +126,7 @@ function entitlements(loan: MatchedLoan, retained: number, groups: readonly Reta
   for (let i = groups.length - 1; i >= 0; i--) {
     const p = groups[i];
     check(p);
-    const part = others(p, gross);
+    const part = others({ retained: p.retained, placed: p.placed }, gross);
     const weights = shares.slice(p.first, p.first + p.count).map(s => s.face);
     divideParts(weights, part).forEach((value, j) => { amounts[p.first + j] = value; });
     gross = amount(gross + part);
@@ -168,7 +168,7 @@ export function retainedPositions(loan: MatchedLoan, at?: number) {
     for (let j = i - 1; j >= 0; j--) {
       const earlier = groups[j];
       check(earlier);
-      before = amount(before + others(earlier, before));
+      before = amount(before + others({ retained: earlier.retained, placed: earlier.placed }, before));
     }
     check(before + others({ retained: Number(initial[0]?.face), placed: listing.lot.partial }, before) === p.whole);
     prior = p.month;
@@ -192,8 +192,9 @@ export function retainedPositions(loan: MatchedLoan, at?: number) {
     const credit = creditOf(loan, true);
     check(prior !== month || primary.paying);
     loan.claims.forEach((note, i) => {
-      check(amount(note.month) <= month && note.event === 0 && note.parts.length === shares.length &&
-        amount(note.collected) < amount(Number(note.parts[0]?.face)) && (note.month < month || !note.collected));
+      check(amount(note.month) <= month && note.event === 0 && Array.isArray(note.parts) &&
+        note.parts.length === shares.length && note.parts[0] && amount(note.collected) < amount(note.parts[0].face) &&
+        (note.month < month || !note.collected));
       checkReduction(credit, note, loan.claims[i - 1]);
     });
   }
@@ -214,7 +215,7 @@ function checkReduction(credit: Credit, note: Claim, prior?: Claim) {
   const afterCut = held(credit, cut.after);
   const removed = held(credit, cut.before).map((value, j) => amount(value - Number(afterCut[j])));
   const expected = groupedParts(credit, back, removed);
-  check(parts.every((face, j) => face === expected[j]));
+  check(parts.length === expected.length && parts.every((face, j) => face === expected[j] && face <= Number(removed[j])));
 }
 
 function ledger(loan: MatchedLoan, credit: Credit) {

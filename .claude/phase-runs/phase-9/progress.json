@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 466,
+  "sequence": 467,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:09:04.688Z"
+    "heartbeat": "2026-12-22T11:11:09.085Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "7d755f1141be067a27885819a393f1b05624ac21",
+  "candidate": "80cd283b2d953ecf02e5cdaff12388c7e7143db5",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -154,9 +154,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-mandates.ts",
       "mode": "100644",
-      "blob": "55bede374e04922d2de0fcb26a30e80eadbb4748",
-      "bytes": 15270,
-      "sha256": "1360a47a730150c5ab8b04e3fa0457121904ce2ba3406034e87ba9d7cfb5c872"
+      "blob": "f35af4b05421c5fb0392c2846a4fef4fe9457d53",
+      "bytes": 15335,
+      "sha256": "29ad0faa014f8d69d40553cce0f0ebdd28d993c1d86484026f04c75e4d11768b"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -259,9 +259,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "6deb1d324c957dfe80ddaa553ac92892b95bb4ef",
-      "bytes": 25262,
-      "sha256": "e04138e05a7ef4e1f3ad57703f1c672d5a345a993600a1bfd1e585209368bd7c"
+      "blob": "e0e63f8632d178e9f951daa0c62617ee1a07e350",
+      "bytes": 25461,
+      "sha256": "378593cb17153142917646a4cd88c3b0eb64652d331db42a23c359578a6fb500"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -280,9 +280,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-funding.ts",
       "mode": "100644",
-      "blob": "8e7ec84bfe1e0e0b196ba4a23fd2cd1c2dff37cc",
-      "bytes": 10671,
-      "sha256": "ac2f5ab3f483a56eeeac1e2fae83c436e1b249a98500cfac131d7ab7bb2d7e28"
+      "blob": "3adedefecf3a5448161f1f95e75e2d3c0441545a",
+      "bytes": 10816,
+      "sha256": "eba8180a1d73a1f81e0d9d73d3890f24af4bec738b4da9292354d4de5d5ea75f"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -308,9 +308,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
       "mode": "100644",
-      "blob": "d718360682f28ca75411442afa19e6ebeafa8aa1",
-      "bytes": 16749,
-      "sha256": "3c05cb1f294952226d49dd63a4473e8f731f821c2ba8293c068e57e64d5059a3"
+      "blob": "513855556871cf170171e05d1ef85b81e435649a",
+      "bytes": 16863,
+      "sha256": "2374c6a42d05ac9d4e38789ad5d001c028af67373d883c5f35e4da5175d079be"
     },
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
@@ -329,9 +329,9 @@
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
       "mode": "100644",
-      "blob": "d4eecf5993ba73890a02dc7c55e8790be6cc8fda",
-      "bytes": 46254,
-      "sha256": "422deca0ef4e0cb7e84736924d440b91f0d789ae7ddfd8c038357d65994d3234"
+      "blob": "ea6c370c03ba4cd2951adb4c4e8e465113bdaaeb",
+      "bytes": 46445,
+      "sha256": "35527f5c4f0ffb20fc92cc7f5309f92814a2b081ba0c16637c0935d9ef75c4b1"
     },
     {
       "path": "denovo/packages/sim/src/kernels/loan-kernels.ts",
@@ -560,9 +560,9 @@
     {
       "path": "denovo/packages/sim/test/retained-positions.test.ts",
       "mode": "100644",
-      "blob": "a9d29802ee573f170299a627e72685dfbe32afff",
-      "bytes": 17199,
-      "sha256": "8b0bb82528dde8f7a0589e3308dc5104d5fb72ac44e34878a9fcb84a37ca2f90"
+      "blob": "b7ffff5c840267e75b8947757017eac58754a0d9",
+      "bytes": 19250,
+      "sha256": "377a9072da9527d6c92314c3a3b575477ff286b4bd63203cefcd8a268cb09f4a"
     },
     {
       "path": "denovo/packages/sim/test/retained-runoff.test.ts",
@@ -4286,6 +4286,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c26a-sim.json"
+      },
+      {
+        "id": "s27-c27-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/retained-parts.ts packages/sim/src/industry/led-loans.ts packages/sim/src/industry/matched-loans.ts packages/sim/src/industry/state.ts packages/sim/src/industry/loan-funding.ts packages/sim/src/game/loan-mandates.ts packages/sim/test/retained-positions.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c27-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/retained-positions.test.ts packages/sim/test/retained-service.test.ts packages/sim/test/retained-parts.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-funding.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c27-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4356,10 +4371,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C26a witnessed workout and payoff lint, 38 tests and sim typecheck passed. C27 split positions for AI index, exposures and budgets per scope. Pause before checks."
+    "nextAction": "Run c27 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "4a83b8ee4cfba9bc954cc0c9d5a204e575c81d4c",
-  "event": "autosave",
-  "nonce": "a557c3fb-01e1-4107-a54e-a2b828dcc33e",
-  "recordedAt": "2026-12-22T11:09:04.688Z"
+  "parent": "5421303cecf6c9e612e07c55bbe601a998caec23",
+  "event": "save",
+  "nonce": "6f3cfd9b-7b2e-4048-b8c0-1955dc71afb9",
+  "recordedAt": "2026-12-22T11:11:09.085Z"
 }

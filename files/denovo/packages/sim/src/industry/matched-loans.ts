@@ -197,8 +197,11 @@ export function matchedBalances(loan: MatchedLoan) {
 
 /** Closing stock only. Never authorize ordinary service for split titles. */
 export function positionBalances(loan: MatchedLoan) {
-  if (loan.placements !== undefined) return retainedPositions(loan).amounts;
-  check(loan.primary !== undefined || loan.listing.lot.agent === undefined);
+  if (loan.placements !== undefined) {
+    if ('liquidating' in loan) check(loan.liquidating === true && !!loan.primary?.balance && !loan.primary.paying);
+    return retainedPositions(loan).amounts;
+  }
+  check(!!loan.primary || loan.listing.lot.agent === undefined);
   return matchedBalances(loan);
 }
 
