@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 479,
+  "sequence": 480,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:40:15.627Z"
+    "heartbeat": "2026-12-22T11:42:46.424Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "05240c00f569dc21a812411e45ba125afcf89487",
@@ -1902,6 +1902,27 @@
       "blob": "6b7ffdee8a56d7bda5b6c9c8582a206a25e2956e",
       "bytes": 4253,
       "sha256": "c6769567f3260ca25ebd3886ad417787ceb392b6557850424d604345272dc262"
+    },
+    {
+      "path": "s27-c29-sim.json",
+      "mode": "100644",
+      "blob": "14f998535931f35e6aaa3456a89cc5163d1b2abf",
+      "bytes": 500,
+      "sha256": "769b8d3ea277aedf25320af5591e506bc2234af0633293b95ecc1f1e213af575"
+    },
+    {
+      "path": "s27-c29.md",
+      "mode": "100644",
+      "blob": "5dd0a2318e3cf388c320c6b8ead2e7aed7e6fa8c",
+      "bytes": 6689,
+      "sha256": "9f8b5d4f1579a896642a28aff2625b7bc30f5a0761286cc7aa4e1c9be3630e8b"
+    },
+    {
+      "path": "s27-c29a-scope.md",
+      "mode": "100644",
+      "blob": "201c8766c44f321cc37feeb2331e2939440e8b1b",
+      "bytes": 2520,
+      "sha256": "c53e5da62990c76823de2854139fd9320f3adb51080d246c6d5adc5d57400eea"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -4423,7 +4444,9 @@
       {
         "id": "s27-c29-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c29-sim.json"
       }
     ],
     "decisions": [
@@ -4494,10 +4517,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C29 ESLint exit 0. Vitest exit 1, 67/77 passed. All ten new cases stopped at opening plan approval during sign before checking delivery. Preserve failures and capture sim typecheck."
+    "nextAction": "C29 initial builder lint and sim types passed. Preserve failure on incomplete month-zero fixture, 67/77. C29a add real prior decision assembly and settlement only before the test signs. Keep every assertion. Pause before checks."
   },
-  "parent": "487cd14da9070edb4918d54a23fd8ac8c139c495",
+  "parent": "5d87718b7c884abe09a2e82874ecc1ddc9dba9c7",
   "event": "save",
-  "nonce": "ea2b48cf-9b96-4d1d-9545-9549b7a99642",
-  "recordedAt": "2026-12-22T11:40:15.627Z"
+  "nonce": "c8db40c7-97c8-4042-a9c0-f67ba011b51d",
+  "recordedAt": "2026-12-22T11:42:46.424Z"
 }
