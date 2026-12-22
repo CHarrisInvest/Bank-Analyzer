@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 445,
+  "sequence": 446,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:14:08.882Z"
+    "heartbeat": "2026-12-22T10:18:43.905Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "44d28e846c2c6e57d92defd03040e14a6eade8f1",
+  "candidate": "03b064aa8186cb2eb271b3afe26ac591e3661ec8",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -112,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
       "mode": "100644",
-      "blob": "57ce1cd0da9d58db5ed168021bfcfd19d8cfc9b5",
-      "bytes": 16104,
-      "sha256": "d06da8ad9658aea090881ee8e10c9fd32ed10f1ff39ff009d5a1d6e3a649a10f"
+      "blob": "96baa8cc10c0284b8a921c345b9a8f885d1ed278",
+      "bytes": 16294,
+      "sha256": "29fa60beed247337b120e4e5b95db97a181b1524d6b1f5bcc17bb044361c1346"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
@@ -252,9 +252,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "781dd29a15b75b0b0651c1120c50dcaedaa553d1",
-      "bytes": 14711,
-      "sha256": "48c37024e2330e68fe5ad968259fdc5790b9b0e22bf7e83c49cd86a4329ca232"
+      "blob": "99d60ee78bb53683c85145f3c0165b2feae3faef",
+      "bytes": 14825,
+      "sha256": "d0e3c99f73a6e0c4afed7afb2494822d627575a16c73d76441741111a18cfcd2"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -301,9 +301,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
       "mode": "100644",
-      "blob": "1ba482bb9ef7cc7333d7ca9dba082dde609a1119",
-      "bytes": 15911,
-      "sha256": "0ffe02429da8aae43ca421ab2d880528748ddc0a93c01f88a214bebc18e7d7a0"
+      "blob": "0974f8afcb0883aa52072952ea73b4ed4767cc3f",
+      "bytes": 16443,
+      "sha256": "908b01d28e80dc8cdf1e7d4e0627edf090ee80584ff6a6842761054322c59a3f"
     },
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
@@ -311,6 +311,13 @@
       "blob": "2519e20251b57ef6c08a812597fcfe79449e84ad",
       "bytes": 66293,
       "sha256": "90883c52f344b451f433ccb9a0e1c538eccd2c372fefc9575a8a3d42e03f86c4"
+    },
+    {
+      "path": "denovo/packages/sim/src/industry/retained-parts.ts",
+      "mode": "100644",
+      "blob": "39b01bf127c3f8fb73391491c30390dd1ad149a0",
+      "bytes": 9017,
+      "sha256": "60472310899274b2fd50d3850a49b755fd376b148928aeefbdc52d4f61f31f20"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
@@ -4106,8 +4113,8 @@
     "ciCheck": null,
     "nextAction": "C23a all checks passed. C24 retained piece ownership and entitlements under existing authority. No live integration yet. Pause before checks."
   },
-  "parent": "5094f6eabfad942af48517ba02cce859d0416c3a",
-  "event": "save",
-  "nonce": "e7cdc858-7a1b-471a-99d5-b46966b75c1b",
-  "recordedAt": "2026-12-22T10:14:08.882Z"
+  "parent": "e02676bb35358a02dddff8c7355d6092c1636e4f",
+  "event": "autosave",
+  "nonce": "67195866-5cec-4705-9632-fc9a163c6f9b",
+  "recordedAt": "2026-12-22T10:18:43.905Z"
 }

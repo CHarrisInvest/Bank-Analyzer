@@ -33,6 +33,19 @@ export interface Claim {
   readonly collected: number;
 }
 
+/** A later transfer out of slot zero. The original faces stay fixed.
+ * Each dated group occupies [first, first + count) in shares, even if
+ * a buyer already has a slot or subsequently assumes another one. */
+export interface RetainedPlacement {
+  readonly ticket: string;
+  readonly month: number;
+  readonly first: number;
+  readonly count: number;
+  readonly retained: number;
+  readonly placed: number;
+  readonly whole: number;
+}
+
 export interface MatchedLoan {
   readonly id: string;
   readonly listing: LoanListing;
@@ -43,6 +56,7 @@ export interface MatchedLoan {
   readonly claims: readonly Claim[];
   /** Retained material piece. balance above always includes ALL slots. */
   readonly primary?: LeadReading;
+  readonly placements?: readonly RetainedPlacement[];
 }
 
 interface Delivery {
@@ -172,6 +186,7 @@ function distribute(shares: readonly MatchedShare[], interest: number, skim: num
 }
 
 export function matchedBalances(loan: MatchedLoan) {
+  check(loan.placements === undefined);
   check(amount(loan.balance) <= total(loan.shares));
   return loan.primary ? ledBalances(loan) : split(loan.shares, loan.balance);
 }

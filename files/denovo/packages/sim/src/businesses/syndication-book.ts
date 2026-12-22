@@ -160,6 +160,10 @@ export function allocate(placed: number, panel: { readonly members: number; read
 }
 
 const PPM = 1_000_000;
+/** Same minimum, on original principal at closing and outstanding debt at resale. */
+export function minimumRetained(whole: number, skin: number) {
+  return mulDivCeil(whole, Math.round(skin * PPM), PPM);
+}
 export interface LeadLimits {
   /** The legal limit on one borrower and the bank's own, cents (`lendingLimits`). */
   readonly legal: number;
@@ -185,7 +189,7 @@ export type LeadTerms =
 export function leadTerms(asked: number, l: LeadLimits): LeadTerms {
   const limit = Math.min(l.house, l.legal, Math.floor(l.legal * Math.min(1, Math.max(0, l.hold))));
   if (asked <= limit) return { led: false, reason: 'Within the hold' };
-  const least = mulDivCeil(asked, Math.round(l.skin * PPM), PPM);
+  const least = minimumRetained(asked, l.skin);
   if (!(limit > 0) || least > limit) return { led: false, reason: 'Lending limit' };
   const placed = asked - limit;
   if (placed > l.room) return { led: false, reason: 'Panel' };

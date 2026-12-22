@@ -48,6 +48,8 @@ function reading(piece: LeadReading, loan: number) {
 // A desk view of the common record. Original slot ids survive assumption,
 // even when several slots subsequently have the same owner.
 function creditOf(loan: MatchedLoan): Credit {
+  // The original desk close cannot service later transfers as par slots.
+  check(loan.placements === undefined);
   const { listing, shares, primary, month, claims } = loan;
   const { lot, borrower, month: opened } = listing;
   const lead = shares[0];
