@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 293,
+  "sequence": 294,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:19:53.070Z"
+    "heartbeat": "2026-12-22T01:21:25.708Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e9bb5fca50f3b2e8c9a8c0277edab0fa81e70fd6",
@@ -789,6 +789,13 @@
       "blob": "552a62d4955f3321ab12462cd6ad05be3aeb6f8e",
       "bytes": 2437,
       "sha256": "c84a750b827d364573c31386d0883704f68d8880daaa8572712e7b29f7bece0f"
+    },
+    {
+      "path": "s27-c4a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "3a1d0ba62c4b6c869ebdecf28c3b308b74467f33",
+      "bytes": 1495,
+      "sha256": "23d16d4fb04e289a3df9980eaae574cb4f7bb248833d3753ba8b6a46b073e5f6"
     },
     {
       "path": "s27-c4a-resume.md",
@@ -2113,12 +2120,16 @@
       {
         "id": "s27-c4a-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/matched-book.ts packages/sim/src/bank/bank.ts packages/sim/src/bank/loan-book.ts packages/sim/src/bank/capital.ts packages/sim/test/matched-player.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c4a-lint-vitest.json"
       },
       {
         "id": "s27-c4a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/matched-player.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/bank.test.ts packages/sim/test/capital.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c4a-lint-vitest.json"
       },
       {
         "id": "s27-c4a-sim",
@@ -2189,10 +2200,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "c4a edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "C4a lint and all 68 player holder, AI settlement and existing bank and capital tests passed on five files. Run the supervised sim typecheck on the same tree."
   },
-  "parent": "14affcbafc8333d970cc1d0cd5de06a813aedd37",
+  "parent": "e26e40881b729c12737c89edfcfca92f91fadc87",
   "event": "save",
-  "nonce": "340e3485-99b1-45ed-ad85-eaf31f8a2d63",
-  "recordedAt": "2026-12-22T01:19:53.070Z"
+  "nonce": "30aa284f-7229-4cc2-8181-c3b5fe7559aa",
+  "recordedAt": "2026-12-22T01:21:25.708Z"
 }
