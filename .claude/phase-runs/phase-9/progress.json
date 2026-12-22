@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 285,
+  "sequence": 286,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:42:35.142Z"
+    "heartbeat": "2026-12-22T00:44:33.553Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "e93fc3895587ed7a504eee146189e73ba235b560",
@@ -693,6 +693,41 @@
       "sha256": "2156a5fc1a6c7e876409e5eebc90a5ece2e24def6d71fb6bb32c94f50624909d"
     },
     {
+      "path": "s27-c3a-sim.json",
+      "mode": "100644",
+      "blob": "b184fd3508e83944a7318ae50583f02c7b482289",
+      "bytes": 500,
+      "sha256": "47e063ee719fc7565b25b7845d72c68c11336c397dd13d8b79c18179013e8094"
+    },
+    {
+      "path": "s27-c3a.md",
+      "mode": "100644",
+      "blob": "81d1dd02535d73c142ba6edc6d5dcfd426b4d53b",
+      "bytes": 3528,
+      "sha256": "51252f53c7fb42d564772a7efe1698fdb035009a055ecffad34dcc4f631ae50d"
+    },
+    {
+      "path": "s27-c3p-parity.txt",
+      "mode": "100644",
+      "blob": "2dcbbfe285dd8ba2e2498c9c2851e17858511e58",
+      "bytes": 2909,
+      "sha256": "02a197751cbae0aac5ad70a1ccf11d8b58688acb1634c99f948dc369571df5c2"
+    },
+    {
+      "path": "s27-c3p-prepared.txt",
+      "mode": "100644",
+      "blob": "d42170e74e9ad3de34a644aafc77248cdb6a88a5",
+      "bytes": 528,
+      "sha256": "d6f9ac0615d2c573d7b9e755ae9a9363dd0817ea432559a5637c907259de413d"
+    },
+    {
+      "path": "s27-c3p-source.txt",
+      "mode": "100644",
+      "blob": "6d33e910e60d63e37ac568a98f265bf6831d11fe",
+      "bytes": 981,
+      "sha256": "0a6660b15688217816c54d03abc40147257ff200d4f13f10d4bee0f46fba36b4"
+    },
+    {
       "path": "s27-checklist.md",
       "mode": "100644",
       "blob": "0cedb1bf5003539aa7c8c6fba4b1e277a7e5e19b",
@@ -1313,9 +1348,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -1994,6 +2029,13 @@
       {
         "id": "s27-c3a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c3a-sim.json"
+      },
+      {
+        "id": "s27-c3p-parity",
+        "command": "node --import tsx /workspace/scratch/stage27/c3p/parity.ts",
         "result": "running"
       }
     ],
@@ -2060,10 +2102,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C3a lint and all 79 cases passed on 6 files. Run supervised sim types on this exact tree, then baseline industry parity. Preserve C3 test construction failures."
+    "nextAction": "C3a focused checks complete. Compare industry state, credit and month to Stage 26 across 4 x 600 months including historical timing. Execute only declared s27-c3p-parity on this tree, then fresh initial C4."
   },
-  "parent": "4074a92bf49507acf5fd00bb76853c8207fdd918",
+  "parent": "cd9103e850fefb1d2040f76a5d4878de7fba4a7f",
   "event": "save",
-  "nonce": "2bfc797d-0a1f-4583-903c-2edadc4a94bc",
-  "recordedAt": "2026-12-22T00:42:35.142Z"
+  "nonce": "296e65f9-1306-4f07-9b55-90dcd965201c",
+  "recordedAt": "2026-12-22T00:44:33.553Z"
 }

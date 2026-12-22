@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import { createIndustryMonth as previous } from './month.ts'
+import {createIndustryState as seedBase, industryFailures as checkBase} from './state.ts'
+import { bankConfig as q } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import { createIndustryMonth as current } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/month.ts'
+import { industryFixture } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import { buildIndustryModel, industryCreditParts } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/model.ts'
+import { createIndustryState, industryFailures } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/state.ts'
+import { NO_CYCLE } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/cycle.ts'
+const atRate=(base:number)=>({fedFunds:base,iorb:base+.0002,sofr:base+.0001,prime:base+.03,mortgage30y:base+.025,curveMonths:[3,12,24,120,360],curveYields:[base+.001,base+.002,base+.003,base+.006,base+.008]})
+for (const pooled of [true,false]) for (const game of [true,false]) {
+ const parts = game ? {runs:q.runs,capital:q.capital,loans:q.loanProducts,borrowing:q.borrowing,costs:q.industryCosts}:undefined
+ const banks=industryFixture()
+ const panel=[previous,current,current].map((make,which)=>{
+  const model=buildIndustryModel(q.industry,q.tiers,q.cohorts.aiSeasoningBucketMonths,banks,industryCreditParts(q),pooled)
+  const state=(which ? createIndustryState : seedBase)(model,atRate(.035))
+  const traces=[]
+  const month=make(model,parts,(r)=>traces.push({...r}))
+  return {model,state,month,traces}
+ })
+ let rows=0
+ const months=600
+ for(let m=0;m<months;m++){
+  const records=panel.map(({model,state,month,traces},i)=>{
+   traces.length=0
+   const rates=atRate(.035+((m%37)-18)*.0005)
+   const env={rates,cycle:NO_CYCLE,daysInMonth:[31,28,31,30,31,30,31,31,30,31,30,31][m%12],quarterEnd:m%3===2,facility:m%19===8}
+   month.decide(state,rates,game?{deposits:q.marketDynamics.deposits.fundingNeed, loans:q.marketDynamics.loans.fundingNeed}:undefined,null,game,{priceIndex:320+m/10,raise:0})
+   const runoff=m%2===0?structuredClone(month.runOff(state,env)):null
+   let flows
+   if(i<2) flows=month.resolve(state,env)
+   else {
+    const tick=month.open(state,env)
+    tick.accrue(state)
+    flows=tick.close(state)
+   }
+   return {state,flows,runoff,traces,broker:month.brokeredLeaving,payout:month.payoutHeld}
+  })
+  for(const i of [1,2]) {
+   try { assert.deepStrictEqual(records[i],records[0]) }
+   catch(e){ console.error({pooled,game,m,i,reason:'differs from original close'});throw e }
+  }
+  assert.deepEqual(checkBase(panel[0].model,panel[0].state),[])
+  for(const i of [1,2]) assert.deepEqual(industryFailures(panel[i].model,panel[i].state),[])
+  rows+=records[0].traces.length
+ }
+ console.log({pooled,game,months,banks:panel[0].model.count,rows})
+}
