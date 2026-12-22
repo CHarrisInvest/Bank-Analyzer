@@ -175,10 +175,14 @@ describe('one material servicing pass through later sales', () => {
   });
 
   it('pays tiny recoveries only in the final month and only to the slots charged', () => {
-    const write = note(1);
-    // Back 2 gives 1 on 2, 1 on 3 and 6 on 4. Only one of each
-    // later pair owns the odd cent. Base each split on the actual cut.
-    expect(write.rows.map(x => x.noted)).toEqual([2, 2, 4, 0, 1, 0, 1]);
+    const one = sell(issued(true, 1).loan, [bid(1, 9), bid(2, 1)]);
+    const two = sell(step(one.loan, 30, true).loan, [bid(1, 9), bid(3, 1)]);
+    const late = step(two.loan, 20, false);
+    const write = step(late.loan, 15, true, [{ loan: 7, kind: 'forgiven', before: 20, amount: 5, back: 2 }]);
+    // Back 2 gives 1 on 2, 1 on 3 and 6 on 4. Both later pairs
+    // fell from 9 + 1 to 6 + 1, so only the first slots have a claim.
+    expect(write.rows.map(x => x.charged)).toEqual([5, 6, 11, 3, 0, 3, 0]);
+    expect(write.rows.map(x => x.noted)).toEqual([2, 2, 4, 1, 0, 1, 0]);
     expect(write.rows.every(r => r.noted <= r.charged)).toBe(true);
     let loan = payoff(write.loan).loan;
     for (let age = 2; age <= 24; age++) {
@@ -188,6 +192,21 @@ describe('one material servicing pass through later sales', () => {
     }
   });
 
+  it('carries the layered fractional rights through consecutive small installments', () => {
+    const write = note(13);
+    expect(write.desk.row.claims).toBe(80);
+    let loan = payoff(write.loan).loan;
+    for (let age = 2; age <= 24; age++) {
+      const result = step(loan, 0, false);
+      // On 1 cent the new groups get 0, the originals 1. On 2
+      // cumulative cents the groups get 1 each and the originals 6.
+      const due = age < 6 ? 0 : age === 24 ? 8 : age % 2 === 0 ? 1 : 7;
+      expect(result.desk.row.recovered).toBe(due);
+      loan = result.loan;
+    }
+    expect(loan.claims).toEqual([]);
+  });
+
   it('rejects stale or inconsistent tape, loan, basis and claim evidence before delivery', () => {
     const { loan } = sell(issued().loan);
     const r = receipt(loan, 29000, true);
@@ -195,6 +214,7 @@ describe('one material servicing pass through later sales', () => {
     expect(() => matchedBalances(loan)).toThrow();
     expect(() => assumeMatchedLoan(loan, instId(1), 'player')).toThrow();
     expect(() => serviceRetainedParts(c, loan, r)).toThrow();
+    expect(() => serviceRetainedParts(c, loan, { ...receipt(loan, 30000, true), servicingFee: 0 })).toThrow();
     for (const change of [{ before: 29000 }, { afterScheduled: 28000 }, { after: 28999 },
       { after: 29000.1 }, { month: 4 }, { loan: 8 }, { exited: true as const }]) {
       expect(() => serviceRetainedParts(c, loan, { ...r, runoff: { ...r.runoff, after: 29000, ...change } })).toThrow();
@@ -219,14 +239,17 @@ describe('one material servicing pass through later sales', () => {
         const r = receipt(two.loan, 0, false);
         const end = serviceRetainedParts(c, two.loan, { ...r, runoff: { ...r.runoff, afterScheduled: scheduled, after: 0 } });
         const balances = retainedBalances(c, two.loan, scheduled);
-        const expected = [scheduled, 0].filter(n => n < 20000).filter((n, i, all) => !i || n !== all[i - 1]);
-        if (end.movements.length !== expected.length || !end.closed || end.desk.fee) return false;
+        const count = scheduled > 0 && scheduled < 20000 ? 2 : 1;
+        if (end.movements.length !== count || !end.closed || end.desk.fee) return false;
         const opening = retainedBalances(c, two.loan);
         return end.rows.every((x, i) => {
           const s = need(two.loan.shares[i]);
           const firstMove = scheduled === 20000 ? Number(opening[i]) : Number(opening[i]) - Number(balances[i]);
+          // The first buyers already earned one installment. Slot zero
+          // retained 20,000 after the two sales, at par.
+          const carrying = i ? s.cost + (one.rows[i]?.accretion ?? 0) : 20000;
           return x.basis === 0 && x.repaid === opening[i] && x.accretion === -s.basis &&
-            x.repaid + s.basis === s.cost && end.movements[0]?.removed[i] === firstMove;
+            x.repaid + s.basis === carrying && end.movements[0]?.removed[i] === firstMove;
         });
       }));
   });

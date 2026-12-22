@@ -189,7 +189,8 @@ export function held(credit: Pick<Credit, 'parts' | 'retained' | 'primary' | 'pl
 }
 
 /** An amount shared over the parts in the proportion they closed at; the shares add up to it exactly. */
-export function shared(credit: Pick<Credit, 'parts' | 'placed'>, amount: number): number[] {
+export function shared(credit: Pick<Credit, 'parts' | 'placed' | 'placements'>, amount: number): number[] {
+  if (credit.placements) throw new RangeError('A later sale requires dated service');
   let before = 0, cumulative = 0;
   return credit.parts.map((part) => {
     cumulative += part.original;
@@ -299,7 +300,7 @@ export interface Collections {
  * time they have been paid floor(placed × what has come due of the bank's ÷ the piece kept).
  */
 export function service(credit: Credit, events: readonly AgentEvent[], close: { balance: number; paying: boolean; rate: number }, servicingFee: number, collections?: Collections): Serviced {
-  if (credit.primary) throw new RangeError('A real placement requires its matched service record');
+  if (credit.primary || credit.placements) throw new RangeError('A real placement requires its matched service record');
   let balance = credit.balance;
   let holding = held(credit, balance);
   const sums = { principal: 0, proceeds: 0, loss: 0, forgiven: 0, inKind: 0 };

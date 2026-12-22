@@ -178,15 +178,24 @@ export type RetainedReceipt = LedReceipt & { readonly runoff: RetainedRunoff };
 /** Isolated retained service. Use actual material readings and the
  * ordered trace of runOffLoans, authenticated by the caller. The input
  * never supplies buyer income, cash, inferred runoff or loss amounts.
- * Keep the original C8 event restrictions for these dated placements. */
+ * Apply the same event restrictions as matched-book.servicePrimary. */
 export function serviceRetainedParts(c: Catalog, loan: LedRight, receipt: RetainedReceipt) {
   const { begin, close, events, runoff, restructured } = receipt;
   const product = loan.listing.lot.product;
   const property = !!c.loanProperty[product];
   let waiting = !!loan.liquidating;
   check(loan.placements?.length && runoff && Array.isArray(events) &&
+    receipt.servicingFee === c.config.sales.participations.servicingFee &&
     !('movements' in receipt || 'interest' in receipt || 'skim' in receipt || 'paying' in receipt) &&
     (loan.liquidating === undefined || (loan.liquidating === true && !begin.paying && begin.balance > 0)));
+  function validWorkout(before: number, written: number, back: number) {
+    return c.config.workouts.programs.some((p, i) => c.programApplies[i]?.[product] && p.takeUp > 0 &&
+      written === Math.min(before, roundHalfAway(before * p.forgiven)) && back === roundHalfAway(written * p.recovered));
+  }
+  for (const note of loan.claims) {
+    const cut = note.reduction;
+    check(cut && note.event === 0 && validWorkout(cut.before, cut.before - cut.after, Number(note.parts[0]?.face)));
+  }
   const first = events[0], second = events[1];
   if (restructured !== undefined) {
     check(restructured === true && !waiting && !begin.paying && begin.balance > 0 && !events.length);
@@ -196,10 +205,7 @@ export function serviceRetainedParts(c: Catalog, loan: LedRight, receipt: Retain
       check(!waiting && !second && close.paying && first.monthly === close.rate / 12 &&
         (first.months === 1 || first.months === 2 || first.months === 3));
     } else if (first.kind === 'forgiven') {
-      check(!waiting && !second && first.amount > 0 && c.config.workouts.programs.some((p, i) =>
-        c.programApplies[i]?.[product] && p.takeUp > 0 &&
-        first.amount === Math.min(first.before, roundHalfAway(first.before * p.forgiven)) &&
-        (first.back ?? 0) === roundHalfAway(first.amount * p.recovered)));
+      check(!waiting && !second && first.amount > 0 && validWorkout(first.before, first.amount, first.back ?? 0));
     } else {
       check(!close.paying && (!second || (first.kind === 'charged' && (!waiting || property))));
       const left = begin.balance - (first.kind === 'charged' ? first.amount : 0);

@@ -254,7 +254,7 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
 }
 
 /** Internal arithmetic for both routes. The retained caller supplies
- * C24 validation before and after, including all basis and sale terms. */
+ * validation before and after, including all basis and sale terms. */
 function closeLedMonth(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth, runoff?: RetainedRunoff) {
   const { id, month, begin, close, events, servicingFee } = receipt;
   const credit = creditOf(loan, !!runoff);
@@ -366,7 +366,7 @@ function closeLedMonth(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth
   return { loan: next, rows, collections, movements, desk, closed: !next.balance && !pending.length };
 }
 
-/** Attach C24 opening and closing verification without a runtime import
+/** Attach opening and closing balance checks without a runtime import
  * back into the settlement graph. No changes to the old service entry. */
 export function retainedServicer<C>(balances: (context: C, loan: MatchedLoan) => readonly number[]) {
   function view(context: C, loan: MatchedLoan) {

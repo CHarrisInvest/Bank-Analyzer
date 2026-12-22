@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 452,
+  "sequence": 453,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:33:39.306Z"
+    "heartbeat": "2026-12-22T10:35:55.819Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "92217b13bce64ea772ea716c1dd5a4de622e5767",
+  "candidate": "58dc3648f86a8742832819816ec07d8b4413b665",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -112,9 +112,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
       "mode": "100644",
-      "blob": "2fbfc57ec7d71a0f754c2defe0030009263c4b4f",
-      "bytes": 18600,
-      "sha256": "247e02105d58ed6f7a132e80bab321fdf0b05e5792c7c95b0b693a9d999d7d6e"
+      "blob": "c567a7fb150b23446e3185343f894c929c0d923d",
+      "bytes": 18722,
+      "sha256": "1076309bba2c946d49b5b721377d71fc230c6ce75b9791f4f7a3e21869b0e804"
     },
     {
       "path": "denovo/packages/sim/src/businesses/syndications.ts",
@@ -252,9 +252,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "b463e0ecfa4d49f9bc792d4799205ca35edbb5db",
-      "bytes": 19403,
-      "sha256": "c653ab98df65bcc0b8553f2f9222ba5a84de269bbb6ac4128124aa9cb7b51dcc"
+      "blob": "9cbcf67c6b3e3faf8375e675c4dc51e5eb667090",
+      "bytes": 19397,
+      "sha256": "1868933a529248b1a7261f8de9ea025dbe5d75233e6c394efbec204a90b8f214"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -315,9 +315,9 @@
     {
       "path": "denovo/packages/sim/src/industry/retained-parts.ts",
       "mode": "100644",
-      "blob": "82795730aeee1116949a8383ffbe5992521269ae",
-      "bytes": 12698,
-      "sha256": "93f191cd01213320e2baddeaab8a01214eb01c8e927d50a185aa999909864230"
+      "blob": "c784a1449d1a58d02426f4e8999a1a350e2e9f60",
+      "bytes": 13054,
+      "sha256": "d640955e653a3cfcb38d3f55797a38198d18f1b1e1537a1591fb2d59af6c72a2"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
@@ -539,9 +539,9 @@
     {
       "path": "denovo/packages/sim/test/retained-service.test.ts",
       "mode": "100644",
-      "blob": "75c67ed030dea7942955e5dc9eba423e94d05f24",
-      "bytes": 14209,
-      "sha256": "fa96e4a1965e8d19fa47331faefa34ab30fbb35e3682fb66fbc92c45be31a8f6"
+      "blob": "9be30d11256caf5ff7411e0e3ba562a67d1160f8",
+      "bytes": 15445,
+      "sha256": "039bfe030b0999af2610cac7a4a0b31c124f04c642c8d6ad6de9625e69dd2536"
     },
     {
       "path": "denovo/packages/sim/test/sale-delivery.test.ts",
@@ -4104,6 +4104,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c24-sim.json"
+      },
+      {
+        "id": "s27-c25-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/retained-parts.ts packages/sim/src/industry/led-loans.ts packages/sim/src/industry/matched-loans.ts packages/sim/src/businesses/syndication-book.ts packages/sim/test/retained-service.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c25-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/retained-service.test.ts packages/sim/test/retained-parts.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/led-recoveries.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c25-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4174,10 +4189,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C24 ownership and sim types passed. C25 retained servicing, dated claims and entitlement under prior terms. Pause before checks, no live integration yet."
+    "nextAction": "Run c25 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "6e2d72011df8ddc552ed486d838f117f6c32abe2",
-  "event": "autosave",
-  "nonce": "6324a0a6-e0f8-488e-bb02-3f1559e5e961",
-  "recordedAt": "2026-12-22T10:33:39.306Z"
+  "parent": "b862449f4f357b2b8e41fb03c650b7a46b845839",
+  "event": "save",
+  "nonce": "a07c0e7d-9965-4911-bd34-d9999b3353e6",
+  "recordedAt": "2026-12-22T10:35:55.819Z"
 }
