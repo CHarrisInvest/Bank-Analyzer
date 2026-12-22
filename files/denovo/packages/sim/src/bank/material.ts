@@ -639,8 +639,23 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
   book.loans = book.loans.filter((loan) => loan.balance > 0);
 }
 
+/** Evidence at execution, before a later action, payoff or the credit
+ * draw can change the file again. A silent modification has no event. */
+export interface AppliedWorkout {
+  readonly month: number;
+  readonly loan: number;
+  readonly product: number;
+  readonly program: string;
+  readonly stage: number;
+  readonly before: number;
+  readonly written: number;
+  readonly back: number;
+  readonly event?: AgentEvent;
+}
+
 /** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left; and cents written off loans that were restructured, with what of that is expected back. */
 export interface ActionResults {
+  readonly applied: AppliedWorkout[];
   reviews: number;
   sold: Float64Array;
   proceeds: Float64Array;
@@ -652,7 +667,7 @@ export interface ActionResults {
 }
 
 export function createActionResults(products: number): ActionResults {
-  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products), downgraded: 0 };
+  return { applied: [], reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products), downgraded: 0 };
 }
 
 /** A review: the loan's file shows the grade its fortunes now put it at. True where that is special mention or worse, and worse than the file had it. */
@@ -673,6 +688,7 @@ function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
  */
 export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults, stress = 1): ActionResults {
   const config = catalog.config.material;
+  out.applied.length = 0;
   out.reviews = 0;
   out.sold.fill(0);
   out.proceeds.fill(0);
@@ -739,13 +755,18 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         if (!program || !catalog.programApplies[k]?.[loan.product] || !(program.takeUp > 0)) break;
         const cell = cellOf(grid, book, loan);
         const written = Math.min(loan.balance, roundHalfAway(loan.balance * program.forgiven));
+        const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
+        const event: AgentEvent | undefined = written && loan.agent !== undefined
+          ? { loan: id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) }
+          : undefined;
+        out.applied.push({ month, loan: id, product: loan.product, program: program.id, stage: loan.stage,
+          before: loan.balance, written, back, ...(event && { event }) });
         if (written > 0) {
-          const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
           out.forgiven[loan.product] = (out.forgiven[loan.product] as number) + written;
           out.recoverable[loan.product] = (out.recoverable[loan.product] as number) + back;
           if (grid.lost) grid.lost[cell] = (grid.lost[cell] as number) + (written - back);
           // The desk of a led credit is told what was written off its piece and what of that is still to be collected: both are shared with the participants.
-          if (loan.agent !== undefined) book.agentEvents?.push({ loan: loan.id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) });
+          if (event) book.agentEvents?.push({ ...event });
           takeOut(grid, book, loan, written);
           loan.balance -= written;
           if (loan.balance === 0) break;
