@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 417,
+  "sequence": 418,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:07:11.546Z"
+    "heartbeat": "2026-12-22T09:09:19.883Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "17a9b8955d9ada40f2c0423f92f1dcedaa8f87df",
@@ -1412,6 +1412,13 @@
       "blob": "6113ec9ba7e949663bdc95012f836ff00bed50fc",
       "bytes": 7592,
       "sha256": "3cb37f6794db7be7e9fe0d43d257930eea6d9437a7148674e111d766801e3569"
+    },
+    {
+      "path": "s27-c20-lint-vitest.json",
+      "mode": "100644",
+      "blob": "8bfdd307cd46b357b142f94577c6035b9eed8114",
+      "bytes": 1511,
+      "sha256": "7d9dc97a51fbfb5612ed903bd0f0fae5a6e372e55e55a3226af1c5178d00f181"
     },
     {
       "path": "s27-c20-scope.md",
@@ -3653,12 +3660,16 @@
       {
         "id": "s27-c20-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/src/industry/loan-delivery.ts packages/sim/src/industry/matched-book.ts packages/sim/src/game/loan-attempt.ts packages/sim/test/loan-delivery.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c20-lint-vitest.json"
       },
       {
         "id": "s27-c20-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-delivery.test.ts packages/sim/test/industry-split.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-market.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c20-lint-vitest.json"
       },
       {
         "id": "s27-c20-sim",
@@ -3734,10 +3745,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c20 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C20 lint passed. Initial Vitest 58/59, new pledge setup precondition failed before delivery, capacity above debt. Preserve results. Capture sim types before fresh fixture completion."
   },
-  "parent": "8b4c674bac111cb0a4ea308725df53a29339bf53",
+  "parent": "89bcab01571d9faa615b21e84ff19159519109d1",
   "event": "save",
-  "nonce": "3b919667-551f-4656-9ba3-a0e73ed5f09e",
-  "recordedAt": "2026-12-22T09:07:11.546Z"
+  "nonce": "9bd7092e-b37f-40aa-b7a7-908ae4ec3dc3",
+  "recordedAt": "2026-12-22T09:09:19.883Z"
 }
