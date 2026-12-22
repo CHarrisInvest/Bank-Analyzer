@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 402,
+  "sequence": 403,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:26:32.613Z"
+    "heartbeat": "2026-12-22T08:28:48.695Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a0d385f31f5e863e90ab28b6c1e6de41bc54a45d",
@@ -1244,6 +1244,13 @@
       "blob": "41de28f32463e36e57952722e40afa7cb1e7d048",
       "bytes": 7164,
       "sha256": "b3759c50e3d2f950e246536726368d99f141a4bd8f2ddb318244016b3b7cda9b"
+    },
+    {
+      "path": "s27-c17a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "21164074efd93ae96650fbc94695d7bac5e28788",
+      "bytes": 1266,
+      "sha256": "022ff064744c55ee7461fdafe644d05ffedccdff2f37c2a2ffe48e781f3abec2"
     },
     {
       "path": "s27-c17a-scope.md",
@@ -3450,12 +3457,16 @@
       {
         "id": "s27-c17a-eslint",
         "command": "pnpm exec eslint packages/sim/test/loan-market-live.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17a-lint-vitest.json"
       },
       {
         "id": "s27-c17a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-market-live.test.ts packages/sim/test/syndication-funding.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17a-lint-vitest.json"
       },
       {
         "id": "s27-c17a-sim",
@@ -3531,10 +3542,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c17a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C17a ESLint and 13/13 Vitest passed with and without diagnostic hooks, shipped and lenient, full par and refusal, reload. Capture sim types then the actual live seed amounts."
   },
-  "parent": "c9b6c356fc741da134c94599ade979560124b985",
+  "parent": "78f6f6e05cd9b3eb87148eeed32be41e45007252",
   "event": "save",
-  "nonce": "f6aaabdd-19f1-4a4c-b9de-84e44698c9e1",
-  "recordedAt": "2026-12-22T08:26:32.613Z"
+  "nonce": "018f839e-a521-4aa6-9c29-8a5f849c1af7",
+  "recordedAt": "2026-12-22T08:28:48.695Z"
 }
