@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 349,
+  "sequence": 350,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:15:28.214Z"
+    "heartbeat": "2026-12-22T06:17:17.978Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d04d5678fd36aa3e9b2281cfccfbecefb0d48f92",
@@ -789,6 +789,27 @@
       "blob": "152b0e88f43fbdfc0470007c97ce9ac6b890b539",
       "bytes": 3396,
       "sha256": "58b10f9f95b396af6b7ca2ff633d3541827b8656a7bf4eff7e1b58a460f57ed1"
+    },
+    {
+      "path": "s27-c10-sim.json",
+      "mode": "100644",
+      "blob": "5c20d49f7d56a49f0c899151cca6db85be445f6a",
+      "bytes": 500,
+      "sha256": "41595a9fbb1cad1358bae471311dd762f0086d8a70f41e72a0724861f846ee98"
+    },
+    {
+      "path": "s27-c10.md",
+      "mode": "100644",
+      "blob": "4673f439b6e5ff4fc04e53dd2ae45eadd78c9719",
+      "bytes": 7456,
+      "sha256": "d4ba8a96299849fa0d1442b0cc238312298b6727b78205a7461ff298e3932e2b"
+    },
+    {
+      "path": "s27-c11-scope.md",
+      "mode": "100644",
+      "blob": "872cb441b0b8ed37730954f816939708b34e0931",
+      "bytes": 2935,
+      "sha256": "e3d56a02da2e92bff18ff3a7d190fd078f8cbb1bf3f5ef109296cb5047373a7c"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -2771,7 +2792,9 @@
       {
         "id": "s27-c10-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c10-sim.json"
       }
     ],
     "decisions": [
@@ -2842,10 +2865,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C10 ESLint exit 0, 63/63 in four files. Capture sim typecheck before C11 retained recoveries and workout evidence."
+    "nextAction": "C10 63/63 and lint and sim types passed. Initial C11 per-loan retained recovery calendar and applied workout evidence. Pause before testing."
   },
-  "parent": "b1af6afc2b0c5e860530a328edabe0a29a0a07c6",
+  "parent": "48498cd92a9919fd32effb26447c16d898274400",
   "event": "save",
-  "nonce": "c333d593-59ab-497f-a0bc-2498972d8f4a",
-  "recordedAt": "2026-12-22T06:15:28.214Z"
+  "nonce": "e78ef1e9-b24b-483f-a39b-ad643997a037",
+  "recordedAt": "2026-12-22T06:17:17.978Z"
 }
