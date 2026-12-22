@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 403,
+  "sequence": 404,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:28:48.695Z"
+    "heartbeat": "2026-12-22T08:30:48.224Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "a0d385f31f5e863e90ab28b6c1e6de41bc54a45d",
@@ -1253,11 +1253,32 @@
       "sha256": "022ff064744c55ee7461fdafe644d05ffedccdff2f37c2a2ffe48e781f3abec2"
     },
     {
+      "path": "s27-c17a-live-source.txt",
+      "mode": "100644",
+      "blob": "ce4cfb2bc254010350ae2cb8f136e123425915c1",
+      "bytes": 3702,
+      "sha256": "9540d89b6cddcd830f48dffe36373c11110462cf23ab0db1d87c73614c89c418"
+    },
+    {
       "path": "s27-c17a-scope.md",
       "mode": "100644",
       "blob": "ae295636c147dfec4367841d98d269cd6d839e10",
       "bytes": 2036,
       "sha256": "6e31cbec03628039e72cb32aac583374b6d5d03e356c5b8e570451793f0757e8"
+    },
+    {
+      "path": "s27-c17a-sim.json",
+      "mode": "100644",
+      "blob": "b8c0c8fa76009e02b33b5ae99183eb6bc9a879f6",
+      "bytes": 501,
+      "sha256": "af776211ad8e802dfe697a260b33411039bdf80de0ca594d04a8757706185c51"
+    },
+    {
+      "path": "s27-c17a.md",
+      "mode": "100644",
+      "blob": "6fdc7ec7ae43c33d89484149a1eb27a4a3719338",
+      "bytes": 5887,
+      "sha256": "d722f40a9365e5563b42fc522e8487f35a10578366c97583e65339d5ab7fb013"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -2365,7 +2386,7 @@
     "lastApprovedStage": 26,
     "status": "BUILDING",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -3471,6 +3492,13 @@
       {
         "id": "s27-c17a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17a-sim.json"
+      },
+      {
+        "id": "s27-c17a-live",
+        "command": "node --import tsx /workspace/scratch/stage27/c17a/live.ts",
         "result": "running"
       }
     ],
@@ -3542,10 +3570,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C17a ESLint and 13/13 Vitest passed with and without diagnostic hooks, shipped and lenient, full par and refusal, reload. Capture sim types then the actual live seed amounts."
+    "nextAction": "Capture approved seed and actual live amounts at both closes with prior proof, then C18 after confirmation of live checks."
   },
-  "parent": "78f6f6e05cd9b3eb87148eeed32be41e45007252",
+  "parent": "3e641355339fb4c3af236639cc65d083d4bf14a1",
   "event": "save",
-  "nonce": "018f839e-a521-4aa6-9c29-8a5f849c1af7",
-  "recordedAt": "2026-12-22T08:28:48.695Z"
+  "nonce": "28b0eaa6-edcd-4e91-8339-ec0786191cdb",
+  "recordedAt": "2026-12-22T08:30:48.224Z"
 }

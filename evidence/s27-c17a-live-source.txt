@@ -1,0 +1,56 @@
+// Coordinator-only measurement on invented assets. No engine observers.
+import assert from 'node:assert/strict';
+import { bankConfig, type BusinessTerms } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts';
+import { markets, setup } from '/workspace/Bank-Analyzer/denovo/packages/sim/bin/treasury.ts';
+import { createEngine, type DecisionPatch } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts';
+import { cashBalance } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/bank.ts';
+import { leafOf } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/accounting/coa.ts';
+import { periodRecord } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/accounting/ledger.ts';
+import { LATE } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/kernels/loan-grid.ts';
+import { fixtureAssets } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/macro-fixture.ts';
+import { last, mandate, need } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-fixture.ts';
+import { lockTermPipeline, participantIndustry } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/syndication-funding.ts';
+
+const seed = 'TERM-16134';
+const live = createEngine(bankConfig, { assets: { ...fixtureAssets(), industry: participantIndustry(), markets }, checkInvariants: true });
+const c = live.catalog, product = c.loans.findIndex(p => p.id === 'ci_term');
+const s = live.newGame({ ...setup, seed });
+const sign = (patch: DecisionPatch) => assert.equal(live.submitDecisions(s, patch).ok, true);
+const partner: BusinessTerms = { line: 'syndications', syndication: mandate,
+  route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
+const go = () => live.advanceMonth(s);
+sign({ modes: { securities: 'manual' } });
+go();
+sign({ business: { month: 1, id: 1, action: 'launch', terms: partner } });
+while (need(s.businesses.cases[0]).status !== 'effective') {
+  assert(s.meta.monthIndex <= 30);
+  if (need(s.businesses.cases[0]).status === 'expired')
+    sign({ business: { month: s.meta.monthIndex, id: 1, action: 'renew' } });
+  go();
+}
+sign({ entityOrders: [{ id: 1, action: 'commit', month: s.meta.monthIndex, amount: 500_000 }] });
+go();
+sign({ modes: { staffing: 'manual' } });
+const legal = Number(BigInt(need(s.bank.capital).totalCapital) * 15n / 100n);
+lockTermPipeline(c, s, product);
+s.bank.loans.material.forming[product] = 4 * legal;
+s.bank.loans.material.pending[product] = 4 * legal;
+function read() {
+  const h = last(s), file = need(s.bank.loans.material.loans.find(l => l.agent === 1));
+  const { loan } = need(s.industry?.matched?.rights[0]);
+  const period = periodRecord(s.bank.ledger, h.month);
+  const { id, made, tier, borrower, stage, lent, participated, balance, health } = file;
+  const { month, stock, fee, partner, principal, collected, interest, skim, remitted } = h;
+  return { month, id, made, tier, borrower, stage, lent, participated, balance, health, outstanding: stock,
+    fee, partner, principal, collected, interest, skim, remitted, rate: need(h.rows[0]).rate,
+    openingRate: h.tape.primary?.service[0]?.begin.reading.rate, holding: need(h.rows[0]).holding,
+    custody: period.closing[leafOf(c.chart, '2377')], cash: cashBalance(c, s.bank),
+    capital: need(s.bank.capital).totalCapital, netIncome: period.netIncome, hash: live.hash(s),
+    shares: loan.shares.map(x => [x.owner, x.face, x.price]) };
+}
+go();
+const issue = read(), lot = need(s.industry?.matched?.rights[0]).loan.listing.lot;
+go();
+const miss = read();
+assert.equal(miss.stage, LATE.missed);
+console.log(JSON.stringify({ seed, legal, asked: 4 * legal, coupon: lot.coupon, remaining: lot.remaining, issue, miss }));
