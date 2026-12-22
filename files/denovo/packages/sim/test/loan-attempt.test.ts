@@ -1,7 +1,7 @@
 import { bankConfig as q } from '@denovo/config';
 import { describe, expect, it } from 'vitest';
 import { setup } from '../bin/servicing';
-import { closePeriod } from '../src/accounting/ledger';
+import { closePeriod, OPENING_PERIOD } from '../src/accounting/ledger';
 import { beginBankMonth, cashBalance } from '../src/bank/bank';
 import { measureCapital } from '../src/bank/capital';
 import { NO_CYCLE } from '../src/bank/cycle';
@@ -50,7 +50,7 @@ type Scenario = 'replace' | 'none' | 'suspended' | 'pledged' | 'idle';
 function fixture(scenario: Scenario) {
   const state = engine.newGame({ ...setup, rates });
   state.mortgages = [];
-  measureCapital(catalog, state.bank, 0, { monthsIntoQuarter: 1, monthsOpen: 0 });
+  measureCapital(catalog, state.bank, OPENING_PERIOD, { monthsIntoQuarter: 1, monthsOpen: 0 });
   const original = createIndustryState(model, rates);
   state.industry = original;
   for (const k of [ci, model.books.findIndex(b => b.id === 'mortgage')]) {
@@ -116,7 +116,7 @@ function fixture(scenario: Scenario) {
           macro: [(s, ctx) => {
             const value = ctx.rng('macro').uniform();
             draws.push(value);
-            s.rates.prime += value / 1000;
+            s.rates = { ...s.rates, prime: s.rates.prime + value / 1000 };
             const temp = ctx.scratch.f64(1);
             expect(temp[0]).toBe(0);
             temp[0] = 42;
@@ -145,7 +145,7 @@ function fixture(scenario: Scenario) {
             // A fresh winning twin starts with the unavailable buyers
             // excluded. The duplicate fixture deliberately ignores them.
             const failed = fresh ? new Set([instId(1), instId(2)]) :
-              fault === 'duplicate' ? new Set<never>() : attempt.failed;
+              fault === 'duplicate' ? new Set<LoanListing['lot']['owner']>() : attempt.failed;
             const result = subscribeLoan(catalog, model, attempt.opening, runs, {
               ...bids.mandates.attempt(), room: bids.remaining, failed,
               desk: { id: 1, month: 0, slots: 4, room: 6e9, legal: 5e8, house: 5e8, hold: 0.5, expires: 12, reason: '' },
@@ -280,8 +280,7 @@ describe('discarding a provisional game month', () => {
     expect(stateHash(run.state)).toBe(before);
     expect(run.trace).toEqual([]);
     expect(run.reports).toEqual([]);
-    expect(() => need(run.attempts[0]).defer(() => reports.push(1))).toThrow(/continuation/);
-    const reports = run.reports;
+    expect(() => need(run.attempts[0]).defer(() => run.reports.push(1))).toThrow(/continuation/);
     run.advance();
     expect(run.state.meta.monthIndex).toBe(1);
   });

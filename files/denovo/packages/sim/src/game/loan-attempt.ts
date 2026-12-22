@@ -1,7 +1,7 @@
 /** One decision lock and one accepted tick. Everything between them,
  * including origination at 5 and accrued books at 11a, is provisional. */
 import type { BankConfig, Catalog } from '../bank/catalog';
-import { createTickRunner, type TickCtx, type TickRunner, type TickRunnerOptions } from '../core/tick';
+import { createTickRunner, type TickCtx, type TickReport, type TickRunner, type TickRunnerOptions } from '../core/tick';
 import type { LoanListing, LoanMatch } from '../industry/loan-bids';
 import { fundLoanTrades, type FundingRefusal } from '../industry/loan-funding';
 import type { Claims } from '../industry/loan-market';
@@ -19,6 +19,11 @@ type Context = TickCtx<BankConfig>;
 type Party = LoanListing['lot']['owner'];
 type Mandates = NonNullable<ReturnType<typeof lockLoanMandates>>;
 type Clearing = ReturnType<typeof loanClearing>;
+interface Sealed {
+  mandates: Mandates;
+  clear: Clearing;
+}
+
 interface Lock {
   mandates: Mandates;
   signed: ReturnType<typeof lockLoanOrders>;
@@ -69,7 +74,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
   check(opening && state.status === 'active');
   const buyers = new Set<Party>(), sellers = new Set<Party>(), withdrawn = new Set<LoanListing>();
   const refused: FundingRefusal[] = [];
-  let sealed: { mandates: Mandates; clear: Clearing } | undefined;
+  let sealed: Sealed | undefined;
 
   for (;;) {
     const copy = structuredClone(state);
@@ -78,12 +83,14 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
     const retry = new Error('Replace provisional loan trades');
     const effects: (() => void)[] = [];
     let tick: OpenIndustryMonth | undefined;
-    let bids: ReturnType<Clearing> | undefined;
-    let lock: typeof sealed;
+    let matched: Map<LoanMatch, LoanListing> | undefined;
+    let lock: Sealed | undefined;
+    let currentContext: Context | undefined;
     let active = true, accrued = false, funded = false, closed = false;
     const progress = buyers.size + sellers.size + withdrawn.size;
     function requirePhase(ctx: Context, phase: Context['phase']) {
-      check(active && !closed && ctx.month === month && ctx.phase === phase && ctx.mode === 'stochastic');
+      check((!currentContext || currentContext === ctx) && active && !closed &&
+        ctx.month === month && ctx.phase === phase && ctx.mode === 'stochastic');
     }
 
     const attempt: LoanAttempt = {
@@ -91,6 +98,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       lock(ctx, make) {
         requirePhase(ctx, 'lockDecisions');
         check(!lock);
+        currentContext = ctx;
         if (!sealed) {
           const { mandates, signed, listings, claims } = make();
           const terms = mandates.attempt();
@@ -107,13 +115,16 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       },
       clear(ctx) {
         requirePhase(ctx, 'clearing');
-        check(lock && !bids);
-        bids = lock.clear(buyers, sellers, withdrawn);
+        check(lock && !matched);
+        const bids = lock.clear(buyers, sellers, withdrawn);
+        // Pin the identity of each actual provisional trade before the
+        // caller builds aged delivery records from the clearing result.
+        matched = new Map(bids.matches.filter(m => m.fills.length).map(m => [m, m.listing]));
         return { ...bids, mandates: lock.mandates };
       },
       open(ctx, panel, env) {
         requirePhase(ctx, 'originations');
-        check(bids && !tick);
+        check(matched && !tick);
         tick = panel.open(industry, env);
       },
       accrue(ctx) {
@@ -127,9 +138,9 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
         accrued = true;
         return { balances: current.balances, funding: current.funding };
       },
-      withdraw(ctx, match, reason) {
+      withdraw(ctx, match, reason): never {
         requirePhase(ctx, 'corporate');
-        check(tick && accrued && bids?.matches.includes(match) && match.fills.length &&
+        check(tick && accrued && matched?.get(match) === match.listing && match.fills.length &&
           (reason === 'stock' || reason === 'pledge' || reason === 'authority'));
         withdrawn.add(match.listing);
         throw retry;
@@ -162,7 +173,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
       },
     };
 
-    let report;
+    let report: TickReport;
     try {
       report = createTickRunner(market.build(attempt)).advanceMonth(copy);
       check(closed && progress === buyers.size + sellers.size + withdrawn.size);

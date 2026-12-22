@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 377,
+  "sequence": 378,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:24:44.911Z"
+    "heartbeat": "2026-12-22T07:26:56.276Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "ae9f620c51b0124603e692bd4e50e1547a80beb1",
+  "candidate": "7c908d367b9186c3163a1b30c243b0791de4ea23",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -126,9 +126,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-attempt.ts",
       "mode": "100644",
-      "blob": "a25d850d5395f555b05caad65f755128f035cc63",
-      "bytes": 8123,
-      "sha256": "d7167d12995d2b52c2b04e7a5e6daf21b9dd7355e3955083030e8f3898e63ce3"
+      "blob": "fca38965465ecb67c56919d4c66a40c5a3bb331e",
+      "bytes": 8593,
+      "sha256": "1c1bf006c24be37c09ad5671d8f46c8a42ecbb2a8968acee3b26578a48b103bd"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
@@ -266,9 +266,9 @@
     {
       "path": "denovo/packages/sim/test/loan-attempt.test.ts",
       "mode": "100644",
-      "blob": "1d7031b5baa2d25f459a2a7a44fe12ad6530b5f6",
-      "bytes": 16646,
-      "sha256": "0fb24b60f1898cdda8afbfc7e1f00a0b5df0e5bf0ed538177c5e7e2405d8bc7b"
+      "blob": "ccbe0742463a51606f7583f0f2b9a86a96719bd9",
+      "bytes": 16700,
+      "sha256": "b909d3f547614222dd7c48f53b3e566b95c538495840644e31f3089f9a7b3cb2"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -3103,6 +3103,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c14-sim.json"
+      },
+      {
+        "id": "s27-c15-eslint",
+        "command": "pnpm exec eslint packages/sim/src/game/loan-attempt.ts packages/sim/src/game/loan-orders.ts packages/sim/test/loan-attempt.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c15-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-funding.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/tick.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c15-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3173,10 +3188,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C14 39/39, lint and sim typecheck passed. Initial C15 discard and replace failed tentative months per scope. Pause before checks."
+    "nextAction": "Run c15 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "70d68229ff0bf9230003223d146cf5ce2065bf73",
-  "event": "autosave",
-  "nonce": "d0b2c7d7-fb1e-4848-9a62-e600d8ecd965",
-  "recordedAt": "2026-12-22T07:24:44.911Z"
+  "parent": "7226d84ccc4babf9b60b0a28b0fc8a307be27f38",
+  "event": "save",
+  "nonce": "526a0571-b7bc-42d3-86b9-ebe4d987b68b",
+  "recordedAt": "2026-12-22T07:26:56.276Z"
 }
