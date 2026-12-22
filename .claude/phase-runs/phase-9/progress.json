@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 481,
+  "sequence": 482,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:45:43.416Z"
+    "heartbeat": "2026-12-22T11:47:46.431Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "936c3e1a89032e3ec139446853905c414d28056b",
@@ -1916,6 +1916,13 @@
       "blob": "5dd0a2318e3cf388c320c6b8ead2e7aed7e6fa8c",
       "bytes": 6689,
       "sha256": "9f8b5d4f1579a896642a28aff2625b7bc30f5a0761286cc7aa4e1c9be3630e8b"
+    },
+    {
+      "path": "s27-c29a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "5f75eb26ae7374419114c602335cab848cbe57ec",
+      "bytes": 1434,
+      "sha256": "ae81f90d771492425f6f788138107009597a8ffbeec1e8abcf074947570c18a6"
     },
     {
       "path": "s27-c29a-scope.md",
@@ -4451,12 +4458,16 @@
       {
         "id": "s27-c29a-eslint",
         "command": "pnpm exec eslint packages/sim/test/retained-delivery.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c29a-lint-vitest.json"
       },
       {
         "id": "s27-c29a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/retained-delivery.test.ts packages/sim/test/retained-settlement.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/retained-runoff.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c29a-lint-vitest.json"
       },
       {
         "id": "s27-c29a-sim",
@@ -4532,10 +4543,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c29a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C29a month-zero setup complete. ESLint exit 0. Vitest exit 0, 77/77 across six files with all C29 expectations preserved. Capture sim typecheck."
   },
-  "parent": "62422d8d4f45007511f2c2e8cdc4d1ccae124374",
+  "parent": "093d0da8e36ab379021e6b90ca6ea4d5b6a59df8",
   "event": "save",
-  "nonce": "9e28d45f-45da-40ee-9bb6-7c35daeb5738",
-  "recordedAt": "2026-12-22T11:45:43.416Z"
+  "nonce": "a02c905d-ea57-4a29-938c-6b1422ebf125",
+  "recordedAt": "2026-12-22T11:47:46.431Z"
 }
