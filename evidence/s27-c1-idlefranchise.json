@@ -1,0 +1,20 @@
+{
+  "id": "s27-c1-idlefranchise",
+  "argv": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "packages/sim/test/franchise.test.ts"
+  ],
+  "cwd": "/workspace/Bank-Analyzer/denovo",
+  "tip": "ab86cdb57e4dac346b9590bb161678e24146f3d9",
+  "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
+  "started": "2026-12-21T23:59:45.848Z",
+  "wrapperPid": 193842,
+  "pid": 194225,
+  "finished": "2026-12-22T00:00:57.798Z",
+  "exit": 0,
+  "signal": null,
+  "logSha256": "ec2205266e35131752ce5453094dffaafc78a8252f2d7775808f2d890b8d6c51"
+}

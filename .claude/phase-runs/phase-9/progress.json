@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 266,
+  "sequence": 267,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-21T23:59:01.131Z"
+    "heartbeat": "2026-12-22T00:01:56.356Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -474,6 +474,20 @@
       "blob": "cd1d09ab343506ce231f53375967c92827c68406",
       "bytes": 533,
       "sha256": "d2df7487b0b934fe0775d99ccf3b90f7f6534da554b943feadee6f93556a8310"
+    },
+    {
+      "path": "s27-c1-idle-check.md",
+      "mode": "100644",
+      "blob": "81eccb2ec352bc2b07d306777a15a06cc4ecc1dd",
+      "bytes": 1661,
+      "sha256": "308af69d2148807529a7b5a25aa01bc5f503b999e381ccf20b9d27fe93bc841e"
+    },
+    {
+      "path": "s27-c1-idlefranchise.json",
+      "mode": "100644",
+      "blob": "d3979de085f55c7f6e0be83004d75e4db03a654c",
+      "bytes": 537,
+      "sha256": "bbd8d31ff695ae9dfea761cae292f3026c7ffe1f56d7b892598cc5434caae29c"
     },
     {
       "path": "s27-c1-initial.txt",
@@ -1766,6 +1780,18 @@
       {
         "id": "s27-c1-idlefranchise",
         "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c1-idlefranchise.json"
+      },
+      {
+        "id": "s27-c1-idleinstall",
+        "command": "pnpm install --offline --frozen-lockfile",
+        "result": "running"
+      },
+      {
+        "id": "s27-c1-idlebase",
+        "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
         "result": "running"
       }
     ],
@@ -1810,7 +1836,8 @@
       "Control c5c44b2d repeated franchise:451 timeout 21571 ms, 26/27, on original Stage 26 tree. See s27-franchise-diagnostic.md. No changed gate or extra W8 use.",
       "C1 bounded handoff verified on 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. No C verdict. Clean detached Stage 26 control removed. See s27-c1-stop.md. Preserve all five spent attempts.",
       "The owner decision requested at C1 is resolved by s27-matched-approval.md. The inherited timing failure still requires investigation.",
-      "On resumption, checks for competing processes and vmstat 2 5 after startup show an idle window, 98.6% idle, 1.2% host steal, zero additional cgroup throttling. New diagnostic verifies the full franchise file on unchanged 32e7dbf0 with simultaneous steal measurements. Original 20s limit, VITEST_MAX_WORKERS=1. No chain or supplied games."
+      "On resumption, checks for competing processes and vmstat 2 5 after startup show an idle window, 98.6% idle, 1.2% host steal, zero additional cgroup throttling. New diagnostic verifies the full franchise file on unchanged 32e7dbf0 with simultaneous steal measurements. Original 20s limit, VITEST_MAX_WORKERS=1. No chain or supplied games.",
+      "Unchanged candidate passed the full franchise file under original limit 27/27, real capture exit 0. See s27-c1-idle-check.md. Host scheduling variable. Preserve all preceding timeouts, use real subprocess receipts, and reserve W13 for idle hardware."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1824,16 +1851,16 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
     ],
     "blockers": [
-      "Franchise test line 451 timed out at 20426/20422ms on candidate and 21571ms on unmodified official baseline. Recheck full file under original 20000ms limit on idle faster host before proceeding. See s27-franchise-diagnostic.md."
+      "Complete the paired unchanged Stage 26 franchise diagnostic after candidate pass. No performance waiver."
     ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Capture full franchise file after idle preflight with host time and CPU measurements. Hold implementation pending test result."
+    "nextAction": "Complete only the original control in a clean Stage 26 detached worktree. VITEST_MAX_WORKERS=1. Review both outcomes before resuming C."
   },
-  "parent": "792a4bac4e6801ec808600aa2af94e8afda57799",
+  "parent": "ab86cdb57e4dac346b9590bb161678e24146f3d9",
   "event": "save",
-  "nonce": "b6e9a074-08e9-499c-b2e9-26e5cb379fc2",
-  "recordedAt": "2026-12-21T23:59:01.131Z"
+  "nonce": "2a5d69c9-d66f-4e94-9226-f69d10dc81f7",
+  "recordedAt": "2026-12-22T00:01:56.356Z"
 }
