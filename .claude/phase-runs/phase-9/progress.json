@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 448,
+  "sequence": 449,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:22:45.850Z"
+    "heartbeat": "2026-12-22T10:24:55.748Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "5ac63d4db1dc6c98717054fe9e14ff427285bf64",
@@ -1664,6 +1664,13 @@
       "blob": "b22a7e9ccd2739c6c59fa2e83c9112c063fd0c15",
       "bytes": 3868,
       "sha256": "e30e7c0e411f589400846264f92cf4390557bff42b768dcfaa9c7fef2621d2d7"
+    },
+    {
+      "path": "s27-c24-lint-vitest.json",
+      "mode": "100644",
+      "blob": "a1d9e9e0c6fc29382f545fbe83d17f602150ed4d",
+      "bytes": 1550,
+      "sha256": "4ffde5f87c78fb4053c4db5a5448e0177d1fa202a620b60e1a6ba997ca35f7c1"
     },
     {
       "path": "s27-c24-scope.md",
@@ -4052,12 +4059,16 @@
       {
         "id": "s27-c24-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/retained-parts.ts packages/sim/src/industry/matched-loans.ts packages/sim/src/industry/led-loans.ts packages/sim/src/businesses/syndication-book.ts packages/sim/test/retained-parts.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c24-lint-vitest.json"
       },
       {
         "id": "s27-c24-vitest",
         "command": "pnpm exec vitest run packages/sim/test/retained-parts.test.ts packages/sim/test/led-loans.test.ts packages/sim/test/matched-loans.test.ts packages/sim/test/syndication-property.test.ts packages/sim/test/syndications.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c24-lint-vitest.json"
       },
       {
         "id": "s27-c24-sim",
@@ -4133,10 +4144,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c24 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C24 lint and Vitest exit 0, 61/61 across five files. Capture sim typecheck before next assignment."
   },
-  "parent": "b14512f9eed69bd78d26df42da4b542b900a07da",
+  "parent": "6776791f009bcf9ee03b7a1d4fabc30b790eacf0",
   "event": "save",
-  "nonce": "4fc05c6a-dfe1-4e97-a242-2c52f2b6df10",
-  "recordedAt": "2026-12-22T10:22:45.850Z"
+  "nonce": "2dbf601f-e7d5-4a85-b95a-83a7d412393a",
+  "recordedAt": "2026-12-22T10:24:55.748Z"
 }
