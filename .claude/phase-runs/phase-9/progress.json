@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 398,
+  "sequence": 399,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:16:26.248Z"
+    "heartbeat": "2026-12-22T08:18:37.586Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d4687a4e7aae08c83e5725a2fb084b7a9780e7c2",
@@ -1216,6 +1216,13 @@
       "blob": "4ac480c37da2fc146998872d936e24a9059db3f0",
       "bytes": 3776,
       "sha256": "29e6ddcac69b9381e35890be9f16cfe65a05acad043931fd09eaa49413c9ed1f"
+    },
+    {
+      "path": "s27-c17-lint-vitest.json",
+      "mode": "100644",
+      "blob": "430e269efdc4f650b9e28ed22450dfe997ca615b",
+      "bytes": 1665,
+      "sha256": "0b4a9cb9abeda3371f6b32f09ecf7fe1f80dd5ce67442348c21f5d7554ac5618"
     },
     {
       "path": "s27-c17-scope.md",
@@ -3401,12 +3408,16 @@
       {
         "id": "s27-c17-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/loop.ts packages/sim/src/game/state.ts packages/sim/src/game/month/parts.ts packages/sim/src/game/month/decide.ts packages/sim/src/game/month/markets.ts packages/sim/src/game/month/bank.ts packages/sim/src/game/month/lending.ts packages/sim/src/game/month/business.ts packages/sim/src/game/month/loans.ts packages/sim/test/loan-market-live.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17-lint-vitest.json"
       },
       {
         "id": "s27-c17-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-market-live.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/primary-loans.test.ts packages/sim/test/industry-split.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c17-lint-vitest.json"
       },
       {
         "id": "s27-c17-sim",
@@ -3482,10 +3493,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c17 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C17 real funded miss in month 9 and thin refusal. ESLint exit 0 and 36/36 in four files. Capture sim types and inspect hands-off evidence before C18."
   },
-  "parent": "cbb96bf4e17a3203515fe0d25fe14c948e72acee",
+  "parent": "604d074310c8ba87b7e8ae68e0f66dc022f15cc8",
   "event": "save",
-  "nonce": "5a584f75-e9e0-4177-aa77-4180796ec12e",
-  "recordedAt": "2026-12-22T08:16:26.248Z"
+  "nonce": "a1d105f3-ac54-40c7-8488-4a58f0988656",
+  "recordedAt": "2026-12-22T08:18:37.586Z"
 }
