@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 348,
+  "sequence": 349,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:13:33.415Z"
+    "heartbeat": "2026-12-22T06:15:28.214Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d04d5678fd36aa3e9b2281cfccfbecefb0d48f92",
@@ -775,6 +775,13 @@
       "blob": "43f2b13079027dd994c8fd35bd680b78453f8c69",
       "bytes": 8417,
       "sha256": "3f4f4c9456cdbf5def31c0286cba11f98fe01975f6472633df77019510acdfbf"
+    },
+    {
+      "path": "s27-c10-lint-vitest.json",
+      "mode": "100644",
+      "blob": "16f87656da1030c1849c59ccd32f4a71422e9fdb",
+      "bytes": 1456,
+      "sha256": "1c28e52e38719821c582a1a489de0e0ed84d42f2ae7324424ace2d22514b6563"
     },
     {
       "path": "s27-c10-scope.md",
@@ -2750,12 +2757,16 @@
       {
         "id": "s27-c10-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/material.ts packages/sim/src/industry/loan-subscriptions.ts packages/sim/src/game/loan-formation.ts packages/sim/test/loan-formation.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c10-lint-vitest.json"
       },
       {
         "id": "s27-c10-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-formation.test.ts packages/sim/test/loan-subscriptions.test.ts packages/sim/test/material.test.ts packages/sim/test/syndications.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c10-lint-vitest.json"
       },
       {
         "id": "s27-c10-sim",
@@ -2831,10 +2842,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c10 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C10 ESLint exit 0, 63/63 in four files. Capture sim typecheck before C11 retained recoveries and workout evidence."
   },
-  "parent": "0269e25825417f8f576d153f4badd0f19b2d011e",
+  "parent": "b1af6afc2b0c5e860530a328edabe0a29a0a07c6",
   "event": "save",
-  "nonce": "4037fa82-2b10-462d-882d-128981a1f342",
-  "recordedAt": "2026-12-22T06:13:33.415Z"
+  "nonce": "c333d593-59ab-497f-a0bc-2498972d8f4a",
+  "recordedAt": "2026-12-22T06:15:28.214Z"
 }
