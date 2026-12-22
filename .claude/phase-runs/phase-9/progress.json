@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 357,
+  "sequence": 358,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:36:55.612Z"
+    "heartbeat": "2026-12-22T06:38:59.170Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "7b275600785d29a9554ebdc76e136ed042ece9ee",
+  "candidate": "3c2ddfc43de7f32f9992788b7bfdfe16f2e1776a",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -255,6 +255,13 @@
       "blob": "e42d0ae8727bbc203b395d62cd07722940225e0a",
       "bytes": 15371,
       "sha256": "bfd103de6134f626ef8e35570786ac67b8149aa54dc559fa06732651a461f209"
+    },
+    {
+      "path": "denovo/packages/sim/test/loan-mandates.test.ts",
+      "mode": "100644",
+      "blob": "8bd9b3a36d1583d5154092d238636d2346f4325c",
+      "bytes": 14656,
+      "sha256": "0e85dbe397b1b2b9da402f0931ba4c5e7d8e57ccdfae630c94f44005ee9c9310"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-bank-runoff.test.ts",
@@ -2930,8 +2937,8 @@
     "ciCheck": null,
     "nextAction": "C11 72/72 and lint and sim types passed. Initial C12 quarterly authority and opening exposure per scope. Pause before tests."
   },
-  "parent": "ad86857b3560533233b0496eb7909c11b41567fb",
+  "parent": "0d5a274cb3b1121f0dc1048ff18704a9fa5f674f",
   "event": "autosave",
-  "nonce": "1b6ceabb-3cc5-41c2-8fe7-9f4d1e2b06c3",
-  "recordedAt": "2026-12-22T06:36:55.612Z"
+  "nonce": "31455c8d-7d14-48ed-90da-4d61a0802ff6",
+  "recordedAt": "2026-12-22T06:38:59.170Z"
 }
