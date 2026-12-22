@@ -27,9 +27,10 @@ import { accrueOnAverage, ageSeasoning, beginMonth, loanTotals, originate, runof
 import { capitalPlan, planHolds } from './capital';
 import { createIndustryCosts, type IndustryCosts, type IndustryEconomy } from './costs';
 import { approvedMix, createConcentrationMeasure, createIndustryCredit, standardsAt, type IndustryCreditEnv, type Tightening } from './credit';
+import { prepareSettlement, type IndustrySettlement } from './matched-book';
 import { TIER_SETS, type IndustryModel } from './model';
 import { createIndustryRuns, type IndustryFundingParts, type IndustryRuns } from './runs';
-import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, type IndustryState } from './state';
+import { bookIndex, bookReference, RESULT_AT, RESULT_LINES, RESULT_MONTHS, SPECIAL_AT, validRights, type IndustryState } from './state';
 
 const DAY_COUNT_BASIS = 365;
 const MONTHS_PER_QUARTER = 3;
@@ -129,6 +130,9 @@ export interface OpenIndustryMonth {
    * These are a snapshot, before any further reservations or capital checks.
    */
   balances(bank: number): { readonly cash: number; readonly pretax: number; readonly maturing: number };
+  /** Post a single batch after accrual. A rejected batch has no effects.
+   * Use the returned C2 records for the other side and the audit trail. */
+  settle(state: IndustryState, order: IndustrySettlement): Pick<ReturnType<typeof prepareSettlement>, 'issued' | 'serviced' | 'journal'>;
   /** After settlement, recognize tax and dividends, fund and publish results once. */
   close(state: IndustryState): IndustryFlows;
   /** Release scratch on an interrupted tick. The caller must discard its mutated state too. */
@@ -390,6 +394,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
 
   function runOff(state: IndustryState, env: Pick<IndustryMonthEnv, 'rates' | 'cycle' | 'credit'>): LoanRunoff {
     if (pending || ranOff) throw new Error('Industry month already in progress');
+    if (state.matched && !validRights(model, state)) throw new RangeError('Invalid matched loan book');
     const grid = state.loans;
     const { balance } = grid;
     const perBook = T * K;
@@ -455,7 +460,10 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         const bp = b * B + p;
         const book = books[p] as (typeof books)[number];
         const line = b * L + book.line;
-        const before = state.sheet[line] as number;
+        // Matched rights have their own credit pass. Neither replacement
+        // lending nor earnings on the ordinary grid include those rights.
+        const position = state.matched?.positions[bp];
+        const before = position?.ordinary ?? Number(state.sheet[line]);
         loanFactor[bp] = 1;
         if (!(before > 0)) {
           volume.fill(0, bp * T, (bp + 1) * T);
@@ -501,12 +509,13 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
             state.tierMix[at] = (state.tierMix[at] as number) + ((newMix[t] as number) - (state.tierMix[at] as number)) * share;
           }
         }
-        state.sheet[line] = after;
+        if (position) position.ordinary = after;
+        state.sheet[line] = position ? after + (position.face + position.basis) / 100 : after;
         state.sheet[b * L + sheet.cash] = (state.sheet[b * L + sheet.cash] as number) + paid - wanted;
         loanFactor[bp] = after / before;
         // The allowance takes the charge-off, and the provision restores it and moves it toward what the book's loss rate calls for.
         const held = state.allowance[bp] as number;
-        const provided = bookProvision(held, lost, after, state.allowanceRate[bp] as number, credit.outlook[p] as number, behavior.credit);
+        const provided = bookProvision(held, lost, position ? after + position.face / 100 : after, state.allowanceRate[bp] as number, credit.outlook[p] as number, behavior.credit);
         state.allowance[bp] = held - lost + provided;
         provision += provided;
         lostByBank += lost;
@@ -883,7 +892,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     return { depositFactor, loanFactor };
   }
 
-  function begin(state: IndustryState, env: IndustryMonthEnv): OpenIndustryMonth {
+  function begin(state: IndustryState, env: IndustryMonthEnv, openingAcl?: Float64Array): OpenIndustryMonth {
     if (pending) throw new Error('Industry month already in progress');
     if (!ranOff) runOff(state, env);
     const slot = state.resultsAt;
@@ -891,6 +900,7 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
     ranOff = null;
     lend(state, env);
 
+    let settled = false;
     let phase: 'lent' | 'busy' | 'accrued' = 'lent';
     function check(current: IndustryState, expected: 'lent' | 'accrued') {
       if (pending !== tick || state !== current || state.resultsAt !== slot || phase !== expected) throw new Error('Invalid industry month continuation');
@@ -917,8 +927,51 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
         const pretax = margin - (provisionOf[bank] as number) + fees - spent;
         return { cash, pretax, maturing: maturing[bank] as number };
       },
+      settle(current, order) {
+        check(current, 'accrued');
+        if (settled || !openingAcl) throw new Error('Industry loans already settled');
+        const { reductions, journal, matched, issued, serviced } = prepareSettlement(model, state,
+          order, volume, (bank) => tick.balances(bank).cash);
+        // Recompute one month's ACL target from the opening allowance,
+        // never a second month's adjustment on the new ownership.
+        const reserves = journal.map(({ bp, gross, book }) => {
+          const held = Number(openingAcl[bp]);
+          const after = held + bookProvision(held, 0, Math.max(0, gross), Number(state.allowanceRate[bp]),
+            Number(credit.outlook[book]), behavior.credit);
+          if (!(after >= 0 && Number.isFinite(after))) throw new RangeError('Invalid matched allowance');
+          return after;
+        });
+        for (const { cell, after } of reductions) state.loans.balance[cell] = after;
+        journal.forEach(({ bank, bp, line, carrying, nco, interest, fees, cash }, i) => {
+          const at = bank * L, out = (slot * n + bank) * R;
+          const reserve = Number(reserves[i]), change = reserve - Number(state.allowance[bp]);
+          state.sheet[line] = carrying;
+          state.allowance[bp] = reserve;
+          state.sheet[at + sheet.allowance] = Number(state.sheet[at + sheet.allowance]) + change;
+          provisionOf[bank] = Number(provisionOf[bank]) + change + nco / 100;
+          state.results[out + RESULT_AT.provision] = Number(provisionOf[bank]);
+          const lost = (creditClose ? Number(creditClose[bank]) : Number(state.results[out + RESULT_AT.chargeOffs])) + nco / 100;
+          state.results[out + RESULT_AT.chargeOffs] = lost;
+          if (creditClose) {
+            creditClose[bank] = lost;
+            creditClose[n + bank] = Number(creditClose[n + bank]) + change;
+          }
+          const trace = detail?.[bank];
+          if (trace) trace.loanIncome += interest / 100;
+          income[bank] = Number(income[bank]) + interest / 100;
+          feeIncome[bank] = Number(feeIncome[bank]) + fees / 100;
+          // balances and close add both income lines. Exclude them here
+          // so a realization or noncash accretion never creates extra cash.
+          state.sheet[at + sheet.cash] = Number(state.sheet[at + sheet.cash]) + (cash - interest - fees) / 100;
+        });
+        if (matched.rights.length) state.matched = matched;
+        else if (state.matched) delete state.matched;
+        settled = true;
+        return { issued, serviced, journal };
+      },
       close(current) {
         check(current, 'accrued');
+        if (state.matched && !settled) throw new Error('Outstanding industry receipts');
         phase = 'busy';
         try {
           return close(current, env);
@@ -947,10 +1000,11 @@ export function createIndustryMonth(model: IndustryModel, funding?: IndustryFund
       ...env, rates: { ...rates, curveMonths: [...rates.curveMonths], curveYields: [...rates.curveYields] },
       ...(depositLineFactor && { depositLineFactor: Float64Array.from(depositLineFactor) }),
       ...(fiduciary && { fiduciary: replacements }),
-    });
+    }, state.allowance.slice());
   }
 
   function resolve(state: IndustryState, env: IndustryMonthEnv): IndustryFlows {
+    if (state.matched) throw new Error('Outstanding industry loans require open books');
     const tick = begin(state, env);
     tick.accrue(state);
     return tick.close(state);

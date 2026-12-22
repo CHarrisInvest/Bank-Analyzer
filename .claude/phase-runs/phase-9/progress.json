@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 277,
+  "sequence": 278,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:23:05.709Z"
+    "heartbeat": "2026-12-22T00:25:10.129Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "deacb440b2ad2525cd646228759f9087d0983438",
+  "candidate": "972d448a6c022ffe9904a1b0d41606f3dca4bcfb",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
       "mode": "100644",
-      "blob": "e4e2bee125a26a0f8d241dcbe55d20ad397f12cd",
-      "bytes": 58582,
-      "sha256": "8e3d68c15fba2f532e9baaed506e182082d4ab06ecbf0e88164909ab070e381f"
+      "blob": "d671a43f2a1689263e73f03f44eb80830b58978f",
+      "bytes": 62272,
+      "sha256": "419a39bc80d04c3a8ec3a4571afb54faec82874d7cb8f01eef46e0518dd22465"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
@@ -171,6 +171,13 @@
       "blob": "e8c19f3af26280c27631ae8b9c5af39ae4df3497",
       "bytes": 22675,
       "sha256": "cdd467bc5079b3d2e42b52b98b4ebeebeed796d6a847442cd9ca30c527367422"
+    },
+    {
+      "path": "denovo/packages/sim/test/matched-book.test.ts",
+      "mode": "100644",
+      "blob": "b4a541ca9aa5f1604bfb49c1ebcaf7432c5394c8",
+      "bytes": 10302,
+      "sha256": "e9f44028129f97fc622e3ad97091d27484a57dc039b8d3a7eb1c28e1488227f7"
     },
     {
       "path": "denovo/packages/sim/test/matched-loans.test.ts",
@@ -1973,8 +1980,8 @@
     "ciCheck": null,
     "nextAction": "Fresh initial C3 assignment /workspace/scratch/stage27/c3. Integrate approved shared accounting on AI books. Recheck A/B affected readers and dependents before D."
   },
-  "parent": "77fa41c62fec71dce2c28106cdb7cd861bb9aee6",
+  "parent": "d0ae0f2082b7d479af873e04615460573f0737bb",
   "event": "autosave",
-  "nonce": "c85f1496-5a88-46eb-915a-6ff228754e53",
-  "recordedAt": "2026-12-22T00:23:05.709Z"
+  "nonce": "ea474c1d-d582-484b-9147-72b9b894dbc3",
+  "recordedAt": "2026-12-22T00:25:10.129Z"
 }
