@@ -1,0 +1,36 @@
+{
+  "tip": "582c5694244736bd85aa7b08465e172603f8a687",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "f3c02eb94183696b6f6f4712da8be4098d123a48",
+  "patchSha256": "47c33ab70828c1d857216509c7d93bc132aa49d6ed97e7d2fd2bfefd93a9a218",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c14-eslint",
+      "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/src/industry/loan-funding.ts packages/sim/test/loan-funding.test.ts",
+      "start": "2026-12-22T07:14:43.557+00:00",
+      "end": "2026-12-22T07:14:51.254+00:00",
+      "ms": 7697,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c14-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/loan-funding.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/industry-split.test.ts",
+      "start": "2026-12-22T07:14:51.264+00:00",
+      "end": "2026-12-22T07:15:29.677+00:00",
+      "ms": 38413,
+      "exit": 0,
+      "sha256": "ddf512c97bbd72a523c2d3c45b0f7f4b63f9180b0159363733b2814f4699696c",
+      "summary": [
+        "Test Files  4 passed (4)",
+        "Tests  39 passed (39)",
+        "Duration  36.80s (import 57%, tests 23%, transform 20%)"
+      ]
+    }
+  ]
+}

@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 373,
+  "sequence": 374,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:14:11.976Z"
+    "heartbeat": "2026-12-22T07:16:02.243Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "f3c02eb94183696b6f6f4712da8be4098d123a48",
@@ -964,6 +964,13 @@
       "blob": "671f9a83b1b14e17543059274d737ae6cd4e3241",
       "bytes": 6958,
       "sha256": "92e04da7931d9a009339ba884b40f1d5be401ea3d12a59520a6954a8d03e60ea"
+    },
+    {
+      "path": "s27-c14-lint-vitest.json",
+      "mode": "100644",
+      "blob": "0f8b605dd423acd74ef1c0749791ba74491e3a18",
+      "bytes": 1409,
+      "sha256": "315a64afc9c5dd1b82572a685c358e40755655acfe7640369afabc30702dde73"
     },
     {
       "path": "s27-c14-scope.md",
@@ -3044,12 +3051,16 @@
       {
         "id": "s27-c14-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/month.ts packages/sim/src/industry/loan-funding.ts packages/sim/test/loan-funding.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c14-lint-vitest.json"
       },
       {
         "id": "s27-c14-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-funding.test.ts packages/sim/test/led-settlement.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/industry-split.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c14-lint-vitest.json"
       },
       {
         "id": "s27-c14-sim",
@@ -3125,10 +3136,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c14 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C14 ESLint passed and Vitest 39/39 exit 0. Capture s27-c14-sim before whole-month retry."
   },
-  "parent": "8914d69d0e6b50517dd9ad80a96842c0eb7c33d1",
+  "parent": "582c5694244736bd85aa7b08465e172603f8a687",
   "event": "save",
-  "nonce": "896a4edc-65f2-41c0-81a9-1025f1294f68",
-  "recordedAt": "2026-12-22T07:14:11.976Z"
+  "nonce": "8dfebe9a-f8ec-4e30-bade-7d039ff5f634",
+  "recordedAt": "2026-12-22T07:16:02.243Z"
 }
