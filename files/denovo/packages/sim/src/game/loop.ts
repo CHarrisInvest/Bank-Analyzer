@@ -503,8 +503,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
           const model = industry;
           return advanceLoanMonth(state, runner, { catalog, model, runs, build(attempt) {
             const observe = options.observeIndustry, publish = options.observeLoanJournal;
-            const panel = createIndustryMonth(model, industryFunding,
-              observe && (line => attempt.defer(() => observe(line))));
+            const panel = observe ? createIndustryMonth(model, industryFunding,
+              line => attempt.defer(() => observe(line))) : industryMonth;
             const active = { ...parts, industryMonth: panel };
             const next = createMonthWork(active);
             next.loans.trade = { attempt, prior: state, ...(publish && { publish }) };

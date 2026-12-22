@@ -73,7 +73,8 @@ export function prepareLoanMonth(parts: EngineParts, work: MonthWork, s: GameSta
     const plans = ctx.month % MONTHS_PER_QUARTER
       ? prior?.plans.filter(p => p.expires > ctx.month && s.industry?.closed[p.bank] === -1) ?? []
       : quarterlyLoanMarket(catalog, industry, s.industry, industryMonth.runs, ctx.month, 'game', saleMarketOf(catalog, s.macro).stress);
-    if (plans.length) s.loanMandates = { month: ctx.month, plans };
+    // No buyer can use an idle quarter's expired mandate.
+    if (plans.length && (ctx.month + 1) % MONTHS_PER_QUARTER) s.loanMandates = { month: ctx.month, plans };
     else delete s.loanMandates;
   }
   if (industry && hasLoanDesk(s))
