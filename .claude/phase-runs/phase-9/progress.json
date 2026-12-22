@@ -2,12 +2,8 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 304,
-  "lock": {
-    "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
-    "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:49:30.153Z"
-  },
+  "sequence": 305,
+  "lock": null,
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
   "files": [
@@ -2326,8 +2322,8 @@
     "ciCheck": null,
     "nextAction": "Await owner decision in s27-c6-funding-choice.md on fully funded at-par subscriptions for new syndications. On approval record it and continue Stage 27 C with fresh builders. No sixth fix. No merge or deployment."
   },
-  "parent": "1c8a7c740c54fa71bd198190241c1a5aea7e892d",
-  "event": "save",
-  "nonce": "83bd6bff-d37b-4b42-8915-2407fde0d382",
-  "recordedAt": "2026-12-22T01:49:30.153Z"
+  "parent": "8ee96139fc42ed075aebb30b1b48ccfd9c03864d",
+  "event": "release",
+  "nonce": "f57ac484-abba-4f64-b69c-2380b725b076",
+  "recordedAt": "2026-12-22T01:50:08.292Z"
 }
