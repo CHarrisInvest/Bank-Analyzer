@@ -85,7 +85,7 @@ describe('funded primary servicing on one matched right', () => {
     expect(cure.rows[0]).toMatchObject({ interest: 1100, cash: 830 });
     // A balloon retires half before weightedBegin. Of 30,000 left
     // outside at 12%, 15,000 remain at 8%. (3,600 + 1,200) / 24.
-    const amortized = run(cure.loan, read(10000, true, 0.08), [], { begin: read(20000) });
+    const amortized = run(cure.loan, read(10000, true, 0.08), [], { begin: read(20000), servicingFee: 0.0025 });
     expect(amortized.desk.row).toMatchObject({ principal: 45000, interest: 200, skim: 5 });
     expect(amortized.movements.map((x) => x.removed)).toEqual([[20000, 10000, 20000], [10000, 5000, 10000]]);
     expect(run(amortized.loan, read(0), [], { begin: read(0) }).desk.row).toMatchObject({ principal: 15000, interest: 0 });
@@ -189,7 +189,7 @@ describe('funded primary servicing on one matched right', () => {
   it('rejects nonpar, uncovered, duplicate, stale, growing or misdirected service without repricing ordinary trades', () => {
     const d = delivery();
     const { match, primary, ...terms } = d;
-    const [a, b] = match.fills.map((x) => x);
+    const [a, b] = match.fills;
     const off = { ...need(a), price: 1.000001 };
     expect(() => issue({ ...d, match: { ...match, fills: [off, need(b)] } })).toThrow();
     expect(() => issue({ ...d, match: { ...match, fills: [need(a)], unfilled: 20000 } })).toThrow();

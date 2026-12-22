@@ -10,8 +10,8 @@ import type { Claim, MatchedLoan } from './matched-loans';
 export type LeadReading = Readonly<Pick<Credit, 'loan' | 'balance' | 'paying' | 'rate'>>;
 export interface PrimaryOpening {
   readonly close: LeadReading;
-  readonly servicingFee: number;
   /** Agreed annual servicing and one-time arrangement rates, decimal. */
+  readonly servicingFee: number;
   readonly agentFee: number;
 }
 export interface LeadMonth {
@@ -25,7 +25,7 @@ export interface LeadMonth {
   readonly servicingFee: number;
 }
 
-function check(ok: boolean): asserts ok {
+function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid primary loan');
 }
 function amount(n: number): number {
@@ -80,13 +80,16 @@ function positions(credit: Credit, balance: number) {
   return [balance, ...held(credit, balance)];
 }
 export function ledBalances(loan: MatchedLoan) {
-  const credit = creditOf(loan);
+  return checkedBalances(loan, creditOf(loan));
+}
+function checkedBalances(loan: MatchedLoan, credit: Credit) {
   const balances = positions(credit, credit.balance);
   check(sum(balances) === loan.balance);
   return balances;
 }
 
-function ledger(loan: MatchedLoan, balances: readonly number[]) {
+function ledger(loan: MatchedLoan, credit: Credit) {
+  const balances = checkedBalances(loan, credit);
   return loan.shares.map(({ owner }, slot) => {
     const principal = amount(Number(balances[slot]));
     return { slot, owner, opening: principal, principal, basis: 0, interest: 0, fee: 0,
@@ -109,7 +112,8 @@ function income(credit: Credit, rows: Rows, begin: LeadReading, close: LeadReadi
   const skim = Math.min(accrual, amount(roundHalfAway((first + last) * (1 / 24) * servicingFee)));
   const lead = rows[0];
   check(lead);
-  lead.interest = average(start, end);
+  const retainedAccrual = average(start, end);
+  lead.interest = retainedAccrual;
   lead.fee = skim;
   function pay(balance: number, net: number) {
     if (!net) return;
@@ -138,7 +142,7 @@ function income(credit: Credit, rows: Rows, begin: LeadReading, close: LeadReadi
   for (const r of rows) {
     // The bank's ordinary accrual remains receivable until next month's
     // collection. The agent remits the participants' net receipt at 11a.
-    const receipt = r.slot ? r.interest : r.interest - average(start, end);
+    const receipt = r.slot ? r.interest : r.interest - retainedAccrual;
     r.cash = sum([receipt, r.fee, r.repaid, r.proceeds, r.recovered]);
   }
   return { accrual, catchUp, interest: amount(accrual + catchUp), skim: lead.fee };
@@ -165,7 +169,7 @@ export function openLedLoan(issued: MatchedLoan, opening: PrimaryOpening) {
   check(!issued.primary && issued.month === issued.listing.month && issued.shares.every((s) => s.owner === s.original));
   const loan: MatchedLoan = { ...issued, primary: { ...close } };
   const credit = creditOf(loan);
-  const rows = ledger(loan, ledBalances(loan));
+  const rows = ledger(loan, credit);
   const received = income(credit, rows, { ...close, balance: 0, paying: false }, close, servicingFee);
   const desk = deskView(loan, rows, received, 0, amount(roundHalfAway(credit.placed * rate(agentFee))));
   const accrued = rows.map(({ owner, interest, fee, cash }) => ({ owner, interest, fee, cash }));
@@ -217,15 +221,16 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
   check(id === loan.id && amount(month) === loan.month + 1 && (loan.balance > 0 || loan.claims.length > 0));
   reading(begin, credit.loan);
   reading(close, credit.loan);
-  const rows = ledger(loan, ledBalances(loan));
+  const rows = ledger(loan, credit);
   const pending: Claim[] = [];
   const collections = collect(model, loan, credit, month, rows, pending);
-  const movements: { kind: AgentEvent['kind'] | 'repaid'; before: number; after: number; removed: number[] }[] = [];
+  type Reduction = Exclude<AgentEvent['kind'], 'cured'> | 'repaid';
+  const movements: { kind: Reduction; before: number; after: number; removed: number[] }[] = [];
   let balance = credit.balance;
   let written = 0;
   let cure: AgentEvent | undefined;
 
-  function move(to: number, kind: AgentEvent['kind'] | 'repaid', back = 0, event = 0) {
+  function move(to: number, kind: Reduction, back = 0, event = 0) {
     check(amount(to) <= balance && amount(back) <= balance - to);
     if (to === balance) return;
     const next = positions(credit, to);
@@ -234,7 +239,8 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
     balance = to;
     // floor(a) - floor(b) >= floor(a - b), so the claim fits in the
     // actual write-off. Split within that cap, even at a one-cent edge.
-    const notes = back ? [back, ...divideClaim(removed.slice(1), alongside(credit, back))] : [];
+    const claim = alongside(credit, back);
+    const notes = back ? [back, ...(claim ? divideParts(removed.slice(1), claim) : removed.slice(1).map(() => 0))] : [];
     if (back) pending.push({ month, event, parts: notes.map((face) => ({ face })), collected: 0 });
     if (kind === 'forgiven') written = amount(written + sum(removed.slice(1)));
     rows.forEach((r, i) => {
@@ -276,8 +282,4 @@ export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: L
     balance: sum(rows.map((r) => r.principal)), remaining: Math.max(1, loan.remaining - 1) };
   const desk = deskView(next, rows, received, written, 0);
   return { loan: next, rows, collections, movements, desk, closed: !next.balance && !pending.length };
-}
-
-function divideClaim(removed: number[], claim: number) {
-  return claim ? divideParts(removed, claim) : removed.map(() => 0);
 }

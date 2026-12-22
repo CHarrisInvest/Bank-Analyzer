@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 323,
+  "sequence": 324,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:29:14.441Z"
+    "heartbeat": "2026-12-22T03:31:47.215Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "1f5c6294b2fae4cb1ff822b6fecf0e94be6ce3ab",
+  "candidate": "4fd880c0536f43e200bece6c182194ae63e16ae3",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -91,9 +91,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
       "mode": "100644",
-      "blob": "68b7c6ab38bcf8a7015e8651387895d716959eed",
-      "bytes": 15975,
-      "sha256": "6164575a2ca6633c9750752a37960d5b9cfd02f4cf6a4aacb4566e450e333b40"
+      "blob": "57ce1cd0da9d58db5ed168021bfcfd19d8cfc9b5",
+      "bytes": 16104,
+      "sha256": "d06da8ad9658aea090881ee8e10c9fd32ed10f1ff39ff009d5a1d6e3a649a10f"
     },
     {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
@@ -119,9 +119,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "d2424ac0cc9e535418fa8d751e7f2522f6acbd29",
-      "bytes": 14278,
-      "sha256": "a749a9a69ffa3b2d98b49f35cb6e4bf041d3cea33f36c27ee2b77bfb7bbbe65f"
+      "blob": "8e61dc8e11e905abf1399e308f4e68892e302064",
+      "bytes": 14377,
+      "sha256": "6cd4c51066fb6ac412dd7ef39fe2127c7d71e39907baa7c2850ab7e396e88392"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -182,9 +182,9 @@
     {
       "path": "denovo/packages/sim/test/led-loans.test.ts",
       "mode": "100644",
-      "blob": "d9914c5eb77f88afb45766211b58b9fdda9a3ce0",
-      "bytes": 13616,
-      "sha256": "8b5971c9c58809c64153a59143aa1ea5bd3d40cc310154b72f0e1337093a07fd"
+      "blob": "29a0f8e4fc897a1b89874c32efa993a958411a9f",
+      "bytes": 13624,
+      "sha256": "6bf304061bcaf3376b8dfa7e2de46ecaffe68eeffc5fea04cbc2b40a24ee42bd"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -1064,6 +1064,13 @@
       "sha256": "918c17bb32e17f361ba38205444aecc605fc2daa29be2cf9a4b35495c57b8609"
     },
     {
+      "path": "s27-c7-interrupted.md",
+      "mode": "100644",
+      "blob": "a94050550b2fe46654f26741dca4ce93c9311592",
+      "bytes": 1295,
+      "sha256": "e4230b6f472a1106e07c3e8d271d352cf12f2ed49ff3a9db35051a41b0d6625a"
+    },
+    {
       "path": "s27-c7-scope.md",
       "mode": "100644",
       "blob": "05bf98fa4ca201641f3a15b6c10bb5bcd1a1ed5a",
@@ -1691,9 +1698,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "INTERRUPTED",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2548,10 +2555,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C6f complete as an initial handoff, all focused checks passed. Fresh initial C7 real led service on the common accounting record per s27-c7-scope.md. Pause before focused checks."
+    "nextAction": "Verified and adopted partial C7. Fresh C7a builder to inspect, complete and test the same assignment, no previous test or verdict."
   },
-  "parent": "9ab1e358b86fe9c4e005e89cfebeb469ffe81ea5",
-  "event": "autosave",
-  "nonce": "764e6968-7165-4147-9b42-af44680e266c",
-  "recordedAt": "2026-12-22T03:29:14.441Z"
+  "parent": "d12c4750c63a956cee8008c780dcc588b53924e7",
+  "event": "save",
+  "nonce": "bec1da8a-8bcd-4215-bc8d-5bcfcb98a5fe",
+  "recordedAt": "2026-12-22T03:31:47.215Z"
 }

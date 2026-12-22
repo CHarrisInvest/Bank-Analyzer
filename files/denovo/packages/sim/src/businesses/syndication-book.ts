@@ -100,7 +100,10 @@ export function others(credit: Pick<Credit, 'placed' | 'retained'>, balance: num
  */
 export function divideParts(weights: readonly number[], value: number) {
   const prefix = [0], out: number[] = [];
-  for (const face of weights) prefix.push(cents(Number(prefix.at(-1)) + Number(big(face))));
+  for (const face of weights) {
+    if (face < 0) throw new RangeError('Negative loan share');
+    prefix.push(cents(Number(prefix.at(-1)) + cents(face)));
+  }
   function assign(lo: number, hi: number, n: number) {
     if (hi - lo === 1) {
       out.push(n);
@@ -113,7 +116,8 @@ export function divideParts(weights: readonly number[], value: number) {
     assign(mid, hi, n - left);
   }
   if (!prefix.at(-1)) throw new RangeError('Missing loan shares');
-  assign(0, weights.length, Number(big(value)));
+  if (value < 0) throw new RangeError('Negative amount to divide');
+  assign(0, weights.length, cents(value));
   return out;
 }
 
