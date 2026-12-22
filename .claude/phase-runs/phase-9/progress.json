@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 374,
+  "sequence": 375,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:16:02.243Z"
+    "heartbeat": "2026-12-22T07:18:13.990Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "f3c02eb94183696b6f6f4712da8be4098d123a48",
@@ -978,6 +978,27 @@
       "blob": "a8699d4453857f7beb4b1c86fc7b325f2b9252e1",
       "bytes": 3228,
       "sha256": "baf3f2bfacc99a1d02a18731b85c054614c8e92cdd6cb43e0bee24ab47307c4d"
+    },
+    {
+      "path": "s27-c14-sim.json",
+      "mode": "100644",
+      "blob": "dcb234c4115cd9c8ade84c2ca2264cf486a872e8",
+      "bytes": 500,
+      "sha256": "44244ff808d7140cfefb329b9877b25737d2fc57788d4d6b88676aad0b52e4aa"
+    },
+    {
+      "path": "s27-c14.md",
+      "mode": "100644",
+      "blob": "229ddab272cf397d38495aa665d58f1f5b11278b",
+      "bytes": 7782,
+      "sha256": "6ba21c6735d9702c295bc8964f0354df71bfd3754b39e9307630ee8467936b1a"
+    },
+    {
+      "path": "s27-c15-scope.md",
+      "mode": "100644",
+      "blob": "bc6436c07990f4270a80aad77bf5dfe448ab1f90",
+      "bytes": 3721,
+      "sha256": "0af40b96531ff21dd0c86699678de00844b5f63718481f0b8d115fe034468fa7"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3065,7 +3086,9 @@
       {
         "id": "s27-c14-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c14-sim.json"
       }
     ],
     "decisions": [
@@ -3136,10 +3159,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C14 ESLint passed and Vitest 39/39 exit 0. Capture s27-c14-sim before whole-month retry."
+    "nextAction": "C14 39/39, lint and sim typecheck passed. Initial C15 discard and replace failed tentative months per scope. Pause before checks."
   },
-  "parent": "582c5694244736bd85aa7b08465e172603f8a687",
+  "parent": "6e40b056f0ac47be8f9c72dba7d0f7a0f0d6176e",
   "event": "save",
-  "nonce": "8dfebe9a-f8ec-4e30-bade-7d039ff5f634",
-  "recordedAt": "2026-12-22T07:16:02.243Z"
+  "nonce": "d9d970f5-b357-4841-8bc6-2ecca6e2f30a",
+  "recordedAt": "2026-12-22T07:18:13.990Z"
 }
