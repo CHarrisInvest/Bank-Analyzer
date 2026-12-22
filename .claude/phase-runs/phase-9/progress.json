@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 401,
+  "sequence": 402,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:25:28.883Z"
+    "heartbeat": "2026-12-22T08:26:32.613Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "f7b2a51a818d893fc8559a1705fe80387a835615",
+  "candidate": "a0d385f31f5e863e90ab28b6c1e6de41bc54a45d",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -392,9 +392,9 @@
     {
       "path": "denovo/packages/sim/test/loan-market-live.test.ts",
       "mode": "100644",
-      "blob": "ca982102358d22eec388429e16b3f04f8a4e4cbc",
-      "bytes": 19877,
-      "sha256": "c67b5dae527a86e2e7902db410b83f4d112a3736d3ab744c75347280b4df5318"
+      "blob": "2e2b94e2bd4ddc5cac31b0e675a81ad495382c1e",
+      "bytes": 20530,
+      "sha256": "43db63744747d5f1a073d16813bff585d7dbb94495413137722a02b9dd70d682"
     },
     {
       "path": "denovo/packages/sim/test/loan-market-pledge.test.ts",
@@ -3446,6 +3446,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c17-sim.json"
+      },
+      {
+        "id": "s27-c17a-eslint",
+        "command": "pnpm exec eslint packages/sim/test/loan-market-live.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c17a-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/loan-market-live.test.ts packages/sim/test/syndication-funding.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c17a-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -3516,10 +3531,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C17 live funded miss, thin refusal, lint, 36/36 tests and sim typecheck passed. C17a completes both enforcement variants and save continuations on unobserved engine before approved C18 fixture. Pause before checks."
+    "nextAction": "Run c17a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "57078b908dd4647d500824960883f999eec8d22c",
-  "event": "autosave",
-  "nonce": "599d12d3-3d91-4c09-b493-06cb6c7630a2",
-  "recordedAt": "2026-12-22T08:25:28.883Z"
+  "parent": "c9b6c356fc741da134c94599ade979560124b985",
+  "event": "save",
+  "nonce": "f6aaabdd-19f1-4a4c-b9de-84e44698c9e1",
+  "recordedAt": "2026-12-22T08:26:32.613Z"
 }

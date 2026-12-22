@@ -239,6 +239,10 @@ function unobservedMonth(config: BankConfig, funded: boolean, seed = setup.seed)
     const postings = entries.filter(e => e.source.startsWith('syndications.') && e.phase === 'corporate');
     for (const name of ['funded', 'advanced', 'agentFee'])
       expect(postings.filter(e => e.source === 'syndications.' + name)).toHaveLength(issued ? 1 : 0);
+    const settlement = (kind: string) => postings.filter(e => e.source === 'syndications.' + kind)
+      .flatMap(e => e.lines).filter(l => l.account === custody).map(l => l.amount);
+    expect(settlement('funded')).toEqual(issued ? [-placed] : []);
+    expect(settlement('advanced')).toEqual(issued ? [placed] : []);
     expect(files.filter(l => l.agent === 1)).toHaveLength(funded ? 1 : 0);
     expect(h.book.credits).toHaveLength(funded ? 1 : 0);
     if (!funded) {
@@ -291,12 +295,17 @@ function unobservedMonth(config: BankConfig, funded: boolean, seed = setup.seed)
     expect(retained).toBeLessThanOrEqual(legal);
     expect(10 * retained).toBeGreaterThanOrEqual(asked);
     expect(issue.led).toEqual([{ loan: file.id, asked, retained, placed }]);
-    const { fills, unfilled } = need(issue.tape.primary?.subscriptions[0]).delivery.match;
+    const { delivery } = need(issue.tape.primary?.subscriptions[0]);
+    const { fills, unfilled } = delivery.match;
+    expect(delivery.stock).toBe(asked);
+    expect(delivery.remaining).toBe(60);
+    expect(delivery.primary).toMatchObject({ servicingFee: 0.0025, agentFee: 0.005 });
     expect(unfilled).toBe(0);
     expect(fills.length).toBeGreaterThanOrEqual(3);
     expect(new Set(fills.map(f => f.buyer)).size).toBe(fills.length);
     expect(fills.reduce((sum, f) => sum + f.principal, 0)).toBe(placed);
     const { loan } = need(s.industry?.matched?.rights[0]);
+    expect(loan.listing).toEqual(delivery.match.listing);
     expect(loan.shares).toHaveLength(fills.length + 1);
     for (const { buyer, price, principal, consideration } of fills) {
       expect(price).toBe(1);
@@ -339,7 +348,8 @@ describe('unobserved subscription and next close', () => {
     expect(file).toMatchObject({ id: 14, made: 8, stage: LATE.missed });
     const { listing } = need(s.industry?.matched?.rights[0]).loan;
     expect(listing.lot.remaining).toBe(60);
-    expect(listing.lot.coupon).toBeCloseTo(0.088735, 12);
+    // Compare the detached quote at the grid's seven decimal places.
+    expect(Math.round(listing.lot.coupon * 10_000_000)).toBe(887_350);
     expect(piece(restored)).toEqual(file);
     expect(last(restored)).toEqual(h);
     const principal = issue.stock - h.stock;
