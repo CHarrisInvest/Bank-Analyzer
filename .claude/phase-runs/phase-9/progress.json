@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 408,
+  "sequence": 409,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:44:19.187Z"
+    "heartbeat": "2026-12-22T08:48:45.929Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "7d2074e96d91413c7218d01180b9b6c1d5703d6d",
+  "candidate": "60bcc08e26c038bf44663a67f94d708a1fb494dd",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -133,16 +133,16 @@
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
       "mode": "100644",
-      "blob": "229dff7fc02b7aeaf67afa7115fbe88cf2413c97",
-      "bytes": 8736,
-      "sha256": "684623d98704223b058b5a3df2ec727bc59fd1d07b23aa2dfa1e5d87bd4f854d"
+      "blob": "9af10d90b674dab72ae1c29aeff1fed90b1f9075",
+      "bytes": 9406,
+      "sha256": "2b069b5d2d37825f428f147981b22aa336056cefe1db91ad39565b46cf4d2b8f"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-mandates.ts",
       "mode": "100644",
-      "blob": "82066c13c736ccb3b71a31d223290c78e5d5ee84",
-      "bytes": 13665,
-      "sha256": "dcc56d5e1625e5d955412b0cb31521b7394e66bea857aa26ef5d75bc41384ed2"
+      "blob": "a9092a165ed4c400ff91e5d74bb9cd0eacd1b465",
+      "bytes": 14845,
+      "sha256": "0fb2bfec1643e196f225f5526bac8466468befb296b119b0d282c43af519deb9"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -182,9 +182,9 @@
     {
       "path": "denovo/packages/sim/src/game/month/lending.ts",
       "mode": "100644",
-      "blob": "3c66c62f79883d7b361389fdcfd3407affdc6b15",
-      "bytes": 25894,
-      "sha256": "363632ff2682df1f201577ab6ed7c61c5f505cf33e27fb8635834e1ee61da043"
+      "blob": "1ab4748278d78fe358d4be024089cc6ae5d1b176",
+      "bytes": 25777,
+      "sha256": "371691ec5030831304e8d5987f8a17f32d41267cc844a41698324fe146f4b50e"
     },
     {
       "path": "denovo/packages/sim/src/game/month/loans.ts",
@@ -210,9 +210,9 @@
     {
       "path": "denovo/packages/sim/src/game/primary-loans.ts",
       "mode": "100644",
-      "blob": "c4cdfb8467fab8785b93b491d07f869e4d03e443",
-      "bytes": 8955,
-      "sha256": "d6df2ec0a135ec92edf5bd1b84a14a5a3a7c5e58d03b7bad313613ee51d36ae9"
+      "blob": "b63beadb3320856a389fb9da51963dd618b8b0c5",
+      "bytes": 9482,
+      "sha256": "3c5746564843c75ad9cf346bb9f2da41bdad1dc785dc0b38fdddae9d343ebc0e"
     },
     {
       "path": "denovo/packages/sim/src/game/state.ts",
@@ -3651,8 +3651,8 @@
     "ciCheck": null,
     "nextAction": "Approved C18 missed setup, all 55 tests, ESLint and sim types passed. Initial C19 ordinary and primary cash controls per scope. Keep all failures and remaining duties. Pause before checks."
   },
-  "parent": "0f4f9c911f5213b42e6b6eee60b9cde1724e3903",
-  "event": "save",
-  "nonce": "4ac4a16e-7db7-417b-b0bc-871707b7948d",
-  "recordedAt": "2026-12-22T08:44:19.187Z"
+  "parent": "54fbcf6d31c557add1adadf499ac8f9981456422",
+  "event": "autosave",
+  "nonce": "75855e7a-cbaa-4864-b9a7-0f808402f494",
+  "recordedAt": "2026-12-22T08:48:45.929Z"
 }

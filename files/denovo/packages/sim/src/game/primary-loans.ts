@@ -88,11 +88,12 @@ interface Funnel {
   /** After prior cash commitments, including signed trades and completed
    * looks. Include the funnel's own approved volume and spare just once. */
   available: Pick<Funds, 'cash' | 'principal'>;
+  approve?: (product: number, tier: number, lent: number) => boolean;
 }
 
 /** Replace formLoans at phase 5, before any origination or sale. Never
  * put purchased principal into these closing rows. The caller first
- * scales the pipeline within both limits as in month/lending. */
+ * scales the ordinary pipeline within the existing monthly limits. */
 export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: IndustryRuns, s: GameState,
   attempt: LoanAttempt, bids: Bids, input: Funnel) {
   const lock = bids.mandates.attempt(), { remaining } = bids;
@@ -107,24 +108,31 @@ export function formPrimaryLoans(c: Catalog, model: IndustryModel, runs: Industr
   const lead = leadingDesk(c, s, capital);
   const plan = lead && s.entityBooks?.syndications?.find(d => d.id === lead.desk)?.plan;
   if (lead) check(plan && plan.stress === lock.market.stress && !plan.led.length);
-  const batch = loanFormation(c, model, attempt.opening, runs, { ...lock, book, room, failed: attempt.failed,
+  // Already scaled, net of all purchases. Pending files may only
+  // spend the original spare. Withheld desk funds are never added.
+  check(cents(spare) >= 0);
+  const capacity = cents(closing.volume.reduce((n, x) => n + x, spare));
+  const batch = loanFormation(c, model, attempt.opening, runs, { ...lock, book, room, capacity, failed: attempt.failed,
+    ...(input.approve && { approve: input.approve }),
     ...(lead && plan && { desk: { id: lead.desk, plan } }) }, closing);
   formLoans(c, book, closing, capital, chosen.material, chosen.loanTerms, where, spare, lock.month,
     rng, files, slots, batch.lead, batch.funding);
   const { funded, ordinary, refusals } = batch;
   const advanced = ordinary.reduce((sum, x) => sum + x.principal, 0) + funded.reduce((sum, x) => sum + x.retained, 0);
   const left = batch.remaining.player;
-  check(left && cents(advanced) === closing.volume.reduce((sum, x) => sum + x, 0) &&
-    cash - left.cash === advanced && principal - left.principal === advanced);
+  const booked = cents(closing.volume.reduce((sum, x) => sum + x, 0));
+  check(left && cents(advanced) === booked && booked <= capacity &&
+    left.cash === Math.max(0, cash - booked) && left.principal === Math.max(0, principal - booked));
   // C12 reconciles the original ceiling. The difference withheld at 5
   // is unused, never available for another purchase in this month.
   const final = { ...batch.remaining, player: { ...left,
-    cash: player.cash - advanced, principal: player.principal - advanced } };
+    cash: Math.max(0, player.cash - booked), principal: Math.max(0, player.principal - booked) } };
   const looks = bids.orders.flatMap(o => o.look ? [o.look] : []);
   return { funded, ordinary, refusals, remaining: final,
     reconcile(current: LoanAttempt, cleared: Bids) {
       check(current === attempt && cleared === bids);
-      return bids.mandates.close(final, { matches: bids.matches, looks, funded, ordinary });
+      return bids.mandates.close(final, { matches: bids.matches, looks, funded, ordinary,
+        funnel: { capacity, booked, cash, principal } });
     } };
 }
 

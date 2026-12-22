@@ -112,6 +112,9 @@ interface Approved {
    * no longer reaches the player. Supply the union when retrying. */
   readonly looks?: readonly LoanLook[];
   readonly funded?: Readonly<ReturnType<typeof loanFormation>['funded']>;
+  /** Snapshot of the original monthly pipeline authority and actual
+   * approved rows, before HFS, SBA or servicing can change them. */
+  readonly funnel?: { capacity: number; booked: number; cash: number; principal: number };
   /** Other C10 reservations, including pooled closings without a name. */
   readonly ordinary?: readonly { principal: number; borrower?: string }[];
 }
@@ -158,7 +161,8 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
         check(Number(names.get('player:' + borrower)?.principal) <= cap);
       }
     }
-    for (const x of ordinary) advance(x.principal, x.principal, x.borrower);
+    // Reconcile mandatory cash transactions first. Only independently
+    // approved ordinary advances may use the separate waterfall.
     const looks = approved.looks ?? matches.flatMap(m => m.look ? [m.look] : []);
     for (const look of looks) {
       check(used.delete(month + ':order:' + amount(look.offer)));
@@ -220,6 +224,25 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
       }
     }
 
+    const funnel = approved.funnel;
+    if (funnel) {
+      const retained = funded.reduce((n, x) => n + x.retained, 0);
+      const booked = ordinary.reduce((n, x) => n + amount(x.principal), retained);
+      check(amount(funnel.booked) === booked && booked <= amount(funnel.capacity) &&
+        retained <= Math.min(amount(funnel.cash), amount(funnel.principal)) &&
+        funnel.cash <= cash + retained && funnel.principal <= principalLeft + retained);
+    }
+    for (const { principal, borrower } of ordinary) {
+      if (!funnel) advance(principal, principal, borrower);
+      else {
+        cash = Math.max(0, cash - principal);
+        principalLeft = Math.max(0, principalLeft - principal);
+        if (borrower !== undefined) {
+          add(names, 'player', borrower, principal);
+          check(Number(names.get('player:' + borrower)?.principal) <= cap);
+        }
+      }
+    }
     check(cash === limits.cash && principalLeft === limits.principal);
     // B can consume an order id before discovering even its look is
     // unaffordable. Such ids expire here, with neither cost nor title.

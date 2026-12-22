@@ -22,6 +22,10 @@ export interface FormationLock extends Pick<SubscriptionRequest, 'mode' | 'month
    * balance per borrower and holder, including existing material loans. */
   readonly room: SubscriptionRequest['room'] & Required<Pick<SubscriptionRequest['room'], 'exposure'>>;
   readonly conditions: BookConditions;
+  /** The independent monthly pipeline (including available waterfall
+   * sources). Never increases room.player for a new subscription. */
+  readonly capacity?: number;
+  readonly approve?: (product: number, tier: number, lent: number) => boolean;
   /** The cleared plan, with effective policy and limits from leadingDesk.
    * Only led may change, on the tentative book, as in ordinary formLoans. */
   readonly desk?: {
@@ -85,8 +89,12 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
     else other += cents(n);
   }
   const player = lock.room.player;
-  if (!player || cents(player.perBorrower) < 0 || other > Math.min(cents(player.cash), cents(player.principal)))
+  if (!player || cents(player.perBorrower) < 0 || Math.min(cents(player.cash), cents(player.principal)) < 0)
+    throw new RangeError('Invalid formation room');
+  let capacity: number = cents(lock.capacity ?? Math.min(player.cash, player.principal));
+  if (other > capacity)
     throw new RangeError('Unfunded prior closings');
+  capacity -= other;
   if (other) ordinary.push({ principal: other });
   const seen = new Set<string>();
   for (const { buyer, borrower, principal } of lock.room.exposure) {
@@ -95,7 +103,7 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
     seen.add(key);
   }
   let remaining: SubscriptionRequest['room'] = other ? { ...lock.room,
-    player: { ...player, cash: player.cash - other, principal: player.principal - other } } : lock.room;
+    player: { ...player, cash: Math.max(0, player.cash - other), principal: Math.max(0, player.principal - other) } } : lock.room;
   const funding: FormationFunding = {
     beginProduct(closed) {
       later -= closed;
@@ -110,9 +118,11 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
         refusals.push({ product, asked, reason });
         return false;
       };
-      if (lock.failed?.has('player') || !funds || lent > Math.min(funds.cash, funds.principal) - later)
+      if (!funds || lent > capacity - later)
         return reject('Retention');
       if (file?.agent !== undefined) {
+        if (lock.failed?.has('player') || lent > Math.min(funds.cash, funds.principal) - later ||
+          (lock.approve && !lock.approve(product, file.tier, lent))) return reject('Retention');
         if (!plan || !lead || file.agent !== lead.desk || plan.legal !== legal || plan.house !== house)
           return reject('Desk');
         const result = subscribeLoan(c, model, opening, runs, {
@@ -125,6 +135,7 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
         if (result.retained !== lent || result.placed !== file.participated ||
           result.desk.room !== lead.room - result.placed || result.desk.slots !== lead.slots - 1)
           throw new RangeError('Subscription differs from cleared desk');
+        capacity -= lent;
         funded.push(result);
         remaining = result.remaining;
         return true;
@@ -142,8 +153,9 @@ export function loanFormation(c: Catalog, model: IndustryModel, opening: Industr
         next[i < 0 ? next.length : i] = { buyer: 'player', borrower: file.borrower, principal };
         exposure = next;
       }
+      capacity -= lent;
       ordinary.push({ principal: lent, ...(file && { borrower: file.borrower }) });
-      remaining = { ...remaining, player: { ...funds, cash: funds.cash - lent, principal: funds.principal - lent }, exposure };
+      remaining = { ...remaining, player: { ...funds, cash: Math.max(0, funds.cash - lent), principal: Math.max(0, funds.principal - lent) }, exposure };
       return true;
     },
   };
