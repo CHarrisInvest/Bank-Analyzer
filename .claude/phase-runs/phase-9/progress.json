@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 380,
+  "sequence": 381,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:31:38.172Z"
+    "heartbeat": "2026-12-22T07:38:42.860Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7c908d367b9186c3163a1b30c243b0791de4ea23",
@@ -1036,11 +1036,25 @@
       "sha256": "fe0e2360db6f8017ca95279e3a0f686f46385329372e8acceee655a3c5d1ae93"
     },
     {
+      "path": "s27-c15a-interruption.md",
+      "mode": "100644",
+      "blob": "80283060b6f95b77a78504a1a16f03941ab02340",
+      "bytes": 1128,
+      "sha256": "ee467a2a466f49bd9e3375d81f03bffccef6044b25d64edad8eb3d9289331a49"
+    },
+    {
       "path": "s27-c15a-scope.md",
       "mode": "100644",
       "blob": "85504a2a4806d5f0453fbd19514ea4cf01df0c0d",
       "bytes": 1309,
       "sha256": "9d308b393871d49b00f000a2a33b7e13a41ce137a0a05d96aa114350e29167cf"
+    },
+    {
+      "path": "s27-c15b-scope.md",
+      "mode": "100644",
+      "blob": "deb09cef011bd731bb6501f81b17b9790b4cd6bb",
+      "bytes": 1376,
+      "sha256": "41a00ae3adb640bdbb5ab7052ba76a6123b8a01393d23ad1c8a6ac8e1f5abbcf"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3222,10 +3236,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C15 s27-c15-sim passed, retain lint failure. Complete preserve-caught-error diagnostic only in the initial C15 build, then pause before checks."
+    "nextAction": "Interrupted C15a verified unchanged. Fresh C15b same initial diagnostic, preserve caught cause and pause before checks."
   },
-  "parent": "f51afa0408e8efa2c9e9e9d6ff26c76cf10da891",
+  "parent": "60b425167acf7933ea56b8ce1c903c6af62aa6ad",
   "event": "save",
-  "nonce": "fe9c33ef-d9ae-48df-b18d-3c853aed402c",
-  "recordedAt": "2026-12-22T07:31:38.172Z"
+  "nonce": "b3635928-3c5d-4895-9d8a-a5377094feaa",
+  "recordedAt": "2026-12-22T07:38:42.860Z"
 }
