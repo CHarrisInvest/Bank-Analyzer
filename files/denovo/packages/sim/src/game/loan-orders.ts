@@ -141,11 +141,26 @@ export function lockLoanOrders(c: Catalog, s: GameState, posted: readonly Posted
     offers.push(Object.freeze({ ...prior, listing, file: Object.freeze({ ...prior.file, listing }) }));
   }
   const { house } = lendingLimits(c.config.material, s.bank.capital?.totalCapital ?? 0, d.material);
-  return Object.freeze({ month, house, sales, purchases, offers: Object.freeze(offers),
+  const inventory = JSON.stringify([book.nextId, book.offers, book.bought]);
+  return Object.freeze({ month, house, sales, purchases, inventory, offers: Object.freeze(offers),
     lots: playerLots(c, sales.state, sales.instructions, sales.reserved) });
 }
 
 type Lock = ReturnType<typeof lockLoanOrders>;
+export type ClearedLoans = ReturnType<ReturnType<typeof loanClearing>>;
+
+// Attempt-local evidence. Never saved or sent to the host. The wrapper in
+// loan-attempt adds mandates by spread but preserves the order array.
+const evidence = new WeakMap<object, (bids: ClearedLoans, state: GameState) => { lock: NonNullable<Lock>; valid: () => boolean }>();
+function signature(b: ClearedLoans) {
+  return JSON.stringify([b.orders, b.purchases, b.changes, b.remaining.player,
+    b.matches.filter(m => m.look || m.shortfall || m.fills.some(f => f.buyer === 'player'))]);
+}
+export function purchaseAuthority(bids: ClearedLoans, s: GameState) {
+  const verify = evidence.get(bids.orders);
+  if (!verify) throw new RangeError('Missing loan clearing');
+  return verify(bids, s);
+}
 
 /** One clearing per opening snapshot. Pass the enlarged set of failed
  * buyers on each retry. Replace all provisional results with the last one.
@@ -155,6 +170,7 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
   market: Market, locked: Lock, rng: Rng | null) {
   const { month, room } = market;
   const lock = locked?.month === month ? locked : null;
+  let current: object | undefined, charged: GameState | undefined;
   const completed = new Map<number, LoanLook>();
   const health = new Map<number, number>();
   const files = new Map(lock?.offers.map((x) => [x.id, x.file]));
@@ -222,6 +238,20 @@ export function loanClearing(c: Catalog, model: IndustryModel, industry: Industr
       return { ...receipt, purchase: { file, fill, product, risk, health: score, rating,
         share: file.share * (fill.principal / file.amount) } };
     });
-    return { ...result, orders, purchases, changes };
+    const bids = { ...result, orders, purchases, changes };
+    current = orders;
+    if (lock && orders.length) {
+      const sealed = signature(bids);
+      evidence.set(orders, (actual, s) => {
+        const book = s.programs.participations;
+        if (current !== orders || charged === s || month !== s.meta.monthIndex || s.status !== 'active' ||
+          s.decisions?.month !== month || JSON.stringify(s.decisions.participationOrders) !== JSON.stringify(lock.purchases) ||
+          JSON.stringify([book.nextId, book.offers, book.bought]) !== lock.inventory || signature(actual) !== sealed)
+          throw new RangeError('Stale loan clearing');
+        charged = s;
+        return { lock, valid: () => current === orders && charged === s && signature(actual) === sealed };
+      });
+    }
+    return bids;
   };
 }

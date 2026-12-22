@@ -51,7 +51,22 @@ type Led = LeadDesk['led'][number];
  * each lay outside (for information: every one was carried out as signed), and what was then
  * bought. Cents.
  */
+export interface PurchaseOutcome {
+  offer: number;
+  amount: number;
+  diligence: number;
+  product: number;
+  right: 'part' | 'whole' | 'outside' | 'absent';
+  price: number;
+  look: { cost: number; declined: boolean } | null;
+  principal: number;
+  consideration: number;
+  overLimit: number;
+  unfunded: number;
+  title: string;
+}
 export interface Purchases extends BuyFacts {
+  outcomes?: PurchaseOutcome[];
   readonly rule: BuyRule;
   readonly proposed: ProposedTerms[];
   readonly signed: JudgedOrder[];
@@ -83,6 +98,9 @@ export interface Plan {
   led: Led[];
   /** The month's buying under the rule; on the one desk whose rule governs. */
   purchase?: Purchases;
+  /** Actual quoted terms at lock, separate from the completed looks. */
+  quoted?: { offer: number; right: 'part' | 'whole'; price: number; product: number; tier: number;
+    offered: number; lead: string; borrower: string; coupon: number; remaining: number; expires: number }[];
 }
 export interface Desk {
   id: number;
@@ -283,14 +301,25 @@ function lockPurchases(c: Catalog, s: GameState, d: Desk, b: BusinessCase, prior
 const sameTerms = (a: Purchases | undefined, b: Purchases) => !!a && JSON.stringify([a.rule, a.open, a.proposed.map((x) => [x.offer, x.amount, x.reason])]) === JSON.stringify([b.rule, b.open, b.proposed.map((x) => [x.offer, x.amount, x.reason])]);
 
 /** Records what the month's buying came to on the governing desk, and says so in the business log. */
-export function recordPurchases(s: GameState, out: PurchaseResults) {
+export function recordPurchases(s: GameState, out: PurchaseResults, outcomes?: PurchaseOutcome[]) {
   const d = s.entityBooks?.syndications?.find((x) => x.plan?.purchase), p = d?.plan?.purchase;
   if (!d || !p) return;
+  if (outcomes) {
+    if (p.outcomes) throw new RangeError('Duplicate purchase results');
+    p.outcomes = structuredClone(outcomes);
+  }
   p.bought = out.bought;
   p.diligence = out.diligence;
   p.declined = out.declined;
   const b = s.businesses.cases.find((x) => x.id === d.id);
-  if (b && (out.bought || out.diligence || out.declined))
+  if (b && outcomes) {
+    for (const row of outcomes) if (row.right !== 'absent') {
+      const reason = row.look?.declined ? 'Declined' : !row.look ? row.unfunded ? 'Review unaffordable' : 'No available bid'
+        : row.overLimit ? 'Borrower limit' : row.unfunded ? 'Insufficient funds' : row.principal < row.amount ? 'Unavailable remainder' : 'Filled';
+      log(s, b, 'Order ' + row.offer + ' for ' + row.amount + ' cents. ' + reason + '. Review ' +
+        (row.look ? row.look.cost + ' cents' : 'skipped') + '. Bought ' + row.principal + ' cents for ' + row.consideration + ' cents.', !!row.look?.declined);
+    }
+  } else if (b && (out.bought || out.diligence || out.declined))
     log(s, b, 'Bought ' + out.bought + ' cents of parts the player signed for, after looking for ' + out.diligence + '. Walked away from ' + out.declined + '.', out.declined > 0);
 }
 
@@ -519,9 +548,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * into and bought must be the signed orders for parts then on offer and no others: the rule
  * added none and took none away.
  */
-function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): boolean {
+export function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase' | 'quoted'>): boolean {
   const p = h.purchase;
-  if (!p) return false;
+  if (!p) return h.quoted !== undefined;
   const levels = c.config.programs.participations.diligence, r = p.rule;
   const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
   // bank/capital.ts can report negative total capital for an open bank.
@@ -531,6 +560,50 @@ function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): bool
   const facts: BuyFacts = { month: p.month, legal: p.legal, house: p.house, capital: p.capital, outstanding: p.outstanding, open: p.open };
   const offers = (rows: readonly { offer: number; tier: number; offered: number }[]): KnownOffer[] => rows.filter((x) => x.tier >= 0).map((x) => ({ id: x.offer, tier: x.tier, amount: x.offered, expires: p.month }));
   if (!same(p.proposed, proposeTerms(r, facts, offers(p.proposed))) || !same(p.signed, judgeOrders(r, facts, p.signed, offers(p.signed)))) return true;
+  if (h.quoted !== undefined || p.outcomes !== undefined) {
+    if (!Array.isArray(h.quoted) || !h.quoted.length || !Array.isArray(p.outcomes) ||
+      p.outcomes.length !== p.signed.length || new Set(p.signed.map(x => x.offer)).size !== p.signed.length) return true;
+    let bought = 0, declined = 0, cost = 0, at = 0;
+    const titles = new Set<string>();
+    for (const [i, x] of p.signed.entries()) {
+      const y = p.outcomes[i], level = levels[x.diligence];
+      if (!y || !level || !whole(x.amount) || !x.amount || x.offer !== y.offer || x.amount !== y.amount || x.diligence !== y.diligence ||
+        ![y.principal, y.consideration, y.overLimit, y.unfunded].every(whole) ||
+        y.principal + y.overLimit + y.unfunded > x.amount || (y.principal > 0) !== (y.consideration > 0) ||
+        y.consideration !== round(y.principal * y.price)) return true;
+      const offer = p.proposed.find(z => z.offer === x.offer);
+      if (x.outside === 'Offer') {
+        if (offer || y.right !== 'absent' || y.look !== null || y.product !== -1 || y.price || y.title || y.principal || y.overLimit || y.unfunded) return true;
+        continue;
+      }
+      if (!offer || offer.tier !== x.tier || offer.offered !== x.offered || x.amount > x.offered ||
+        !c.loans[y.product] || !Number.isFinite(y.price) || y.price <= 0 || y.principal > p.house) return true;
+      if (y.right === 'outside') {
+        if (!y.look || y.price !== 1 || y.title !== '' || !c.participationProduct.includes(y.product)) return true;
+      } else {
+        const quote = h.quoted[at++];
+        if (!quote || (y.right !== 'part' && y.right !== 'whole') || quote.offer !== x.offer || quote.right !== y.right ||
+          quote.tier !== x.tier || quote.offered !== x.offered || quote.product !== y.product || quote.price !== y.price ||
+          !quote.borrower || !quote.lead.startsWith('bank:') || !Number.isFinite(quote.coupon) || !(quote.remaining > 0) ||
+          !whole(quote.expires) || quote.expires < p.month || typeof y.title !== 'string' ||
+          (y.principal ? !y.title.startsWith(p.month + ':lot:' + quote.lead.slice(5) + ':') ||
+            !y.title.endsWith(y.right === 'part' ? ':part' : ':whole:player') || titles.has(y.title) : y.title !== '')) return true;
+        if (y.title) titles.add(y.title);
+      }
+      if (y.look === null) {
+        if (y.principal || y.overLimit || (y.unfunded && !level.cost)) return true;
+      } else {
+        if (!y.look || y.look.cost !== round(level.cost * 100) || typeof y.look.declined !== 'boolean') return true;
+        cost += y.look.cost;
+        if (y.look.declined) {
+          if (y.principal || y.overLimit || y.unfunded) return true;
+          declined += x.amount;
+        }
+      }
+      bought += y.principal;
+    }
+    return at !== h.quoted.length || p.diligence !== cost || p.bought !== bought || p.declined !== declined;
+  }
   const carried = p.signed.filter((x) => x.outside !== 'Offer');
   const looked = carried.reduce((n, x) => n + round((levels[x.diligence]?.cost ?? 0) * 100), 0);
   return p.diligence !== looked || p.bought + p.declined > carried.reduce((n, x) => n + Math.min(x.amount, x.offered), 0);
