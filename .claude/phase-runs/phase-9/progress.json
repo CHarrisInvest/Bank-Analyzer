@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 465,
+  "sequence": 466,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:07:00.727Z"
+    "heartbeat": "2026-12-22T11:09:04.688Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "3d4539278341f99c63b0dc1cf35406241dc1b870",
+  "candidate": "7d755f1141be067a27885819a393f1b05624ac21",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -556,6 +556,13 @@
       "blob": "fcf85413d6eaf76ce7a6f3444b6fba3ac9b71b50",
       "bytes": 12057,
       "sha256": "53dcd543eeb972b2acc3c10401ae50b5d97422c573eda8aae120b4c1df6ab2bb"
+    },
+    {
+      "path": "denovo/packages/sim/test/retained-positions.test.ts",
+      "mode": "100644",
+      "blob": "a9d29802ee573f170299a627e72685dfbe32afff",
+      "bytes": 17199,
+      "sha256": "8b0bb82528dde8f7a0589e3308dc5104d5fb72ac44e34878a9fcb84a37ca2f90"
     },
     {
       "path": "denovo/packages/sim/test/retained-runoff.test.ts",
@@ -4351,8 +4358,8 @@
     "ciCheck": null,
     "nextAction": "C26a witnessed workout and payoff lint, 38 tests and sim typecheck passed. C27 split positions for AI index, exposures and budgets per scope. Pause before checks."
   },
-  "parent": "fc0d9d28cda94864be3738a4b69a76952b441e7c",
+  "parent": "4a83b8ee4cfba9bc954cc0c9d5a204e575c81d4c",
   "event": "autosave",
-  "nonce": "3651393e-9936-4b8c-8ce4-febd8eba69ae",
-  "recordedAt": "2026-12-22T11:07:00.727Z"
+  "nonce": "a557c3fb-01e1-4107-a54e-a2b828dcc33e",
+  "recordedAt": "2026-12-22T11:09:04.688Z"
 }
