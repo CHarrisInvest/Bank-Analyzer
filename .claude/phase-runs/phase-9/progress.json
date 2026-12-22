@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 472,
+  "sequence": 473,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:23:49.338Z"
+    "heartbeat": "2026-12-22T11:24:47.702Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "d5f43087ea20b1567541ac54d29993c3a14dbf56",
@@ -4342,6 +4342,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c27-sim.json"
+      },
+      {
+        "id": "s27-c28-eslint",
+        "command": "pnpm exec eslint packages/sim/src/industry/matched-book.ts packages/sim/src/industry/month.ts packages/sim/src/industry/retained-parts.ts packages/sim/src/bank/retained-runoff.ts packages/sim/test/retained-settlement.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c28-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/retained-settlement.test.ts packages/sim/test/matched-book.test.ts packages/sim/test/loan-funding.test.ts packages/sim/test/retained-positions.test.ts packages/sim/test/retained-exit.test.ts packages/sim/test/led-settlement.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c28-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4412,10 +4427,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C27 positions lint, 53 tests and sim typecheck passed. C28 open-panel accounting for retained sales after service per scope. Pause before checks."
+    "nextAction": "Run c28 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "f79b9ccca9f2444509ed7cda49b880e5d8ed72f9",
-  "event": "autosave",
-  "nonce": "7567e560-b072-45c4-87fb-d78ca90ed9cd",
-  "recordedAt": "2026-12-22T11:23:49.338Z"
+  "parent": "fe4ebcadd37b53813c92b96453fcde9dd754d1d5",
+  "event": "save",
+  "nonce": "32eb12ab-0dad-44e3-be7b-46d60380f6ba",
+  "recordedAt": "2026-12-22T11:24:47.702Z"
 }
