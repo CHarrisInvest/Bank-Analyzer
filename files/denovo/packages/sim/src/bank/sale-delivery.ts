@@ -10,7 +10,7 @@ import type { IndustrySettlement } from '../industry/matched-book';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
 import { playerLots } from './loan-inventory';
-import { gradeOf } from './material';
+import { cellOf, gradeOf, PAYING, type MaterialBook } from './material';
 
 type State = Parameters<typeof playerLots>[1];
 type Signed = NonNullable<ReturnType<typeof lockLoanOrders>>;
@@ -55,6 +55,23 @@ function paying(g: LoanGrid, cell: number) {
   return amount(amount(Number(g.balance[cell])) - amount(lateIn(g.late, cell)));
 }
 
+// The credit pass applies misses only to the pooled, seasoned, unmodified
+// portion. Remove separately tracked material loans from that denominator
+// and from the observed 30-day entries, including a whole file on offer.
+function individuals(g: LoanGrid, m: MaterialBook, month: number) {
+  const kept = new Map<number, { paying: number; behind: number }>();
+  for (const loan of m.loans) {
+    if (loan.made === month) continue;
+    const cell = cellOf(g, m, loan);
+    const row = kept.get(cell) ?? { paying: 0, behind: 0 };
+    if (loan.stage === PAYING) row.paying = amount(row.paying + amount(loan.balance));
+    if (loan.stage === LATE.missed || loan.stage === LATE.troubled)
+      row.behind = amount(row.behind + amount(loan.balance));
+    kept.set(cell, row);
+  }
+  return kept;
+}
+
 function key(cell: number, material?: number) {
   return material === undefined ? 'pool:' + cell : 'file:' + material;
 }
@@ -96,7 +113,10 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
   const aged = (cell: number) => roll && cell % prior.buckets < last ? cell + 1 : cell;
   const lots = playerLots(c, opening, instructions, reserved);
   check(opening !== s && opening.meta.monthIndex === month && lots.length === locked.lots.length &&
-    lots.every((x, i) => locked.lots[i] && sameLot(x, locked.lots[i])));
+    lots.every((x, i) => {
+      const copy = locked.lots[i];
+      return copy && sameLot(x, copy);
+    }));
   const sources = new Map(lots.map(l => [key(l.cell, l.material), l]));
   const claims = new Map<number, number>();
   function reserve(target: Map<number, number>, cell: number, n: number) {
@@ -143,7 +163,9 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
       const lot = original.listing.lot;
       const balloon = Number(c.loanRules.balloonQuarter[lot.product]);
       const due = roll && balloon > 0 && bucket >= balloon;
-      const coupon = Number(g.coupon[cell]);
+      // In the terminal merge the weighted average is no longer a
+      // source-specific quote. Preserve the sealed note coupon there.
+      const coupon = roll && bucket === last ? lot.coupon : Number(g.coupon[cell]);
       check(Number.isFinite(coupon) && coupon >= 0 && paying(g, cell) === (due ? 0 : before));
       // An incoming vintage or new production must never extend the
       // contractual life of the slice bid upon.
@@ -156,13 +178,17 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
       period();
       check(!ran);
       ran = true;
+      const kept = individuals(g, material, month);
       const survivors = positions.map(row => {
         const { cell, bucket, before, due, original } = row;
         const fresh = bucket ? 0 : amount(Number(g.fresh[cell / g.buckets]));
         const after = amount(paying(g, cell) - fresh);
+        const pooled = Math.max(0, after - (kept.get(cell)?.paying ?? 0) - amount(g.modified?.[cell] ?? 0));
         const principal = original.listing.lot.principal;
+        if (!due && !fresh && !(roll && bucket === last) && after)
+          check(g.coupon[cell] === row.coupon && g.remTerm[cell] === row.remaining);
         const limit = due ? 0 : mulDivFloor(principal, Math.min(before, after), before);
-        return { ...row, after, limit, rate: g.coupon[cell], term: g.remTerm[cell], fresh };
+        return { ...row, pooled, limit, rate: g.coupon[cell], term: g.remTerm[cell], fresh };
       });
       function prepare(additional: Claims): WholeSales | Refusal {
         period();
@@ -172,9 +198,10 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
         const lots = playerLots(c, { ...s, meta: { monthIndex: month + 1 } }, instructions, reserved,
           (cell, file) => pledged.add(key(cell, file)));
         const available = new Map(lots.map(l => [key(l.cell, l.material), l]));
+        const files = individuals(g, material, month);
         const taken = new Map<number, number>(), deliveries: WholeSale[] = [];
         for (const row of survivors) {
-          const { original, cell, file, limit, coupon, remaining, after } = row;
+          const { original, cell, file, limit, coupon, remaining, pooled } = row;
           check(g.coupon[cell] === row.rate && g.remTerm[cell] === row.term && g.late &&
             (row.bucket || g.fresh[cell / g.buckets] === row.fresh));
           const id = key(cell, file?.id), now = available.get(id);
@@ -192,7 +219,8 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
             // less all possible new misses and troubled entries survives.
             const at = cell * LATE_SLOTS;
             const late = amount(Number(g.late[at + LATE.missed])) + amount(Number(g.late[at + LATE.troubled]));
-            const covered = mulDivFloor(limit, Math.max(0, after - late), after);
+            const entered = Math.max(0, late - (files.get(cell)?.behind ?? 0));
+            const covered = pooled ? mulDivFloor(Math.min(limit, pooled), Math.max(0, pooled - entered), pooled) : 0;
             const used = taken.get(cell) ?? 0;
             stock = Math.min(covered, amount(stock - used));
             if (!stock) return refusal;

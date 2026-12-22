@@ -150,6 +150,7 @@ export function advanceLoanMonth(state: GameState, runner: TickRunner<GameState>
           if (match.shortfall) Object.freeze(match.shortfall);
           Object.freeze(match);
         }
+        Object.freeze(bids.matches);
         const whole = [...matched.keys()].filter(m => m.listing.lot.owner === 'player' && m.listing.right === 'whole');
         if (whole.length) {
           check(lock.signed);
