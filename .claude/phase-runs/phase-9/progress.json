@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 268,
+  "sequence": 269,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:02:35.258Z"
+    "heartbeat": "2026-12-22T00:05:19.113Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
@@ -469,6 +469,13 @@
       "sha256": "c893db01e36da73977db4ee0c97872e093b1881a4c57adba781e93e18030bab1"
     },
     {
+      "path": "s27-c1-control-check.md",
+      "mode": "100644",
+      "blob": "2cee741db91fbda6fddace45743a71e85e7cc7b4",
+      "bytes": 1705,
+      "sha256": "9e4a07fb0f41a16999d98ee913f501adcc510a6fa15d92f74e86dd6311c0986a"
+    },
+    {
       "path": "s27-c1-franchise.json",
       "mode": "100644",
       "blob": "cd1d09ab343506ce231f53375967c92827c68406",
@@ -481,6 +488,13 @@
       "blob": "81eccb2ec352bc2b07d306777a15a06cc4ecc1dd",
       "bytes": 1661,
       "sha256": "308af69d2148807529a7b5a25aa01bc5f503b999e381ccf20b9d27fe93bc841e"
+    },
+    {
+      "path": "s27-c1-idlebase.json",
+      "mode": "100644",
+      "blob": "58e6e19b9cf4b9ce8f499bedb940dc5b72c11310",
+      "bytes": 550,
+      "sha256": "74341c822eefd1ec573ee6c64e50af3410ba2bacfea9559dd12986e06c46c8ea"
     },
     {
       "path": "s27-c1-idlefranchise.json",
@@ -1801,7 +1815,9 @@
       {
         "id": "s27-c1-idlebase",
         "command": "pnpm exec vitest run packages/sim/test/franchise.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c1-idlebase.json"
       }
     ],
     "decisions": [
@@ -1846,7 +1862,8 @@
       "C1 bounded handoff verified on 32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090. No C verdict. Clean detached Stage 26 control removed. See s27-c1-stop.md. Preserve all five spent attempts.",
       "The owner decision requested at C1 is resolved by s27-matched-approval.md. The inherited timing failure still requires investigation.",
       "On resumption, checks for competing processes and vmstat 2 5 after startup show an idle window, 98.6% idle, 1.2% host steal, zero additional cgroup throttling. New diagnostic verifies the full franchise file on unchanged 32e7dbf0 with simultaneous steal measurements. Original 20s limit, VITEST_MAX_WORKERS=1. No chain or supplied games.",
-      "Unchanged candidate passed the full franchise file under original limit 27/27, real capture exit 0. See s27-c1-idle-check.md. Host scheduling variable. Preserve all preceding timeouts, use real subprocess receipts, and reserve W13 for idle hardware."
+      "Unchanged candidate passed the full franchise file under original limit 27/27, real capture exit 0. See s27-c1-idle-check.md. Host scheduling variable. Preserve all preceding timeouts, use real subprocess receipts, and reserve W13 for idle hardware.",
+      "Control diagnostic complete. Official Stage 26 repeated 22057ms timeout at franchise.test.ts:451, 26/27. Stage 27 candidate 27/27. Preserve all timing results in s27-c1-control-check.md. Variable host steal requires readiness checks before W13. No deadlines changed and no stage-wide pass."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -1857,19 +1874,18 @@
       "Batch A 20 s CI timeout history: retain, no timeout change",
       "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)",
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
-      "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md."
+      "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
+      "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [
-      "Complete the paired unchanged Stage 26 franchise diagnostic after candidate pass. No performance waiver."
-    ],
+    "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Offline frozen install passed on clean c5c44b2dd960b032f30c1cddab0eb51599da1766 under /workspace/scratch/stage27/matched-control. Capture the same franchise file, original limits."
+    "nextAction": "Continue approved C with a fresh bounded builder for matched-loan records, buyer basis and exact shared receipts. Five fixes spent. All other C requirements remain."
   },
-  "parent": "8c973fbbb1ad08488f95d7d1fac328f6efb2c75c",
+  "parent": "7c3775e6115f660d99f45ae29a68f4b0a5cf5f30",
   "event": "save",
-  "nonce": "dff98de1-62fd-4d13-b364-83419bbd775c",
-  "recordedAt": "2026-12-22T00:02:35.258Z"
+  "nonce": "16ebe05b-f6b8-4410-a395-e6b93f10e76e",
+  "recordedAt": "2026-12-22T00:05:19.113Z"
 }

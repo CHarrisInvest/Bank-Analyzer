@@ -1,0 +1,20 @@
+{
+  "id": "s27-c1-idlebase",
+  "argv": [
+    "pnpm",
+    "exec",
+    "vitest",
+    "run",
+    "packages/sim/test/franchise.test.ts"
+  ],
+  "cwd": "/workspace/scratch/stage27/matched-control/denovo",
+  "tip": "7c3775e6115f660d99f45ae29a68f4b0a5cf5f30",
+  "candidate": "32e7dbf0ee62b32aa86ded28cd8afa4bfeaea090",
+  "started": "2026-12-22T00:03:03.061Z",
+  "wrapperPid": 196875,
+  "pid": 197264,
+  "finished": "2026-12-22T00:04:39.083Z",
+  "exit": 1,
+  "signal": null,
+  "logSha256": "f65572a94aac0ccb46f3844eb1f5a5e895862db828650cf05a746cbfe52db7f8"
+}
