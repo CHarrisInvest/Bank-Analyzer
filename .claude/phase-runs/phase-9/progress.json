@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 297,
+  "sequence": 298,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:28:00.002Z"
+    "heartbeat": "2026-12-22T01:32:05.223Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "d2a2e7ac30d37d996097bd2317e556dd0a1041b1",
+  "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -84,9 +84,9 @@
     {
       "path": "denovo/packages/sim/src/bank/matched-sales.ts",
       "mode": "100644",
-      "blob": "6f74356b6602bc4633c4195abc4f5a7471cf6d3e",
-      "bytes": 9350,
-      "sha256": "aea04d2788bd2b75dc402d45fdec0d9ccf5a5994c4a9376b13312a1655faaff8"
+      "blob": "98c3576aebac8c1fa50082a3876bab8355ad25ec",
+      "bytes": 9950,
+      "sha256": "0146013e9a207450b30901bbc741831b0cbb63bf7a27aa3dadf2d9aa886ffad2"
     },
     {
       "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
@@ -234,6 +234,13 @@
       "blob": "d84aa01698d7b1b9e4a5c80b0dad1c630a7c6956",
       "bytes": 13564,
       "sha256": "9861aad91461af2af0bf5fb2a049f517b872af1efe1ce03ff520550c118b5894"
+    },
+    {
+      "path": "denovo/packages/sim/test/matched-sales.test.ts",
+      "mode": "100644",
+      "blob": "5eaa86e6474fe905f065903903a9c82df1224f89",
+      "bytes": 16244,
+      "sha256": "7e05e767ddfa99e7faacd08102616e090fbf6d45d62be8513f584cf37d477a49"
     },
     {
       "path": "docs/spec/STATUS.md",
@@ -2239,8 +2246,8 @@
     "ciCheck": null,
     "nextAction": "Initial C5 player whole sales and ordinary trust reserve protection. Verify actual industry settlement and buyer and seller cash. Pause before checks."
   },
-  "parent": "67576187d42c4e2f3062436aa225add29150c9a6",
+  "parent": "c5903801575736b25f95811ab3524b24be184bb0",
   "event": "autosave",
-  "nonce": "5f98ca19-d060-4590-8bdd-d9c7cb9b1377",
-  "recordedAt": "2026-12-22T01:28:00.002Z"
+  "nonce": "c7aa507c-ee79-41e6-adc5-988b0df47b1c",
+  "recordedAt": "2026-12-22T01:32:05.223Z"
 }

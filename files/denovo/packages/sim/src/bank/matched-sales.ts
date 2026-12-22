@@ -39,7 +39,7 @@ function verify(row: Settlement['issued'][number], delivery: Delivery) {
   const { lot, month } = listing;
   check(listing.right === 'whole' && !delivery.opening && !row.accrued.length &&
     remaining === lot.remaining && stock === lot.principal && fills.length > 0);
-  const buyers = new Set();
+  const buyers = new Set<(typeof fills)[number]['buyer']>();
   let cash = 0, sold = 0, rights = 0;
   for (const { buyer, price, principal, consideration } of fills) {
     check(!buyers.has(buyer) && buyer !== 'player' && amount(principal) > 0 &&
@@ -72,6 +72,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
   deliveries: IndustrySettlement['deliveries'], result: Settlement): void {
   const { bank } = s, { loans, ledger } = bank, { grid, material, sales } = loans;
   const month = openPeriod(ledger);
+  check(result.issued.length === deliveries.length);
   const pending = new Map<string, Delivery>();
   for (const d of deliveries) {
     const { lot, month: date, right } = d.match.listing;
@@ -80,17 +81,24 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
     check(date === month && right === 'whole' && !pending.has(id));
     pending.set(id, d);
   }
-  const issued = result.issued.filter(x => x.ticket.startsWith(month + ':lot:player:'));
+  const issued = result.issued.filter(x => x.ticket.includes(':lot:player:'));
   if (!pending.size && !issued.length) return;
   check(!!locked && locked.month === month && s.meta.monthIndex === month &&
     !checkLoanLedger(c, bank).length && issued.length === pending.size);
   // Even a divisible pool whose surviving face covers the same fill again
   // may settle only once. Keep the open journal through the whole batch.
   check(!entriesBetween(ledger, month, month).some(e => e.source === 'loans.poolSold' && e.phase === 'corporate'));
-  // A reads the preceding close. At delivery the current month's fresh
+  // playerLots reads the prior close. At delivery this month's fresh
   // balance includes all individual loans made this month.
   const available = playerLots(c, { ...s, meta: { monthIndex: month + 1 } }, locked.sales.instructions, reserved);
   const sources = new Map(available.map(l => [ticket(month, l), l]));
+  check(sources.size === available.length);
+  // Stable ceiling across a vintage roll. The caller must also tie each
+  // surviving vintage to the opening lots that actually aged into it.
+  const line = (l: LoanLot) => l.product + ':' + l.tier + ':' + (l.material ?? 'pool');
+  const ceiling = new Map<string, number>();
+  for (const l of locked.lots) if (l.whole)
+    ceiling.set(line(l), amount((ceiling.get(line(l)) ?? 0) + l.principal));
   const removed = new Set<number>();
   const next = { ...loans, grid: { ...grid, balance: grid.balance.slice() }, material: { ...material },
     allowance: loans.allowance.slice(), provision: loans.provision.slice(), deferredFees: loans.deferredFees.slice(),
@@ -104,6 +112,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
     check(!!delivery && !!source && source.whole && sameLot(source, delivery.match.listing.lot));
     pending.delete(row.ticket);
     verify(row, delivery);
+    ceiling.set(line(source), amount((ceiling.get(line(source)) ?? 0) - row.sold));
     const { product: p, material: id, cell } = source;
     const product = c.loans[p];
     check(!!product);
