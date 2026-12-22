@@ -256,7 +256,7 @@ export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
 /** Messages for every way a bank's books disagree with its ledger; empty when they tie. */
 export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false): string[] {
   const failures = checkLedger(catalog.chart, bank.name, bank.ledger,projection);
-  const { ledger, loans, deposits, securities } = bank;
+  const { loans, deposits, securities } = bank;
   const { grid, sales } = loans;
   const { tie, total } = ledgerChecks(catalog, bank, failures);
   failures.push(...checkLoanLedger(catalog, bank));

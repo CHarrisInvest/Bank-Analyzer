@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 291,
+  "sequence": 292,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:15:23.852Z"
+    "heartbeat": "2026-12-22T01:17:28.350Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "8fe4955f789f4c6939ab58e19cb854f5836f8580",
+  "candidate": "eb0eb1c6374202115b94e1c1e045e972e6751492",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -49,9 +49,9 @@
     {
       "path": "denovo/packages/sim/src/bank/bank.ts",
       "mode": "100644",
-      "blob": "061f53f4b9a5f9d8c90dd40fb32a12052d24869a",
-      "bytes": 24398,
-      "sha256": "20f7edfc894f4db18229ad6409b6663a702869cea0322ae6c5aec454d13aed6d"
+      "blob": "667e4a49a0c7f43f60a8e340c76761726c437f65",
+      "bytes": 24390,
+      "sha256": "67a28823dc32e58809f16eb94e018ef3eee64b6b112671e679a956f8bd4b4051"
     },
     {
       "path": "denovo/packages/sim/src/bank/capital.ts",
@@ -73,6 +73,13 @@
       "blob": "190f606b9cb94611ec3f03488f299d733a6c8f54",
       "bytes": 10118,
       "sha256": "0f38849e18708fff9b24d4cc7b9854f08c9d0fe67fe66d0bac28aaeb7919ae93"
+    },
+    {
+      "path": "denovo/packages/sim/src/bank/matched-book.ts",
+      "mode": "100644",
+      "blob": "35a30cc4091a3150d08858371e8c5fb389d43025",
+      "bytes": 10962,
+      "sha256": "1257385f5366fc6dd2eb54505418001a49cdb548abc68a6d93466be9c87804bc"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -2162,8 +2169,8 @@
     "ciCheck": null,
     "nextAction": "Resume C4 unchanged with fresh c4a builder, supervised edits and new checks. Pause before running tests."
   },
-  "parent": "b8ecc5a35f6b9b13da86da175779ccb9c319045c",
+  "parent": "0ae0b1e23a86c4149bc8ece00b049dfaa851378c",
   "event": "autosave",
-  "nonce": "e2b7b691-164b-4833-bf2d-69ab80fae9f9",
-  "recordedAt": "2026-12-22T01:15:23.852Z"
+  "nonce": "e642e142-5328-4ccd-8748-b817000c8b3b",
+  "recordedAt": "2026-12-22T01:17:28.350Z"
 }
