@@ -1,6 +1,6 @@
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
 import { cents } from '../core/money';
-import { matchedBalances, type MatchedLoan } from './matched-loans';
+import { positionBalances, type MatchedLoan } from './matched-loans';
 import type { Placement } from './placement';
 import type { IndustryCoverage } from './ratings';
 /**
@@ -45,7 +45,9 @@ export function indexRights(model: IndustryModel, state: IndustryState, rights: 
     const source = model.books[book];
     if (!source || seen.has(loan.id)) throw new RangeError('Invalid matched right');
     seen.add(loan.id);
-    const balances = matchedBalances(loan);
+    const balances = positionBalances(loan);
+    if (loan.placements && loan.shares.some(s => typeof s.original === 'number' && s.original >= model.count))
+      throw new RangeError('Invalid original participant');
     loan.shares.forEach(({ owner, basis }, i) => {
       if (typeof owner !== 'number') return;
       if (state.closed[owner] !== -1) throw new RangeError('Invalid matched holder');

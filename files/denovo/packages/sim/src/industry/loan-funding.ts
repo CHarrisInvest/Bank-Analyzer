@@ -6,7 +6,7 @@ import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanReservations } from './loan-bids';
 import { marketBook, type BankOrders } from './loan-market';
 import type { IndustrySettlement } from './matched-book';
-import { matchedBalances } from './matched-loans';
+import { marketPositions } from './retained-parts';
 import type { IndustryModel } from './model';
 import type { IndustryFunding, OpenIndustryMonth } from './month';
 import type { IndustryState } from './state';
@@ -42,10 +42,11 @@ function add<K>(totals: Map<K, number>, key: K, value: number) {
 
 // Same holder can own several slots after assumption. Count gross remaining
 // principal, never basis, claims or the player's material file.
-function exposures(state: IndustryState) {
+function exposures(model: IndustryModel, state: IndustryState, order: IndustrySettlement, month: number) {
   const names = new Map<string, number>();
-  for (const { loan } of state.matched?.rights ?? []) {
-    const balances = matchedBalances(loan);
+  for (const { book, loan } of state.matched?.rights ?? []) {
+    if (loan.placements !== undefined) check(loan.month === month);
+    const balances = marketPositions(loan, book, { catalog: order.catalog, model });
     loan.shares.forEach(({ owner }, i) => {
       const balance = amount(Number(balances[i]));
       if (typeof owner === 'number' && balance) add(names, owner + ':' + loan.listing.borrower, balance);
@@ -63,7 +64,7 @@ function commitments(model: IndustryModel, state: IndustryState, order: Industry
   const plans = new Map(opening.plans.map(p => [p.bank, p]));
   check(plans.size === opening.plans.length);
   const parties = new Map<InstId, ReturnType<typeof counterparty>>();
-  const prior = exposures(state);
+  const prior = exposures(model, state, order, month - 1);
   const seen = new Set<string>();
   for (const { buyer, borrower, principal } of opening.exposure) {
     if (buyer === 'player') continue;
@@ -165,7 +166,7 @@ export function fundLoanTrades(model: IndustryModel, state: IndustryState, tick:
   const refusals: FundingRefusal[] = [];
   const { config } = order.catalog;
   function inspect(stage: FundingRefusal['stage']) {
-    const current = stage === 'funded' && parties.length ? exposures(state) : undefined;
+    const current = stage === 'funded' && parties.length ? exposures(model, state, order, order.month) : undefined;
     for (const party of parties) {
       const { bank } = party.plan;
       const restriction = standing(model, state, bank);

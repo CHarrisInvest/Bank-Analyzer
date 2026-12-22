@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 464,
+  "sequence": 465,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:02:35.315Z"
+    "heartbeat": "2026-12-22T11:07:00.727Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "09fa8596e53c67fba191b71c70b92902a61e514e",
+  "candidate": "3d4539278341f99c63b0dc1cf35406241dc1b870",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -154,9 +154,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-mandates.ts",
       "mode": "100644",
-      "blob": "2d2e3ba2fefffd69ef891a7ae6a84f559852c3f3",
-      "bytes": 14746,
-      "sha256": "aca03e2bf657600ecdefd5e266cbed76ba7cdb4f8d7a49470a8facd5651d8324"
+      "blob": "55bede374e04922d2de0fcb26a30e80eadbb4748",
+      "bytes": 15270,
+      "sha256": "1360a47a730150c5ab8b04e3fa0457121904ce2ba3406034e87ba9d7cfb5c872"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-orders.ts",
@@ -259,9 +259,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "9cbcf67c6b3e3faf8375e675c4dc51e5eb667090",
-      "bytes": 19397,
-      "sha256": "1868933a529248b1a7261f8de9ea025dbe5d75233e6c394efbec204a90b8f214"
+      "blob": "6deb1d324c957dfe80ddaa553ac92892b95bb4ef",
+      "bytes": 25262,
+      "sha256": "e04138e05a7ef4e1f3ad57703f1c672d5a345a993600a1bfd1e585209368bd7c"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -280,9 +280,9 @@
     {
       "path": "denovo/packages/sim/src/industry/loan-funding.ts",
       "mode": "100644",
-      "blob": "405cb967611e7b8ac7269d10cd6f1e2723604c9c",
-      "bytes": 10439,
-      "sha256": "be137576bc5d8fff3a01fd1d489acfb945c622489c93c0fa5bab096b8bfb98b6"
+      "blob": "8e7ec84bfe1e0e0b196ba4a23fd2cd1c2dff37cc",
+      "bytes": 10671,
+      "sha256": "ac2f5ab3f483a56eeeac1e2fae83c436e1b249a98500cfac131d7ab7bb2d7e28"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-market.ts",
@@ -308,9 +308,9 @@
     {
       "path": "denovo/packages/sim/src/industry/matched-loans.ts",
       "mode": "100644",
-      "blob": "561e8408ca5af2c42a7c13fd3bcbff501d23f552",
-      "bytes": 16409,
-      "sha256": "0534f2f9ec68db08f9a2d3c5cf4b65dea1aafb87c89b079e47ce0d5e656b0012"
+      "blob": "d718360682f28ca75411442afa19e6ebeafa8aa1",
+      "bytes": 16749,
+      "sha256": "3c05cb1f294952226d49dd63a4473e8f731f821c2ba8293c068e57e64d5059a3"
     },
     {
       "path": "denovo/packages/sim/src/industry/month.ts",
@@ -322,16 +322,16 @@
     {
       "path": "denovo/packages/sim/src/industry/retained-parts.ts",
       "mode": "100644",
-      "blob": "c784a1449d1a58d02426f4e8999a1a350e2e9f60",
-      "bytes": 13054,
-      "sha256": "d640955e653a3cfcb38d3f55797a38198d18f1b1e1537a1591fb2d59af6c72a2"
+      "blob": "ec13297473e16c29f3771279ed0adf95a94c094b",
+      "bytes": 9983,
+      "sha256": "e364a377eea4f577b00b7b81e00f6e5da45ef20b4ffd8babb20b69aee0ba9cfc"
     },
     {
       "path": "denovo/packages/sim/src/industry/state.ts",
       "mode": "100644",
-      "blob": "9f4e654e91dea34039fcc829cc34685b3058326b",
-      "bytes": 46081,
-      "sha256": "66a8b6d29e4cd07feb2733cba1dfded2872a2bc48918ce94489aacb18810c047"
+      "blob": "d4eecf5993ba73890a02dc7c55e8790be6cc8fda",
+      "bytes": 46254,
+      "sha256": "422deca0ef4e0cb7e84736924d440b91f0d789ae7ddfd8c038357d65994d3234"
     },
     {
       "path": "denovo/packages/sim/src/kernels/loan-kernels.ts",
@@ -4351,8 +4351,8 @@
     "ciCheck": null,
     "nextAction": "C26a witnessed workout and payoff lint, 38 tests and sim typecheck passed. C27 split positions for AI index, exposures and budgets per scope. Pause before checks."
   },
-  "parent": "4b14419785e58e7deb2aede571660b73c24cdef6",
-  "event": "save",
-  "nonce": "06acbccd-13ad-4a9a-8b35-8c3547d614d3",
-  "recordedAt": "2026-12-22T11:02:35.315Z"
+  "parent": "fc0d9d28cda94864be3738a4b69a76952b441e7c",
+  "event": "autosave",
+  "nonce": "3651393e-9936-4b8c-8ce4-febd8eba69ae",
+  "recordedAt": "2026-12-22T11:07:00.727Z"
 }

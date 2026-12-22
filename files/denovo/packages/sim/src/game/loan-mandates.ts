@@ -6,7 +6,9 @@ import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER } from '../core/time';
 import type { LoanLook, LoanMatch, LoanReservations } from '../industry/loan-bids';
 import { marketBook, quarterlyLoanMarket, type BankOrders } from '../industry/loan-market';
-import { matchedBalances } from '../industry/matched-loans';
+import { marketPositions } from '../industry/retained-parts';
+import { PAYING } from '../bank/material';
+import { LATE } from '../kernels/loan-grid';
 import type { IndustryModel } from '../industry/model';
 import type { IndustryRuns } from '../industry/runs';
 import { validRights, type IndustryRights, type IndustryState } from '../industry/state';
@@ -37,7 +39,8 @@ function add(rows: Map<string, Exposure>, buyer: Exposure['buyer'], borrower: st
 /** Only exact known names. Neither grid has identities for the ordinary
  * pooled stock. Basis, claims and the original face are not advances still
  * on book. A primary's player slot describes the same material file. */
-export function openingLoanExposure(month: number, material: Pick<MaterialBook, 'loans'>, rights: IndustryRights['rights']) {
+export function openingLoanExposure(month: number, material: Pick<MaterialBook, 'loans'>, rights: IndustryRights['rights'],
+  context?: { catalog: Catalog; model: IndustryModel }) {
   amount(month);
   const rows = new Map<string, Exposure>(), seen = new Set<string>();
   const files = new Map(material.loans.map(x => [x.id, x]));
@@ -47,11 +50,11 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
     add(rows, 'player', file.borrower, file.balance);
   }
   const retained = new Set<number>();
-  for (const { loan } of rights) {
+  for (const { book, loan } of rights) {
     const { listing, primary, shares } = loan, { borrower, lot } = listing;
     check(loan.id && !seen.has(loan.id) && loan.month === month - 1 && amount(listing.month) <= loan.month);
     seen.add(loan.id);
-    const balances = matchedBalances(loan);
+    const balances = marketPositions(loan, book, context);
     if (primary) {
       const file = files.get(primary.loan);
       check(!retained.has(primary.loan));
@@ -60,6 +63,9 @@ export function openingLoanExposure(month: number, material: Pick<MaterialBook, 
         check(file && file.agent === lot.agent && file.product === lot.product && file.tier === lot.tier &&
           file.borrower === borrower && file.made === listing.month && file.balance === primary.balance &&
           file.lent === shares[0].face && file.participated === lot.partial);
+        if (loan.placements) check(file.lead === '' && file.share === file.lent / lot.principal &&
+          file.sbaSold === undefined && file.sbaSeverity === undefined && (file.stage === PAYING) === primary.paying &&
+          (file.stage === LATE.liquidation) === ('liquidating' in loan) && (!loan.claims.length || file.modified));
       } else check(!file);
     }
     // An ordinary sale of a participation may also leave its retained
@@ -132,7 +138,7 @@ export function lockLoanMandates(c: Catalog, model: IndustryModel, s: IndustrySt
     quarterlyLoanMarket(c, model, s, runs, month, mode, market.stress);
   const plans = balances(c, model, month, source).filter(p => s.closed[p.bank] === -1);
   check(validRights(model, s));
-  const exposure = openingLoanExposure(month, input.material, s.matched?.rights ?? []);
+  const exposure = openingLoanExposure(month, input.material, s.matched?.rights ?? [], { catalog: c, model });
   for (const row of exposure) check(row.buyer === 'player' || s.closed[row.buyer] === -1);
   const funds = { cash: amount(player.cash), principal: amount(player.principal), perBorrower: amount(player.perBorrower) };
   const terms = structuredClone({ month, mode, rates, market, conditions } as const);

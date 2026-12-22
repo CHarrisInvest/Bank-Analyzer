@@ -1,11 +1,11 @@
 /** Funded primary syndications (07 §§8,11,17, 9.26.2/6/35). The material
  * loan drives every slot. Slot zero is evidence of the retained piece,
  * already handled by the ordinary bank book. Only the desk takes fees. */
-import { alongside, basisPortion, claims, divideParts, groupedParts, held, type AgentEvent, type Credit, type Serviced } from '../businesses/syndication-book';
+import { alongside, basisPortion, claims, divideParts, groupedParts, held, others, type AgentEvent, type Credit, type Serviced } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
-import type { Claim, MatchedLoan } from './matched-loans';
+import type { Claim, MatchedLoan, MatchedShare, RetainedPlacement } from './matched-loans';
 
 export type LeadReading = Readonly<Pick<Credit, 'loan' | 'balance' | 'paying' | 'rate'>>;
 export interface PrimaryOpening {
@@ -94,6 +94,127 @@ function checkedBalances(loan: MatchedLoan, credit: Credit) {
   const balances = positions(credit, credit.balance);
   check(sum(balances) === loan.balance);
   return balances;
+}
+
+export function retainedTicket(month: number, material: number) {
+  return `${month}:lot:player:loan:${material}`;
+}
+
+function validateGroup(shares: readonly MatchedShare[], sale: RetainedPlacement, month: number) {
+  let last = -1, sold = 0;
+  for (const s of shares) {
+    check(typeof s.original === 'number' && amount(s.original) > last &&
+      (s.owner === 'outside' || (typeof s.owner === 'number' && amount(s.owner) >= 0)) &&
+      amount(s.face) > 0 && Number.isFinite(s.price) && s.price > 0 &&
+      amount(s.cost) > 0 && s.cost === roundHalfAway(s.face * s.price));
+    last = s.original;
+    sold = amount(sold + s.face);
+    const initial = s.cost - s.face;
+    check(cents(s.basis) >= Math.min(initial, 0) && s.basis <= Math.max(initial, 0) &&
+      (month !== sale.month || s.basis === initial));
+  }
+  check(sold === sale.placed);
+}
+
+// Reconstitute what each earlier contract sees. Both the aggregate
+// floor and each nested split are monotone. After adding a later part
+// back to the retained face, that sum is monotone too.
+function entitlements(loan: MatchedLoan, retained: number, groups: readonly RetainedPlacement[]) {
+  const { shares, listing } = loan;
+  const amounts = [amount(retained)];
+  let gross = retained;
+  for (let i = groups.length - 1; i >= 0; i--) {
+    const p = groups[i];
+    check(p);
+    const part = others(p, gross);
+    const weights = shares.slice(p.first, p.first + p.count).map(s => s.face);
+    divideParts(weights, part).forEach((value, j) => { amounts[p.first + j] = value; });
+    gross = amount(gross + part);
+  }
+  const first = loan.placements?.[0]?.first ?? shares.length;
+  const placed = listing.lot.partial;
+  const original = others({ placed, retained: listing.lot.principal - placed }, gross);
+  divideParts(shares.slice(1, first).map(s => s.face), original)
+    .forEach((value, j) => { amounts[j + 1] = value; });
+  return { amounts, gross, whole: amount(gross + original) };
+}
+
+/** Read a serviced close or a subsequent reduction in retained cents.
+ * A hypothetical reduction moves no basis and makes no accounting entry. */
+export function retainedPositions(loan: MatchedLoan, at?: number) {
+  const { placements, shares, primary, listing, month, ...rest } = loan;
+  check(primary && (placements === undefined || (Array.isArray(placements) && placements.length)));
+  const { lot, grade } = listing;
+  check(Array.isArray(shares) && Array.isArray(loan.claims) && shares[0]?.owner === 'player' &&
+    shares.slice(1).every(s => s.owner !== 'player') && typeof listing.borrower === 'string' &&
+    listing.outside === false && lot.whole === false && lot.agent !== undefined && amount(lot.agent) > 0 &&
+    amount(lot.product) >= 0 && amount(lot.tier) >= 0 && amount(lot.cell) >= 0 && lot.bucket === 0 &&
+    grade !== undefined && amount(grade) >= 0 && rate(lot.coupon) >= 0 && rate(listing.monthlyLoss) >= 0 &&
+    rate(lot.remaining) > 0 && loan.remaining === Math.max(1, lot.remaining - (month - listing.month)));
+  const groups = placements ?? [];
+  const first = groups[0]?.first ?? shares.length;
+  const initial = shares.slice(0, first);
+  let prior = listing.month, slot = amount(first), limit = amount(Number(initial[0]?.face));
+  check(first > 1 && first <= shares.length);
+  for (const [i, p] of groups.entries()) {
+    check(p.ticket === retainedTicket(p.month, primary.loan) && amount(p.month) > prior && p.month <= month &&
+      p.first === slot && amount(p.count) > 0 && p.count <= shares.length - slot &&
+      amount(p.retained) > 0 && amount(p.placed) > 0 && p.retained <= limit - p.placed &&
+      amount(p.whole) > 0);
+    validateGroup(shares.slice(slot, slot + p.count), p, month);
+    // The previous contracts must have owed precisely the recorded
+    // whole just before this particular sale, even after earlier runoff.
+    let before = amount(p.retained + p.placed);
+    for (let j = i - 1; j >= 0; j--) {
+      const earlier = groups[j];
+      check(earlier);
+      before = amount(before + others(earlier, before));
+    }
+    check(before + others({ retained: Number(initial[0]?.face), placed: listing.lot.partial }, before) === p.whole);
+    prior = p.month;
+    limit = p.retained;
+    slot += p.count;
+  }
+  check(slot === shares.length && amount(primary.balance) <= limit && (prior !== month || primary.balance === limit));
+  const current = entitlements(loan, primary.balance, groups);
+  check(current.whole === amount(loan.balance));
+  // Check the original par contract against its own gross retained
+  // reading. Later buyers cannot change its ticket, terms or par slots.
+  const source = { ...rest, shares: initial, primary: { ...primary, balance: current.gross }, listing, month };
+  const original = ledBalances(source);
+  check(original.every((face, i) => !i || face === current.amounts[i]));
+  for (let i = first; i < shares.length; i++) {
+    const face = Number(current.amounts[i]), basis = Number(shares[i]?.basis);
+    amount(face + basis);
+    check(face > 0 || !basis);
+  }
+  if (placements) {
+    const credit = creditOf(loan, true);
+    check(prior !== month || primary.paying);
+    loan.claims.forEach((note, i) => {
+      check(amount(note.month) <= month && note.event === 0 && note.parts.length === shares.length &&
+        amount(note.collected) < amount(Number(note.parts[0]?.face)) && (note.month < month || !note.collected));
+      checkReduction(credit, note, loan.claims[i - 1]);
+    });
+  }
+  if (at === undefined || at === primary.balance) return { source, amounts: current.amounts };
+  check(amount(at) < primary.balance);
+  return { source, amounts: entitlements(loan, at, groups).amounts };
+}
+
+function checkReduction(credit: Credit, note: Claim, prior?: Claim) {
+  const back = amount(Number(note.parts[0]?.face));
+  const parts = note.parts.slice(1).map(s => amount(s.face));
+  // A credit carrying a claim cannot be sold. Every group must
+  // already have existed when this note was created.
+  const last = credit.placements?.at(-1);
+  const cut = note.reduction;
+  check(last && note.month > (prior?.month ?? last.month) && cut && amount(cut.before) <= (prior?.reduction?.after ?? last.retained) &&
+    amount(cut.after) >= credit.balance && back <= cut.before - cut.after);
+  const afterCut = held(credit, cut.after);
+  const removed = held(credit, cut.before).map((value, j) => amount(value - Number(afterCut[j])));
+  const expected = groupedParts(credit, back, removed);
+  check(parts.every((face, j) => face === expected[j]));
 }
 
 function ledger(loan: MatchedLoan, credit: Credit) {
@@ -205,18 +326,7 @@ function collect(model: CreditModel, loan: MatchedLoan, credit: Credit, month: n
     const parts = note.parts.slice(1).map((s) => s.face);
     const rights = sum(parts);
     check(rights === alongside(credit, back));
-    if (credit.placements) {
-      // A credit carrying a claim cannot be sold. Every group must
-      // already have existed when this note was created.
-      const last = credit.placements.at(-1);
-      const cut = note.reduction;
-      check(last && note.month > last.month && cut && amount(cut.before) <= (prior?.reduction?.after ?? last.retained) &&
-        amount(cut.after) >= credit.balance && back <= cut.before - cut.after);
-      const afterCut = held(credit, cut.after);
-      const removed = held(credit, cut.before).map((value, j) => amount(value - Number(afterCut[j])));
-      const expected = groupedParts(credit, back, removed);
-      check(parts.every((face, j) => face === expected[j]));
-    }
+    if (credit.placements) checkReduction(credit, note, prior);
     const paid = (n: number) => [n, ...groupedParts(credit, n, parts)];
     const before = paid(note.collected), after = paid(collected);
     rows.forEach((r, j) => {

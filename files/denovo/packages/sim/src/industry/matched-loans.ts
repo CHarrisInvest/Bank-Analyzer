@@ -6,7 +6,7 @@ import { basisPortion, divideParts, mulDivFloor } from '../businesses/syndicatio
 import { cents, roundHalfAway } from '../core/money';
 import { recoveryDue } from '../credit/delinquency';
 import type { CreditModel } from '../credit/model';
-import { ledBalances, openLedLoan, type LeadReading, type PrimaryOpening } from './led-loans';
+import { ledBalances, openLedLoan, retainedPositions, type LeadReading, type PrimaryOpening } from './led-loans';
 import type { LoanFill, LoanListing, LoanMatch } from './loan-bids';
 
 type Holder = LoanFill['buyer'];
@@ -193,6 +193,13 @@ export function matchedBalances(loan: MatchedLoan) {
   check(loan.placements === undefined);
   check(amount(loan.balance) <= total(loan.shares));
   return loan.primary ? ledBalances(loan) : split(loan.shares, loan.balance);
+}
+
+/** Closing stock only. Never authorize ordinary service for split titles. */
+export function positionBalances(loan: MatchedLoan) {
+  if (loan.placements !== undefined) return retainedPositions(loan).amounts;
+  check(loan.primary !== undefined || loan.listing.lot.agent === undefined);
+  return matchedBalances(loan);
 }
 
 type Movement = { readonly before: number; readonly face: number } & (

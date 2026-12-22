@@ -3,13 +3,15 @@
  * separate borrower payments, interest streams or credit decisions. */
 import type { Catalog } from '../bank/catalog';
 import { PAYING, type MaterialLoan } from '../bank/material';
-import { divideParts, minimumRetained, others } from '../businesses/syndication-book';
+import { minimumRetained } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
-import { ledBalances, retainedServicer, type RetainedRunoff } from './led-loans';
+import { recoveryDue } from '../credit/delinquency';
+import { retainedPositions, retainedServicer, retainedTicket, type RetainedRunoff } from './led-loans';
 import type { LoanMatch } from './loan-bids';
 import { marketBook } from './loan-market';
 import { verifyPrimary, type LedReceipt, type LedRight } from './matched-book';
-import type { MatchedLoan, MatchedShare, RetainedPlacement } from './matched-loans';
+import { positionBalances, type MatchedLoan } from './matched-loans';
+import type { IndustryModel } from './model';
 
 function check(ok: unknown): asserts ok {
   if (!ok) throw new RangeError('Invalid retained participation');
@@ -18,96 +20,43 @@ function amount(n: number): number {
   check(cents(n) >= 0);
   return n;
 }
-function ticket(month: number, material: number) {
-  return `${month}:lot:player:loan:${material}`;
-}
 
-function validateGroup(c: Catalog, shares: readonly MatchedShare[], sale: RetainedPlacement, month: number) {
-  const { lowest, highest } = c.config.sales.portfolio.price;
-  let last = -1, sold = 0;
-  for (const s of shares) {
-    check(typeof s.original === 'number' && amount(s.original) > last &&
-      (s.owner === 'outside' || (typeof s.owner === 'number' && amount(s.owner) >= 0)) &&
-      amount(s.face) > 0 && Number.isFinite(s.price) && s.price >= lowest && s.price <= highest &&
-      amount(s.cost) > 0 && s.cost === roundHalfAway(s.face * s.price));
-    last = s.original;
-    sold = amount(sold + s.face);
-    const initial = s.cost - s.face;
-    check(cents(s.basis) >= Math.min(initial, 0) && s.basis <= Math.max(initial, 0) &&
-      (month !== sale.month || s.basis === initial));
-  }
-  check(sold === sale.placed);
-}
-
-// Reconstitute what each earlier contract sees. Both the aggregate
-// floor and each nested split are monotone. After adding a later part
-// back to the retained face, that sum is monotone too.
-function entitlements(loan: MatchedLoan, retained: number, groups: readonly RetainedPlacement[]) {
-  const { shares, listing } = loan;
-  const amounts = [amount(retained)];
-  let gross = retained;
-  for (let i = groups.length - 1; i >= 0; i--) {
-    const p = groups[i];
-    check(p);
-    const part = others(p, gross);
-    const weights = shares.slice(p.first, p.first + p.count).map(s => s.face);
-    divideParts(weights, part).forEach((value, j) => { amounts[p.first + j] = value; });
-    gross = amount(gross + part);
-  }
-  const first = loan.placements?.[0]?.first ?? shares.length;
-  const placed = listing.lot.partial;
-  const original = others({ placed, retained: listing.lot.principal - placed }, gross);
-  divideParts(shares.slice(1, first).map(s => s.face), original)
-    .forEach((value, j) => { amounts[j + 1] = value; });
-  return { amounts, gross, whole: amount(gross + original) };
-}
-
-/** Read a serviced close or a subsequent reduction in retained cents.
- * A hypothetical reduction moves no basis and makes no accounting entry. */
+/** The industry index can check the dated contracts without importing
+ * settlement. At a live boundary also enforce the issuing catalog. */
 export function retainedBalances(c: Catalog, loan: MatchedLoan, at?: number) {
-  const { placements, shares, primary, listing, month, ...rest } = loan;
-  check(primary && (placements === undefined || (Array.isArray(placements) && placements.length)));
-  const groups = placements ?? [];
-  const first = groups[0]?.first ?? shares.length;
-  const initial = shares.slice(0, first);
-  let prior = listing.month, slot = amount(first), limit = amount(Number(initial[0]?.face));
-  check(first > 1 && first <= shares.length);
-  for (const [i, p] of groups.entries()) {
-    check(p.ticket === ticket(p.month, primary.loan) && amount(p.month) > prior && p.month <= month &&
-      p.first === slot && amount(p.count) > 0 && p.count <= shares.length - slot &&
-      amount(p.retained) > 0 && amount(p.placed) > 0 && p.retained <= limit - p.placed &&
-      p.retained >= minimumRetained(amount(p.whole), c.config.syndications.skin));
-    validateGroup(c, shares.slice(slot, slot + p.count), p, month);
-    // The previous contracts must have owed precisely the recorded
-    // whole just before this particular sale, even after earlier runoff.
-    let before = amount(p.retained + p.placed);
-    for (let j = i - 1; j >= 0; j--) {
-      const earlier = groups[j];
-      check(earlier);
-      before = amount(before + others(earlier, before));
-    }
-    check(before + others({ retained: Number(initial[0]?.face), placed: listing.lot.partial }, before) === p.whole);
-    prior = p.month;
-    limit = p.retained;
-    slot += p.count;
-  }
-  check(slot === shares.length && amount(primary.balance) <= limit && (prior !== month || primary.balance === limit));
-  const current = entitlements(loan, primary.balance, groups);
-  check(current.whole === amount(loan.balance));
-  // Check the original par contract against its own gross retained
-  // reading. Later buyers cannot change its ticket, terms or par slots.
-  const source = { ...rest, shares: initial, primary: { ...primary, balance: current.gross }, listing, month };
+  const { amounts, source } = retainedPositions(loan, at);
   verifyPrimary(c, source);
-  const original = ledBalances(source);
-  check(original.every((face, i) => !i || face === current.amounts[i]));
-  for (let i = first; i < shares.length; i++) {
-    const face = Number(current.amounts[i]), basis = Number(shares[i]?.basis);
-    amount(face + basis);
-    check(face > 0 || !basis);
+  const { lowest, highest } = c.config.sales.portfolio.price;
+  for (const sale of loan.placements ?? []) {
+    check(sale.retained >= minimumRetained(sale.whole, c.config.syndications.skin));
+    for (const s of loan.shares.slice(sale.first, sale.first + sale.count))
+      check(s.price >= lowest && s.price <= highest);
   }
-  if (at === undefined || at === primary.balance) return current.amounts;
-  check(amount(at) < primary.balance);
-  return entitlements(loan, at, groups).amounts;
+  if (loan.placements) {
+    const { fromMonth, toMonth } = c.credit.config.recoveries;
+    for (const note of loan.claims) {
+      const cut = note.reduction, back = Number(note.parts[0]?.face);
+      const age = loan.month - note.month;
+      check(cut && validWorkout(c, loan.listing.lot.product, cut.before, cut.before - cut.after, back) &&
+        age < toMonth && note.collected === Math.max(0, age + 1 - fromMonth) * recoveryDue(c.credit, back, fromMonth));
+    }
+  }
+  return amounts;
+}
+
+/** Rebuild principal from the current slots for the quarterly lock and
+ * again on the actual funded books. The ordinary route is unchanged. */
+export function marketPositions(loan: MatchedLoan, book: number, context?: { catalog: Catalog; model: IndustryModel }) {
+  if (!context || loan.placements === undefined) return positionBalances(loan);
+  const { catalog, model } = context;
+  const route = marketBook(catalog, loan.listing.lot.product);
+  check(route && model.books[book]?.id === route);
+  return retainedBalances(catalog, loan);
+}
+
+function validWorkout(c: Catalog, product: number, before: number, written: number, back: number) {
+  return c.config.workouts.programs.some((p, i) => c.programApplies[i]?.[product] && p.takeUp > 0 &&
+    written === Math.min(before, roundHalfAway(before * p.forgiven)) && back === roundHalfAway(written * p.recovered));
 }
 
 const servicer = retainedServicer(retainedBalances);
@@ -155,7 +104,7 @@ export function placeRetainedPart(c: Catalog, loan: LedRight, file: File, match:
   });
   check(sold + amount(unfilled) === lot.partial);
   const retained = amount(primary.balance - sold), first = shares.length;
-  const placement = { ticket: ticket(month, file.id), month, first, count: added.length,
+  const placement = { ticket: retainedTicket(month, file.id), month, first, count: added.length,
     retained, placed: sold, whole: loan.balance };
   const next: MatchedLoan = { ...loan, primary: { ...primary, balance: retained },
     shares: [...shares, ...added], placements: [...placements, placement] };
@@ -188,14 +137,6 @@ export function serviceRetainedParts(c: Catalog, loan: LedRight, receipt: Retain
     receipt.servicingFee === c.config.sales.participations.servicingFee &&
     !('movements' in receipt || 'interest' in receipt || 'skim' in receipt || 'paying' in receipt) &&
     (loan.liquidating === undefined || (loan.liquidating === true && !begin.paying && begin.balance > 0)));
-  function validWorkout(before: number, written: number, back: number) {
-    return c.config.workouts.programs.some((p, i) => c.programApplies[i]?.[product] && p.takeUp > 0 &&
-      written === Math.min(before, roundHalfAway(before * p.forgiven)) && back === roundHalfAway(written * p.recovered));
-  }
-  for (const note of loan.claims) {
-    const cut = note.reduction;
-    check(cut && note.event === 0 && validWorkout(cut.before, cut.before - cut.after, Number(note.parts[0]?.face)));
-  }
   const first = events[0], second = events[1];
   if (restructured !== undefined) {
     check(restructured === true && !waiting && !begin.paying && begin.balance > 0 && !events.length);
@@ -205,7 +146,7 @@ export function serviceRetainedParts(c: Catalog, loan: LedRight, receipt: Retain
       check(!waiting && !second && close.paying && first.monthly === close.rate / 12 &&
         (first.months === 1 || first.months === 2 || first.months === 3));
     } else if (first.kind === 'forgiven') {
-      check(!waiting && !second && first.amount > 0 && validWorkout(first.before, first.amount, first.back ?? 0));
+      check(!waiting && !second && first.amount > 0 && validWorkout(c, product, first.before, first.amount, first.back ?? 0));
     } else {
       check(!close.paying && (!second || (first.kind === 'charged' && (!waiting || property))));
       const left = begin.balance - (first.kind === 'charged' ? first.amount : 0);
