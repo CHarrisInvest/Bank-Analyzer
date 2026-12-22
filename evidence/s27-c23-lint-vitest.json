@@ -1,0 +1,36 @@
+{
+  "tip": "cf74840b315fa35f1765e407a7547d820b9f8e0e",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "c6b4e76f5dd82386eebb7c329d583a57f2470178",
+  "patchSha256": "af73f7b4785690363eb1a1e00e44c4e04d1ecd636f8a1950fc7ab497519b9b70",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c23-eslint",
+      "command": "pnpm exec eslint packages/sim/src/game/loan-mandates.ts packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-attempt.ts packages/sim/src/bank/sale-delivery.ts packages/sim/test/sale-mandates.test.ts",
+      "start": "2026-12-22T10:03:25.436+00:00",
+      "end": "2026-12-22T10:03:32.389+00:00",
+      "ms": 6953,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c23-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/sale-mandates.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/primary-loans.test.ts",
+      "start": "2026-12-22T10:03:37.935+00:00",
+      "end": "2026-12-22T10:04:36.613+00:00",
+      "ms": 58678,
+      "exit": 1,
+      "sha256": "0fdfc60834f9c1a9eac8fcb958765829bab3d9fbc8ea23d8f6e5e34d777d5a17",
+      "summary": [
+        "Test Files  1 failed | 4 passed (5)",
+        "Tests  1 failed | 75 passed (76)",
+        "Duration  56.65s (import 50%, tests 41%, transform 8%)"
+      ]
+    }
+  ]
+}

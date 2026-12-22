@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 440,
+  "sequence": 441,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:03:00.158Z"
+    "heartbeat": "2026-12-22T10:05:22.858Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c6b4e76f5dd82386eebb7c329d583a57f2470178",
@@ -1594,6 +1594,13 @@
       "blob": "716ef8eed15be389639ebd3bf6b740ad167465fb",
       "bytes": 2840,
       "sha256": "bdcf489f89a389353fb897d9d49d41928963e8a181d90269dd72d04ea80a5fb0"
+    },
+    {
+      "path": "s27-c23-lint-vitest.json",
+      "mode": "100644",
+      "blob": "079fea8f88e306b39df12469b716ef1279a95bff",
+      "bytes": 1548,
+      "sha256": "6149e3dddc0d4357489ed2929ac05ee26ee034c8fbd28c98006978d6f0b27597"
     },
     {
       "path": "s27-c23-scope.md",
@@ -3940,12 +3947,16 @@
       {
         "id": "s27-c23-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/loan-mandates.ts packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-attempt.ts packages/sim/src/bank/sale-delivery.ts packages/sim/test/sale-mandates.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c23-lint-vitest.json"
       },
       {
         "id": "s27-c23-vitest",
         "command": "pnpm exec vitest run packages/sim/test/sale-mandates.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/primary-loans.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c23-lint-vitest.json"
       },
       {
         "id": "s27-c23-sim",
@@ -4021,10 +4032,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c23 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C23 lint passed. Vitest 75/76, new office fixture omitted 1159 cent scheduled payment before claim. Preserve failure. Capture sim types."
   },
-  "parent": "67b376ef114a729cb49ea1089857d801f2a99a12",
+  "parent": "cf74840b315fa35f1765e407a7547d820b9f8e0e",
   "event": "save",
-  "nonce": "0bc83daa-d4da-4d4d-8894-db2e028a030b",
-  "recordedAt": "2026-12-22T10:03:00.158Z"
+  "nonce": "984dcc9e-a877-4f28-b3fd-697d2e9465c3",
+  "recordedAt": "2026-12-22T10:05:22.858Z"
 }
