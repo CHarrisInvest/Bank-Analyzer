@@ -61,6 +61,7 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
   const { grid, material } = bank.loans;
   const issued = new Set<string>(), serviced = new Map<string, MatchedLoan>();
   const seen = new Set<number>();
+  const files = new Map(material.loans.map(file => [file.id, file]));
   function retained(loan: LedRight, desk: NonNullable<Settlement['issued'][number]['primary']>) {
     verifyPrimary(c, loan);
     const { primary, listing } = loan, { lot } = listing;
@@ -77,14 +78,15 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
     check(credit.parts.length === loan.shares.length - 1 && row.holding.length === credit.parts.length &&
       credit.parts.every((p, i) => p.member === loan.shares[i + 1]?.original &&
         p.original === loan.shares[i + 1]?.face && row.holding[i] === balances[i + 1]));
-    const file = material.loans.find(l => l.id === primary.loan);
+    const file = files.get(primary.loan);
     if (!primary.balance) {
       check(!file && !loan.liquidating);
       return;
     }
     check(file && file.agent === lot.agent && file.product === lot.product && file.tier === lot.tier &&
       file.borrower === listing.borrower && file.made === listing.month && file.lent === credit.retained &&
-      file.participated === lot.partial && !file.lead && !file.sbaSold && file.balance === primary.balance &&
+      file.participated === lot.partial && file.share === credit.retained / credit.asked &&
+      (file.made !== month || file.rating === listing.grade) && !file.lead && !file.sbaSold && file.balance === primary.balance &&
       (file.stage === PAYING) === primary.paying && (file.stage === LATE.liquidation) === !!loan.liquidating &&
       grid.coupon[cellOf(grid, material, file)] === primary.rate);
   }
@@ -96,7 +98,7 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
     const loan = sale.loans[0];
     check(loan && sale.loans.length === 1 && loan.id === sale.ticket + ':part' &&
       loan.listing.month === month && loan.remaining === loan.listing.lot.remaining &&
-      sale.sold === sale.primary.credit.placed && sale.cash === sale.sold && !sale.gain &&
+      sale.sold === sale.primary.credit.placed && sale.cash === sale.sold && sale.gain === 0 &&
       sale.retained === sale.primary.credit.retained && !issued.has(sale.ticket) &&
       sale.accrued.length === loan.shares.length && loan.shares.every((s, i) =>
         s.original === s.owner && s.owner === sale.accrued[i]?.owner));
@@ -109,13 +111,14 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
       check(!loan.primary && loan.listing.lot.agent === undefined);
       continue;
     }
-    check(!service.desk.fee && loan.listing.month < month && !serviced.has(loan.id) &&
+    check(service.desk.fee === 0 && loan.listing.month < month && !serviced.has(loan.id) &&
       rows.length === loan.shares.length && rows.every((r, i) => r.owner === loan.shares[i]?.owner) &&
       service.closed === (!loan.balance && !loan.claims.length));
     retained(loan, service.desk);
     serviced.set(loan.id, loan);
   }
-  if (seen.size) check(!materialProblem(c, grid, material) && !checkLoanLedger(c, bank).length);
+  if (seen.size) check(files.size === material.loans.length && !materialProblem(c, grid, material) &&
+    !checkLoanLedger(c, bank).length);
   return { issued, serviced };
 }
 

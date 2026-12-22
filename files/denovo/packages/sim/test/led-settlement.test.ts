@@ -165,6 +165,17 @@ describe('real participant books at 11a', () => {
     expect(state.matched).toBeUndefined();
   });
 
+  it('requires an actual modification to resume payment without a cash cure', () => {
+    const { open, issue, service } = panel();
+    issue(delivery());
+    service(40000, false);
+    const step = open(), receipt = step.receipt(7, 40000, true);
+    step.reject([], [receipt]);
+    const result = step.settle([], [{ ...receipt, restructured: true }]);
+    expect(result.journal[0]).toMatchObject({ interest: 294, cash: 294, nco: 0 });
+    step.close();
+  });
+
   it.each([0, 12000])('carries the liquidation state across unpaid closes after a %i write-down', loss => {
     const { state, open, service, issue, asset, rwa } = panel();
     issue(delivery(7, office));
@@ -195,32 +206,33 @@ describe('real participant books at 11a', () => {
 
   it('collects two simultaneous workout notes through their distinct final installments', () => {
     const { state, open, issue } = panel();
-    const result = issue(delivery(8), delivery());
+    const result = issue(delivery(8, office), delivery(7, office));
     expect(result.issued.map(s => s.primary?.credit.loan)).toEqual([7, 8]);
     const miss = open();
     miss.settle([], [7, 8].map(id => miss.receipt(id, 40000, false)));
     miss.close();
     const workout = open();
     const booked = workout.settle([], [8, 7].map(id => workout.receipt(id, 30000, true,
-      [{ loan: id, kind: 'forgiven', amount: 10000, before: 40000, back: 1918 }])));
+      [{ loan: id, kind: 'forgiven', amount: 10000, before: 40000, back: 3000 }])));
     expect(booked.journal[0]?.nco).toBe(30000);
-    expect(booked.serviced.map(s => s.rows[1]?.claims)).toEqual([2877, 2877]);
+    expect(booked.serviced.map(s => s.rows[1]?.claims)).toEqual([4500, 4500]);
     workout.close();
     let total = 0;
     for (let age = 1; age <= 24; age++) {
       const step = open();
       const payments = [8, 7].map(id => step.receipt(id, 0, false));
       const current = step.settle([], payments);
-      // On each 1,918-cent retained note, 18 × 100 then 118.
-      // The bank owns 150% of these two payments.
-      const paid = age < 6 ? 0 : age < 24 ? 300 : 354;
+      // Each 3,000-cent retained note pays 18 × 157 then 174.
+      // 150% of cumulative payments gives 235,236 alternately,
+      // then 261 cents per note. A pooled 6,000 would pay 315.
+      const paid = age < 6 ? 0 : age === 24 ? 522 : age % 2 === 0 ? 470 : 472;
       total += paid;
       expect(current.journal[0]?.nco).toBe(0 - paid);
       if (age > 1) expect(current.journal[0]?.cash).toBe(paid);
       expect(current.serviced.map(s => s.closed)).toEqual([age === 24, age === 24]);
       step.close();
     }
-    expect(total).toBe(5754);
+    expect(total).toBe(9000);
     expect(state.matched).toBeUndefined();
   });
 
@@ -300,7 +312,7 @@ describe('real participant books at 11a', () => {
     ordinary(month);
     const d = delivery(material.nextId++, ci, month);
     const listing = d.match.listing;
-    const cell = listing.lot.cell;
+    const cell = (ci * grid.tiers + 2) * grid.buckets;
     d.primary.close = read(listing.lot.material, 40000, true, Number(grid.coupon[cell]));
     material.loans.push({ id: listing.lot.material, borrower: listing.borrower, industry: 0, county: 0,
       agent: 1, product: ci, tier: 2, made: month, cohort: material.quarter, lent: 40000,
@@ -342,7 +354,8 @@ describe('real participant books at 11a', () => {
     ordinary(month + 1);
     const next = open();
     const primary = next.receipt(listing.lot.material, 40000, true);
-    const accrued = { ...primary, close: { ...primary.close, rate: Number(grid.coupon[cell + 1]) } };
+    const rate = Number(grid.coupon[cell + 1]);
+    const accrued = { ...primary, begin: { ...primary.begin, rate }, close: { ...primary.close, rate } };
     const payment = { month: month + 1, id, paying: true, interest: 500, skim: 0, movements: [] };
     next.reject([], [payment, { ...payment, id: primary.id }]);
     const monthly = next.settle([], [payment, accrued]);
