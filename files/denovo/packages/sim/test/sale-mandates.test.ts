@@ -236,9 +236,20 @@ describe('quarterly buying room after signed whole sales', () => {
     expect(next.matches.flatMap(m => m.fills).map(f => f.principal)).toEqual([95_736]);
   });
 
+  // The opening months skip runoff, so the 300-month office loan still
+  // has 301 periods. Discount unit payments to find the level payment.
+  const monthly = Math.fround(0.2) / 12;
+  let annuity = 0;
+  for (let i = 0; i < 301; i++) annuity = (1 + annuity) / (1 + monthly);
+  const scheduled = Math.round(face / annuity - face * monthly);
+
   it('drops a displaced buyer completely and debits CRE at the actual held face', () => {
-    const t = fixture({ product: OFFICE, caps: [{ cre: 8_000_000 }, { buy: 2_000_000 }], claim: 2_500_000 });
+    expect(scheduled).toBe(1_159);
+    const t = fixture({ product: OFFICE, caps: [{ cre: 8_000_000 }, { buy: 2_000_000 }], claim: 2_500_000 - scheduled });
     t.run();
+    expect(t.state.bank.loans.flows.scheduled[t.p]).toBe(scheduled);
+    expect(t.state.bank.loans.grid.balance[t.cell]).toBe(2_500_000 - scheduled);
+    expect(t.proceeds).toEqual([7_875_000]);
     const sale = need(t.deliveries[0]?.[0]);
     expect(sale.original.fills.map(f => f.principal)).toEqual([8_000_000, 2_000_000]);
     expect(sale.match.fills.map(f => f.principal)).toEqual([7_500_000]);
@@ -246,6 +257,25 @@ describe('quarterly buying room after signed whole sales', () => {
     checkSpent(t, 1, 0, 0);
     expect(plan(t.next().room, 0).creRoom).toBe(500_000);
     expect(t.next().room.exposure).toEqual([{ buyer: 0, borrower: 'Mill', principal: 7_500_000 }]);
+  });
+
+  it('reserves the full office claim from principal left after the scheduled payment', () => {
+    const t = fixture({ product: OFFICE, caps: [{ cre: 8_000_000 }, { buy: 2_000_000 }], claim: 2_500_000 });
+    t.run();
+    const sale = need(t.deliveries[0]?.[0]), { flows, grid, sales } = t.state.bank.loans;
+    expect(sale.original.listing.lot.remaining).toBe(301);
+    expect(flows.scheduled[t.p]).toBe(scheduled);
+    expect(flows.prepaid[t.p]).toBe(0);
+    expect(sale.original.fills.map(f => [f.buyer, f.principal])).toEqual([[0, 8_000_000], [1, 2_000_000]]);
+    expect(sale.match.fills.map(f => [f.buyer, f.principal])).toEqual([[0, 7_498_841]]);
+    checkSpent(t, 0, 7_498_841, 7_873_783);
+    checkSpent(t, 1, 0, 0);
+    expect(plan(t.next().room, 0).creRoom).toBe(501_159);
+    expect(t.next().room.exposure).toEqual([{ buyer: 0, borrower: 'Mill', principal: 7_498_841 }]);
+    expect(grid.balance[t.cell]).toBe(2_500_000);
+    expect(sales.month.poolSold[t.p]).toBe(7_498_841);
+    expect(sales.month.poolProceeds[t.p]).toBe(7_873_783);
+    expect(t.proceeds).toEqual([7_873_783]);
   });
 
   it.each([true, false])('retains the unsold balance or sends only the residual outside, outside %s', outside => {

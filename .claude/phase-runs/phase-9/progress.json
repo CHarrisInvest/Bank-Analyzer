@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 442,
+  "sequence": 443,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:07:20.661Z"
+    "heartbeat": "2026-12-22T10:09:44.834Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "c6b4e76f5dd82386eebb7c329d583a57f2470178",
+  "candidate": "44d28e846c2c6e57d92defd03040e14a6eade8f1",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -532,9 +532,9 @@
     {
       "path": "denovo/packages/sim/test/sale-mandates.test.ts",
       "mode": "100644",
-      "blob": "f9452b190c9504ffa6d882bf2b3b5b88f4b787bd",
-      "bytes": 17706,
-      "sha256": "50af4837765329e1943f91763d9468bbb4d5e399cff756f9a09dab9b858162a7"
+      "blob": "75b815fdd4439204d1d54a75434edce95776862a",
+      "bytes": 19391,
+      "sha256": "75a15590ce82d76b17622c288c4f463b794911b703dbd9165db607dccd5eb8f1"
     },
     {
       "path": "denovo/packages/sim/test/syndication-capital.test.ts",
@@ -3985,6 +3985,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c23-sim.json"
+      },
+      {
+        "id": "s27-c23a-eslint",
+        "command": "pnpm exec eslint packages/sim/src/game/loan-mandates.ts packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-attempt.ts packages/sim/src/bank/sale-delivery.ts packages/sim/test/sale-mandates.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c23a-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/sale-mandates.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-mandates.test.ts packages/sim/test/primary-loans.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c23a-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4055,10 +4070,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C23 types passed. Preserve Vitest 75/76. Finish C23a office setup and add original claim case, new tests only. Pause before checks."
+    "nextAction": "Run c23a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "c60d2659ec3ab8d9808a260ebbafa719a5ab0010",
+  "parent": "b4a9c8023e6d558947af2f71b0d1e27d1b723fed",
   "event": "save",
-  "nonce": "68593c1e-5020-448d-bd74-98f2aea95264",
-  "recordedAt": "2026-12-22T10:07:20.661Z"
+  "nonce": "22470d94-27b3-4d24-a872-4fecdf055cd0",
+  "recordedAt": "2026-12-22T10:09:44.834Z"
 }
