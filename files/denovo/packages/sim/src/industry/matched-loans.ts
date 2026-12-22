@@ -1,0 +1,296 @@
+/** Shared subledger for funded loan matches (07 §§9–11, 9.8.9, 9.26.35).
+ * All amounts in integer cents. One credit pass supplies the receipts of
+ * the whole right. Never run its owners separately through pooled credit.
+ */
+import { mulDivFloor } from '../businesses/syndication-book';
+import { cents, roundHalfAway } from '../core/money';
+import { recoveryDue } from '../credit/delinquency';
+import type { CreditModel } from '../credit/model';
+import type { LoanFill, LoanListing, LoanMatch } from './loan-bids';
+
+type Holder = LoanFill['buyer'];
+
+export interface MatchedShare {
+  /** Original owner and terms never change on assumption. The servicer
+   * holds slot zero (retained on a part, buyer on a whole). */
+  readonly original: Holder;
+  readonly owner: Holder;
+  readonly face: number;
+  readonly price: number;
+  /** Cost of that face. Par for the retained piece. */
+  readonly cost: number;
+  /** Signed unamortized premium (+) or discount (−), separate from ACL. */
+  readonly basis: number;
+}
+
+interface Claim {
+  readonly month: number;
+  readonly event: number;
+  /** Rights at write-off, in permanent slot order. Independent of later principal. */
+  readonly parts: readonly { readonly face: number }[];
+  readonly collected: number;
+}
+
+export interface MatchedLoan {
+  readonly id: string;
+  readonly listing: LoanListing;
+  readonly shares: readonly MatchedShare[];
+  readonly month: number;
+  readonly balance: number;
+  readonly remaining: number;
+  readonly claims: readonly Claim[];
+}
+
+interface Delivery {
+  readonly match: LoanMatch;
+  /** Actual identified stock and term after runoff, before delivering the fills. */
+  readonly stock: number;
+  readonly remaining: number;
+}
+
+function check(ok: boolean) {
+  if (!ok) throw new RangeError('Invalid matched loan');
+}
+
+function amount(n: number): number {
+  check(n >= 0);
+  return cents(n);
+}
+
+function rank(holder: Holder) {
+  return holder === 'player' ? -1 : holder === 'outside' ? Infinity : amount(holder);
+}
+
+function source({ listing: { lot, month } }: LoanMatch) {
+  const slice = lot.material === undefined ? `${lot.cell}:${lot.tier}` : `loan:${lot.material}`;
+  return `${month}:lot:${lot.owner}:${slice}`;
+}
+
+function share(original: Holder, face: number, price: number, cost: number): MatchedShare {
+  return { original, owner: original, face, price, cost, basis: cents(cost - face) };
+}
+
+/** Settle the final batch once. 'issued' contains prior batch ticket ids
+ * this month. The caller verifies authority, cash, stock and encumbrances.
+ * Seller gain here is against par, before its own deferred fees and ACL.
+ * Outside cash buys a released whole slice and creates no bank position.
+ */
+export function issueMatchedLoans(month: number, batch: readonly Delivery[], issued: ReadonlySet<string> = new Set()) {
+  amount(month);
+  const seen = new Set(issued);
+  return batch.map(({ match, stock, remaining }) => {
+    const ticket = source(match);
+    const { listing, unfilled, fills } = match;
+    const { lot, right } = listing;
+    const part = right === 'part';
+    check(!seen.has(ticket) && listing.month === month && !!listing.borrower && fills.length > 0 &&
+      Number.isFinite(remaining) && remaining > 0 && Number.isFinite(lot.remaining) && lot.remaining > 0 &&
+      Number.isFinite(lot.coupon) && lot.coupon >= 0 && Number.isFinite(listing.monthlyLoss) && listing.monthlyLoss >= 0 &&
+      Number.isFinite(rank(lot.owner)) && amount(lot.principal) > 0 && amount(lot.partial) <= lot.principal &&
+      (part ? lot.partial > 0 && !listing.outside : right === 'whole' && lot.whole));
+    for (const n of [lot.cell, lot.bucket, lot.product, lot.tier]) amount(n);
+    if (lot.material !== undefined) check(amount(lot.material) > 0);
+    seen.add(ticket);
+    const file = { ...listing, lot: { ...lot } };
+    const loans: MatchedLoan[] = [];
+    const buyers = new Set<Holder>();
+    const participants: MatchedShare[] = [];
+    let sold = 0, cash = 0;
+    for (const { buyer, principal, price, consideration } of [...fills].sort((a, b) => rank(a.buyer) - rank(b.buyer))) {
+      rank(buyer);
+      check(!buyers.has(buyer) && buyer !== lot.owner && (buyer !== 'outside' || listing.outside) &&
+        amount(principal) > 0 && Number.isFinite(price) && price > 0 &&
+        amount(consideration) > 0 && consideration === roundHalfAway(principal * price));
+      buyers.add(buyer);
+      sold = amount(sold + principal);
+      cash = amount(cash + consideration);
+      if (buyer === 'outside') continue;
+      const position = share(buyer, principal, price, consideration);
+      if (part) participants.push(position);
+      else loans.push({ id: ticket + ':whole:' + buyer, listing: file, shares: [position],
+        month, balance: principal, remaining, claims: [] });
+    }
+    check(amount(unfilled) === (part ? lot.partial : lot.principal) - sold);
+    const retained = amount(amount(stock) - sold);
+    if (part) {
+      check(retained > 0);
+      loans.push({ id: ticket + ':part', listing: file, shares: [share(lot.owner, retained, 1, retained), ...participants],
+        month, balance: stock, remaining, claims: [] });
+    } else if (lot.material !== undefined) check(fills.length === 1 && !retained && !unfilled);
+    return { ticket, sold, retained, cash, gain: cents(cash - sold), loans };
+  }).sort((a, b) => a.ticket < b.ticket ? -1 : a.ticket > b.ticket ? 1 : 0);
+}
+
+/** Update at resolution, including a pure collection mandate. Do not
+ * coalesce coincident owners: their acquisition bases and claims differ.
+ */
+export function assumeMatchedLoan(loan: MatchedLoan, from: Holder, to: Holder): MatchedLoan {
+  check(Number.isFinite(rank(from)) && rank(to) !== rank(from) && loan.shares.some((s) => s.owner === from));
+  return { ...loan, shares: loan.shares.map((s) => s.owner === from ? { ...s, owner: to } : s) };
+}
+
+type Weights = readonly { readonly face: number }[];
+function total(weights: Weights) {
+  return weights.reduce((n, s) => amount(n + amount(s.face)), 0);
+}
+
+/** Exact proportional split with residual cents. Nested floors, so a
+ * falling balance cannot increase ANY share by a cent (a difference of
+ * independent rounded prefixes can). Divide in halves to bound rounding
+ * depth. Apply to the original rights, never rebase after each receipt.
+ */
+function split(weights: Weights, value: number) {
+  const prefix = [0], out: number[] = [];
+  for (const { face } of weights) prefix.push(amount(Number(prefix.at(-1)) + amount(face)));
+  function assign(lo: number, hi: number, n: number) {
+    if (hi - lo === 1) {
+      out.push(n);
+      return;
+    }
+    const mid = Math.floor((lo + hi) / 2);
+    const base = Number(prefix[lo]);
+    const left = n ? mulDivFloor(Number(prefix[mid]) - base, n, Number(prefix[hi]) - base) : 0;
+    assign(lo, mid, left);
+    assign(mid, hi, n - left);
+  }
+  check(Number(prefix.at(-1)) > 0);
+  assign(0, weights.length, amount(value));
+  return out;
+}
+
+export function matchedBalances(loan: MatchedLoan) {
+  check(amount(loan.balance) <= total(loan.shares));
+  return split(loan.shares, loan.balance);
+}
+
+type Movement = { readonly before: number; readonly face: number } & (
+  | { readonly kind: 'scheduled' | 'prepaid' }
+  | { readonly kind: 'charged'; readonly back: number }
+  | { readonly kind: 'sold' | 'taken'; readonly value: number }
+);
+
+export interface MatchedMonth {
+  readonly id: string;
+  readonly month: number;
+  /** Amortize only on the performing right. Interest includes any
+   * catch-up. Skim is part of that gross receipt, on participants only. */
+  readonly paying: boolean;
+  readonly interest: number;
+  readonly skim: number;
+  /** Delivered in credit-event order. 'before' is principal immediately
+   * before this movement. A charge and later sale cannot use the same face. */
+  readonly movements: readonly Movement[];
+}
+
+// Nearest cent, half away from zero, including products beyond binary64.
+function portion(basis: number, part: number, whole: number): number {
+  const numerator = BigInt(Math.abs(basis)) * BigInt(part);
+  const divisor = BigInt(whole);
+  return cents(Math.sign(basis) * Number((numerator + divisor / 2n) / divisor));
+}
+
+/** One close after delivery. This result is the common dated journal
+ * source. Interest is net of skim, accretion is noncash, charged is face
+ * removed, loss is the carrying write-off for ACL. Gain is the signed
+ * difference on a sale or transfer, separate from a preceding charge.
+ */
+export function serviceMatchedLoan(model: CreditModel, loan: MatchedLoan, receipt: MatchedMonth) {
+  const { shares, claims } = loan;
+  const { id, month, interest, skim, paying, movements } = receipt;
+  let balance = loan.balance;
+  const lead = shares[0];
+  if (!lead) throw new RangeError('Missing matched owner');
+  const part = loan.listing.right === 'part';
+  check(id === loan.id && amount(month) === amount(loan.month) + 1 && loan.month >= loan.listing.month &&
+    Number.isFinite(loan.remaining) && loan.remaining > 0 && typeof paying === 'boolean' &&
+    (balance > 0 || (claims.length > 0 && !interest && !paying)) &&
+    (part ? shares.length > 1 && lead.original === loan.listing.lot.owner : shares.length === 1 && !skim));
+  const opening = matchedBalances(loan);
+  const gross = split(shares, amount(interest));
+  check(amount(skim) <= interest - Number(gross[0]));
+  const fees = skim ? split(shares.slice(1), skim) : [];
+  const rows = shares.map((s, i) => {
+    const principal = Number(opening[i]);
+    check(amount(s.face) > 0 && Math.abs(cents(s.basis)) <= Math.abs(s.cost - s.face) &&
+      (s.basis === 0 || (principal > 0 && Math.sign(s.basis) === Math.sign(s.cost - s.face))));
+    amount(principal + s.basis);
+    return { owner: s.owner, opening: principal, principal, basis: s.basis,
+      interest: amount(Number(gross[i]) - (fees[i - 1] ?? 0)), fee: i === 0 ? skim : 0,
+      repaid: 0, charged: 0, loss: 0, disposed: 0, proceeds: 0, inKind: 0, gain: 0,
+      noted: 0, recovered: 0, claims: 0, accretion: 0, cash: 0 };
+  });
+
+  // Each note uses the same product rule once. No bank's pooled ring
+  // adds a second recovery. Freeze recipients through the final odd cent.
+  const outstanding: Claim[] = [];
+  const collections = claims.map((note, i) => {
+    const prior = claims[i - 1];
+    const back = total(note.parts);
+    check(note.parts.length === shares.length && amount(note.month) > loan.listing.month && note.month < month &&
+      amount(note.collected) < back && amount(note.event) >= 0 && (!prior || prior.month < note.month ||
+        (prior.month === note.month && prior.event < note.event)));
+    const due = amount(recoveryDue(model, back, month - note.month));
+    const collected = amount(note.collected + due);
+    check(collected <= back && (collected === back || month - note.month < model.config.recoveries.toMonth));
+    const before = split(note.parts, note.collected), after = split(note.parts, collected);
+    rows.forEach((r, j) => {
+      r.recovered = amount(r.recovered + amount(Number(after[j]) - Number(before[j])));
+      r.claims = amount(r.claims + amount(Number(note.parts[j]?.face) - Number(after[j])));
+    });
+    if (collected < back) outstanding.push({ ...note, collected });
+    return { month: note.month, event: note.event, due };
+  });
+
+  for (const [event, move] of movements.entries()) {
+    const { kind, before, face } = move;
+    check(before === balance && amount(face) > 0 && face <= before);
+    balance -= face;
+    const next = split(shares, balance);
+    const removed = rows.map((r, i) => ({ face: amount(r.principal - Number(next[i])) }));
+    const values = kind === 'sold' || kind === 'taken' ? split(removed, move.value) : [];
+    const back = kind === 'charged' ? amount(move.back) : 0;
+    check(back <= face);
+    const parts = back ? split(removed, back).map((face) => ({ face })) : [];
+    if (back) outstanding.push({ month, event, parts, collected: 0 });
+    rows.forEach((r, i) => {
+      const n = Number(removed[i]?.face);
+      if (!n) return;
+      const release = kind === 'scheduled' && n < r.principal
+        ? Math.min(0, r.basis + (r.principal - n)) : portion(r.basis, n, r.principal);
+      r.basis -= release;
+      r.principal -= n;
+      if (kind === 'scheduled' || kind === 'prepaid') {
+        r.repaid += n;
+        r.accretion = cents(r.accretion - release);
+      } else if (kind === 'charged') {
+        r.charged += n;
+        r.loss = amount(r.loss + amount(n + release));
+        const noted = parts[i]?.face ?? 0;
+        r.noted += noted;
+        r.claims = amount(r.claims + noted);
+      } else {
+        check(kind === 'sold' || kind === 'taken');
+        const value = Number(values[i]);
+        r.disposed += n;
+        if (kind === 'sold') r.proceeds = amount(r.proceeds + value);
+        else r.inKind = amount(r.inKind + value);
+        r.gain = cents(r.gain + cents(value - amount(n + release)));
+      }
+    });
+  }
+
+  const positions = rows.map((r, i) => {
+    const s = shares[i] as MatchedShare;
+    if (paying && r.principal && r.basis) {
+      const release = portion(r.basis, 1, amount(Math.ceil(loan.remaining)));
+      r.basis -= release;
+      r.accretion = cents(r.accretion - release);
+    }
+    amount(r.principal + r.basis);
+    r.cash = amount(r.interest + r.fee + r.repaid + r.proceeds + r.recovered);
+    return { ...s, basis: r.basis };
+  });
+  const next: MatchedLoan = { ...loan, shares: positions, balance, month, claims: outstanding,
+    remaining: Math.max(1, loan.remaining - 1) };
+  return { loan: next, rows, collections, closed: balance === 0 && !outstanding.length };
+}
