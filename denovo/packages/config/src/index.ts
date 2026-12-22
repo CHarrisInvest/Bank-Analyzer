@@ -110,6 +110,7 @@ export { regionalModelConfig, regionalModelSchema, type RegionalModelConfig } fr
 export { economyUiConfig, economyUiSchema, type EconomyUiConfig } from './economy-ui';
 export { calibrationConfig, calibrationConfigSchema, type CalibrationBand, type CalibrationConfig } from './calibration';
 export { industryConfig, industryConfigSchema, type IndustryConfig } from './industry';
+export * from './loan-market';
 export { industryCostsConfig, industryCostsConfigSchema, type IndustryCostsConfig } from './industry-costs';
 export { marketStructureConfig, marketStructureSchema, type MarketStructureConfig } from './markets';
 export { marketDynamicsConfig, marketDynamicsSchema, type MarketDynamicsConfig } from './market-dynamics';

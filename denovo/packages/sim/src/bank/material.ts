@@ -20,7 +20,7 @@ import {leadTerms,type AgentEvent} from '../businesses/syndication-book';
 import type { MaterialConfig } from '@denovo/config';
 import { exp, log } from '../core/dmath';
 import { roundHalfAway } from '../core/money';
-import type { Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import { MONTHS_PER_YEAR } from '../core/time';
 import type { DelinquencyFlows, LoansApart } from '../credit/delinquency';
 import type { LossRates } from '../credit/losses';
@@ -226,6 +226,12 @@ export function payingAt(grid: LoanGrid, cells: readonly number[], out: Float64A
   return out;
 }
 
+/** Project both runoff readings from the same original material amount.
+ * Keep the exact multiplication and floor used by the ordinary book. */
+export function cohortBalance(amount: number, was: number, left: number): number {
+  return Math.max(0, Math.min(left, Math.floor((amount * left) / was)));
+}
+
 /** Paying loans take the same share of their cohort's payments, or draws, as the rest of it: `before` and `after` are `payingByCell` on either side. */
 export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: number, before: ArrayLike<number>, after: ArrayLike<number>): void {
   for (const loan of book.loans) {
@@ -233,7 +239,7 @@ export function moveWithCohorts(grid: LoanGrid, book: MaterialBook, month: numbe
     const cell = cellOf(grid, book, loan);
     const was = before[cell] as number;
     if (!(was > 0)) continue;
-    loan.balance = Math.max(0, Math.min(after[cell] as number, Math.floor((loan.balance * (after[cell] as number)) / was)));
+    loan.balance = cohortBalance(loan.balance, was, after[cell] as number);
   }
   book.loans = book.loans.filter((loan) => loan.balance > 0);
 }
@@ -305,6 +311,21 @@ interface Closed {
   readonly risk: Float64Array;
 }
 
+/** A single tentative pass of the live funnel. Release only the current
+ * product's budget. A refusal spends no money, file number or draw. */
+export interface FormationFunding {
+  beginProduct(closed: number): void;
+  refused(product: number, asked: number, reason: string): void;
+  reserve(proposal: {
+    file: Readonly<MaterialLoan> | undefined;
+    product: number;
+    asked: number;
+    lent: number;
+    house: number;
+    legal: number;
+  }): boolean;
+}
+
 /**
  * Makes the month's closings of the products lent one loan at a time into whole loans
  * (`closing.volume` is rewritten for those products: what is lent this month is the loans made
@@ -327,6 +348,7 @@ export function formLoans(
   files?: File[],
   slots=Infinity,
   lead?: LeadDesk,
+  funding?: FormationFunding,
 ): void {
   const config = catalog.config.material;
   const T = catalog.tiers;
@@ -348,40 +370,11 @@ export function formLoans(
     // Nothing closed this month: nothing can be made, for there are no terms to make it on.
     if (!(closed > 0)) return;
     for (let t = 0; t < T; t++) closing.volume[p * T + t] = 0;
-    let available = closed + (book.pending[p] as number);
-    /** What the product has lent this month. Beyond what closed this month it takes cash the month's closings did not count on. */
-    let out = 0;
-    for (let made = 0; made < 10_000; made++) {
-      if(product.id==='sba_7a'&&made>=slots)break;
-      if ((book.forming[p] as number) === 0) book.forming[p] = Math.max(CENTS, roundHalfAway(exp(log(size.median * CENTS) + size.sigma * rng.normal())));
-      const asked = book.forming[p] as number;
-      // Made when enough has closed; or ahead of it, when more than half has.
-      if (available < asked / 2) break;
-      const over = house > 0 && asked > house;
-      // A desk that leads keeps what the bank may and will hold and places the rest, where its panel takes it all (12 §3, 20).
-      const offer = lead && house > 0 && lead.products.has(p) ? leadTerms(asked, { legal, house, hold: lead.hold, skin: lead.skin, room: lead.room, slots: lead.slots }) : null;
-      const led = offer?.led ? offer : null;
-      const lent = led ? led.retained : over ? house : asked;
-      // Either way the bank must have the cash for what it lends beyond the month's closings.
-      const more = Math.max(0, out + lent - closed) - Math.max(0, out - closed);
-      const refused = !led && (house === 0 || (over && !settings.participate));
-      if (!refused && more > room) break;
-      available -= asked;
-      book.forming[p] = 0;
-      if (refused) {
-        // Over the bank's own limit, and it sells no part of a loan to others; or a bank with no capital to lend against.
-        book.month.overLimit += asked;
-        continue;
-      }
-      room -= more;
-      out += lent;
+    funding?.beginProduct(closed);
+    function draw(rng: Rng, asked: number, lent: number, agent: number | undefined) {
       const tier = Math.max(0, pick(rng, weights));
+      if (lent < threshold && agent === undefined) return { tier, loan: undefined };
       const sold = asked - lent;
-      book.month.participated += sold;
-      closing.volume[p * T + tier] = (closing.volume[p * T + tier] as number) + lent;
-      if(product.id==='sba_7a')files?.push({tier,asked,lent,id:lent<threshold?0:book.nextId});
-      // The piece kept of a credit the bank leads always has a record: it is what the desk services the rest by.
-      if (lent < threshold && !led) continue;
       const property = catalog.materialKind[p] === 'property';
       const industry = property ? -1 : catalog.materialKind[p] === 'farm' ? catalog.materialFarmIndustry : Math.max(0, pick(rng, cdf));
       const county = where.counties.length > 0 ? (where.counties[Math.max(0, pick(rng, where.weights))] as number) : -1;
@@ -417,14 +410,69 @@ export function formLoans(
         share: lent / asked,
         lead: '',
       };
+      if (agent !== undefined) loan.agent = agent;
+      loan.rating = gradeOf(config, T, loan);
+      return { tier, loan };
+    }
+    let available = closed + (book.pending[p] as number);
+    /** What the product has lent this month. Beyond what closed this month it takes cash the month's closings did not count on. */
+    let out = 0;
+    for (let made = 0; made < 10_000; made++) {
+      if(product.id==='sba_7a'&&made>=slots)break;
+      if ((book.forming[p] as number) === 0) book.forming[p] = Math.max(CENTS, roundHalfAway(exp(log(size.median * CENTS) + size.sigma * rng.normal())));
+      const asked = book.forming[p] as number;
+      // Made when enough has closed; or ahead of it, when more than half has.
+      if (available < asked / 2) break;
+      const over = house > 0 && asked > house;
+      // A desk that leads keeps what the bank may and will hold and places the rest, where its panel takes it all (12 §3, 20).
+      const offer = lead && house > 0 && lead.products.has(p) ? leadTerms(asked, { legal, house, hold: lead.hold, skin: lead.skin, room: lead.room, slots: lead.slots }) : null;
+      if (offer && !offer.led && offer.reason !== 'Within the hold') funding?.refused(p, asked, offer.reason);
+      let led = offer?.led ? offer : null;
+      let lent = led ? led.retained : over ? house : asked;
+      const extra = (n: number) => Math.max(0, out + n - closed) - Math.max(0, out - closed);
+      let refused = !led && (house === 0 || (over && !settings.participate));
+      if (refused && !offer) funding?.refused(p, asked, 'Lending limit');
+      if (!refused && extra(lent) > room) {
+        funding?.refused(p, asked, 'Retention');
+        break;
+      }
+      if (funding && !refused) {
+        // Only the accepted path advances the caller's stream. A rejected
+        // placement cannot create an invented buyer for an overline.
+        const preview = draw(new Rng(rng.state()), asked, lent, led ? lead?.desk : undefined);
+        if (!funding.reserve({ file: preview.loan, product: p, asked, lent, house, legal })) {
+          refused = true;
+          if (led && !over) {
+            // A separate ordinary approval for the whole request, with
+            // neither a subscription nor a fee. Never top up a partial fill.
+            led = null;
+            lent = asked;
+            if (extra(lent) > room) break;
+            const ordinary = draw(new Rng(rng.state()), asked, lent, undefined);
+            refused = !funding.reserve({ file: ordinary.loan, product: p, asked, lent, house, legal });
+          }
+        }
+      }
+      available -= asked;
+      book.forming[p] = 0;
+      if (refused) {
+        book.month.overLimit += asked;
+        continue;
+      }
+      room -= extra(lent);
+      out += lent;
+      const { tier, loan } = draw(rng, asked, lent, led ? lead?.desk : undefined);
+      const sold = asked - lent;
+      book.month.participated += sold;
+      closing.volume[p * T + tier] = (closing.volume[p * T + tier] as number) + lent;
+      if(product.id==='sba_7a')files?.push({tier,asked,lent,id:lent<threshold?0:book.nextId});
+      // The piece kept of a credit the bank leads always has a record: it is what the desk services the rest by.
+      if (!loan) continue;
       if (led && lead) {
-        loan.agent = lead.desk;
         lead.room -= led.placed;
         lead.slots -= 1;
         lead.led.push({ loan: loan.id, asked, retained: lent, placed: sold });
       }
-      // The grade on its file the day it is made is what underwriting saw of it.
-      loan.rating = gradeOf(config, T, loan);
       book.nextId += 1;
       book.loans.push(loan);
     }
@@ -597,8 +645,25 @@ export function stepMaterial(catalog: Catalog, grid: LoanGrid, book: MaterialBoo
   book.loans = book.loans.filter((loan) => loan.balance > 0);
 }
 
+/** Evidence at execution, before a later action, payoff or the credit
+ * draw can change the file again. A silent modification has no event. */
+export interface AppliedWorkout {
+  readonly month: number;
+  readonly loan: number;
+  readonly product: number;
+  readonly program: string;
+  readonly stage: number;
+  readonly before: number;
+  readonly written: number;
+  readonly back: number;
+  readonly event?: AgentEvent;
+}
+
 /** What the queue of actions did, for the ledger: reviews done; cents of loans sold, what they brought; cents paid off by borrowers who left; and cents written off loans that were restructured, with what of that is expected back. */
 export interface ActionResults {
+  readonly applied: AppliedWorkout[];
+  /** When tracing later placements, record the actual collateral call payoff. */
+  readonly departures?: Map<number, number>;
   reviews: number;
   sold: Float64Array;
   proceeds: Float64Array;
@@ -610,7 +675,7 @@ export interface ActionResults {
 }
 
 export function createActionResults(products: number): ActionResults {
-  return { reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products), downgraded: 0 };
+  return { applied: [], reviews: 0, sold: new Float64Array(products), proceeds: new Float64Array(products), left: new Float64Array(products), forgiven: new Float64Array(products), recoverable: new Float64Array(products), downgraded: 0 };
 }
 
 /** A review: the loan's file shows the grade its fortunes now put it at. True where that is special mention or worse, and worse than the file had it. */
@@ -631,6 +696,8 @@ function review(catalog: Catalog, loan: MaterialLoan, month: number): boolean {
  */
 export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook, settings: MaterialSettings, actions: readonly LoanAction[], month: number, rng: Rng | null, out: ActionResults, stress = 1): ActionResults {
   const config = catalog.config.material;
+  out.applied.length = 0;
+  out.departures?.clear();
   out.reviews = 0;
   out.sold.fill(0);
   out.proceeds.fill(0);
@@ -679,6 +746,7 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         if (loan.stage === PAYING && rng && rng.chance(config.actions.secure.leaves)) {
           out.left[loan.product] = (out.left[loan.product] as number) + loan.balance;
           book.month.left += loan.balance;
+          if (loan.agent !== undefined) out.departures?.set(id, loan.balance);
           takeOut(grid, book, loan, loan.balance);
           loan.balance = 0;
           break;
@@ -697,13 +765,18 @@ export function actOnLoans(catalog: Catalog, grid: LoanGrid, book: MaterialBook,
         if (!program || !catalog.programApplies[k]?.[loan.product] || !(program.takeUp > 0)) break;
         const cell = cellOf(grid, book, loan);
         const written = Math.min(loan.balance, roundHalfAway(loan.balance * program.forgiven));
+        const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
+        const event: AgentEvent | undefined = written > 0 && loan.agent !== undefined
+          ? { loan: id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) }
+          : undefined;
+        out.applied.push({ month, loan: id, product: loan.product, program: program.id, stage: loan.stage,
+          before: loan.balance, written, back, ...(event && { event }) });
         if (written > 0) {
-          const back = catalog.credit.collections[loan.product] === 1 ? 0 : roundHalfAway(written * program.recovered);
           out.forgiven[loan.product] = (out.forgiven[loan.product] as number) + written;
           out.recoverable[loan.product] = (out.recoverable[loan.product] as number) + back;
           if (grid.lost) grid.lost[cell] = (grid.lost[cell] as number) + (written - back);
           // The desk of a led credit is told what was written off its piece and what of that is still to be collected: both are shared with the participants.
-          if (loan.agent !== undefined) book.agentEvents?.push({ loan: loan.id, kind: 'forgiven', before: loan.balance, amount: written, ...(back > 0 ? { back } : {}) });
+          if (event) book.agentEvents?.push({ ...event });
           takeOut(grid, book, loan, written);
           loan.balance -= written;
           if (loan.balance === 0) break;

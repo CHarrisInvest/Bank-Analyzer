@@ -484,7 +484,7 @@ export function buyParticipations(
   settings: MaterialSettings,
   spare: number,
   month: number,
-  rng: Rng | null,
+  rng: Pick<Rng, 'chance' | 'normal'> | null,
   changes: ChangeEntry[],
   out: PurchaseResults,
 ): number {
@@ -499,7 +499,8 @@ export function buyParticipations(
     const offer = book.offers.find((entry) => entry.id === order.offer);
     const level = config.diligence[order.diligence];
     const product = offer ? catalog.loans[offer.product] : undefined;
-    if (!offer || !level || !product || offer.expires < month) continue;
+    // A priced right can only be delivered by the matched-loan book.
+    if (!offer || 'listing' in offer || offer.lead.startsWith('bank:') || !level || !product || offer.expires < month) continue;
     const wanted = Math.min(offer.amount, Math.max(0, Math.floor(order.amount)));
     if (!(wanted > 0)) continue;
     out.diligence += roundHalfAway(level.cost * CENTS);

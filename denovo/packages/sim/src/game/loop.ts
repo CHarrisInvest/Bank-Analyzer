@@ -115,6 +115,8 @@ import { marketFailures } from '../markets/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { GROWTH_AT } from '../regional/state';
 import { monthSteps } from './month';
+import { advanceLoanMonth } from './loan-attempt';
+import { hasLoanDesk, type LoanJournal } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
@@ -207,6 +209,8 @@ export type FanFigure = (typeof FAN_FIGURES)[number];
 
 export interface EngineOptions {
   /** Calibration only. Receives no simulation references and is absent in a forecast. */
+  /** Accepted AI loan entries in integer cents, detached from the panel. */
+  readonly observeLoanJournal?: (journal: LoanJournal) => void;
   readonly observeIndustry?: (line: IndustryAccrual) => void;
   /** Assert every invariant at each month end: on in dev and test builds. */
   readonly checkInvariants: boolean;
@@ -413,7 +417,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts }, options.observeIndustry) : null;
+  const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts };
+  const industryMonth = industry ? createIndustryMonth(industry, industryFunding, options.observeIndustry) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   /** The media markets marketing is bought in, and the other banks' budgets (11 §4.2, §5). */
@@ -489,9 +494,33 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   function buildRunner(mode: TickMode, checkInvariants: boolean) {
     const work = createMonthWork(parts);
     const steps = monthSteps(parts, work);
-    const runner = createTickRunner<GameState, BankConfig>({ calendar, config, steps, invariants, checkInvariants, mode, ...(options.clock ? { clock: options.clock } : {}) });
+    const tick = { calendar, config, steps, invariants, checkInvariants, mode, ...(options.clock ? { clock: options.clock } : {}) };
+    const runner = createTickRunner<GameState, BankConfig>(tick);
     return {
-      advanceMonth: (state: GameState) => runner.advanceMonth(state),
+      advanceMonth(state: GameState) {
+        const runs = industryMonth?.runs;
+        if (mode === 'stochastic' && !work.driven && industry && runs && hasLoanDesk(state)) {
+          const model = industry;
+          return advanceLoanMonth(state, runner, { catalog, model, runs, build(attempt) {
+            const observe = options.observeIndustry, publish = options.observeLoanJournal;
+            const panel = observe ? createIndustryMonth(model, industryFunding,
+              line => attempt.defer(() => observe(line))) : industryMonth;
+            const active = { ...parts, industryMonth: panel };
+            const next = createMonthWork(active);
+            next.loans.trade = { attempt, prior: state, ...(publish && { publish }) };
+            const report = work.profitReport;
+            if (report) next.profitReport = close => attempt.defer(() => report(close));
+            return { ...tick, steps: monthSteps(active, next) };
+          } });
+        }
+        try {
+          return runner.advanceMonth(state);
+        } finally {
+          // Interrupted driven service must release the shared panel.
+          work.loans.driven?.discard();
+          work.loans = {};
+        }
+      },
       /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game; with `failures`, the other banks are closed and resolved along it. */
       drive(path: MacroPath | null, runs = false, failures = false, profitReport?: (close: ProfitClose) => void) {
         work.profitReport = profitReport;
@@ -555,7 +584,10 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   function forecastState(state: GameState): GameState {
     // A projection plays the bank against its counties as they last cleared, and carries no counties, other banks or markets: they are most of the state.
     // What the bank's counties add to its credit conditions, their areas' factors with it, is already in `credit.local`.
-    const copy = structuredClone({ ...state, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
+    const detached = { ...state };
+    delete detached.loanMandates;
+    delete detached.participantPairs;
+    const copy = structuredClone({ ...detached, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // Pending service commitments need the same frozen competitors as an
     // operating desk. Keep only the player's footprint in either projection.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{

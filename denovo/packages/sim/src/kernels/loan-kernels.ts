@@ -112,13 +112,20 @@ export function originate(
   }
 }
 
+/** Optional zeroed scratch for the player bank's split material files.
+ * Entries are this cell's actual payments, after any quantization. */
+export interface CellPayments {
+  readonly scheduled: Float64Array;
+  readonly prepaid: Float64Array;
+}
+
 /**
  * Scheduled amortization and prepayment on everything except this month's originations and loans
  * that are behind, which pay nothing. With `charge`, each cell's borrowers pay `charge.rate` of
  * what they repay ahead of schedule (a prepayment penalty): the month's total by bank × product
  * is written to `charge.out`.
  */
-export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows, speeds?: ArrayLike<number>, charge?: { readonly rate: ArrayLike<number>; readonly out: Float64Array }): void {
+export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlows, speeds?: ArrayLike<number>, charge?: { readonly rate: ArrayLike<number>; readonly out: Float64Array }, cells?: CellPayments): void {
   const { banks, products, tiers, buckets, quantized, balance, coupon, remTerm, fresh, late } = grid;
   let i = 0;
   let row = 0;
@@ -142,6 +149,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
             grid.securedLine.repayment-=paid;
             balance[i]=held-paid;
             scheduled+=paid;
+            if (cells) cells.scheduled[i] = paid;
             continue;
           }
           if(statement){
@@ -154,6 +162,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
             statement.grace[j]=0;
             balance[i]=held-paid;
             scheduled+=paid;
+            if (cells) cells.scheduled[i] = paid;
             continue;
           }
           // A loan still in its interest-only years pays no principal by schedule, and its amortization has not begun; it may still prepay.
@@ -162,6 +171,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
               const pp = quantized ? roundHalfAway(seasoned * smm) : seasoned * smm;
               balance[i] = held - pp;
               prepaid += pp;
+              if (cells) cells.prepaid[i] = pp;
               if (charge) charged += pp * (charge.rate[i] as number);
             }
             continue;
@@ -175,6 +185,7 @@ export function runoff(grid: LoanGrid, params: LoanProductParams, flows: LoanFlo
             }
             balance[i] = held - s - pp;
             scheduled += s;
+            if (cells) { cells.scheduled[i] = s; cells.prepaid[i] = pp; }
             prepaid += pp;
             if (charge) charged += pp * (charge.rate[i] as number);
           }

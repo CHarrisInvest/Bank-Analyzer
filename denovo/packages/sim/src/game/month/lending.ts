@@ -21,7 +21,9 @@ import { formLoans } from '../../bank/material';
 import { leadingDesk, recordPurchases } from '../../businesses/syndications';
 import { prepaySpeeds } from '../../bank/prepayment';
 import { loanRetention } from '../satisfaction';
-import { actOnMaterialLoans, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
+import { formPrimaryLoans } from '../primary-loans';
+import { ownLoanFunds } from './loans';
+import { actOnMaterialLoans, actOnRetainedLoans, createClosings, advancePipeline, joinAsProduct, originateLoans, payDiligence, payPartnerFees, runOffLoans, type BankLoanParams } from '../../bank/loan-book';
 import { makeForSale, sellHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
 import { buyParticipations, observePrograms, offerParticipations, offerPartners, partnerLending, type PurchaseResults } from '../programs';
@@ -60,7 +62,23 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           const ruled = at >= chosen.loanActions.length - (chosen.ruledLoanActions ?? 0);
           if (loan) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: ruled ? chosen.modes.materialLoans : 'manual', kind: 'action', control: `loan.${entry.action}`, to: loan.borrower, unit: 'text', ...(ruled ? { reason: { code: 'loanGrade' as const, value: loan.rating } } : {}) });
         });
-        const downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null, market);
+        const actions = drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null;
+        let downgraded: number;
+        if (work.loans.opening) {
+          const done = actOnRetainedLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material,
+            chosen.loanActions, actions, work.loans.opening, market);
+          work.loans.workouts = done.workouts;
+          downgraded = done.downgraded;
+          // C11 excludes all dispositions. Keep the original route for
+          // ordinary, non-agent files, without another draw or review.
+          const sales = chosen.loanActions.filter(x => (x.action === 'sell' || x.action === 'participate') &&
+            bank.loans.material.loans.some(file => file.id === x.loan && file.agent === undefined));
+          if (sales.length) {
+            const reviewed = bank.loans.material.month.reviews;
+            downgraded += actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, sales, null, market);
+            bank.loans.material.month.reviews += reviewed;
+          }
+        } else downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, chosen.loanActions, actions, market);
         // A review that puts a large loan among the criticized, and a borrower who takes a loan elsewhere when asked for more collateral, are news of their own.
         if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });
         if (bank.loans.material.month.left > 0) state.alerts.push({ kind: 'largeLoanLeft', severity: 'amber', month: ctx.month, amount: bank.loans.material.month.left });
@@ -102,7 +120,8 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const live=abl?.history.at(-1)?.abl,previous=abl?.history.at(-2)?.abl;
         const lineRisk=live?Math.max(0,live.commitment-(previous?.balance??0)-Math.round((previous?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.abl?.product??0]))):0;
         const reserved=risk+fundRisk+lineRisk+(r?Math.max(0,r.drawn+r.unused+r.dueFrom-(prior?.drawn??0)-Math.round((prior?.unused??0)*Number(catalog.loanCommitmentConversion[bank.loans.grid.interbank?.product??0]))-(prior?.dueFrom??0))*config.correspondent.weight:0);
-        room=Math.max(0,room-(funds?.unused??0)-(live?.unused??0)-(w?.unused??0)-(r?.unused??0)-(r?.payable??0)-(r?.accrued??0));
+        const committed = (funds?.unused??0)+(live?.unused??0)+(w?.unused??0)+(r?.unused??0)+(r?.payable??0)+(r?.accrued??0);
+        room=Math.max(0,room-committed);
         let leased = 0;
         if (state.entityBooks?.leases) {
           const index = product(catalog);
@@ -155,7 +174,10 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Closed purchases require the premium as well as principal.
         const buying=state.mortgages?.at(-1)?.history.at(-1);
         const premium=buying?.closingChannel==='correspondent'?roundHalfAway(buying.due*config.mortgage.purchasePremium):0;
-        const principalRoom=Math.max(0,room-premium);
+        const { trade, bids } = work.loans;
+        const locked = bids?.remaining.player;
+        const own = trade && ownLoanFunds(catalog, state, chosen);
+        const principalRoom = Math.max(0, room - premium);
         if (wanted > principalRoom) {
           closes = 0;
           for (let row = 0; row < closing.volume.length; row++) {
@@ -188,24 +210,85 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const capital = bank.capital?.totalCapital ?? Math.max(0, netAssets(catalog, bank.ledger.balances));
         // Parts of other banks' loans the bank decided to buy (07 §15): looked into first, and bought within its limit on one borrower and the cash it has.
         const purchases: PurchaseResults = { bought: 0, byProduct: bank.loans.sales.month.bought, diligence: 0, declined: 0, overLimit: 0, unfunded: 0 };
-        let spare = principalRoom - closes;
+        // A signed participation is already a loan. Keep it out of the
+        // primary funnel and join its terms after material formation.
+        const bought = trade && chosen.participationOrders.length ? createClosings(catalog) : null;
         // The orders are the player's own in every mode, with or without a syndications desk: its purchase rule advises, and neither adds an order nor stops one (4.10.1, 9.P1d).
-        if (chosen.participationOrders.length > 0) {
-          spare = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, closing, state.rates, capital, chosen.material, spare, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
+        const purchase = (rows: typeof closing, funds: number) => {
+          const left = buyParticipations(catalog, state.programs, bank.loans.material, chosen.participationOrders, rows, state.rates, capital, chosen.material, funds, ctx.month, drawn ? ctx.rngFor('credit', PARTICIPATION_BUYS) : null, state.changes, purchases);
           payDiligence(catalog, bank.ledger, ctx.month, purchases.diligence);
           state.programs.participations.month = { diligence: purchases.diligence, declined: purchases.declined };
           if (purchases.declined > 0) state.alerts.push({ kind: 'participationDeclined', severity: 'amber', month: ctx.month, amount: purchases.declined });
-          turnedAway += purchases.unfunded;
           if (state.entityBooks?.syndications) recordPurchases(state, purchases);
-        }
+          return left;
+        };
+        // Scale the pipeline exactly once, before purchases. Even the
+        // cents left by flooring individual rows are ordinary spare.
+        let spare = principalRoom - closes;
+        if (chosen.participationOrders.length) spare = purchase(bought ?? closing, spare);
+        turnedAway += purchases.unfunded;
         if (turnedAway > 0) state.alerts.push({ kind: 'loansTurnedAway', severity: 'amber', month: ctx.month, amount: turnedAway, ...(heldBy ? { limit: heldBy } : {}) });
         const files:File[]=[];
         // Commercial loans are made one at a time: the month's closings of each kind become whole loans, the largest of them kept one by one.
         if (drawn) {
           const guest = state.franchise;
           const where = guest ? { counties: guest.counties, weights: guest.counties.map((_, k) => (guest.branches[k] as number) + (guest.loanOffices[k] as number)) } : { counties: state.setup.homeCounty === null ? [] : [state.setup.homeCounty], weights: [1] };
-          formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare, ctx.month, ctx.rngFor('credit', MATERIAL_LOANS),files,state.entityBooks?.sba?.at(-1)?.history.at(-1)?.capacity,
-            state.entityBooks?.syndications?leadingDesk(catalog,state,capital):undefined);
+          const rng = ctx.rngFor('credit', MATERIAL_LOANS);
+          const slots = state.entityBooks?.sba?.at(-1)?.history.at(-1)?.capacity;
+          if (trade) {
+            const { industry, industryMonth } = parts;
+            if (!industry || !industryMonth?.runs || !bids || !locked || !own) throw Error('Missing primary market');
+            // The desk cannot borrow for a retention. Its extra test uses
+            // both readings, net of the same claims, including actual fees.
+            // Ordinary loans retain the full approved waterfall above.
+            const available = {
+              cash: Math.max(0, Math.min(locked.cash, own.cash) - premium - leased - committed -
+                purchases.bought - purchases.diligence - partnerFees.reduce((sum, n) => sum + n, 0)),
+              principal: Math.max(0, Math.min(locked.principal, own.principal) - leased - Math.ceil(reserved) - purchases.bought),
+            };
+            const prior = lendingCapacityOf(catalog, trade.prior);
+            // A pending file still needs a staffed closing in its own
+            // product and tier. Test its actual retained exposure against
+            // the growth gate, leaving the other approved rows in place.
+            const approve = (product: number, tier: number, lent: number) => {
+              const family = Number(catalog.loanFamily[product]);
+              const ready = Number(bank.loans.ready[family]);
+              const current = Math.min(ready, Number(lenders[family]));
+              const common = Math.min(current, Number(prior[family]));
+              if (!(common > 0)) return false;
+              const row = product * catalog.tiers + tier;
+              if (Math.floor(Number(ownClosed[row]) * (common / current)) < 1) return false;
+              // Prior pending volume already went through the officers.
+              // It supplies neither new staff capacity nor new money.
+              const start = product * catalog.tiers;
+              let made = lent;
+              for (let t = 0; t < catalog.tiers; t++) made += Number(closing.volume[start + t]);
+              const staffed = Math.floor(Number(work.ownClosed[product]) * (common / current));
+              if (made > staffed + Math.max(0, Number(bank.loans.material.pending[product]))) return false;
+              if (!chosen.growthGate || state.settings.takenOver.loans[product]) return true;
+              const trial = { ...closing, volume: closing.volume.slice() };
+              trial.volume[row] = Number(trial.volume[row]) + lent;
+              // Earlier rows were already checked. They may include
+              // manual and partner business outside this gate.
+              const proposed = trial.volume[row];
+              holdToGate(catalog, bank.loans.grid, bank.capital, chosen.capitalTargets, chosen.growthGate,
+                state.settings.takenOver.loans, trial, state.governance.late > state.governance.creditLimit, leased + reserved);
+              return trial.volume[row] === proposed;
+            };
+            work.loans.formation = formPrimaryLoans(catalog, industry, industryMonth.runs, state, trade.attempt, bids,
+              { closing, where, spare, rng, files, ...(slots !== undefined && { slots }), available, approve });
+            if (bought) for (const [row, more] of bought.volume.entries()) {
+              if (!more) continue;
+              const total = Number(closing.volume[row]) + more;
+              joinAsProduct(catalog, closing, row, more);
+              for (const field of ['coupon', 'spread', 'risk', 'severity'] as const) {
+                const before = Number(closing[field][row]);
+                closing[field][row] = before + (Number(bought[field][row]) - before) * (more / total);
+              }
+              closing.volume[row] = total;
+            }
+          } else formLoans(catalog, bank.loans.material, closing, capital, chosen.material, chosen.loanTerms, where, spare,
+            ctx.month, rng, files, slots, state.entityBooks?.syndications ? leadingDesk(catalog, state, capital) : undefined);
         }
         const overLimit = bank.loans.material.month.overLimit + purchases.overLimit;
         if (overLimit > 0) state.alerts.push({ kind: 'overLendingLimit', severity: 'amber', month: ctx.month, amount: overLimit });

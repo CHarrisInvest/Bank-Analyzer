@@ -1,3 +1,4 @@
+import { loanMarket, type LoanMarketConfig } from './loan-market';
 import {syndications} from './syndications';
 import {swaps} from './swaps';
 import {securitization} from './securitization';
@@ -196,6 +197,7 @@ export interface BankConfig {
   readonly regional: RegionalModelConfig;
   /** How AI banks' books are carried; used when the engine is given the banks' starting data. */
   readonly industry: IndustryConfig;
+  readonly loanMarket: LoanMarketConfig;
   /** How the other banks' costs are built in a game: what each part moves with, and the spending posture that follows each bank's efficiency. */
   readonly industryCosts: IndustryCostsConfig;
   /** How the county markets are laid out; used when the engine is given the market data. */
@@ -290,6 +292,7 @@ export const bankConfig: BankConfig = {
   outlook: outlookConfig,
   regional: regionalModelConfig,
   industry: industryConfig,
+  loanMarket,
   industryCosts: industryCostsConfig,
   markets: marketStructureConfig,
   marketDynamics: marketDynamicsConfig,

@@ -78,7 +78,7 @@ export function assemble(c:Catalog,s:GameState,o:Pick<PoolOrder,'product'|'picks
  const t:Tape={product,kind,amount,coupon:weighted/amount,remaining:Math.max(1,round(term/amount)),loss:loss/amount,
   severity:severity/amount,weak:weak/amount,weight:Number(c.loanRiskWeight[p]),prepay:loan.prepayment.model==='constantCpr'?loan.prepayment.cpr:loan.prepayment.model==='constantSmm'?12*loan.prepayment.smm:q.prepay,
   fees:prorate(Number(b.deferredFees[p])),costs:prorate(Number(b.sales.deferredCosts[p])),
-  acl:kind==='equipment'?equipmentAcl:prorate(Number(b.allowance[p]))};
+  acl:kind==='equipment'?equipmentAcl:prorate(Number(b.allowance[p])-(b.matched?.products[p]?.acl??0))};
  return {t,rows,p,stock,free};
 }
 import {probabilityAt} from '../credit/model';

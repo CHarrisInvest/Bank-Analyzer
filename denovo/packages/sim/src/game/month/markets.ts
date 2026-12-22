@@ -127,7 +127,9 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // Each loan market's demand answers to the economy as it bears on that kind of loan, and to the time of year.
         const swing = config.industry.behavior.growth.cycleSwing;
         const demand = state.macro ? loanDemand(config.marketDynamics, marketIds, demandInputs(catalog, state.macro), swing, calendar.monthOfYear(ctx.month), (work.loanDemand ??= createLoanDemand(marketIds.length))) : swing * (work.cycle.demandMultiple - 1);
-        work.loanOriginations = loanClearing.clear(state.markets, state.industry, repaid, chargedOff, counties, demand, visitor);
+        work.loanOriginations = work.loans.counties
+          ? work.loans.counties.clear(loanClearing, repaid, chargedOff, counties, demand, visitor)
+          : loanClearing.clear(state.markets, state.industry, repaid, chargedOff, counties, demand, visitor);
       },
       // The player's bank: its month's deposits and loan applications are what the markets cleared for it.
       (state) => {
@@ -163,7 +165,7 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
       // The other banks' month: their deposits and their lending as the markets cleared them, and the rest of each bank's own doing.
       (state, ctx) => {
         if (!state.industry || !industry || !industryMonth) return;
-        industryMonth.resolve(state.industry, {
+        const env = {
           ...(work.fiduciary?{fiduciary:work.fiduciary}:{}),
           rates: state.rates,
           cycle: work.cycle,
@@ -173,7 +175,10 @@ export function marketSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           facility: state.runs.facilityMonths > 0,
           ...(work.depositFactors ? { depositLineFactor: work.depositFactors } : {}),
           ...(work.loanOriginations ? { loanOriginations: work.loanOriginations, loanRateDispersion: config.marketDynamics.loans.rateDispersion } : {}),
-        });
+        };
+        if (work.loans.trade) work.loans.trade.attempt.open(ctx, industryMonth, env);
+        else if (work.loans.counties !== undefined) work.loans.driven = industryMonth.open(state.industry, env);
+        else industryMonth.resolve(state.industry, env);
       },
     ],
   };

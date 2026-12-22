@@ -24,6 +24,7 @@ import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
+import { primaryOpening } from '../primary-loans';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
@@ -175,6 +176,8 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (bank.fees.covered && !covered) state.alerts.push({ kind: 'interchangeCapped', severity: 'amber', month: ctx.month, amount: bank.fees.yearEndAssets });
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
         beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        if (work.loans.trade || work.loans.driven || (!state.industry && state.entityBooks?.syndications))
+          work.loans.opening = primaryOpening(state);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare },state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank?.paidExpense);
         beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month, { rates: state.rates, economy: state.macro?.values ?? null, monthOfYear: calendar.monthOfYear(ctx.month) });
         const terms = decisionsOf(state).depositTerms;

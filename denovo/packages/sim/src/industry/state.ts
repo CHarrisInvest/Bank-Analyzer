@@ -1,4 +1,6 @@
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
+import { cents } from '../core/money';
+import { positionBalances, type MatchedLoan } from './matched-loans';
 import type { Placement } from './placement';
 import type { IndustryCoverage } from './ratings';
 /**
@@ -22,7 +24,70 @@ export const RESULT_AT = Object.fromEntries(RESULT_LINES.map((id, i) => [id, i])
 /** Months of results kept for every bank. */
 export const RESULT_MONTHS = 12;
 
+/** Sparse bank × book index. Face and signed basis are derived in cents
+ * from the one set of rights. Keep ordinary dollars separately so even a
+ * sub-cent runoff residue survives combining the books and splitting again. */
+interface Position {
+  face: number;
+  basis: number;
+  ordinary: number;
+}
+
+export interface IndustryRights {
+  readonly rights: readonly { book: number; loan: MatchedLoan }[];
+  readonly positions: Readonly<Record<number, Position>>;
+}
+
+export function indexRights(model: IndustryModel, state: IndustryState, rights: IndustryRights['rights']) {
+  const positions: Record<number, Position> = {};
+  const seen = new Set<string>(), material = new Set<number>();
+  for (const { loan, book } of rights) {
+    const source = model.books[book];
+    if (!source || seen.has(loan.id)) throw new RangeError('Invalid matched right');
+    seen.add(loan.id);
+    if (loan.primary) {
+      if (material.has(loan.primary.loan)) throw new RangeError('Duplicate retained loan');
+      material.add(loan.primary.loan);
+    }
+    const balances = positionBalances(loan);
+    if (loan.placements && loan.shares.some(s => typeof s.original === 'number' && s.original >= model.count))
+      throw new RangeError('Invalid original participant');
+    loan.shares.forEach(({ owner, basis }, i) => {
+      if (typeof owner !== 'number') return;
+      if (state.closed[owner] !== -1) throw new RangeError('Invalid matched holder');
+      const bp = owner * model.books.length + book;
+      const row = positions[bp] ??= { face: 0, basis: 0, ordinary: 0 };
+      row.face = cents(row.face + Number(balances[i]));
+      row.basis = cents(row.basis + basis);
+      cents(row.face + row.basis);
+    });
+  }
+  return positions;
+}
+
+export function validRights(model: IndustryModel, state: IndustryState) {
+  try {
+    return checkRights(model, state);
+  } catch {
+    return false;
+  }
+}
+
+function checkRights(model: IndustryModel, state: IndustryState) {
+  if (!state.matched) return true;
+  const { rights, positions } = state.matched;
+  const actual = indexRights(model, state, rights);
+  return rights.length > 0 && Object.keys(actual).length === Object.keys(positions).length &&
+    Object.entries(actual).every(([key, { face, basis }]) => {
+      const bp = Number(key), row = positions[bp], bank = Math.floor(bp / model.books.length);
+      const line = Number(model.books[bp % model.books.length]?.line);
+      return row?.face === face && row.basis === basis &&
+        row.ordinary + (face + basis) / 100 === state.sheet[bank * model.sheet.count + line];
+    });
+}
+
 export interface IndustryState {
+  matched?: IndustryRights;
   agency?: IndustryCoverage;
   placements?: Placement[];
   /** Bank × balance sheet line: the balance sheet as each bank's general ledger carries it. */
@@ -618,6 +683,7 @@ function seedResults(model: IndustryModel, state: IndustryState): void {
 /** Why a saved industry cannot be played on this model, or null when it can. */
 export function industryStateProblem(model: IndustryModel, state: IndustryState): string | null {
   if (invalidPlacements(model, state)) return 'the placement history of the save is not valid';
+  if (state.matched && !validRights(model, state)) return 'the matched loan book is not valid';
   const { count: n, sheet, books, cohortTiers: tiers, buckets } = model;
   const R = model.securitiesBuckets.length;
   const loans = state.loans;
@@ -722,6 +788,7 @@ export function industryStateProblem(model: IndustryModel, state: IndustryState)
  */
 export function industryFailures(model: IndustryModel, state: IndustryState, limit = 5): string[] {
   if (invalidPlacements(model, state)) return ['Invalid bank placement'];
+  if (state.matched && !validRights(model, state)) return ['Invalid matched loan book'];
   const { count: n, sheet, books, cohortTiers: T, buckets: K } = model;
   const L = sheet.count;
   const B = books.length;
@@ -745,7 +812,7 @@ export function industryFailures(model: IndustryModel, state: IndustryState, lim
         if (cell < 0) fail(`${name(b)}: a ${books[p]?.id} cohort is $${cell}`);
         cohorts += cell;
       }
-      const line = state.sheet[b * L + (books[p]?.line ?? 0)] as number;
+      const line = state.matched?.positions[b * B + p]?.ordinary ?? Number(state.sheet[b * L + (books[p]?.line ?? 0)]);
       if (!(Math.abs(cohorts - line) < TIE_TOLERANCE)) fail(`${name(b)}: ${books[p]?.id} cohorts add up to $${cohorts} and the book is $${line}`);
       reserved += state.allowance[b * B + p] as number;
     }

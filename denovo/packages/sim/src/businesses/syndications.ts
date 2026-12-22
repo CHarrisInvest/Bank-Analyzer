@@ -34,6 +34,7 @@ import { technologyEffects } from '../game/technology';
 import type { PurchaseResults } from '../game/programs';
 import { log } from './lifecycle';
 import { recoveryDue } from '../credit/delinquency';
+import { executeLed, prepareLedSettlement, validateLedSettlement, type LedSources, type LedSettlement, type LedTape, type LedTitle } from './led-settlement';
 import { allocate, alongside, held, others, service, type AgentEvent, type Credit, type Serviced } from './syndication-book';
 
 export const CUSTODY = '2377';
@@ -41,6 +42,7 @@ export const AGENT_FEES = '7187';
 
 export interface Book {
   credits: Credit[];
+  titles?: LedTitle[];
 }
 type Led = LeadDesk['led'][number];
 /**
@@ -49,7 +51,22 @@ type Led = LeadDesk['led'][number];
  * each lay outside (for information: every one was carried out as signed), and what was then
  * bought. Cents.
  */
+export interface PurchaseOutcome {
+  offer: number;
+  amount: number;
+  diligence: number;
+  product: number;
+  right: 'part' | 'whole' | 'outside' | 'absent';
+  price: number;
+  look: { cost: number; declined: boolean } | null;
+  principal: number;
+  consideration: number;
+  overLimit: number;
+  unfunded: number;
+  title: string;
+}
 export interface Purchases extends BuyFacts {
+  outcomes?: PurchaseOutcome[];
   readonly rule: BuyRule;
   readonly proposed: ProposedTerms[];
   readonly signed: JudgedOrder[];
@@ -58,7 +75,7 @@ export interface Purchases extends BuyFacts {
   diligence: number;
   declined: number;
 }
-interface Plan {
+export interface Plan {
   month: number;
   /** The policy in force this month, after the desk's mode, and the order locked for it. */
   policy: SyndicationPolicy;
@@ -81,6 +98,10 @@ interface Plan {
   led: Led[];
   /** The month's buying under the rule; on the one desk whose rule governs. */
   purchase?: Purchases;
+  /** Actual quoted terms at lock, separate from the completed looks. */
+  quoted?: { offer: number; right: 'part' | 'whole'; price: number; product: number; tier: number;
+    cell: number; approved: number; review: 'accepted' | 'declined' | 'unavailable' | 'unaffordable';
+    offered: number; lead: string; borrower: string; coupon: number; remaining: number; expires: number }[];
 }
 export interface Desk {
   id: number;
@@ -281,21 +302,33 @@ function lockPurchases(c: Catalog, s: GameState, d: Desk, b: BusinessCase, prior
 const sameTerms = (a: Purchases | undefined, b: Purchases) => !!a && JSON.stringify([a.rule, a.open, a.proposed.map((x) => [x.offer, x.amount, x.reason])]) === JSON.stringify([b.rule, b.open, b.proposed.map((x) => [x.offer, x.amount, x.reason])]);
 
 /** Records what the month's buying came to on the governing desk, and says so in the business log. */
-export function recordPurchases(s: GameState, out: PurchaseResults) {
+export function recordPurchases(s: GameState, out: PurchaseResults, outcomes?: PurchaseOutcome[]) {
   const d = s.entityBooks?.syndications?.find((x) => x.plan?.purchase), p = d?.plan?.purchase;
   if (!d || !p) return;
+  if (outcomes) {
+    if (p.outcomes) throw new RangeError('Duplicate purchase results');
+    p.outcomes = structuredClone(outcomes);
+  }
   p.bought = out.bought;
   p.diligence = out.diligence;
   p.declined = out.declined;
   const b = s.businesses.cases.find((x) => x.id === d.id);
-  if (b && (out.bought || out.diligence || out.declined))
+  if (b && outcomes) {
+    for (const row of outcomes) if (row.right !== 'absent') {
+      const reason = row.look?.declined ? 'Declined' : !row.look ? row.unfunded ? 'Review unaffordable' : 'No available bid'
+        : row.overLimit ? 'Borrower limit' : row.unfunded ? 'Insufficient funds' : row.principal < row.amount ? 'Unavailable remainder' : 'Filled';
+      log(s, b, 'Order ' + row.offer + ' for ' + row.amount + ' cents. ' + reason + '. Review ' +
+        (row.look ? row.look.cost + ' cents' : 'skipped') + '. Bought ' + row.principal + ' cents for ' + row.consideration + ' cents.', !!row.look?.declined);
+    }
+  } else if (b && (out.bought || out.diligence || out.declined))
     log(s, b, 'Bought ' + out.bought + ' cents of parts the player signed for, after looking for ' + out.diligence + '. Walked away from ' + out.declined + '.', out.declined > 0);
 }
 
 /** Clears the panel before any loan is booked: what it will take this month, less in strained credit markets. */
-export function clearSyndications(c: Catalog, s: GameState) {
+export function clearSyndications(c: Catalog, s: GameState, priorStress?: number) {
   const { panel } = c.config.syndications;
-  const stress = Math.max(1, saleMarketOf(c, s.macro).stress);
+  const stress = priorStress ?? Math.max(1, saleMarketOf(c, s.macro).stress);
+  if (!(stress >= 1 && Number.isFinite(stress))) throw Error('Invalid syndication stress');
   for (const d of s.entityBooks?.syndications ?? []) {
     if (!d.plan) continue;
     d.plan.stress = stress;
@@ -340,6 +373,7 @@ interface Reading {
 }
 /** What the close reads of the bank's books: each retained piece, and the pieces of the credits led this month. */
 export interface Tape {
+  readonly primary?: LedTape;
   readonly readings: Reading[];
   readonly events: AgentEvent[];
   readonly opened: { readonly loan: number; readonly borrower: string; readonly product: number; readonly tier: number; readonly rate: number }[];
@@ -352,7 +386,7 @@ export interface Tape {
  * credits led are opened with their parts, each older credit is serviced, and the totals the
  * journal takes are added up. A saved close is checked by running this again.
  */
-export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book) {
+function executePanel(c: Catalog, p: Plan, tape: Tape, opening: Book) {
   const q = c.config.syndications;
   const rows: Serviced[] = [];
   const credits: Credit[] = [];
@@ -380,10 +414,17 @@ export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book) {
     // Earned once, on what was placed with others. The piece kept earns no fee.
     fee += round(l.placed * p.policy.fee);
   }
+  return { credits: [...credits, ...opened], opened, rows, placed, fee, titles: undefined };
+}
+
+export function execute(c: Catalog, p: Plan, tape: Tape, opening: Book, result?: LedSettlement['result']) {
+  if (!tape.primary && (opening.titles || result)) throw Error('Missing primary syndication tape');
+  const out = tape.primary ? executeLed(c, p, tape, opening, result) : executePanel(c, p, tape, opening);
+  const { credits, opened, rows, placed, fee } = out;
   const partner = round(fee * (1 - tape.share));
   const sum = (f: (r: Serviced) => number) => rows.reduce((n, r) => n + f(r), 0);
   const collected = sum((r) => r.principal + r.interest + r.proceeds + r.recovered), skim = sum((r) => r.skim);
-  const book: Book = { credits: [...credits, ...opened] };
+  const book: Book = { credits, ...(out.titles?.length ? { titles: out.titles } : {}) };
   return { tape, book, rows, opened: opened.map((x) => x.loan), placed, fee, partner, collected, skim, remitted: collected - skim,
     principal: sum((r) => r.principal), interest: sum((r) => r.interest), proceeds: sum((r) => r.proceeds),
     // What a workout wrote off for good is a loss with the rest; what it wrote off and still expects is a claim until it is collected.
@@ -404,20 +445,43 @@ const read = (s: GameState, loan: MaterialLoan): Reading => {
  * the participants is remitted less the servicing fee. The custody account ends every month at
  * nothing: the agent holds no one's money overnight.
  */
-export function settleSyndications(c: Catalog, s: GameState) {
+export function settleSyndications(c: Catalog, s: GameState, actual?: LedSettlement) {
+  postDesks(c, s, actual && validateLedSettlement(c, s, actual), actual?.result);
+}
+
+/** Only a detached projection of actual rights can service from the desk
+ * copy alone. No loan may be issued here, including on an empty book. */
+export function projectSyndications(c: Catalog, s: GameState, service: Pick<LedSources, 'opening' | 'workouts'>) {
+  const desks = s.entityBooks?.syndications ?? [];
+  if (s.industry || s.markets || !desks.some(d => d.history.at(-1)?.tape.primary) ||
+    desks.some(d => {
+      const prior = d.history.at(-1);
+      return d.plan?.led.length || (d.book.credits.length && !prior?.tape.primary) ||
+        (prior?.tape.primary && (!same(prior.book, d.book) ||
+          (d.completed === undefined && (prior.month !== s.meta.monthIndex - 1 || !d.plan))));
+    }) ||
+    s.bank.loans.material.loans.some(f => f.agent !== undefined && f.made >= s.meta.monthIndex))
+    throw Error('Expected detached syndication service');
+  const { tapes } = prepareLedSettlement(c, s, { opening: service.opening, workouts: service.workouts, funded: [] });
+  postDesks(c, s, tapes);
+}
+
+function postDesks(c: Catalog, s: GameState, proofs?: ReadonlyMap<number, LedTape>, result?: LedSettlement['result']) {
   const desks = s.entityBooks?.syndications;
   if (!desks) return;
   const { material } = s.bank.loans;
   const events = material.agentEvents ?? [];
-  delete material.agentEvents;
-  for (const d of desks) {
+  // Validate every close before consuming any plan or touching the ledger.
+  const pending = desks.flatMap(d => {
     const p = d.plan;
-    if (!p) continue;
-    delete d.plan;
+    if (!p) return [];
+    const primary = proofs?.get(d.id);
+    if (!primary && d.history.at(-1)?.tape.primary) throw Error('Missing actual syndication settlement');
     const { b } = agreement(s, d);
     const mine = material.loans.filter((l) => l.agent === d.id);
     const tape: Tape = {
-      readings: mine.filter((l) => d.book.credits.some((x) => x.loan === l.id)).map((l) => read(s, l)),
+      ...(primary && { primary }),
+      readings: primary ? primary.service.map(x => x.close.reading) : mine.filter((l) => d.book.credits.some((x) => x.loan === l.id)).map((l) => read(s, l)),
       events: events.filter((e) => d.book.credits.some((x) => x.loan === e.loan)),
       opened: p.led.map((x) => {
         const l = mine.find((y) => y.id === x.loan);
@@ -427,7 +491,14 @@ export function settleSyndications(c: Catalog, s: GameState) {
       servicingFee: c.config.sales.participations.servicingFee,
       share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
     };
-    const h: Close = { ...p, ...execute(c, p, tape, d.book) };
+    if (proofs && (!primary || (p.led.length && (b.status !== 'effective' || !documented(agreement(s, d).t) ||
+      d.exit !== undefined || d.expires !== p.expires || d.seats !== p.seats)))) throw Error('Missing funded desk authority');
+    const h: Close = { ...p, ...execute(c, p, tape, d.book, result) };
+    return [{ d, b, p, h: proofs ? structuredClone(h) : h }];
+  });
+  delete material.agentEvents;
+  for (const { d, b, p, h } of pending) {
+    delete d.plan;
     d.history.push(h);
     d.book = h.book;
     const l = s.bank.ledger, cash = c.roles.cash;
@@ -458,7 +529,7 @@ export function retainedPieces(c: Catalog, s: GameState, id: number) {
   const legal = lendingLimits(c.config.material, s.bank.capital?.totalCapital ?? 0, decisionsOf(s).material).legal;
   const before = new Map<number, number>();
   return material.loans.filter((l) => l.agent === id).map((l) => {
-    const owed = total(l.product), reserve = Number(allowance[l.product]);
+    const owed = total(l.product), reserve = Number(allowance[l.product]) - (s.bank.loans.matched?.products[l.product]?.acl ?? 0);
     // Cumulative shares, so that the pieces of a product and the rest of it add up to its allowance exactly.
     const upTo = (before.get(l.product) ?? 0) + l.balance;
     const acl = owed > 0 ? round((reserve * upTo) / owed) - round((reserve * (upTo - l.balance)) / owed) : 0;
@@ -478,9 +549,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * into and bought must be the signed orders for parts then on offer and no others: the rule
  * added none and took none away.
  */
-function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): boolean {
+export function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase' | 'quoted'>): boolean {
   const p = h.purchase;
-  if (!p) return false;
+  if (!p) return h.quoted !== undefined;
   const levels = c.config.programs.participations.diligence, r = p.rule;
   const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
   // bank/capital.ts can report negative total capital for an open bank.
@@ -490,6 +561,53 @@ function invalidPurchases(c: Catalog, h: Pick<Plan, 'month' | 'purchase'>): bool
   const facts: BuyFacts = { month: p.month, legal: p.legal, house: p.house, capital: p.capital, outstanding: p.outstanding, open: p.open };
   const offers = (rows: readonly { offer: number; tier: number; offered: number }[]): KnownOffer[] => rows.filter((x) => x.tier >= 0).map((x) => ({ id: x.offer, tier: x.tier, amount: x.offered, expires: p.month }));
   if (!same(p.proposed, proposeTerms(r, facts, offers(p.proposed))) || !same(p.signed, judgeOrders(r, facts, p.signed, offers(p.signed)))) return true;
+  if (h.quoted !== undefined || p.outcomes !== undefined) {
+    if (!Array.isArray(h.quoted) || !h.quoted.length || !Array.isArray(p.outcomes) ||
+      p.outcomes.length !== p.signed.length || new Set(p.signed.map(x => x.offer)).size !== p.signed.length) return true;
+    let bought = 0, declined = 0, cost = 0, at = 0;
+    const titles = new Set<string>();
+    for (const [i, x] of p.signed.entries()) {
+      const y = p.outcomes[i], level = levels[x.diligence];
+      if (!y || !level || !whole(x.offer) || !x.offer || !whole(x.amount) || !x.amount || x.offer !== y.offer || x.amount !== y.amount || x.diligence !== y.diligence ||
+        ![y.principal, y.consideration, y.overLimit, y.unfunded].every(whole) ||
+        y.principal + y.overLimit + y.unfunded > x.amount || (y.principal > 0) !== (y.consideration > 0) ||
+        y.consideration !== round(y.principal * y.price)) return true;
+      const offer = p.proposed.find(z => z.offer === x.offer);
+      if (x.outside === 'Offer') {
+        if (offer || y.right !== 'absent' || y.look !== null || y.product !== -1 || y.price || y.title || y.principal || y.overLimit || y.unfunded) return true;
+        continue;
+      }
+      if (!offer || offer.tier !== x.tier || offer.offered !== x.offered || x.amount > x.offered ||
+        !c.loans[y.product] || !Number.isFinite(y.price) || y.price <= 0 || y.principal > p.house) return true;
+      if (y.right === 'outside') {
+        if (!y.look || y.price !== 1 || y.title !== '' || !c.participationProduct.includes(y.product)) return true;
+      } else {
+        const quote = h.quoted[at++];
+        if (!quote || (y.right !== 'part' && y.right !== 'whole') || quote.offer !== x.offer || quote.right !== y.right ||
+          quote.tier !== x.tier || quote.offered !== x.offered || quote.product !== y.product || quote.price !== y.price ||
+          quote.approved !== y.principal || quote.review !== (y.look ? y.look.declined ? 'declined' : 'accepted' :
+            y.unfunded ? 'unaffordable' : 'unavailable') ||
+          !quote.borrower || typeof quote.lead !== 'string' || !quote.lead.startsWith('bank:') || !Number.isFinite(quote.coupon) || !Number.isFinite(quote.remaining) || !(quote.remaining > 0) ||
+          !whole(quote.expires) || quote.expires < p.month || typeof y.title !== 'string' ||
+          !whole(quote.cell) || !whole(x.tier) || x.tier >= c.tiers ||
+          (y.principal ? y.title !== p.month + ':lot:' + quote.lead.slice(5) + ':' + quote.cell + ':' + x.tier +
+            (y.right === 'part' ? ':part' : ':whole:player') || titles.has(y.title) : y.title !== '')) return true;
+        if (y.title) titles.add(y.title);
+      }
+      if (y.look === null) {
+        if (y.principal || y.overLimit || (y.unfunded && !level.cost)) return true;
+      } else {
+        if (!y.look || y.look.cost !== round(level.cost * 100) || typeof y.look.declined !== 'boolean') return true;
+        cost += y.look.cost;
+        if (y.look.declined) {
+          if (y.principal || y.overLimit || y.unfunded) return true;
+          declined += x.amount;
+        }
+      }
+      bought += y.principal;
+    }
+    return at !== h.quoted.length || p.diligence !== cost || p.bought !== bought || p.declined !== declined;
+  }
   const carried = p.signed.filter((x) => x.outside !== 'Offer');
   const looked = carried.reduce((n, x) => n + round((levels[x.diligence]?.cost ?? 0) * 100), 0);
   return p.diligence !== looked || p.bought + p.declined > carried.reduce((n, x) => n + Math.min(x.amount, x.offered), 0);
@@ -525,6 +643,9 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
         held(x, x.balance).some((v) => v < 0)) return true;
       // Each credit is serviced by its own retained piece, as the books hold it now. One whose piece is gone is on the book only while something written off it is still to be collected.
       if (x.balance > 0 ? !loan || loan.agent !== d.id || loan.balance !== x.balance || loan.lent !== x.retained || loan.participated !== x.placed : !!loan || !x.notes) return true;
+      if (x.primary && loan && (loan.stage !== d.book.titles?.find(t => t.loan.primary?.loan === loan.id)?.stage ||
+        x.borrower !== loan.borrower || x.product !== loan.product || x.tier !== loan.tier || x.opened !== loan.made ||
+        x.rate !== read(s, loan).rate || x.paying !== (loan.stage === PAYING))) return true;
       if (x.notes && (!x.notes.length || x.notes.some((n) => ![n.month, n.back, n.collected].every((v) => Number.isSafeInteger(v) && v >= 0) || n.month < x.opened || n.month >= next || n.back > x.retained || n.collected >= n.back ||
         alongside(x, n.back) > x.placed))) return true;
       led.add(x.loan);
@@ -535,12 +656,19 @@ export function invalidSyndications(c: Catalog, s: GameState, packet: boolean, t
       if (m !== (d.completed ?? next - 1) + i + 1 - rows.length || !syndicationPolicy.safeParse(h.policy).success ||
         (h.order && (!syndicationOrder.safeParse(h.order).success || h.order.id !== d.id || h.order.month !== m)) ||
         h.slots > h.capacity || h.capacity < 0 || h.room < 0 || h.led.length > h.slots || h.placed > h.room || invalidPurchases(c, h)) return true;
+      if (prev?.tape.primary && !h.tape.primary) return true;
       if (prev || m === d.paid + 1) {
         const credits = prev?.book.credits.length ?? 0;
         const live = d.exit === undefined || m < d.exit || credits > 0;
         const { payroll, cost } = monthlyCost(c, h.seats, credits, live);
         if (h.payroll !== payroll || h.cost !== cost || h.expires !== (h.order?.renew?.expires ?? prev?.expires ?? t.expires)) return true;
-        if (!same(h, { ...h, ...execute(c, h, h.tape, prev?.book ?? EMPTY) })) return true;
+        if (h.tape.primary && (h.tape.primary.desk !== d.id ||
+          h.tape.share !== (b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1))) return true;
+        try {
+          if (!same(h, { ...h, ...execute(c, h, h.tape, prev?.book ?? EMPTY) })) return true;
+        } catch {
+          return true;
+        }
         // Nothing above the limit is ever kept, and a fee is earned only on what was placed.
         for (const x of h.led) if (x.retained > Math.min(h.legal, h.house) || x.retained + x.placed !== x.asked || x.placed <= 0) return true;
       }

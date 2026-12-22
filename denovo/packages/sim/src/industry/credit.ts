@@ -72,11 +72,12 @@ export function createConcentrationMeasure(model: IndustryModel, guidance: Credi
     ids.map((id) => {
       const book = model.books.find((entry) => entry.id === id);
       if (!book) throw new RangeError(`regulation/exams.json: no book "${id}" among the banks' loans`);
-      return book.line;
+      return { line: book.line, p: model.books.indexOf(book) };
     });
   const creLines = linesOf(books.commercialRealEstateBooks);
   const constructionLines = linesOf(books.constructionBooks);
-  const sum = (state: IndustryState, bank: number, lines: readonly number[]) => lines.reduce((total, line) => total + Math.max(0, state.sheet[bank * L + line] as number), 0);
+  const sum = (state: IndustryState, bank: number, lines: typeof creLines) => lines.reduce((total, { line, p }) =>
+    total + Math.max(0, Number(state.sheet[bank * L + line]) - (state.matched?.positions[bank * model.books.length + p]?.basis ?? 0) / 100), 0);
   return (state, bank, total) => (total > 0 ? Math.max(sum(state, bank, creLines) / (guidance.commercialRealEstate.ofCapital * total), sum(state, bank, constructionLines) / (guidance.construction.ofCapital * total)) : 0);
 }
 
@@ -295,7 +296,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
         const book = books[p] as (typeof books)[number];
         // The age grid already reflects principal runoff. Use that same base
         // for the record, its peer weights and the opening pipeline.
-        const held = (state.sheet[b * L + book.line] as number) - (repaid[bp] as number);
+        const held = (state.matched?.positions[bp]?.ordinary ?? Number(state.sheet[b * L + book.line])) - (repaid[bp] as number);
         state.record[bp] = 1;
         if (!(held > 0)) continue;
         bookRates(state, b, p, held);
@@ -375,7 +376,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
         const bp = b * B + p;
         const book = books[p] as (typeof books)[number];
         // What is owed after the month's payments.
-        const held = (state.sheet[b * L + book.line] as number) - (repaid[bp] as number);
+        const held = (state.matched?.positions[bp]?.ordinary ?? Number(state.sheet[b * L + book.line])) - (repaid[bp] as number);
         heldAt[bp] = held;
         if (!(held > 0)) continue;
         bookRates(state, b, p, held);
@@ -534,7 +535,7 @@ export function createIndustryCredit(model: IndustryModel, concentration: Credit
       let lost = 0;
       for (let slot = 0; slot < RESULT_MONTHS; slot++) lost += state.results[(slot * n + b) * R + RESULT_AT.chargeOffs] as number;
       let loans = 0;
-      for (const book of books) loans += state.sheet[b * L + book.line] as number;
+      for (let p = 0; p < B; p++) loans += Number(state.sheet[b * L + Number(books[p]?.line)]) - (state.matched?.positions[b * B + p]?.basis ?? 0) / 100;
       const rate = loans > 0 ? lost / loans : 0;
       const tone = (kindShare[b * 3] as number) * (index[0] as number) + (kindShare[b * 3 + 1] as number) * (index[1] as number) + (kindShare[b * 3 + 2] as number) * (index[2] as number);
       const moved = clamp(standards.perTightening * tone + standards.perChargeOffPoint * (rate - (startRate[b] as number)) * 100, -standards.mostMove, standards.mostMove);

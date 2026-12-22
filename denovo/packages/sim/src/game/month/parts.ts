@@ -1,3 +1,4 @@
+import type { LoanWork } from './loans';
 import type {ProgramClose} from '../../businesses/baas';
 import type {Replacement} from '../../businesses/demand';
 import type { ReturnSchedule } from '../../bank/tax';
@@ -84,6 +85,7 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  loans: LoanWork;
   clearPrograms?:(remaining:number)=>void;
   programs?:Map<number,ProgramClose>;
   profitReport?: ((close: ProfitClose) => void) | undefined;
@@ -148,7 +150,7 @@ export interface MonthWork {
 export function createMonthWork(parts: EngineParts): MonthWork {
   const { catalog, industry, regional, markets, franchise } = parts;
   return {
-    bankReturn: null, parentReturn: null, groupBooks: null,
+    loans: {}, bankReturn: null, parentReturn: null, groupBooks: null,
     loanPlan: createLoanPlan(catalog),
     depositPlan: createDepositPlan(catalog),
     params: null,

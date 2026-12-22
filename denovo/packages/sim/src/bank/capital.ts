@@ -205,7 +205,7 @@ export function pastDueByProduct(catalog: Catalog, bank: PlayerBank, held?: Arra
     if (held && (held[i] as number) === 0) continue;
     let behind = 0;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) behind += (late[cell * LATE_SLOTS + LATE.days90] as number) + (late[cell * LATE_SLOTS + LATE.liquidation] as number);
-    out[i] = behind+(bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
+    out[i] = behind + (bank.loans.matched?.products[i]?.pastDue ?? 0) + (bank.loans.equipment&&catalog.loans[i]?.id==='equipment_lease'?bank.loans.equipment.late:0);
   }
   return out;
 }
@@ -258,14 +258,17 @@ export function riskWeightedItems(catalog: Catalog, bank: PlayerBank, deductedDt
   }
   catalog.loans.forEach((p, i) => {
     // A loan is carried net of the fees taken on it and not yet earned, and with what was paid a partner for it and not yet expensed.
-    const carried = (loans[i] as number) - (bank.loans.deferredFees[i] as number) + (bank.loans.sales.deferredCosts[i] as number);
+    const m = bank.loans.matched?.products[i];
+    const ordinary = Number(loans[i]) - (m?.face ?? 0) - Number(bank.loans.deferredFees[i]) + Number(bank.loans.sales.deferredCosts[i]);
+    const carried = ordinary + (m ? m.face + m.premium - m.discount : 0);
     // What is 90 days past due or no longer accruing weighs more (10 §3).
     // A binding ABL fee can precede the first draw or survive a sweep.
     // Show the excess contra-asset separately. It creates no negative
     // credit exposure and never discounts the undrawn commitment.
     const contra = ndfi?.product === i || abl?.product === i ? Math.min(0, carried) : 0;
     if (contra) items.push({ id: ndfi?.product === i ? 'deferredCommitmentFee:ndfi' : 'deferredCommitmentFee:abl', exposure: contra, weight: 0 });
-    const late = Math.min(carried - contra, pastDue[i] as number);
+    // Each matched basis remains with its own late or current right.
+    const late = Math.min(ordinary - contra, Number(pastDue[i]) - (m?.pastDue ?? 0)) + (m ? m.pastDue + m.lateBasis : 0);
     const parts=p.id==='sba_7a'?bank.loans.sba:undefined;
     const insured=parts?.reduce((v,x)=>v+x.guarantee,0)??0;
     const bad=parts?.reduce((v,x)=>v+x.liquidGuarantee+Math.round((x.guarantee-x.liquidGuarantee)*(x.nonaccrual-x.liquidating)/Math.max(1,x.held-x.liquidating)),0)??0;
