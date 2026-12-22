@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 482,
+  "sequence": 483,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:47:46.431Z"
+    "heartbeat": "2026-12-22T11:49:53.111Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "936c3e1a89032e3ec139446853905c414d28056b",
@@ -1932,6 +1932,20 @@
       "sha256": "c53e5da62990c76823de2854139fd9320f3adb51080d246c6d5adc5d57400eea"
     },
     {
+      "path": "s27-c29a-sim.json",
+      "mode": "100644",
+      "blob": "dac8d841a918644811830f718480bee27f3ab7a4",
+      "bytes": 501,
+      "sha256": "2c392316981088527097a359647aa1f6ca2db21e6afc69abf208ae6d5eeba515"
+    },
+    {
+      "path": "s27-c29a.md",
+      "mode": "100644",
+      "blob": "8d9c2714b61d4b050bf352ec0ac2a0c83aa42c34",
+      "bytes": 4957,
+      "sha256": "b8699a841f46adeb751663316df7460711224dff78e0c791638e6bb1890a5ba6"
+    },
+    {
       "path": "s27-c3-eslint.json",
       "mode": "100644",
       "blob": "9f29251fcc094878922cf5fa661e9d3119c4896d",
@@ -1965,6 +1979,13 @@
       "blob": "0a22ec06ccf62de374248b1a02d25d8d66a7c68e",
       "bytes": 7718,
       "sha256": "f0b60e687d12e2307965b90a8801e8964c9d9ffc337900cfc997e5693de5ffa0"
+    },
+    {
+      "path": "s27-c30-scope.md",
+      "mode": "100644",
+      "blob": "a0c27799d4b5be43f804e6ddc95fff48356f96f4",
+      "bytes": 3743,
+      "sha256": "ab000973f5df1987feb22ff11c41d2a0f5bcf999e46098770f2f77293aa97941"
     },
     {
       "path": "s27-c3a-lint-vitest.json",
@@ -4472,7 +4493,9 @@
       {
         "id": "s27-c29a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c29a-sim.json"
       }
     ],
     "decisions": [
@@ -4543,10 +4566,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C29a month-zero setup complete. ESLint exit 0. Vitest exit 0, 77/77 across six files with all C29 expectations preserved. Capture sim typecheck."
+    "nextAction": "C29a opening setup lint, 77 tests and sim typecheck passed. C30 actual seller posting for verified player sales on C28 and C29. Pause before checks."
   },
-  "parent": "093d0da8e36ab379021e6b90ca6ea4d5b6a59df8",
+  "parent": "2198faff49b28433b8865acea0307456c4dfb115",
   "event": "save",
-  "nonce": "a02c905d-ea57-4a29-938c-6b1422ebf125",
-  "recordedAt": "2026-12-22T11:47:46.431Z"
+  "nonce": "e9d6594a-3991-46b9-9687-6a05a85a7cb6",
+  "recordedAt": "2026-12-22T11:49:53.111Z"
 }
