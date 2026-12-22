@@ -1,4 +1,4 @@
-/** One-month observer for a book containing earlier retained sales. Only
+/** One-month observer for retained sales and their later payments. Only
  * the ordinary loan book moves retained principal and draws credit. */
 import { openPeriod } from '../accounting/ledger';
 import { readLedOpening, readLedReceipt, type LedTitle } from '../businesses/led-settlement';
@@ -52,11 +52,11 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
   // Trace an unsplit file only on explicit request before actions, so
   // its first sale also needs a real opening and terminal reading.
   const requested = new Set(firstSales);
-  const split = prior.filter(t => t.loan.placements !== undefined ||
+  const selected = prior.filter(t => t.loan.placements !== undefined ||
     (t.loan.primary && requested.delete(t.loan.primary.loan)));
   check(!requested.size && new Set(firstSales).size === firstSales.length);
-  const tracked = new Set(split.map(t => t.loan.id));
-  check(split.length && month === s.meta.monthIndex && material.agentEvents?.length === 0);
+  const tracked = new Set(selected.map(t => t.loan.id));
+  check(selected.length && month === s.meta.monthIndex && material.agentEvents?.length === 0);
   // A missing file is a maturity only if beginLoanMonth removed it.
   const old = readLedOpening(s, prior);
   const files = new Map(material.loans.map(file => [file.id, file]));
@@ -95,7 +95,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
     const departures = new Map<number, number>();
     const done = actOnRetainedLoans(c, loans, ledger, month, settings, actions, draws, opening, market, departures);
     const actionEvents = structuredClone(material.agentEvents);
-    const rows = split.map(title => {
+    const rows = selected.map(title => {
       const item = opening.find(x => x.loan.id === title.loan.id);
       check(item);
       const { begin } = item, id = begin.reading.loan;
@@ -172,7 +172,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
       const terminal = rows.map(row => structuredClone(material.loans.find(x => x.id === row.runoff.loan)));
       // Do not accept an internally plausible replacement schedule,
       // even when its start, terminal cash and product totals agree.
-      function observedRunoff(title: LedTitle, receipt: RetainedReceipt) {
+      function verified(title: LedTitle, receipt: RetainedReceipt) {
         current('closed');
         const index = rows.findIndex(x => x.title.loan.id === title.loan.id);
         const row = rows[index], sealed = evidence[index];
@@ -182,7 +182,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
         // private evidence in case the same close is read again.
         const { title: { loan }, receipt: observed } = sealed;
         const { workout } = row, { runoff } = observed;
-        if (!workout || !runoff.exited) return runoff;
+        if (!workout || !runoff.exited) return { loan, observed, runoff };
 
         // Only the action loop can witness a late borrower returning to
         // paying and then leaving on a collateral call. No kernel cents
@@ -195,12 +195,11 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
           paid !== undefined && paid > 0 && paid === workout.before - workout.written &&
           !observed.close.balance && !runoff.before && !runoff.afterScheduled && !runoff.after);
         const payoff = { loan: runoff.loan, month, before: paid, afterScheduled: paid, after: 0 };
-        return payoff;
+        return { loan, observed, runoff: payoff };
       }
       function service(title: LedTitle, receipt: RetainedReceipt) {
-        const runoff = observedRunoff(title, receipt);
-        const copy = structuredClone({ title, receipt, runoff });
-        return serviceRetainedParts(c, copy.title.loan, { ...copy.receipt, runoff: copy.runoff });
+        const { loan, observed, runoff } = structuredClone(verified(title, receipt));
+        return serviceRetainedParts(c, loan, { ...observed, runoff });
       }
       function initialReceipt({ title, stage, receipt }: typeof evidence[number]) {
         const { runoff, ...primary } = receipt;
@@ -215,7 +214,7 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
           same(close.evidence, dated) && same(close.initial, initial));
         return structuredClone(evidence.map((item, i) => {
           const { title, stage, receipt } = item;
-          const runoff = observedRunoff(title, receipt);
+          const { runoff } = verified(title, receipt);
           const file = terminal[i];
           return { title, stage, ...(file && { file, cell: cellOf(grid, material, file) }),
             ...(title.loan.placements ? { receipt, runoff } : { receipt: initialReceipt(item).receipt }) };

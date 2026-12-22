@@ -177,3 +177,166 @@ function panel(count = 1) {
   }
   return { s, file, step, state, position };
 }
+
+describe('dated retained sales through the common 11a journal', () => {
+  it('records a partial sale, a second sale to the original bank, and full repayment on one title', () => {
+    const f = panel(2), first = f.step();
+    const issued = need(f.state.matched).rights.map(x => x.loan.id);
+    const one = first.settle(first.deliver(1, undefined, 123));
+    expect(one.issued).toEqual([]);
+    expect(one.serviced).toHaveLength(2);
+    // Each 60,000 earns 625 less 13. Delivery earns no new agent fee.
+    expect(one.journal).toMatchObject([{ bank: 0, cash: 1224, interest: 1224, fees: 0 },
+      { bank: 1, spent: 3800, cash: -3800, interest: 0 }, { bank: 2, spent: 6300, cash: -6300, interest: 0 }]);
+    expect(one.serviced[0]).toMatchObject({ desk: { fee: 0, row: { skim: 13, outstanding: 60000 } },
+      loan: { primary: { balance: 40000 } } });
+    const sold = need(one.sales?.[0]);
+    expect(sold).toMatchObject({ gain: 100, sold: 10000, cash: 10100, credit: { balance: 30000 },
+      outstanding: 70000, holding: [60000, 4000, 6000], placement: { month: 1, whole: 100000, first: 2 } });
+    expect(sold.purchases).toMatchObject([{ slot: 2, basis: -200 }, { slot: 3, basis: 300 }]);
+    expect(f.position(1)).toMatchObject({ face: 4000, basis: -200 });
+    expect(f.position(2)).toMatchObject({ face: 6000, basis: 300 });
+    const second = f.step();
+    const two = second.settle(second.deliver(1, [fill(0, 5000, 1.05), fill(1, 1)]));
+    expect(two.serviced[0]?.rows.map(x => x.accretion)).toEqual([0, 0, 3, -5]);
+    expect(two.serviced[0]?.loan.primary?.balance).toBe(30000);
+    expect(two.sales?.[0]).toMatchObject({ gain: 250, cash: 5251, sold: 5001, outstanding: 75001,
+      holding: [60000, 4000, 6000, 5000, 1], credit: { balance: 24999 } });
+    expect(f.position(0)).toMatchObject({ face: 125000, basis: 250 });
+    expect(f.position(1)).toMatchObject({ face: 4001, basis: -197 });
+    expect(f.position(2)).toMatchObject({ face: 6000, basis: 295 });
+    expect(f.state.matched?.rights.map(x => x.loan.id)).toEqual(issued);
+    Object.assign(need(two.sales?.[0]).loan.primary ?? {}, { balance: 0 });
+    expect(f.state.matched?.rights[0]?.loan.primary?.balance).toBe(24999);
+    const paid = f.step(undefined, [], 1).settle();
+    expect(paid.serviced[0]?.rows.map(x => x.accretion)).toEqual([0, 0, 197, -295, -250, 0]);
+    expect(paid.serviced[0]?.rows.map(x => x.repaid)).toEqual([24999, 60000, 4000, 6000, 5000, 1]);
+    expect(paid.serviced.every(x => x.closed)).toBe(true);
+    expect(f.state.matched).toBeUndefined();
+  });
+
+  it('rejects duplicate and altered tickets, and requires gross cash even for a collecting holder', () => {
+    const f = panel(2), { state } = f;
+    const { tick, order, reject, deliver } = f.step();
+    const a = deliver(), b = deliver(2);
+    const bad = (d: IndustrySettlement['deliveries'][number]) => reject({ ...order, deliveries: [a, d] });
+    bad(a);
+    bad({ ...b, stock: b.stock - 1 });
+    bad({ ...b, remaining: 60 });
+    bad({ ...b, opening: { interest: 10, skim: 1 } });
+    bad({ ...b, primary: primary(2).primary });
+    bad({ ...b, retained: { ...b.retained, modified: true } });
+    bad({ ...b, match: { ...b.match, fills: [fill(1, 5000), fill(1, 5000)] } });
+    bad({ ...b, match: { ...b.match, fills: [{ ...fill(1, 10000), consideration: 9500 }] } });
+    bad({ ...b, match: { ...b.match, listing: { ...b.match.listing, borrower: 'Another' } } });
+    for (const field of [state.enforcement, state.runMonths, state.emergency, state.marketed, state.closed]) {
+      const old = Number(field[2]);
+      field[2] = 1;
+      reject({ ...order, deliveries: [a] });
+      field[2] = old;
+    }
+    const actual = Number(state.sheet[sheet.cash]);
+    state.sheet[sheet.cash] = actual - tick.balances(0).cash + 49.99;
+    expect(tick.balances(0).cash).toBeCloseTo(49.99, 5);
+    bad(deliver(2, [fill(0, 5000)]));
+    state.sheet[sheet.cash] = actual;
+    const plan = { bank: instId(0), from: 0, expires: 3, cash: 5249, principal: 5000,
+      saleRoom: 0, perBorrower: 65000, creRoom: 5000, orders: [{ book, product, buy: 5000, sell: 0, cre: true }] };
+    const exposure = [1, 2].map(id => ({ buyer: instId(0), borrower: 'Office ' + id, principal: 60000 }));
+    const delivery = deliver(1, [fill(0, 5000, 1.05)]);
+    const fund = (p: typeof plan) => fundLoanTrades(model, state, tick,
+      { ...order, deliveries: [delivery] }, { plans: [p], exposure });
+    expect(() => fund(plan)).toThrow('Invalid industry loan authority');
+    expect(() => fund({ ...plan, cash: 5250, perBorrower: 64999 })).toThrow('Invalid industry loan authority');
+    expect(() => fund({ ...plan, cash: 5250, creRoom: 4999 })).toThrow('Invalid industry loan authority');
+    const funded = fund({ ...plan, cash: 5250 });
+    if (!funded.funded) throw Error(JSON.stringify(funded.refusals));
+    expect(funded.settlement.journal[0]).toMatchObject({ spent: 5250, cash: 1224 - 5250 });
+    expect(f.position(0)).toMatchObject({ face: 125000, basis: 250 });
+    tick.close(state);
+    expect(industryFailures(model, state)).toEqual([]);
+  });
+
+  it('rejects stale or invented service and keeps earlier sales on an unsuccessful close', () => {
+    const f = panel(), first = f.step();
+    first.settle(first.deliver());
+    const { order, reject, runoff, deliver, settle } = f.step();
+    const { receipt, title } = need(runoff.evidence[0]);
+    const forged = vi.fn(runoff.service);
+    reject({ ...order, runoff: { ...runoff, service: forged } });
+    expect(forged).not.toHaveBeenCalled();
+    reject({ ...order, runoff: first.runoff });
+    reject({ ...order, receipts: [] });
+    reject({ ...order, receipts: [receipt, receipt] });
+    reject({ ...order, receipts: [{ ...receipt, runoff: { ...receipt.runoff, afterScheduled: 29999 } }] });
+    reject({ ...order, receipts: [{ ...receipt, month: 1 }] });
+    reject({ ...order, receipts: [{ ...receipt, close: { ...receipt.close, balance: 29999 } }] });
+    const { catalog, month, claims, receipts } = order;
+    reject({ catalog, month, claims, receipts, deliveries: [] });
+    title.stage = LATE.missed;
+    reject(order);
+    title.stage = PAYING;
+    f.file(1).balance--;
+    reject({ ...order, deliveries: [deliver()] });
+    f.file(1).balance++;
+    expect(settle().serviced[0]?.loan.placements).toHaveLength(1);
+  });
+
+  it('remits both workout notes after collateral calls and continues the successor’s claims to the penny', () => {
+    const f = panel(2), first = f.step();
+    first.settle(first.deliver(), first.deliver(2));
+    f.step('trouble').settle();
+    const action = f.step(undefined, [1, 2].flatMap((loan): LoanAction[] =>
+      [{ loan, action: 'restructure', program: 'abNote' }, { loan, action: 'secure' }]));
+    expect(action.runoff.evidence.every(x => x.receipt.runoff.exited)).toBe(true);
+    const cut = action.settle();
+    expect(cut.journal).toMatchObject([{ nco: 30000, cash: 90000 }, { nco: 1900, cash: 6000, interest: 300 },
+      { nco: 3150, cash: 9000, interest: -450 }]);
+    expect(cut.serviced.every(x => !x.closed && !x.loan.balance)).toBe(true);
+    expect(f.position(2)).toMatchObject({ face: 0, basis: 0 });
+    let sum = 0;
+    for (let age = 1; age <= 24; age++) {
+      if (age === 12) {
+        const { state } = f;
+        const rights = need(state.matched).rights.map(({ book, loan }) =>
+          ({ book, loan: assumeMatchedLoan(loan, instId(2), instId(1)) }));
+        const positions = indexRights(model, state, rights);
+        for (const [k, p] of Object.entries(positions)) p.ordinary = Number(state.sheet[line(Math.floor(Number(k) / books.length))]);
+        state.matched = { rights, positions };
+      }
+      const next = f.step().settle(), paid = age < 6 ? 0 : age < 24 ? 118 : 126;
+      expect(f.s.bank.loans.recovered[product]).toBe(2 * paid);
+      for (const j of next.journal) {
+        expect(j.nco).toBe(0 - j.cash);
+        expect(j.spent).toBe(0);
+        sum += j.cash;
+      }
+      const collected = age < 6 ? 0 : age < 24 ? (age - 5) * 118 : 2250;
+      const later = Math.floor(collected / 3);
+      expect(sum).toBe(2 * (later + Math.floor(1.5 * (collected + later))));
+      expect(next.journal.map(j => j.bank)).toEqual(age < 12 ? [0, 1, 2] : [0, 1]);
+      expect(next.serviced.every(x => x.closed)).toBe(age === 24);
+    }
+    expect(sum).toBe(10500);
+    expect(f.state.matched).toBeUndefined();
+  });
+
+  it('charges carrying value once and takes the remaining office in kind', () => {
+    const f = panel(), first = f.step();
+    first.settle(first.deliver());
+    f.step('trouble').settle();
+    f.step().settle();
+    f.step('zero').settle();
+    const loss = f.step('zero').settle();
+    expect(loss.journal).toMatchObject([{ nco: 30000 }, { nco: 1900 }, { nco: 3150 }]);
+    expect(f.position(1)).toMatchObject({ face: 2000, basis: -100 });
+    expect(f.position(2)).toMatchObject({ face: 3000, basis: 150 });
+    const last = f.step('zero'), oreo = sheet.columns.indexOf('otherRealEstate');
+    const property = () => banks.map((_, b) => Number(f.state.sheet[b * sheet.count + oreo]));
+    const before = property(), taken = last.settle();
+    expect(taken.journal).toMatchObject([{ inKind: 30000, cash: 0, nco: 0 }, { inKind: 2000, cash: 0, fees: 100 },
+      { inKind: 3000, cash: 0, fees: -150 }]);
+    expect(property().map((n, b) => n - Number(before[b]))).toEqual([300, 20, 30]);
+    expect(f.state.matched).toBeUndefined();
+  });
+});

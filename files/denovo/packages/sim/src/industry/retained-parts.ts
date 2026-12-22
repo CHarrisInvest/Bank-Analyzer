@@ -22,13 +22,10 @@ function amount(n: number): number {
 }
 
 export function verifyPrimary(c: Catalog, loan: MatchedLoan) {
-  function check(ok: unknown) {
-    if (!ok) throw new RangeError('Invalid industry loan settlement');
-  }
   const { listing, shares } = loan, { lot, grade } = listing;
   const { products, panel, skin } = c.config.syndications;
   const retained = lot.principal - lot.partial;
-  check(loan.primary && lot.agent !== undefined && cents(lot.agent) > 0 && shares[0]?.owner === 'player' &&
+  if (!(loan.primary && lot.agent !== undefined && cents(lot.agent) > 0 && shares[0]?.owner === 'player' &&
     products.includes(String(c.loans[lot.product]?.id)) &&
     Number.isSafeInteger(lot.product) && cents(lot.tier) >= 0 && lot.tier < c.tiers &&
     lot.bucket === 0 && lot.cell === (lot.product * c.tiers + lot.tier) * c.credit.buckets &&
@@ -36,7 +33,8 @@ export function verifyPrimary(c: Catalog, loan: MatchedLoan) {
     Number.isFinite(listing.monthlyLoss) && listing.monthlyLoss >= 0 && typeof listing.borrower === 'string' &&
     grade !== undefined && cents(grade) >= 0 && grade <= c.tiers && listing.outside === false && lot.whole === false &&
     shares.length - 1 <= panel.members && shares.slice(1).every(s => s.face <= panel.ticket && s.owner !== 'player') &&
-    leadTerms(lot.principal, { house: retained, legal: retained, hold: 1, skin, room: panel.monthly, slots: 1 }).led);
+    leadTerms(lot.principal, { house: retained, legal: retained, hold: 1, skin, room: panel.monthly, slots: 1 }).led))
+    throw new RangeError('Invalid industry loan settlement');
 }
 
 /** The industry index can check the dated contracts without importing

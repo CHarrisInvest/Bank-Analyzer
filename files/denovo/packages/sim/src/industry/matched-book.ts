@@ -47,7 +47,7 @@ function account(bank: number, book: number) {
 // on the same right, even if the original write-down rounded to zero.
 export type LedRight = MatchedLoan & { readonly liquidating?: true };
 
-export { verifyPrimary } from './retained-parts';
+export { verifyPrimary };
 
 function servicePrimary(c: Catalog, loan: LedRight, receipt: LedReceipt) {
   verifyPrimary(c, loan);
@@ -97,10 +97,11 @@ function servicePrimary(c: Catalog, loan: LedRight, receipt: LedReceipt) {
 /** No writes to the open panel, including on a rejected last ticket.
  * The open tick always enforces live terms. The arithmetic examples
  * separately exercise hypothetical contracts and undecorated fills. */
+export const prepareSettlement = prepare.bind(null, undefined);
+
 // Bind the bank's live reader at the month boundary to avoid a runtime
 // dependency back through the ordinary loan book. The standalone journal
 // has no right to accept material observations for a split.
-export const prepareSettlement = prepare.bind(null, undefined);
 export function withRetainedRunoff(read: typeof readRetainedClose) {
   return prepare.bind(null, read);
 }
@@ -161,7 +162,10 @@ function prepare(read: typeof readRetainedClose | undefined, model: IndustryMode
         JSON.stringify(receipt) === JSON.stringify(observation.receipt));
       observed.delete(loan.id);
       const { file, cell } = observation;
-      if (file && cell !== undefined) files.set(file.id, { file, cell });
+      if (file && cell !== undefined) {
+        check(file.stage === observation.stage);
+        files.set(file.id, { file, cell });
+      }
     }
     function service(r: MatchedMonth | LedReceipt): Service {
       if ('events' in r) {
