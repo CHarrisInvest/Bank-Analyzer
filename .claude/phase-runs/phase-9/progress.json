@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 335,
+  "sequence": 336,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:57:53.913Z"
+    "heartbeat": "2026-12-22T03:59:57.906Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "cf36c674d06d5a6ef698f1ba2e14f645fe07dd7f",
+  "candidate": "8008091bca717ab5188d1b2b2be49c4f0a333b10",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -192,6 +192,13 @@
       "blob": "5eb6314975e5d8e181955788b4e9b04c24a2dcd3",
       "bytes": 11999,
       "sha256": "a154d71e982ed717bcf832cb81a3269b49bd58e46170c51be39b5908a4d3833f"
+    },
+    {
+      "path": "denovo/packages/sim/test/led-agent.test.ts",
+      "mode": "100644",
+      "blob": "3963e59606e11a25bd39e1b376caa3366472b832",
+      "bytes": 9620,
+      "sha256": "c219c4d4a141b5d89b7637f72757a1e151bd9abfe15de1cdf6c4292a3ceaed02"
     },
     {
       "path": "denovo/packages/sim/test/led-loans.test.ts",
@@ -2683,8 +2690,8 @@
     "ciCheck": null,
     "nextAction": "C8 51/51 and lint and sim types passed. Initial C9 desk fees, custody and actual settlement evidence per scope. Pause before testing."
   },
-  "parent": "6a7130053e2e1adf2c681db4b98735920ec4643a",
+  "parent": "ba296e4048f52dbd9869ad03628d484bb179b58f",
   "event": "autosave",
-  "nonce": "a16296f6-bece-4760-9c2f-94beb91ffa96",
-  "recordedAt": "2026-12-22T03:57:53.913Z"
+  "nonce": "18616027-15fb-4205-920e-e5e50248cba5",
+  "recordedAt": "2026-12-22T03:59:57.906Z"
 }
