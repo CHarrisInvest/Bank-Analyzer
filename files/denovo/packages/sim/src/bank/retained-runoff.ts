@@ -163,7 +163,8 @@ export function openRetainedRunoff(c: Catalog, s: GameState, titles: readonly Le
         // moved. For basis and cash, apply the actual departure as a full
         // prepayment after the cut, leaving the zero readings on the tape.
         const paid = departures.get(runoff.loan);
-        check(workout.month === month && workout.stage === row.begin.stage &&
+        check(actionEvents && same(actionEvents, material.agentEvents?.slice(0, actionEvents.length)) &&
+          workout.loan === runoff.loan && workout.month === month && workout.stage === row.begin.stage &&
           workout.before === observed.begin.balance && workout.product === loan.listing.lot.product &&
           paid !== undefined && paid > 0 && paid === workout.before - workout.written &&
           !observed.close.balance && !runoff.before && !runoff.afterScheduled && !runoff.after);

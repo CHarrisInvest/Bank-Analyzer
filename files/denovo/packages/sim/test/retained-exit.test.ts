@@ -125,6 +125,9 @@ describe('collateral call after an effective workout on a split title', () => {
     expect(result.desk).toMatchObject({ fee: 0, catchUp: 0, accrual: 0,
       row: { principal: 70000, skim: 0, remitted: [60000, 4000, 6000] } });
     expect(() => serviceRetainedParts(c, title.loan, receipt)).toThrow('Invalid primary loan');
+    const repeated = close.service(title, receipt);
+    expect(repeated).toEqual(result);
+    Object.assign(repeated.loan.listing, { borrower: 'Altered' });
     expect(close.service(title, receipt)).toEqual(result);
     expect(close.evidence).toStrictEqual(before);
     expect(entries('loans.sold')).toEqual([-30000, 30000]);
@@ -142,6 +145,11 @@ describe('collateral call after an effective workout on a split title', () => {
     expect(loans.flows.scheduled[product]).toBe(0);
     expect(loans.material.loans).toEqual([]);
     expect(loans.recoveries.reduce((a, b) => a + b, 0)).toBe(6750);
+    const tape = need(loans.material.agentEvents), first = need(cut.close.evidence[0]);
+    expect(tape.map(e => e.loan)).toEqual([2, 1]);
+    tape.reverse();
+    expect(() => cut.close.service(first.title, first.receipt)).toThrow();
+    tape.reverse();
     const rights = [2250, 4500, 300, 450];
     for (const [i, result] of cut.results.entries()) {
       const scale = (n: number) => n * (i + 1);
