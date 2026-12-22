@@ -1,0 +1,36 @@
+{
+  "tip": "b22689dc1a750af513bf087f0bcd2f5873aa1812",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "09fa8596e53c67fba191b71c70b92902a61e514e",
+  "patchSha256": "bcdf59f365b51bae9a85274f36ebbc3a6bae0799e2e8be9489c8eff9e3be0987",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c26a-eslint",
+      "command": "pnpm exec eslint packages/sim/src/bank/retained-runoff.ts packages/sim/src/industry/led-loans.ts packages/sim/src/industry/retained-parts.ts packages/sim/test/retained-exit.test.ts",
+      "start": "2026-12-22T10:58:39.830+00:00",
+      "end": "2026-12-22T10:58:43.535+00:00",
+      "ms": 3705,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c26a-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/retained-exit.test.ts packages/sim/test/retained-runoff.test.ts packages/sim/test/retained-service.test.ts packages/sim/test/led-recoveries.test.ts packages/sim/test/led-loans.test.ts",
+      "start": "2026-12-22T10:58:48.910+00:00",
+      "end": "2026-12-22T10:59:26.406+00:00",
+      "ms": 37496,
+      "exit": 0,
+      "sha256": "5059b1541b164b28cc6caedc8120f1eb423ac7590192452ceb2bcfe2da13cbd6",
+      "summary": [
+        "Test Files  5 passed (5)",
+        "Tests  38 passed (38)",
+        "Duration  36.21s (import 74%, transform 15%, tests 10%)"
+      ]
+    }
+  ]
+}
