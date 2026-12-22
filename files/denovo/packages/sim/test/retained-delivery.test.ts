@@ -48,6 +48,8 @@ function lend(s: GameState, amount: number) {
 // file remains the same loan even after the second buyer takes a part.
 function start() {
   const s = engine.newGame(setup), industry = createIndustryState(model, rates);
+  s.decisions = assembleDecisions(c, s.settings, s.rates, s.meta.monthIndex, null, s.automation);
+  settleSettings(s.settings, s.decisions);
   const { loans, ledger } = s.bank;
   const file: MaterialLoan = { id: 1, agent: 1, borrower, industry: 0, county: 0, product, tier, made: 0,
     cohort: 0, lent: 40000, balance: 40000, participated: 60000, share: 0.4, stage: PAYING, health: 0,

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 480,
+  "sequence": 481,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:42:46.424Z"
+    "heartbeat": "2026-12-22T11:45:43.416Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "05240c00f569dc21a812411e45ba125afcf89487",
+  "candidate": "936c3e1a89032e3ec139446853905c414d28056b",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -546,9 +546,9 @@
     {
       "path": "denovo/packages/sim/test/retained-delivery.test.ts",
       "mode": "100644",
-      "blob": "996516251555a2f1c0db9a2c4d1d3cb16b143f6e",
-      "bytes": 15892,
-      "sha256": "e3138463da0fb78bdfc7967f75de7a7047197afc867a40809f0039cf9187f63a"
+      "blob": "3dd6443de292b06405b6c66197c81cce176da52f",
+      "bytes": 16033,
+      "sha256": "5a86629e4e1ca23bbd1752841dc3ec0624999e84c864c62c81de7b97890f4858"
     },
     {
       "path": "denovo/packages/sim/test/retained-exit.test.ts",
@@ -4447,6 +4447,21 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s27-c29-sim.json"
+      },
+      {
+        "id": "s27-c29a-eslint",
+        "command": "pnpm exec eslint packages/sim/test/retained-delivery.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c29a-vitest",
+        "command": "pnpm exec vitest run packages/sim/test/retained-delivery.test.ts packages/sim/test/retained-settlement.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/retained-runoff.test.ts",
+        "result": "running"
+      },
+      {
+        "id": "s27-c29a-sim",
+        "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "running"
       }
     ],
     "decisions": [
@@ -4517,10 +4532,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C29 initial builder lint and sim types passed. Preserve failure on incomplete month-zero fixture, 67/77. C29a add real prior decision assembly and settlement only before the test signs. Keep every assertion. Pause before checks."
+    "nextAction": "Run c29a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
   },
-  "parent": "5d87718b7c884abe09a2e82874ecc1ddc9dba9c7",
+  "parent": "62422d8d4f45007511f2c2e8cdc4d1ccae124374",
   "event": "save",
-  "nonce": "c8db40c7-97c8-4042-a9c0-f67ba011b51d",
-  "recordedAt": "2026-12-22T11:42:46.424Z"
+  "nonce": "9e28d45f-45da-40ee-9bb6-7c35daeb5738",
+  "recordedAt": "2026-12-22T11:45:43.416Z"
 }
