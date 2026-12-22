@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 395,
+  "sequence": 396,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:10:37.167Z"
+    "heartbeat": "2026-12-22T08:12:42.136Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "0e6f90e3f923f34ea0942b17ef4046ce4a55a161",
+  "candidate": "9fce4b1d9baa2ecfb2cb22d39ef7bb9151f6a3ab",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -178,6 +178,13 @@
       "blob": "c80bc3bc84f0b9205f302156443462099fadbbbc",
       "bytes": 14018,
       "sha256": "77536fc82fa2c4177e60e6116ff6aff27e288bb37db2bc5d049a0eccf0c45483"
+    },
+    {
+      "path": "denovo/packages/sim/src/game/month/lending.ts",
+      "mode": "100644",
+      "blob": "829fbbd18cb090a1e4b2a471b7976b4b70e4a1bb",
+      "bytes": 24271,
+      "sha256": "64473ec15205fcc8c1894d1352357bad57fa91a2ba1cfc93e934240486ca9acd"
     },
     {
       "path": "denovo/packages/sim/src/game/month/loans.ts",
@@ -3455,8 +3462,8 @@
     "ciCheck": null,
     "nextAction": "C16a ESLint, 37/37 and sim types passed. Initial C17 connects real primary issuance and servicing to the monthly game. Prove funded miss and thin refusal before inherited setup changes. Pause before checks."
   },
-  "parent": "5f43d7261096d23d5f7b11b9c0d8bf9466a5a831",
+  "parent": "392850d23b88f7dff54c2e2a4f7bb18574c3a18e",
   "event": "autosave",
-  "nonce": "5e8a4747-9db7-44bc-93ac-81c6d8ef51d6",
-  "recordedAt": "2026-12-22T08:10:37.167Z"
+  "nonce": "7316cb8d-ace3-4ec4-a7e1-5e0ae32affc5",
+  "recordedAt": "2026-12-22T08:12:42.136Z"
 }
