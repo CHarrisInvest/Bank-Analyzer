@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 411,
+  "sequence": 412,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:53:17.963Z"
+    "heartbeat": "2026-12-22T08:55:39.282Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "67c2729e35ee2e5a9c2270a614b5ab08ebe0323e",
@@ -1335,6 +1335,13 @@
       "blob": "71d1cb239d2ef1bbb0e3b65c9978662fcb3385f7",
       "bytes": 5021,
       "sha256": "eac412e9eebb19683e6a0be13c99e5f2113477989382a64262a4fbbe4f536c5b"
+    },
+    {
+      "path": "s27-c19-lint-vitest.json",
+      "mode": "100644",
+      "blob": "b28983b1b04c213751b478c409664a0ec12d5909",
+      "bytes": 1576,
+      "sha256": "0b28ebb8f239e7d38dbefe20d2af3dca6c291fb8376a0684b932101643f8563c"
     },
     {
       "path": "s27-c19-scope.md",
@@ -3590,12 +3597,16 @@
       {
         "id": "s27-c19-eslint",
         "command": "pnpm exec eslint packages/sim/src/game/month/lending.ts packages/sim/src/game/month/loans.ts packages/sim/src/game/primary-loans.ts packages/sim/src/game/loan-formation.ts packages/sim/src/game/loan-mandates.ts packages/sim/test/loan-market-room.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c19-lint-vitest.json"
       },
       {
         "id": "s27-c19-vitest",
         "command": "pnpm exec vitest run packages/sim/test/loan-market-room.test.ts packages/sim/test/loan-market-live.test.ts packages/sim/test/loan-formation.test.ts packages/sim/test/primary-loans.test.ts packages/sim/test/loan-mandates.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c19-lint-vitest.json"
       },
       {
         "id": "s27-c19-sim",
@@ -3671,10 +3682,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c19 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C19 ESLint exit 0 and 37/37 focused tests passed including pending and one-cent funding controls. Capture sim typecheck before AI delivery work."
   },
-  "parent": "b260976e82284f405a821088487dc74e68597a9d",
+  "parent": "685307fe1daf33bbfa2469192d944b745c977fcc",
   "event": "save",
-  "nonce": "64542ec7-47c0-4c0d-86c5-dee0949a6495",
-  "recordedAt": "2026-12-22T08:53:17.963Z"
+  "nonce": "42725256-5bcc-40ee-8c17-ee870cd3423c",
+  "recordedAt": "2026-12-22T08:55:39.282Z"
 }
