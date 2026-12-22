@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 363,
+  "sequence": 364,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T06:48:30.567Z"
+    "heartbeat": "2026-12-22T06:50:48.078Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "f489c4d05c68024cfc0c28411322c80a4f3f9eae",
@@ -894,6 +894,27 @@
       "blob": "7b6b6995771188f965a0655a1a44faafc3669806",
       "bytes": 1530,
       "sha256": "2113d55623efc6b46ea9d754f8b114444ce0f71d9c9767946522fec7584fdd6b"
+    },
+    {
+      "path": "s27-c12a-sim.json",
+      "mode": "100644",
+      "blob": "b30b793c96ad2e5947a3123c05a54bc999c6d58a",
+      "bytes": 501,
+      "sha256": "3b012dfee6440651cad4e8f673eace5ca5b1c5a98edf4932cbc87b6057fbc2fb"
+    },
+    {
+      "path": "s27-c12a.md",
+      "mode": "100644",
+      "blob": "b97f7460deebb00f421738442799df59807cd962",
+      "bytes": 2750,
+      "sha256": "2612c84befc75574f80752002bfe5d348d32c6f0dc9694756a8b4387df453637"
+    },
+    {
+      "path": "s27-c13-scope.md",
+      "mode": "100644",
+      "blob": "b00fad1d5a5ba836157a0d49baf03f49e81a6cff",
+      "bytes": 3092,
+      "sha256": "3009165479b89fb522c28a7b2fd06273501a28cdab0921bbde47a5e65c1d767e"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -2939,7 +2960,9 @@
       {
         "id": "s27-c12a-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c12a-sim.json"
       }
     ],
     "decisions": [
@@ -3010,10 +3033,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C12a explicit LoanMatch typing only. ESLint clean and 76/76 Vitest exit 0. Capture s27-c12a-sim, preserve C12 TS2339."
+    "nextAction": "C12a 76/76, lint and sim types passed after TS2339. Initial C13 primary loan geography per scope. Pause before tests."
   },
-  "parent": "5ebaaaf297190981cfee98d71454b88a5d1e60f3",
+  "parent": "b53c0efe496108708a9c848f4b9ab874981e206f",
   "event": "save",
-  "nonce": "78117513-79ea-4614-9c87-9cf024d53e6f",
-  "recordedAt": "2026-12-22T06:48:30.567Z"
+  "nonce": "71008e8e-e7d7-40a4-bc74-0ef3e60cedbc",
+  "recordedAt": "2026-12-22T06:50:48.078Z"
 }
