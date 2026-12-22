@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 322,
+  "sequence": 323,
   "lock": {
     "id": "639d6e03a05b6687bf9651eba0ca67fb2241662cf1c306f02bd0fba7c410c921",
     "started": "2026-12-22T03:08:18.186Z",
-    "heartbeat": "2026-12-22T03:27:10.408Z"
+    "heartbeat": "2026-12-22T03:29:14.441Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "202827c8ff6543a11f01377be0668560c81161e5",
+  "candidate": "1f5c6294b2fae4cb1ff822b6fecf0e94be6ce3ab",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -119,9 +119,9 @@
     {
       "path": "denovo/packages/sim/src/industry/led-loans.ts",
       "mode": "100644",
-      "blob": "7ed3e30a3e58f4d83d55f6bf20b89f30df3ec766",
-      "bytes": 8682,
-      "sha256": "25a578c6267ce1f69a888855b2fee95411a05f95ccc2070370c809e44fe1394a"
+      "blob": "d2424ac0cc9e535418fa8d751e7f2522f6acbd29",
+      "bytes": 14278,
+      "sha256": "a749a9a69ffa3b2d98b49f35cb6e4bf041d3cea33f36c27ee2b77bfb7bbbe65f"
     },
     {
       "path": "denovo/packages/sim/src/industry/loan-bids.ts",
@@ -178,6 +178,13 @@
       "blob": "5eb6314975e5d8e181955788b4e9b04c24a2dcd3",
       "bytes": 11999,
       "sha256": "a154d71e982ed717bcf832cb81a3269b49bd58e46170c51be39b5908a4d3833f"
+    },
+    {
+      "path": "denovo/packages/sim/test/led-loans.test.ts",
+      "mode": "100644",
+      "blob": "d9914c5eb77f88afb45766211b58b9fdda9a3ce0",
+      "bytes": 13616,
+      "sha256": "8b5971c9c58809c64153a59143aa1ea5bd3d40cc310154b72f0e1337093a07fd"
     },
     {
       "path": "denovo/packages/sim/test/loan-bids.test.ts",
@@ -2543,8 +2550,8 @@
     "ciCheck": null,
     "nextAction": "C6f complete as an initial handoff, all focused checks passed. Fresh initial C7 real led service on the common accounting record per s27-c7-scope.md. Pause before focused checks."
   },
-  "parent": "4184c4b0aea0c9e634def1506de55c4f718ac86e",
+  "parent": "9ab1e358b86fe9c4e005e89cfebeb469ffe81ea5",
   "event": "autosave",
-  "nonce": "d0fe31cf-b7a7-4d88-889d-cb4af995ce14",
-  "recordedAt": "2026-12-22T03:27:10.408Z"
+  "nonce": "764e6968-7165-4147-9b42-af44680e266c",
+  "recordedAt": "2026-12-22T03:29:14.441Z"
 }

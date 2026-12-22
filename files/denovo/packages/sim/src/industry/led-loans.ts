@@ -171,3 +171,113 @@ export function openLedLoan(issued: MatchedLoan, opening: PrimaryOpening) {
   const accrued = rows.map(({ owner, interest, fee, cash }) => ({ owner, interest, fee, cash }));
   return { loan, desk, accrued };
 }
+
+// A note freezes the slots that lost principal at the write-off. Its
+// retained share drives both the due date and the cumulative cents of
+// every collection. Do not run recoveryDue on gross or pooled principal.
+function collect(model: CreditModel, loan: MatchedLoan, credit: Credit, month: number, rows: Rows, pending: Claim[]) {
+  const { fromMonth, toMonth } = model.config.recoveries;
+  const available = loan.shares.map((s, i) => amount(s.face - Number(rows[i]?.opening)));
+  return loan.claims.map((note, i) => {
+    const prior = loan.claims[i - 1];
+    const back = amount(Number(note.parts[0]?.face));
+    const age = month - amount(note.month);
+    check(note.parts.length === rows.length && note.month > credit.opened && age > 0 && age <= toMonth &&
+      amount(note.event) >= 0 && (!prior || prior.month < note.month ||
+        (prior.month === note.month && prior.event < note.event)) &&
+      amount(note.collected) < back &&
+      note.collected === Math.max(0, age - fromMonth) * recoveryDue(model, back, fromMonth));
+    const due = amount(recoveryDue(model, back, age));
+    const collected = amount(note.collected + due);
+    check(collected <= back && (collected === back || age < toMonth));
+    const parts = note.parts.slice(1).map((s) => s.face);
+    const rights = sum(parts);
+    check(rights === alongside(credit, back));
+    const paid = (n: number) => [n, ...(rights ? divideParts(parts, alongside(credit, n)) : parts)];
+    const before = paid(note.collected), after = paid(collected);
+    rows.forEach((r, j) => {
+      const face = Number(note.parts[j]?.face);
+      available[j] = amount(Number(available[j]) - face);
+      r.recovered = amount(r.recovered + amount(Number(after[j]) - Number(before[j])));
+      r.claims = amount(r.claims + amount(face - Number(after[j])));
+    });
+    if (collected < back) pending.push({ ...note, collected });
+    const participants = amount(alongside(credit, collected) - alongside(credit, note.collected));
+    return { month: note.month, event: note.event, due: amount(due + participants), retained: due, participants };
+  });
+}
+
+/** After the ordinary bank's credit pass. A fall before, between or
+ * after events is a borrower payment (including prepayment or maturity).
+ * Dispositions in the material tape are at the carrying amount of the
+ * collateral after any shortfall was separately charged. */
+export function serviceLedLoan(model: CreditModel, loan: MatchedLoan, receipt: LeadMonth) {
+  const { id, month, begin, close, events, servicingFee } = receipt;
+  const credit = creditOf(loan);
+  check(id === loan.id && amount(month) === loan.month + 1 && (loan.balance > 0 || loan.claims.length > 0));
+  reading(begin, credit.loan);
+  reading(close, credit.loan);
+  const rows = ledger(loan, ledBalances(loan));
+  const pending: Claim[] = [];
+  const collections = collect(model, loan, credit, month, rows, pending);
+  const movements: { kind: AgentEvent['kind'] | 'repaid'; before: number; after: number; removed: number[] }[] = [];
+  let balance = credit.balance;
+  let written = 0;
+  let cure: AgentEvent | undefined;
+
+  function move(to: number, kind: AgentEvent['kind'] | 'repaid', back = 0, event = 0) {
+    check(amount(to) <= balance && amount(back) <= balance - to);
+    if (to === balance) return;
+    const next = positions(credit, to);
+    const removed = rows.map((r, i) => amount(r.principal - Number(next[i])));
+    movements.push({ kind, before: balance, after: to, removed });
+    balance = to;
+    // floor(a) - floor(b) >= floor(a - b), so the claim fits in the
+    // actual write-off. Split within that cap, even at a one-cent edge.
+    const notes = back ? [back, ...divideClaim(removed.slice(1), alongside(credit, back))] : [];
+    if (back) pending.push({ month, event, parts: notes.map((face) => ({ face })), collected: 0 });
+    if (kind === 'forgiven') written = amount(written + sum(removed.slice(1)));
+    rows.forEach((r, i) => {
+      const n = Number(removed[i]);
+      r.principal -= n;
+      if (kind === 'repaid') r.repaid += n;
+      else if (kind === 'sold' || kind === 'taken') {
+        r.disposed += n;
+        if (kind === 'sold') r.proceeds += n;
+        else r.inKind += n;
+      } else {
+        const noted = notes[i] ?? 0;
+        check(noted <= n);
+        r.charged += n;
+        r.loss += n;
+        r.noted += noted;
+        r.claims = amount(r.claims + noted);
+      }
+    });
+  }
+
+  move(begin.balance, 'repaid');
+  for (const [event, e] of events.entries()) {
+    check(e.loan === credit.loan && amount(e.before) > 0 && amount(e.amount) <= e.before &&
+      (e.kind === 'forgiven' || e.back === undefined));
+    move(e.before, 'repaid');
+    if (e.kind === 'cured') {
+      check(!cure && !e.amount && !begin.paying);
+      cure = e;
+    } else {
+      check((e.kind === 'charged' || e.kind === 'sold' || e.kind === 'taken' || e.kind === 'forgiven') &&
+        e.months === undefined && e.monthly === undefined);
+      move(e.before - e.amount, e.kind, e.back, event);
+    }
+  }
+  move(close.balance, 'repaid');
+  const received = income(credit, rows, begin, close, servicingFee, cure);
+  const next: MatchedLoan = { ...loan, month, primary: { ...close }, claims: pending,
+    balance: sum(rows.map((r) => r.principal)), remaining: Math.max(1, loan.remaining - 1) };
+  const desk = deskView(next, rows, received, written, 0);
+  return { loan: next, rows, collections, movements, desk, closed: !next.balance && !pending.length };
+}
+
+function divideClaim(removed: number[], claim: number) {
+  return claim ? divideParts(removed, claim) : removed.map(() => 0);
+}
