@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 459,
+  "sequence": 460,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T10:50:11.228Z"
+    "heartbeat": "2026-12-22T10:52:05.092Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "353ba3a12dc61b54a77f56e2976d4174b8e5d24c",
@@ -1762,6 +1762,27 @@
       "blob": "85c1a0ac7f021216bcf9df751d9f35633dc9f13f",
       "bytes": 3653,
       "sha256": "4c91d9219e71e042f4207f741cb6380b03fe430fd939728b69bf40c3bedf5594"
+    },
+    {
+      "path": "s27-c26-sim.json",
+      "mode": "100644",
+      "blob": "6562d825c30eb5a79ea38981f2d27a7ada6f8c4a",
+      "bytes": 500,
+      "sha256": "549eab31ccec1ea57f5be237037fcf0274055a4ff720f2b8ecfe97626ff73cdc"
+    },
+    {
+      "path": "s27-c26.md",
+      "mode": "100644",
+      "blob": "a1070776337324571db0dd4e94a08679f3144d38",
+      "bytes": 7357,
+      "sha256": "0ea1e7ccfff9c1e86e4928840f678a3a5ff28f62e034b8f23aec68325cc4119e"
+    },
+    {
+      "path": "s27-c26a-scope.md",
+      "mode": "100644",
+      "blob": "38b57e94cf8fe4fd3741c0b5ca6904237e5622a1",
+      "bytes": 2924,
+      "sha256": "03aefef9deeb08d1ae0e051ec3dc8c7b73ca4c8d29d232b506e0c545c6d931f7"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -4199,7 +4220,9 @@
       {
         "id": "s27-c26-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c26-sim.json"
       }
     ],
     "decisions": [
@@ -4270,10 +4293,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C26 ESLint and Vitest exit 0, 54/54 across five files. Capture sim typecheck before next assignment."
+    "nextAction": "C26 lint, 54 tests and simulation typecheck passed. Initial C26a combined workout and secure departure per scope. Pause before checks."
   },
-  "parent": "aa1ffe673468cb891db976f90018a14c9870972d",
+  "parent": "d0d55bc399a718090e7f8d6085db34dcf675c8bb",
   "event": "save",
-  "nonce": "edd7c04d-fd27-4544-8929-5bbdf94a491c",
-  "recordedAt": "2026-12-22T10:50:11.228Z"
+  "nonce": "a1b8f7bc-f81a-4180-87b3-63b79f9c06ce",
+  "recordedAt": "2026-12-22T10:52:05.092Z"
 }
