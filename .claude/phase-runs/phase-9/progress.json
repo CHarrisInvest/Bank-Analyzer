@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 406,
+  "sequence": 407,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T08:36:12.988Z"
+    "heartbeat": "2026-12-22T08:41:45.507Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "7d2074e96d91413c7218d01180b9b6c1d5703d6d",
@@ -1293,6 +1293,13 @@
       "blob": "6fdc7ec7ae43c33d89484149a1eb27a4a3719338",
       "bytes": 5887,
       "sha256": "d722f40a9365e5563b42fc522e8487f35a10578366c97583e65339d5ab7fb013"
+    },
+    {
+      "path": "s27-c18-lint-vitest.json",
+      "mode": "100644",
+      "blob": "e6a5747919d1c624c4af4446f7d6ff3f57043d54",
+      "bytes": 1391,
+      "sha256": "9485e2d938c50db477b136767a84c75b737f478e352c3a57d24540fc060f981b"
     },
     {
       "path": "s27-c18-preservation.json",
@@ -3534,12 +3541,16 @@
       {
         "id": "s27-c18-eslint",
         "command": "pnpm exec eslint packages/sim/test/syndication-held.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c18-lint-vitest.json"
       },
       {
         "id": "s27-c18-vitest",
         "command": "pnpm exec vitest run packages/sim/test/syndication-held.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-market-live.test.ts packages/sim/test/syndication-funding.test.ts packages/sim/test/syndication-capital.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c18-lint-vitest.json"
       },
       {
         "id": "s27-c18-sim",
@@ -3615,10 +3626,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c18 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C18 approved fixture preserved all assertions. ESLint and Vitest exit 0, 55/55 across five files. Capture sim types before C19 ordinary and desk funding controls."
   },
-  "parent": "62fe17dbd6f164def534f838419b98c1bf3b64db",
+  "parent": "3ce5bc49852f3972b6251ea687934ca40bd266da",
   "event": "save",
-  "nonce": "8d740ecb-aed3-4771-aa81-89f1804f30ff",
-  "recordedAt": "2026-12-22T08:36:12.988Z"
+  "nonce": "7b243716-563f-4872-8ec3-2dafd760ebfb",
+  "recordedAt": "2026-12-22T08:41:45.507Z"
 }

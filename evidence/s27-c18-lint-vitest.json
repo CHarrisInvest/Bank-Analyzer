@@ -1,0 +1,36 @@
+{
+  "tip": "3ce5bc49852f3972b6251ea687934ca40bd266da",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "7d2074e96d91413c7218d01180b9b6c1d5703d6d",
+  "patchSha256": "b8e80db3e86e0fab0c933950b4b828c429ec78cf965eb6f6bcae953b8ce826d5",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c18-eslint",
+      "command": "pnpm exec eslint packages/sim/test/syndication-held.test.ts",
+      "start": "2026-12-22T08:36:52.404+00:00",
+      "end": "2026-12-22T08:36:59.472+00:00",
+      "ms": 7068,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c18-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/syndication-held.test.ts packages/sim/test/led-agent.test.ts packages/sim/test/loan-market-live.test.ts packages/sim/test/syndication-funding.test.ts packages/sim/test/syndication-capital.test.ts",
+      "start": "2026-12-22T08:36:59.487+00:00",
+      "end": "2026-12-22T08:41:08.352+00:00",
+      "ms": 248865,
+      "exit": 0,
+      "sha256": "c12d9bd461dcc57ca9dd2bf6410f0140a63642786c691b39c05048f8da60eae4",
+      "summary": [
+        "Test Files  5 passed (5)",
+        "Tests  55 passed (55)",
+        "Duration  246.55s (tests 73%, import 24%, transform 3%)"
+      ]
+    }
+  ]
+}
