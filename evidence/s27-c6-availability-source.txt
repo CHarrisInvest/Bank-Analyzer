@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict'
+import { bankConfig } from '/workspace/Bank-Analyzer/denovo/packages/config/src/index.ts'
+import { createEngine } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/index.ts'
+import { markets, setup } from '/workspace/Bank-Analyzer/denovo/packages/sim/bin/treasury.ts'
+import { fixtureAssets } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/macro-fixture.ts'
+import { industryFixture } from '/workspace/Bank-Analyzer/denovo/packages/sim/test/industry-fixture.ts'
+import { createIndustryRuns } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/runs.ts'
+import { quarterlyLoanMarket } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-market.ts'
+import { subscribeLoan } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-subscriptions.ts'
+import { loanQuote } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/industry/loan-bids.ts'
+import { saleMarketOf } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/game/sales.ts'
+import { cellOf } from '/workspace/Bank-Analyzer/denovo/packages/sim/src/bank/material.ts'
+// Read-only comparison before integrating the market. Same invented input and controls as
+// syndication-held.test.ts:26–64 and syndication-capital.test.ts:385–408.
+// Use optimistic purchasing authority with no prior commitments, no sales, no failures,
+// zero incremental loss, no other competing demand, and no reduction for spread stress.
+const observed=[]
+for (const config of ['shipped','lenient']){
+ const q=config==='shipped'?bankConfig:{...bankConfig,enforcement:{...bankConfig.enforcement,pca:{...bankConfig.enforcement.pca,restrictedFrom:'criticallyUndercapitalized',prevailingRatesFrom:'criticallyUndercapitalized'}}}
+ const live=createEngine(q,{assets:{...fixtureAssets(),industry:industryFixture(),markets},checkInvariants:true})
+ const s=live.newGame(setup)
+ const m=live.industry,c=live.catalog,product=c.loans.findIndex(x=>x.id==='ci_term')
+ const runs=createIndustryRuns(m,{runs:q.runs,capital:q.capital,borrowing:q.borrowing,loans:q.loanProducts})
+ const submit=o=>assert.equal(live.submitDecisions(s,o).ok,true)
+ let plans=[]
+ function lock(){
+   if(s.meta.monthIndex%3===0)plans=quarterlyLoanMarket(c,m,s.industry,runs,s.meta.monthIndex,'game',1)
+ }
+ function play(){lock();live.advance(s,{target:{months:1},stopOn:[]})}
+ submit({modes:{securities:'manual'}})
+ play()
+ const terms={line:'syndications',syndication:{panel:'Participant panel',expires:180,accepted:true,approved:true},route:{mode:'partner',counterparty:'agentPartner',bankShare:0.6,setupCents:500000}}
+ submit({business:{month:1,id:1,action:'launch',terms}})
+ while(s.businesses.cases[0].status!=='effective'){
+   assert(s.meta.monthIndex<=30)
+   if(s.businesses.cases[0].status==='expired')submit({business:{month:s.meta.monthIndex,id:1,action:'renew'}})
+   play()
+ }
+ submit({entityOrders:[{id:1,action:'commit',month:s.meta.monthIndex,amount:500000}]})
+ play()
+ submit({modes:{staffing:'manual'}})
+ const totalCapital=s.bank.capital.totalCapital,legal=Number(BigInt(totalCapital)*15n/100n),asked=4*legal
+ s.bank.loans.material.forming[product]=asked
+ s.bank.loans.material.pending[product]=asked
+ lock()
+ const month=s.meta.monthIndex,rates=s.rates,stress=saleMarketOf(c,s.macro).stress
+ const original=structuredClone(s.industry),nextId=s.bank.loans.material.nextId
+ const posture=Array.from(s.industry.loanPosture)
+ const before=plans.map(p=>{
+   const buy=p.orders.find(o=>o.product===product)?.buy??0
+   const limit=Math.min(p.cash,p.principal,p.perBorrower,buy,q.syndications.panel.ticket)
+   return {bank:p.bank,from:p.from,expires:p.expires,buy,cash:p.cash,principal:p.principal,perBorrower:p.perBorrower,limit,posture:posture[p.bank]}
+ })
+ const upper=before.reduce((n,p)=>n+p.limit,0)
+ live.advance(s,{target:{months:1},stopOn:[]})
+ const h=s.entityBooks.syndications[0].history.at(-1)
+ assert.equal(h.led.length,1)
+ const {placed,retained}=h.led[0]
+ assert.equal(retained+placed,asked)
+ const {material,grid}=s.bank.loans
+ const l=material.loans.find(l=>l.agent===1),cell=cellOf(grid,material,l)
+ const {tier,rating}=l,coupon=grid.coupon[cell],remaining=grid.remTerm[cell]
+ const lot={owner:'player',product,tier,bucket:0,cell,coupon,remaining,material:l.id,agent:1,principal:asked,partial:placed,whole:false}
+ const prices=(rates)=>{const quote=loanQuote(c,m,{month,lot,borrower:l.borrower,right:'part',monthlyLoss:0,outside:false,grade:rating},rates,{stress:1})
+   return {yieldRate:quote.yieldRate,life:quote.life,liquidity:quote.liquidity,values:before.map(b=>quote.price(b.posture))}}
+ const player={cash:asked,principal:asked,perBorrower:legal}
+ const desk={id:l.agent,month,expires:h.expires,reason:h.reason,legal:h.legal,house:h.house,slots:h.slots,room:h.room,hold:h.policy.hold}
+ const loan={id:l.id,asked,made:l.made,borrower:l.borrower,tier,product,health:l.health,coupon,remaining,monthlyLoss:0}
+ const call=rates=>{const x=subscribeLoan(c,m,original,runs,{mode:'game',month,rates,market:{stress:1},room:{player,plans},desk,book:{nextId},loan})
+    return x.funded?x.delivery.match.fills:x.reason}
+ observed.push({config,month,nextId,id:l.id,desk,attempt:{prior:call(rates),current:call(s.rates)},stress,totalCapital,legal,asked,retained,placed,fee:h.fee,ticket:q.syndications.panel.ticket,industryCount:m.count,filed:Array.from(m.filed),before,upper,shortageIgnoringPrice:Math.max(0,placed-upper),observedTerms:{tier,rating,coupon,remaining,prior:prices(rates),current:prices(s.rates)}})
+}
+console.log(JSON.stringify(observed,null,2))

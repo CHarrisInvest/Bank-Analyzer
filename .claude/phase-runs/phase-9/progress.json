@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 311,
+  "sequence": 312,
   "lock": {
     "id": "2146a49dfba1bc7f15920818d7e3e376d7d3214dd16fbda8548e227c595817dd",
     "started": "2026-12-22T02:35:34.638Z",
-    "heartbeat": "2026-12-22T02:47:41.625Z"
+    "heartbeat": "2026-12-22T02:49:31.574Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "14ef3975d804558c2190781d5d8ea48f5de9a7f8",
@@ -889,6 +889,13 @@
       "sha256": "9a1076e47cfe495b92512149e2fb1d4ad738a5e3aeaf039dfce9c05874eda93b"
     },
     {
+      "path": "s27-c6-availability-source.txt",
+      "mode": "100644",
+      "blob": "f6728a5add0637440c87349640fd840027750851",
+      "bytes": 5578,
+      "sha256": "824f72267aabd742b66cbaf7ec311fbcc7dfba9e7487987d70dd9061d1e7fe31"
+    },
+    {
       "path": "s27-c6-funding-choice.md",
       "mode": "100644",
       "blob": "9006c1cd9e6b9bfc787890289a7cedfbf0477885",
@@ -929,6 +936,20 @@
       "blob": "b958d695f838a63ed541aa59f6eecc601c69dee9",
       "bytes": 1833,
       "sha256": "c24676cec3262469a6bd8343d076f6a6146e23e51983fd156dc7af3b5680abdd"
+    },
+    {
+      "path": "s27-c6-sim.json",
+      "mode": "100644",
+      "blob": "117b953e58024f72bd0a1c6667437c1d6c0a6a61",
+      "bytes": 499,
+      "sha256": "f73d310f6734bc6a802e9dea6ff4d8aac0087e6c9ed39d986275bfa7a9b3f908"
+    },
+    {
+      "path": "s27-c6.md",
+      "mode": "100644",
+      "blob": "4b3fe158911efc9430f01d4d43f3a0b388ccf231",
+      "bytes": 7552,
+      "sha256": "82beb8029d382101c64d7ddd926573e5e078df646daa361286616efd1cb31669"
     },
     {
       "path": "s27-checklist.md",
@@ -1551,9 +1572,9 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
-    "role": "builder",
+    "role": "coordinator",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
     "checks": [
@@ -2309,6 +2330,13 @@
       {
         "id": "s27-c6-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c6-sim.json"
+      },
+      {
+        "id": "s27-c6-availability",
+        "command": "node --import tsx /workspace/scratch/stage27/c6compat/availability.ts",
         "result": "running"
       }
     ],
@@ -2377,10 +2405,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C6 focused lint exit 0, 57/57 tests across four files exit 0. Capture sim typecheck and reconcile before assessing inherited fixture financing."
+    "nextAction": "Check inherited capital and playAlong setup compatibility against the real subscription constraints on the unchanged input before further C assignments."
   },
-  "parent": "b2b3700f54b7682e65773526de5ee6e844604c6e",
+  "parent": "2f241a67534b718878b821a85c653b25976cfa64",
   "event": "save",
-  "nonce": "5b0fd01d-2e88-4ef8-831c-eed90ad062e0",
-  "recordedAt": "2026-12-22T02:47:41.625Z"
+  "nonce": "744bad79-12ec-4611-9e61-43636bcb1650",
+  "recordedAt": "2026-12-22T02:49:31.574Z"
 }
