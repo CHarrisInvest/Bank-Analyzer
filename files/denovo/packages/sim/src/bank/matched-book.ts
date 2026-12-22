@@ -1,5 +1,6 @@
 /** Player's side of the common settlement at 11a (06 §2.3, 07 §§9,11,
  * 10 §3). The industry book owns the rights and collection calendar. */
+import { leafOf } from '../accounting/coa';
 import { credit, debit, entriesBetween, openPeriod, post, type Ledger, type PostingLine } from '../accounting/ledger';
 import { cents } from '../core/money';
 import { sameListing } from '../industry/loan-bids';
@@ -73,8 +74,8 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
     .filter(e => e.phase === 'corporate' && e.source === 'loans.poolSold') : [];
   const seen = new Set<number>();
   const files = new Map(material.loans.map(file => [file.id, file]));
-  function retained(loan: LedRight, desk: NonNullable<Settlement['issued'][number]['primary']>) {
-    const balances = retainedBalances(c, loan);
+  function retained(loan: LedRight, desk: NonNullable<Settlement['issued'][number]['primary']>,
+    balances = retainedBalances(c, loan)) {
     const sale = sales.get(loan.id);
     const { primary, listing } = loan, { lot } = listing;
     const { credit, row } = desk;
@@ -102,7 +103,9 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
       check(same(sale, { ...expected, file: sale.file, match: sale.match }));
       if (posted.length) {
         const lines = posted.flatMap(x => x.lines).filter(x => x.dims?.right === expected.placement.ticket);
-        check(lines.length === 2 && lines[0]?.amount === expected.cash && lines[1]?.amount === -expected.sold);
+        const product = c.loans[lot.product];
+        check(product && lines.length === 2 && lines[0]?.amount === expected.cash && lines[1]?.amount === -expected.sold &&
+          lines[0]?.account === leafOf(c.chart, c.roles.cash) && lines[1]?.account === leafOf(c.chart, product.ledger.balance));
         held = expected.credit.balance;
       }
       check(same(file, { ...sale.file, balance: held }));
@@ -147,7 +150,7 @@ export function retainedPrimaries(c: Catalog, bank: PlayerBank, month: number, r
       rows.length === loan.shares.length && rows.every((r, i) => r.owner === loan.shares[i]?.owner &&
         r.slot === i && r.principal === balances[i] && r.basis === loan.shares[i]?.basis) &&
       service.closed === (!loan.balance && !loan.claims.length));
-    retained(loan, service.desk);
+    retained(loan, service.desk, balances);
     serviced.set(loan.id, loan);
   }
   check(!sales.size);

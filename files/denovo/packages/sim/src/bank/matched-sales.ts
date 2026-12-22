@@ -86,6 +86,8 @@ function verifyRetained(c: Catalog, s: State, locked: NonNullable<Lock>, work: W
   const books = industry.loans.products;
   for (const sale of result.sales ?? []) {
     const id = sale.loan.id;
+    const desks = s.entityBooks?.syndications?.filter(x => x.id === sale.file.agent);
+    check(desks?.length === 1 && desks[0]?.completed === undefined);
     const old = opening.rights.find(x => x.loan.id === id);
     const rights = industry.matched.rights.filter(x => x.loan.id === id || x.loan.primary?.loan === sale.file.id);
     const close = rights[0];
