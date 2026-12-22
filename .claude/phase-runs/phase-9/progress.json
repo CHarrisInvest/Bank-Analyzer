@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 435,
+  "sequence": 436,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:50:06.371Z"
+    "heartbeat": "2026-12-22T09:52:04.301Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "91474ba95ee8b63bbfcf34e3d8bf58bd535b4d07",
@@ -1559,6 +1559,13 @@
       "blob": "a69bd1da8746fe5513837de6c4c3abd25a67a912",
       "bytes": 7782,
       "sha256": "7290239c3a4d571c422f703d73894000e36d4cc5b96d56d15d2296bd36f5012a"
+    },
+    {
+      "path": "s27-c22a-lint-vitest.json",
+      "mode": "100644",
+      "blob": "0034e980e0bc7b94924be96a3ddda33e28a22966",
+      "bytes": 1494,
+      "sha256": "6d8cf2a2ee57aa1f0a755f8cfdb26edbe13132cb23ad7b6f492fa9dfb5f85338"
     },
     {
       "path": "s27-c22a-scope.md",
@@ -3884,12 +3891,16 @@
       {
         "id": "s27-c22a-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/sale-delivery.ts packages/sim/src/bank/matched-sales.ts packages/sim/src/bank/loan-inventory.ts packages/sim/src/game/loan-attempt.ts packages/sim/test/sale-delivery.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c22a-lint-vitest.json"
       },
       {
         "id": "s27-c22a-vitest",
         "command": "pnpm exec vitest run packages/sim/test/sale-delivery.test.ts packages/sim/test/matched-sales.test.ts packages/sim/test/loan-attempt.test.ts packages/sim/test/loan-market-pledge.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c22a-lint-vitest.json"
       },
       {
         "id": "s27-c22a-sim",
@@ -3965,10 +3976,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c22a lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C22a local diagnostic and tuple only. ESLint and Vitest exit 0, 56/56 across four files, preserving C22 failure. Capture sim types."
   },
-  "parent": "a72ce35748f8397772d2a851040ac6150d44eee6",
+  "parent": "205725fca2b397bb6c3bfdc358688e26f7fd6568",
   "event": "save",
-  "nonce": "e1b4997f-c581-45ce-8e10-d9cad1b1242c",
-  "recordedAt": "2026-12-22T09:50:06.371Z"
+  "nonce": "3f0c8d13-6ae3-4903-9f55-1b4c5e510511",
+  "recordedAt": "2026-12-22T09:52:04.301Z"
 }
