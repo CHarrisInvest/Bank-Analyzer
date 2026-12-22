@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 418,
+  "sequence": 419,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:09:19.883Z"
+    "heartbeat": "2026-12-22T09:11:29.829Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "17a9b8955d9ada40f2c0423f92f1dcedaa8f87df",
@@ -1426,6 +1426,27 @@
       "blob": "779ddfdadf25b249c65d272eb0508ade1b55bf23",
       "bytes": 3323,
       "sha256": "1af886efbb28ef98ebe2ab4e09a4a0237ced4be6dcbe49a9b10cdf36f89466ee"
+    },
+    {
+      "path": "s27-c20-sim.json",
+      "mode": "100644",
+      "blob": "06b054dad9750f2ae1217809535ed7672a8453ad",
+      "bytes": 500,
+      "sha256": "443d550177cc7d9553f1c9cb9aeae3259d94cb54a181ea1700bc682bd21ad891"
+    },
+    {
+      "path": "s27-c20.md",
+      "mode": "100644",
+      "blob": "66ec81bc375d5423d8e5ffbaf777b604b978a3ec",
+      "bytes": 6779,
+      "sha256": "4c65d815867eceb33bcaafa60fd45dc0b7f5e9dc758f15caa5d161c4e0605c75"
+    },
+    {
+      "path": "s27-c20a-scope.md",
+      "mode": "100644",
+      "blob": "40507c07c19ebad5bd96f19687374430bf0caf65",
+      "bytes": 2001,
+      "sha256": "34c614ec050069fcc2811825106ac46e2076bb6e926f88a3b58f45f325992b32"
     },
     {
       "path": "s27-c3-eslint.json",
@@ -3674,7 +3695,9 @@
       {
         "id": "s27-c20-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c20-sim.json"
       }
     ],
     "decisions": [
@@ -3745,10 +3768,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C20 lint passed. Initial Vitest 58/59, new pledge setup precondition failed before delivery, capacity above debt. Preserve results. Capture sim types before fresh fixture completion."
+    "nextAction": "C20 sim types passed, 58/59. Fresh C20a finish only the new pledge setup with non-lendable use, preserve each assertion. Pause before checks."
   },
-  "parent": "89bcab01571d9faa615b21e84ff19159519109d1",
+  "parent": "c96851a35613c5fd049d3dd9fbb0eab59c51260d",
   "event": "save",
-  "nonce": "9bd7092e-b37f-40aa-b7a7-908ae4ec3dc3",
-  "recordedAt": "2026-12-22T09:09:19.883Z"
+  "nonce": "e741ca7c-43af-47b0-95c7-15ecb8d01458",
+  "recordedAt": "2026-12-22T09:11:29.829Z"
 }
