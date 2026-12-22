@@ -1,0 +1,36 @@
+{
+  "tip": "487cd14da9070edb4918d54a23fd8ac8c139c495",
+  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
+  "candidate": "05240c00f569dc21a812411e45ba125afcf89487",
+  "patchSha256": "23fae34e51d879bc60ad42928cb108efdf4752598039dcf7b49eeecce4319656",
+  "cwd": "denovo",
+  "node": "24.22.3",
+  "pnpm": "12.26.0",
+  "VITEST_MAX_WORKERS": 1,
+  "checks": [
+    {
+      "id": "s27-c29-eslint",
+      "command": "pnpm exec eslint packages/sim/src/bank/sale-delivery.ts packages/sim/src/bank/loan-inventory.ts packages/sim/src/bank/retained-runoff.ts packages/sim/src/industry/retained-parts.ts packages/sim/test/retained-delivery.test.ts",
+      "start": "2026-12-22T11:38:36.745+00:00",
+      "end": "2026-12-22T11:38:41.046+00:00",
+      "ms": 4301,
+      "exit": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summary": []
+    },
+    {
+      "id": "s27-c29-vitest",
+      "command": "pnpm exec vitest run packages/sim/test/retained-delivery.test.ts packages/sim/test/retained-settlement.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/retained-runoff.test.ts",
+      "start": "2026-12-22T11:38:46.348+00:00",
+      "end": "2026-12-22T11:39:33.279+00:00",
+      "ms": 46931,
+      "exit": 1,
+      "sha256": "0d4964e36d7ba80c5fddc23bab8cbbc95d051c856236e952b17d4db3baf1654e",
+      "summary": [
+        "Test Files  1 failed | 5 passed (6)",
+        "Tests  10 failed | 67 passed (77)",
+        "Duration  45.19s (import 73%, tests 17%, transform 10%)"
+      ]
+    }
+  ]
+}

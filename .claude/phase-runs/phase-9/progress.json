@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 478,
+  "sequence": 479,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:38:07.176Z"
+    "heartbeat": "2026-12-22T11:40:15.627Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "05240c00f569dc21a812411e45ba125afcf89487",
@@ -1888,6 +1888,13 @@
       "blob": "df27a9a149c816b56505ffbf6204a084cc789237",
       "bytes": 7739,
       "sha256": "075b9d4a4296fb7f9f142735025624608ae65b0fda3a3b5a35f37c743bda819d"
+    },
+    {
+      "path": "s27-c29-lint-vitest.json",
+      "mode": "100644",
+      "blob": "e894457d146b483d10c786c4191d55a15452bf19",
+      "bytes": 1619,
+      "sha256": "bacf12d9efa84851ef7f3a4e89f11231ad7e16319a3aaa6ec1296d458c2b4178"
     },
     {
       "path": "s27-c29-scope.md",
@@ -4402,12 +4409,16 @@
       {
         "id": "s27-c29-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/sale-delivery.ts packages/sim/src/bank/loan-inventory.ts packages/sim/src/bank/retained-runoff.ts packages/sim/src/industry/retained-parts.ts packages/sim/test/retained-delivery.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c29-lint-vitest.json"
       },
       {
         "id": "s27-c29-vitest",
         "command": "pnpm exec vitest run packages/sim/test/retained-delivery.test.ts packages/sim/test/retained-settlement.test.ts packages/sim/test/sale-delivery.test.ts packages/sim/test/loan-market-pledge.test.ts packages/sim/test/loan-orders.test.ts packages/sim/test/retained-runoff.test.ts",
-        "result": "running"
+        "result": "failed",
+        "exit": 1,
+        "evidence": "s27-c29-lint-vitest.json"
       },
       {
         "id": "s27-c29-sim",
@@ -4483,10 +4494,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Run c29 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "nextAction": "C29 ESLint exit 0. Vitest exit 1, 67/77 passed. All ten new cases stopped at opening plan approval during sign before checking delivery. Preserve failures and capture sim typecheck."
   },
-  "parent": "3f9d0497a31552b760fc2c497142452b7390c568",
+  "parent": "487cd14da9070edb4918d54a23fd8ac8c139c495",
   "event": "save",
-  "nonce": "7dea2959-2487-493b-92d9-d85a8ef13046",
-  "recordedAt": "2026-12-22T11:38:07.176Z"
+  "nonce": "ea2b48cf-9b96-4d1d-9545-9549b7a99642",
+  "recordedAt": "2026-12-22T11:40:15.627Z"
 }
