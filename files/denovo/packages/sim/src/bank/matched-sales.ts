@@ -12,6 +12,7 @@ import type { Catalog } from './catalog';
 import { playerLots } from './loan-inventory';
 import { retainedPrimaries } from './matched-book';
 import { materialProblem } from './material';
+import { verifyWholeSales, type WholeSales } from './sale-delivery';
 
 type Delivery = IndustrySettlement['deliveries'][number];
 type Settlement = ReturnType<OpenIndustryMonth['settle']>;
@@ -70,7 +71,7 @@ function verify(row: Settlement['issued'][number], delivery: Delivery) {
  * the lock, traces surviving stock through aging and remaps reservations.
  * On failure discard the entire tentative tick on both sides. */
 export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: ReadonlyMap<number, number>,
-  deliveries: IndustrySettlement['deliveries'], result: Settlement): void {
+  deliveries: IndustrySettlement['deliveries'], result: Settlement, work?: WholeSales): void {
   const { bank } = s, { loans, ledger } = bank, { grid, material, sales } = loans;
   const month = openPeriod(ledger);
   check(result.issued.length === deliveries.length);
@@ -107,6 +108,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
   }
   check(seen.size === led.size + pending.size);
   const issued = result.issued.filter(x => x.ticket.includes(':lot:player:') && !led.has(x.ticket));
+  if (work) check(locked && work.deliveries.length === pending.size);
   if (!pending.size && !issued.length) return;
   check(!!locked && locked.month === month && s.meta.monthIndex === month &&
     !checkLoanLedger(c, bank).length && issued.length === pending.size);
@@ -115,6 +117,7 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
   check(!entriesBetween(ledger, month, month).some(e => e.source === 'loans.poolSold' && e.phase === 'corporate'));
   // playerLots reads the prior close. At delivery this month's fresh
   // balance includes all individual loans made this month.
+  const grants = work && verifyWholeSales(work, c, s, locked, reserved, deliveries);
   const available = playerLots(c, { ...s, meta: { monthIndex: month + 1 } }, locked.sales.instructions, reserved);
   const sources = new Map(available.map(l => [ticket(month, l), l]));
   check(sources.size === available.length);
@@ -133,8 +136,14 @@ export function settlePlayerSales(c: Catalog, s: State, locked: Lock, reserved: 
     journalOffset: ledger.journalOffset + ledger.journal.length };
   const groups = new Map<number, { sold: number; cash: number; lines: PostingLine[] }>();
   for (const row of issued) {
-    const source = sources.get(row.ticket), delivery = pending.get(row.ticket);
-    check(!!delivery && !!source && source.whole && sameLot(source, delivery.match.listing.lot));
+    const delivery = pending.get(row.ticket);
+    check(delivery);
+    // An aged ticket retains its original cell for C3 and mandates.
+    // The verified grant names the current cell and its full A1 ceiling.
+    const grant = grants ? grants.get(delivery) : delivery.match.listing.lot;
+    check(grant);
+    const source = sources.get(ticket(month, grant));
+    check(source && source.whole && sameLot(source, grant) && delivery.stock <= source.principal);
     pending.delete(row.ticket);
     verify(row, delivery);
     ceiling.set(line(source), amount((ceiling.get(line(source)) ?? 0) - row.sold));

@@ -3,7 +3,6 @@
 import { openPeriod } from '../accounting/ledger';
 import { mulDivFloor } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
-import { MONTHS_PER_QUARTER } from '../core/time';
 import type { lockLoanOrders } from '../game/loan-orders';
 import { sameLot, type LoanMatch } from '../industry/loan-bids';
 import type { LoanLot } from '../industry/loan-market';
@@ -90,10 +89,9 @@ function allocate(original: LoanMatch, current: LoanLot, stock: number, coupon: 
 /** Called by the attempt at clearing with the untouched prior close.
  * Observe the actual rolled book before new production, then repayments
  * before credit. No second loan simulation or independent credit draws. */
-export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: readonly LoanMatch[]) {
+export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: readonly LoanMatch[], roll: boolean) {
   const { month, sales: { state: opening, instructions, reserved } } = locked;
   const old = opening.bank.loans, { grid: prior } = old;
-  const roll = month % MONTHS_PER_QUARTER === 0;
   const last = prior.buckets - 1;
   const aged = (cell: number) => roll && cell % prior.buckets < last ? cell + 1 : cell;
   const lots = playerLots(c, opening, instructions, reserved);
@@ -187,7 +185,7 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
             const loan = material.loans.find(x => x.id === file.id);
             if (!loan || loan.cohort !== file.cohort || loan.made !== file.made ||
               loan.borrower !== file.borrower || loan.lent !== file.lent || loan.county !== file.county ||
-              loan.industry !== file.industry || loan.participated || loan.balance > file.balance ||
+              loan.industry !== file.industry || loan.participated || loan.balance > Math.min(limit, file.balance) ||
               loan.balance !== stock || loan.made >= month) return refusal;
           } else {
             // Ignore cures. At most the post-runoff performing principal

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 429,
+  "sequence": 430,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T09:38:22.571Z"
+    "heartbeat": "2026-12-22T09:40:26.355Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "91ae2c9e5301a5ef1c54d02fb1c7bf7e7ce1629d",
+  "candidate": "ee67d18ad8ba96c497dbc055d1de6993b2d290d2",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -84,9 +84,9 @@
     {
       "path": "denovo/packages/sim/src/bank/matched-sales.ts",
       "mode": "100644",
-      "blob": "ac8c9a61407e5b7d2004fdbad2f53f5767bf16a2",
-      "bytes": 11349,
-      "sha256": "f312b978feb10e8ff928e156e51ae8cffd6bbc906f472e39eeab0f80b26710f0"
+      "blob": "0d2d8e87457246c3bc900d2dad5a270af05d16d0",
+      "bytes": 11873,
+      "sha256": "f4f56d11a4e43774dfb7695fcdef65f840b5101d0220d8b4568edc0ead413111"
     },
     {
       "path": "denovo/packages/sim/src/bank/material.ts",
@@ -98,9 +98,9 @@
     {
       "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
       "mode": "100644",
-      "blob": "8e03643ad98a09b3c9112675b33ab3a1b33d4c91",
-      "bytes": 11793,
-      "sha256": "b6dbdc9fd9365017a35132b89ceea98988c0413932b7e737973331afb15109fa"
+      "blob": "6cf9d97815d0ef2c61b72a33e8e4d78613800933",
+      "bytes": 11725,
+      "sha256": "541a231015a68fb6de2ded68aed3c2fcd2ed377bcbf5158c68e86ee46c7475b5"
     },
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
@@ -133,9 +133,9 @@
     {
       "path": "denovo/packages/sim/src/game/loan-attempt.ts",
       "mode": "100644",
-      "blob": "b251298f776aebc196394d77cb250ce416e2daee",
-      "bytes": 10081,
-      "sha256": "4baa85d6b783555406713d43b2278bbee0c002809285a55f60f03ad08bb98b1e"
+      "blob": "be781556666a98c57c1ad31f3c97e9e756956203",
+      "bytes": 12616,
+      "sha256": "0a6da7d566da01da550c6c1b63bbed6d5964df6bda7d0f5340e0f3500ef868db"
     },
     {
       "path": "denovo/packages/sim/src/game/loan-formation.ts",
@@ -3896,8 +3896,8 @@
     "ciCheck": null,
     "nextAction": "C21 signed review charges, mixed receipts and sim types passed. Initial C22 player whole delivery per scope, no live wiring. Pause before checks."
   },
-  "parent": "e4fcfeea68e63cc9489e4fcb7b3a1cecb77d8439",
+  "parent": "76a0a432bfb960186e7de4ab33fc8281529f662b",
   "event": "autosave",
-  "nonce": "530dc2cf-d86f-4207-98bb-d851973ee74c",
-  "recordedAt": "2026-12-22T09:38:22.571Z"
+  "nonce": "5499f485-a8fc-45e4-8cf6-1f274d486199",
+  "recordedAt": "2026-12-22T09:40:26.355Z"
 }
