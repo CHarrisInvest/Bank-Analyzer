@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 303,
+  "sequence": 304,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T01:47:58.433Z"
+    "heartbeat": "2026-12-22T01:49:30.153Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c51849c7a5d0122e299f8c2ecfd5036fce7ccbb4",
@@ -868,6 +868,13 @@
       "sha256": "5a9b9dcb55fe3b0be458d788ec5d9fedc20d8dc6dc8eec6404f2c21b79730e7e"
     },
     {
+      "path": "s27-c6-funding-choice.md",
+      "mode": "100644",
+      "blob": "9006c1cd9e6b9bfc787890289a7cedfbf0477885",
+      "bytes": 7378,
+      "sha256": "26a6e595738e8a804ac2c48709f79bc004afdffefbae2ff7eed394b1db7b550a"
+    },
+    {
       "path": "s27-c6-price-results.json",
       "mode": "100644",
       "blob": "e33daff27e39a85e98dc38d3ccb02395a245d7f6",
@@ -1509,7 +1516,7 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILD_CHECKPOINT",
+    "status": "BLOCKED",
     "unit": "C",
     "role": "coordinator",
     "completedUnits": [],
@@ -2295,7 +2302,8 @@
       "On resumption, checks for competing processes and vmstat 2 5 after startup show an idle window, 98.6% idle, 1.2% host steal, zero additional cgroup throttling. New diagnostic verifies the full franchise file on unchanged 32e7dbf0 with simultaneous steal measurements. Original 20s limit, VITEST_MAX_WORKERS=1. No chain or supplied games.",
       "Unchanged candidate passed the full franchise file under original limit 27/27, real capture exit 0. See s27-c1-idle-check.md. Host scheduling variable. Preserve all preceding timeouts, use real subprocess receipts, and reserve W13 for idle hardware.",
       "Control diagnostic complete. Official Stage 26 repeated 22057ms timeout at franchise.test.ts:451, 26/27. Stage 27 candidate 27/27. Preserve all timing results in s27-c1-control-check.md. Variable host steal requires readiness checks before W13. No deadlines changed and no stage-wide pass.",
-      "C3 will extend A inventory on matched positions and interact with B. Reopen affected A/B for fresh review with C. Earlier A and B pass evidence preserved. No new correction or change to frozen gates."
+      "C3 will extend A inventory on matched positions and interact with B. Reopen affected A/B for fresh review with C. Earlier A and B pass evidence preserved. No new correction or change to frozen gates.",
+      "C5 initial build and read-only pricing evidence saved. Secondary C&I price on $5M can leave a $50,485.18 gap on a primary advance or generate a surplus. No independent C verdict. Preserve A and B re-review, existing control failures and all gates."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27",
@@ -2309,15 +2317,17 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
     ],
-    "blockers": [],
+    "blockers": [
+      "Owner decision required for primary syndication funding and binding before booking. See s27-c6-funding-choice.md. No authority to cover the discount, assume full funding, or reprice a completed trade."
+    ],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Price comparison verified. Document owner decision on funding new lead commitments before implementation. Secondary bids and the shared record preserved. No review or gate waiver."
+    "nextAction": "Await owner decision in s27-c6-funding-choice.md on fully funded at-par subscriptions for new syndications. On approval record it and continue Stage 27 C with fresh builders. No sixth fix. No merge or deployment."
   },
-  "parent": "27ab5b7e05c21bca00d196e5fce07d267090de65",
+  "parent": "1c8a7c740c54fa71bd198190241c1a5aea7e892d",
   "event": "save",
-  "nonce": "98c4995b-23b4-470d-be67-90cfc2e4cb56",
-  "recordedAt": "2026-12-22T01:47:58.433Z"
+  "nonce": "83bd6bff-d37b-4b42-8915-2407fde0d382",
+  "recordedAt": "2026-12-22T01:49:30.153Z"
 }
