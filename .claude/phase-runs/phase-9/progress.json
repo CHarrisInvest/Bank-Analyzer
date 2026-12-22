@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 281,
+  "sequence": 282,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:35:01.549Z"
+    "heartbeat": "2026-12-22T00:37:03.069Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "c011ab94d5df3367ae857ac0d023d4ecc2473007",
@@ -658,6 +658,13 @@
       "sha256": "e87a2b1ef4a929a1e4225ff3155fd67fd6149a3a3ca425d46127bfd9cc2f4607"
     },
     {
+      "path": "s27-c3-sim.json",
+      "mode": "100644",
+      "blob": "c6840ece2d1470f75943d7d027a6ec02607c3703",
+      "bytes": 499,
+      "sha256": "8e92901bae5d42b85b60e3332f8ff4d14ecf19c89c1823785652f7ccde73ba25"
+    },
+    {
       "path": "s27-c3-vitest.json",
       "mode": "100644",
       "blob": "c38a4badaee43bb3f543db6e9c2b3a07924dbfe8",
@@ -1292,7 +1299,7 @@
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
     "lastApprovedStage": 26,
-    "status": "BUILDING",
+    "status": "BUILD_CHECKPOINT",
     "unit": "C",
     "role": "coordinator",
     "completedUnits": [],
@@ -1952,7 +1959,9 @@
       {
         "id": "s27-c3-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c3-sim.json"
       }
     ],
     "decisions": [
@@ -2018,10 +2027,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C3 incomplete. New fixture compares bank total to only C&I and has unused model. 77/79. Run declared sim typecheck on same snapshot before handing off unfinished fixture. No review verdict or waiver."
+    "nextAction": "C3 sim types passed. Initial C fixture unfinished. Fresh builder to compare observed buyer loss to all ordinary books of that bank plus independent matched share. Verify both sides, preserve exact bounds and all 79 cases. No change to production or existing tests."
   },
-  "parent": "3f048ff0d23c14a9bd06e04af4f72f0fe200b19a",
+  "parent": "90ae972469c5d28f00dddc9ef2630cf882478ad8",
   "event": "save",
-  "nonce": "984e1db9-b442-4d1d-8a18-c4c6f48abca6",
-  "recordedAt": "2026-12-22T00:35:01.549Z"
+  "nonce": "17c7ef23-6a36-4b38-a8c9-060f064d45a5",
+  "recordedAt": "2026-12-22T00:37:03.069Z"
 }
