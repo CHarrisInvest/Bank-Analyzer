@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 476,
+  "sequence": 477,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:33:27.900Z"
+    "heartbeat": "2026-12-22T11:35:31.991Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "f699151ae714b212b6bbb7c21c54423c435d9b78",
+  "candidate": "59d54e592ea8406c8bf53463f50bced3709f0890",
   "files": [
     {
       "path": "denovo/packages/config/data/industry/loan-market.json",
@@ -105,9 +105,9 @@
     {
       "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
       "mode": "100644",
-      "blob": "244ad23004350d2a5e03e6247d1b9981b03017a3",
-      "bytes": 13883,
-      "sha256": "b0f6d7c4aa72422178d2576cda24fa4b45a520efc403cef443972a13afdf1641"
+      "blob": "9cfcdd03bba9d97688735186fb59751a61fd3729",
+      "bytes": 19083,
+      "sha256": "f6e273bb7eb91b872393341db47138e043c523951d1afd3381f0f1e317bdd497"
     },
     {
       "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
@@ -4463,8 +4463,8 @@
     "ciCheck": null,
     "nextAction": "C28 open panel settlement lint, 47 tests and sim typecheck passed. C29 signed retained delivery alongside whole sales per scope. Pause before checks."
   },
-  "parent": "0e292cfedaea922e3a40658b667577d3bcc93533",
+  "parent": "4f287a84ac447ecdb4c7c00a6c2b6e73cdfe906d",
   "event": "autosave",
-  "nonce": "1de4a349-719b-41cb-9cba-24848007d121",
-  "recordedAt": "2026-12-22T11:33:27.900Z"
+  "nonce": "703ee9b5-63f0-4156-9a9e-d99a43b71c6a",
+  "recordedAt": "2026-12-22T11:35:31.991Z"
 }

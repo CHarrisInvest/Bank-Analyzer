@@ -1,16 +1,19 @@
-/** Whole sales by the player. Keep B's original tickets distinct even
+/** Signed sales by the player. Keep B's original tickets distinct even
  * when rollVintages has put two different pools in the oldest bucket. */
 import { openPeriod } from '../accounting/ledger';
 import { mulDivFloor } from '../businesses/syndication-book';
 import { cents, roundHalfAway } from '../core/money';
 import type { lockLoanOrders } from '../game/loan-orders';
+import type { GameState } from '../game/state';
 import { sameLot, type LoanMatch } from '../industry/loan-bids';
 import type { LoanLot } from '../industry/loan-market';
 import type { IndustrySettlement } from '../industry/matched-book';
+import { checkSaleCredit } from '../industry/retained-parts';
 import { LATE, LATE_SLOTS, lateIn, type LoanGrid } from '../kernels/loan-grid';
 import type { Catalog } from './catalog';
-import { playerLots } from './loan-inventory';
-import { cellOf, gradeOf, PAYING, type MaterialBook } from './material';
+import { deliveryLots, playerLots } from './loan-inventory';
+import { cellOf, gradeOf, PAYING, type MaterialBook, type MaterialLoan } from './material';
+import { readRetainedClose, type RetainedClose } from './retained-runoff';
 
 type State = Parameters<typeof playerLots>[1];
 type Signed = NonNullable<ReturnType<typeof lockLoanOrders>>;
@@ -27,6 +30,7 @@ export interface WholeSale extends Delivery {
 }
 export interface WholeSales {
   readonly deliveries: readonly WholeSale[];
+  readonly runoff?: RetainedClose;
   /** Opening claims rolled forward, plus additional current claims. */
   readonly reserved: Claims;
 }
@@ -84,11 +88,12 @@ function immutable(m: LoanMatch) {
   return Object.freeze(m);
 }
 
-function allocate(original: LoanMatch, current: LoanLot, stock: number, coupon: number, remaining: number): WholeSale {
+function allocate(original: LoanMatch, current: LoanLot, offered: number, coupon: number, remaining: number,
+  retained?: MaterialLoan): WholeSale {
   const prior = original.listing.lot;
   const provisional = amount(prior.principal - original.unfilled);
   const fills: LoanMatch['fills'] = [];
-  let left = stock;
+  let left = offered;
   for (const f of original.fills) {
     if (!left) break;
     const principal = Math.min(f.principal, left);
@@ -97,17 +102,52 @@ function allocate(original: LoanMatch, current: LoanLot, stock: number, coupon: 
     fills.push({ ...f, principal, consideration });
     left -= principal;
   }
-  const lot = { ...prior, coupon, remaining, principal: stock };
+  const lot = retained ? { ...current, coupon, remaining, principal: offered, partial: offered }
+    : { ...prior, coupon, remaining, principal: offered };
   const match = immutable({ listing: { ...original.listing, lot }, fills, unfilled: left });
-  return Object.freeze({ original, current: Object.freeze(current), match, stock, remaining,
-    provisional, delivered: stock - left, ineligible: prior.principal - stock });
+  return Object.freeze({ original, current: Object.freeze(current), match, stock: retained?.balance ?? offered, remaining,
+    ...(retained && { retained: Object.freeze(retained) }),
+    provisional, delivered: offered - left, ineligible: prior.principal - offered });
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function titleAtLock(c: Catalog, state: State & Partial<Pick<GameState, 'industry'>>, file: MaterialLoan, lot: LoanLot) {
+  const desks = state.entityBooks?.syndications ?? [];
+  const desk = desks.find(d => d.id === lot.agent);
+  const book = desk?.book;
+  check(book && desk && desk.completed === undefined && desks.filter(d => d.id === desk.id).length === 1 &&
+    book.titles && book.titles.length === book.credits.length);
+  const index = book.credits.findIndex(x => x.loan === file.id);
+  const credit = book.credits[index], title = book.titles[index];
+  const rights = state.industry?.matched?.rights.filter(x => x.loan.primary?.loan === file.id);
+  check(credit && title && title.stage === PAYING && title.loan.month === state.meta.monthIndex - 1 &&
+    title.loan.listing.lot.agent === file.agent && title.loan.primary?.loan === file.id &&
+    file.share === file.lent / credit.asked && file.lead === '' && file.sbaSold === undefined &&
+    file.sbaSeverity === undefined && credit.rate === lot.coupon && rights?.length === 1 && same(rights[0]?.loan, title.loan));
+  checkSaleCredit(c, title.loan, credit);
+  return title;
 }
 
 /** Called by the attempt at clearing with the untouched prior close.
  * Observe the actual rolled book before new production, then repayments
  * before credit. No second loan simulation or independent credit draws. */
 export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: readonly LoanMatch[], roll: boolean) {
+  return trace(c, s, locked, matches, roll, false).rolled;
+}
+
+/** Pass every filled player sale in B order, before beginLoanMonth.
+ * Supply firstSales to openRetainedRunoff alongside all old titles. */
+export function tracePlayerSales(c: Catalog, s: GameState, locked: Signed, matches: readonly LoanMatch[], roll: boolean) {
+  return trace(c, s, locked, matches, roll, true);
+}
+
+function trace(c: Catalog, s: State & Partial<Pick<GameState, 'industry'>>, locked: Signed,
+  matches: readonly LoanMatch[], roll: boolean, mixed: boolean) {
   const { month, sales: { state: opening, instructions, reserved } } = locked;
+  const signature = () => JSON.stringify([instructions, locked.lots, [...reserved]]);
+  const signedTerms = signature();
+  const firstSales: number[] = [];
   const old = opening.bank.loans, { grid: prior } = old;
   const last = prior.buckets - 1;
   const aged = (cell: number) => roll && cell % prior.buckets < last ? cell + 1 : cell;
@@ -127,34 +167,51 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
   const rows = matches.map(original => {
     const { listing, fills, unfilled } = original, { lot, borrower } = listing;
     const id = key(lot.cell, lot.material), signed = sources.get(id);
+    const part = listing.right === 'part';
     check(signed && sameLot(lot, signed) && sources.delete(id) && listing.month === month &&
-      lot.owner === 'player' && lot.whole && listing.right === 'whole' && !original.look && !original.shortfall &&
-      fills.length && borrower && !lot.partial && lot.agent === undefined);
+      lot.owner === 'player' && original.look === undefined && original.shortfall === undefined &&
+      fills.length && borrower && (part ? mixed && !lot.whole && lot.agent !== undefined && lot.material !== undefined &&
+        lot.partial === lot.principal && listing.outside === false && Number.isFinite(listing.monthlyLoss) &&
+        listing.monthlyLoss >= 0 : lot.whole && listing.right === 'whole' && !lot.partial && lot.agent === undefined));
     const buyers = new Set<LoanMatch['fills'][number]['buyer']>();
     let sold = 0;
-    for (const f of fills) {
+    for (const [i, f] of fills.entries()) {
       check(!buyers.has(f.buyer) && f.buyer !== 'player' && (f.buyer !== 'outside' || listing.outside) &&
         amount(f.principal) && f.price > 0 && amount(f.consideration) &&
         roundHalfAway(f.principal * f.price) === f.consideration);
+      if (part) {
+        const prev = fills[i - 1], { lowest, highest } = c.config.sales.portfolio.price;
+        check(typeof f.buyer === 'number' && s.industry?.closed[amount(f.buyer)] === -1 &&
+          f.price >= lowest && f.price <= highest && (!prev || prev.price > f.price ||
+            (prev.price === f.price && Number(prev.buyer) < f.buyer)));
+      }
       buyers.add(f.buyer);
       sold = amount(sold + f.principal);
     }
     check(sold + amount(unfilled) === lot.principal);
     const file = old.material.loans.find(x => x.id === lot.material);
-    if (lot.material !== undefined) check(file && !file.participated && file.borrower === borrower &&
-      listing.grade === gradeOf(c.config.material, c.tiers, file) && !unfilled && fills.length === 1);
+    if (lot.material !== undefined) check(file && file.borrower === borrower &&
+      listing.grade === gradeOf(c.config.material, c.tiers, file) &&
+      (part || (!file.participated && !unfilled && fills.length === 1)));
+    const title = part && file ? titleAtLock(c, opening, file, lot) : undefined;
+    if (title && file) {
+      check(same(titleAtLock(c, s, file, lot), title) && same(file, s.bank.loans.material.loans.find(x => x.id === file.id)));
+      if (!title.loan.placements) firstSales.push(file.id);
+    }
     const cell = aged(lot.cell), bucket = cell % prior.buckets;
     const joined = roll && bucket === last;
     const before = joined ? amount(paying(prior, cell - 1) + paying(prior, cell)) : paying(prior, lot.cell);
     check(before >= lot.principal);
-    return { original: immutable(original), file, cell, bucket, before };
+    return { original: immutable(original), file, title: structuredClone(title), cell, bucket, before };
   });
   const { grid: g, material } = s.bank.loans;
-  const period = () => check(s.meta.monthIndex === month && openPeriod(s.bank.ledger) === month &&
+  const period = () => check(signature() === signedTerms && locked.sales.state === opening &&
+    locked.sales.instructions === instructions && locked.sales.reserved === reserved &&
+    opening.meta.monthIndex === month && s.meta.monthIndex === month && openPeriod(s.bank.ledger) === month &&
     s.bank.loans.grid === g && s.bank.loans.material === material && g !== prior &&
     material.quarter === old.material.quarter + Number(roll) && g.buckets === prior.buckets);
   let begun = false;
-  return () => {
+  function rolled() {
     period();
     check(!begun);
     begun = true;
@@ -188,7 +245,7 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
         // A workout elsewhere in this same cohort can reduce the
         // weighted coupon and extend the average life. It must not
         // change the terms bought on this unmodified slice.
-        if (!due && !fresh && !(roll && bucket === last) && after) {
+        if (!row.title && !due && !fresh && !(roll && bucket === last) && after) {
           const modified = material.loans.some(x => x.modified && cellOf(g, material, x) === cell);
           check((g.coupon[cell] === row.coupon && g.remTerm[cell] === row.remaining) ||
             (modified && Number(g.coupon[cell]) <= row.coupon && Number(g.remTerm[cell]) >= row.remaining));
@@ -196,12 +253,13 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
         const limit = due ? 0 : mulDivFloor(principal, Math.min(before, after), before);
         return { ...row, pooled, limit, rate: g.coupon[cell], term: g.remTerm[cell], fresh };
       });
-      function prepare(additional: Claims): WholeSales | Refusal {
+      function prepare(additional: Claims, close?: RetainedClose): WholeSales | Refusal {
         period();
+        const observations = close ? readRetainedClose(close, c, month, s) : [];
         const reserved = new Map(claims);
         for (const [cell, n] of [...additional].sort(([a], [b]) => a - b)) reserve(reserved, cell, n);
         const pledged = new Set<string>();
-        const lots = playerLots(c, { ...s, meta: { monthIndex: month + 1 } }, instructions, reserved,
+        const lots = deliveryLots(c, s, opening, instructions, reserved,
           (cell, file) => pledged.add(key(cell, file)));
         const available = new Map(lots.map(l => [key(l.cell, l.material), l]));
         const files = individuals(g, material, month);
@@ -214,6 +272,21 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
               (eased && Number(g.coupon[cell]) <= Number(row.rate) && Number(g.remTerm[cell]) >= Number(row.term))));
           const id = key(cell, file?.id), now = available.get(id);
           const refusal: Refusal = { refused: original, reason: pledged.has(id) ? 'pledge' : 'stock' };
+          if (row.title && file) {
+            const observed = observations.find(x => x.title.loan.id === row.title?.loan.id);
+            check(observed && same(observed.title, row.title) && same(observed.priorFile, file) &&
+              same(titleAtLock(c, opening, file, original.listing.lot), row.title));
+            const { receipt, file: current } = observed;
+            if (!now || !current || row.due || observed.stage !== PAYING || current.modified ||
+              current.cohort !== file.cohort || current.industry !== file.industry || current.county !== file.county ||
+              observed.cell !== cell || now.cell !== cell || !receipt.begin.paying || !receipt.close.paying ||
+              receipt.restructured || receipt.events.length || current.balance > file.balance) return refusal;
+            check(current.balance === receipt.close.balance && now.coupon === receipt.close.rate &&
+              now.agent === original.listing.lot.agent && !now.whole && now.partial === now.principal);
+            const offered = Math.min(original.listing.lot.principal, now.principal);
+            deliveries.push(allocate(original, now, offered, now.coupon, Math.max(1, row.title.loan.remaining - 1), current));
+            continue;
+          }
           if (!now || now.cell !== cell || !limit) return refusal;
           let stock = now.principal;
           if (file) {
@@ -236,30 +309,33 @@ export function traceWholeSales(c: Catalog, s: State, locked: Signed, matches: r
           }
           deliveries.push(allocate(original, now, stock, coupon, remaining));
         }
-        return { deliveries: Object.freeze(deliveries), reserved };
+        return { deliveries: Object.freeze(deliveries), reserved, ...(close && { runoff: close }) };
       }
       let prepared = false;
-      return (additional: Claims): WholeSales | Refusal => {
+      return (additional: Claims, close?: RetainedClose): WholeSales | Refusal => {
         check(!prepared);
         prepared = true;
-        const result = prepare(additional);
+        const result = prepare(additional, close);
         if ('refused' in result) return result;
         const fingerprint = JSON.stringify([...result.reserved]);
         evidence.set(result, (catalog, state, lock, reserved, batch) => {
           check(catalog === c && state === s && lock === locked && reserved === result.reserved &&
             JSON.stringify([...reserved]) === fingerprint);
-          const actual = batch.filter(d => d.match.listing.lot.owner === 'player' && d.match.listing.right === 'whole');
+          const actual = batch.filter(d => d.match.listing.lot.owner === 'player' &&
+            (d.match.listing.right === 'whole' || (mixed && !d.primary)));
           check(actual.length === result.deliveries.length && actual.every((d, i) => result.deliveries[i] === d));
-          const again = prepare(additional);
+          const again = prepare(additional, close);
           check(!('refused' in again) && JSON.stringify([...again.reserved]) === fingerprint &&
             again.deliveries.every((d, i) => {
               const a = result.deliveries[i];
-              return a && d.original === a.original && d.stock === a.stock && sameLot(d.current, a.current);
+              return a && d.original === a.original && d.stock === a.stock && sameLot(d.current, a.current) &&
+                same(d.match, a.match) && same(d.retained, a.retained);
             }));
           return new Map(result.deliveries.map(d => [d, d.current]));
         });
         return Object.freeze(result);
       };
     };
-  };
+  }
+  return { firstSales: Object.freeze(firstSales), rolled };
 }
