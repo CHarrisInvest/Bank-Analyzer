@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 369,
+  "sequence": 370,
   "lock": {
     "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
     "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T07:01:56.381Z"
+    "heartbeat": "2026-12-22T07:04:04.866Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "ae3b1d42dd249e10f38b00c31f7e1be2b6261c5f",
@@ -936,6 +936,27 @@
       "blob": "b00fad1d5a5ba836157a0d49baf03f49e81a6cff",
       "bytes": 3092,
       "sha256": "3009165479b89fb522c28a7b2fd06273501a28cdab0921bbde47a5e65c1d767e"
+    },
+    {
+      "path": "s27-c13-sim.json",
+      "mode": "100644",
+      "blob": "bff07f9d8751028d6faecec69dddf632396837f7",
+      "bytes": 500,
+      "sha256": "d514e5cf38668efba5e07783b3024e8638526ddd0e871f4182a9a68714f8e12b"
+    },
+    {
+      "path": "s27-c13.md",
+      "mode": "100644",
+      "blob": "671f9a83b1b14e17543059274d737ae6cd4e3241",
+      "bytes": 6958,
+      "sha256": "92e04da7931d9a009339ba884b40f1d5be401ea3d12a59520a6954a8d03e60ea"
+    },
+    {
+      "path": "s27-c14-scope.md",
+      "mode": "100644",
+      "blob": "a8699d4453857f7beb4b1c86fc7b325f2b9252e1",
+      "bytes": 3228,
+      "sha256": "baf3f2bfacc99a1d02a18731b85c054614c8e92cdd6cb43e0bee24ab47307c4d"
     },
     {
       "path": "s27-c1a-lint-vitest.json",
@@ -3002,7 +3023,9 @@
       {
         "id": "s27-c13-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c13-sim.json"
       }
     ],
     "decisions": [
@@ -3073,10 +3096,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "C13 ESLint clean and 56/56 Vitest exit 0. Capture s27-c13-sim before current funded authority."
+    "nextAction": "C13 56/56, lint and sim typecheck passed. Initial C14 11a AI funding and regulatory rechecks per scope. Pause before checks."
   },
-  "parent": "08a912d9c5669e0748713ad5d06198976c93217e",
+  "parent": "a115b019283307c2407b8667d24b5658a65c3454",
   "event": "save",
-  "nonce": "c2ff5957-d5e4-41f6-93b9-f5d913c77e74",
-  "recordedAt": "2026-12-22T07:01:56.381Z"
+  "nonce": "33c9f6c5-55fa-485e-a01f-53b5f8ecd65f",
+  "recordedAt": "2026-12-22T07:04:04.866Z"
 }
