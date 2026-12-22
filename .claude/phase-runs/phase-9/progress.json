@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 273,
+  "sequence": 274,
   "lock": {
     "id": "fc4944917a4e6ad52196359ca826ee263e79d5c204cc5498196c9db3ae96fa75",
     "started": "2026-12-21T23:57:22.062Z",
-    "heartbeat": "2026-12-22T00:13:50.839Z"
+    "heartbeat": "2026-12-22T00:15:40.499Z"
   },
   "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
   "candidate": "80435885d3043df70d689fbb99a955de5c5c16bb",
@@ -586,6 +586,13 @@
       "blob": "f8984e1674e64619a4533f0bf955991a4860bf63",
       "bytes": 1250,
       "sha256": "585ac5f035a50ccfd87cdb6e9f042a2ddc4a574ef4e1d81aeaf2aff49841c1e8"
+    },
+    {
+      "path": "s27-c2-lint-vitest.json",
+      "mode": "100644",
+      "blob": "c0d3e94a7d617468369f47e1275536f116c44e0e",
+      "bytes": 1317,
+      "sha256": "ab6087ded3f18a38b5d98c0a94c508e094ba33f43a8801f75c7a01613b5b16ab"
     },
     {
       "path": "s27-c2-scope.md",
@@ -1843,12 +1850,16 @@
       {
         "id": "s27-c2-eslint",
         "command": "pnpm exec eslint packages/sim/src/industry/matched-loans.ts packages/sim/test/matched-loans.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c2-lint-vitest.json"
       },
       {
         "id": "s27-c2-vitest",
         "command": "pnpm exec vitest run packages/sim/test/matched-loans.test.ts packages/sim/test/loan-bids.test.ts packages/sim/test/syndication-property.test.ts",
-        "result": "running"
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-c2-lint-vitest.json"
       },
       {
         "id": "s27-c2-sim",
@@ -1918,10 +1929,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "c2 edits paused. Run declared lint and focused cases then supervised typecheck on exact saved candidate before review."
+    "nextAction": "ESLint and 31/31 tests passed including matched shares, claims, and basis. Capture sim typecheck on 80435885 before C2 handoff."
   },
-  "parent": "e82a05aadfa8c772d400bb11f1ba1e271d9dcc9a",
+  "parent": "4017815ba2d7ab41042d7e48dccc7cad8343c4c2",
   "event": "save",
-  "nonce": "5e794e68-232b-4b97-b8c4-eecd9c1f9265",
-  "recordedAt": "2026-12-22T00:13:50.839Z"
+  "nonce": "51aaeb2a-4121-4047-8f0d-c763ab7bed81",
+  "recordedAt": "2026-12-22T00:15:40.499Z"
 }
