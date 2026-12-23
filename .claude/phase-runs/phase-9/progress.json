@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 527,
+  "sequence": 528,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T21:41:02.124Z"
+    "heartbeat": "2026-12-23T21:53:28.812Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "cdd6116de076c2679d0bc01f31e591242dab004a",
@@ -2786,6 +2786,13 @@
       "sha256": "694fdcb0c9c7b051a7d743233cefd1281a2bae498d15704b67c0b280469eca19"
     },
     {
+      "path": "s28-b-side-2153.txt",
+      "mode": "100644",
+      "blob": "9ab0054a40335eebb2c54a18d11aa7fa16ae0b86",
+      "bytes": 53214,
+      "sha256": "abb0f2f22cd7f8543eb245b0a1f6e5ff38fbcdca034e00eaec7a49ad07bb82e5"
+    },
+    {
       "path": "s28-checklist.md",
       "mode": "100644",
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
@@ -2874,8 +2881,8 @@
     "ciCheck": null,
     "nextAction": "Fresh re-review rA2 of unit A on this candidate, and builder b1 of unit B in side copy b (patches s28-b-side-*.txt against the candidate of this save). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "4d41fc9dc17392b70f4ca63ea340919bc291abfb",
+  "parent": "1ec4469e9c0ccec262db06c0d1602bedfcdafe79",
   "event": "save",
-  "nonce": "50f87a54-3802-4700-87c3-e2fabb7634e8",
-  "recordedAt": "2026-12-23T21:41:02.124Z"
+  "nonce": "02b0d47b-a733-4803-a367-2d38721b31b2",
+  "recordedAt": "2026-12-23T21:53:28.812Z"
 }

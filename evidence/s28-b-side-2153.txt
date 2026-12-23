@@ -1,0 +1,606 @@
+diff --git a/denovo/packages/config/data/businesses/authority.json b/denovo/packages/config/data/businesses/authority.json
+index b685aea7..5bf6ed1f 100644
+--- a/denovo/packages/config/data/businesses/authority.json
++++ b/denovo/packages/config/data/businesses/authority.json
+@@ -57,6 +57,7 @@
+     {"id":"swapOffice","entity":"bank_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"21. Subsidiary operates desk. Bank signs as principal. $1B advisory. Review gross dealing before execution."},
+     {"id":"syndications","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"20. Agent and participations desk. $3B assets advisory. Customer derivatives usually come first. The bank keeps its piece and its credit decision. Buy is a proposal only."},
+     {"id":"muniDealer","entity":"bank","modes":["partner","build","liftout","buy"],"power":"registered","note":"33. Municipal dealer department of the bank. $5B assets advisory. Registers apart from any broker-dealer. General obligations, and revenue issues while well capitalized. A lift-out brings a team and no clients. Buy is a proposal only."},
+-    {"id":"muniDealerCompany","entity":"bhc_sub","modes":["partner","build","liftout","buy"],"power":"registered","note":"33. Municipal dealer subsidiary of the holding company. $5B assets advisory. Municipal registration, as for the department, and no other membership. No financial holding company needed and no other securities. A lift-out brings a team and no clients. Buy is a proposal only."}
++    {"id":"muniDealerCompany","entity":"bhc_sub","modes":["partner","build","liftout","buy"],"power":"registered","note":"33. Municipal dealer subsidiary of the holding company. $5B assets advisory. Municipal registration, as for the department, and no other membership. No financial holding company needed and no other securities. A lift-out brings a team and no clients. Buy is a proposal only."},
++    {"id":"investmentBank","entity":"fhc_sub","modes":["partner","build","liftout","buy"],"power":"registered","note":"32. Broker-dealer subsidiary of a financial holding company. $10B assets advisory. Six months FINRA plus launch. Underwrites corporate bonds and shares, places debt as agent and advises on sales of companies. No municipal issues: they need the municipal registration of ID 33. Statutory net capital of its own. A lift-out brings a team and no clients. Buy is a proposal only."}
+   ]
+ }
+diff --git a/denovo/packages/config/data/businesses/investment-bank.json b/denovo/packages/config/data/businesses/investment-bank.json
+new file mode 100644
+index 00000000..f7912fd7
+--- /dev/null
++++ b/denovo/packages/config/data/businesses/investment-bank.json
+@@ -0,0 +1,40 @@
++{
++ "schemaVersion": 1,
++ "source": "12 ID 32 and §4.6, appendix B §§5, 6, 9.1, 10 §§2, 13–14, 9.P1, 9.17.1–4. Cents, shares and decimal annual rates. Judgment (W8) for ID 32, set once and frozen on 23 December 2026 before any result was observed. Rules, from general knowledge with nothing fetched. Gates: 12 §3 row 32 asks for a broker-dealer and a financial holding company; the membership, its six months and its filing are the ones of the group's other broker-dealer (dealer.json), read from there and not repeated here. Team: appendix B's $500k managing director, $200k associates and $150k analysts, one, two and two for each banker, since 12 §4.6 names a floor of associates and analysts in the plural; the loading is the staff's own (1.32). A partner's lead leaves the bank an associate and an analyst. Platform: $60,000 a month for a compliance officer, a financial principal, supervision, research and order systems, three times the municipal desk's because a full broker-dealer supervises more. $8,000 for the monthly review, twice the municipal desk's for the same reason, and $500 to carry a position. A banker's team works on six mandates at once: an offering or a placement for its month, the sale of a company until it closes or falls through. Payout: three tenths of fees on top of salaries, which with salaries comes to about the half of revenue that such firms pay out. Lead: a fifth of the fee, as in the municipal desk's joint accounts. Flow for one banker in an ordinary market: three bond issues, one or two share issues, two or three placements and two or three sales of companies a year, about nine mandates, each kind out of four independent draws a month so that quarters without any occur. If all are done they pay about $4.5M a year, or $0.9M a head for a team of five, about what a middle-market firm earns. A further banker hears of six tenths as much again, since the two share their contacts. Sizes are of middle-market companies, each varied by half: bonds of $10M, $25M and $60M, shares of $10M, $25M and $50M, placements of $10M, $30M and $75M, companies of $25M, $75M and $200M, smaller ones oftener. Sizes and sales are in whole $1,000, the usual unit of a corporate bond. Bonds of 5, 7 and 10 years, inside the maturities of the bank's own investment-grade class, which prices them (Treasury plus 110 bp, between appendix B's A at 90 and BBB at 130). Gross spreads: 1% to 75 bp on bonds, above the half point of large issuers because these are small; 6% to 5% on shares; 2% to 1% on placements; 2.6% to 1.25% on companies, a smaller share of a larger deal, and never outside the 1% to 3% of 12 §4.6 with a tenth of variation. Spreads on bonds and placements are a quarter wider, and on shares a tenth, for each step of credit stress; advice pays no more in stress. Closing costs of counsel and due diligence: $75,000 and 2 bp for bonds, $150,000 for shares, $30,000 for a placement and $25,000 for a sale, spent whether it closes or not. A sale takes 6, 9 or 12 months. Climate, for each kind: a point's rise of the ten-year yield in a year takes 20% off bonds and 10% off placements and sales, which borrowers can put off less; a step of credit stress takes 35% off bonds, 40% off shares, 25% off placements, which are made when public markets shut, and 30% off sales; a point of output gap adds 5%, and 10% to sales; and share prices that are 10% above their ordinary yearly growth add 30% to share issues, 15% to sales and 5% to the rest. The ordinary growth is the economy's own trend and not a figure here. No kind falls under a twentieth or rises over two and a half times its ordinary level. Distribution of bonds: investors take 90%, 20 points less for each point yields have risen since pricing and for each step of stress, 15 points either way by chance; what is left is marked half a point under the market, for smaller and less traded issues than municipal bonds, sells a third a month, and goes a point and a half under when cleared or after six months. Of shares: 90%, 30 points less for each 10% the shares have lost since pricing, 20 less for each step of stress, 20 either way; marked 2% under, half sold a month, cleared 5% under and after three months at the latest: a dealer that still holds shares after a quarter is no longer distributing them (10 §14). A client's shares move 1.2 times the market, as smaller companies' do. Placement: the agent finds investors for 85%, 25 points less for each step of stress, 40 either way; the client withdraws if it is offered less than half, and nobody is owed anything. Completion: six sales in ten close, three points less for each 2% share prices have lost since the mandate, that is 15 for each 10%, and 15 less for each step of stress, between one in ten and 85 in a hundred. Weights: 100% for investment-grade corporate bonds and 300% for listed shares; the 100% allowed on small holdings of shares is not taken, as it hangs on a total the rules of this game do not keep. Net capital: a haircut of 15% on shares, the rule's for listed ones, held or signed for, beside the 7% on bonds that capital-markets.json holds, over the minimum of the group's other broker-dealer. House limits as at the municipal desk, on the subsidiary's own equity: a quarter in one issue, half in all, of which a department head uses four fifths, takes no fee under 50 bp and signs nothing once spreads stand at half again their usual level. Fixed cost of about $2.4M a year against roughly 58 cents of a dollar of fees after payout and closing costs implies about $4.1M of fees a year to break even; allow $3M to $8M with shared costs and dearer mixes, and two to seven years to recover the setup and the ramp. The $10B advice locks nothing. Study points, each a low, a base and a high case: banks of $3B, $10B and $30B, below, at and above the advice; 4, 9 and 18 mandates a year, half, once and twice what one banker hears of; fees a fifth under and over the schedule; 5%, 10% and 30% unsold, the middle one being what investors leave at first; one, two and three bankers. The adverse case raises yields 2 points, doubles spreads and takes a quarter off share prices, the economy's own moderate recession. Capital of 12%, ten years and a year's ramp as in the municipal study.",
++ "advice": 1000000000000,
++ "bond": "corp_ig",
++ "shares": { "weight": 3, "beta": 1.2, "haircut": 0.15 },
++ "team": { "director": 50000000, "associate": 20000000, "analyst": 15000000, "own": [1, 2, 2], "partner": [0, 1, 1] },
++ "platform": 6000000, "review": 800000, "monitor": 50000, "slots": 6, "payout": 0.3, "lead": 0.2,
++ "flow": {
++  "denomination": 100000, "draws": 4, "banker": 0.6, "vary": 0.5, "noise": 0.1,
++  "kinds": [
++   { "kind": "underwriting", "security": "corporate", "monthly": 0.25, "months": [60, 84, 120],
++    "sizes": [{ "par": 1000000000, "weight": 0.5, "spread": 0.01 }, { "par": 2500000000, "weight": 0.35, "spread": 0.009 }, { "par": 6000000000, "weight": 0.15, "spread": 0.0075 }],
++    "widening": 0.25, "documents": 7500000, "execution": 0.0002, "climate": { "rates": 20, "stress": 0.35, "growth": 5, "shares": 0.5 } },
++   { "kind": "underwriting", "security": "equity", "monthly": 0.1, "months": [0],
++    "sizes": [{ "par": 1000000000, "weight": 0.5, "spread": 0.06 }, { "par": 2500000000, "weight": 0.35, "spread": 0.055 }, { "par": 5000000000, "weight": 0.15, "spread": 0.05 }],
++    "widening": 0.1, "documents": 15000000, "execution": 0, "climate": { "rates": 0, "stress": 0.4, "growth": 5, "shares": 3 } },
++   { "kind": "placement", "security": "corporate", "monthly": 0.2, "months": [60, 84, 120],
++    "sizes": [{ "par": 1000000000, "weight": 0.4, "spread": 0.02 }, { "par": 3000000000, "weight": 0.4, "spread": 0.015 }, { "par": 7500000000, "weight": 0.2, "spread": 0.01 }],
++    "widening": 0.25, "documents": 3000000, "execution": 0, "climate": { "rates": 10, "stress": 0.25, "growth": 5, "shares": 0.5 } },
++   { "kind": "advice", "security": "company", "monthly": 0.2, "months": [6, 9, 12],
++    "sizes": [{ "par": 2500000000, "weight": 0.5, "spread": 0.026 }, { "par": 7500000000, "weight": 0.35, "spread": 0.018 }, { "par": 20000000000, "weight": 0.15, "spread": 0.0125 }],
++    "widening": 0, "documents": 2500000, "execution": 0, "climate": { "rates": 10, "stress": 0.3, "growth": 10, "shares": 1.5 } }
++  ],
++  "least": 0.05, "most": 2.5
++ },
++ "distribution": {
++  "bonds": { "placed": 0.9, "move": 20, "stress": 0.2, "noise": 0.15, "bid": 0.005, "clear": 0.015, "pace": 0.33, "age": 6 },
++  "shares": { "placed": 0.9, "move": 3, "stress": 0.2, "noise": 0.2, "bid": 0.02, "clear": 0.05, "pace": 0.5, "age": 3 }
++ },
++ "placement": { "placed": 0.85, "stress": 0.25, "noise": 0.4, "least": 0.5 },
++ "completion": { "likely": 0.6, "shares": 1.5, "stress": 0.15, "least": 0.1, "most": 0.85 },
++ "limits": { "issue": 0.25, "total": 0.5, "pace": 0.8, "spread": 0.005, "stress": 1.5 },
++ "bands": { "fees": [300000000, 800000000], "months": [24, 84] },
++ "study": {
++  "assets": [300000000000, 1000000000000, 3000000000000], "mandates": [4, 9, 18], "fees": [0.8, 1, 1.2],
++  "unsold": [0.05, 0.1, 0.3], "bankers": [1, 2, 3], "rise": 0.02, "stress": 2, "fall": 0.25,
++  "capital": 0.12, "horizon": 120, "ramp": 12
++ }
++}
+diff --git a/denovo/packages/config/src/authority.ts b/denovo/packages/config/src/authority.ts
+index 5026e856..cf73f342 100644
+--- a/denovo/packages/config/src/authority.ts
++++ b/denovo/packages/config/src/authority.ts
+@@ -1,4 +1,4 @@
+-import {underwriterMandate,underwriterLines} from './capital-markets';
++import {bankerMandate,bankingLine,underwriterMandate,underwriterLines} from './capital-markets';
+ import {syndicationMandate,syndicationLines} from './syndications';
+ import {swapMandate,swapLines} from './swaps';
+ import {arranger,absLines} from './securitization';
+@@ -44,7 +44,7 @@ export const authoritySchema = versioned(1, {
+   ((p.entity === 'financial_sub') === (p.power === 'advisory')) &&
+   (p.power !== 'smallPlace' || p.entity === 'bank') &&
+   (p.power !== 'agency' || p.entity === 'fhc_sub') &&
+-  (p.entity !== 'fhc_sub' || p.power === 'agency')
++  (p.entity !== 'fhc_sub' || p.power === 'agency' || p.power === 'registered')
+ ), 'Invalid business power, duplicate or unregistered prerequisite');
+ export const authority = parseConfig('businesses/authority', authoritySchema, raw);
+ export type AuthorityProfile = z.infer<typeof profile>;
+@@ -60,8 +60,8 @@ const route = z.discriminatedUnion('mode', [
+     integrationCents: natural, integrationRisk: fraction }),
+ ]);
+ import {cardContract} from './cards';
+-const terms = z.strictObject({ line: id, route, underwriter:underwriterMandate.optional(), syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
+-  underwriterLines.includes(t.line)===!!t.underwriter && (!t.underwriter||!("producers" in t.route)||t.route.producers<=500) &&
++const terms = z.strictObject({ line: id, route, underwriter:z.union([underwriterMandate,bankerMandate]).optional(), syndication:syndicationMandate.optional(), swap:swapMandate.optional(), arranger:arranger.optional(), merchant:acquiring.optional(), platform:platform.optional(), ndfi:ndfiContract.optional(), abl:ablContract.optional(), warehouse:warehouseContract.optional(), correspondent:agreement.optional(), lease:leaseContract.optional(), agency:agencyContract.optional(), wealth:wealthContract.optional(), trust:trustContract.optional(), issuing:processor.optional(), cards:cardContract.optional(), servicing:servicingMandate.optional(), mortgage:mortgageMandate.optional() }).refine(t=>
++  underwriterLines.includes(t.line)===!!t.underwriter && (!t.underwriter||'sec' in t.underwriter===(t.line===bankingLine)) && (!t.underwriter||!("producers" in t.route)||t.route.producers<=500) &&
+   syndicationLines.includes(t.line)===!!t.syndication && (!t.syndication||!("producers" in t.route)||t.route.producers<=500) &&
+   swapLines.includes(t.line)===!!t.swap && (!t.swap||!("producers" in t.route)||t.route.producers<=500) &&
+   absLines.includes(t.line)===!!t.arranger && (!t.arranger||!("producers" in t.route)||t.route.producers<=500) &&
+diff --git a/denovo/packages/config/src/bank.ts b/denovo/packages/config/src/bank.ts
+index f986696a..ee950cfa 100644
+--- a/denovo/packages/config/src/bank.ts
++++ b/denovo/packages/config/src/bank.ts
+@@ -2,6 +2,7 @@ import { loanMarket, type LoanMarketConfig } from './loan-market';
+ import {syndications} from './syndications';
+ import {swaps} from './swaps';
+ import {capitalMarkets} from './capital-markets';
++import {investmentBank} from './investment-bank';
+ import {securitization} from './securitization';
+ import {merchant} from './merchant';
+ import {baas} from './baas';
+@@ -141,6 +142,8 @@ export interface BankConfig {
+   readonly swaps:typeof swaps;
+   /** Catalog 32–33: desks that underwrite clients' securities. */
+   readonly capitalMarkets:typeof capitalMarkets;
++  /** Catalog 32's own figures: all securities, placements and advice. */
++  readonly investmentBank:typeof investmentBank;
+   readonly syndications:typeof syndications;
+   readonly securitization:typeof securitization;
+   readonly equipment:typeof equipmentConfig;
+@@ -255,6 +258,7 @@ export const bankConfig: BankConfig = {
+   correspondent,
+   swaps,
+   capitalMarkets,
++  investmentBank,
+   syndications,
+   securitization,
+   equipment:equipmentConfig,
+diff --git a/denovo/packages/config/src/capital-markets.ts b/denovo/packages/config/src/capital-markets.ts
+index 44712fe4..fc2d3b61 100644
+--- a/denovo/packages/config/src/capital-markets.ts
++++ b/denovo/packages/config/src/capital-markets.ts
+@@ -10,9 +10,9 @@ const band=z.tuple([pos,pos]).refine(([a,b])=>a<b);
+ const seats=z.tuple([count,count,count]).refine(a=>a.some(Boolean));
+ /**
+  * What a client may ask a dealer to sell for it. A conduit issue is repaid by a private business and
+- * not by a government; corporate and equity issues are never a bank-eligible dealer's.
++ * not by a government; corporate and equity issues, and whole companies, are never a bank-eligible dealer's.
+  */
+-export const SECURITIES=['go','revenue','conduit','corporate','equity'] as const;
++export const SECURITIES=['go','revenue','conduit','corporate','equity','company'] as const;
+ export type Security=(typeof SECURITIES)[number];
+ const security=z.enum(SECURITIES);
+ const weights=<T extends {weight:number}>(xs:readonly T[])=>Math.abs(xs.reduce((n,x)=>n+x.weight,0)-1)<1e-9;
+@@ -26,7 +26,7 @@ export const capitalMarketsSchema=versioned(1,{
+  source:z.string().nonempty(),advice:z.literal(5e11),registration:pos,filing:pos,
+  eligible:z.strictObject({always:z.array(security).nonempty(),wellCapitalized:z.array(security)})
+   .refine(e=>new Set([...e.always,...e.wellCapitalized]).size===e.always.length+e.wellCapitalized.length&&
+-   ![...e.always,...e.wellCapitalized].some(x=>x==='conduit'||x==='corporate'||x==='equity'),'Only municipal issues are bank-eligible'),
++   ![...e.always,...e.wellCapitalized].some(x=>x!=='go'&&x!=='revenue'),'Only municipal issues are bank-eligible'),
+  securities:z.strictObject({qualified:z.string().nonempty(),go:z.string().nonempty(),revenue:z.string().nonempty()}),qualifiedPar:pos,
+  team:z.strictObject({director:pos,associate:pos,analyst:pos,own:seats,partner:seats}),
+  platform:pos,review:pos,monitor:pos,slots:pos,payout:rate,documents:pos,execution:rate,lead:rate,
+@@ -44,26 +44,32 @@ export const capitalMarketsSchema=versioned(1,{
+ export const capitalMarkets=parseConfig('businesses/capital-markets',capitalMarketsSchema,raw);
+ /** Catalog 33: the bank's own department and the holding company's subsidiary. */
+ export const municipalLines=['muniDealer','muniDealerCompany'];
+-export const underwriterLines=[...municipalLines];
++/** Catalog 32: the broker-dealer of a financial holding company. */
++export const bankingLine='investmentBank';
++export const underwriterLines=[...municipalLines,bankingLine];
+ 
+ const name=z.string().trim().min(1).max(80),yes=z.literal(true);
+ /** The signed clearing agreement and the evidence the municipal registration asks for. No approval is presumed. */
+ export const underwriterMandate=z.strictObject({clearing:name,principal:yes,msrb:yes,expires:pos,accepted:z.boolean(),approved:z.boolean()});
++/** The same for a broker-dealer in all securities: registered with the SEC, insured, and with a principal of its own. */
++export const bankerMandate=z.strictObject({clearing:name,principal:yes,sec:yes,sipc:yes,expires:pos,accepted:z.boolean(),approved:z.boolean()});
+ /**
+  * Standing terms. `commitment` is the most of one issue the desk may sign for without an order, `inventory`
+  * the most it may then hold and be committed to, both in cents and both zero until the player sets them;
+- * `spread` the least it may take and `revenue` whether revenue issues are included.
++ * `spread` the least it may take and `revenue` whether revenue issues are included. Catalog 32 adds whether
++ * share issues are included and whether placements and advice are, which commit the team and no money.
+  */
+ export const underwriterPolicy=z.strictObject({mode:z.enum(['manual','policy','delegated']),review:z.boolean(),
+- utilization:z.number().min(0).max(1),commitment:count,inventory:count,spread:z.number().min(0).max(.05),revenue:z.boolean(),override:z.boolean()});
+-/** One mandate taken, word for word as it was offered: a changed term is another mandate. */
+-export const underwriterTake=z.strictObject({issuer:pos,security,par:pos,spread:rate,approved:yes});
++ utilization:z.number().min(0).max(1),commitment:count,inventory:count,spread:z.number().min(0).max(.05),revenue:z.boolean(),equity:z.boolean().optional(),services:z.boolean().optional(),override:z.boolean()});
++/** One mandate taken, word for word as it was offered: a changed term is another mandate. Catalog 32 also names its kind, since only one of them commits money. */
++export const underwriterTake=z.strictObject({issuer:pos,kind:z.enum(['underwriting','placement','advice']).optional(),security,par:pos,spread:rate,approved:yes});
+ export const underwriterOrder=z.strictObject({month:count,id:pos,policy:underwriterPolicy.optional(),
+  takes:z.array(underwriterTake).min(1).max(64).refine(a=>new Set(a.map(t=>t.issuer)).size===a.length).optional(),
+  clear:z.array(pos).min(1).max(256).refine(a=>new Set(a).size===a.length).optional(),
+  renew:z.strictObject({clearing:name,expires:pos,accepted:yes}).optional()})
+  .refine(o=>[o.policy?.override&&(o.takes||o.clear)?undefined:o.policy,o.takes,o.clear,o.renew].filter(Boolean).length===1);
+ export type UnderwriterMandate=z.infer<typeof underwriterMandate>;
++export type BankerMandate=z.infer<typeof bankerMandate>;
+ export type UnderwriterPolicy=z.infer<typeof underwriterPolicy>;
+ export type UnderwriterOrder=z.infer<typeof underwriterOrder>;
+ export type UnderwriterTake=z.infer<typeof underwriterTake>;
+diff --git a/denovo/packages/config/src/index.ts b/denovo/packages/config/src/index.ts
+index 5e236692..524c0369 100644
+--- a/denovo/packages/config/src/index.ts
++++ b/denovo/packages/config/src/index.ts
+@@ -143,4 +143,5 @@ export * from './trust';
+ export * from './securitization';
+ export * from './swaps';
+ export * from './capital-markets';
++export * from './investment-bank';
+ export * from './syndications';
+diff --git a/denovo/packages/config/src/investment-bank.ts b/denovo/packages/config/src/investment-bank.ts
+new file mode 100644
+index 00000000..2ecee1d3
+--- /dev/null
++++ b/denovo/packages/config/src/investment-bank.ts
+@@ -0,0 +1,45 @@
++import {z} from 'zod';
++import raw from '../data/businesses/investment-bank.json' with {type:'json'};
++import {SECURITIES} from './capital-markets';
++import {parseConfig,versioned} from './parse';
++
++const count=z.int().nonnegative(),pos=z.int().positive(),rate=z.number().positive().lt(1),share=z.number().positive().max(1);
++const factor=z.number().nonnegative();
++const three=<T extends z.ZodType<number>>(v:T)=>z.tuple([v,v,v]).refine(([a,b,c])=>Number(a)<Number(b)&&Number(b)<Number(c));
++const band=z.tuple([pos,pos]).refine(([a,b])=>a<b);
++const seats=z.tuple([count,count,count]).refine(a=>a.some(Boolean));
++const outlet=z.strictObject({placed:share,move:factor,stress:factor,noise:rate,bid:rate,clear:rate,pace:share,age:pos}).refine(q=>q.bid<q.clear);
++/** What a client may ask of the desk: its securities bought and sold on, its debt placed as agent, or advice on the sale of a company. */
++export const MANDATE_KINDS=['underwriting','placement','advice'] as const;
++export type MandateKind=(typeof MANDATE_KINDS)[number];
++const kind=z.strictObject({kind:z.enum(MANDATE_KINDS),security:z.enum(SECURITIES),monthly:z.number().positive(),
++ /** How long a bond runs, or the sale of a company takes; shares have no term. */
++ months:z.array(count).nonempty(),sizes:z.array(z.strictObject({par:pos,weight:share,spread:rate})).nonempty()
++  .refine(xs=>Math.abs(xs.reduce((n,x)=>n+x.weight,0)-1)<1e-9),
++ widening:factor,documents:pos,execution:factor,
++ climate:z.strictObject({rates:factor,stress:factor,growth:factor,shares:factor})})
++ .refine(k=>k.kind==='advice'?k.security==='company':k.kind==='placement'?k.security==='corporate':k.security==='corporate'||k.security==='equity')
++ .refine(k=>k.months.every(n=>(n===0)===(k.security==='equity')));
++/**
++ * Catalog 32 (12 §3, §4.6): a broker-dealer of a financial holding company that underwrites all but
++ * municipal securities, places debt and advises on sales of companies. Money is in cents, salaries by
++ * the year, other costs by the month. The membership and its filing are the group broker-dealer's (`dealer.json`).
++ */
++export const investmentBankSchema=versioned(1,{
++ source:z.string().nonempty(),advice:z.literal(1e12),bond:z.string().nonempty(),
++ shares:z.strictObject({weight:pos,beta:z.number().positive(),haircut:rate}),
++ team:z.strictObject({director:pos,associate:pos,analyst:pos,own:seats,partner:seats}),
++ platform:pos,review:pos,monitor:pos,slots:pos,payout:rate,lead:rate,
++ flow:z.strictObject({denomination:pos,draws:pos.max(64),banker:factor,vary:rate,noise:rate,kinds:z.array(kind).nonempty(),least:share,most:z.number().min(1)})
++  .refine(f=>new Set(f.kinds.map(k=>k.kind+k.security)).size===f.kinds.length&&f.kinds.every(k=>k.monthly*f.most<=f.draws))
++  // 12 §4.6: fees of 1–3% of the value of a middle-market deal, whatever the variation, and no more in stress.
++  .refine(f=>f.kinds.every(k=>k.kind!=='advice'||k.widening===0&&k.sizes.every(z=>z.spread*(1-f.noise)>=.01&&z.spread*(1+f.noise)<=.03)),'Advice pays 1% to 3% of the deal'),
++ distribution:z.strictObject({bonds:outlet,shares:outlet}),
++ placement:z.strictObject({placed:share,stress:factor,noise:rate,least:share}),
++ completion:z.strictObject({likely:share,shares:factor,stress:factor,least:share,most:share}).refine(q=>q.least<q.likely&&q.likely<q.most),
++ limits:z.strictObject({issue:share,total:share,pace:share,spread:rate,stress:z.number().gt(1)}),
++ bands:z.strictObject({fees:band,months:band}),
++ study:z.strictObject({assets:three(pos),mandates:three(pos),fees:three(z.number().positive()),unsold:three(rate),bankers:three(pos),
++  rise:rate,stress:z.number().gt(1),fall:rate,capital:rate,horizon:pos,ramp:pos}),
++}).refine(q=>q.limits.issue<=q.limits.total&&q.study.ramp<q.study.horizon,'Inconsistent investment banking figures');
++export const investmentBank=parseConfig('businesses/investment-bank',investmentBankSchema,raw);
+diff --git a/denovo/packages/sim/src/businesses/capital-markets-book.ts b/denovo/packages/sim/src/businesses/capital-markets-book.ts
+index bdb092e5..90d2248e 100644
+--- a/denovo/packages/sim/src/businesses/capital-markets-book.ts
++++ b/denovo/packages/sim/src/businesses/capital-markets-book.ts
+@@ -1,9 +1,10 @@
+-import {municipalLines,type Security,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
++import {municipalLines,type MandateKind,type Security,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
+ import type {Catalog} from '../bank/catalog';
+ import type {MarketRates} from '../bank/market-rates';
+ import {bulletPrice,securityYield,spreadMultiple} from '../bank/securities-book';
+ import {roundHalfAway as round} from '../core/money';
+ import {MONTHS_PER_YEAR} from '../core/time';
++import {bankDrawable,closing,figures,flowOf,isBanking,placeable,sharePrice,taxable,type Engagement,type Market} from './investment-bank';
+ 
+ /**
+  * The arithmetic of a capital markets desk (12 §4.6), apart from any state: what a line may sell for a
+@@ -11,25 +12,26 @@ import {MONTHS_PER_YEAR} from '../core/time';
+  * A month's close is a pure function of its own record, so a save can replay it.
+  */
+ /** Catalog 32 adds kinds that need no balance sheet: debt placed as agent, and advice. */
+-export type Kind='underwriting';
++export type Kind=MandateKind;
+ export interface Mandate {issuer:number;kind:Kind;security:Security;qualified:boolean;par:number;months:number;spread:number}
+ /** Bonds a signed issue left with the dealer: nothing else ever enters a book (10 §14). */
+-export interface Position {issuer:number;security:Security;qualified:boolean;coupon:number;due:number;opened:number;par:number;value:number}
+-export interface Deal {mandate:Mandate;allotment:number;coupon:number;by:'order'|'policy'|'delegated'}
++export interface Position {issuer:number;security:Security;qualified:boolean;coupon:number;due:number;opened:number;par:number;value:number;/** Where share prices stood when shares were priced; bonds have none. */index?:number}
++export interface Deal {mandate:Mandate;allotment:number;coupon:number;by:'order'|'policy'|'delegated';index?:number}
+ export interface Refusal {issuer:number;by:Deal['by'];reason:string}
+-/** What the desk knew when it signed, of the last close: the capital its limits are shares of, the bank's or its own, and the cash left after its month's costs. */
+-export interface Evidence {reason:string;well:boolean;capital:number;cash:number;slots:number}
++/** What the desk knew when it signed, of the last close: the capital its limits are shares of, the bank's or its own, and the cash left after its month's costs. `net` is a broker-dealer's own equity after the same costs, which its net capital is reckoned from. */
++export interface Evidence {reason:string;well:boolean;capital:number;cash:number;slots:number;net?:number}
+ 
+-/** 12 USC 24(Seventh): general obligations always, revenue issues while the bank is well capitalized. A line is granted its own list alone. */
++/** 12 USC 24(Seventh): general obligations always, revenue issues while the bank is well capitalized. A broker-dealer of a financial holding company: the kinds of its own flow. A line is granted its own list alone. */
+ export function permits(c:Catalog,line:string,kind:Kind,security:Security,well:boolean){
++ if(isBanking(line))return c.config.investmentBank.flow.kinds.some(k=>k.kind===kind&&k.security===security);
+  if(!municipalLines.includes(line)||kind!=='underwriting')return false;
+  const {always,wellCapitalized}=c.config.capitalMarkets.eligible;
+  return always.includes(security)||well&&wellCapitalized.includes(security);
+ }
+-/** The class of the bank's own municipal bonds an issue is priced, weighted and taxed like. */
++/** The class of the bank's own bonds an issue is priced, weighted and taxed like. */
+ export function classOf(c:Catalog,x:{security:Security;qualified:boolean}){
+  const names=c.config.capitalMarkets.securities;
+- const id=x.security==='go'?(x.qualified?names.qualified:names.go):x.security==='revenue'?names.revenue:'';
++ const id=x.security==='go'?(x.qualified?names.qualified:names.go):x.security==='revenue'?names.revenue:x.security==='corporate'?c.config.investmentBank.bond:'';
+  const i=c.securities.findIndex(k=>k.id===id);
+  if(i<0)throw Error('No market for this security');
+  return i;
+@@ -38,15 +40,22 @@ export function marketYield(c:Catalog,r:MarketRates,x:{security:Security;qualifi
+  return securityYield(c,r,classOf(c,x),months);
+ }
+ /** Before any dealer's concession, per unit of par. */
+-export function price(c:Catalog,r:MarketRates,x:Position,month:number){
++export function price(c:Catalog,r:Market,x:Position,month:number){
++ if(x.index!==undefined)return sharePrice(c,r,x.index);
+  const left=x.due-month;
+  return bulletPrice(x.coupon,marketYield(c,r,x,Math.max(1,left)),left);
+ }
+ /** What a position would fetch: the market's price less the concession a dealer's bid takes. */
+-export function worth(c:Catalog,r:MarketRates,x:Position,month:number){
+- return round(x.par*price(c,r,x,month)*(1-c.config.capitalMarkets.distribution.bid*spreadMultiple(c,r)));
++export function worth(c:Catalog,r:Market,x:Position,month:number){
++ return round(x.par*price(c,r,x,month)*(1-outlet(c,x.security).bid*spreadMultiple(c,r)));
++}
++/** How investors take a kind of security, and what it costs to be rid of it. */
++function outlet(c:Catalog,security:Security){
++ const {bonds,shares}=c.config.investmentBank.distribution,q=c.config.capitalMarkets.distribution;
++ return security==='corporate'?bonds:security==='equity'?shares:{...q,move:q.rates};
+ }
+ export function riskWeight(c:Catalog,x:Position){
++ if(x.security==='equity')return c.config.investmentBank.shares.weight;
+  return Number(c.securities[classOf(c,x)]?.riskWeight);
+ }
+ export const held=(book:readonly Position[])=>book.reduce((n,x)=>n+x.value,0);
+@@ -55,53 +64,65 @@ export function rwaOf(c:Catalog,book:readonly Position[]){return book.reduce((n,
+ export function exemptPar(book:readonly Position[]){
+  return book.reduce((v,x)=>x.qualified?{...v,qualified:v.qualified+x.par}:{...v,other:v.other+x.par},{qualified:0,other:0});
+ }
+-/** The net capital of a broker-dealer (catalog 32; row 33 has no such test): its equity less the haircut on what it holds and has signed for. */
+-export function netCapital(c:Catalog,equity:number,inventory:number,commitments:number){
++/** The net capital of a broker-dealer (catalog 32; row 33 has no such test): its equity less the haircut on the bonds, and the larger one on the shares, that it holds and has signed for. */
++export function netCapital(c:Catalog,equity:number,inventory:number,commitments:number,shares=0){
+  // Rounded up to the cent, but not for the last bit of a product that is a whole number of cents.
+- const exact=(inventory+commitments)*c.config.capitalMarkets.limits.haircut,near=Math.round(exact);
++ const exact=(inventory+commitments)*c.config.capitalMarkets.limits.haircut+shares*c.config.investmentBank.shares.haircut,near=Math.round(exact);
+  const haircut=Math.abs(exact-near)<1e-6?near:Math.ceil(exact),required=c.config.dealer.minimum;
+  return {equity,haircut,required,excess:equity-haircut-required};
+ }
++export function netCapitalOf(c:Catalog,equity:number,book:readonly Position[]){
++ const shares=held(book.filter(x=>x.security==='equity'));
++ return netCapital(c,equity,held(book)-shares,0,shares);
++}
+ /** The desk's part of an issue, in whole denominations: all of it, or a partner's share of a several account. */
+ export function allotment(c:Catalog,x:Mandate,share:number){
+- const unit=c.config.capitalMarkets.flow.denomination;
++ const unit=unitOf(c,x);
+  return share===1?x.par:Math.floor(x.par*share/unit)*unit;
+ }
+-export function feeOf(c:Catalog,x:Mandate,amount:number,partner:boolean){
+- return round(amount*x.spread*(partner?1-c.config.capitalMarkets.lead:1));
++type Terms=Pick<Mandate,'kind'|'security'>;
++const banked=(x:Terms)=>x.kind!=='underwriting'||taxable(x.security);
++const unitOf=(c:Catalog,x:Terms)=>(banked(x)?c.config.investmentBank:c.config.capitalMarkets).flow.denomination;
++export function feeOf(c:Catalog,x:Terms&{spread:number},amount:number,partner:boolean){
++ return round(amount*x.spread*(partner?1-(banked(x)?c.config.investmentBank:c.config.capitalMarkets).lead:1));
+ }
+-export function executionOf(c:Catalog,amount:number){
+- const q=c.config.capitalMarkets;
++/** Counsel, due diligence and closing: spent on what is signed, whether or not it comes to a close. */
++export function executionOf(c:Catalog,amount:number,x?:Terms){
++ const q=x&&banked(x)?flowOf(c,x):c.config.capitalMarkets;
+  return q.documents+round(amount*q.execution);
+ }
+ 
+ export interface Choice {
+  line:string;month:number;offers:readonly Mandate[];book:readonly Position[];order:UnderwriterOrder|undefined;
+- policy:UnderwriterPolicy;evidence:Evidence;rates:MarketRates|undefined;share:number;
++ policy:UnderwriterPolicy;evidence:Evidence;rates:Market|undefined;share:number;
+ }
+ /**
+  * The firm commitments of a month: the player's signed takes first, then what the policy may sign inside
+  * the player's bounds, dearest fee first. The coupon is the market's of the last close.
+  */
+ export function choose(c:Catalog,x:Choice){
+- const {limits,eligible}=c.config.capitalMarkets,{evidence:e,policy:p,share,offers}=x,partner=share<1;
+- const deals:Deal[]=[],refusals:Refusal[]=[],inventory=held(x.book);
+- let committed=0,spent=0;
++ const {eligible}=c.config.capitalMarkets,{limits}=figures(c,x.line),{evidence:e,policy:p,share,offers}=x,partner=share<1;
++ const deals:Deal[]=[],refusals:Refusal[]=[],inventory=held(x.book),shares=held(x.book.filter(p=>p.security==='equity'));
++ let committed=0,spent=0,stock=0,expenses=0;
+  const sign=(o:Mandate,by:Deal['by'])=>{
+-  const n=allotment(c,o,share),cost=n-feeOf(c,o,n,partner)+executionOf(c,n);
++  // Only a firm commitment takes money, capital and net capital. A placement or a sale costs its expenses and the team's time.
++  const n=allotment(c,o,share),firm=o.kind==='underwriting',execution=executionOf(c,n,o),cost=(firm?n-feeOf(c,o,n,partner):0)+execution;
++  const buys=firm?n:0,equity=o.security==='equity';
+   const reason=e.reason||
+-   (!permits(c,x.line,o.kind,o.security,e.well)?eligible.wellCapitalized.includes(o.security)?'Revenue issue needs a well capitalized bank':'Not bank-eligible':
++   (!permits(c,x.line,o.kind,o.security,e.well)?isBanking(x.line)?'Outside the line’s authority':eligible.wellCapitalized.includes(o.security)?'Revenue issue needs a well capitalized bank':'Not bank-eligible':
+    deals.length>=e.slots?'Team capacity':!n?'Below one denomination':
+-   n>e.capital*limits.issue?'Capital limit for one issue':
+-   inventory+committed+n>e.capital*limits.total?'Capital limit for all issues':
++   buys>e.capital*limits.issue?'Capital limit for one issue':
++   firm&&inventory+committed+n>e.capital*limits.total?'Capital limit for all issues':
++   e.net!==undefined&&netCapital(c,e.net-expenses-execution,inventory-shares,committed-stock+(equity?0:buys),shares+stock+(equity?buys:0)).excess<0?'Net capital':
+    spent+cost>e.cash?'Cash':'');
+   if(reason||!x.rates){refusals.push({issuer:o.issuer,by,reason:reason||'No market'});return;}
+-  committed+=n;spent+=cost;
+-  deals.push({mandate:o,allotment:n,by,coupon:marketYield(c,x.rates,o,o.months)});
++  committed+=buys;spent+=cost;expenses+=execution;if(equity)stock+=buys;
++  // A bond's coupon and the price of shares are the last close's. So is the market a sale of a company starts from.
++  deals.push({mandate:o,allotment:n,by,coupon:firm&&!equity?marketYield(c,x.rates,o,o.months):0,...(equity||o.kind==='advice'?{index:x.rates.equity??1}:{})});
+  };
+  for(const t of x.order?.takes??[]){
+   const o=offers.find(o=>o.issuer===t.issuer);
+-  if(o&&o.security===t.security&&o.par===t.par&&o.spread===t.spread)sign(o,'order');
++  if(o&&(t.kind??'underwriting')===o.kind&&o.security===t.security&&o.par===t.par&&o.spread===t.spread)sign(o,'order');
+   else refusals.push({issuer:t.issuer,by:'order',reason:'Mandate withdrawn or changed'});
+  }
+  if(p.mode==='manual'||p.override)return {deals,refusals};
+@@ -109,10 +130,11 @@ export function choose(c:Catalog,x:Choice){
+  const stress=x.rates?spreadMultiple(c,x.rates):1,slots=house?Math.floor(e.slots*limits.pace):e.slots;
+  const rest=offers.filter(o=>!ordered.has(o.issuer)).map(o=>({o,fee:feeOf(c,o,allotment(c,o,share),partner)})).sort((a,b)=>b.fee-a.fee||a.o.issuer-b.o.issuer);
+  for(const {o} of rest){
+-  const n=allotment(c,o,share);
+-  const outside=n>p.commitment?'Over the largest commitment':inventory+committed+n>p.inventory?'Over the inventory limit':
++  const n=allotment(c,o,share),firm=o.kind==='underwriting';
++  const outside=!firm&&!p.services?'Placements and advice left out':firm&&n>p.commitment?'Over the largest commitment':firm&&inventory+committed+n>p.inventory?'Over the inventory limit':
+    o.spread<Math.max(p.spread,house?limits.spread:0)?'Under the least spread':
+    eligible.wellCapitalized.includes(o.security)&&!p.revenue?'Revenue issues left out':
++   o.security==='equity'&&!p.equity?'Share issues left out':
+    house&&stress>=limits.stress?'Stressed market':house&&deals.length>=slots?'House pace':'';
+   if(outside)refusals.push({issuer:o.issuer,by,reason:outside});else sign(o,by);
+  }
+@@ -123,23 +145,29 @@ export interface Month {
+  month:number;deals:readonly Deal[];partner:boolean;
+  /** Issuers whose bonds the player ordered cleared; `all` clears the book, in a runoff. */
+  clears:readonly number[];all:boolean;
+- rates:MarketRates;
+- /** One figure a deal, between minus one and one: how far investors' orders differ from what the market suggests. */
++ rates:Market;
++ /** One figure a deal, between minus one and one: how far investors' orders differ from what the market suggests. After them one for each sale of a company due this month. */
+  noise:readonly number[];
+  /** Set where the funded pro forma failed: nothing unsold is kept. */
+  forced:boolean;
++ /** The catalog's line, where it is not the municipal one. */
++ line?:string;
+ }
++/** Sales of companies that end this month, one way or the other. */
++export const falling=(xs:readonly Engagement[],month:number)=>xs.filter(x=>x.due<=month);
+ /** The share of a new issue investors take at its first price. */
+-export function demand(c:Catalog,r:MarketRates,d:Deal,noise:number){
+- const q=c.config.capitalMarkets.distribution;
+- const move=marketYield(c,r,d.mandate,d.mandate.months)-d.coupon;
+- return Math.min(1,Math.max(0,q.placed-q.rates*move-q.stress*(spreadMultiple(c,r)-1)+q.noise*noise));
++export function demand(c:Catalog,r:Market,d:Deal,noise:number){
++ const q=outlet(c,d.mandate.security);
++ // What has gone against the new issue since it was priced: points of yield, or the part of their price shares have lost.
++ const move=d.index===undefined?marketYield(c,r,d.mandate,d.mandate.months)-d.coupon:1-sharePrice(c,r,d.index);
++ return Math.min(1,Math.max(0,q.placed-q.move*move-q.stress*(spreadMultiple(c,r)-1)+q.noise*noise));
+ }
+-export function close(c:Catalog,x:Month,opening:readonly Position[]){
+- const {distribution:q,flow,payout}=c.config.capitalMarkets,{month:m,rates:r}=x,stress=spreadMultiple(c,r);
++export function close(c:Catalog,x:Month,opening:readonly Position[],advising:readonly Engagement[]=[]){
++ const {payout}=figures(c,x.line),{month:m,rates:r}=x,stress=spreadMultiple(c,r);
+  const book:Position[]=[];
+  const sales=opening.map(p=>{
+-  const interest=round(p.par*p.coupon/MONTHS_PER_YEAR),matured=p.due<=m,all=x.all||x.forced||x.clears.includes(p.issuer)||m-p.opened>=q.age||matured;
++  const q=outlet(c,p.security),flow={denomination:unitOf(c,{kind:'underwriting',security:p.security})};
++  const interest=round(p.par*p.coupon/MONTHS_PER_YEAR),matured=p.index===undefined&&p.due<=m,all=x.all||x.forced||x.clears.includes(p.issuer)||m-p.opened>=q.age||matured;
+   const par=all?p.par:Math.min(p.par,Math.max(flow.denomination,Math.floor(p.par*q.pace/flow.denomination)*flow.denomination));
+   const at=matured?1:price(c,r,p,m)*(1-(all?q.clear:q.bid)*stress);
+   const basis=par===p.par?p.value:round(p.value*par/p.par);
+@@ -147,27 +175,46 @@ export function close(c:Catalog,x:Month,opening:readonly Position[]){
+    const rest={...p,par:p.par-par};
+    book.push({...rest,value:worth(c,r,rest,m)});
+   }
+-  return {issuer:p.issuer,interest,par,basis,proceeds:round(par*at),kept:p.value-basis,all};
++  return {issuer:p.issuer,interest,par,basis,proceeds:round(par*at),kept:p.value-basis,all,...(taxable(p.security)?{taxed:true}:{})};
+  });
+  const placed=x.deals.map((d,i)=>{
+-  const {mandate:o,allotment:n,coupon}=d,wanted=demand(c,r,d,Number(x.noise[i]??0));
++  const {mandate:o,allotment:n,coupon}=d,noise=Number(x.noise[i]??0),execution=executionOf(c,n,o),flow={denomination:unitOf(c,o)};
++  // Placed as agent, the debt never passes through the books: a fee on what found an investor. Advice earns nothing until the sale closes.
++  if(o.kind!=='underwriting'){
++   const agent=o.kind==='placement'?Math.floor(n*placeable(c,r,noise)/flow.denomination)*flow.denomination:0;
++   return {issuer:o.issuer,allotment:0,fee:feeOf(c,o,agent,x.partner),sold:0,proceeds:0,cleared:0,dumped:0,execution,agent};
++  }
++  const q=outlet(c,o.security),wanted=demand(c,r,d,noise);
+   const sold=wanted===1?n:Math.floor(n*wanted/flow.denomination)*flow.denomination,left=n-sold;
+-  const p:Position={issuer:o.issuer,security:o.security,qualified:o.qualified,coupon,due:m+o.months,opened:m,par:left,value:0};
++  const p:Position={issuer:o.issuer,security:o.security,qualified:o.qualified,coupon,due:m+o.months,opened:m,par:left,value:0,...(d.index===undefined?{}:{index:d.index})};
+   const market=price(c,r,{...p,par:n},m);
+   const cleared=x.forced?left:0;
+   if(left>cleared)book.push({...p,value:worth(c,r,p,m)});
+   return {issuer:o.issuer,allotment:n,fee:feeOf(c,o,n,x.partner),sold,proceeds:round(sold*Math.min(1,market)),
+-   cleared,dumped:round(cleared*market*(1-q.clear*stress)),execution:executionOf(c,n)};
++   cleared,dumped:round(cleared*market*(1-q.clear*stress)),execution};
+  });
+  const add=<T>(xs:readonly T[],f:(v:T)=>number)=>xs.reduce((n,v)=>n+f(v),0);
+- const interest=add(sales,v=>v.interest),fee=add(placed,v=>v.fee),execution=add(placed,v=>v.execution),bonus=round(fee*payout);
++ const banking=isBanking(x.line)?advice(c,x,advising):undefined,agency=add(placed,v=>v.agent===undefined?0:v.fee)+(banking?add(banking.advised,v=>v.fee):0);
++ const interest=add(sales,v=>v.interest),fee=add(placed,v=>v.agent===undefined?v.fee:0)+agency,execution=add(placed,v=>v.execution),bonus=round(fee*payout);
+  const bought=add(placed,v=>v.allotment),received=add(sales,v=>v.proceeds)+add(placed,v=>v.proceeds+v.dumped);
+  const inventory=held(book),trading=received+inventory-held(opening)-bought;
+  return {book,sales,placed,interest,fee,execution,payout:bonus,bought,received,inventory,trading,rwa:rwaOf(c,book),
+-  cash:interest+fee+received-bought-execution-bonus};
++  cash:interest+fee+received-bought-execution-bonus,...(banking?{...banking,agency}:{})};
++}
++/** Sales of companies: those due end, closed for the fee or fallen through for nothing, and the month's new mandates join the rest. */
++function advice(c:Catalog,x:Month,advising:readonly Engagement[]){
++ const {month:m,rates:r}=x;
++ const advised=falling(advising,m).map((e,i)=>{
++  const completed=(Number(x.noise[x.deals.length+i]??0)+1)/2<closing(c,r,e.index);
++  return {issuer:e.issuer,par:e.par,completed,fee:completed?feeOf(c,{kind:'advice',security:'company',spread:e.spread},e.par,x.partner):0};
++ });
++ const engagements:Engagement[]=advising.filter(e=>e.due>m);
++ for(const {mandate:o,allotment:par,index} of x.deals)if(o.kind==='advice')engagements.push({issuer:o.issuer,par,spread:o.spread,signed:m,due:m+o.months,index:index??1});
++ return {advised,engagements};
+ }
+ 
+-export interface Climate {rise:number;gap:number}
++/** `shares`: how far share prices have grown in a year beyond their ordinary growth. Only catalog 32 asks. */
++export interface Climate {rise:number;gap:number;shares?:number}
+ /** How busy the market for new issues is against an ordinary month. */
+ export function activity(c:Catalog,r:MarketRates,x:Climate){
+  const q=c.config.capitalMarkets.climate;
+@@ -183,7 +230,8 @@ function spreadAt(c:Catalog,r:MarketRates,spread:number,u:number){
+  return Math.round(1e6*spread*(1+q.noise*(2*u-1))*(1+q.widening*(spreadMultiple(c,r)-1)))/1e6;
+ }
+ /** Whether the flow could have drawn this client at these rates: its sizes and spreads run from their least to their most. */
+-export function drawable(c:Catalog,r:MarketRates,x:Mandate){
++export function drawable(c:Catalog,r:Market,x:Mandate,line?:string){
++ if(isBanking(line))return bankDrawable(c,r,x);
+  const {flow:q,qualifiedPar}=c.config.capitalMarkets,within=(v:number,at:(u:number)=>number)=>v>=at(0)&&v<=at(1);
+  return x.kind==='underwriting'&&x.par%q.denomination===0&&q.sizes.some(z=>within(x.par,u=>sizeAt(c,z.par,u)))&&q.months.includes(x.months)&&
+   Math.round(1e6*x.spread)/1e6===x.spread&&q.issues.some(i=>i.security===x.security&&within(x.spread,u=>spreadAt(c,r,i.spread,u)))&&
+diff --git a/denovo/packages/sim/src/businesses/investment-bank.ts b/denovo/packages/sim/src/businesses/investment-bank.ts
+new file mode 100644
+index 00000000..d3d385e2
+--- /dev/null
++++ b/denovo/packages/sim/src/businesses/investment-bank.ts
+@@ -0,0 +1,79 @@
++import {bankingLine,type Security} from '@denovo/config';
++import type {Catalog} from '../bank/catalog';
++import type {MarketRates} from '../bank/market-rates';
++import {spreadMultiple} from '../bank/securities-book';
++import type {Climate,Kind,Mandate} from './capital-markets-book';
++
++/**
++ * What catalog 32 adds to the arithmetic of a capital markets desk (12 §4.6): shares priced off the
++ * economy's own index, debt placed as agent, sales of companies that close or do not, and clients of
++ * four kinds, each with its own answer to the market. Pure, like `capital-markets-book.ts`.
++ */
++/** The month's rates, with the level of share prices where the line deals in them. */
++export interface Market extends MarketRates {readonly equity?:number}
++export interface Engagement {issuer:number;par:number;spread:number;signed:number;due:number;index:number}
++
++export const isBanking=(line:string|undefined)=>line===bankingLine;
++/** The figures both kinds of desk have, each its own. */
++export function figures(c:Catalog,line:string|undefined){return isBanking(line)?c.config.investmentBank:c.config.capitalMarkets;}
++export const taxable=(security:Security)=>security==='corporate'||security==='equity';
++const levelOf=(r:Market)=>r.equity??1;
++export function flowOf(c:Catalog,x:{kind:Kind;security:Security}){
++ const k=c.config.investmentBank.flow.kinds.find(k=>k.kind===x.kind&&k.security===x.security);
++ if(!k)throw Error('No flow of this kind');
++ return k;
++}
++/** A client's shares per unit of their offer price: they move with the market, somewhat more than it, and are worth nothing at worst. */
++export function sharePrice(c:Catalog,r:Market,index:number){
++ return Math.max(0,1+c.config.investmentBank.shares.beta*(levelOf(r)/index-1));
++}
++/** The part of a placement investors take. Under the least a client accepts, none of it is placed. */
++export function placeable(c:Catalog,r:Market,noise:number){
++ const q=c.config.investmentBank.placement,taken=Math.min(1,Math.max(0,q.placed-q.stress*(spreadMultiple(c,r)-1)+q.noise*noise));
++ return taken<q.least?0:taken;
++}
++/** The chance that a sale closes: it falls with share prices since the mandate and with credit stress. */
++export function closing(c:Catalog,r:Market,index:number){
++ const q=c.config.investmentBank.completion;
++ return Math.min(q.most,Math.max(q.least,q.likely+q.shares*(levelOf(r)/index-1)-q.stress*(spreadMultiple(c,r)-1)));
++}
++/** How busy a kind of business is against an ordinary month. */
++function pace(c:Catalog,r:Market,x:Climate,q:{rates:number;stress:number;growth:number;shares:number}){
++ const {least,most}=c.config.investmentBank.flow;
++ return Math.min(most,Math.max(least,1-q.rates*x.rise-q.stress*(spreadMultiple(c,r)-1)+q.growth*x.gap+q.shares*(x.shares??0)));
++}
++/** The same for the desk as a whole: mandates to be expected, against those of an ordinary month. */
++export function bankActivity(c:Catalog,r:Market,x:Climate){
++ const {kinds}=c.config.investmentBank.flow;
++ return kinds.reduce((n,k)=>n+k.monthly*pace(c,r,x,k.climate),0)/kinds.reduce((n,k)=>n+k.monthly,0);
++}
++function sizeAt(c:Catalog,par:number,u:number){
++ const q=c.config.investmentBank.flow;
++ return Math.max(1,Math.round(par*(1+q.vary*(2*u-1))/q.denomination))*q.denomination;
++}
++function spreadAt(c:Catalog,r:Market,spread:number,widening:number,u:number){
++ return Math.round(1e6*spread*(1+c.config.investmentBank.flow.noise*(2*u-1))*(1+widening*(spreadMultiple(c,r)-1)))/1e6;
++}
++export function bankDrawable(c:Catalog,r:Market,x:Mandate){
++ const q=c.config.investmentBank.flow,k=q.kinds.find(k=>k.kind===x.kind&&k.security===x.security);
++ const within=(v:number,at:(u:number)=>number)=>v>=at(0)&&v<=at(1);
++ return !!k&&!x.qualified&&x.par%q.denomination===0&&k.months.includes(x.months)&&Math.round(1e6*x.spread)/1e6===x.spread&&
++  k.sizes.some(z=>within(x.par,u=>sizeAt(c,z.par,u))&&within(x.spread,u=>spreadAt(c,r,z.spread,k.widening,u)));
++}
++/** The most clients a month can bring. */
++export const bankDraws=(c:Catalog)=>c.config.investmentBank.flow.draws*c.config.investmentBank.flow.kinds.length;
++/** The invented clients who ask about the coming month, kind by kind, numbered like the municipal desk's. */
++export function bankSolicit(c:Catalog,r:Market,month:number,bankers:number,x:Climate,first:number,draw:()=>number):Mandate[]{
++ const q=c.config.investmentBank.flow,out:Mandate[]=[];
++ for(const k of q.kinds){
++  const chance=Math.min(1,k.monthly*(1+q.banker*(bankers-1))*pace(c,r,x,k.climate)/q.draws);
++  for(let i=0;i<q.draws;i++){
++   if(draw()>=chance)continue;
++   let u=draw();
++   const size=k.sizes.find(z=>(u-=z.weight)<0)??k.sizes[k.sizes.length-1] as (typeof k.sizes)[number];
++   const par=sizeAt(c,size.par,draw()),months=Number(k.months[Math.min(k.months.length-1,Math.floor(draw()*k.months.length))]);
++   out.push({issuer:(month+1)*1000+first+out.length,kind:k.kind,security:k.security,qualified:false,par,months,spread:spreadAt(c,r,size.spread,k.widening,draw())});
++  }
++ }
++ return out;
++}
