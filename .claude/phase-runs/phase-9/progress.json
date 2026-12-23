@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 509,
+  "sequence": 510,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T20:14:48.708Z"
+    "heartbeat": "2026-12-23T20:19:07.778Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "d4b9eab968cae9d588a69b49eb71c1d99919e842",
@@ -2735,13 +2735,20 @@
       "blob": "e2d941cf87d4237677feda2780b8bdc771d72335",
       "bytes": 11309,
       "sha256": "ba10c5bd7fdc3b669334180d9167985a7405aa14ab80d5b50ee9298ed429fcab"
+    },
+    {
+      "path": "s28-rA-report.md",
+      "mode": "100644",
+      "blob": "2fa25f127974d0a39a3fb66fe1570d55fec525c8",
+      "bytes": 10783,
+      "sha256": "1b6a0183d6d80513cf123ea8d323ec165474eabc4929ad92f01143485cf25bf6"
     }
   ],
   "progress": {
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEWING",
+    "status": "REVIEW_FAILED",
     "unit": "A municipal dealer",
     "role": "reviewer",
     "completedUnits": [],
@@ -2754,7 +2761,9 @@
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
       "Autosave watcher ended at the 30-minute background limit at checkpoint 497, not a failure of a save. Reconciled against the live tip, same lease, no recovery process left. Builder a1 still at work."
     ],
-    "reviewFindings": [],
+    "reviewFindings": [
+      "FAIL, unit A, reviewer rA on candidate d4b9eab9: F1 a save made after an underwriting order and a later runoff, conversion or restart in the same month does not load; F2 tax-equivalent income and margin leave out the dealer exempt coupons and inventory. N1-N9 non-blocking. See s28-rA-report.md."
+    ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
       "9.25.3 swap registration source check outstanding: owner",
@@ -2768,17 +2777,18 @@
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md.",
       "STATUS open items 25-29, added by Stage 27; 24 is closed. See STATUS.md for each destination",
       "Stage 28 due checks: STATUS items 6, 8 and 26; 9.P1c trading test as checklist E6",
-      "For the owner, not blocking: whether a nonbank municipal dealer (ID 33, BHC subsidiary) should also need FINRA membership and net capital, as ID 27 does. Built to the letter of 12 row 33."
+      "For the owner, not blocking: whether a nonbank municipal dealer (ID 33, BHC subsidiary) should also need FINRA membership and net capital, as ID 27 does. Built to the letter of 12 row 33.",
+      "N7 of s28-rA-report.md: swaps.ts may refuse a save made after a swap order and a later runoff or restart in the same month (read, not run). Reproduce in round 1; inherited line, so placed in STATUS open items if confirmed."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Independent review rA of unit A (ID 33) on the saved candidate. If interrupted, assign a fresh reviewer"
+    "nextAction": "Correction round 1 of 2 on unit A: F1, F2 and the smaller findings of s28-rA-report.md"
   },
-  "parent": "7d9dda93a3f367a72a8e2541769881760e39b496",
-  "event": "heartbeat",
-  "nonce": "bfb00aaa-c1c3-4354-8b9c-21ffc8b261f6",
-  "recordedAt": "2026-12-23T20:14:48.708Z"
+  "parent": "07ab1302b6016df291f1785ff4bc880c0107ee36",
+  "event": "save",
+  "nonce": "56e4a74c-8f86-4d50-8268-934954c8b8e8",
+  "recordedAt": "2026-12-23T20:19:07.778Z"
 }
