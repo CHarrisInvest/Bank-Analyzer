@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 523,
+  "sequence": 524,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T21:16:51.906Z"
+    "heartbeat": "2026-12-23T21:17:55.365Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "3ddf8242ae7c7c6bd65295c30205860aa35da379",
@@ -328,6 +328,13 @@
     }
   ],
   "evidence": [
+    {
+      "path": "owner-approval-overlap.md",
+      "mode": "100644",
+      "blob": "0be544ea96a15d1128ebaaafa6da65c7a104f2ef",
+      "bytes": 1720,
+      "sha256": "310d8b04a665d605203ca291e4875fb1c80709ba3286175e984584fb361e1df6"
+    },
     {
       "path": "s26-attempt-1.txt",
       "mode": "100644",
@@ -2783,7 +2790,8 @@
     "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
-      "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md."
+      "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md.",
+      "Owner approved on 23 December 2026: units may be built in a separate copy while the last is reviewed, Stages 31 and 32 are one unit and Stage 30 two, and preparation for independent stages side by side from Stage 29. All reviews, gates, order of commits and the two-round limit stand. See owner-approval-overlap.md."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -2813,10 +2821,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh builder fA1 at work on round 1; then a fresh re-review of unit A"
+    "nextAction": "Fresh builder fA1 at work on round 1. Then re-review unit A and, beside it in a side copy, build unit B from s28-b-brief.md"
   },
-  "parent": "3a3a5bb1d35add16ed38055058ee31483c97b435",
-  "event": "autosave",
-  "nonce": "52158bc5-c871-4637-a45e-fe28cd1b62ca",
-  "recordedAt": "2026-12-23T21:16:51.906Z"
+  "parent": "866b4660ca028d579371e58c0183e47738bd748f",
+  "event": "save",
+  "nonce": "bfc8fa3b-abe0-4561-b0ce-9a6499642ede",
+  "recordedAt": "2026-12-23T21:17:55.365Z"
 }
