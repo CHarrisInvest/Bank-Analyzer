@@ -1,5 +1,6 @@
 import type {Servicer} from '@denovo/config';
 import {strip} from '../businesses/servicing-economics';
+import {worth as dealerWorth} from '../businesses/capital-markets-book';
 import {notePrice} from '../corporate/bank-notes';
 /**
  * Interest-rate risk (09_securities_alm_irr.md §4, §5), measured on the bank's positions

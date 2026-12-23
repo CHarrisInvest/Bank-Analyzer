@@ -3,8 +3,7 @@ import {credit,debit,openPeriod,periodRecord,post,type Ledger} from '../accounti
 import {leafOf} from '../accounting/coa';
 import type {Catalog} from '../bank/catalog';
 import {fundingMix} from '../bank/liquidity';
-import type {MarketRates} from '../bank/market-rates';
-import {treasuryYield} from '../bank/market-rates';
+import {treasuryYield,type MarketRates} from '../bank/market-rates';
 import {classTotal} from '../bank/measures';
 import {collateralPosition} from '../bank/pledging';
 import {cents} from '../core/money';
@@ -14,7 +13,7 @@ import type {ValidationResult} from '../game/decisions';
 import {decisionsOf} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import {technologyEffects} from '../game/technology';
-import {past} from '../macro/state';
+import {pastRatesOf} from '../macro/rates';
 import {activity,allotment,choose,close,exemptPar,held,netCapital,permits,rwaOf,solicit,type Evidence,type Mandate,type Position} from './capital-markets-book';
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
@@ -201,8 +200,7 @@ export function exemptCoupons(books:GameState['entityBooks'],id:number,month:num
 const YEAR=12;
 function climate(c:Catalog,s:GameState){
  if(!s.macro)return {rise:0,gap:0};
- const {layout}=c.macro,row=layout.at.treasury10y;
- return {rise:treasuryYield(s.rates,120)-past(layout,s.macro,row,YEAR),gap:Number(s.macro.values[layout.at.outputGap])};
+ return {rise:treasuryYield(s.rates,10*YEAR)-treasuryYield(pastRatesOf(c.macro,s.macro).at(YEAR),10*YEAR),gap:Number(s.macro.values[c.macro.layout.at.outputGap])};
 }
 /** Underwriting volume of the last twelve months: what the business has to sell besides its people. */
 const volume=(rows:Close[],month:number)=>rows.reduce((n,h)=>n+(h.month>month-YEAR?h.bought:0),0);
@@ -319,9 +317,9 @@ export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:bo
   if(!l)return true;
   if(m<(l.firstPeriod??0)||tick&&m!==next-1)continue;
   const r=periodRecord(l,m);
-  if([INVENTORY,FEES,GAINS,EXEMPT].some((code,i)=>(i?r.activity:r.closing)[leafOf(c.chart,code)]!==want[i]+0))return true;
+  if([INVENTORY,FEES,GAINS,EXEMPT].some((code,i)=>(i?r.activity:r.closing)[leafOf(c.chart,code)]!==Number(want[i])+0))return true;
  }
- return !same(s.bank.underwriting,published(s,s.bank.underwriting?.month??next-1))||!!s.bank.underwriting&&s.bank.underwriting.month!==next-1;
+ return !same(s.bank.underwriting,published(s,next-1));
 }
 /** Whether the desk's last close still had bonds to sell as it opened. */
 function live(d:Desk,h:Close){
