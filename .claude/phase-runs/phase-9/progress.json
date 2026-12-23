@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 506,
+  "sequence": 507,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T19:47:31.416Z"
+    "heartbeat": "2026-12-23T19:50:33.946Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "d4b9eab968cae9d588a69b49eb71c1d99919e842",
@@ -2709,6 +2709,13 @@
       "sha256": "de945f1400f275e609f8ca25f5419f3db89eaa8f0228595ecae529230ab675d3"
     },
     {
+      "path": "s28-a2-handoff.md",
+      "mode": "100644",
+      "blob": "d270ba40c5dfc04c0949db7198487651ac0b4561",
+      "bytes": 5406,
+      "sha256": "cd0d7ca4d21a92e0be9beae52a51259ad03b494aafcfadda6769b0106e52232f"
+    },
+    {
       "path": "s28-checklist.md",
       "mode": "100644",
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
@@ -2721,15 +2728,22 @@
       "blob": "3214bfcec42db57b17950ee32526c3d78b470b16",
       "bytes": 9493,
       "sha256": "45e4ada0ece2651eaa1a78632898b4926e418dc002c558ba7eb5f5e99224aa19"
+    },
+    {
+      "path": "s28-design2.md",
+      "mode": "100644",
+      "blob": "e2d941cf87d4237677feda2780b8bdc771d72335",
+      "bytes": 11309,
+      "sha256": "ba10c5bd7fdc3b669334180d9167985a7405aa14ab80d5b50ee9298ed429fcab"
     }
   ],
   "progress": {
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "BUILDING",
+    "status": "REVIEWING",
     "unit": "A municipal dealer",
-    "role": "builder",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -2761,10 +2775,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh builder a2 applies s28-a-scope2.md to unit A, then an independent review of unit A"
+    "nextAction": "Independent review rA of unit A (ID 33) on the saved candidate. If interrupted, assign a fresh reviewer"
   },
-  "parent": "de2f12e8a8785640c5d8dbf93e826f84408ff449",
+  "parent": "5726d3dcfe3a9e30fe5bfd7f52127d220c6ae2de",
   "event": "save",
-  "nonce": "d9fa9dd9-ed7e-4e35-a19b-1b686489e862",
-  "recordedAt": "2026-12-23T19:47:31.416Z"
+  "nonce": "d3ab60ce-77c4-40c8-a3d7-3b338ab24b76",
+  "recordedAt": "2026-12-23T19:50:33.946Z"
 }
