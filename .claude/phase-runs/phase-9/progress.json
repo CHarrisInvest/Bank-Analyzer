@@ -2,653 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 486,
-  "lock": {
-    "id": "c2fd2ca75697ee11bbbc4476d188be60de38d060b6cbed3a554137dba3a0aef1",
-    "started": "2026-12-22T05:57:21.722Z",
-    "heartbeat": "2026-12-22T11:58:32.902Z"
-  },
-  "base": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-  "candidate": "32a6f09ca8827dde6f8d54a603f290230f2ee2c0",
-  "files": [
-    {
-      "path": "denovo/packages/config/data/industry/loan-market.json",
-      "mode": "100644",
-      "blob": "0d779773a2a10b3609f74e7055c0f3caa5b0fdf8",
-      "bytes": 444,
-      "sha256": "5c311f300def1c215ac048950e3d691f90719447972466fab77e6cf13b115ddb"
-    },
-    {
-      "path": "denovo/packages/config/src/bank.ts",
-      "mode": "100644",
-      "blob": "747b7f00e9ee6940653362e3292cca25ec3a00f1",
-      "bytes": 14424,
-      "sha256": "86c07b24ce150ae33602e5771daa298903f904fadd9d7f89797045281b4403d9"
-    },
-    {
-      "path": "denovo/packages/config/src/index.ts",
-      "mode": "100644",
-      "blob": "b577b3b75125d8bfbc9fe3209323ae6af3bd40ff",
-      "bytes": 9665,
-      "sha256": "5f74dbdfac79e6e7e8b4a6a72aeb4f45073343abb2c4f4fd444234ba89cc9274"
-    },
-    {
-      "path": "denovo/packages/config/src/loan-market.ts",
-      "mode": "100644",
-      "blob": "6ff260cc54fd0399fb0ec1e05a3f64935f3237ff",
-      "bytes": 515,
-      "sha256": "b0404a28fda72ba7019a3de92f7f61aa92b096053b05427238efae0bf1e543da"
-    },
-    {
-      "path": "denovo/packages/config/test/loan-market.test.ts",
-      "mode": "100644",
-      "blob": "0a2335077b598b1894b88f5edada418115d64305",
-      "bytes": 604,
-      "sha256": "db67bcc47b0dadd70ca5eeb3054400327c9839c4c9ab6222f254901bd3aa7a65"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/bank.ts",
-      "mode": "100644",
-      "blob": "00e8ac43ea38ab5fb4fe784f53e044c6ce3ee3c1",
-      "bytes": 24443,
-      "sha256": "a44164ce68e890411cc456c5592d27465833eea6f178deb683be3d9ec918964c"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/capital.ts",
-      "mode": "100644",
-      "blob": "6128211844549ea8ce2402b43494d76628756616",
-      "bytes": 33514,
-      "sha256": "857df04bc0daeb07079f6b3853c2ed3f9046d7669e5d3f8ed4c754fb8ab0cc16"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/loan-book.ts",
-      "mode": "100644",
-      "blob": "49ee1730b7f3029eadaa52cf6895456f5bbc0361",
-      "bytes": 66108,
-      "sha256": "5d5655a49e4525e1cce2a18b16bd975414037940c601f620aaa96acc0f91e938"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/loan-inventory.ts",
-      "mode": "100644",
-      "blob": "f64661c483133b7798bcb83a1ffad6c86b96087b",
-      "bytes": 12088,
-      "sha256": "f878242e3fb11673cc7678ff9669bf9285ef720039c0d6d0322c2223b44d810f"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/matched-book.ts",
-      "mode": "100644",
-      "blob": "27b770aed4c15da4376d8ce03020bec4abbca0d0",
-      "bytes": 18803,
-      "sha256": "30c6f9eeb61d54d651baf30844e01dd4d153c849832ec3b51f4813f911a13f65"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/matched-sales.ts",
-      "mode": "100644",
-      "blob": "d3814a14126ac78591cff4185f420866ab27bdf6",
-      "bytes": 17772,
-      "sha256": "eccccd51c2e8f80d4bedc460b02f23f65081ac25d6ad1b89e2d9d8e825f5ab8c"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/material.ts",
-      "mode": "100644",
-      "blob": "85909f8ecf2524f177b238b9b39d8c71b9b69b3b",
-      "bytes": 46110,
-      "sha256": "2e48527d4f9348e1bfca454a94cbd622ac75bf39d1cf27e2b5c079fad229fcc5"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/retained-runoff.ts",
-      "mode": "100644",
-      "blob": "5128d1e828f5ceafd5f300ec529f38959f3c0ab6",
-      "bytes": 13026,
-      "sha256": "19958ef00ade1a849e6db697dd8301614feb4fc1dcab0d27c55e141d7a00e385"
-    },
-    {
-      "path": "denovo/packages/sim/src/bank/sale-delivery.ts",
-      "mode": "100644",
-      "blob": "c0e12a55e94ffd50459b04911688ae4a0f346f31",
-      "bytes": 19283,
-      "sha256": "809779d3dd1ba0e98c564e0d899e7bc13c7130fc1543d948c962d02c1082938c"
-    },
-    {
-      "path": "denovo/packages/sim/src/businesses/led-settlement.ts",
-      "mode": "100644",
-      "blob": "f03ed5627b0c56b5d4968cb1d667b97bc8e9d938",
-      "bytes": 18757,
-      "sha256": "22bdc4abfd8fb9250019a61776c86bdbafa0acee02ddbb6859c565a7244de323"
-    },
-    {
-      "path": "denovo/packages/sim/src/businesses/syndication-book.ts",
-      "mode": "100644",
-      "blob": "c567a7fb150b23446e3185343f894c929c0d923d",
-      "bytes": 18722,
-      "sha256": "1076309bba2c946d49b5b721377d71fc230c6ce75b9791f4f7a3e21869b0e804"
-    },
-    {
-      "path": "denovo/packages/sim/src/businesses/syndications.ts",
-      "mode": "100644",
-      "blob": "9abdf2cd3936cf9520945de12a4728283e0f33ef",
-      "bytes": 44396,
-      "sha256": "a3bff9fe078966f18d40e4ca70967f39264d075a4526cc47e273d5948938f0f1"
-    },
-    {
-      "path": "denovo/packages/sim/src/businesses/trust-inventory.ts",
-      "mode": "100644",
-      "blob": "10dd43d47c917c60d441137f618ffab5b4d945ef",
-      "bytes": 5027,
-      "sha256": "f12285dd65ab6360837c1353567ef8b20c00de3c9a9a1f408683615beb34deb1"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/loan-attempt.ts",
-      "mode": "100644",
-      "blob": "4715c48d0fae395b5615ba1977de67ff20532732",
-      "bytes": 18715,
-      "sha256": "496dae01a234232aaaf92b8701646bf57a2e8420b6f1b986d1881b1326e40667"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/loan-formation.ts",
-      "mode": "100644",
-      "blob": "48048d48a72923bbf30ffb986eb98dbecde25855",
-      "bytes": 9709,
-      "sha256": "3d7fabe2befdfe867fdc1cd8c3d4e20931717b559dbdc4f7a7a7ecea29730d9b"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/loan-mandates.ts",
-      "mode": "100644",
-      "blob": "f35af4b05421c5fb0392c2846a4fef4fe9457d53",
-      "bytes": 15335,
-      "sha256": "29ad0faa014f8d69d40553cce0f0ebdd28d993c1d86484026f04c75e4d11768b"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/loan-orders.ts",
-      "mode": "100644",
-      "blob": "c11b3b33b78b3fbcea3dcb195d9cfde0a7294bf6",
-      "bytes": 16422,
-      "sha256": "077009f7dbf8198f3d7093ae0c79cbd4e3c8686f6895a0161915b9474fac1a44"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/loan-purchases.ts",
-      "mode": "100644",
-      "blob": "c7ed66341141ec8b2697d5498bc110d31b7e9e6d",
-      "bytes": 8859,
-      "sha256": "4634dfc7c42eafc8634a1baf50b006209e8548fe7229bb9946db93f158cca0c5"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/loop.ts",
-      "mode": "100644",
-      "blob": "e5d46b4aa13dbaa23f827b8795529d81c057f881",
-      "bytes": 79523,
-      "sha256": "b46f2c9fcadf749b83d2e4d2ac82afb54f580d8b04d4462cbf5e7f1a92bfb367"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/bank.ts",
-      "mode": "100644",
-      "blob": "4fe330c66a07dcc44e456623d662f3999ad44276",
-      "bytes": 23799,
-      "sha256": "fbe124d98261d1cfb14a101a373ac9ee9ad35b8e462fcc591e41de90a9019bd9"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/business.ts",
-      "mode": "100644",
-      "blob": "966cc83dd3bc178596b5d42374712c59d22c2703",
-      "bytes": 7359,
-      "sha256": "e00c85a8e782816f249ce20e38cfa8f4cb19abcf7ea386362a33106130117695"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/decide.ts",
-      "mode": "100644",
-      "blob": "27f03ef594c2b263ef5f89e1c63219eee27639a6",
-      "bytes": 14323,
-      "sha256": "e301e1c5aab5321001c858dccb55e8863d7c08047434e3701e6a3a2c4844f978"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/lending.ts",
-      "mode": "100644",
-      "blob": "0e2ad0c60160b78fd1a9400ae4fef341bddef92f",
-      "bytes": 26558,
-      "sha256": "51959d07588c28cf64529f9245927c8cb5e7e8f48602420398d7b0741e7e362f"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/loans.ts",
-      "mode": "100644",
-      "blob": "afd691fdcaf7231663829de1f18e55ddc2f29e5b",
-      "bytes": 6835,
-      "sha256": "883673dcbf665a79685c1490e17bfab82acb2e481e3bb4d958c24b159bc616a1"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/markets.ts",
-      "mode": "100644",
-      "blob": "b3c049b74f5bd3587b309b6e8df8d9d946d4a5d2",
-      "bytes": 15565,
-      "sha256": "70fcc9be13d5aa87147706d70517b107d1ac5144e5443e73567960a3141e544f"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/month/parts.ts",
-      "mode": "100644",
-      "blob": "bb9e4d9ff4aa22ec8e88ce4ac226f931a9a36692",
-      "bytes": 11892,
-      "sha256": "e18b056f647978db891ecf3cacc6fd347a19c664cede26faf469ca653b49906d"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/primary-loans.ts",
-      "mode": "100644",
-      "blob": "c32109f938e4f09d5d6b61f9a1c499f1d86f9889",
-      "bytes": 9502,
-      "sha256": "1217a0e06a2a0359de9569c4dcc68d803e189af7b87b74d93c8ed40fe994bfad"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/programs.ts",
-      "mode": "100644",
-      "blob": "6b62d2525a8b6e5e31b03347f9bf46093827a9ac",
-      "bytes": 30823,
-      "sha256": "a15feda7c85b73c22ccede6aa7c35b5881d1336517d40626f95f48da4715d989"
-    },
-    {
-      "path": "denovo/packages/sim/src/game/state.ts",
-      "mode": "100644",
-      "blob": "f81fcf7f932011a693e68dc51405badd63855152",
-      "bytes": 34598,
-      "sha256": "5271050c5bcd581d989cc6724eca481d3c3329d036810f256471a5d765e4a8b7"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/credit.ts",
-      "mode": "100644",
-      "blob": "37abcc9b286ef4055f58bf4163f85dc168d9a92a",
-      "bytes": 32693,
-      "sha256": "0f420489d8dcd20881795ca5c7d235f82ed50281ddd4ce801c2de503b26ab904"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/led-loans.ts",
-      "mode": "100644",
-      "blob": "e0e63f8632d178e9f951daa0c62617ee1a07e350",
-      "bytes": 25461,
-      "sha256": "378593cb17153142917646a4cd88c3b0eb64652d331db42a23c359578a6fb500"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/loan-bids.ts",
-      "mode": "100644",
-      "blob": "fb00db6a67cf273032d7660c21fc6d70b448a327",
-      "bytes": 24824,
-      "sha256": "6af7dfc077b54f65711c72c2e231ecb9028074ed08405f4bee7d6e211f11844f"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/loan-delivery.ts",
-      "mode": "100644",
-      "blob": "4dc022677cf144b38b0edf98df176a4c6e94cf14",
-      "bytes": 9045,
-      "sha256": "790697e8c6aa2c41ed538f0df25dd68a41c80f525a8bfa3db746311decc8e217"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/loan-funding.ts",
-      "mode": "100644",
-      "blob": "3adedefecf3a5448161f1f95e75e2d3c0441545a",
-      "bytes": 10816,
-      "sha256": "eba8180a1d73a1f81e0d9d73d3890f24af4bec738b4da9292354d4de5d5ea75f"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/loan-market.ts",
-      "mode": "100644",
-      "blob": "179de8981cf1bbb171ef5abe27562c72b8eb3c9e",
-      "bytes": 19886,
-      "sha256": "ea361700c04ca05044cf9104f55a935d2d6dd021ba8ac24c678862b9d506f48f"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/loan-subscriptions.ts",
-      "mode": "100644",
-      "blob": "babf8bd760f7a23b4e856df9da1806d6e73f3be7",
-      "bytes": 6480,
-      "sha256": "75babedf1406238e26b9dcee8536684d28323eb18795dd5d5c94614c57b083e4"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/matched-book.ts",
-      "mode": "100644",
-      "blob": "608f7779f3a2374df2055fe7a73c27a3899cbc67",
-      "bytes": 17598,
-      "sha256": "a757eda5daf8b45bb2ed77a6277bb0c7769dc3ff8544a3c5d60918a8bf35e213"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/matched-loans.ts",
-      "mode": "100644",
-      "blob": "513855556871cf170171e05d1ef85b81e435649a",
-      "bytes": 16863,
-      "sha256": "2374c6a42d05ac9d4e38789ad5d001c028af67373d883c5f35e4da5175d079be"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/month.ts",
-      "mode": "100644",
-      "blob": "55dcc7fa5485120831b9207b6814a32688892020",
-      "bytes": 66462,
-      "sha256": "c8d0ced1d837fd829c6fb7edfaecd2c865121daf4895cbd8cfd164430e7969e8"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/retained-parts.ts",
-      "mode": "100644",
-      "blob": "e98f123611908ef332befb1b2c95f906eb3e477d",
-      "bytes": 12525,
-      "sha256": "61470246bbbe3df7abd596659fa67f0670c9e22ae013997e30802ff617662cdf"
-    },
-    {
-      "path": "denovo/packages/sim/src/industry/state.ts",
-      "mode": "100644",
-      "blob": "ea6c370c03ba4cd2951adb4c4e8e465113bdaaeb",
-      "bytes": 46445,
-      "sha256": "35527f5c4f0ffb20fc92cc7f5309f92814a2b081ba0c16637c0935d9ef75c4b1"
-    },
-    {
-      "path": "denovo/packages/sim/src/kernels/loan-kernels.ts",
-      "mode": "100644",
-      "blob": "1012b97cfb1b8e1eb3bff1227d6b8443866cbc14",
-      "bytes": 26749,
-      "sha256": "20fb431f0d467045b4a73424202033c406807c496b052e83ee393f687735033b"
-    },
-    {
-      "path": "denovo/packages/sim/src/markets/loan-transfers.ts",
-      "mode": "100644",
-      "blob": "96c1320a7bcc0e5717d01c3c8d39cf848e7b178b",
-      "bytes": 13445,
-      "sha256": "94d566b3134bae0bc88305040e323ea0b8b93b310b46e879ed0cf4cf71274cdb"
-    },
-    {
-      "path": "denovo/packages/sim/test/industry-split.test.ts",
-      "mode": "100644",
-      "blob": "5eb6314975e5d8e181955788b4e9b04c24a2dcd3",
-      "bytes": 11999,
-      "sha256": "a154d71e982ed717bcf832cb81a3269b49bd58e46170c51be39b5908a4d3833f"
-    },
-    {
-      "path": "denovo/packages/sim/test/led-agent.test.ts",
-      "mode": "100644",
-      "blob": "8b353f8e53b1c668e5acf2b4481a8cfbcc9c2d22",
-      "bytes": 11222,
-      "sha256": "34b1b51e86e23967ebc154016e2b092425e4ed4567d9f07a223416b5bc067634"
-    },
-    {
-      "path": "denovo/packages/sim/test/led-loans.test.ts",
-      "mode": "100644",
-      "blob": "727aa4d63be18768877d4ec3a631f3e6b8825d41",
-      "bytes": 14569,
-      "sha256": "2a7a3e3e2ea77550465f1be968df753fdd8809c3cacb90cf9fc5b0b032b27872"
-    },
-    {
-      "path": "denovo/packages/sim/test/led-recoveries.test.ts",
-      "mode": "100644",
-      "blob": "5c6453d18981aad784de032dc4850574d5ab7206",
-      "bytes": 15368,
-      "sha256": "26ea604ff3b444ceaac37a95a6154e959f329b71b74a624e80e48673277f8a2d"
-    },
-    {
-      "path": "denovo/packages/sim/test/led-settlement.test.ts",
-      "mode": "100644",
-      "blob": "574bbab584df881a91b52368d8f6438d4ad86ce0",
-      "bytes": 20879,
-      "sha256": "54d8d26b9cf5f841be14ca5fbb720fc155cc99fe08d2f39fd399a1270200741d"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-attempt.test.ts",
-      "mode": "100644",
-      "blob": "ccbe0742463a51606f7583f0f2b9a86a96719bd9",
-      "bytes": 16700,
-      "sha256": "b909d3f547614222dd7c48f53b3e566b95c538495840644e31f3089f9a7b3cb2"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-bids.test.ts",
-      "mode": "100644",
-      "blob": "178f5a53da77c531efbe81f6d3356e881b25a097",
-      "bytes": 17538,
-      "sha256": "52359c2df328e9c34f8248311bf2dfbba647cc8c7731851717ddf85a12457b8f"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-delivery.test.ts",
-      "mode": "100644",
-      "blob": "8e4396839843a2fb27559adfdafb6f209908dfc4",
-      "bytes": 17901,
-      "sha256": "41a963395eca61af1b54ae66d25d812dd1a6bf67d01391011bef210d140a1f6f"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-formation.test.ts",
-      "mode": "100644",
-      "blob": "e42d0ae8727bbc203b395d62cd07722940225e0a",
-      "bytes": 15371,
-      "sha256": "bfd103de6134f626ef8e35570786ac67b8149aa54dc559fa06732651a461f209"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-funding.test.ts",
-      "mode": "100644",
-      "blob": "1460635d10fdc2d81db98244dec938938ba514ee",
-      "bytes": 19674,
-      "sha256": "df54bd91b7a6b7abc84e6e68bf4f2b627e9961fc63fe8100b87cace37b2d2d36"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-mandates.test.ts",
-      "mode": "100644",
-      "blob": "0907cfa4d6019871844d3c7cf43c505a5d69b832",
-      "bytes": 15687,
-      "sha256": "757e2260b909170ca75917d0a6332d4d4db19a8b6ad52e6205eb71fa62ab1e46"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-bank-runoff.test.ts",
-      "mode": "100644",
-      "blob": "affad7772de12c884737523774a3596e79a74cbd",
-      "bytes": 10394,
-      "sha256": "7d11b274a117b4d39b583447f0f7db53345f90b7e47f164822bda17713be0799"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-growth.test.ts",
-      "mode": "100644",
-      "blob": "42dd1f14cadbb1551447b418194389be78f9f69a",
-      "bytes": 8963,
-      "sha256": "d615966caf49eec1c31a2648e36470da7c4df53ec67b5c712adb34912a7638b1"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-history.test.ts",
-      "mode": "100644",
-      "blob": "e79ae567583d0a746ecf27aa25bd9a7c6052b0df",
-      "bytes": 8088,
-      "sha256": "5d43b12e0b013e9600251cb04e1aee6c76de325241d52b9a5e54e91d2b97eb4f"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-live.test.ts",
-      "mode": "100644",
-      "blob": "2e2b94e2bd4ddc5cac31b0e675a81ad495382c1e",
-      "bytes": 20530,
-      "sha256": "43db63744747d5f1a073d16813bff585d7dbb94495413137722a02b9dd70d682"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-pledge.test.ts",
-      "mode": "100644",
-      "blob": "799f68028a72ab2de430b32340b9e1f3326e8fd0",
-      "bytes": 12906,
-      "sha256": "a8808c9ab3c73b234468a0bcef225d48dc3e8fbd046176aafc78d10c481ad2c9"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-room.test.ts",
-      "mode": "100644",
-      "blob": "06ea5c33455fb35b72285159d4b61acbb6916331",
-      "bytes": 11256,
-      "sha256": "4398be05e2c2665ed225a38ce1e17effb77d53e1b2fc35e5dd5719d200d2776c"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market-runoff.test.ts",
-      "mode": "100644",
-      "blob": "e8f8cc9abb2c7c57e998a330e0f3d4dbdc31a484",
-      "bytes": 7253,
-      "sha256": "77498d4712df92905b976eca17747f691f12fcc4f6fb16d9305cef1616d6be9d"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-market.test.ts",
-      "mode": "100644",
-      "blob": "76607a6cd49a12ac91a973f4a83e7846188e580c",
-      "bytes": 14623,
-      "sha256": "a44eccc6033c5f392b8da4998c80c318bd48d88f20a8038b166f4f95e23c6c4d"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-orders.test.ts",
-      "mode": "100644",
-      "blob": "e8c19f3af26280c27631ae8b9c5af39ae4df3497",
-      "bytes": 22675,
-      "sha256": "cdd467bc5079b3d2e42b52b98b4ebeebeed796d6a847442cd9ca30c527367422"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-purchases.test.ts",
-      "mode": "100644",
-      "blob": "70a62e59f0a7378c78b1476e24087d2e575b535f",
-      "bytes": 17297,
-      "sha256": "ae72fb773105490b1728584b6f8df8165e12b7601058b939c3f2d67372bc9561"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-subscriptions.test.ts",
-      "mode": "100644",
-      "blob": "f7f72954f8cd5f249a5b3f39e37acf0a39fb4a8c",
-      "bytes": 15187,
-      "sha256": "a51a149f67aa5c2b23d4961b59fb09bbce2a74148f1d34d9f0e08c197c3e00d6"
-    },
-    {
-      "path": "denovo/packages/sim/test/loan-transfers.test.ts",
-      "mode": "100644",
-      "blob": "4d25d357d038c16269ce9f3aa94464731d03132d",
-      "bytes": 12663,
-      "sha256": "ad62a0a1f00635493323d9937d85385bda70f2602bf7e92f0256c455be8221eb"
-    },
-    {
-      "path": "denovo/packages/sim/test/matched-book.test.ts",
-      "mode": "100644",
-      "blob": "0fe1c7be319faefc34d178791ae345874eb668d9",
-      "bytes": 15158,
-      "sha256": "ad990fbd24a541bcaf60f2a378c47cc2ac01d005db121022c50d8e848ada2acb"
-    },
-    {
-      "path": "denovo/packages/sim/test/matched-loans.test.ts",
-      "mode": "100644",
-      "blob": "ebbba4d9ce55d5d3f95182c3a5a19b2ff14464a8",
-      "bytes": 12974,
-      "sha256": "608001a7a08725bc22348f8293ef2a55407b954aef0465b8bc185851f615b345"
-    },
-    {
-      "path": "denovo/packages/sim/test/matched-player.test.ts",
-      "mode": "100644",
-      "blob": "d84aa01698d7b1b9e4a5c80b0dad1c630a7c6956",
-      "bytes": 13564,
-      "sha256": "9861aad91461af2af0bf5fb2a049f517b872af1efe1ce03ff520550c118b5894"
-    },
-    {
-      "path": "denovo/packages/sim/test/matched-sales.test.ts",
-      "mode": "100644",
-      "blob": "5eaa86e6474fe905f065903903a9c82df1224f89",
-      "bytes": 16244,
-      "sha256": "7e05e767ddfa99e7faacd08102616e090fbf6d45d62be8513f584cf37d477a49"
-    },
-    {
-      "path": "denovo/packages/sim/test/primary-loans.test.ts",
-      "mode": "100644",
-      "blob": "893ab985feca165d388402f495d5c2140f36a7c2",
-      "bytes": 15720,
-      "sha256": "2d34cd1c2971e9504697b48ca69e68b77b4d43c1c787616d06dfa182e6b04227"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-delivery.test.ts",
-      "mode": "100644",
-      "blob": "3dd6443de292b06405b6c66197c81cce176da52f",
-      "bytes": 16033,
-      "sha256": "5a86629e4e1ca23bbd1752841dc3ec0624999e84c864c62c81de7b97890f4858"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-exit.test.ts",
-      "mode": "100644",
-      "blob": "c2ce38ac53b51766be22f9eeb6726a83d62c27c4",
-      "bytes": 14605,
-      "sha256": "ad2df897389291fe0ba5ede3cd0fed85bfb27c8dbfaff7583bd52f87c0e4e8aa"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-journal.test.ts",
-      "mode": "100644",
-      "blob": "167318bb8d546c17b1415cd0f13a941fc6b77a1f",
-      "bytes": 17024,
-      "sha256": "18b597352a007c841cb0f104655bc4d76d7f3b006d164d0892de3839aa0274f2"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-parts.test.ts",
-      "mode": "100644",
-      "blob": "fcf85413d6eaf76ce7a6f3444b6fba3ac9b71b50",
-      "bytes": 12057,
-      "sha256": "53dcd543eeb972b2acc3c10401ae50b5d97422c573eda8aae120b4c1df6ab2bb"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-positions.test.ts",
-      "mode": "100644",
-      "blob": "b7ffff5c840267e75b8947757017eac58754a0d9",
-      "bytes": 19250,
-      "sha256": "377a9072da9527d6c92314c3a3b575477ff286b4bd63203cefcd8a268cb09f4a"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-runoff.test.ts",
-      "mode": "100644",
-      "blob": "4592c63bea1ec7dfed291f2fa8932d5d97df878b",
-      "bytes": 15563,
-      "sha256": "174b2f68868486e2f769e62e289cda9914ce85dab93eab70d00bfb9e52721f9f"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-service.test.ts",
-      "mode": "100644",
-      "blob": "9be30d11256caf5ff7411e0e3ba562a67d1160f8",
-      "bytes": 15445,
-      "sha256": "039bfe030b0999af2610cac7a4a0b31c124f04c642c8d6ad6de9625e69dd2536"
-    },
-    {
-      "path": "denovo/packages/sim/test/retained-settlement.test.ts",
-      "mode": "100644",
-      "blob": "8c68b24005e55bc66881a16f85d8ef5883aa5eb0",
-      "bytes": 19391,
-      "sha256": "e2dd3c68824453c51111bb746d161a36d5110a7a28c6044f453678703b5d7cd1"
-    },
-    {
-      "path": "denovo/packages/sim/test/sale-delivery.test.ts",
-      "mode": "100644",
-      "blob": "5b3df484a1d781ce811c9af06288f743c61296f0",
-      "bytes": 15918,
-      "sha256": "95990dd070068fbd844a84ac0a66b2971eb7396714f8db4154f601c5f13952c0"
-    },
-    {
-      "path": "denovo/packages/sim/test/sale-mandates.test.ts",
-      "mode": "100644",
-      "blob": "75b815fdd4439204d1d54a75434edce95776862a",
-      "bytes": 19391,
-      "sha256": "75a15590ce82d76b17622c288c4f463b794911b703dbd9165db607dccd5eb8f1"
-    },
-    {
-      "path": "denovo/packages/sim/test/syndication-capital.test.ts",
-      "mode": "100644",
-      "blob": "da56874fc255645b18bedb5e94c3a3c05dc99c1e",
-      "bytes": 28038,
-      "sha256": "b365715b423636dc6f5798ffc7d5d4275d7c6c2cc5d9fbc957aed595895a470c"
-    },
-    {
-      "path": "denovo/packages/sim/test/syndication-funding.test.ts",
-      "mode": "100644",
-      "blob": "a61b392a0ca29e1125bacced51a1799e1212b7b0",
-      "bytes": 11502,
-      "sha256": "854b9b3675b5a155ac1b660fb6bb3744a1777897dfd1f795653323d63c9ed427"
-    },
-    {
-      "path": "denovo/packages/sim/test/syndication-funding.ts",
-      "mode": "100644",
-      "blob": "b4b66b6f05462e0f0824d1122e0dcdf97c7cd806",
-      "bytes": 2874,
-      "sha256": "962adcd0b1b0a3388d14289aef05018988cf87854f2768eb1a8b24c87d4b29b1"
-    },
-    {
-      "path": "denovo/packages/sim/test/syndication-held.test.ts",
-      "mode": "100644",
-      "blob": "706040493ace3f571da27af0ab887a5a0ca385d4",
-      "bytes": 19098,
-      "sha256": "3cdede4d8be1ea9a1468e267ccc6d49698562569bb712f39497ebe6e999ac650"
-    },
-    {
-      "path": "docs/spec/STATUS.md",
-      "mode": "100644",
-      "blob": "3dff3b6941c6434c1c77978f578282baf1877334",
-      "bytes": 237089,
-      "sha256": "72474bf74c027c808ec651763d8bba57aa3384938db3391256687cd81b3e4f92"
-    }
-  ],
+  "sequence": 487,
+  "lock": null,
+  "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
+  "candidate": "447849557a228119f47a1684fb422b53361ca585",
+  "files": [],
   "evidence": [
     {
       "path": "s26-attempt-1.txt",
@@ -2422,6 +1780,13 @@
       "sha256": "9e91b1f96d1c3d2b0ff795365e8819fe7a4b7aee67d01c0de3a086f5f856e48b"
     },
     {
+      "path": "s27-correction-verify.json",
+      "mode": "100644",
+      "blob": "d452908f13dc50af4bdb9bc88e65c4106405ecb0",
+      "bytes": 6525,
+      "sha256": "c93a2308761520ae5c7d45610f2eeede42ceac8572f217f16d424a9cbeaf0e4d"
+    },
+    {
       "path": "s27-f1-focused.md",
       "mode": "100644",
       "blob": "73e488c66fd9e5c97257a3181e776c52caed41b7",
@@ -2651,6 +2016,13 @@
       "blob": "8275701b1a7a09fdc870489d5718a5fb28c36281",
       "bytes": 10479,
       "sha256": "77c492df3fd307f5b72b399a7d4bef36b5e00d988d7a7918d638f89f3ae8ed12"
+    },
+    {
+      "path": "s27-reconciliation.md",
+      "mode": "100644",
+      "blob": "3183710344ab25f91c3c549b61f7f70e09b83989",
+      "bytes": 1738,
+      "sha256": "3163db74af5a5f4e078a9b8163e7d33cfc2250a7a653c75eb6cbf7ed30cc1cfc"
     },
     {
       "path": "s27-rf1-checked.json",
@@ -3027,11 +2399,16 @@
   "progress": {
     "stage": 27,
     "stageBase": "c5c44b2dd960b032f30c1cddab0eb51599da1766",
-    "lastApprovedStage": 26,
-    "status": "BUILDING",
-    "unit": "C",
-    "role": "builder",
-    "completedUnits": [],
+    "lastApprovedStage": 27,
+    "status": "DONE",
+    "unit": null,
+    "role": "coordinator",
+    "completedUnits": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
     "fixAttemptsUsed": 2,
     "checks": [
       {
@@ -4507,17 +3884,24 @@
       {
         "id": "s27-c30-eslint",
         "command": "pnpm exec eslint packages/sim/src/bank/matched-book.ts packages/sim/src/bank/matched-sales.ts packages/sim/src/bank/sale-delivery.ts packages/sim/test/retained-journal.test.ts",
-        "result": "running"
+        "result": "interrupted"
       },
       {
         "id": "s27-c30-vitest",
         "command": "pnpm exec vitest run packages/sim/test/retained-journal.test.ts packages/sim/test/retained-delivery.test.ts packages/sim/test/retained-settlement.test.ts packages/sim/test/matched-sales.test.ts packages/sim/test/matched-player.test.ts packages/sim/test/retained-positions.test.ts",
-        "result": "running"
+        "result": "interrupted"
       },
       {
         "id": "s27-c30-sim",
         "command": "pnpm --filter @denovo/sim typecheck",
-        "result": "running"
+        "result": "interrupted"
+      },
+      {
+        "id": "s27-correction-verify",
+        "command": "pnpm verify",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s27-correction-verify.json"
       }
     ],
     "decisions": [
@@ -4530,7 +3914,8 @@
       "Owner approved the matched-loan shared accounting record, preserving ordinary AI behavior and historical replay. See s27-matched-approval.md and s27-accounting-choice.md. No new correction or gate waiver.",
       "Owner approved the fully funded at-face-value rule for new syndications only. See s27-c6-approval.md and s27-c6-funding-choice.md. No sixth correction.",
       "Owner approved the two live syndication test setups only, retaining every assertion and adding original setup refusal proof. See s27-c6f-approval.md. No sixth fix.",
-      "Owner approved the seeded missed-payment setup only in syndication-held.test.ts, keeping every assertion and preserving the prior manual mutation as corruption evidence. See s27-c9-missed-approval.md. No sixth correction."
+      "Owner approved the seeded missed-payment setup only in syndication-held.test.ts, keeping every assertion and preserving the prior manual mutation as corruption evidence. See s27-c9-missed-approval.md. No sixth correction.",
+      "Owner approved publishing Stage 27 by pull request 401, the default game's two ordered pins, the correction before Stage 28 and this reconciliation, 23 December 2026. Decisions 9.27.1-35."
     ],
     "assumptions": [
       "W8 unused. No supplied games, chain or re-pin. See s27-checklist.md and STATUS for open items, including 7 and 8.",
@@ -4569,29 +3954,32 @@
       "Control diagnostic complete. Official Stage 26 repeated 22057ms timeout at franchise.test.ts:451, 26/27. Stage 27 candidate 27/27. Preserve all timing results in s27-c1-control-check.md. Variable host steal requires readiness checks before W13. No deadlines changed and no stage-wide pass.",
       "C3 will extend A inventory on matched positions and interact with B. Reopen affected A/B for fresh review with C. Earlier A and B pass evidence preserved. No new correction or change to frozen gates.",
       "C5 initial build and read-only pricing evidence saved. Secondary C&I price on $5M can leave a $50,485.18 gap on a primary advance or generate a surplus. No independent C verdict. Preserve A and B re-review, existing control failures and all gates.",
-      "Initial C9 builder reproduced rejection of the inherited manual missed-payment state on a funded title, confirmed a settled miss and cure. C9 lint, 52/52 and sim typecheck exit 0. No live graph or review verdict. Five correction rounds spent."
+      "Initial C9 builder reproduced rejection of the inherited manual missed-payment state on a funded title, confirmed a settled miss and cure. C9 lint, 52/52 and sim typecheck exit 0. No live graph or review verdict. Five correction rounds spent.",
+      "PASS. Fresh reviews of the other banks' side and the player's bank at 773438d5 after eleven rounds, the last six approved by the owner. See s27-reconciliation.md.",
+      "PASS after correction. Review of the Stage 27 correction. See s27-reconciliation.md."
     ],
     "openItems": [
-      "4.9.7 other banks selling and buying loans: Stage 27",
+      "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
       "9.25.3 swap registration source check outstanding: owner",
       "463 fiduciary filings $328,276,000 unresolved: owner machine",
       "Five-bank fee concentrations 82.94% and 83.032%: explain at Stage 34",
       "W12 Edge references, accelerated Chrome, forecast investigation: Phase 12 under 8.15.11",
-      "Batch A 20 s CI timeout history: retain, no timeout change",
+      "Batch A 20 s CI timeout history: retain, no timeout change. Three cases since the Stage 27 correction; the outlook fan is now the slowest",
       "Session default Node is 22; every command of this run uses /opt/node24/bin (v24.22.3)",
       "STATUS Stage 26 open items 9-23, excluding closed 11. See the assigned closure checks and owners there. Preserve allocated misses and forecast caveat.",
-      "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.",
-      "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md."
+      "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.. Closed in Stage 27: 1, 12, 17, 18, 20, 22",
+      "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md.",
+      "STATUS open items 25-29, added by Stage 27; 24 is closed. See STATUS.md for each destination"
     ],
     "blockers": [],
-    "wholeStagePass": false,
-    "localGatesPass": false,
-    "ciRun": null,
-    "ciCheck": null,
-    "nextAction": "Run c30 lint and Vitest on the saved candidate and record actual outcomes, then capture sim types."
+    "wholeStagePass": true,
+    "localGatesPass": true,
+    "ciRun": "51398012461",
+    "ciCheck": "158815217523",
+    "nextAction": "Stage 27 is DONE and its receipt is committed. Start Stage 28 from the phase-9 tip only on the owner's explicit /run-phase 9 in a new session"
   },
-  "parent": "277d168e88f8c2ce66112aad087facbdbebe527b",
-  "event": "save",
-  "nonce": "562e9ea5-5577-40db-9788-e481ab70c0d6",
-  "recordedAt": "2026-12-22T11:58:32.902Z"
+  "parent": "5046a86585df346e5d5e976559a484950952c7a9",
+  "event": "reconcile",
+  "nonce": "995d08e0-3f68-4fb7-920f-609cfb302963",
+  "recordedAt": "2026-12-23T17:53:50.872Z"
 }
