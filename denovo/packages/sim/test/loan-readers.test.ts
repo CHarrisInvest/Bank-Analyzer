@@ -155,7 +155,13 @@ describe('what the player is told of a sale', () => {
     // Written down and in liquidation, it takes no new terms to be shared on.
     alone.stage = 4;
     refused([{ loan: alone.id, action: 'restructure' }, { loan: alone.id, action: 'participate', share: 0.2 }], 'loanActions.1.part');
+    // Nothing is left to restructure once it is sold: the new terms go first, or not at all.
+    alone.stage = 2;
+    refused([{ loan: alone.id, action: 'sell' }, { loan: alone.id, action: 'restructure' }], 'loanActions.0.afterSale');
+    expect(orders([{ loan: alone.id, action: 'restructure' }, { loan: alone.id, action: 'sell' }])).toBe(true);
     alone.stage = stage;
+    // A share of less than a cent is no part of a loan.
+    refused([{ loan: alone.id, action: 'participate', share: 1e-12 }], 'loanActions.0.nothing');
     refused([{ loan: id, action: 'sell' }, { loan: id, action: 'restructure' }], 'loanActions.0.asItStands');
     const share = { loan: id, action: 'participate', share: 0.2 } as const;
     expect(engine.submitDecisions(s, { loanActions: [share] }).ok).toBe(true);

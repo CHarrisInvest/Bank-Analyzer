@@ -243,6 +243,9 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
   // a mixed batch the amount for each owner must match exactly.
   const property = new Map<number, number>(), spent = new Map<number, number>();
   const cash = new Map<number, number>(), interest = new Map<number, number>(), losses = new Map<number, number>();
+  // What an owner paid over or under face is written off as interest while the loan is repaid. What is left of it when
+  // the loan is written down to its collateral or taken as property is a gain or a loss, booked with the fees.
+  const gains = new Map<number, number>();
   const primaryOnly = actual.result.issued.length === issued.size && actual.result.serviced.length === serviced.size;
   for (const issue of actual.result.issued) for (const row of issue.accrued) {
     if (typeof row.owner === 'number' && primaryOnly) {
@@ -265,7 +268,8 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
       property.set(row.owner, cents((property.get(row.owner) ?? 0) + row.inKind));
       if (primaryOnly) {
         cash.set(row.owner, cents((cash.get(row.owner) ?? 0) + row.cash));
-        interest.set(row.owner, cents((interest.get(row.owner) ?? 0) + row.interest));
+        interest.set(row.owner, cents((interest.get(row.owner) ?? 0) + cents(row.interest + row.accretion)));
+        gains.set(row.owner, cents((gains.get(row.owner) ?? 0) + row.gain));
         losses.set(row.owner, cents((losses.get(row.owner) ?? 0) + row.loss - row.recovered));
       }
     }
@@ -275,7 +279,8 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
     check(!seen.has(row.bp) && row.spent >= 0 && row.inKind >= 0);
     seen.add(row.bp);
     if (primaryOnly) {
-      check(cash.has(row.bank) && !row.fees && !row.removed);
+      check(cash.has(row.bank) && !row.removed);
+      gains.set(row.bank, cents((gains.get(row.bank) ?? 0) - row.fees));
       interest.set(row.bank, cents((interest.get(row.bank) ?? 0) - row.interest));
       losses.set(row.bank, cents((losses.get(row.bank) ?? 0) - row.nco));
       cash.set(row.bank, cents(Number(cash.get(row.bank)) - row.cash - row.spent));
@@ -284,7 +289,7 @@ export function validateLedSettlement(c: Catalog, s: GameState, actual: LedSettl
     property.set(row.bank, cents((property.get(row.bank) ?? 0) - row.inKind));
   }
   check([...property.values(), ...spent.values()].every(x => x === 0));
-  if (primaryOnly) check([...cash.values(), ...interest.values(), ...losses.values()].every(x => x === 0));
+  if (primaryOnly) check([...cash.values(), ...interest.values(), ...gains.values(), ...losses.values()].every(x => x === 0));
   return batch.tapes;
 }
 

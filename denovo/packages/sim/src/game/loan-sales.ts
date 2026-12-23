@@ -8,6 +8,7 @@ import type { Catalog } from '../bank/catalog';
 import { assessLoans } from '../bank/loan-book';
 import { canRestructure, gradeOf, PAYING, type LoanAction } from '../bank/material';
 import { ownTitle, titleListing } from '../bank/title-sales';
+import { roundHalfAway } from '../core/money';
 import type { BookConditions } from '../credit/conditions';
 import { createLossRates } from '../credit/losses';
 import type { LoanListing } from '../industry/loan-bids';
@@ -68,7 +69,10 @@ export function loanOrderIssue(c: Catalog, s: GameState, orders: readonly LoanAc
     const eased = orders.some(y => y.loan === x.loan && y.action === 'restructure');
     // Only a borrower who pays can take the loan to another lender (actOnLoans).
     const leaves = !file.secured && file.lead === '' && (file.stage === PAYING || eased) && orders.some(y => y.loan === x.loan && y.action === 'secure');
+    if (x.action === 'participate' && !roundHalfAway(file.balance * Number(x.share))) return { control: `loanActions.${i}.nothing`, code: 'notAllowed' };
     if (x.action === 'sell' && (leaves || (file.titled && eased))) return { control: `loanActions.${i}.asItStands`, code: 'notAllowed' };
+    // Orders are carried out in turn: nothing is left to restructure once the loan is sold.
+    if (x.action === 'sell' && orders.slice(i + 1).some(y => y.loan === x.loan && y.action === 'restructure')) return { control: `loanActions.${i}.afterSale`, code: 'notAllowed' };
     // Another part of a loan already shared goes through the market alone. A loan that is behind is shared only once it is restructured.
     const pays = file.stage === PAYING || orders.slice(0, i).some(y => y.loan === x.loan && canRestructure(c, file, y));
     if (x.action === 'participate' && (file.lead !== '' || (file.titled ? !on.file(x) : !pays))) return { control: `loanActions.${i}.part`, code: 'notAllowed' };
