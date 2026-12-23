@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 536,
+  "sequence": 537,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T23:04:30.404Z"
+    "heartbeat": "2026-12-23T23:13:04.281Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "cdd6116de076c2679d0bc01f31e591242dab004a",
@@ -2828,6 +2828,13 @@
       "sha256": "2295c17b9587c0aafbf746a1354109f155a321daf9c1f6d6e3f143b386f332c3"
     },
     {
+      "path": "s28-b-side-2313.txt",
+      "mode": "100644",
+      "blob": "427167bbc74e419b15febfd1e49d01ce61c02fa7",
+      "bytes": 198027,
+      "sha256": "2295c17b9587c0aafbf746a1354109f155a321daf9c1f6d6e3f143b386f332c3"
+    },
+    {
       "path": "s28-checklist.md",
       "mode": "100644",
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
@@ -2927,8 +2934,8 @@
     "ciCheck": null,
     "nextAction": "Builder b1 of unit B at work in side copy b (last patch s28-b-side-*.txt against candidate cdd6116d). Then land it on the main tree with side.sh land, test and review as unit B"
   },
-  "parent": "204b058211e1b539bb805aa9947d8b632e6a73b8",
+  "parent": "8df3ca5c1e779bc0befa1f976c6e13bf1fbbcb64",
   "event": "save",
-  "nonce": "55922220-52ba-42ab-b592-ca029a804ec3",
-  "recordedAt": "2026-12-23T23:04:30.404Z"
+  "nonce": "ac2a8abc-6b3c-40c1-83b0-d2b5b014f56b",
+  "recordedAt": "2026-12-23T23:13:04.281Z"
 }
