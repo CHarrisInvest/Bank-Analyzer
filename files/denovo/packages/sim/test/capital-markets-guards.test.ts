@@ -177,8 +177,8 @@ describe('what a save may say a close was',()=>{
   spoil('a client before there was a team',h=>{const x=need(need(h.at(-1)).offers[0]),first=need(h[0]);first.offers=[{...x,issuer:(first.month+1)*1000+1}];});
   spoil('cash',h=>{need(h[used]).evidence.cash+=t===company?1:1e13;});
   spoil('cash in a month that asked for none',h=>{need(h[0]).evidence.cash=1;});
-  spoil('last month’s pace',h=>{need(h.at(-1)).physical++;});
-  spoil('an old month’s pace',h=>{need(h.at(-5)).physical=9;});
+  spoil('last month’s pace',h=>{const x=need(h.at(-1));x.physical++;x.evidence.slots=x.physical;});
+  spoil('an old month’s pace',h=>{const x=need(h.at(-5));x.physical=9;x.evidence.slots=9;});
   spoil('places',h=>{need(h.at(-1)).evidence.slots--;});
   spoil('capital',h=>{need(h.at(-1)).evidence.capital++;});
   spoil('standing',h=>{need(h.at(-1)).evidence.well=false;});
@@ -208,6 +208,10 @@ describe('what a save may say a close was',()=>{
   need(last(s).offers[1]).issuer++;
   expect(off(s,true)).toBe(true);
   ask(s);
+  // Nor can a month that signed nothing have failed to close.
+  last(s).failed='Closing failed for want of cash';
+  expect(off(s,false)).toBe(true);
+  last(s).failed='';
   sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});play(s);
   expect(off(s,false)).toBe(false);
   ask(s,{security:'go',par:150000000});
