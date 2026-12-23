@@ -106,7 +106,7 @@ function sound(c:Catalog,s:GameState,month:number){
  const {cap}=trial(c,s,month,{entity:1,amount:0,internal:false},false,false,false);
  return s.bank.capital?.category==='adequatelyCapitalized'&&cap.category===s.bank.capital.category;
 }
-/** How much more a team closes on the bank's loan origination system, as every desk of commercial bankers does. */
+/** The commercial lenders' kind of loan: the loan origination system speeds a team here as it speeds them. */
 const commercial=(c:Catalog)=>Number(c.loanFamily[c.loans.findIndex(l=>l.id==='ci_line')]);
 const places=(c:Catalog,seats:number,tech:number,ramp:number)=>Math.floor(seats*c.config.capitalMarkets.slots*tech*ramp);
 const rampOf=(route:BusinessCase['terms']['route'],paid:number,month:number)=>'rampMonths' in route?Math.min(1,(month-paid)/route.rampMonths):1;
