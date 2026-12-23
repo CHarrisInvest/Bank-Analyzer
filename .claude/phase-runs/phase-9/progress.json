@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 494,
+  "sequence": 495,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T18:46:12.275Z"
+    "heartbeat": "2026-12-23T18:48:15.130Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "17234bfb7edb5fe7cffecf90894a5cad501bf8f7",
+  "candidate": "164374c301ee3fef1cc42241b099c6d89990e0f4",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -59,6 +59,13 @@
       "blob": "5e2366929babd26e519f7b015837ea48632c4ee6",
       "bytes": 9700,
       "sha256": "b85b3963302a7a3946c127f4079bbd680503485dcca28ab06b6258d84a100d4b"
+    },
+    {
+      "path": "denovo/packages/config/test/capital-markets.test.ts",
+      "mode": "100644",
+      "blob": "2d3c4e3484a8e947eb42f02116e4128e51a3b71e",
+      "bytes": 3501,
+      "sha256": "66ee8bb28c70ba757b2e071c20e14c2cd773bf17120b5ad1dfdf15121be70d37"
     },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -248,6 +255,20 @@
       "blob": "51d0b6619e5512379ec1d8a21195a5f6b3b36345",
       "bytes": 2464,
       "sha256": "003eb2d0110365b6dd5353ee7a54b335aa49aa2a41c9245411c17e41a20e3775"
+    },
+    {
+      "path": "denovo/packages/sim/test/capital-markets-authority.test.ts",
+      "mode": "100644",
+      "blob": "1473caa03c9c3ad3844f909fd16627c68b7eebc3",
+      "bytes": 8214,
+      "sha256": "c52779d570d6ff54d3e554f1ca2c945855be05bc70075d8e5fcac5ff64fc8a47"
+    },
+    {
+      "path": "denovo/packages/sim/test/capital-markets.test.ts",
+      "mode": "100644",
+      "blob": "b95e16202a94246b56c305f76424c6994924e7a8",
+      "bytes": 20356,
+      "sha256": "89aca42cc685ac0808de17923fb4e4791e5ee33d9ca3a027d7fb319a38b87cd3"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -2689,8 +2710,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder a1 at work: stage design note, then ID 33. Handoff expected in scratch s28/a1-handoff.md; if lost, restore and give the unfinished part to a fresh builder"
   },
-  "parent": "5f13af24b6d163418e6663a36d3657f00475902f",
+  "parent": "bd69b3c1b9b815b62cd6d5519e0d6869f03d1b63",
   "event": "autosave",
-  "nonce": "a5b9dbb2-cfef-43eb-b2d5-be432e5d4955",
-  "recordedAt": "2026-12-23T18:46:12.275Z"
+  "nonce": "fd6ad6ae-8432-4e10-b3b6-e86ff9793b4b",
+  "recordedAt": "2026-12-23T18:48:15.130Z"
 }

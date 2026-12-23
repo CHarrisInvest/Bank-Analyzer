@@ -1,0 +1,131 @@
+import {describe,expect,it} from 'vitest';
+import type {BusinessTerms} from '@denovo/config';
+import type {GameState} from '../src/index';
+import {ask,bench,bounds,company,desk,last,mandate,need,partner,route,take,terms} from '../bin/capital-markets';
+import {permits} from '../src/businesses/capital-markets-book';
+import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
+import {bankConfig} from '@denovo/config';
+
+const b=bench(),{engine,play,sign}=b,c=engine.catalog,q=bankConfig.capitalMarkets;
+const line=(s:GameState)=>need(s.businesses.cases.at(-1));
+const reviews=(s:GameState)=>line(s).reviews.map(r=>[r.kind,r.due-need(line(s).filed),r.cost]);
+
+describe('municipal dealer authority',()=>{
+ it('registers the bank department for three months and counts the launch only after it: last blocked and first effective turn',()=>{
+  const s=b.launch(),filed=need(line(s).filed);
+  // The plan review takes two months, the registration three. Six more to build.
+  expect(reviews(s)).toEqual([['plan',2,25000],['license',3,25000]]);
+  expect(line(s).earliest).toBe(filed+3+6);
+  expect(s.organization.parent).toBeNull();
+  while(s.meta.monthIndex<filed+9){expect(line(s).effective).toBeNull();play(s);}
+  expect(line(s).status).not.toBe('effective');
+  // The board's word lasts eight months: a longer launch asks for it again on the day.
+  expect(line(s)).toMatchObject({status:'building',effective:null});
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'renew'}});
+  play(s);
+  expect(line(s)).toMatchObject({status:'effective',effective:filed+9});
+  // Authority alone sells nothing: no desk, no team and no client before the setup is paid for.
+  expect(s.entityBooks).toBeUndefined();
+  expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:bounds}}).ok).toBe(false);
+ });
+ it('makes the nonbank subsidiary a FINRA member as well, under a holding company that is no financial holding company',()=>{
+  const s=b.launch(company),filed=need(line(s).filed);
+  expect(reviews(s)).toEqual([['plan',2,25000],['notice',2,0],['license',3,25000],['finra',6,5000]]);
+  expect(line(s).earliest).toBe(filed+6+6);
+  expect(s.organization.fhcSince).toBeNull();
+  b.clear(s);
+  expect(need(line(s).effective)).toBeGreaterThanOrEqual(filed+12);
+  // One cent under the net capital floor and the setup is refused.
+  const least=bankConfig.dealer.minimum+route.platformCents,order=(amount:number)=>({entityOrders:[{id:1,month:s.meta.monthIndex,action:'capitalize' as const,amount}]});
+  expect(engine.submitDecisions(s,order(least-1)).ok).toBe(false);
+  expect(engine.submitDecisions(s,order(least)).ok).toBe(true);
+ });
+ it('refuses the subsidiary without a holding company, and asks for no size',()=>{
+  const s=b.opening();
+  expect(engine.submitDecisions(s,{business:{id:1,month:1,action:'launch',terms:company}}).ok).toBe(false);
+  expect(engine.submitDecisions(s,{business:{id:1,month:1,action:'launch',terms}}).ok).toBe(true);
+ });
+ it('launches a partner in three months, prices a lift-out and leaves a purchase a proposal',()=>{
+  const earliest=(t:BusinessTerms)=>{const s=b.launch(t);return need(line(s).earliest)-need(line(s).filed);};
+  expect(earliest({...terms,route:partner})).toBe(3+3);
+  expect(earliest({...terms,route:{mode:'liftout',producers:1,rampMonths:2,signingCents:5000000,guaranteesCents:5000000,portableClients:4,disputeRisk:.1,attrition:.2}})).toBe(3+6);
+  const buy=b.launch({...terms,route:{mode:'buy',seller:'seller',priceCents:5000000,incomingBookCents:5000000,integrationCents:1000000,integrationRisk:.1}});
+  play(buy,14);
+  expect(['marketplace','expired']).toContain(line(buy).status);
+  expect(buy.entityBooks).toBeUndefined();
+ });
+ it('refuses a wrong agreement, a repeated line and a declined or lapsed one',()=>{
+  const s=b.opening(),launch=(t:unknown,id=1)=>engine.submitDecisions(s,{business:{id,month:1,action:'launch',terms:t as BusinessTerms}}).ok;
+  expect(launch({line:'muniDealer',route})).toBe(false);
+  expect(launch({...terms,line:'treasury'})).toBe(false);
+  expect(launch({...terms,underwriter:{...mandate,msrb:false}})).toBe(false);
+  expect(launch(terms)).toBe(true);
+  play(s);
+  expect(engine.submitDecisions(s,{business:{id:2,month:2,action:'launch',terms}}).ok).toBe(false);
+  for(const underwriter of [{...mandate,accepted:false},{...mandate,expires:6}]){
+   const x=b.launch({...terms,underwriter});
+   play(x,10);
+   if(line(x).status==='expired'){sign(x,{business:{id:1,month:x.meta.monthIndex,action:'renew'}});play(x);}
+   expect(line(x)).toMatchObject({status:'refused',effective:null});
+  }
+ });
+ it('cancels before it takes effect, and suspends, renews and restarts only on the player’s word',()=>{
+  const gone=b.launch();
+  sign(gone,{business:{id:1,month:gone.meta.monthIndex,action:'cancel'}});play(gone);
+  expect(line(gone).status).toBe('cancelled');
+  const s=b.working({...terms,underwriter:{...mandate,expires:20}});
+  while(line(s).status==='effective')play(s);
+  expect(last(s).month).toBe(20);
+  expect(last(s).evidence.reason).toBe('suspended');
+  const [x]=ask(s,{security:'go',par:300000000});
+  expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(x))]}}).ok).toBe(false);
+  expect(engine.submitDecisions(s,{business:{id:1,month:s.meta.monthIndex,action:'restart'}}).ok).toBe(false);
+  b.send(s,{renew:{clearing:mandate.clearing,expires:60,accepted:true}});
+  expect(line(s).status).toBe('suspended');
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'restart'}});play(s);
+  expect(line(s).status).toBe('effective');
+  expect(last(s)).toMatchObject({expires:60,evidence:{reason:''}});
+ });
+ it('settles what was signed though authority is lost the same month, and signs nothing after',()=>{
+  const s=b.working(),[x]=ask(s,{security:'go',par:300000000});
+  sign(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(x))]}});
+  // The desk's own steps of a month, with the examiners' news between the signature and the closing.
+  const mid=engine.load(engine.save(s));
+  lockUnderwriting(c,mid);
+  expect(desk(mid).plan?.deals).toHaveLength(1);
+  line(mid).status='suspended';
+  clearUnderwriting(mid,null);costUnderwriting(c,mid);settleUnderwriting(c,mid,null);
+  expect(last(mid)).toMatchObject({fee:1800000,bought:300000000,failed:'',offers:[]});
+  expect(last(mid).placed.map(p=>[p.issuer,p.allotment,p.sold])).toEqual([[need(x).issuer,300000000,255000000]]);
+  play(s);
+  const held=last(s).inventory;
+  line(s).status='suspended';
+  const [y]=ask(s,{security:'go',par:300000000});
+  expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(y))]}}).ok).toBe(false);
+  play(s);
+  expect(last(s)).toMatchObject({deals:[],bought:0,fee:0});
+  // The bonds already bought are still paid their coupons, sold and marked.
+  expect(held).toBeGreaterThan(0);
+  expect(last(s).interest).toBeGreaterThan(0);
+  expect(last(s).inventory).toBeLessThan(held);
+ });
+ it('grants a line its own list and nothing of another’s',()=>{
+  for(const security of ['go','revenue','conduit','corporate','equity'] as const)for(const well of [true,false])for(const id of ['muniDealer','muniDealerCompany'])
+   expect(permits(c,id,'underwriting',security,well)).toBe(security==='go'||security==='revenue'&&well);
+  for(const id of ['brokerDealer','networking','securitization','syndications','customerSwaps'])
+   for(const security of ['go','revenue','corporate'] as const)expect(permits(c,id,'underwriting',security,true)).toBe(false);
+  expect(q.eligible.always).not.toContain('revenue');
+ });
+ it('leaves the desk without bonds or staff after a runoff that pays severance once',()=>{
+  const s=b.working(),[x]=ask(s,{security:'go',par:300000000});
+  b.send(s,{takes:[take(need(x))]});
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});
+  play(s,4);
+  const d=desk(s),wages=Math.round(85000000*1.32/12);
+  expect(wages).toBe(9350000);
+  expect(d.history.slice(-3).map(h=>h.payroll)).toEqual([wages,wages*4,0]);
+  expect(d.completed).toBe(last(s).month);
+  expect(s.bank.underwriting?.positions).toEqual([]);
+  engine.load(engine.save(s));
+ });
+});
