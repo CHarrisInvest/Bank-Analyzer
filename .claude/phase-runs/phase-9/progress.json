@@ -2,8 +2,12 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 487,
-  "lock": null,
+  "sequence": 488,
+  "lock": {
+    "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
+    "started": "2026-12-23T18:29:25.200Z",
+    "heartbeat": "2026-12-23T18:29:25.935Z"
+  },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "447849557a228119f47a1684fb422b53361ca585",
   "files": [],
@@ -3978,8 +3982,8 @@
     "ciCheck": "158815217523",
     "nextAction": "Stage 27 is DONE and its receipt is committed. Start Stage 28 from the phase-9 tip only on the owner's explicit /run-phase 9 in a new session"
   },
-  "parent": "5046a86585df346e5d5e976559a484950952c7a9",
-  "event": "reconcile",
-  "nonce": "995d08e0-3f68-4fb7-920f-609cfb302963",
-  "recordedAt": "2026-12-23T17:53:50.872Z"
+  "parent": "6b314f9fd21af3021800dd1dd5ca81c0ee21859e",
+  "event": "acquire",
+  "nonce": "53363433-1fd8-468d-a7b4-5c0b82008b88",
+  "recordedAt": "2026-12-23T18:29:25.935Z"
 }
