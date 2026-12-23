@@ -1,0 +1,13 @@
+// The stage's base commit, no line of Stage 28: a financial holding company whose bank is under an informal action when a finding falls past due.
+const R='/tmp/claude-0/s/672673455311/scratchpad/base28/denovo/packages/';
+const {bankConfig,CRA_RATINGS,FINDING_KINDS}=await import(R+'config/src/index.ts');
+const {createEngine}=await import(R+'sim/src/index.ts');const {setup}=await import(R+'sim/bin/servicing.ts');
+const e=createEngine(bankConfig,{checkInvariants:true}),s=e.newGame({...setup,charter:'national'}),play=(n=1)=>e.advance(s,{target:{months:n},stopOn:[]});
+const sign=(p:any)=>{const r=e.submitDecisions(s,p);if(!r.ok)throw Error(JSON.stringify(r));};
+sign({filings:{bhc:true}});play(4);
+s.supervision.ratings.fill(2);s.cra.ratings[0]=CRA_RATINGS.indexOf('satisfactory')+1;s.supervision.nextExam=99;s.supervision.reportDue=-1;
+sign({filings:{fhc:true}});play(3);
+const m=s.meta.monthIndex;s.enforcement.action=1;
+const kind=FINDING_KINDS.indexOf('bsa');s.compliance.strength.fill(0);for(const k of [0,1,2,kind])s.supervision.findings.push({id:900+k,kind:k,found:m-3,opened:m-2,deadline:m,met:0,status:1,closed:-1} as any);
+console.log('month',m,'fhc since',s.organization.fhcSince,FINDING_KINDS);
+try{play();console.log('played, action',s.enforcement.action);}catch(x:any){console.log('THROWS',x.message,'action',s.enforcement.action);}

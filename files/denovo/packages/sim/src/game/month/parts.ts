@@ -218,5 +218,8 @@ export const WAREHOUSE = 10;
 /** Capital markets desks: what investors order of the month's issues, and who asks about the next month's (13 to 17 follow `NDFI`). */
 export const ORDER_BOOK = 18;
 export const MANDATES = 19;
+/** The same two draws for the investment bank (catalog 32): a municipal desk hears the same clients whether or not there is one. */
+export const BANK_ORDERS = 20;
+export const BANK_MANDATES = 21;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;

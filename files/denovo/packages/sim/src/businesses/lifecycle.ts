@@ -4,6 +4,7 @@ import {discharged,submitLicense,reviewLicense} from './agency-license';
 import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './agency';
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
+import {bankerBars} from './capital-markets';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -136,7 +137,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     }
     if(prior.terms.underwriter&&request.action==='restart'){
       const d=state.entityBooks?.underwriters?.find(x=>x.id===prior.id),last=d?.history.at(-1);
-      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||state.incidents.tail)return reject();
+      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||state.incidents.tail||bankerBars(catalog,state,prior).length)return reject();
     }
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);
@@ -241,6 +242,7 @@ export function step(catalog: Catalog, regional: RegionalModel | null, state: Ga
     if(c.terms.issuing&&month>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.trust&&c.reviews.some(r=>r.kind==='powers'&&r.due<=month))bars.push(...trustBars(catalog,state,c));
     if(c.terms.wealth&&(c.status!=='queued'||action))bars.push(...wealthBars(catalog,state,c));
+    bars.push(...bankerBars(catalog,state,c));
     if (action === 'restart') {
       if(c.terms.cards && month>=c.terms.cards.expires)bars.push('issuer contract expired');
       if (consent && !bars.length) {
@@ -333,7 +335,7 @@ export function recheck(catalog: Catalog, regional: RegionalModel | null, state:
     if(c.terms.warehouse&&c.terms.warehouse.expires<=state.meta.monthIndex)bars.push('Warehouse agreement expired');
     if((c.terms.platform||c.terms.ndfi||c.terms.abl||c.terms.warehouse||c.terms.correspondent)&&state.incidents.tail)bars.push('Settlement interrupted. Review before restarting.');
     if(c.terms.correspondent&&c.terms.correspondent.expires<=state.meta.monthIndex)bars.push("Correspondent agreement expired");
-    bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c));
+    bars.push(...agencyBars(state,c),...issuerBars(catalog,state,c),...trustBars(catalog,state,c),...wealthBars(catalog,state,c),...bankerBars(catalog,state,c));
     if(c.terms.issuing&&state.meta.monthIndex>=c.terms.issuing.expires)bars.push('processor expired');
     if(c.terms.cards && state.meta.monthIndex>=c.terms.cards.expires)bars.push('issuer contract expired');
     if (c.jurisdiction !== state.setup.homeState) bars.push('Jurisdiction changed');

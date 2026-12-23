@@ -1,5 +1,5 @@
 import {invalidSwaps} from './swaps';
-import {invalidUnderwriting} from './capital-markets';
+import {bankerBars,invalidUnderwriting} from './capital-markets';
 import {invalidSyndications} from './syndications';
 import {invalidTrusts} from './securitization';
 import {dealerStanding} from './dealer';
@@ -65,6 +65,7 @@ export function businessProblem(catalog: Catalog, state: GameState, projection =
     if(c.terms.agency&&c.terms.agency.state!==c.jurisdiction)return invalid;
     if(c.relicensing&&invalidLicenses(catalog,state,c,next,ids))return invalid;
     if(c.terms.wealth?.dealer&&c.status==='effective'&&(dealerStanding(catalog,state,c.id)?.excess??0)<0)return invalid;
+    if(c.status==='effective'&&bankerBars(catalog,state,c).length)return invalid;
     const election=brokerProgram(c.terms.wealth)?.annuity;
     const direct=election?.agencyId;
     if(direct&&!b.cases.some(x=>x.id===direct&&x.id<c.id&&x.terms.agency&&matchesCarriers(x.terms.agency,election)&&x.effective!==null))return invalid;

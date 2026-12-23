@@ -193,7 +193,7 @@ const USAGE = [
   "  --loan-market-example follows one loan bought from another invented bank from the tape to its discharge, both books side by side.",
   "  --loan-market-history <years> plays the same banks for years: how many titles there are, and their share of the save.",
   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
-  "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer.",
+  "  --capital-markets-example signs, prices and carries municipal issues at a bank's department and a holding company's dealer, then works a client of each kind at an investment bank.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
   "  --securitization-example follows bank-owned pools through placement and runoff.",
@@ -490,7 +490,7 @@ if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
   console.log(JSON.stringify(args["loan-market-example"]?example():history(years),null,1));process.exit(0);
 }
 if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
-if(args["capital-markets-example"]){const {example}=await import("./capital-markets");console.log(JSON.stringify(example()));process.exit(0);}
+if(args["capital-markets-example"]){const [{example},bank]=await Promise.all([import("./capital-markets"),import("./investment-bank")]);console.log(JSON.stringify([...example(),...bank.example()]));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["securitization-example"]){const {example}=await import("./securitization");console.log(JSON.stringify(example()));process.exit(0);}

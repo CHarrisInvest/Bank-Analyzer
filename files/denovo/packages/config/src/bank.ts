@@ -2,6 +2,7 @@ import { loanMarket, type LoanMarketConfig } from './loan-market';
 import {syndications} from './syndications';
 import {swaps} from './swaps';
 import {capitalMarkets} from './capital-markets';
+import {investmentBank} from './investment-bank';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -141,6 +142,8 @@ export interface BankConfig {
   readonly swaps:typeof swaps;
   /** Catalog 32–33: desks that underwrite clients' securities. */
   readonly capitalMarkets:typeof capitalMarkets;
+  /** Catalog 32's own figures: all securities, placements and advice. */
+  readonly investmentBank:typeof investmentBank;
   readonly syndications:typeof syndications;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
@@ -255,6 +258,7 @@ export const bankConfig: BankConfig = {
   correspondent,
   swaps,
   capitalMarkets,
+  investmentBank,
   syndications,
   securitization,
   equipment:equipmentConfig,

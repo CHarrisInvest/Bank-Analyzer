@@ -1,4 +1,5 @@
 import {exemptCoupons} from './capital-markets';
+import {isDealer} from './dealer';
 import {heldByBank} from './merchant';
 import {trustAssets,leaseGain,leaseTiming} from './books';
 import {trustClaims} from './trust';
@@ -252,7 +253,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
           (!packet && !authorized(o, false))
         )
           return invalid;
-        if(b.terms.wealth?.dealer&&(o.action==='advance'||o.action==='distribute'||
+        if(isDealer(b.terms)&&(o.action==='advance'||o.action==='distribute'||
           (m===x.since&&o.amount<c.config.dealer.minimum+exposure(b.terms.route))))return invalid;
         count++;
         if (o.action === 'commit') {

@@ -469,7 +469,7 @@ export function registerSyndications(bank:BankConfig,chart:ChartOfAccounts){
    }
   }}]])});
 }
-import {municipalLines} from '@denovo/config';
+import {bankingLine,municipalLines} from '@denovo/config';
 /** Catalog 33. A desk of its own registration sells clients' municipal issues; the class of the bank's own bonds prices and weighs them. Size is advice. */
 export function registerUnderwriters(bank:BankConfig,chart:ChartOfAccounts){
  const q=bank.capitalMarkets,products=Object.values(q.securities),kpis=['mandates','underwritten','fee','inventory','loss'];
@@ -487,7 +487,7 @@ export function registerUnderwriters(bank:BankConfig,chart:ChartOfAccounts){
    capital:{method:'rwa',riskWeight:bank.securities.classes.find(x=>x.id===q.securities.go)?.riskWeight??1},
    macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}};
  });
- return businessCatalog(lines,bank,chart,{templates:new Map([['underwriting',['financeOfficer','opsSpecialist']]]),
+ return [...businessCatalog(lines,bank,chart,{templates:new Map([['underwriting',['financeOfficer','opsSpecialist']]]),
   approvals:[],macro:[],engines:new Map([['capitalMarkets',{family:'capitalMarkets',entities:['bank','bhc_sub'],
   modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',inventory:'asset',fees:'noninterestIncome',gains:'noninterestIncome',coupons:'interestIncome'},
   effects:[],kpis,validate(line){
@@ -497,5 +497,26 @@ export function registerUnderwriters(bank:BankConfig,chart:ChartOfAccounts){
     const x=bank.securities.classes.find(x=>x.id===id);
     if(!x||x.sector!=='municipal'||x.tax==='taxable'||q.flow.months.some(n=>n<x.minMaturityMonths||n>x.maxMaturityMonths))throw Error('Unsupported municipal class '+id);
    }
+  }}]])}),...investmentBank(bank,chart)];
+}
+/** Catalog 32. A broker-dealer of a financial holding company underwrites bonds and shares, places debt as agent and advises on sales of companies. Size is advice. */
+function investmentBank(bank:BankConfig,chart:ChartOfAccounts){
+ const q=bank.investmentBank,products=[q.bond],kpis=['mandates','underwritten','placed','advised','fee','inventory','loss','netCapital'];
+ const p=bank.authority.profiles.find(p=>p.id===bankingLine),accounts={cash:bank.coa.roles.cash,inventory:'1350',fees:'7188',gains:'7189',coupons:'4228'};
+ if(!p||p.power!=='registered'||p.entity!=='fhc_sub')throw Error('Missing broker-dealer registration');
+ return businessCatalog([{schemaVersion:1,id:p.id,name:'Investment banking',family:'capitalMarkets',entity:p.entity,
+  legalGates:[{kind:'structure',value:'fhc',message:'Financial holding company required'},{kind:'license',value:'finra',message:'Broker-dealer registration required'}],approvals:[],
+  licenses:[{name:'finra',cost:bank.dealer.filing/100,delayMonths:bank.dealer.membership}],
+  recommendation:{minAssets:q.advice/100,note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
+  delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
+  products,accounts,volumeMetric:'dollars',revenueModel:{engine:'investmentBanking',params:{payout:q.payout,completion:q.completion.likely}},
+  staffing:{templateId:'banking'},costs:{fixed:{desk:q.platform/100},perUnit:{position:q.monitor/100},steps:[]},capital:{method:'statutory'},
+  macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'revenue',cycleSensitivity:bank.profit.cycleDiscount}}],bank,chart,{
+  templates:new Map([['banking',['financeOfficer','opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['investmentBanking',{family:'capitalMarkets',entities:['fhc_sub'],
+  modes:['partner','build','liftout','buy'],metric:'dollars',products,accounts:{cash:'asset',inventory:'asset',fees:'noninterestIncome',gains:'noninterestIncome',coupons:'interestIncome'},
+  effects:[],kpis,validate(line){
+   const x=bank.securities.classes.find(x=>x.id===q.bond),at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.callReport?.line;
+   if(at(String(line.accounts.fees))!=='RI 5.d.(2)'||at(String(line.accounts.coupons))!=='RI 1.e')throw Error('Expected RI 5.d.(2) and RI 1.e');
+   if(!x||x.sector!=='corporate'||x.tax!=='taxable'||q.flow.kinds.some(k=>k.kind==='underwriting'&&k.security==='corporate'&&k.months.some(n=>n<x.minMaturityMonths||n>x.maxMaturityMonths)))throw Error('Unsupported corporate class '+q.bond);
   }}]])});
 }

@@ -16,7 +16,7 @@ import {lockServicing,postServicing} from '../../businesses/servicing';
 import {lockMortgage,mortgageCosts} from '../../businesses/mortgage';
 import {lockAllocation} from '../../businesses/profit';
 import { lock, compete, postService, refresh } from '../../businesses/clearing';
-import { MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
+import { BANK_MANDATES, BANK_ORDERS, MANDATES, ORDER_BOOK, NDFI, ABL, WAREHOUSE, RESPONDENTS,type MonthWork } from './parts';
 import { closeEntities } from '../../businesses/books';
 import { settleEntities } from '../../businesses/settle';
 import type { GameState } from '../state';
@@ -70,8 +70,8 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (work.loans.bids && !work.loans.bystander) clearPrimaryLoans(catalog, s, work.loans.bids);
         else if(s.entityBooks?.syndications)clearSyndications(catalog,s);
         if(s.entityBooks?.underwriters){
-          const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',ORDER_BOOK):null;
-          clearUnderwriting(s,rng?()=>rng.uniform():null);
+          const draws=(key:number)=>{const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',key):null;return rng?()=>rng.uniform():null;};
+          clearUnderwriting(s,draws(ORDER_BOOK),draws(BANK_ORDERS));
         }
         if(s.entityBooks?.swaps)clearSwaps(catalog,s);
         const book = s.entityBooks?.services;
@@ -119,9 +119,9 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     corporate: [
       (s, ctx) => {
-        const asking=s.entityBooks?.underwriters&&ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',MANDATES):null;
-        const ask=asking?()=>asking.uniform():null;
-        const asked=s.entityBooks?.underwriters?settleUnderwriting(catalog,s,ask,'subsidiary'):1;
+        const asking=(key:number)=>{const rng=s.entityBooks?.underwriters&&ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',key):null;return rng?()=>rng.uniform():null;};
+        const ask=asking(MANDATES);
+        const asked=s.entityBooks?.underwriters?settleUnderwriting(catalog,s,ask,'subsidiary',1,asking(BANK_MANDATES)):1;
         settleEntities(catalog, regional, s, ctx);
         settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);

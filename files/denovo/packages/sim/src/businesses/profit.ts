@@ -1,5 +1,6 @@
 import {team} from './capital-markets';
-import {merchantLines} from '@denovo/config';
+import {netCapitalOf,type Position} from './capital-markets-book';
+import {bankingLine,merchantLines} from '@denovo/config';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';
@@ -109,8 +110,12 @@ function pack({ month, target, method, rows }: Close): Archive {
   return { month, target, method, keys, data: Float64Array.from(data),...(merchantLoss.length?{merchantLoss}:{}),...(ndfiLoss?{ndfiLoss}:{}),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
 }
 function headcount(c:Catalog,s:GameState,id:number,seats:number){
- return team(c,s.businesses.cases.find(b=>b.id===id)?.terms.route.mode==='partner',seats).reduce((n,x)=>n+x,0);
+ const terms=s.businesses.cases.find(b=>b.id===id)?.terms;
+ return team(c,terms?.route.mode==='partner',seats,terms?.line).reduce((n,x)=>n+x,0);
 }
+/** Broker-dealers hold the larger of the economic charge and what their net capital rule takes. */
+const STATUTORY=['brokerDealer',bankingLine];
+const statutory=(c:Catalog,book:readonly Position[])=>{const n=netCapitalOf(c,0,book);return n.required+n.haircut;};
 function derive(c: Catalog, rows: Fact[], target: number) {
   for (const f of rows) {
     f.space = f.fte * c.config.operations.headquarters.squareFeetPerSeat;
@@ -119,7 +124,7 @@ function derive(c: Catalog, rows: Fact[], target: number) {
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
-    f.capital = f.line==='brokerDealer'?Math.max(round(f.rwa*target),f.deduction)+f.operational:
+    f.capital = STATUTORY.includes(f.line)?Math.max(round(f.rwa*target),f.deduction)+f.operational:
       round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
     if((f.product==='abl'&&f.line==='abl')||(f.product==='ndfi_warehouse'&&f.line==='warehouse_lending'))
@@ -167,7 +172,7 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production,nd
   }
   for(const {i,value} of deductions??[]){
     const f=rows[i];
-    if(!f||!['servicing','brokerDealer'].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
+    if(!f||!['servicing',...STATUTORY].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
     f.deduction=value;
   }
   let prior = -1;
@@ -718,8 +723,9 @@ export function capture(
     const underwriter=s.entityBooks?.underwriters?.find(d=>d.id===x.scope)?.history.at(-1);
     if(underwriter&&underwriter.month===month){
       const h=underwriter;
-      f.transactions=h.placed.length+h.sales.length;f.fte=headcount(c,s,x.scope,h.seats);
+      f.transactions=h.placed.length+h.sales.length+(h.advised?.length??0);f.fte=headcount(c,s,x.scope,h.seats);
       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
+      if(f.line===bankingLine)f.deduction=statutory(c,h.book);
     }
     rows.push(f);
     const fee = x.history.at(-1)?.fee ?? 0;
@@ -989,7 +995,7 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===(own?.id??1)&&f.product==='business.'+d.id);
         // The commitment that opened the desk was expensed the month before its first close. A subsidiary also pays for an advance.
         const fee=own?.history.find(h=>h.period===i)?.fee??0;
-        if(!f||f.interestIncome!==a.interest||f.noninterestIncome!==a.fee+a.trading||f.balance!==a.inventory||f.payout!==a.payout||
+        if(!f||f.deduction!==(f.line===bankingLine?statutory(c,a.book):0)||f.interestIncome!==a.interest||f.noninterestIncome!==a.fee+a.trading||f.balance!==a.inventory||f.payout!==a.payout||
           f.noninterestExpense!==a.cost+a.execution+a.payout+fee||!own&&f.cash!==a.cash-a.cost)return 'Invalid underwriting attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
