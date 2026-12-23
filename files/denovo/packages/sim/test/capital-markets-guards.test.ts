@@ -201,6 +201,18 @@ describe('what a save may say a close was',()=>{
   spoil('bounds before any were set',h=>{need(h[0]).policy.commitment=1;});
   spoil('an exception nobody signed',h=>{need(h.at(-1)).policy.override=true;});
  });
+ it('numbers clients in turn in the worker’s copy too, and lets none ask a desk that is winding down',()=>{
+  const s=b.working(),off=(x:GameState,packet:boolean)=>invalidUnderwriting(c,x,packet,false);
+  ask(s,{security:'go',par:150000000},{security:'go',par:150000000});
+  expect(off(s,true)).toBe(false);
+  need(last(s).offers[1]).issuer++;
+  expect(off(s,true)).toBe(true);
+  ask(s);
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});play(s);
+  expect(off(s,false)).toBe(false);
+  ask(s,{security:'go',par:150000000});
+  expect(off(s,false)).toBe(true);
+ });
  it('lets who decides change between orders, and an exception for a month leave the standing terms',()=>{
   const s=b.working();
   sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:bounds}});play(s);
