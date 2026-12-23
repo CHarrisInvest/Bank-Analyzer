@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 526,
+  "sequence": 527,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T21:31:42.803Z"
+    "heartbeat": "2026-12-23T21:41:02.124Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "cdd6116de076c2679d0bc01f31e591242dab004a",
@@ -2807,6 +2807,13 @@
       "sha256": "ba10c5bd7fdc3b669334180d9167985a7405aa14ab80d5b50ee9298ed429fcab"
     },
     {
+      "path": "s28-f1-handoff.md",
+      "mode": "100644",
+      "blob": "fc0b818fed62264525b6e659a1deda2926ee7b65",
+      "bytes": 8243,
+      "sha256": "3ed03f7514510841ae3e57f03e8e5cf4a521045474f8969c67c1107f222d2fea"
+    },
+    {
       "path": "s28-fix1.md",
       "mode": "100644",
       "blob": "fa46fcc274cc594040f2c81554b73f383a5b4986",
@@ -2825,9 +2832,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "FIXING",
-    "unit": "A municipal dealer",
-    "role": "builder",
+    "status": "REVIEWING",
+    "unit": "A municipal dealer (re-review); B in a side copy",
+    "role": "reviewer",
     "completedUnits": [],
     "fixAttemptsUsed": 1,
     "checks": [],
@@ -2856,19 +2863,19 @@
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md.",
       "STATUS open items 25-29, added by Stage 27; 24 is closed. See STATUS.md for each destination",
       "Stage 28 due checks: STATUS items 6, 8 and 26; 9.P1c trading test as checklist E6",
-      "N7 of s28-rA-report.md: swaps.ts may refuse a save made after a swap order and a later runoff or restart in the same month (read, not run). Reproduce in round 1; inherited line, so placed in STATUS open items if confirmed.",
       "Closed by the owner on 23 December 2026: a nonbank municipal dealer (ID 33) needs municipal registration only. See owner-answers-s28-s29.md.",
-      "Source checks with the owner for Stage 29: treatment of an insurer capital in the group (recalled as 12 CFR 217.22(b)(3)) and whether an insurer ends the small holding company exemption."
+      "Source checks with the owner for Stage 29: treatment of an insurer capital in the group (recalled as 12 CFR 217.22(b)(3)) and whether an insurer ends the small holding company exemption.",
+      "Inherited, reproduced in round 1: a save made after a swap order and a later runoff or restart in the same month does not load until the month is played (customerSwaps, swapOffice). syndications.ts has the same pattern by reading only. See s28-f1-handoff.md N7. To STATUS open items at integration; not changed here because Stages 1-25 are not reopened."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh builder fA1 at work on round 1. Then re-review unit A and, beside it in a side copy, build unit B from s28-b-brief.md"
+    "nextAction": "Fresh re-review rA2 of unit A on this candidate, and builder b1 of unit B in side copy b (patches s28-b-side-*.txt against the candidate of this save). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "be70a9bcf0b2801d1c2459bd0882a4d676ffa6bc",
+  "parent": "4d41fc9dc17392b70f4ca63ea340919bc291abfb",
   "event": "save",
-  "nonce": "75206027-c36b-45bb-a2d5-f3ad0ac338db",
-  "recordedAt": "2026-12-23T21:31:42.803Z"
+  "nonce": "50f87a54-3802-4700-87c3-e2fabb7634e8",
+  "recordedAt": "2026-12-23T21:41:02.124Z"
 }
