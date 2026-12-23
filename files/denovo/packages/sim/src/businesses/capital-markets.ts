@@ -1,5 +1,5 @@
 import {underwriterOrder,underwriterPolicy,type BusinessCase,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
-import {credit,debit,entriesBetween,journalFrom,openPeriod,periodRecord,post,type Ledger} from '../accounting/ledger';
+import {credit,debit,entriesBetween,journalFrom,openPeriod,OPENING_PERIOD,periodRecord,post,type Ledger} from '../accounting/ledger';
 import {leafOf} from '../accounting/coa';
 import type {Catalog} from '../bank/catalog';
 import {fundingMix} from '../bank/liquidity';
@@ -287,6 +287,8 @@ function invalidOffers(c:Catalog,h:Close,taking:boolean,seen:Set<number>){
   return bad;
  });
 }
+/** A month's record, where this copy of the books has it: a forecast packet drops the oldest, and a desk that wound down long ago closed in one of those. */
+const recordOf=(l:Ledger,m:number)=>l.periods[m-(l.firstPeriod??OPENING_PERIOD)];
 const REASONS=['','suspended','Documentation','Hiring','Funding interruption','Supervisory hold','Pre-action capital or supervision'];
 /** What the desk knew at lock, as far as the close itself, the one before it and the entity's books still say it. */
 function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefined,out:boolean){
@@ -302,9 +304,9 @@ function invalidEvidence(c:Catalog,s:GameState,d:Desk,h:Close,prev:Close|undefin
  if(s.macro&&ago<s.macro.historyRows&&!same(h.rates,pastRatesOf(c.macro,s.macro).at(ago)))return true;
  if(!s.macro||ago+YEAR<s.macro.historyRows?h.busy!==activity(c,h.rates,climate(c,s,h.rates,ago)):!(h.busy>=q.climate.least&&h.busy<=q.climate.most))return true;
  if(!e.cash)return false;
- const child=childOf(s,d.id),l=child?.ledger??s.bank.ledger;
- if(m-1<(l.firstPeriod??0))return false;
- const at=(code:string)=>Number(periodRecord(l,m-1).closing[leafOf(c.chart,code)]),{cash,accruedExpenses,accruedInterestPayable}=c.roles;
+ const child=childOf(s,d.id),l=child?.ledger??s.bank.ledger,close=recordOf(l,m-1);
+ if(!close)return false;
+ const at=(code:string)=>Number(close.closing[leafOf(c.chart,code)]),{cash,accruedExpenses,accruedInterestPayable}=c.roles;
  if(child){
   const tax=child.history.find(x=>x.period===m-1)?.tax.payable;
   return tax!==undefined&&e.cash!==at(cash)-tax+at(accruedExpenses)+at(accruedInterestPayable)-h.cost;
@@ -375,7 +377,9 @@ export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:bo
   const l=owner===1?s.bank.ledger:s.entityBooks?.children.find(x=>x.id===owner)?.ledger;
   if(!l)return true;
   if(m<(l.firstPeriod??0)||tick&&m!==next-1)continue;
-  const r=periodRecord(l,m);
+  const r=recordOf(l,m);
+  if(!r&&packet)continue;
+  if(!r)return true;
   if([INVENTORY,FEES,GAINS,EXEMPT].some((code,i)=>(i?r.activity:r.closing)[leafOf(c.chart,code)]!==Number(want[i])+0))return true;
  }
  return !same(s.bank.underwriting,published(s,next-1));
