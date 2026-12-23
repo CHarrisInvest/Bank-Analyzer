@@ -81,7 +81,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     // delta already removes the whole receivable on consolidation.
     if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other - held };
     return item;
-  }), ...unsold.map(x => ({ id: x.id, exposure: x.exposure, weight: x.risk / x.exposure }))],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
+  }), ...unsold],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
   const { items, riskWeightedAssets: rwa, tier1, cet1, tier2, totalCapital, deducted, deductedTimingDta } = base;
   const leverageAssets = averageAssets - deducted;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);

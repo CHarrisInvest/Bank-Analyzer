@@ -14,7 +14,7 @@ import {decisionsOf} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import {technologyEffects} from '../game/technology';
 import {pastRatesOf} from '../macro/rates';
-import {activity,allotment,choose,close,exemptPar,held,netCapital,permits,rwaOf,solicit,type Evidence,type Mandate,type Position} from './capital-markets-book';
+import {activity,allotment,choose,close,exemptPar,held,netCapital,permits,riskWeight,solicit,type Evidence,type Mandate,type Position} from './capital-markets-book';
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
@@ -329,8 +329,9 @@ function live(d:Desk,h:Close){
 /** A subsidiary's inventory for the group's risk weights, which know the securities and not only the account. */
 export function childInventory(c:Catalog,books:GameState['entityBooks'],month:number){
  const own=(books?.underwriters??[]).filter(d=>books?.children.some(x=>x.scope===d.id));
- return own.map(d=>{
+ return own.flatMap(d=>{
   const book=d.history.findLast(h=>h.month===month)?.book??[];
-  return {id:'underwriting:'+d.id,exposure:held(book),risk:rwaOf(c,book)};
+  return [...new Set(book.map(x=>riskWeight(c,x)))].sort((a,b)=>a-b).map(weight=>
+   ({id:'underwriting:'+d.id+':'+weight,exposure:held(book.filter(x=>riskWeight(c,x)===weight)),weight}));
  }).filter(x=>x.exposure);
 }

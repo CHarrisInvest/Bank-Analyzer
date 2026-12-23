@@ -4,8 +4,11 @@ import type {UnderwriterPolicy} from '@denovo/config';
 import {createEngine,type GameState} from '../src/index';
 import {bankConfig} from '@denovo/config';
 import {leafOf} from '../src/accounting/coa';
+import {credit,debit,post} from '../src/accounting/ledger';
 import type {MarketRates} from '../src/bank/market-rates';
 import {activity,choose,close,demand,netCapital,solicit,type Deal,type Mandate,type Position} from '../src/businesses/capital-markets-book';
+import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
+import {cents} from '../src/core/money';
 import {ask,balance,bench,bounds,child,company,desk,last,need,partner,take,terms} from '../bin/capital-markets';
 import {setup} from '../bin/servicing';
 
@@ -50,9 +53,10 @@ describe('a signed issue',()=>{
   expect(balance(engine,s.bank.ledger,'1350')).toBe(value);
   expect(h).toMatchObject({fee,trading:-loss,inventory:value,interest:0,forced:false,failed:''});
   expect(need(s.bank.capital).period).toBe(before.period+1);
-  // Next month: a coupon on what was held, a third of it sold at the bid, the rest marked again a month nearer to maturity.
+  // Next month: a coupon on what was held, a third of it sold at the bid, the rest marked again a month nearer to maturity,
+  // a sixtieth of the way down the curve to the five-year yield.
   play(s);
-  const n=last(s),again=worthOf(coupon,market,119),part=Math.floor(left*.33/500000)*500000;
+  const n=last(s),again=worthOf(coupon,.74*(.0497-(.0497-.0421)/60)+.001,119),part=Math.floor(left*.33/500000)*500000;
   const interest=Math.round(left*coupon/12),basis=Math.round(value*part/left),got=Math.round(part*again*(1-.0025)),rest=Math.round((left-part)*again*(1-.0025));
   expect(posted(s,month+1)).toEqual({'1120':interest+got,'4227':-interest,'1350':rest-value,'7189':value-got-rest});
   expect(n.sales).toEqual([{issuer:need(x).issuer,interest,par:part,basis,proceeds:got,kept:value-basis,all:false}]);
@@ -185,20 +189,34 @@ describe('what a desk may sign',()=>{
 });
 
 describe('a closing the entity cannot carry',()=>{
- it('clears every bond left at the deeper concession when cash runs short after the signature',()=>{
+ /** Signs, then loses all but `left` cents of the subsidiary's cash before 11a: the desk's own steps of a month. */
+ function short(left:number){
   const s=b.working(company),[x]=ask(s,{security:'go',par:100000000});
   sign(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(x))]}});
-  // Yields jump three points after the signature: investors take little of it.
-  shift(s,.03);play(s);
-  const h=last(s),p=need(h.placed[0]),price=worthOf(.74*.0447+.001,.74*.0747+.001,120);
-  expect(p.sold).toBe(Math.floor(100000000*(.85-25*.74*.03+.15*need(h.noise[0]))/500000)*500000);
-  expect(h.forced).toBe(true);
-  expect(p.cleared).toBe(100000000-p.sold);
-  expect(p.dumped).toBe(Math.round(p.cleared*price*.99));
-  expect(h.inventory).toBe(0);
-  expect(balance(engine,child(s).ledger,'1120')).toBeGreaterThanOrEqual(0);
-  expect(s.businesses.events.at(-1)?.message).toContain('cleared at a concession');
-  engine.load(engine.save(s));
+  lockUnderwriting(c,s);clearUnderwriting(s,null);costUnderwriting(c,s);
+  const l=child(s).ledger,gone=balance(engine,l,'1120')-left;
+  post(c.chart,l,{period:s.meta.monthIndex,phase:'opex',source:'test.loss',lines:[debit('8390',cents(gone)),credit('1120',cents(gone))]});
+  settleUnderwriting(c,s,null);
+  return {s,h:last(s),cash:balance(engine,l,'1120')};
+ }
+ it('clears every bond left at the deeper concession when cash runs short after the signature',()=>{
+  // Investors take 85%. The rest needs $150,000 and there is $100,000: it goes at a point under the market.
+  const {s,h,cash}=short(40000000);
+  expect(h).toMatchObject({forced:false});
+  expect(cash).toBe(40000000-100000000+85000000+600000-800000-120000);
+  const thin=short(10000000);
+  expect(thin.h).toMatchObject({forced:true,failed:'',inventory:0,trading:-150000});
+  expect(thin.h.placed[0]).toMatchObject({sold:85000000,cleared:15000000,dumped:14850000});
+  expect(thin.cash).toBe(10000000+600000-150000-800000-120000);
+  expect(thin.s.businesses.events.at(-1)?.message).toContain('cleared at a concession');
+  expect(s.businesses.cases[0]?.status).toBe('effective');
+ });
+ it('defaults on the closing, earns nothing and stops taking clients when even that does not pay',()=>{
+  const {s,h,cash}=short(100000);
+  expect(h).toMatchObject({failed:'Closing failed for want of cash',deals:[],fee:0,bought:0,inventory:0,cash:0});
+  expect(h.refusals.at(-1)).toMatchObject({by:'order',reason:h.failed});
+  expect(cash).toBe(100000);
+  expect(s.businesses.cases[0]?.status).toBe('suspended');
  });
 });
 

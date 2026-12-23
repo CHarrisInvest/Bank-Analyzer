@@ -56,7 +56,9 @@ export function exemptPar(book:readonly Position[]){
 }
 /** A subsidiary's net capital: its equity less the haircut on what it holds and has signed for. */
 export function netCapital(c:Catalog,equity:number,inventory:number,commitments:number){
- const haircut=Math.ceil((inventory+commitments)*c.config.capitalMarkets.limits.haircut),required=c.config.dealer.minimum;
+ // Rounded up to the cent, but not for the last bit of a product that is a whole number of cents.
+ const exact=(inventory+commitments)*c.config.capitalMarkets.limits.haircut,near=Math.round(exact);
+ const haircut=Math.abs(exact-near)<1e-6?near:Math.ceil(exact),required=c.config.dealer.minimum;
  return {equity,haircut,required,excess:equity-haircut-required};
 }
 /** The desk's part of an issue, in whole denominations: all of it, or a partner's share of a several account. */

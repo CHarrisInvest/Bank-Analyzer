@@ -1,0 +1,140 @@
+import {describe,expect,it} from 'vitest';
+import {bankConfig} from '@denovo/config';
+import {beforeUnderwriting} from './previous-books';
+import type {GameState} from '../src/index';
+import {closePeriod,credit,debit,openPeriod,post} from '../src/accounting/ledger';
+import {leafOf} from '../src/accounting/coa';
+import {measureCapital} from '../src/bank/capital';
+import {fundingMix} from '../src/bank/liquidity';
+import {collateralPosition} from '../src/bank/pledging';
+import {economicValue,shockedRates} from '../src/bank/rate-risk';
+import {ratePositions} from '../src/bank/rate-positions';
+import {municipalAdjustment} from '../src/bank/tax';
+import type {Position} from '../src/businesses/capital-markets-book';
+import {exemptPar} from '../src/businesses/capital-markets-book';
+import {cents} from '../src/core/money';
+import {workingCopy} from '../src/corporate/books';
+import {ask,balance,bench,bounds,child,company,last,need,take,terms} from '../bin/capital-markets';
+
+const b=bench(),{engine,play,sign}=b,c=engine.catalog;
+/** A department left holding part of a general obligation and part of a revenue issue. */
+function holding(){
+ const s=b.working(),[go,revenue]=ask(s,{security:'go',par:300000000},{security:'revenue',par:200000000,spread:.008});
+ b.send(s,{takes:[take(need(go)),take(need(revenue))]});
+ expect(last(s).book.map(x=>x.security)).toEqual(['go','revenue']);
+ return s;
+}
+const kept=(s:GameState,security:string)=>need(last(s).book.find(x=>x.security===security));
+
+describe('inventory in the books of the bank that signed',()=>{
+ it('weighs general obligations at 20% and revenue bonds at 50%, once, and calls neither liquid',()=>{
+  const s=holding(),cap=need(s.bank.capital),items=cap.items.filter(x=>x.id.startsWith('underwriting:'));
+  const go=kept(s,'go').value,revenue=kept(s,'revenue').value;
+  expect(items.map(x=>[x.exposure,x.weight])).toEqual([[go,.2],[revenue,.5]]);
+  expect(last(s).rwa).toBeCloseTo(.2*go+.5*revenue,6);
+  // Whatever is on the balance sheet is an item once: the residual bucket gives up exactly what is listed.
+  const without={...s.bank,underwriting:undefined} as unknown as typeof s.bank;
+  const again=measureCapital(c,{...without},cap.period,{monthsIntoQuarter:cap.monthsIntoQuarter,monthsOpen:cap.monthsOpen});
+  const other=(x:typeof cap)=>need(x.items.find(i=>i.id==='otherAssets')).exposure;
+  expect(other(again)-other(cap)).toBe(go+revenue);
+  // Sold for cash at its mark, the inventory adds all of itself to liquid assets: held, it counted for nothing.
+  const liquid=(bank:typeof s.bank)=>fundingMix(c,bank,s.rates,collateralPosition(c,bank,s.rates)).liquidAssets;
+  const ledger=workingCopy(s.bank.ledger);
+  post(c.chart,ledger,{period:openPeriod(ledger),phase:'corporate',source:'underwriting.sale',lines:[debit('1120',cents(go+revenue)),credit('1350',cents(go+revenue))]});
+  expect(liquid({...s.bank,ledger})-liquid(s.bank)).toBe(go+revenue);
+ });
+ it('counts in the 5% trading test of the community bank ratio: qualifies at the limit and not one cent over it',()=>{
+  const s=b.working(),month=openPeriod(s.bank.ledger),total=(l:typeof s.bank.ledger)=>c.chart.leaves.reduce((n,a)=>n+(a.class==='asset'?Number(l.balances[a.leaf]):0),0);
+  const limit=Math.floor(total(s.bank.ledger)*.05);
+  const status=(inventory:number)=>{
+   const ledger=workingCopy(s.bank.ledger);
+   post(c.chart,ledger,{period:month,phase:'corporate',source:'underwriting.purchase',lines:[debit('1350',cents(inventory)),credit('1120',cents(inventory))]});
+   closePeriod(c.chart,ledger);
+   return measureCapital(c,{...s.bank,ledger,cblrElected:true},month,{monthsIntoQuarter:1,monthsOpen:month}).cblr;
+  };
+  expect(status(limit)).toBe('qualifying');
+  expect(status(limit+1)).not.toBe('qualifying');
+ });
+ it('takes exempt coupons out of the federal base alone and gives up a fifth or all of their carry',()=>{
+  const s=holding(),bank={...s.bank,ledger:workingCopy(s.bank.ledger)};
+  const go=kept(s,'go').par,revenue=kept(s,'revenue').par,month=openPeriod(bank.ledger);
+  post(c.chart,bank.ledger,{period:month,phase:'accrual',source:'test.interest',lines:[debit('5120',cents(10000000)),credit('2310',cents(10000000))]});
+  const base=municipalAdjustment(c,{...bank,underwriting:{month,positions:[],interest:0,opening:{qualified:0,other:0}}});
+  const with_=municipalAdjustment(c,{...bank,underwriting:{month,positions:last(s).book,interest:123456,opening:exemptPar(last(s).book)}});
+  expect(with_.interest-base.interest).toBe(123456);
+  // $100,000 of interest expense × (20% of the bank-qualified par + all of the rest, opening and ending) ÷ average assets.
+  const assets=2*c.chart.leaves.reduce((n,a)=>n+(a.class==='asset'?Number(bank.ledger.balances[a.leaf]):0),0);
+  expect(base.carry).toBe(0);
+  expect(with_.carry).toBe(Math.round(10000000*2*(go*.2+revenue)/assets));
+  play(s);
+  const tax=need(s.closes.at(-1)).bank.tax;
+  expect(last(s).interest).toBeGreaterThan(0);
+  expect(tax.state.base-tax.federal.base).toBe(last(s).interest-tax.carry-tax.premium);
+  expect(tax.carry).toBeGreaterThan(0);
+ });
+ it('is a fixed-rate exempt position whose price moves economic value by hand figures',()=>{
+  const s=holding(),{month,positions}=need(s.bank.underwriting),x=need(positions[0]) as Position;
+  const all=ratePositions(c,s.bank,s.rates,month+1,s.settings.depositAssumptions,36);
+  const mine=all.filter(p=>p.exempt&&positions.some(x=>x.par===p.amount&&x.coupon===p.rate));
+  expect(mine).toMatchObject([{amount:x.par,rate:x.coupon,until:120,floats:false,valued:false},{until:120,passUp:.8}]);
+  const scenario={id:'up',label:'up',kind:'parallel',shift:.02} as const,shocked=shockedRates(c,s.rates,scenario);
+  const none={...s.bank,underwriting:undefined} as unknown as typeof s.bank;
+  const change=(at:typeof scenario|null)=>economicValue(c,s.bank,all,s.rates,at)-economicValue(c,none,all,s.rates,at);
+  expect(change(null)).toBeCloseTo(0,6);
+  const price=(coupon:number,y:number)=>{let v=0,d=1;for(let k=0;k<120;k++){d/=1+y/12;v+=coupon/12*d;}return v+d;};
+  const ten=need(shocked.curveYields[shocked.curveMonths.indexOf(120)]);
+  expect(ten).toBeCloseTo(.0447+.02,12);
+  const worth=positions.reduce((n,p)=>n+Math.round(p.par*price(p.coupon,p.security==='go'?.74*ten+.001:.8*ten+.0025)*.9975),0);
+  expect(change(scenario)).toBeCloseTo(worth-last(s).inventory,4);
+  expect(change(scenario)).toBeLessThan(0);
+ });
+ it('reports fees at 5.d.(2), marks at 5.c, coupons at 1.e and bonds at RC 5, and attributes them to the line without a plug',()=>{
+  const s=holding();
+  for(const method of ['revenue','rwa'] as const){
+   const view=engine.profitability(s,{method,span:'month'}),h=last(s),x=need(view.health.find(x=>x.name==='muniDealer'));
+   expect(x).toMatchObject({fees:h.fee+h.trading,interestIncome:0,payout:h.payout,direct:h.cost+h.execution+h.payout});
+   expect(x.rwa).toBeCloseTo(h.rwa,0);
+   expect(view.totals.ftp).toBe(0);
+  }
+  const at=(code:string)=>Number(need(s.bank.ledger.periods.at(-1)).activity[leafOf(c.chart,code)]);
+  expect([-at('7188'),-at('7189'),at('8110')>=last(s).payroll+last(s).payout]).toEqual([last(s).fee,last(s).trading,true]);
+  play(s,3);
+  const quarter=engine.profitability(s,{method:'revenue',span:'quarter'}),rows=need(s.entityBooks?.underwriters?.[0]).history.filter(h=>h.month>=quarter.from&&h.month<=quarter.to);
+  expect(quarter.health.find(x=>x.name==='muniDealer')?.fees).toBe(rows.reduce((n,h)=>n+h.fee+h.trading,0));
+  expect(JSON.stringify(engine.statements(s,{span:'month'}))).toContain('RI 5.d.(2)');
+ });
+});
+
+describe('inventory of the holding company’s dealer',()=>{
+ it('stays off the bank, is weighed by class at the group and taxed on its own return',()=>{
+  const s=b.working(company),[go]=ask(s,{security:'go',par:100000000});
+  b.send(s,{takes:[take(need(go))]});play(s);
+  const h=last(s),group=need(s.organization.parent?.review).capital;
+  expect(need(s.bank.capital).items.some(x=>x.id.startsWith('underwriting:'))).toBe(false);
+  expect(group.items.filter(x=>x.id.startsWith('underwriting:'))).toEqual([{id:'underwriting:1:0.2',exposure:h.inventory,weight:.2}]);
+  const tax=need(child(s).history.at(-1)).tax;
+  expect(h.interest).toBeGreaterThan(0);
+  expect(tax.state.base-tax.federal.base).toBe(h.interest);
+  const net=need(engine.businesses(s).cases[0]?.underwriting?.netCapital),haircut=Math.ceil(h.inventory*.07);
+  const equity=['3110','3120','3210'].reduce((n,code)=>n-balance(engine,child(s).ledger,code),0);
+  expect(net).toMatchObject({equity,haircut,required:25000000,excess:equity-haircut-25000000});
+  // What its regulator asks is its capital here, over 12% or so of a few risk-weighted bonds.
+  const x=need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='muniDealerCompany'));
+  expect(x.capital).toBe(25000000+haircut+x.operational);
+  for(const action of ['advance','distribute'] as const)expect(engine.submitDecisions(s,{entityOrders:[{id:1,month:s.meta.monthIndex,action,amount:1000000}]}).ok).toBe(false);
+  engine.load(engine.save(s));
+ });
+});
+
+it('leaves a game with no such desk as it was, but for five empty accounts',()=>{
+ const s=b.opening();
+ play(s,3);
+ expect(beforeUnderwriting(s).bank.ledger.balances).toHaveLength(s.bank.ledger.balances.length-5);
+ expect(s.bank.underwriting).toBeUndefined();
+ const busy=b.working(terms);
+ sign(busy,{underwriting:{id:1,month:busy.meta.monthIndex,policy:bounds}});
+ expect(()=>beforeUnderwriting(busy)).toThrow('Unexpected underwriting desk');
+ // No order buys a bond for the desk's own account: the only way in is a client's mandate.
+ expect(engine.submitDecisions(busy,{underwriting:{id:1,month:busy.meta.monthIndex,buy:[{security:'go',par:1}]} as never}).ok).toBe(false);
+ expect(bankConfig.securitization.tradingLimit).toBe(.05);
+});
