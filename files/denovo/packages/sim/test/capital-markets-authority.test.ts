@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import type {BusinessTerms} from '@denovo/config';
 import type {GameState} from '../src/index';
-import {ask,bench,bounds,company,desk,last,mandate,need,partner,route,take,terms} from '../bin/capital-markets';
+import {ask,balance,bench,bounds,child,company,desk,last,mandate,need,partner,route,take,terms} from '../bin/capital-markets';
 import {permits} from '../src/businesses/capital-markets-book';
 import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
 import {bankConfig} from '@denovo/config';
@@ -110,6 +110,28 @@ describe('municipal dealer authority',()=>{
   expect(last(s).interest).toBeGreaterThan(0);
   expect(last(s).inventory).toBeLessThan(held);
  });
+ for(const [t,grade,action] of [[terms,4,'formal'],[terms,5,'consent'],[company,4,'formal'],[company,5,'consent']] as const)
+  it('closes in the month runner what it signed before the examiners’ report suspended it: '+t.line+', '+action,()=>{
+   const s=b.working(t),[x]=ask(s,{security:'go',par:100000000}),month=s.meta.monthIndex;
+   // The report of an exam two months ago is due this month: it comes after decisions are locked.
+   s.supervision.reportDue=month;s.supervision.lastExam=month-2;s.supervision.found.fill(grade);
+   sign(s,{underwriting:{id:1,month,takes:[take(need(x))]}});
+   const copy=engine.load(engine.save(s));
+   play(s);play(copy);
+   expect(engine.hash(copy)).toBe(engine.hash(s));
+   expect(line(s).status).toBe('suspended');
+   expect(s.businesses.events.some(e=>e.month===month&&e.message.includes('suspended. '+action))).toBe(true);
+   const h=last(s);
+   expect(h).toMatchObject({fee:600000,bought:100000000,failed:'',evidence:{reason:''}});
+   // A consent order makes the bank adequately capitalized at best. Its own department then keeps nothing it could not sell.
+   const forced=t===terms&&grade===5;
+   expect(h.forced).toBe(forced);
+   expect(h.inventory>0).toBe(!forced);
+   const [y]=ask(s,{security:'go',par:100000000});
+   expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(y))]}}).ok).toBe(false);
+   play(s);
+   expect(last(s)).toMatchObject({deals:[],bought:0,fee:0,evidence:{reason:'suspended',slots:0}});
+  });
  it('grants a line its own list and nothing of another’s',()=>{
   for(const security of ['go','revenue','conduit','corporate','equity'] as const)for(const well of [true,false])for(const id of ['muniDealer','muniDealerCompany'])
    expect(permits(c,id,'underwriting',security,well)).toBe(security==='go'||security==='revenue'&&well);
@@ -128,5 +150,101 @@ describe('municipal dealer authority',()=>{
   expect(d.completed).toBe(last(s).month);
   expect(s.bank.underwriting?.positions).toEqual([]);
   engine.load(engine.save(s));
+ });
+ /** The game and a copy reloaded now, played on alike: both must stay the same game. */
+ function twins(s:GameState,months:number,then?:(x:GameState)=>void){
+  const copy=engine.load(engine.save(s));
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+  for(const x of [s,copy]){play(x,months);then?.(x);}
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+ }
+ it('winds the subsidiary down to no bonds, staff or arrears, frees the line only then, and goes on the same after a reload',()=>{
+  const s=b.working(company),[x]=ask(s,{security:'go',par:100000000});
+  b.send(s,{takes:[take(need(x))]});
+  const held=last(s).inventory,cash=()=>balance(engine,child(s).ledger,'1120'),wages=9350000;
+  expect(held).toBeGreaterThan(0);
+  const again=()=>engine.submitDecisions({...s},{business:{id:2,month:s.meta.monthIndex,action:'launch',terms:company}}).ok;
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});
+  twins(s,1);
+  // The whole position goes in the first month, at the deeper concession, with its last coupon.
+  expect(last(s)).toMatchObject({inventory:0,payroll:wages,offers:[],sales:[{issuer:need(x).issuer,all:true,kept:0}]});
+  expect(balance(engine,child(s).ledger,'1350')).toBe(0);
+  expect(desk(s).completed).toBeUndefined();
+  expect(again()).toBe(false);
+  const before=cash();
+  twins(s,1);
+  // A month's pay and three of severance, and the platform's two months of notice.
+  const months=1+bankConfig.staffing.hiring.severanceMonths,cost=wages*months+q.platform*bankConfig.profit.terminationMonths;
+  expect(months).toBe(4);
+  expect(last(s)).toMatchObject({payroll:wages*months,seats:1});
+  expect(last(s).cost-q.review).toBeLessThanOrEqual(cost);
+  expect(cash()).toBe(before-last(s).cost);
+  expect(again()).toBe(false);
+  twins(s,1);
+  const d=desk(s);
+  expect(d).toMatchObject({seats:0,completed:last(s).month});
+  expect(last(s)).toMatchObject({payroll:0,cost:0,unpaid:0,inventory:0});
+  expect(again()).toBe(true);
+  // What is left is the subsidiary's own cash. Like any subsidiary in runoff it takes no more orders.
+  const kept=cash(),rows=d.history.length;
+  for(const action of ['distribute','advance','capitalize'] as const)expect(engine.submitDecisions({...s},{entityOrders:[{id:1,month:s.meta.monthIndex,action,amount:1000000}]}).ok).toBe(false);
+  twins(s,3);
+  expect(cash()).toBe(kept);
+  expect(desk(s).history).toHaveLength(rows);
+ });
+ it('suspends a subsidiary that cannot pay its team, takes fresh equity for what it owes and restarts on the player’s word',()=>{
+  const s=b.open(company,45000000),capitalize=()=>({entityOrders:[{id:1,month:s.meta.monthIndex,action:'capitalize' as const,amount:100000000}]});
+  play(s);
+  while(!last(s).unpaid)play(s);
+  expect(line(s).status).toBe('effective');
+  play(s);
+  const owed=last(s).unpaid;
+  expect(line(s).status).toBe('suspended');
+  expect(balance(engine,child(s).ledger,c.roles.accruedExpenses)).toBe(-owed);
+  expect(engine.submitDecisions({...s},{business:{id:1,month:s.meta.monthIndex,action:'restart'}}).ok).toBe(false);
+  sign(s,capitalize());
+  twins(s,1);
+  expect(need(child(s).history.at(-1)).order).toMatchObject({action:'capitalize'});
+  play(s);
+  expect(last(s).unpaid).toBe(0);
+  // Nothing is owed any more, so equity waits for the restart like any other order.
+  expect(engine.submitDecisions({...s},capitalize()).ok).toBe(false);
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'restart'}});play(s);
+  expect(line(s).status).toBe('effective');
+  expect(engine.submitDecisions({...s},capitalize()).ok).toBe(true);
+ });
+ for(const t of [terms,company])it('converts to a partner’s account: the old desk winds down, the new one waits for its own reviews and signs its share, the same after every reload: '+t.line,()=>{
+  const s=b.open(t);
+  play(s,4);
+  const [x]=ask(s,{security:'go',par:100000000});
+  b.send(s,{takes:[take(need(x))]});
+  expect(last(s).inventory).toBeGreaterThan(0);
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:1000000}});
+  const signed=s.meta.monthIndex;
+  twins(s,1);
+  const status=()=>s.businesses.cases.map(b=>b.status);
+  expect(status()).toEqual(['runoff','review']);
+  expect(line(s).terms).toMatchObject({line:t.line,underwriter:t.underwriter,route:{mode:'partner',counterparty:'lead',bankShare:.4}});
+  // No proceeds, no client and no bond pass to the new mandate.
+  expect(last(s)).toMatchObject({inventory:0,offers:[]});
+  expect(s.entityBooks?.underwriters).toHaveLength(1);
+  twins(s,2);
+  expect(desk(s).completed).toBe(last(s).month);
+  b.clear(s);
+  // Three months of registration and three to open with a partner.
+  expect(need(line(s).effective)).toBe(signed+3+3);
+  const order=(action:'capitalize'|'commit',amount:number)=>({entityOrders:[{id:2,month:s.meta.monthIndex,action,amount}]});
+  if(t===company){sign(s,order('capitalize',200000000));play(s);}
+  sign(s,order('commit',1000000));
+  twins(s,3);
+  const fresh=()=>desk(s,1),close=()=>need(fresh().history.at(-1));
+  expect(fresh()).toMatchObject({id:2,seats:1});
+  close().offers=[{issuer:s.meta.monthIndex*1000+1,kind:'underwriting',security:'go',qualified:true,par:100000000,months:120,spread:.006}];
+  sign(s,{underwriting:{id:2,month:s.meta.monthIndex,takes:close().offers.map(take)}});
+  twins(s,1);
+  // 40% of $1,000,000, and 60 bp of it less the lead's fifth.
+  expect(close()).toMatchObject({bought:40000000,fee:192000,payroll:Math.round(35000000*1.32/12)});
+  twins(s,3);
+  expect(desk(s).history.at(-1)?.month).toBe(desk(s).completed);
  });
 });

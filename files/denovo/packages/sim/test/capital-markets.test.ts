@@ -144,6 +144,25 @@ describe('what a desk may sign',()=>{
   expect(reason({order:order([need(mandates[1])]),evidence:{...evidence,well:false}})).toEqual(['Revenue issue needs a well capitalized bank']);
   expect(reason({order:order([{...need(mandates[0]),spread:.007}])})).toEqual(['Mandate withdrawn or changed']);
  });
+ it('holds a subsidiary to a quarter of its own equity: signs the issue at the limit, refuses it one cent over, and keeps the evidence',()=>{
+  const par=225000000,s=b.working(company),equity=()=>need(need(engine.businesses(s).cases[0]?.underwriting).capital);
+  // A month with no issue costs the same as the last: fresh equity to the cent makes the close four times the issue.
+  const cost=last(s).cost,want=4*par-equity()+cost;
+  expect(want).toBeGreaterThan(0);
+  for(const short of [0,1]){
+   const x=engine.load(engine.save(s));
+   sign(x,{entityOrders:[{id:1,month:x.meta.monthIndex,action:'capitalize',amount:want-short}]});play(x);
+   expect(need(engine.businesses(x).cases[0]?.underwriting).capital).toBe(4*par-short);
+   const [o]=ask(x,{security:'go',par});
+   const h=b.send(x,{takes:[take(need(o))]});
+   expect(h.evidence.capital).toBe(4*par-short);
+   if(short)expect(h).toMatchObject({deals:[],bought:0,refusals:[{issuer:need(o).issuer,by:'order',reason:'Capital limit for one issue'}]});
+   else expect(h).toMatchObject({bought:par,forced:false,refusals:[]});
+   const bad=engine.load(engine.save(x));
+   last(bad).evidence.capital+=100;
+   expect(()=>engine.load(engine.save(bad))).toThrow();
+  }
+ });
  it('reckons a broker-dealer’s net capital to the cent, for the line whose row asks for it',()=>{
   // 7% of $1,000,000 held and $3,000,000 signed for, over $250,000.
   const equity=28000000+25000000;

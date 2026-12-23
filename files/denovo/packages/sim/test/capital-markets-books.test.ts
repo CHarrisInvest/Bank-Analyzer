@@ -138,7 +138,7 @@ describe('inventory of the holding company’s dealer',()=>{
   const copy=engine.load(engine.save(s));
   play(s,2);play(copy,2);
   expect(engine.hash(copy)).toBe(engine.hash(s));
-  expect(balance(engine,child(s).ledger,'2310')).toBe(0);
+  expect(balance(engine,child(s).ledger,c.roles.accruedExpenses)).toBe(0);
  });
  it('pays out what it has kept, after its closings and no paid-in capital, with tax owed or without',()=>{
   // A desk that costs next to nothing earns from its first issue.

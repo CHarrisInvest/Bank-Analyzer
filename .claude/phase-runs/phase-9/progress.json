@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 502,
+  "sequence": 503,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T19:23:01.019Z"
+    "heartbeat": "2026-12-23T19:25:04.375Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "9c7e04c2314c9209f8985645b6cff5921c6909ef",
+  "candidate": "a986cf8ea90b8065e9d71e0a136e41070f9a89f3",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -266,23 +266,23 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-authority.test.ts",
       "mode": "100644",
-      "blob": "df02f5638fbecfb2d9898b5296a3882dab4b54a2",
-      "bytes": 8371,
-      "sha256": "be3c4762e692cd6ebcedb32e50492d5a0ee2d5f322f8bf125eec85207c4c16ea"
+      "blob": "7bcd2437590dd00971b3e783db6dc155ba062412",
+      "bytes": 15441,
+      "sha256": "2281d958de524de85038c16789c236f318facbb6421d7970da10b9c9ca3903bd"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-books.test.ts",
       "mode": "100644",
-      "blob": "7348bc98271a0791111052acc04acb6bff27a7b2",
-      "bytes": 12710,
-      "sha256": "8ba6d736c528ae1d4d039201618c9cde894b2e5a44e748453d84bdab404af720"
+      "blob": "249d11b76441fca26150e15a929b748269a84243",
+      "bytes": 12727,
+      "sha256": "2e0664bc992cccc908016c1f3025090fde821d14e11c160b16340f2bf476a1ae"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets.test.ts",
       "mode": "100644",
-      "blob": "ce7426e0fb56e6bc026d72a40a36d3a054d5cb79",
-      "bytes": 22849,
-      "sha256": "70a904cf87503f042983057f4c3ea07ad783b2771b7edf881e7dcc640ec677ef"
+      "blob": "4779bd00da2c84c82b5ac96977910f7d90bed1c2",
+      "bytes": 24070,
+      "sha256": "7ee298fcf479c916f5f4f9c33f3511d2525592158712312d8f685a188a25a2da"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -2763,8 +2763,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder a2 applies s28-a-scope2.md to unit A, then an independent review of unit A"
   },
-  "parent": "a9b184f1b9c289301aa1ad68ad56ea8508f2e50b",
+  "parent": "8ebeb2535f1716482678152aa650073e3a3f5346",
   "event": "autosave",
-  "nonce": "a500db2a-9985-4b71-9d30-f3965bf81f7f",
-  "recordedAt": "2026-12-23T19:23:01.019Z"
+  "nonce": "ee74cd71-b2a9-4713-b0f2-6cf60e1c843b",
+  "recordedAt": "2026-12-23T19:25:04.375Z"
 }
