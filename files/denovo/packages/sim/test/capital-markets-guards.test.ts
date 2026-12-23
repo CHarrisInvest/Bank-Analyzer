@@ -3,7 +3,7 @@ import {bankConfig,type BusinessTerms,type UnderwriterOrder} from '@denovo/confi
 import type {DecisionPatch,GameState} from '../src/index';
 import {credit,debit,post,type Ledger} from '../src/accounting/ledger';
 import {close,drawable,solicit,type Mandate,type Position} from '../src/businesses/capital-markets-book';
-import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
+import {clearUnderwriting,costUnderwriting,invalidUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
 import {cents} from '../src/core/money';
 import {ask,balance,bench,bounds,child,company,desk,last,mandate,need,take,terms} from '../bin/capital-markets';
 import {setup} from '../bin/servicing';
@@ -78,10 +78,12 @@ describe('an order and what is signed after it in the same month',()=>{
    const s=engine.load(from);
    sign(s,under(s,need(orders[kind])(s)));
    if(act)sign(s,{business:instructions[act](s.meta.monthIndex)});
-   engine.load(engine.save(s));
+   expect(invalidUnderwriting(c,s,false,false)).toBe(false);
    f(need(desk(s).pending),s);
-   expect(()=>engine.load(engine.save(s)),kind).toThrow();
+   expect(invalidUnderwriting(c,s,false,false),kind).toBe(true);
+   return s;
   };
+  expect(()=>engine.load(engine.save(spoil('takes',o=>{need(o.takes?.[0]).par+=500000;})))).toThrow('Invalid underwriting close');
   for(const act of ['runoff',undefined] as const){
    spoil('takes',o=>{need(o.takes?.[0]).par+=500000;},act);
    spoil('takes',o=>{need(o.takes?.[0]).spread+=.000001;},act);
@@ -104,9 +106,9 @@ describe('an order and what is signed after it in the same month',()=>{
    expect(()=>engine.load(engine.save(s))).toThrow();
   }
  });
- it('goes with the subsidiary’s funding, distribution or advance of the same month, whichever is signed first',()=>{
+ for(const action of ['capitalize','distribute','advance'] as const)it('goes with an entity order of the same month, whichever is signed first: '+action,()=>{
   const bytes=ready(company);
-  for(const action of ['capitalize','distribute','advance'] as const)for(const [kind,order] of Object.entries(orders)){
+  for(const [kind,order] of Object.entries(orders)){
    const s=engine.load(bytes),month=s.meta.monthIndex,patches=[under(s,order(s)),{entityOrders:[{id:1,month,action,amount:1000000}]}];
    for(const p of kind==='policy'?patches:patches.reverse())sign(s,p);
    // The two bodies’ instructions wait for one another: no runoff joins an entity order.
@@ -114,7 +116,8 @@ describe('an order and what is signed after it in the same month',()=>{
    survives(s,1);
    expect(last(s).order).toBeDefined();
   }
-  // Suspended in arrears it may only be capitalized, and what it owes keeps it from restarting.
+ });
+ it('renews while it is suspended in arrears and capitalized for what it owes',()=>{
   const s=b.open(company,45000000);
   while(need(s.businesses.cases[0]).status==='effective')play(s);
   expect(last(s).unpaid).toBeGreaterThan(0);
@@ -123,7 +126,7 @@ describe('an order and what is signed after it in the same month',()=>{
   survives(s);
   expect(last(s).expires).toBe(300);
  });
- it('goes with the commitment that opens a second line, and with an offer to sell the desk',()=>{
+ it('goes with an offer to sell the desk and the runoff that follows',()=>{
   const s=engine.load(ready(terms)),month=s.meta.monthIndex;
   sign(s,under(s,need(orders.takes)(s)));
   sign(s,{business:{id:1,month,action:'offer',share:1,askingCents:100}});
@@ -137,16 +140,19 @@ describe('what a save may say a close was',()=>{
  for(const t of both)it('ties each saved field to the flow, the terms in force, the economy and the books: '+t.line,()=>{
   const s=m.working(t);
   m.sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:bounds}});m.play(s,16);
-  const rows=()=>desk(s).history,saved=m.engine.save(s);
+  const rows=()=>desk(s).history;
   const spoil=(name:string,f:(rows:ReturnType<typeof desk>['history'],s:GameState)=>void)=>{
-   const x=m.engine.load(saved);
+   const x=structuredClone(s);
    f(desk(x).history,x);
-   expect(()=>m.engine.load(m.engine.save(x)),name).toThrow();
+   expect(invalidUnderwriting(m.engine.catalog,x,false,false),name).toBe(true);
+   return x;
   };
+  expect(invalidUnderwriting(m.engine.catalog,s,false,false)).toBe(false);
+  m.engine.load(m.engine.save(s));
+  expect(()=>m.engine.load(m.engine.save(spoil('spread of 90%',h=>{need(need(h.at(-1)).offers[0]).spread=.9;})))).toThrow('Invalid underwriting close');
   const used=rows().findIndex(h=>h.evidence.cash>0);
   expect(used).toBeGreaterThan(-1);
   const offer=(name:string,f:(x:Mandate)=>void)=>{spoil(name,h=>{f(need(need(h.at(-1)).offers[0]));});};
-  offer('spread of 90%',x=>{x.spread=.9;});
   offer('spread between two quotes',x=>{x.spread+=1e-9;});
   offer('no size of the flow',x=>{x.par=475000000;x.qualified=x.security==='go';});
   offer('a size under the least',x=>{x.par=149500000;x.qualified=x.security==='go';});
