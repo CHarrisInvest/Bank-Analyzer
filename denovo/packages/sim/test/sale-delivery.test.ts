@@ -269,7 +269,7 @@ describe('signed player whole sales through 11a', () => {
   });
 
   const noFill: Options[] = [{ cap: 0, outside: false }, { file: face, cap: face - 1, outside: false }];
-  it.each(noFill)('does not invent a fill', (options: Options) => {
+  it.each(noFill)('does not invent a fill, case %$', (options: Options) => {
     const t = scenario(options);
     t.run();
     expect(t.attempts).toEqual([[]]);
@@ -278,7 +278,7 @@ describe('signed player whole sales through 11a', () => {
   });
 
   const exhausted: Options[] = [{ prepay: true, fresh: face }, { additional: face }, { pledge: 7_000_000 }];
-  it.each(exhausted)('withdraws an exhausted source', (options: Options) => {
+  it.each(exhausted)('withdraws an exhausted source, case %$', (options: Options) => {
     const t = scenario(options);
     t.run();
     expect(t.attempts).toEqual([['Pool ' + t.cell], []]);

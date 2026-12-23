@@ -13496,7 +13496,7 @@ the cent every month.
 | Default game, ten years | NI $9,100,942.66 → $9,215,924.10; assets $383,329,667.81 → $383,685,392.32; CET1 $37,600,942.66 → $37,715,924.10; quarter to month 36 $83,967.34 → $83,920.47; month-45 release $418,219.50 → $417,758.22. With the listings off, every printed figure is Stage 26’s to the cent |
 | Speed, three pairs alone | Mean month 241 → 803 ms of 1,500; slowest quarter 448 → 1,104 of 3,000. Forecast 141.3 → 147.8 ms (+4.6%), preview 176.6 → 170.9 (−3.2%). One run of three on each side passed 150 ms by under 2 ms |
 | Titles over fifty invented years | None kept once spent, the oldest under five years; the save 2.6 MB |
-| Checks | The chain passed 11 of 12 steps: 3,529 unit tests in 261 files, both backtests and all eight layers. It stopped at the ten-year game, whose two ordered pins (24 / 120 months) the market moves: 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6 → e5b95f701d1799dd / d4e85be4d48a7fac. They wait for the owner. The build and all 88 browser tests, run by themselves after, passed |
+| Checks | The first chain stopped at the default game’s two ordered pins (24 / 120 months), which the market moves: 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6 → e5b95f701d1799dd / d4e85be4d48a7fac. The owner approved them and a second run: 14/14, 3,529 unit and 88 browser cases, eight layers |
 
 **Over the limit on games.** §8.3 allows a stage six games on the
 supplied data. This one played one opening, the default bank (once

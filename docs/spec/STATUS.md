@@ -11,8 +11,8 @@ owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the
 
 **Phase 9 in Codex.** The Stage 25 stop is historical. The [run table and Stage 26 handoff](#phase-9-run-stages-2636) replace it.
 The owner requested completion through Stage 26 only and a merge to `de-novo` after verification.
-**Stage 27 is built and reviewed on `claude/sleepy-hawking-yyss2c`, and waits for the owner on two pins**
-([handoff](#stage-27-handoff)). It is not yet published to `phase-9`. Stage 28 waits for the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md)
+**Stage 27 is built, reviewed and verified** ([handoff](#stage-27-handoff)). A pull request from
+`claude/sleepy-hawking-yyss2c` runs its checks and publishes it to `phase-9`. Stage 28 waits for the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md)
 on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -672,7 +672,7 @@ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE r
 | Stage | State | Commit | CI |
 |---|---|---|---|
 | 26 Syndications | DONE. Independent review and 14/14 steps passed after two correction rounds. [Evidence](../../denovo/README.md#stage-26-final-verification) | [c5c44b2d](https://github.com/CHarrisInvest/Bank-Analyzer/commit/c5c44b2dd960b032f30c1cddab0eb51599da1766) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251) · [2,935 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251/job/157022682903) |
-| 27 Loan market | Independent reviews of both sides passed at `773438d5` after eleven correction rounds, the last six each approved by the owner. The chain passed 11 of 12 steps; the default game’s two ordered pins wait for the owner. [Evidence](../../denovo/README.md#stage-27-verification) | On `claude/sleepy-hawking-yyss2c` | PENDING |
+| 27 Loan market | Independent reviews of both sides passed at `773438d5` after eleven correction rounds, the last six each approved by the owner. The chain passed 14 of 14 steps on its second run, after the owner approved the default game’s two ordered pins. [Evidence](../../denovo/README.md#stage-27-verification) | On `claude/sleepy-hawking-yyss2c` | PENDING |
 | 28 Capital markets | Not started | — | — |
 | 29 Underwriting | Not started | — | — |
 | 30 Community development | Not started | — | — |
@@ -728,7 +728,7 @@ Added by Stage 27:
 
 #### Stage 27 handoff
 
-**Stage 27 Loan market, 23 December 2026.** Built and reviewed on `claude/sleepy-hawking-yyss2c`, which holds the stage as several commits over `c5c44b2d`. **Not finished:** the two ordered pins of the default game in `denovo/tools/verification/pins.ts` move because the other banks trade (24 months to `e5b95f701d1799dd`, 120 to `d4e85be4d48a7fac`). The owner is asked before they change; then the chain is run again and the checks on GitHub. It is not yet on `phase-9`: publishing it there needs the owner's word, as does Stage 28. Nothing was merged or deployed. [Decisions 9.27.1–32](OWNER_DECISIONS.md#phase-9-stage-27--loan-market), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-23--phase-9-stage-27--loan-market) and [measurements](../../denovo/README.md#stage-27-verification). Save 110, rule 53, no migration. Items 1, 12, 17, 18, 20 and 22 above are closed; 24–29 are new, and **24 stops a legal game** and should be mended before Stage 28.
+**Stage 27 Loan market, 23 December 2026.** Built and reviewed on `claude/sleepy-hawking-yyss2c`, which holds the stage as several commits over `c5c44b2d`. The two ordered pins of the default game in `denovo/tools/verification/pins.ts` moved because the other banks trade (24 months to `e5b95f701d1799dd`, 120 to `d4e85be4d48a7fac`); the owner approved both, and a second run of the chain, on 23 December. The owner approved publishing it to `phase-9` once GitHub's checks pass, by a pull request, since this session may not start them by hand. `phase-9-checkpoints` was not written to and still ends in Stage 27's build: reconcile it before the recovery tool is used again. Nothing was merged into `de-novo` or `main`, or deployed. Stage 28 waits for the owner's word. [Decisions 9.27.1–32](OWNER_DECISIONS.md#phase-9-stage-27--loan-market), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-23--phase-9-stage-27--loan-market) and [measurements](../../denovo/README.md#stage-27-verification). Save 110, rule 53, no migration. Items 1, 12, 17, 18, 20 and 22 above are closed; 24–29 are new, and **24 stops a legal game** and should be mended before Stage 28.
 
 Preserve: one record for each title (`industry.matched.rights`), each cent with one owner; settlement at 11a before funding, tax and capital; a month that may be played over until every trade in it is paid for; nothing traded in a forecast or on a given economy; the bank's ledger never replaced within a month (`adoptLedger` in `corporate/books.ts`).
 

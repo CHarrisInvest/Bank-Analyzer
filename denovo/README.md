@@ -7888,7 +7888,14 @@ kept every invariant and budget (mean month 796 ms, forecast 159 ms and preview 
 | Stage 27, no bank listing a loan | `ae444d67185f7a31` | `43ee9c086387acd4` |
 
 With no bank listing a loan, every financial figure the game prints is Stage 26's to the cent; the hash still
-differs, since the state holds the market's records and one ratio differs in its last digit. The pins were not
-changed: the owner is asked first. The steps after the stop were run by themselves: `pnpm web:build` passed (index bundle
+differs, since the state holds the market's records and one ratio differs in its last digit. The owner
+approved the two pins and a second run. The steps after the stop were run by themselves: `pnpm web:build` passed (index bundle
 2,122.75 kB) and all 88 Playwright cases passed in 5.5 minutes. Diagnostics: two industry rows, six
 failure-panel rows and four operations rows, no layer failing.
+
+**Second run.** 14 of 14 steps passed in 1,393.7 s: 3,529 Vitest cases in 261 files, 88 Playwright cases, both
+backtests, all eight layers and the ordered replay. Mean month 841 ms, slowest quarter 1,276 ms, forecast
+191 ms and preview 196 ms over five runs. The forecast is slower here than in the three W13 pairs (145 to
+152 ms) and within the stage's 225 ms. Batch A took 14.0 s and the outlook fan 11.1 s of 20. The exactly-once
+count then refused five cases of `sale-delivery.test.ts` that shared two names; they are numbered now, and
+nothing else in them changed.
