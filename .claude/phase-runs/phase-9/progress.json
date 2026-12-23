@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 525,
+  "sequence": 526,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T21:26:08.099Z"
+    "heartbeat": "2026-12-23T21:31:42.803Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "cdd6116de076c2679d0bc01f31e591242dab004a",
@@ -328,6 +328,41 @@
     }
   ],
   "evidence": [
+    {
+      "path": "builder-lessons.md",
+      "mode": "100644",
+      "blob": "d89e3d4aa8e2b94cea94daa6fc7852a6889ff4f7",
+      "bytes": 1546,
+      "sha256": "41c0233e841c0c9696f4ef8e99b4fb658bfe5d10cbb35ca9fe347d79a7189c34"
+    },
+    {
+      "path": "draft-s29-checklist.md",
+      "mode": "100644",
+      "blob": "69f119776387a1004a7d31692b1857ec9741ab0e",
+      "bytes": 11623,
+      "sha256": "27b71d49cb670fe54f350a165c9cf60b62d142f11041070eca3310fffd1e30a8"
+    },
+    {
+      "path": "draft-s32-checklist.md",
+      "mode": "100644",
+      "blob": "e898a93a5654d58088ad45d5b616828259dbde7a",
+      "bytes": 10256,
+      "sha256": "b28e4078138fd4f8f90237012f79779e5e0bcceb25d750d14d399ff5b1133f9b"
+    },
+    {
+      "path": "draft-side-by-side.md",
+      "mode": "100644",
+      "blob": "a907bec172e3416643c4bbb5417cd56c246f7abb",
+      "bytes": 6013,
+      "sha256": "bfb831a483d74e984d0205f14e2be314ab1cadd7d97b153467648458f5028458"
+    },
+    {
+      "path": "owner-answers-s28-s29.md",
+      "mode": "100644",
+      "blob": "31a51107b3f3d9dc5b5f46901aa22e0dfbe9576e",
+      "bytes": 1392,
+      "sha256": "2aec584f6d5c120667dc847840602693cac77c412ab7c9b3ef06b0ff7ee0ca02"
+    },
     {
       "path": "owner-approval-overlap.md",
       "mode": "100644",
@@ -2744,6 +2779,13 @@
       "sha256": "cd0d7ca4d21a92e0be9beae52a51259ad03b494aafcfadda6769b0106e52232f"
     },
     {
+      "path": "s28-b-brief.md",
+      "mode": "100644",
+      "blob": "7fa7e1df05bc2b021600596dfb2050d313ffcc99",
+      "bytes": 2169,
+      "sha256": "694fdcb0c9c7b051a7d743233cefd1281a2bae498d15704b67c0b280469eca19"
+    },
+    {
       "path": "s28-checklist.md",
       "mode": "100644",
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
@@ -2791,7 +2833,8 @@
     "checks": [],
     "decisions": [
       "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md.",
-      "Owner approved on 23 December 2026: units may be built in a separate copy while the last is reviewed, Stages 31 and 32 are one unit and Stage 30 two, and preparation for independent stages side by side from Stage 29. All reviews, gates, order of commits and the two-round limit stand. See owner-approval-overlap.md."
+      "Owner approved on 23 December 2026: units may be built in a separate copy while the last is reviewed, Stages 31 and 32 are one unit and Stage 30 two, and preparation for independent stages side by side from Stage 29. All reviews, gates, order of commits and the two-round limit stand. See owner-approval-overlap.md.",
+      "Owner answered on 23 December 2026: an insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test and an insurer does not end it; a nonbank municipal dealer needs municipal registration only, as built. See owner-answers-s28-s29.md."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -2813,8 +2856,9 @@
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md.",
       "STATUS open items 25-29, added by Stage 27; 24 is closed. See STATUS.md for each destination",
       "Stage 28 due checks: STATUS items 6, 8 and 26; 9.P1c trading test as checklist E6",
-      "For the owner, not blocking: whether a nonbank municipal dealer (ID 33, BHC subsidiary) should also need FINRA membership and net capital, as ID 27 does. Built to the letter of 12 row 33.",
-      "N7 of s28-rA-report.md: swaps.ts may refuse a save made after a swap order and a later runoff or restart in the same month (read, not run). Reproduce in round 1; inherited line, so placed in STATUS open items if confirmed."
+      "N7 of s28-rA-report.md: swaps.ts may refuse a save made after a swap order and a later runoff or restart in the same month (read, not run). Reproduce in round 1; inherited line, so placed in STATUS open items if confirmed.",
+      "Closed by the owner on 23 December 2026: a nonbank municipal dealer (ID 33) needs municipal registration only. See owner-answers-s28-s29.md.",
+      "Source checks with the owner for Stage 29: treatment of an insurer capital in the group (recalled as 12 CFR 217.22(b)(3)) and whether an insurer ends the small holding company exemption."
     ],
     "blockers": [],
     "wholeStagePass": false,
@@ -2823,8 +2867,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder fA1 at work on round 1. Then re-review unit A and, beside it in a side copy, build unit B from s28-b-brief.md"
   },
-  "parent": "c7eb03597caaedb7eb1f839272c23eca1ea77e05",
-  "event": "autosave",
-  "nonce": "50f2182d-e0b1-497a-9804-4922d2a323f2",
-  "recordedAt": "2026-12-23T21:26:08.099Z"
+  "parent": "be70a9bcf0b2801d1c2459bd0882a4d676ffa6bc",
+  "event": "save",
+  "nonce": "75206027-c36b-45bb-a2d5-f3ad0ac338db",
+  "recordedAt": "2026-12-23T21:31:42.803Z"
 }
