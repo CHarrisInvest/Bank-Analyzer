@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 499,
+  "sequence": 500,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T19:14:31.431Z"
+    "heartbeat": "2026-12-23T19:16:43.683Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "76ddc4c875bd4177c9e2f9630dbb9135a41f54eb",
@@ -2688,6 +2688,20 @@
       "sha256": "393e8157fa02ea58af66add0ee058582f22dc72d732f613ea877c2889b2482aa"
     },
     {
+      "path": "s28-a-scope2.md",
+      "mode": "100644",
+      "blob": "d756f666093a9bf5d14631c31a5384802f2cae98",
+      "bytes": 1319,
+      "sha256": "96a8ed047b120d4b153ac69dfd7ebcf30848692c09edc849802f631e69673d23"
+    },
+    {
+      "path": "s28-a1-handoff.md",
+      "mode": "100644",
+      "blob": "3e980a17640a307c78f8017cd9491e425bf996f3",
+      "bytes": 7039,
+      "sha256": "de945f1400f275e609f8ca25f5419f3db89eaa8f0228595ecae529230ab675d3"
+    },
+    {
       "path": "s28-checklist.md",
       "mode": "100644",
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
@@ -2712,7 +2726,9 @@
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
-    "decisions": [],
+    "decisions": [
+      "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md."
+    ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
       "Autosave watcher ended at the 30-minute background limit at checkpoint 497, not a failure of a save. Reconciled against the live tip, same lease, no recovery process left. Builder a1 still at work."
@@ -2730,17 +2746,18 @@
       "STATUS 685–718 all items except closed 11. 1/12/17/18/20/22 due, 23 twins, 6/8 checks. See s27-checklist.md.. Closed in Stage 27: 1, 12, 17, 18, 20, 22",
       "Recheck franchise.test.ts:451 in C review and original gates. Preserve all failures. Verify capacity before W13 and chain, see s27-c1-control-check.md.",
       "STATUS open items 25-29, added by Stage 27; 24 is closed. See STATUS.md for each destination",
-      "Stage 28 due checks: STATUS items 6, 8 and 26; 9.P1c trading test as checklist E6"
+      "Stage 28 due checks: STATUS items 6, 8 and 26; 9.P1c trading test as checklist E6",
+      "For the owner, not blocking: whether a nonbank municipal dealer (ID 33, BHC subsidiary) should also need FINRA membership and net capital, as ID 27 does. Built to the letter of 12 row 33."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit A builder a1 at work: stage design note, then ID 33. Handoff expected in scratch s28/a1-handoff.md; if lost, restore and give the unfinished part to a fresh builder"
+    "nextAction": "Fresh builder a2 applies s28-a-scope2.md to unit A, then an independent review of unit A"
   },
-  "parent": "76234608d85fb7d087d1700f79e9f246bda1b306",
-  "event": "autosave",
-  "nonce": "8507f60e-d967-4d12-ade9-66a732d8c2a9",
-  "recordedAt": "2026-12-23T19:14:31.431Z"
+  "parent": "40c262d362fb428dfdd9fbddc9d52f46234d018d",
+  "event": "save",
+  "nonce": "3672add0-c7fd-41ed-8ac2-b81e2ae1afd3",
+  "recordedAt": "2026-12-23T19:16:43.683Z"
 }
