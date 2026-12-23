@@ -26,13 +26,20 @@ export function beginLoanPurchases(c: Catalog, s: GameState, bids: ClearedLoans,
   const { lock, valid, outside: draw } = purchaseAuthority(bids, s);
   const { month, offers } = lock;
   const { bank, decisions } = s, { ledger } = bank, book = s.programs.participations;
-  const desk = governingDesk(s), plan = desk?.plan, p = plan?.purchase;
+  // The desk that locked these orders. In the month one takes over from
+  // another, or is suspended, the desk that governs changes under it.
+  const lockedDesk = () => {
+    const [found, ...rest] = s.entityBooks?.syndications?.filter(x => x.plan?.purchase) ?? [];
+    check(!rest.length);
+    return found;
+  };
+  const desk = lockedDesk(), plan = desk?.plan, p = plan?.purchase;
   const live = () => valid() && s.status === 'active' && s.meta.monthIndex === month && openPeriod(ledger) === month &&
     s.bank === bank && bank.ledger === ledger && s.programs.participations === book &&
     s.decisions?.month === month && same(s.decisions.participationOrders, lock.purchases) &&
-    governingDesk(s) === desk && desk?.plan === plan && plan?.purchase === p;
+    lockedDesk() === desk && desk?.plan === plan && plan?.purchase === p;
   check(!ledger.journal.some(x => x.period === month && x.source === 'loans.diligence'));
-  check(decisions && live() && offers.length && (!desk || (p && p.month === month && !plan?.quoted && !p.outcomes &&
+  check(decisions && live() && offers.length && (desk || !governingDesk(s)) && (!desk || (p && p.month === month && !plan?.quoted && !p.outcomes &&
     !p.bought && !p.declined && !p.diligence && same(p.signed.map(({ offer, amount, diligence }) =>
       ({ offer, amount, diligence })), lock.purchases))));
   const quoted: NonNullable<Plan['quoted']> = [];

@@ -100,8 +100,9 @@ export function loanResults(c: Catalog, prior: GameState, d: PlayerDecisions, on
 }
 
 /** The lines of the change list for what came to nothing: what was bought,
- * declined or sold has a line of its own where it is posted. */
-export function unmet(c: Catalog, month: number, rows: readonly LoanResult[]): ChangeEntry[] {
+ * declined or sold has a line of its own where it is posted. `gone` are the
+ * borrowers who paid their loan off in the month, before any of it was sold. */
+export function unmet(c: Catalog, month: number, rows: readonly LoanResult[], gone: ReadonlySet<string>): ChangeEntry[] {
   return rows.flatMap((x): ChangeEntry[] => {
     if (x.filled || x.reason === 'declined') return [];
     const entry = { month, mode: 'manual', kind: 'action' } as const, id = String(c.loans[x.product]?.id);
@@ -109,7 +110,7 @@ export function unmet(c: Catalog, month: number, rows: readonly LoanResult[]): C
     // Every slice of it, by grade and quarter, was too small to go out.
     if (x.reason === 'notListed' && x.borrower.startsWith('pool:')) return [{ ...entry, area: 'loanPricing', control: `sale.tooSmall.${id}`, to: c.config.loanMarket.smallestPlayerCents, unit: 'cents' }];
     if (x.borrower.startsWith('pool:')) return [{ ...entry, area: 'loanPricing', control: `sale.unsold.${id}`, to: x.asked, unit: 'cents' }];
-    return [{ ...entry, area: 'materialLoans', control: 'loan.unsold', to: offeredBorrower(c, x.borrower), unit: 'text' }];
+    return [{ ...entry, area: 'materialLoans', control: gone.has(x.borrower) ? 'loan.lapsed' : 'loan.unsold', to: offeredBorrower(c, x.borrower), unit: 'text' }];
   });
 }
 

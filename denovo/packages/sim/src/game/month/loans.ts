@@ -318,7 +318,8 @@ export function settleLoanMonth(c: Catalog, work: MonthWork, s: GameState, ctx: 
     if (hasLoanOrders(c, prior) && loans.sales) {
       const rows = loanResults(c, prior, decisionsOf(s), loans.sales, bids, mine, attempt);
       if (rows.length) s.loanResults = { month: ctx.month, rows };
-      s.changes.push(...unmet(c, ctx.month, rows));
+      const kept = new Set(s.bank.loans.material.loans.map(x => x.id));
+      s.changes.push(...unmet(c, ctx.month, rows, new Set(prior.bank.loans.material.loans.flatMap(x => kept.has(x.id) ? [] : [x.borrower]))));
     }
     attempt.close(ctx);
     if (service) keepPlans(s, ctx.month, paid.mandates.plans, true);

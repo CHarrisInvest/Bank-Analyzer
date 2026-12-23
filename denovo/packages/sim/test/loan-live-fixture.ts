@@ -1,13 +1,13 @@
 /** Games in which the player buys, sells and leads loans among invented
  * banks that want them, for the live tests of the loan market. */
-import { bankConfig, type BankConfig } from '@denovo/config';
+import { bankConfig, type BankConfig, type BusinessTerms } from '@denovo/config';
 import { expect } from 'vitest';
 import { markets, setup } from '../bin/treasury';
 import { leafOf } from '../src/accounting/coa';
 import { createEngine, type DecisionPatch, type GameState } from '../src/index';
 import type { LoanJournal } from '../src/game/month/loans';
 import { fixtureAssets } from './macro-fixture';
-import { mandate, need, OFFICE, propertyConfig } from './syndication-fixture';
+import { commitment, mandate, need, OFFICE, propertyConfig } from './syndication-fixture';
 import { lockTermPipeline, participantIndustry } from './syndication-funding';
 
 export const ELM = 4, FIR = 5, GROVE = 6;
@@ -84,8 +84,10 @@ export const landlord = (config: BankConfig = propertyConfig) => agent({ product
 
 /** A bank that has led a credit alone in its first months as an agent, with
  * the other banks' appetite as the test of their trades left it. */
-export function agent(o: Parameters<typeof open>[0] & { product?: string } = {}) {
+export function agent(o: Parameters<typeof open>[0] & { product?: string; route?: BusinessTerms['route'] } = {}) {
   const x = open({ seed: 'TERM-16134', ...o }), { engine, s, c } = x;
+  const terms: BusinessTerms = { line: 'syndications', syndication: mandate,
+    route: o.route ?? { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } };
   const model = x.model, ci = model.column('loanCi'), homes = model.column('loanMortgage');
   for (const [bank, back] of [[FIR, 300e6], [GROVE, -300e6]] as const) {
     ci[bank] = Number(ci[bank]) + back;
@@ -93,14 +95,13 @@ export function agent(o: Parameters<typeof open>[0] & { product?: string } = {})
   }
   x.submit({ modes: { securities: 'manual' } });
   x.go();
-  x.submit({ business: { month: 1, id: 1, action: 'launch', terms: { line: 'syndications', syndication: mandate,
-    route: { mode: 'partner', counterparty: 'agentPartner', bankShare: 0.6, setupCents: 500_000 } } } });
+  x.submit({ business: { month: 1, id: 1, action: 'launch', terms } });
   while (need(s.businesses.cases[0]).status !== 'effective') {
     expect(s.meta.monthIndex).toBeLessThan(30);
     if (need(s.businesses.cases[0]).status === 'expired') x.submit({ business: { month: s.meta.monthIndex, id: 1, action: 'renew' } });
     x.go();
   }
-  x.submit({ entityOrders: [{ id: 1, action: 'commit', month: s.meta.monthIndex, amount: 500_000 }] });
+  x.submit({ entityOrders: [{ id: 1, action: 'commit', month: s.meta.monthIndex, amount: commitment(terms) }] });
   x.go();
   x.submit({ modes: { staffing: 'manual' } });
   const product = c.loans.findIndex(l => l.id === (o.product ?? 'ci_term'));
@@ -119,7 +120,8 @@ export function agent(o: Parameters<typeof open>[0] & { product?: string } = {})
     s.bank.loans.material.forming[product] = 3 * legal;
     s.bank.loans.material.pending[product] = 3 * legal;
   }
-  for (let k = 0; k < 8 && !led().some(r => r.loan.primary?.paying); k++) {
+  // People the bank hires itself take their months to come.
+  for (let k = 0; k < (o.route ? 20 : 8) && !led().some(r => r.loan.primary?.paying); k++) {
     ask();
     x.go();
   }

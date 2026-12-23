@@ -22,7 +22,7 @@ import { classTotal } from '../bank/measures';
 import { cents, roundHalfAway } from '../core/money';
 import type { TickCtx } from '../core/tick';
 import { checkCovered, type Covered } from '../corporate/affiliates';
-import { parentCatalog, workingCopy } from '../corporate/books';
+import { adoptLedger, parentCatalog, workingCopy } from '../corporate/books';
 import { trial } from '../corporate/payout';
 import { emptyFlows } from '../corporate/history';
 import type { ValidationResult } from '../game/decisions';
@@ -496,7 +496,7 @@ export function settleEntities(
   const failure = attempt();
   books.pending = [];
   if (!failure) {
-    s.bank.ledger = copy.bank.ledger;
+    adoptLedger(s.bank.ledger, copy.bank.ledger);
     if (parent && copy.organization.parent) parent.ledger = copy.organization.parent.ledger;
     s.entityBooks = draft;
     for (const { b, o } of votes)

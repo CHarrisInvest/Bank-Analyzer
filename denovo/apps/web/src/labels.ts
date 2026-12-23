@@ -704,6 +704,7 @@ const SETTING_NAMES: Record<string, string> = {
   'loan.exitAtMaturity': 'Will not renew the loan to',
   'loan.renewAtMaturity': 'Will renew the loan to',
   'loan.participate': 'Offered to other banks part of the loan to',
+  'loan.lapsed': 'The borrower paid it off before the sale, so none was sold of the loan to',
   'loan.unsold': 'No bank took what was offered of the loan to',
   'partners.development': 'Spending on finding partners',
   'partner.accepted': 'Took on the partner',

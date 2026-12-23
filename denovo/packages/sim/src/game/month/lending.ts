@@ -70,8 +70,9 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         });
         const actions = drawn ? ctx.rngFor('credit', MATERIAL_ACTIONS) : null;
         // What the player signed to sell to the other banks is theirs to bid on; the rest is the desk's to do, as it always was.
-        const shares = new Map(bank.loans.material.loans.map((loan) => [loan.id, { borrower: loan.borrower, share: loan.share }]));
+        const shares = new Map(bank.loans.material.loans.map((loan) => [loan.id, { borrower: loan.borrower, share: loan.share, guaranteed: !!loan.sbaSold }]));
         const onDesk = deskActions(chosen, work.loans.sales);
+        const lapsed = new Set<number>();
         let downgraded: number;
         if (work.loans.opening && !work.loans.bystander) {
           const { retained } = work.loans;
@@ -82,18 +83,30 @@ export function lendingSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           downgraded = done.downgraded;
           // C11 excludes all dispositions. Keep the original route for
           // ordinary, non-agent files, without another draw or review.
+          for (const { loan, action } of onDesk) if ((action === 'sell' || action === 'participate') && !bank.loans.material.loans.some(file => file.id === loan)) lapsed.add(loan);
           const sales = onDesk.filter(x => (x.action === 'sell' || x.action === 'participate') && bank.loans.material.loans.some(file => file.id === x.loan && file.agent === undefined));
           if (sales.length) {
             const reviewed = bank.loans.material.month.reviews;
             downgraded += actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, sales, null, market, false);
             bank.loans.material.month.reviews += reviewed;
           }
-        } else downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, onDesk, actions, market);
+        } else {
+          downgraded = actOnMaterialLoans(catalog, bank.loans, bank.ledger, ctx.month, chosen.material, onDesk, actions, market);
+          onDesk.forEach(({ loan, action }, at) => {
+            if ((action === 'sell' || action === 'participate') && !bank.loans.material.loans.some(file => file.id === loan) &&
+              onDesk.slice(0, at).some(x => x.loan === loan && x.action === 'secure')) lapsed.add(loan);
+          });
+        }
         for (const { loan, action } of onDesk) {
           const before = shares.get(loan);
           if (!before || (action !== 'sell' && action !== 'participate')) continue;
+          // Asked for collateral first, the borrower paid the loan off and left nothing to sell.
+          if (lapsed.has(loan)) {
+            state.changes.push({ month: ctx.month, area: 'materialLoans', mode: 'manual', kind: 'action', control: 'loan.lapsed', to: before.borrower, unit: 'text' });
+            continue;
+          }
           const left = bank.loans.material.loans.find((held) => held.id === loan)?.share ?? 0;
-          if (action === 'sell' ? left === 0 : left > 0 && left < before.share) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: 'manual', kind: 'action', control: `loan.${action}`, to: before.borrower, unit: 'text' });
+          if (action === 'sell' ? left === 0 : left < before.share && (left > 0 || !before.guaranteed)) state.changes.push({ month: ctx.month, area: 'materialLoans', mode: 'manual', kind: 'action', control: `loan.${action}`, to: before.borrower, unit: 'text' });
         }
         // A review that puts a large loan among the criticized, and a borrower who takes a loan elsewhere when asked for more collateral, are news of their own.
         if (downgraded > 0) state.alerts.push({ kind: 'largeLoanDowngraded', severity: 'amber', month: ctx.month, amount: downgraded });

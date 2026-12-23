@@ -239,7 +239,7 @@ export function loanRecordsProblem(c: Catalog, s: GameState, model: IndustryMode
       const { plans, made = 0 } = orders, from = orders.month - orders.month % MONTHS_PER_QUARTER;
       if (plans.length > made || made - plans.length > industry.closed.reduce((k, m) => k + (m >= from ? 1 : 0), 0)) return 'a bank’s loan orders are missing';
     }
-    if (pairs || (rights.length && s.markets)) primaryCounties(c, model, markets, s, pairs);
+    if (pairs || (rights.length && s.markets)) primaryCounties(c, model, markets, s, pairs)?.stand();
     // Who took over a closed bank is who its loans are owed to now (`currentBorrower`): each has its record, as far back as they are kept, and the markets agree on who has its offices.
     const { closed, failures } = industry, owner = s.markets?.owner, shut = closed.reduce((k, m) => k + (m === -1 ? 0 : 1), 0);
     if (failures.length !== Math.min(shut, c.config.resolution.historyKept) || new Set(failures.map(x => x.bank)).size !== failures.length ||

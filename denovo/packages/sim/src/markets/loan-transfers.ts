@@ -484,6 +484,10 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     if (held.length) move(model, s, held, -1, thinned);
     if (pooled) shift(model, s, pooled, -1, thinned);
   }
+  /** That the places on record are where the holdings are: they come out of a copy as they will at the next clearing. For a save. */
+  function stand() {
+    if (held.length || pooled) strip(copy(state));
+  }
   let cleared = false, applied = false;
   function clear(clearing: LoanClearing, repaid: ArrayLike<number>, chargedOff: ArrayLike<number>,
     growth: ArrayLike<number> | null, demand: Parameters<LoanClearing['clear']>[5], visitor?: LoanVisitor) {
@@ -678,5 +682,5 @@ export function participantCounties(catalog: Catalog, model: MarketModel, indust
     applied = true;
     return nextLinks;
   }
-  return { clear, settle };
+  return { clear, settle, stand };
 }
