@@ -142,7 +142,9 @@ describe('what a save may say a close was',()=>{
   m.sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:bounds}});m.play(s,16);
   const rows=()=>desk(s).history;
   const spoil=(name:string,f:(rows:ReturnType<typeof desk>['history'],s:GameState)=>void)=>{
-   const x=structuredClone(s);
+   const x=structuredClone(s),books=need(x.entityBooks);
+   // As a file holds it: each month's figures its own copy.
+   x.entityBooks={...books,underwriters:JSON.parse(JSON.stringify(books.underwriters)) as NonNullable<typeof books.underwriters>};
    f(desk(x).history,x);
    expect(invalidUnderwriting(m.engine.catalog,x,false,false),name).toBe(true);
    return x;

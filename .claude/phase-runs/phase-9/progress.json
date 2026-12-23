@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 515,
+  "sequence": 516,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T20:31:45.364Z"
+    "heartbeat": "2026-12-23T20:33:48.381Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "de5153b11d7ecba9dba0802bf61be9c69bfd0819",
+  "candidate": "a0441dd5ee6f152ead327705c72cdd6d57a71a6e",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -273,23 +273,23 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-authority.test.ts",
       "mode": "100644",
-      "blob": "91d5b2bb3982e785ff518386f0af6e88909041e7",
-      "bytes": 15451,
-      "sha256": "0973dfd0c494cc78e371cdf01067e0e2064077ae6a924e98c8e7bd5fa147d72c"
+      "blob": "bbb36ef5f0a385af799cc9d709d041cd6826f1f4",
+      "bytes": 16732,
+      "sha256": "0abf08c90aff1719e46d2db923f73190681450edafcb8271ebb941a3cd55d5b7"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-books.test.ts",
       "mode": "100644",
-      "blob": "28704b38545cd2146046b8c8a1c0a2063b2d2291",
-      "bytes": 12841,
-      "sha256": "9e29d187de8b713b090d6c02ca53992574908196a026a0fb5d0f0378b99a45cb"
+      "blob": "b756f19066ef3017da4ce7ec03992455395f0293",
+      "bytes": 15566,
+      "sha256": "133080f34227dbc393de9ecf6d58f0e5b94f1be2b2c55c4d34431df30b765c69"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-guards.test.ts",
       "mode": "100644",
-      "blob": "31bf54f5f3dc783ae26303d93ef62e880589e199",
-      "bytes": 19777,
-      "sha256": "749c2af4714e8189ec93794fcc80001bad7a4c78d7bfbaa431d24859e95acc2d"
+      "blob": "f66422637ef0e8db8264aca6669b3d85c855b675",
+      "bytes": 19995,
+      "sha256": "f321638559e893c0f01f66d447484738ebaa181f3e7717661dc25ca7ffdc4bdd"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets.test.ts",
@@ -2808,8 +2808,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder fA1 at work on round 1; then a fresh re-review of unit A"
   },
-  "parent": "506ff6799dd1c412883114339602091988ae6b49",
+  "parent": "69a75bf1243df2213a0307b5e3efd67a8c82fec4",
   "event": "autosave",
-  "nonce": "96d58285-d43a-4f5b-9de8-48cb35aca9cf",
-  "recordedAt": "2026-12-23T20:31:45.364Z"
+  "nonce": "61663ed8-93c5-428e-b5cb-b23e68ba77dd",
+  "recordedAt": "2026-12-23T20:33:48.381Z"
 }

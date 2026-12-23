@@ -14,6 +14,7 @@ import type {Position} from '../src/businesses/capital-markets-book';
 import {exemptPar} from '../src/businesses/capital-markets-book';
 import {cents} from '../src/core/money';
 import {workingCopy} from '../src/corporate/books';
+import {financialPeriod,reportingMonth} from '../src/game/reporting';
 import {ask,balance,bench,bounds,child,company,last,need,take,terms} from '../bin/capital-markets';
 
 const b=bench(),{engine,play,sign}=b,c=engine.catalog;
@@ -72,6 +73,34 @@ describe('inventory in the books of the bank that signed',()=>{
   expect(tax.state.base-tax.federal.base).toBe(last(s).interest-tax.carry-tax.premium);
   expect(tax.carry).toBeGreaterThan(0);
  });
+ it('grosses up its exempt coupons and counts its bonds as earning assets, by hand figures',()=>{
+  const s=holding(),go=kept(s,'go').par,revenue=kept(s,'revenue').par;
+  play(s);
+  // Coupons fixed at signing with Treasuries at 4.47%: 74% and 10 bp on the bank-qualified issue, 80% and 25 bp on the revenue bonds.
+  const coupons=Math.round(go*.034078/12)+Math.round(revenue*.03826/12),summary=need(s.summaries.at(-1)),report=reportingMonth(c,s.bank.ledger,summary);
+  const at=(code:string)=>balance(engine,s.bank.ledger,code);
+  expect(last(s).interest).toBe(coupons);
+  expect(report.exemptInterest).toBe(coupons);
+  expect(report.adjustment).toBeCloseTo(coupons*21/79,6);
+  expect(report.earningAssets).toBe(at('1120')+summary.loans+summary.securities+at('1210')+at('1630')+at('1632')+at('1640')+at('1810')+last(s).inventory);
+  const period=financialPeriod([report]);
+  expect(period.netInterestMargin).toBeCloseTo(12*(summary.netInterestIncome+coupons*21/79)/report.earningAssets,12);
+  expect(period.efficiencyRatio).toBeCloseTo(period.expense/(summary.netInterestIncome+coupons*21/79+report.noninterestIncome),12);
+  // The peers' column stays on book income.
+  expect(period.peerMargin).toBeCloseTo(12*summary.netInterestIncome/report.earningAssets,12);
+  // Taxable coupons are ordinary interest: they add nothing to the gross-up.
+  const ledger=workingCopy(s.bank.ledger),row=need(ledger.periods.at(-1));
+  ledger.periods=[...ledger.periods.slice(0,-1),{...row,activity:row.activity.map((v,i)=>i===leafOf(c.chart,'4228')?-395000:v)}];
+  expect(reportingMonth(c,ledger,summary)).toEqual(report);
+ });
+ it('charges the line overnight money for what it holds, and nothing where it holds nothing',()=>{
+  const s=holding(),ftp=()=>need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='muniDealer')).ftp;
+  // Overnight money costs the federal funds rate and 10 bp: 3.73% a year.
+  expect(ftp()).toBe(-Math.round(last(s).inventory*.0373/12));
+  b.send(s,{clear:last(s).book.map(x=>x.issuer)});
+  expect(last(s).inventory).toBe(0);
+  expect(ftp()).toBe(0);
+ });
  it('is a fixed-rate exempt position whose price moves economic value by hand figures',()=>{
   const s=holding(),{month,positions}=need(s.bank.underwriting),x=need(positions[0]) as Position;
   const all=ratePositions(c,s.bank,s.rates,month+1,s.settings.depositAssumptions,36);
@@ -115,6 +144,10 @@ describe('inventory of the holding company’s dealer',()=>{
   const tax=need(child(s).history.at(-1)).tax;
   expect(h.interest).toBeGreaterThan(0);
   expect(tax.state.base-tax.federal.base).toBe(h.interest);
+  // The group's margin has both the coupons, grossed up, and the bonds; the bank's own has neither.
+  const measures=(scope:'bank'|'consolidated')=>engine.statements(s,{scope,span:'month'}).measures;
+  expect(Number(measures('consolidated').adjustment)-Number(measures('bank').adjustment)).toBeCloseTo(h.interest*21/79,6);
+  expect(measures('bank').adjustment).toBe(0);
   // Its limits are shares of its own equity, and its economic capital the target on 20% of its bonds: no regulator's minimum.
   const equity=['3110','3120','3210'].reduce((n,code)=>n-balance(engine,child(s).ledger,code),0),view=need(engine.businesses(s).cases[0]?.underwriting);
   expect(view.capital).toBe(equity);
@@ -172,6 +205,7 @@ describe('inventory of the holding company’s dealer',()=>{
 it('leaves a game with no such desk as it was, but for five empty accounts',()=>{
  const s=b.opening();
  play(s,3);
+ for(const r of s.bank.ledger.periods)for(const code of ['1350','4227','4228','7188','7189'])expect([r.closing[leafOf(c.chart,code)],r.activity[leafOf(c.chart,code)]]).toEqual([0,0]);
  expect(beforeUnderwriting(s).bank.ledger.balances).toHaveLength(s.bank.ledger.balances.length-5);
  expect(s.bank.underwriting).toBeUndefined();
  const busy=b.working(terms);

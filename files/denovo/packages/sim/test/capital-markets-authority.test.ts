@@ -55,6 +55,17 @@ describe('municipal dealer authority',()=>{
   expect(['marketplace','expired']).toContain(line(buy).status);
   expect(buy.entityBooks).toBeUndefined();
  });
+ it('opens a lift-out like a team the bank hires, for either entity, and says it brings no client',()=>{
+  for(const t of [terms,company]){
+   const signed={mode:'liftout',producers:1,rampMonths:2,signingCents:5000000,guaranteesCents:5000000,portableClients:4,disputeRisk:.1,attrition:.2} as const;
+   const lifted=b.working({...t,route:signed}),built=b.working(t);
+   expect(engine.businesses(lifted).cases[0]?.underwriting?.guidance).toContain('A lift-out brings a signed team and no clients');
+   // The same clients ask, month for month, and the team comes on the same day.
+   expect(desk(lifted)).toMatchObject({hire:desk(built).hire,seats:1});
+   expect(desk(lifted).history.map(h=>[h.month,h.seats,h.offers])).toEqual(desk(built).history.map(h=>[h.month,h.seats,h.offers]));
+  }
+  for(const p of bankConfig.authority.profiles)if(p.id==='muniDealer'||p.id==='muniDealerCompany')expect(p.note).toContain('A lift-out brings a team and no clients.');
+ });
  it('refuses a wrong agreement, a repeated line and a declined or lapsed one',()=>{
   const s=b.opening(),launch=(t:unknown,id=1)=>engine.submitDecisions(s,{business:{id,month:1,action:'launch',terms:t as BusinessTerms}}).ok;
   expect(launch({line:'muniDealer',route})).toBe(false);
@@ -205,6 +216,11 @@ describe('municipal dealer authority',()=>{
   sign(s,capitalize());
   twins(s,1);
   expect(need(child(s).history.at(-1)).order).toMatchObject({action:'capitalize'});
+  // The equity has come and the team is still owed: what the subsidiary may use is what is left.
+  const seen=need(engine.businesses(s).cases[0]?.entity),debt=last(s).unpaid;
+  expect(debt).toBeGreaterThan(0);
+  expect(seen.cash).toBeGreaterThan(debt);
+  expect(seen.available).toBe(seen.cash-debt-child(s).tax.payable);
   play(s);
   expect(last(s).unpaid).toBe(0);
   // Nothing is owed any more, so equity waits for the restart like any other order.
