@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 510,
+  "sequence": 511,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T20:19:07.778Z"
+    "heartbeat": "2026-12-23T20:19:14.156Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "d4b9eab968cae9d588a69b49eb71c1d99919e842",
@@ -2748,11 +2748,11 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEW_FAILED",
+    "status": "FIXING",
     "unit": "A municipal dealer",
-    "role": "reviewer",
+    "role": "builder",
     "completedUnits": [],
-    "fixAttemptsUsed": 0,
+    "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
       "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md."
@@ -2785,10 +2785,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Correction round 1 of 2 on unit A: F1, F2 and the smaller findings of s28-rA-report.md"
+    "nextAction": "Fresh builder fA1 at work on round 1; then a fresh re-review of unit A"
   },
-  "parent": "07ab1302b6016df291f1785ff4bc880c0107ee36",
+  "parent": "2158607da92a8dfa75a628bfb6a344017b5da5e5",
   "event": "save",
-  "nonce": "56e4a74c-8f86-4d50-8268-934954c8b8e8",
-  "recordedAt": "2026-12-23T20:19:07.778Z"
+  "nonce": "9713d697-775a-4a0c-bf7c-fe817e9dace1",
+  "recordedAt": "2026-12-23T20:19:14.156Z"
 }
