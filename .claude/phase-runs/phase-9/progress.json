@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 519,
+  "sequence": 520,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T20:39:57.753Z"
+    "heartbeat": "2026-12-23T20:50:15.462Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "08bafc30e2772911aafc051f976ce4d80421e691",
@@ -2758,6 +2758,13 @@
       "sha256": "ba10c5bd7fdc3b669334180d9167985a7405aa14ab80d5b50ee9298ed429fcab"
     },
     {
+      "path": "s28-fix1.md",
+      "mode": "100644",
+      "blob": "fa46fcc274cc594040f2c81554b73f383a5b4986",
+      "bytes": 2195,
+      "sha256": "8c2251ba98723520a0f413ee6892f84967e11a180b81915b89e504b23f6a5b82"
+    },
+    {
       "path": "s28-rA-report.md",
       "mode": "100644",
       "blob": "2fa25f127974d0a39a3fb66fe1570d55fec525c8",
@@ -2808,8 +2815,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder fA1 at work on round 1; then a fresh re-review of unit A"
   },
-  "parent": "bdc69e141c15a8e5c1b06c42e68f89b26a7ac7f6",
-  "event": "autosave",
-  "nonce": "cc822399-9e39-4b07-805c-aa30753a81ed",
-  "recordedAt": "2026-12-23T20:39:57.753Z"
+  "parent": "3732fd73e3e47774c355f99362289b76ec8347d7",
+  "event": "save",
+  "nonce": "1a362512-8740-4171-80bd-804149febe02",
+  "recordedAt": "2026-12-23T20:50:15.462Z"
 }
