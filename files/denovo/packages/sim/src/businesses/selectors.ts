@@ -1,6 +1,6 @@
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
-import {bookOf,offersOf,team,underwriterCapital} from './capital-markets';
+import {bookOf,offersOf,team,underwriterCapital,type Desk as UnderwritingDesk} from './capital-markets';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
 import {syndicationRoutes,syndicationValuation} from './syndication-routes';
@@ -96,7 +96,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
 }
 
 /** Catalog 33 as the player sees it: who is asking, what the line may take, what is held and inside which bounds. */
-function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: ReturnType<typeof underwriterOf>) {
+function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: UnderwritingDesk | undefined) {
   const q = c.config.capitalMarkets, route = b.terms.route, partner = route.mode === 'partner';
   const share = partner ? route.bankShare : 1, well = !!s.bank.capital?.wellCapitalized;
   return {
@@ -109,8 +109,6 @@ function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: ReturnTy
     guidance: 'Clients ask each month and wait one month for an answer. Taking a mandate is a firm commitment: the desk buys the whole issue at the coupon fixed when it signs and sells what investors take. Bonds left over stay on the books of the entity that signed, at market, and lose value when rates or spreads rise. General obligations are always allowed, revenue issues only while the bank is well capitalized, and nothing else. The spread is earned once, at closing. The team is paid with a mandate or without one. A policy or a department head signs only inside the largest commitment, the inventory limit and the least spread set here, and nothing while they are zero. Size advice locks nothing. Renew the clearing agreement separately and restart after a suspension. Forecasts bring no new clients.',
   };
 }
-const underwriterOf = (s: GameState, id: number) => s.entityBooks?.underwriters?.find((d) => d.id === id);
-
 export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
