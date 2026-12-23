@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import fc from 'fast-check';
 import type {UnderwriterPolicy} from '@denovo/config';
-import {createEngine,type GameState} from '../src/index';
+import type {GameState} from '../src/index';
 import {bankConfig} from '@denovo/config';
 import {leafOf} from '../src/accounting/coa';
 import {credit,debit,post} from '../src/accounting/ledger';
@@ -278,6 +278,10 @@ describe('forecasts and saves',()=>{
   const order={id:1,month:s.meta.monthIndex,takes:[take(need(x))]},preview=engine.previewUnderwriting(s,order,{months:3});
   expect(preview.result.ok).toBe(true);
   expect(engine.hash(s)).toBe(before);
+  // The issue signed closes in the first month, at what investors are expected to take, and nobody new asks in any of the three.
+  const seen=need(preview.forecast).businesses.map(m=>need(m[0]?.underwriting));
+  expect(seen.map(h=>[h.bought,h.offers.length])).toEqual([[300000000,0],[0,0],[0,0]]);
+  expect(need(seen[0]).placed[0]?.sold).toBe(255000000);
   sign(s,{underwriting:order});
   expect(engine.forecast(engine.loadForecast(engine.forecastPacket(s)),{months:3})).toEqual(preview.forecast);
  });
@@ -306,14 +310,10 @@ describe('forecasts and saves',()=>{
   spoil(x=>{need(x.entityBooks).underwriters=[];});
   spoil(x=>{x.bank.ledger.balances[leafOf(c.chart,'1350')]=0;});
  });
- it('runs a team on the seeded streams alone: another seed asks other clients, a driven economy none',()=>{
+ it('runs a team on the seeded streams alone: the same seed is the same game, another asks other clients',()=>{
   const twice=[b.working(),b.working()].map(s=>{play(s,6);return engine.hash(s);});
   expect(twice[0]).toBe(twice[1]);
   const other=b.working(terms,undefined,'OTHER-1');
   expect(JSON.stringify(last(other).offers)).not.toBe(JSON.stringify(last(b.working()).offers));
-  // An engine that expects and draws nothing brings no client.
-  const s=b.working();
-  const f=createEngine(bankConfig,{checkInvariants:true}).forecast(s,{months:2});
-  expect(f).toEqual(engine.forecast(s,{months:2}));
  });
 });

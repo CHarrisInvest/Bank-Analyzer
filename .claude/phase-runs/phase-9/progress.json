@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 498,
+  "sequence": 499,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T19:02:18.977Z"
+    "heartbeat": "2026-12-23T19:14:31.431Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "f92983a1210547b147dbed37fd746920b19c7351",
+  "candidate": "76ddc4c875bd4177c9e2f9630dbb9135a41f54eb",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -280,9 +280,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets.test.ts",
       "mode": "100644",
-      "blob": "f99327a70f7850135fdabc399b9ea255dd23c1be",
-      "bytes": 21832,
-      "sha256": "0767f60a36d86f4949c277d9d41ade867f5a538cc562643f7d386c37c1fe4a39"
+      "blob": "aa4ae8110309c10a104688ba63f909f0c232ca09",
+      "bytes": 21958,
+      "sha256": "49d798210c758467489e7ea5ac528d2d945a9d827799ceb41cf18b7595fabd9e"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -2739,8 +2739,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder a1 at work: stage design note, then ID 33. Handoff expected in scratch s28/a1-handoff.md; if lost, restore and give the unfinished part to a fresh builder"
   },
-  "parent": "cb7c7b0f177a85f4ff66e4413ff3e14a2b8e3ebb",
-  "event": "save",
-  "nonce": "8d303580-ab7a-43c6-aedd-2be5ed0654a5",
-  "recordedAt": "2026-12-23T19:02:18.977Z"
+  "parent": "76234608d85fb7d087d1700f79e9f246bda1b306",
+  "event": "autosave",
+  "nonce": "8507f60e-d967-4d12-ade9-66a732d8c2a9",
+  "recordedAt": "2026-12-23T19:14:31.431Z"
 }
