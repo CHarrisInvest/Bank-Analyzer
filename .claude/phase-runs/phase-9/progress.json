@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 489,
+  "sequence": 490,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T18:31:25.763Z"
+    "heartbeat": "2026-12-23T18:31:54.379Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "447849557a228119f47a1684fb422b53361ca585",
@@ -2411,9 +2411,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "PLANNED",
+    "status": "BUILDING",
     "unit": "A municipal dealer",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -2441,10 +2441,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Assign the fresh unit A builder (design note for the stage, then the municipal dealer) with s28-checklist.md"
+    "nextAction": "Unit A builder a1 at work: stage design note, then ID 33. Handoff expected in scratch s28/a1-handoff.md; if lost, restore and give the unfinished part to a fresh builder"
   },
-  "parent": "cc5f7f9a97417a4a13aeed86e895a0b7f4a68b8e",
+  "parent": "3cb5702cda4b3f044eca10b7e99bea034d3cb1a0",
   "event": "save",
-  "nonce": "d5582a0a-6a71-4093-a2a3-b03e857a1c7e",
-  "recordedAt": "2026-12-23T18:31:25.763Z"
+  "nonce": "4257afb3-dabc-468a-a8fd-b5b4c6a1790a",
+  "recordedAt": "2026-12-23T18:31:54.379Z"
 }
