@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 507,
+  "sequence": 508,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T19:50:33.946Z"
+    "heartbeat": "2026-12-23T20:02:41.790Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "d4b9eab968cae9d588a69b49eb71c1d99919e842",
@@ -2777,8 +2777,8 @@
     "ciCheck": null,
     "nextAction": "Independent review rA of unit A (ID 33) on the saved candidate. If interrupted, assign a fresh reviewer"
   },
-  "parent": "5726d3dcfe3a9e30fe5bfd7f52127d220c6ae2de",
-  "event": "save",
-  "nonce": "d3ab60ce-77c4-40c8-a3d7-3b338ab24b76",
-  "recordedAt": "2026-12-23T19:50:33.946Z"
+  "parent": "9f87f8ba7d5bd0bd61b1337a49bcca3377889c1c",
+  "event": "heartbeat",
+  "nonce": "d3e2cfb5-424d-4c67-a4a0-43e03f125883",
+  "recordedAt": "2026-12-23T20:02:41.790Z"
 }
