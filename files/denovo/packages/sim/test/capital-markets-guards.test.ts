@@ -212,6 +212,12 @@ describe('what a save may say a close was',()=>{
   last(s).failed='Closing failed for want of cash';
   expect(off(s,false)).toBe(true);
   last(s).failed='';
+  // A review the player had stopped was neither made nor paid for.
+  b.send(s,{policy:{...bounds,review:false}});ask(s);
+  expect(off(s,false)).toBe(false);
+  const x=structuredClone(s),h=last(x);
+  h.review=true;h.cost+=q.review;h.paid+=q.review;
+  expect(off(x,false)).toBe(true);
   sign(s,{business:{id:1,month:s.meta.monthIndex,action:'runoff'}});play(s);
   expect(off(s,false)).toBe(false);
   ask(s,{security:'go',par:150000000});
