@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 516,
+  "sequence": 517,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T20:33:48.381Z"
+    "heartbeat": "2026-12-23T20:35:51.360Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "a0441dd5ee6f152ead327705c72cdd6d57a71a6e",
+  "candidate": "3d39a399c0da647914438f39115946c61cd0234b",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -287,9 +287,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-guards.test.ts",
       "mode": "100644",
-      "blob": "f66422637ef0e8db8264aca6669b3d85c855b675",
-      "bytes": 19995,
-      "sha256": "f321638559e893c0f01f66d447484738ebaa181f3e7717661dc25ca7ffdc4bdd"
+      "blob": "15823071d86218da66ef77a96e247d132926a64d",
+      "bytes": 20010,
+      "sha256": "fa51b9f7e6e28babb3eb3b49509b1358858009e4c7a2d49643c9d3b444163bfa"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets.test.ts",
@@ -2808,8 +2808,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder fA1 at work on round 1; then a fresh re-review of unit A"
   },
-  "parent": "69a75bf1243df2213a0307b5e3efd67a8c82fec4",
+  "parent": "2b533153c54840476e32343fb1df737de0d1b282",
   "event": "autosave",
-  "nonce": "61663ed8-93c5-428e-b5cb-b23e68ba77dd",
-  "recordedAt": "2026-12-23T20:33:48.381Z"
+  "nonce": "b29902f9-762b-4780-b8c4-10684637332e",
+  "recordedAt": "2026-12-23T20:35:51.360Z"
 }

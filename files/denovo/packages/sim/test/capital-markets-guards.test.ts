@@ -27,9 +27,9 @@ describe('an order and what is signed after it in the same month',()=>{
  const orders:Record<string,(s:GameState)=>Order>={
   takes:s=>({takes:[take(need(last(s).offers[0]))]}),policy:()=>({policy:bounds}),renew:()=>renew,clear:s=>({clear:[need(last(s).book[0]).issuer]})};
  const instructions={
-  runoff:(month:number)=>({id:1,month,action:'runoff'}),
-  convert:(month:number)=>({id:1,month,action:'convert',counterparty:'lead',bankShare:.4,setupCents:1000000}),
-  restart:(month:number)=>({id:1,month,action:'restart'})} as const;
+  runoff:(month:number)=>({id:1,month,action:'runoff' as const}),
+  convert:(month:number)=>({id:1,month,action:'convert' as const,counterparty:'lead',bankShare:.4,setupCents:1000000}),
+  restart:(month:number)=>({id:1,month,action:'restart' as const})};
  /** A desk that holds bonds, with a client waiting; suspended for want of a review where asked, and the review back in place. */
  function ready(t:BusinessTerms,suspended=false){
   const s=b.working(t);
@@ -252,7 +252,7 @@ describe('what stops a signature or a closing',()=>{
  const plan=(s:GameState)=>{lockUnderwriting(c,s);return need(desk(s).plan);};
  it('signs nothing while depositors run or the supervisor holds the bank’s growth',()=>{
   expect(plan(signs(b.working())).deals).toHaveLength(1);
-  for(const [reason,f] of [['Funding interruption',(s:GameState)=>{s.runs.player.months=1;}],['Supervisory hold',(s:GameState)=>{s.enforcement.held=true;}]] as const){
+  for(const [reason,f] of [['Funding interruption',(s:GameState)=>{s.runs.player.months=1;}],['Supervisory hold',(s:GameState)=>{s.enforcement.held=1;}]] as const){
    const s=signs(b.working());
    f(s);
    expect(plan(s)).toMatchObject({deals:[],evidence:{reason,slots:0,cash:0},refusals:[{by:'order',reason}]});
