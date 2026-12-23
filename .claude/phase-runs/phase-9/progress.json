@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 538,
+  "sequence": 539,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T23:13:14.275Z"
+    "heartbeat": "2026-12-23T23:13:39.592Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "00631753b595924844d2e1354d2c557d56b8801f",
@@ -2912,6 +2912,13 @@
       "sha256": "db890bdf83db64d789b6b45bcc5ee4d0ba195d0b64af1ec100d4ca2b80d601b2"
     },
     {
+      "path": "s28-c-brief.md",
+      "mode": "100644",
+      "blob": "291c2b46736eeca71552273ea645b134f3f1d2f1",
+      "bytes": 2944,
+      "sha256": "9ac5f5d28fa4121fa31dac1984732fa63acbeaa83d120b2e7a830c182fcebabe"
+    },
+    {
       "path": "s28-checklist.md",
       "mode": "100644",
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
@@ -2972,9 +2979,9 @@
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "BUILD_COMPLETE",
-    "unit": "B FHC dealer, placement and advice (side copy b)",
-    "role": "coordinator",
+    "status": "REVIEWING",
+    "unit": "B FHC dealer (review rB); C in side copy c",
+    "role": "reviewer",
     "completedUnits": [
       "A municipal dealer"
     ],
@@ -2983,7 +2990,8 @@
     "decisions": [
       "Unit A rulings before review: version assertion edited under CLAUDE 8.6, new accounts placed before 2377 so an inherited test stays, no FINRA or statutory net capital for ID 33 because 12 row 33 does not name them and CLAUDE 2.9 reserves new gates. See s28-a-scope2.md.",
       "Owner approved on 23 December 2026: units may be built in a separate copy while the last is reviewed, Stages 31 and 32 are one unit and Stage 30 two, and preparation for independent stages side by side from Stage 29. All reviews, gates, order of commits and the two-round limit stand. See owner-approval-overlap.md.",
-      "Owner answered on 23 December 2026: an insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test and an insurer does not end it; a nonbank municipal dealer needs municipal registration only, as built. See owner-answers-s28-s29.md."
+      "Owner answered on 23 December 2026: an insurer required minimum is deducted from group capital on its own line; the small holding company exemption stays a size test and an insurer does not end it; a nonbank municipal dealer needs municipal registration only, as built. See owner-answers-s28-s29.md.",
+      "The inherited FHC crash (corporate.ownership when a past-due finding raises an action after the month standing was read) is fixed in Stage 28, unit C: ID 32 runs only in an FHC and checklist B1 needs the loss of standing to work. Found by a builder before any review, so no correction round."
     ],
     "assumptions": [
       "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
@@ -3016,10 +3024,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit B landed on the main tree, identical to side copy b. Review it (rB) while unit C is built in side copy c"
+    "nextAction": "Review rB of unit B on candidate 00631753 and builder c1 of unit C in side copy c (patches s28-c-side-*.txt against it). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "e8cf65575bd908c26aa21fb4c712184895a80a97",
+  "parent": "144ba288d15bd2dec52551ecaf08d71fad3de19b",
   "event": "save",
-  "nonce": "2a2ddc68-5b51-459b-8f13-83473157caeb",
-  "recordedAt": "2026-12-23T23:13:14.275Z"
+  "nonce": "db2f891e-cb49-44f2-ba28-8fb9eeb8bf9c",
+  "recordedAt": "2026-12-23T23:13:39.592Z"
 }
