@@ -31,7 +31,8 @@ export function bench(config:BankConfig=bankConfig,moving=false){
  const send=(s:GameState,o:Omit<UnderwriterOrder,'id'|'month'>)=>{sign(s,{underwriting:{id:desk(s).id,month:s.meta.monthIndex,...o}});play(s);return last(s);};
  /** A bank that keeps a quarter of its assets in cash, with a holding company and an offering behind it where the line needs one. */
  function opening(parent=false,seed=setup.seed){
-  const s=engine.newGame({...setup,seed,charter:'national'});
+  const {rates,...rest}=setup;
+  const s=engine.newGame({...rest,...(moving?{}:{rates}),seed,charter:'national'});
   sign(s,{modes:{securities:'manual',funding:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},...(parent?{filings:{bhc:true}}:{})});
   if(!parent){play(s);return s;}
   play(s,4);
@@ -59,7 +60,7 @@ export function bench(config:BankConfig=bankConfig,moving=false){
   }
   return s;
  }
- function open(t:BusinessTerms=terms,capital=800000000,seed=setup.seed){
+ function open(t:BusinessTerms=terms,capital=250000000,seed=setup.seed){
   const s=clear(launch(t,seed)),id=need(s.businesses.cases.at(-1)).id;
   if(t.line==='muniDealerCompany'){sign(s,{entityOrders:[{id,month:s.meta.monthIndex,action:'capitalize',amount:capital}]});play(s);}
   sign(s,{entityOrders:[{id,month:s.meta.monthIndex,action:'commit',amount:exposure(t.route)}]});

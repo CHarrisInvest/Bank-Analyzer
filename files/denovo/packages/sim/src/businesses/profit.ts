@@ -1150,7 +1150,8 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const desk=s.entityBooks?.services?.desks.find(d=>d.id===child?.scope)?.history[i-(child?.committed??i)-1];
         const claim=child&&r.product==='business.'+child.scope?
           desk?.merchant?.restricted??desk?.agency?.claim??(desk?.wealth?desk.wealth.claim+(desk.dealer?.margin??0):undefined)??s.entityBooks?.leases?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i)?.stock:0;
-        if (r.driver !== null || r.ftp || r.rwa!==round((claim??0)*c.config.capital.riskWeights.otherAssets) || (r.provision && !r.entity))
+        const dealt=child&&r.product==='business.'+child.scope?s.entityBooks?.underwriters?.find(d=>d.id===child.scope)?.history.find(h=>h.month===i):undefined;
+        if (r.driver !== null || r.ftp || r.rwa!==(dealt?round(dealt.rwa):round((claim??0)*c.config.capital.riskWeights.otherAssets)) || (r.provision && !r.entity))
           return 'Unexpected allocation outside bank';
         if (!r.entity) {
           if (
