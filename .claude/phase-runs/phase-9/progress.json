@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 535,
+  "sequence": 536,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T23:04:19.966Z"
+    "heartbeat": "2026-12-23T23:04:30.404Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "cdd6116de076c2679d0bc01f31e591242dab004a",
@@ -2868,16 +2868,25 @@
       "blob": "2fa25f127974d0a39a3fb66fe1570d55fec525c8",
       "bytes": 10783,
       "sha256": "1b6a0183d6d80513cf123ea8d323ec165474eabc4929ad92f01143485cf25bf6"
+    },
+    {
+      "path": "s28-rA2-report.md",
+      "mode": "100644",
+      "blob": "2048896f7f0d381f46c04765938de3192a37795c",
+      "bytes": 8151,
+      "sha256": "b057ba75cb9f2634b53633eca5220ec7b124a0580ce2078b130f623d9824892d"
     }
   ],
   "progress": {
     "stage": 28,
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
-    "status": "REVIEWING",
-    "unit": "A municipal dealer (re-review); B in a side copy",
-    "role": "reviewer",
-    "completedUnits": [],
+    "status": "UNIT_PASSED",
+    "unit": "B FHC dealer, placement and advice (side copy b)",
+    "role": "builder",
+    "completedUnits": [
+      "A municipal dealer"
+    ],
     "fixAttemptsUsed": 1,
     "checks": [],
     "decisions": [
@@ -2890,7 +2899,8 @@
       "Autosave watcher ended at the 30-minute background limit at checkpoint 497, not a failure of a save. Reconciled against the live tip, same lease, no recovery process left. Builder a1 still at work."
     ],
     "reviewFindings": [
-      "FAIL, unit A, reviewer rA on candidate d4b9eab9: F1 a save made after an underwriting order and a later runoff, conversion or restart in the same month does not load; F2 tax-equivalent income and margin leave out the dealer exempt coupons and inventory. N1-N9 non-blocking. See s28-rA-report.md."
+      "FAIL, unit A, reviewer rA on candidate d4b9eab9: F1 a save made after an underwriting order and a later runoff, conversion or restart in the same month does not load; F2 tax-equivalent income and margin leave out the dealer exempt coupons and inventory. N1-N9 non-blocking. See s28-rA-report.md.",
+      "PASS, unit A after correction round 1, fresh reviewer rA2 on candidate cdd6116d. Four non-blocking findings with destinations. Several of the reviewer scripts were deleted with temporary files, so their results stand on the report alone; the whole-stage review repeats the hand arithmetic, extreme rates and kept history. See s28-rA2-report.md."
     ],
     "openItems": [
       "4.9.7 other banks selling and buying loans: Stage 27. Closed in Stage 27 (9.27.1-2)",
@@ -2907,17 +2917,18 @@
       "Stage 28 due checks: STATUS items 6, 8 and 26; 9.P1c trading test as checklist E6",
       "Closed by the owner on 23 December 2026: a nonbank municipal dealer (ID 33) needs municipal registration only. See owner-answers-s28-s29.md.",
       "Source checks with the owner for Stage 29: treatment of an insurer capital in the group (recalled as 12 CFR 217.22(b)(3)) and whether an insurer ends the small holding company exemption.",
-      "Inherited, reproduced in round 1: a save made after a swap order and a later runoff or restart in the same month does not load until the month is played (customerSwaps, swapOffice). syndications.ts has the same pattern by reading only. See s28-f1-handoff.md N7. To STATUS open items at integration; not changed here because Stages 1-25 are not reopened."
+      "Inherited save fault: a swap order and a later runoff, conversion or restart in the same month makes a save that does not load until the month is played (customerSwaps, swapOffice, reproduced); syndications.ts has the same pattern, not run. Safe for now: no player has a saved game before the beta, and playing the month clears it. Lands in Stage 34 (exits), before the screens of 35. Closed by a test of each pair of orders on both lines.",
+      "Stage 28: saved random draws, the exact evidence.cash of the bank and the reason of a run or hold are bounded, not proved. One log line at integration."
     ],
     "blockers": [],
     "wholeStagePass": false,
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Fresh re-review rA2 of unit A on this candidate, and builder b1 of unit B in side copy b (patches s28-b-side-*.txt against the candidate of this save). If interrupted, restore, recreate the copy and apply the last patch"
+    "nextAction": "Builder b1 of unit B at work in side copy b (last patch s28-b-side-*.txt against candidate cdd6116d). Then land it on the main tree with side.sh land, test and review as unit B"
   },
-  "parent": "cc6dd486405b40280f8e97ed9ec18dd27a67bbbd",
+  "parent": "204b058211e1b539bb805aa9947d8b632e6a73b8",
   "event": "save",
-  "nonce": "507d086b-49a3-4980-b0cb-83b20998d241",
-  "recordedAt": "2026-12-23T23:04:19.966Z"
+  "nonce": "55922220-52ba-42ab-b592-ca029a804ec3",
+  "recordedAt": "2026-12-23T23:04:30.404Z"
 }
