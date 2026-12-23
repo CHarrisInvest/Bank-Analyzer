@@ -2,15 +2,86 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 490,
+  "sequence": 491,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T18:31:54.379Z"
+    "heartbeat": "2026-12-23T18:40:03.534Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "447849557a228119f47a1684fb422b53361ca585",
-  "files": [],
+  "candidate": "49379af6c74e2663b04360b8d3386a84ac874e55",
+  "files": [
+    {
+      "path": "denovo/packages/config/data/accounting/coa.json",
+      "mode": "100644",
+      "blob": "fea767426c3b6a973defe65f45e0e3f7c1420180",
+      "bytes": 34473,
+      "sha256": "b12ca21fbee1519f52db18f1150db90c5573d53d1ff79662e574f070c767d302"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/authority.json",
+      "mode": "100644",
+      "blob": "d9cb24feeebb0a9826601e0b3112f1bf4d6bd1f1",
+      "bytes": 12428,
+      "sha256": "68298e343d202835d9c61836c8ca2edaed64f8c15da1b654083549ffb6d2f9f9"
+    },
+    {
+      "path": "denovo/packages/config/data/businesses/capital-markets.json",
+      "mode": "100644",
+      "blob": "6b095652e27e975d3432ef6999f39ff5d4c68b73",
+      "bytes": 4903,
+      "sha256": "0c2f80975abbc6ab1f53ef021243631143d044fb93cfe06bf396fded65c8a157"
+    },
+    {
+      "path": "denovo/packages/config/src/authority.ts",
+      "mode": "100644",
+      "blob": "5026e856b246e1e1110aef637e26aa9f27c7bdb5",
+      "bytes": 10463,
+      "sha256": "5526c63d8b62defc64f3b4ac37fde91e2f4861769b46c61acce9f6ec93f8119d"
+    },
+    {
+      "path": "denovo/packages/config/src/bank.ts",
+      "mode": "100644",
+      "blob": "f986696a85a2047b4532af10e8f4b99df0fd4b59",
+      "bytes": 14610,
+      "sha256": "501617eb751dfbcfe8790ea99fe169ae559a54e2ef7de9609413a37e0d918060"
+    },
+    {
+      "path": "denovo/packages/config/src/capital-markets.ts",
+      "mode": "100644",
+      "blob": "44712fe44048da85a53cb0f86560382b4d00ef08",
+      "bytes": 5503,
+      "sha256": "be6c44b36a4fbb5be06c8a9d78e9c3491d56a4d9af44ae27a47e411ccddf875f"
+    },
+    {
+      "path": "denovo/packages/config/src/index.ts",
+      "mode": "100644",
+      "blob": "5e2366929babd26e519f7b015837ea48632c4ee6",
+      "bytes": 9700,
+      "sha256": "b85b3963302a7a3946c127f4079bbd680503485dcca28ab06b6258d84a100d4b"
+    },
+    {
+      "path": "denovo/packages/data-schema/src/save.ts",
+      "mode": "100644",
+      "blob": "2a26c8409be0db2369f9f961eced3561b5316e20",
+      "bytes": 1961,
+      "sha256": "0983060596f34f665118c2a4fc50c408618fd65d6bdcb9ccc4a676f6d541afa0"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/capital-markets-book.ts",
+      "mode": "100644",
+      "blob": "666f1630fc6d9626cdf112efe63987c17d7c5ea3",
+      "bytes": 11856,
+      "sha256": "de9ee0fc163f77da56caf402ff8866afbf6116b436e5b6364d75fea45db3a619"
+    },
+    {
+      "path": "denovo/packages/sim/src/save/identity.ts",
+      "mode": "100644",
+      "blob": "51d0b6619e5512379ec1d8a21195a5f6b3b36345",
+      "bytes": 2464,
+      "sha256": "003eb2d0110365b6dd5353ee7a54b335aa49aa2a41c9245411c17e41a20e3775"
+    }
+  ],
   "evidence": [
     {
       "path": "s26-attempt-1.txt",
@@ -2443,8 +2514,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder a1 at work: stage design note, then ID 33. Handoff expected in scratch s28/a1-handoff.md; if lost, restore and give the unfinished part to a fresh builder"
   },
-  "parent": "3cb5702cda4b3f044eca10b7e99bea034d3cb1a0",
-  "event": "save",
-  "nonce": "4257afb3-dabc-468a-a8fd-b5b4c6a1790a",
-  "recordedAt": "2026-12-23T18:31:54.379Z"
+  "parent": "e110c75238d30533691b66f91035884d94164fec",
+  "event": "autosave",
+  "nonce": "8aecca06-a22b-4cf4-ae3a-324b82c4de63",
+  "recordedAt": "2026-12-23T18:40:03.534Z"
 }
