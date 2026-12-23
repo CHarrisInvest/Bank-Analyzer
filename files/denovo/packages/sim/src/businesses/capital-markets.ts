@@ -4,7 +4,7 @@ import {leafOf} from '../accounting/coa';
 import type {Catalog} from '../bank/catalog';
 import {fundingMix} from '../bank/liquidity';
 import {treasuryYield,type MarketRates} from '../bank/market-rates';
-import {classTotal} from '../bank/measures';
+import {classTotal,netAssets} from '../bank/measures';
 import {collateralPosition} from '../bank/pledging';
 import {cents} from '../core/money';
 import {MONTHS_PER_YEAR as YEAR} from '../core/time';
@@ -15,7 +15,7 @@ import {decisionsOf} from '../game/month/parts';
 import type {GameState} from '../game/state';
 import {technologyEffects} from '../game/technology';
 import {pastRatesOf} from '../macro/rates';
-import {activity,allotment,choose,close,exemptPar,held,netCapital,permits,riskWeight,solicit,type Evidence,type Mandate,type Position} from './capital-markets-book';
+import {activity,allotment,choose,close,exemptPar,held,permits,riskWeight,solicit,type Evidence,type Mandate,type Position} from './capital-markets-book';
 import {log} from './lifecycle';
 import {trustCash} from './securitization';
 import {deskCash} from './service';
@@ -108,6 +108,11 @@ function freeCash(c:Catalog,s:GameState,id:number){
  const mix=fundingMix(c,s.bank,s.rates,collateralPosition(c,s.bank,s.rates));
  return Math.floor(Math.min(funds.cash-funds.reserved,mix.liquidAssets-mix.totalAssets*settings.liquidityLimits.liquidity));
 }
+/** What the house limits are shares of, at the last close: the bank's total capital, or the equity of the subsidiary that signs. */
+export function capitalOf(c:Catalog,s:GameState,id:number){
+ const child=childOf(s,id);
+ return child?classTotal(c,child.ledger.balances,'equity'):s.bank.capital?.totalCapital??0;
+}
 export function lockUnderwriting(c:Catalog,s:GameState){
  const month=s.meta.monthIndex,q=c.config.capitalMarkets;
  // Two desks draw on one bank: what the first signs for is not there for the second.
@@ -136,9 +141,9 @@ export function lockUnderwriting(c:Catalog,s:GameState){
   const well=!!s.bank.capital?.wellCapitalized,wanted=!!o?.takes||automatic&&policy.commitment>0&&!!offers.length;
   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!t.accepted||!t.approved?'Documentation':!seats?'Hiring':
    s.runs.player.months?'Funding interruption':s.enforcement.held?'Supervisory hold':wanted&&!sound(c,s,month)?'Pre-action capital or supervision':'';
-  const evidence:Evidence={reason,well,capital:s.bank.capital?.totalCapital??0,
+  const evidence:Evidence={reason,well,capital:capitalOf(c,s,d.id),
    cash:Math.max(0,wanted&&!reason?freeCash(c,s,d.id)-costs.cost-(prior?.unpaid??0)-(child?0:taken):0),
-   equity:child?classTotal(c,child.ledger.balances,'equity')-costs.cost:null,slots:reason?0:Math.floor(physical*policy.utilization)};
+   slots:reason?0:Math.floor(physical*policy.utilization)};
   const signed=choose(c,{line:b.terms.line,month,offers,book,order:o,policy,evidence,rates:prior?.rates,share});
   const committed=signed.deals.reduce((n,x)=>n+x.allotment,0);
   if(!child)taken+=committed+costs.cost;
@@ -205,24 +210,27 @@ function climate(c:Catalog,s:GameState){
 /** Underwriting volume of the last twelve months: what the business has to sell besides its people. */
 const volume=(rows:Close[],month:number)=>rows.reduce((n,h)=>n+(h.month>month-YEAR?h.bought:0),0);
 
-export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null){
- const ds=s.entityBooks?.underwriters;
- if(!ds)return;
+/**
+ * A subsidiary's desk closes before the month's entity orders and the bank's after them: what it signed
+ * for is paid first, so that a distribution or an advance has only what is left. Returns the next free
+ * issuer number, which the two passes share.
+ */
+export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null,owner?:'subsidiary'|'bank',asked=1){
  const month=s.meta.monthIndex;
- let asked=1;
- for(const d of ds){
+ for(const d of s.entityBooks?.underwriters??[]){
+  if(owner&&(owner==='bank')===!!childOf(s,d.id))continue;
   const p=d.plan;
   if(!p)continue;
   delete d.plan;
   const {b,route}=agreement(s,d.id),opening=bookOf(d),child=childOf(s,d.id),partner=route.mode==='partner';
   const rates=s.rates,raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,free=freeCash(c,s,d.id);
   const work=(forced:boolean,deals=p.deals)=>close(c,{...p,deals,partner,rates,forced},opening);
-  // A funded pro forma on a copy: enough cash, and capital that still carries what was not sold.
+  // A funded pro forma: enough cash, and capital that still carries what was not sold, the bank's by its ratios on a copy, a subsidiary's by the house limit.
   const stands=(r:Result)=>{
    if(r.cash<0&&free+r.cash<0)return false;
    if(child){
-    const equity=classTotal(c,child.ledger.balances,'equity')-pretax(c,child.ledger)+r.fee+r.interest+r.trading-r.execution-r.payout;
-    return netCapital(c,equity,r.inventory,0).excess>=0;
+    const equity=netAssets(c,child.ledger.balances)+r.fee+r.interest+r.trading-r.execution-r.payout;
+    return r.inventory<=equity*c.config.capitalMarkets.limits.total;
    }
    const ledger=workingCopy(s.bank.ledger);
    settleBooks(c,ledger,d.id,month,r);
@@ -247,19 +255,9 @@ export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null)
   if(failed&&b.status==='effective')b.status='suspended';
   if(d.exit!==undefined&&!r.book.length&&!p.unpaid&&!p.cost)d.completed=month;
  }
- const own=published(s,month);
+ const own=owner==='subsidiary'?undefined:published(s,month);
  if(own)s.bank.underwriting=own;
-}
-/** What the open month's income accounts hold, credit-positive amounts as a debit: subtracting it adds the month's result to closed equity. */
-function pretax(c:Catalog,l:Ledger){
- let n=0;
- for(const a of c.chart.leaves)if(!['asset','liability','equity'].includes(a.class))n+=Number(l.balances[a.leaf]);
- return n;
-}
-/** A subsidiary's net capital as it stands, for a screen. */
-export function underwriterCapital(c:Catalog,s:GameState,id:number){
- const child=childOf(s,id),d=s.entityBooks?.underwriters?.find(x=>x.id===id);
- return child&&d?{...netCapital(c,classTotal(c,child.ledger.balances,'equity'),held(bookOf(d)),0),cash:Number(child.ledger.balances[leafOf(c.chart,c.roles.cash)])}:null;
+ return asked;
 }
 
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
@@ -300,9 +298,10 @@ export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:bo
    const live=d.exit===undefined||m<d.exit||!!opening.length,costs=costOf(c,partner,h.seats,h.review,opening.length,live);
    if(h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||!child&&h.unpaid||
      h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.all!==(d.exit!==undefined&&m>=d.exit)||!same(h.clears,h.order?.clear??[])||
-     h.evidence.slots>h.physical||(h.evidence.equity===null)===!!child||h.stock!==(packet&&!tick&&i<YEAR?h.stock:volume(d.history.filter(x=>x.month<=m),m)))return true;
+     h.evidence.slots>h.physical||h.stock!==(packet&&!tick&&i<YEAR?h.stock:volume(d.history.filter(x=>x.month<=m),m)))return true;
    const known=packet?undefined:s.closes[m-1]?.bank.capital;
-   if(known&&(h.evidence.well!==known.wellCapitalized||h.evidence.capital!==known.totalCapital))return true;
+   if(known&&(h.evidence.well!==known.wellCapitalized||!child&&h.evidence.capital!==known.totalCapital))return true;
+   if(child&&m>child.since&&m-1>=(child.ledger.firstPeriod??0)&&h.evidence.capital!==classTotal(c,periodRecord(child.ledger,m-1).closing,'equity'))return true;
    const signed=choose(c,{line:b.terms.line,month:m,offers:d.exit!==undefined&&m>=d.exit?[]:prev?.offers??[],book:opening,order:h.order,policy:h.policy,evidence:h.evidence,rates:prev?.rates,share});
    if(h.failed?h.deals.length||!same(h.refusals,[...signed.refusals,...signed.deals.map(x=>({issuer:x.mandate.issuer,by:x.by,reason:h.failed}))]):
      !same({deals:h.deals,refusals:h.refusals},signed))return true;

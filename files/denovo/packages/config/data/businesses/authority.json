@@ -57,6 +57,6 @@
     {"id":"swapOffice","entity":"bank_sub","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"21. Subsidiary operates desk. Bank signs as principal. $1B advisory. Review gross dealing before execution."},
     {"id":"syndications","entity":"bank","modes":["partner","build","liftout","buy"],"power":"ordinary","note":"20. Agent and participations desk. $3B assets advisory. Customer derivatives usually come first. The bank keeps its piece and its credit decision. Buy is a proposal only."},
     {"id":"muniDealer","entity":"bank","modes":["partner","build","liftout","buy"],"power":"registered","note":"33. Municipal dealer department of the bank. $5B assets advisory. Registers apart from any broker-dealer. General obligations, and revenue issues while well capitalized. Buy is a proposal only."},
-    {"id":"muniDealerCompany","entity":"bhc_sub","modes":["partner","build","liftout","buy"],"power":"registered","note":"33. Municipal dealer subsidiary of the holding company. $5B assets advisory. Municipal registration and FINRA membership, with net capital of its own. No financial holding company needed and no other securities. Buy is a proposal only."}
+    {"id":"muniDealerCompany","entity":"bhc_sub","modes":["partner","build","liftout","buy"],"power":"registered","note":"33. Municipal dealer subsidiary of the holding company. $5B assets advisory. Municipal registration, as for the department, and no other membership. No financial holding company needed and no other securities. Buy is a proposal only."}
   ]
 }

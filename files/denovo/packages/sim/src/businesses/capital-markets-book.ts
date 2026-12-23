@@ -17,8 +17,8 @@ export interface Mandate {issuer:number;kind:Kind;security:Security;qualified:bo
 export interface Position {issuer:number;security:Security;qualified:boolean;coupon:number;due:number;opened:number;par:number;value:number}
 export interface Deal {mandate:Mandate;allotment:number;coupon:number;by:'order'|'policy'|'delegated'}
 export interface Refusal {issuer:number;by:Deal['by'];reason:string}
-/** What the desk knew when it signed: the last close, its own costs of the month already taken out. */
-export interface Evidence {reason:string;well:boolean;capital:number;cash:number;equity:number|null;slots:number}
+/** What the desk knew when it signed, of the last close: the capital its limits are shares of, the bank's or its own, and the cash left after its month's costs. */
+export interface Evidence {reason:string;well:boolean;capital:number;cash:number;slots:number}
 
 /** 12 USC 24(Seventh): general obligations always, revenue issues while the bank is well capitalized. A line is granted its own list alone. */
 export function permits(c:Catalog,line:string,kind:Kind,security:Security,well:boolean){
@@ -55,7 +55,7 @@ export function rwaOf(c:Catalog,book:readonly Position[]){return book.reduce((n,
 export function exemptPar(book:readonly Position[]){
  return book.reduce((v,x)=>x.qualified?{...v,qualified:v.qualified+x.par}:{...v,other:v.other+x.par},{qualified:0,other:0});
 }
-/** A subsidiary's net capital: its equity less the haircut on what it holds and has signed for. */
+/** The net capital of a broker-dealer (catalog 32; row 33 has no such test): its equity less the haircut on what it holds and has signed for. */
 export function netCapital(c:Catalog,equity:number,inventory:number,commitments:number){
  // Rounded up to the cent, but not for the last bit of a product that is a whole number of cents.
  const exact=(inventory+commitments)*c.config.capitalMarkets.limits.haircut,near=Math.round(exact);
@@ -92,9 +92,8 @@ export function choose(c:Catalog,x:Choice){
   const reason=e.reason||
    (!permits(c,x.line,o.kind,o.security,e.well)?eligible.wellCapitalized.includes(o.security)?'Revenue issue needs a well capitalized bank':'Not bank-eligible':
    deals.length>=e.slots?'Team capacity':!n?'Below one denomination':
-   e.equity===null&&n>e.capital*limits.issue?'Capital limit for one issue':
-   e.equity===null&&inventory+committed+n>e.capital*limits.total?'Capital limit for all issues':
-   e.equity!==null&&netCapital(c,e.equity,inventory,committed+n).excess<0?'Net capital':
+   n>e.capital*limits.issue?'Capital limit for one issue':
+   inventory+committed+n>e.capital*limits.total?'Capital limit for all issues':
    spent+cost>e.cash?'Cash':'');
   if(reason||!x.rates){refusals.push({issuer:o.issuer,by,reason:reason||'No market'});return;}
   committed+=n;spent+=cost;

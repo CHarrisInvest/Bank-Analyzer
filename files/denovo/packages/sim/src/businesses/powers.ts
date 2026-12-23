@@ -78,9 +78,8 @@ export function schedule(catalog: Catalog, p: AuthorityProfile, terms: BusinessT
     const classes=terms.agency.licenses.filter(l=>l!=='contract');
     if(classes.length)filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:catalog.config.agency.filing*classes.length});
   } else if (terms.underwriter) {
-    // A bank's department registers as a municipal securities dealer. A nonbank is a broker-dealer besides, and joins FINRA.
+    // The bank's department and the holding company's subsidiary register alike, as municipal securities dealers (12 §3, row 33).
     filings.push({kind:'license',due:filed+catalog.config.capitalMarkets.registration+extra,cost:catalog.config.capitalMarkets.filing/100});
-    if(p.entity!=='bank')filings.push({kind:'finra',due:filed+catalog.config.dealer.membership+extra,cost:catalog.config.dealer.filing/100});
   } else if (terms.wealth?.dealer) {
     filings.push({kind:'license',due:filed+cfg.licenseMonths+extra,cost:0});
     filings.push({kind:'finra',due:filed+catalog.config.dealer.membership+extra,cost:catalog.config.dealer.filing/100});

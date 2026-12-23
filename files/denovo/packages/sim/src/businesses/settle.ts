@@ -47,7 +47,7 @@ export function fundingProposal(c: Catalog, b: BusinessCase, order: EntityOrder)
 // Equity to clear an existing subsidiary payable is a fresh, voted
 // transaction. No advance, new commitments or distribution during runoff.
 export function runoffFunding(s:GameState,b:BusinessCase,o:EntityOrder){
-  if(o.action==='capitalize'&&(b.terms.wealth?.dealer||b.terms.underwriter||b.terms.swap&&s.entityBooks?.swaps?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid))&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
+  if(o.action==='capitalize'&&(b.terms.wealth?.dealer||b.terms.underwriter&&s.entityBooks?.underwriters?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid)||b.terms.swap&&s.entityBooks?.swaps?.some(d=>d.id===b.id&&d.history.at(-1)?.unpaid))&&b.status==='suspended'&&s.entityBooks?.children.some(x=>x.scope===b.id))return true;
   if(o.action!=='capitalize'||b.status!=='runoff'||!s.entityBooks?.children.some(x=>x.scope===b.id))return false;
   const desk=b.terms.underwriter?s.entityBooks.underwriters?.find(d=>d.id===b.id):b.terms.swap?s.entityBooks.swaps?.find(d=>d.id===b.id):b.terms.arranger?s.entityBooks.trusts?.find(d=>d.id===b.id):b.terms.lease?s.entityBooks.leases?.find(d=>d.id===b.id):
     b.terms.merchant||b.terms.agency||b.terms.wealth?.dealer?s.entityBooks.services?.desks.find(d=>d.id===b.id):undefined;
@@ -121,8 +121,7 @@ function permitted(c: Catalog, regional: RegionalModel | null, s: GameState, o: 
       : undefined;
   const x = s.entityBooks?.children.find((x) => x.scope === o.id);
   if (o.action !== 'capitalize' && !x) return;
-  // A broker-dealer keeps its net capital: no affiliate loan counts towards it and none of it is paid out (9.17.4).
-  if(b.terms.wealth?.dealer||b.terms.underwriter){
+  if(b.terms.wealth?.dealer){
     if(o.action==='advance'||o.action==='distribute')return;
     const floor=c.config.dealer.minimum;
     if(!x&&o.amount<floor+exposure(b.terms.route))return;

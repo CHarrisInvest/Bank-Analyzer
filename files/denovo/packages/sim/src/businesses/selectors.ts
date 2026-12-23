@@ -1,6 +1,6 @@
 import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
-import {bookOf,offersOf,team,underwriterCapital,type Desk as UnderwritingDesk} from './capital-markets';
+import {bookOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
 import {allotment,feeOf,permits} from './capital-markets-book';
 import {retainedPieces,purchaseProposals,purchaseBounds,governingDesk} from './syndications';
 import {syndicationRoutes,syndicationValuation} from './syndication-routes';
@@ -79,7 +79,7 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
     available,
     due,
     retained,
-    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&(b.terms.wealth?.dealer||b.terms.underwriter))?0:Math.max(0, Math.min(available, retained)),
+    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&b.terms.wealth?.dealer)?0:Math.max(0, Math.min(available, retained)),
     id: x.id,
     owner: x.owner,
     since: x.since,
@@ -104,7 +104,7 @@ function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: Underwri
     offers: (d ? offersOf(d) : []).map((x) => ({ ...x, client: 'Municipal issuer ' + x.issuer, allotment: allotment(c, x, share),
       fee: feeOf(c, x, allotment(c, x, share), partner), permitted: permits(c, b.terms.line, x.kind, x.security, well) })),
     eligible: { always: q.eligible.always, revenue: well }, team: team(c, partner, d?.seats ?? 0),
-    netCapital: underwriterCapital(c, s, b.id), limits: q.limits,
+    limits: q.limits, capital: d ? capitalOf(c, s, b.id) : null,
     advice: q.advice, recommended: totalAssets(c, s.bank.ledger.balances) >= q.advice,
     guidance: 'Clients ask each month and wait one month for an answer. Taking a mandate is a firm commitment: the desk buys the whole issue at the coupon fixed when it signs and sells what investors take. Bonds left over stay on the books of the entity that signed, at market, and lose value when rates or spreads rise. General obligations are always allowed, revenue issues only while the bank is well capitalized, and nothing else. The spread is earned once, at closing. The team is paid with a mandate or without one. A policy or a department head signs only inside the largest commitment, the inventory limit and the least spread set here, and nothing while they are zero. Size advice locks nothing. Renew the clearing agreement separately and restart after a suspension. Forecasts bring no new clients.',
   };

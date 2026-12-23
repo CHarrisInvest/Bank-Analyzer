@@ -477,9 +477,9 @@ export function registerUnderwriters(bank:BankConfig,chart:ChartOfAccounts){
  const lines=municipalLines.map(id=>{
   const p=bank.authority.profiles.find(p=>p.id===id);
   if(!p||p.power!=='registered')throw Error('Missing municipal dealer registration');
-  const licenses=[{name:'municipal',cost:q.filing/100,delayMonths:q.registration},...(p.entity==='bank'?[]:[{name:'finra',cost:bank.dealer.filing/100,delayMonths:bank.dealer.membership}])];
   return {schemaVersion:1,id,name:'Municipal underwriting',family:'capitalMarkets',entity:p.entity,
-   legalGates:licenses.map(l=>({kind:'license',value:l.name,message:l.name==='municipal'?'Municipal securities dealer registration required':'FINRA membership required'})),approvals:[],licenses,
+   legalGates:[{kind:'license',value:'municipal',message:'Municipal securities dealer registration required'}],approvals:[],
+   licenses:[{name:'municipal',cost:q.filing/100,delayMonths:q.registration}],
    recommendation:{minAssets:q.advice/100,note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
    delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
    products,accounts,volumeMetric:'dollars',revenueModel:{engine:'capitalMarkets',params:{payout:q.payout,placed:q.distribution.placed}},

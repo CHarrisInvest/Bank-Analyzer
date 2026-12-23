@@ -73,11 +73,14 @@ export function beforeSyndications(s: GameState) {
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
 
-// 23 December 2026, 9.28. Prove all five appended underwriting columns idle: inventory, coupons exempt and taxable, fees, gains.
+// 23 December 2026, 9.28. Prove all five underwriting columns idle: inventory, coupons exempt and taxable, fees, gains.
+// They stand just before the two of the syndication desk, which stay the chart's last.
 export function beforeUnderwriting(s: GameState) {
   const shrink=(v:Float64Array)=>{
-    if(v.slice(-5).some(n=>n!==0))throw Error('Nonzero underwriting ledger');
-    return v.slice(0,-5);
+    const at=v.length-7,out=new Float64Array(v.length-5);
+    if(v.slice(at,at+5).some(n=>n!==0))throw Error('Nonzero underwriting ledger');
+    out.set(v.slice(0,at));out.set(v.slice(at+5),at);
+    return out;
   };
   if(s.entityBooks?.underwriters||s.bank.underwriting)throw Error('Unexpected underwriting desk');
   const {ledger}=s.bank;

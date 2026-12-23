@@ -119,12 +119,12 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     corporate: [
       (s, ctx) => {
+        const asking=s.entityBooks?.underwriters&&ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',MANDATES):null;
+        const ask=asking?()=>asking.uniform():null;
+        const asked=s.entityBooks?.underwriters?settleUnderwriting(catalog,s,ask,'subsidiary'):1;
         settleEntities(catalog, regional, s, ctx);
         settleLoanMonth(catalog, work, s, ctx);
-        if(s.entityBooks?.underwriters){
-          const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',MANDATES):null;
-          settleUnderwriting(catalog,s,rng?()=>rng.uniform():null);
-        }
+        if(s.entityBooks?.underwriters)settleUnderwriting(catalog,s,ask,'bank',asked);
         if(s.entityBooks?.swaps){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
           const borrower=rng?ctx.rngFor('credit',NDFI+5):null;

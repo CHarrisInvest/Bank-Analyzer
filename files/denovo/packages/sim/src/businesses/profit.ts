@@ -1,5 +1,4 @@
 import {team} from './capital-markets';
-import {netCapital} from './capital-markets-book';
 import {merchantLines} from '@denovo/config';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
@@ -109,8 +108,6 @@ function pack({ month, target, method, rows }: Close): Archive {
   const deductions=rows.flatMap((f,i)=>f.deduction?[{i,value:f.deduction}]:[]);
   return { month, target, method, keys, data: Float64Array.from(data),...(merchantLoss.length?{merchantLoss}:{}),...(ndfiLoss?{ndfiLoss}:{}),...(production.length?{production}:{}),...(deductions.length?{deductions}:{}) };
 }
-/** Lines whose own regulator sets their capital: the greater of it and the target on what they hold. */
-const STATUTORY=['brokerDealer','muniDealerCompany'];
 function headcount(c:Catalog,s:GameState,id:number,seats:number){
  return team(c,s.businesses.cases.find(b=>b.id===id)?.terms.route.mode==='partner',seats).reduce((n,x)=>n+x,0);
 }
@@ -122,7 +119,7 @@ function derive(c: Catalog, rows: Fact[], target: number) {
     f.operational = feeBusiness
       ? round(Math.max(0, f.noninterestIncome + (equipmentLines.includes(f.line)||f.product==='ndfi_fund_finance'||f.product==='abl'||f.product==='ndfi_warehouse' ? f.interestIncome : 0)) * 12 * c.config.profit.operationalShare)
       : 0;
-    f.capital = STATUTORY.includes(f.line)?Math.max(round(f.rwa*target),f.deduction)+f.operational:
+    f.capital = f.line==='brokerDealer'?Math.max(round(f.rwa*target),f.deduction)+f.operational:
       round(f.rwa * target) + f.operational + f.deduction;
     // Twelve-month through-cycle loss on production. Memo only.
     if((f.product==='abl'&&f.line==='abl')||(f.product==='ndfi_warehouse'&&f.line==='warehouse_lending'))
@@ -170,7 +167,7 @@ export function unpack(c: Catalog, { keys, data, target,deductions,production,nd
   }
   for(const {i,value} of deductions??[]){
     const f=rows[i];
-    if(!f||!['servicing',...STATUTORY].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
+    if(!f||!['servicing','brokerDealer'].includes(f.line)||f.deduction||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid servicing deduction');
     f.deduction=value;
   }
   let prior = -1;
@@ -720,9 +717,9 @@ export function capture(
     }
     const underwriter=s.entityBooks?.underwriters?.find(d=>d.id===x.scope)?.history.at(-1);
     if(underwriter&&underwriter.month===month){
-      const h=underwriter,net=netCapital(c,0,h.inventory,0);
+      const h=underwriter;
       f.transactions=h.placed.length+h.sales.length;f.fte=headcount(c,s,x.scope,h.seats);
-      f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;f.deduction=net.required+net.haircut;
+      f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
     }
     rows.push(f);
     const fee = x.history.at(-1)?.fee ?? 0;

@@ -37,7 +37,7 @@ export function bench(config:BankConfig=bankConfig,moving=false){
   if(!parent){play(s);return s;}
   play(s,4);
   const price=need(engine.common(s).prices.find(p=>p.action==='placement')?.quote).price;
-  sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:1500000,price,minimum:1,settle:s.meta.monthIndex+2}});
+  sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:4500000,price,minimum:1,settle:s.meta.monthIndex+2}});
   play(s,4);
   s.supervision.ratings.fill(1);
   s.cra.ratings[0]=CRA_RATINGS.indexOf('outstanding')+1;
@@ -60,9 +60,9 @@ export function bench(config:BankConfig=bankConfig,moving=false){
   }
   return s;
  }
- function open(t:BusinessTerms=terms,capital=250000000,seed=setup.seed){
+ function open(t:BusinessTerms=terms,capital=300000000,seed=setup.seed){
   const s=clear(launch(t,seed)),id=need(s.businesses.cases.at(-1)).id;
-  if(t.line==='muniDealerCompany'){sign(s,{entityOrders:[{id,month:s.meta.monthIndex,action:'capitalize',amount:capital}]});play(s);}
+  if(t.line==='muniDealerCompany')for(let i=0;i<3;i++){sign(s,{entityOrders:[{id,month:s.meta.monthIndex,action:'capitalize',amount:capital}]});play(s);}
   sign(s,{entityOrders:[{id,month:s.meta.monthIndex,action:'commit',amount:exposure(t.route)}]});
   play(s);
   if(!s.entityBooks?.underwriters)throw Error(JSON.stringify(s.businesses.events.at(-1)));
@@ -90,7 +90,8 @@ export const balance=(e:ReturnType<typeof bench>['engine'],l:Parameters<typeof l
 export function example(){
  return [terms,company].map(t=>{
   const b=bench(bankConfig,true),s=b.working(t);
-  const [first]=ask(s,{security:'go',par:300000000});
+  // A subsidiary signs for a quarter of its own equity at most: a smaller issue.
+  const [first]=ask(s,{security:'go',par:t===company?100000000:300000000});
   const signed=b.send(s,{takes:[take(need(first))]});
   b.sign(s,{underwriting:{id:desk(s).id,month:s.meta.monthIndex,policy:bounds}});
   b.play(s,24);
@@ -98,6 +99,6 @@ export function example(){
   const report=b.engine.profitability(s,{method:'revenue',span:'trailing'});
   return {line:t.line,capital:need(s.bank.capital).cet1Ratio,signed:{deals:signed.deals,placed:signed.placed,inventory:signed.inventory,fee:signed.fee,trading:signed.trading},
    months:rows.map(h=>({month:h.month,busy:Number(h.busy.toFixed(3)),asked:h.offers.length,closed:h.placed.length,bought:h.bought,fee:h.fee,trading:h.trading,interest:h.interest,inventory:h.inventory,cost:h.cost+h.execution+h.payout,reason:h.evidence.reason})),
-   health:report.health.find(x=>x.name===t.line),netCapital:b.engine.businesses(s).cases[0]?.underwriting?.netCapital??null};
+   health:report.health.find(x=>x.name===t.line),ownCapital:b.engine.businesses(s).cases[0]?.underwriting?.capital??null};
  });
 }
