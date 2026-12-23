@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 511,
+  "sequence": 512,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T20:19:14.156Z"
+    "heartbeat": "2026-12-23T20:25:36.534Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "d4b9eab968cae9d588a69b49eb71c1d99919e842",
+  "candidate": "e2c0db07f0309a105c34ffd260c94cfc88277e3c",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -21,16 +21,16 @@
     {
       "path": "denovo/packages/config/data/businesses/authority.json",
       "mode": "100644",
-      "blob": "3f5b0de473f643d48f6987c7e979516353c7c68a",
-      "bytes": 12426,
-      "sha256": "ab488945d346555964b3ef3bb51debfeb1dff383bd00f80262007c400ee9ce04"
+      "blob": "b685aea7f5682919af5c814cfab1cb3774feaa54",
+      "bytes": 12508,
+      "sha256": "6689fc752935b2b542647afb8e8a2037399f7af3bb9b747cb5a7068d53f65b2b"
     },
     {
       "path": "denovo/packages/config/data/businesses/capital-markets.json",
       "mode": "100644",
-      "blob": "c19fa290deda583189ee61753a35bbd6e04670cd",
-      "bytes": 4940,
-      "sha256": "e33c47354f3c6928720c06136a90d144a72055b704904c41f09c5da4cda4b0c5"
+      "blob": "0420c1664bc60dfb0fb1fd194cad964e5e2e478a",
+      "bytes": 6133,
+      "sha256": "b1101dabb6e0f25cc7ce0bb03f60c654abebf7f77b8e9f95676161e6a85d1a88"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -140,16 +140,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets-book.ts",
       "mode": "100644",
-      "blob": "73f79a64ba29b0d98065b2ddda95dd40abb1ccb2",
-      "bytes": 12053,
-      "sha256": "f3a13a62755e445769063109d56f5d3b342ca0189afed163094f12dab8b4f5e5"
+      "blob": "bdb092e521c28ad1a1f3b03c5b4f34c9996d58f8",
+      "bytes": 13050,
+      "sha256": "c765e651abdd30050859fbddcd30267cb3f0ba4512382084e959d9d580439256"
     },
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
       "mode": "100644",
-      "blob": "f151238cb8863c236a31b190ecb5fc124234b0a3",
-      "bytes": 22449,
-      "sha256": "e52f51f9e273e2b102abf995abdf95450a96a340b471c47c585fd819059e76d8"
+      "blob": "e5f33694058d3e45cda81f389d27c544bffcc7bc",
+      "bytes": 28018,
+      "sha256": "aa57f090dd74c6a46856b3bc8236501d76faeac470f5b0ed3ca5e0a43d4b485c"
     },
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
@@ -196,9 +196,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "a0634125397d1ba92a5491687d06a551e9352ae4",
-      "bytes": 46425,
-      "sha256": "edb18e1787c325015ae9661306a71cc55b9da5c3eea5a0a595796adf4725a8eb"
+      "blob": "7a910f771ed839b9bcf56dc24a38c7bb25ce0be4",
+      "bytes": 46641,
+      "sha256": "e567477a7acae0e15ea8950dca0faba680f7c6bdc6d6eddce156c5c8e29e6ece"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -257,6 +257,13 @@
       "sha256": "2a933b5acb3b004cbe873fc4ce9f494eadfed10ac91d3faae5620ed9b03cba29"
     },
     {
+      "path": "denovo/packages/sim/src/game/reporting.ts",
+      "mode": "100644",
+      "blob": "0cdb78cab90c4ca48152dab9e6507c71f55a09c5",
+      "bytes": 7305,
+      "sha256": "28876ec49d72081bba30bc7bf5533ddce7844b09fdc226a652f58f2ac071059b"
+    },
+    {
       "path": "denovo/packages/sim/src/save/identity.ts",
       "mode": "100644",
       "blob": "51d0b6619e5512379ec1d8a21195a5f6b3b36345",
@@ -304,6 +311,13 @@
       "blob": "56386b2741cd6628a3d4a800e89c0fee0e7974a1",
       "bytes": 60706,
       "sha256": "7c894748eef3a3c914e3e70dc19f0c3e1054caaf3de27c857059e997ed96a7e3"
+    },
+    {
+      "path": "docs/spec/20_reports_metrics_analytics.md",
+      "mode": "100644",
+      "blob": "2059add4d6367c767e7dee8780b1f5e223de2f3d",
+      "bytes": 25035,
+      "sha256": "86924651f6418e735ec67230c454c41c1f1aa2f75e376209366d8054782ba064"
     }
   ],
   "evidence": [
@@ -2787,8 +2801,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder fA1 at work on round 1; then a fresh re-review of unit A"
   },
-  "parent": "2158607da92a8dfa75a628bfb6a344017b5da5e5",
-  "event": "save",
-  "nonce": "9713d697-775a-4a0c-bf7c-fe817e9dace1",
-  "recordedAt": "2026-12-23T20:19:14.156Z"
+  "parent": "e95b98aa4d711b5dffebd95040424c74829f05f1",
+  "event": "autosave",
+  "nonce": "673dbb02-fde9-40a6-88f4-040bdce214b9",
+  "recordedAt": "2026-12-23T20:25:36.534Z"
 }

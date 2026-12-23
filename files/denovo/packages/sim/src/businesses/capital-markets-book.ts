@@ -173,6 +173,22 @@ export function activity(c:Catalog,r:MarketRates,x:Climate){
  const q=c.config.capitalMarkets.climate;
  return Math.min(q.most,Math.max(q.least,1-q.rates*x.rise-q.stress*(spreadMultiple(c,r)-1)+q.growth*x.gap));
 }
+/** What the flow makes of a place `u` between nothing and one: an issue's size in whole denominations, and its spread, quoted to a hundredth of a basis point. */
+function sizeAt(c:Catalog,par:number,u:number){
+ const q=c.config.capitalMarkets.flow;
+ return Math.max(1,Math.round(par*(1+q.vary*(2*u-1))/q.denomination))*q.denomination;
+}
+function spreadAt(c:Catalog,r:MarketRates,spread:number,u:number){
+ const q=c.config.capitalMarkets.flow;
+ return Math.round(1e6*spread*(1+q.noise*(2*u-1))*(1+q.widening*(spreadMultiple(c,r)-1)))/1e6;
+}
+/** Whether the flow could have drawn this client at these rates: its sizes and spreads run from their least to their most. */
+export function drawable(c:Catalog,r:MarketRates,x:Mandate){
+ const {flow:q,qualifiedPar}=c.config.capitalMarkets,within=(v:number,at:(u:number)=>number)=>v>=at(0)&&v<=at(1);
+ return x.kind==='underwriting'&&x.par%q.denomination===0&&q.sizes.some(z=>within(x.par,u=>sizeAt(c,z.par,u)))&&q.months.includes(x.months)&&
+  Math.round(1e6*x.spread)/1e6===x.spread&&q.issues.some(i=>i.security===x.security&&within(x.spread,u=>spreadAt(c,r,i.spread,u)))&&
+  x.qualified===(x.security==='go'&&x.par<=qualifiedPar);
+}
 /** The invented clients who ask a desk about the coming month. Every one is named by a number, the month's and its place in it. */
 export function solicit(c:Catalog,r:MarketRates,month:number,bankers:number,busy:number,first:number,draw:()=>number):Mandate[]{
  const {flow:q,qualifiedPar}=c.config.capitalMarkets,out:Mandate[]=[];
@@ -185,10 +201,9 @@ export function solicit(c:Catalog,r:MarketRates,month:number,bankers:number,busy
  for(let i=0;i<q.draws;i++){
   if(draw()>=chance)continue;
   const size=pick(q.sizes),issue=pick(q.issues);
-  const par=Math.max(1,Math.round(size.par*(1+q.vary*(2*draw()-1))/q.denomination))*q.denomination;
+  const par=sizeAt(c,size.par,draw());
   const months=Number(q.months[Math.min(q.months.length-1,Math.floor(draw()*q.months.length))]);
-  // Spreads are quoted to a hundredth of a basis point.
-  const spread=Math.round(1e6*issue.spread*(1+q.noise*(2*draw()-1))*(1+q.widening*(spreadMultiple(c,r)-1)))/1e6;
+  const spread=spreadAt(c,r,issue.spread,draw());
   out.push({issuer:(month+1)*1000+first+out.length,kind:'underwriting',security:issue.security,
    qualified:issue.security==='go'&&par<=qualifiedPar,par,months,spread});
  }
