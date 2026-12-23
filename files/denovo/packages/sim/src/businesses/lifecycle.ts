@@ -136,7 +136,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     }
     if(prior.terms.underwriter&&request.action==='restart'){
       const d=state.entityBooks?.underwriters?.find(x=>x.id===prior.id),last=d?.history.at(-1);
-      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||state.incidents.tail)return reject();
+      if((d?.expires??prior.terms.underwriter.expires)<=month||last?.unpaid||last?.failed||state.incidents.tail)return reject();
     }
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);

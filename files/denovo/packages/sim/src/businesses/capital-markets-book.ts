@@ -3,6 +3,7 @@ import type {Catalog} from '../bank/catalog';
 import type {MarketRates} from '../bank/market-rates';
 import {bulletPrice,securityYield,spreadMultiple} from '../bank/securities-book';
 import {roundHalfAway as round} from '../core/money';
+import {MONTHS_PER_YEAR} from '../core/time';
 
 /**
  * The arithmetic of a capital markets desk (12 §4.6), apart from any state: what a line may sell for a
@@ -139,7 +140,7 @@ export function close(c:Catalog,x:Month,opening:readonly Position[]){
  const {distribution:q,flow,payout}=c.config.capitalMarkets,{month:m,rates:r}=x,stress=spreadMultiple(c,r);
  const book:Position[]=[];
  const sales=opening.map(p=>{
-  const interest=round(p.par*p.coupon/12),matured=p.due<=m,all=x.all||x.forced||x.clears.includes(p.issuer)||m-p.opened>=q.age||matured;
+  const interest=round(p.par*p.coupon/MONTHS_PER_YEAR),matured=p.due<=m,all=x.all||x.forced||x.clears.includes(p.issuer)||m-p.opened>=q.age||matured;
   const par=all?p.par:Math.min(p.par,Math.max(flow.denomination,Math.floor(p.par*q.pace/flow.denomination)*flow.denomination));
   const at=matured?1:price(c,r,p,m)*(1-(all?q.clear:q.bid)*stress);
   const basis=par===p.par?p.value:round(p.value*par/p.par);

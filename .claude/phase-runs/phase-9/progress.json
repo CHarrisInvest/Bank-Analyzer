@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 497,
+  "sequence": 498,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T18:52:20.688Z"
+    "heartbeat": "2026-12-23T19:02:18.977Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "62137f390a25e16a65be0cdd3576a050933e9a13",
+  "candidate": "f92983a1210547b147dbed37fd746920b19c7351",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -77,9 +77,9 @@
     {
       "path": "denovo/packages/sim/bin/capital-markets.ts",
       "mode": "100644",
-      "blob": "82073e5013d9c3693f3e10a7cedbe6c750dbfc8a",
-      "bytes": 6521,
-      "sha256": "7ddcb24b58a9c08d19d595ae508d9a6d59d05082017b8b1695f26920e8e9fe78"
+      "blob": "dad669b4d4ceb26f8df5cc36bb0edc879618c97a",
+      "bytes": 6549,
+      "sha256": "5ffbccb935c0e4764480cca468f676663123c3c4aa46e42b799cf16663df5c97"
     },
     {
       "path": "denovo/packages/sim/bin/run.ts",
@@ -140,16 +140,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets-book.ts",
       "mode": "100644",
-      "blob": "8be259af2c4d3027295e653b00ac02db1df436b8",
-      "bytes": 12029,
-      "sha256": "95d286a9d2c588206b82b18c1b2c4a0aad20c2c0ced2d5254bebd41622ec945e"
+      "blob": "2f3d51d0d5da0322e6179204ba6906eac516c611",
+      "bytes": 12088,
+      "sha256": "f2344e1bd9bf175828523f26cce94b828feb03b2d03338584d66f76900655930"
     },
     {
       "path": "denovo/packages/sim/src/businesses/capital-markets.ts",
       "mode": "100644",
-      "blob": "966474d3162c9c97deae97b1794461d39e9869fd",
-      "bytes": 22347,
-      "sha256": "8107dcc074d2d80959df6dbff381c1cef3a104d55d8144d9744c6d16d89d59e3"
+      "blob": "9b6598ccfd0fde184ec2a003269a1face8ea2523",
+      "bytes": 22388,
+      "sha256": "8c603ee1d1b8aed7585d655de96480b8296dcef65e6bb47a8e1d65c08852fecd"
     },
     {
       "path": "denovo/packages/sim/src/businesses/catalog.ts",
@@ -175,9 +175,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "872f33b8a7f0c0d719af8b3fbeeab2f29abd6fe2",
-      "bytes": 26559,
-      "sha256": "fba617dcb6551015d7a1212fd8a51ea1d6d7eb1f56c7e1397ffd069e40edef72"
+      "blob": "7914f57c05ad1b201c80b0df3b09cebbe59dbd8e",
+      "bytes": 26573,
+      "sha256": "378e4067fa482c0f96cb6e83279c0d5080a003a3b49340ab5d42685a23cde5eb"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -280,9 +280,9 @@
     {
       "path": "denovo/packages/sim/test/capital-markets.test.ts",
       "mode": "100644",
-      "blob": "3297490499d1317872a435a46f1e01d993663f25",
-      "bytes": 21633,
-      "sha256": "b5d8848efa48988a26a6f9d0fa509701198da2c528f6bfc67a143cdffb4f1a14"
+      "blob": "f99327a70f7850135fdabc399b9ea255dd23c1be",
+      "bytes": 21832,
+      "sha256": "0767f60a36d86f4949c277d9d41ade867f5a538cc562643f7d386c37c1fe4a39"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -2693,6 +2693,13 @@
       "blob": "06f6c876867f92018cdd6e91328fcdcca499df02",
       "bytes": 9485,
       "sha256": "51a782f84287b08208464457e5611a0be57884845119663ce04b16c2d3933505"
+    },
+    {
+      "path": "s28-design.md",
+      "mode": "100644",
+      "blob": "3214bfcec42db57b17950ee32526c3d78b470b16",
+      "bytes": 9493,
+      "sha256": "45e4ada0ece2651eaa1a78632898b4926e418dc002c558ba7eb5f5e99224aa19"
     }
   ],
   "progress": {
@@ -2707,7 +2714,8 @@
     "checks": [],
     "decisions": [],
     "assumptions": [
-      "W8 unused. Agents play no game on supplied data. See s28-checklist.md."
+      "W8 unused. Agents play no game on supplied data. See s28-checklist.md.",
+      "Autosave watcher ended at the 30-minute background limit at checkpoint 497, not a failure of a save. Reconciled against the live tip, same lease, no recovery process left. Builder a1 still at work."
     ],
     "reviewFindings": [],
     "openItems": [
@@ -2731,8 +2739,8 @@
     "ciCheck": null,
     "nextAction": "Unit A builder a1 at work: stage design note, then ID 33. Handoff expected in scratch s28/a1-handoff.md; if lost, restore and give the unfinished part to a fresh builder"
   },
-  "parent": "f6ccd357b212488b4c7a0471a477c92598660dbf",
-  "event": "autosave",
-  "nonce": "57640ab6-1ac8-4249-9735-c237ed4f3c12",
-  "recordedAt": "2026-12-23T18:52:20.688Z"
+  "parent": "cb7c7b0f177a85f4ff66e4413ff3e14a2b8e3ebb",
+  "event": "save",
+  "nonce": "8d303580-ab7a-43c6-aedd-2be5ed0654a5",
+  "recordedAt": "2026-12-23T19:02:18.977Z"
 }

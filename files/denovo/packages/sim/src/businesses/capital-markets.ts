@@ -7,6 +7,7 @@ import {treasuryYield,type MarketRates} from '../bank/market-rates';
 import {classTotal} from '../bank/measures';
 import {collateralPosition} from '../bank/pledging';
 import {cents} from '../core/money';
+import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 import {workingCopy} from '../corporate/books';
 import {trial} from '../corporate/payout';
 import type {ValidationResult} from '../game/decisions';
@@ -85,7 +86,7 @@ export function team(c:Catalog,partner:boolean,seats:number){
 /** A month's salaries and loading, cents: owed with a mandate or without one. */
 export function payrollOf(c:Catalog,partner:boolean,seats:number){
  const q=c.config.capitalMarkets.team,[director=0,associate=0,analyst=0]=team(c,partner,seats);
- return Math.round((director*q.director+associate*q.associate+analyst*q.analyst)*c.config.staffing.pay.loading/12);
+ return Math.round((director*q.director+associate*q.associate+analyst*q.analyst)*c.config.staffing.pay.loading/YEAR);
 }
 function costOf(c:Catalog,partner:boolean,seats:number,review:boolean,positions:number,live:boolean){
  const q=c.config.capitalMarkets,wages=payrollOf(c,partner,seats);
@@ -197,7 +198,6 @@ function published(s:GameState,month:number):BankInventory|undefined{
 export function exemptCoupons(books:GameState['entityBooks'],id:number,month:number){
  return books?.underwriters?.find(d=>d.id===id)?.history.findLast(h=>h.month===month)?.interest??0;
 }
-const YEAR=12;
 function climate(c:Catalog,s:GameState){
  if(!s.macro)return {rise:0,gap:0};
  return {rise:treasuryYield(s.rates,10*YEAR)-treasuryYield(pastRatesOf(c.macro,s.macro).at(YEAR),10*YEAR),gap:Number(s.macro.values[c.macro.layout.at.outputGap])};

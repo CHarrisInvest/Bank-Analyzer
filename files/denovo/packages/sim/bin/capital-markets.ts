@@ -52,9 +52,9 @@ export function bench(config:BankConfig=bankConfig,moving=false){
  }
  /** Plays to the first month the authority may take effect, renewing a consent that has run out, and one month more. */
  function clear(s:GameState){
-  const b=()=>need(s.businesses.cases.at(-1));
+  const b=()=>need(s.businesses.cases.at(-1)),from=s.meta.monthIndex;
   while(b().status!=='effective'){
-   if(s.meta.monthIndex>40||['refused','cancelled'].includes(b().status))throw Error('Never effective: '+b().status);
+   if(s.meta.monthIndex>from+30||['refused','cancelled'].includes(b().status))throw Error('Never effective: '+b().status);
    if(b().status==='expired')sign(s,{business:{id:b().id,month:s.meta.monthIndex,action:'renew'}});
    play(s);
   }

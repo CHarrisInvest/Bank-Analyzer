@@ -217,6 +217,8 @@ describe('a closing the entity cannot carry',()=>{
   expect(h.refusals.at(-1)).toMatchObject({by:'order',reason:h.failed});
   expect(cash).toBe(100000);
   expect(s.businesses.cases[0]?.status).toBe('suspended');
+  // The failed closing has to be a month behind it before the desk may ask to restart.
+  expect(engine.submitDecisions(s,{business:{id:1,month:s.meta.monthIndex,action:'restart'}}).ok).toBe(false);
  });
 });
 
