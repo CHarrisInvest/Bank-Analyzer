@@ -1,0 +1,338 @@
+import {underwriterOrder,underwriterPolicy,type BusinessCase,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
+import {credit,debit,openPeriod,periodRecord,post,type Ledger} from '../accounting/ledger';
+import {leafOf} from '../accounting/coa';
+import type {Catalog} from '../bank/catalog';
+import {fundingMix} from '../bank/liquidity';
+import type {MarketRates} from '../bank/market-rates';
+import {treasuryYield} from '../bank/market-rates';
+import {classTotal} from '../bank/measures';
+import {collateralPosition} from '../bank/pledging';
+import {cents} from '../core/money';
+import {workingCopy} from '../corporate/books';
+import {trial} from '../corporate/payout';
+import type {ValidationResult} from '../game/decisions';
+import {decisionsOf} from '../game/month/parts';
+import type {GameState} from '../game/state';
+import {technologyEffects} from '../game/technology';
+import {past} from '../macro/state';
+import {activity,allotment,choose,close,exemptPar,held,netCapital,permits,rwaOf,solicit,type Evidence,type Mandate,type Position} from './capital-markets-book';
+import {log} from './lifecycle';
+import {trustCash} from './securitization';
+import {deskCash} from './service';
+import {safe} from './settle';
+
+/**
+ * Capital markets desks (catalog 32–33; 12 §4.6; 9.28). A desk signs firm commitments at lock out of the
+ * mandates its last close found, takes investors' orders once the month's rates are known, and settles
+ * at 11a on open books: it buys what it signed for, sells what investors took and carries the rest at
+ * market. What was signed is settled whatever happens to its authority after. The player's own signed
+ * takes and bounds are the only source of a commitment.
+ */
+type Result=ReturnType<typeof close>;
+interface Plan {
+ month:number;seats:number;policy:UnderwriterPolicy;order?:UnderwriterOrder;review:boolean;finding:boolean;expires:number;
+ physical:number;payroll:number;cost:number;paid:number;unpaid:number;evidence:Evidence;
+ deals:ReturnType<typeof choose>['deals'];refusals:ReturnType<typeof choose>['refusals'];
+ all:boolean;clears:number[];noise:number[];
+}
+export interface Close extends Plan,Result {
+ rates:MarketRates;forced:boolean;failed:string;stock:number;queue:number;busy:number;offers:Mandate[];
+}
+export interface Desk {
+ id:number;paid:number;expires:number;seats:number;policy:UnderwriterPolicy;pending?:UnderwriterOrder|undefined;plan?:Plan;
+ hire?:number;exit?:number;completed?:number;history:Close[];
+}
+/** What the bank's own capital, tax and rate risk read of its departments' books. */
+export interface BankInventory {month:number;positions:Position[];interest:number;opening:{qualified:number;other:number}}
+
+export function underwritingDesk(b:BusinessCase,paid:number,mode:UnderwriterPolicy['mode']):Desk{
+ if(!b.terms.underwriter)throw Error('Missing underwriting agreement');
+ // No bound is presumed: until the player sets them, a policy signs nothing.
+ return {id:b.id,paid,expires:b.terms.underwriter.expires,seats:0,
+  policy:{mode,review:true,utilization:1,commitment:0,inventory:0,spread:0,revenue:false,override:false},history:[]};
+}
+export const bookOf=(d:Desk):Position[]=>d.history.at(-1)?.book??[];
+export const offersOf=(d:Desk):Mandate[]=>d.completed===undefined&&d.exit===undefined?d.history.at(-1)?.offers??[]:[];
+function agreement(s:GameState,id:number){
+ const b=s.businesses.cases.find(x=>x.id===id);
+ if(!b?.terms.underwriter)throw Error('Missing underwriting authority');
+ return {b,t:b.terms.underwriter,route:b.terms.route,share:b.terms.route.mode==='partner'?b.terms.route.bankShare:1};
+}
+const childOf=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope===id);
+export function submitUnderwriting(c:Catalog,s:GameState,order:UnderwriterOrder):ValidationResult|null{
+ const reject:ValidationResult={ok:false,issues:[{control:'underwriting',code:'notAllowed'}]};
+ const parsed=underwriterOrder.safeParse(order);
+ if(!parsed.success||!s.entityBooks?.underwriters)return reject;
+ const o=parsed.data,d=s.entityBooks.underwriters.find(x=>x.id===o.id);
+ if(!d||d.pending||d.completed!==undefined||o.month!==s.meta.monthIndex)return reject;
+ const {b,t,share}=agreement(s,d.id);
+ if(b.pending||d.exit!==undefined&&!o.clear||o.takes&&b.status!=='effective')return reject;
+ if(o.renew&&(o.renew.clearing!==t.clearing||o.renew.expires<=Math.max(d.expires,o.month)))return reject;
+ if(o.clear?.some(i=>!bookOf(d).some(x=>x.issuer===i)))return reject;
+ const offers=offersOf(d);
+ for(const a of o.takes??[]){
+  const x=offers.find(x=>x.issuer===a.issuer);
+  if(!x||x.security!==a.security||x.par!==a.par||x.spread!==a.spread||!allotment(c,x,share)||
+   !permits(c,b.terms.line,x.kind,x.security,!!s.bank.capital?.wellCapitalized))return reject;
+ }
+ s.entityBooks={...s.entityBooks,underwriters:s.entityBooks.underwriters.map(x=>x===d?{...d,pending:o}:x)};
+ return null;
+}
+/** Directors, associates and analysts: a team for each banker, or the two who stay beside a partner's lead. */
+export function team(c:Catalog,partner:boolean,seats:number){
+ const q=c.config.capitalMarkets.team;
+ return (partner?q.partner:q.own).map(n=>n*seats);
+}
+/** A month's salaries and loading, cents: owed with a mandate or without one. */
+export function payrollOf(c:Catalog,partner:boolean,seats:number){
+ const q=c.config.capitalMarkets.team,[director=0,associate=0,analyst=0]=team(c,partner,seats);
+ return Math.round((director*q.director+associate*q.associate+analyst*q.analyst)*c.config.staffing.pay.loading/12);
+}
+function costOf(c:Catalog,partner:boolean,seats:number,review:boolean,positions:number,live:boolean){
+ const q=c.config.capitalMarkets,wages=payrollOf(c,partner,seats);
+ const payroll=wages*(live?1:1+c.config.staffing.hiring.severanceMonths);
+ return {payroll,cost:payroll+(live?q.platform+(review?q.review:0):seats?q.platform*c.config.profit.terminationMonths:0)+q.monitor*positions};
+}
+/**
+ * A pro forma on the books as they stand. A well capitalized bank must stay so; one that is only
+ * adequately capitalized may still deal in general obligations, and must stay adequate.
+ */
+function sound(c:Catalog,s:GameState,month:number){
+ if(s.bank.capital?.wellCapitalized)return safe(c,s,month);
+ const {cap}=trial(c,s,month,{entity:1,amount:0,internal:false},false,false,false);
+ return s.bank.capital?.category==='adequatelyCapitalized'&&cap.category===s.bank.capital.category;
+}
+function freeCash(c:Catalog,s:GameState,id:number){
+ if(childOf(s,id))return deskCash(c,s,{id});
+ const settings=decisionsOf(s),funds=trustCash(c,s,settings.minimumCashShareOfDeposits);
+ const mix=fundingMix(c,s.bank,s.rates,collateralPosition(c,s.bank,s.rates));
+ return Math.floor(Math.min(funds.cash-funds.reserved,mix.liquidAssets-mix.totalAssets*settings.liquidityLimits.liquidity));
+}
+export function lockUnderwriting(c:Catalog,s:GameState){
+ const month=s.meta.monthIndex,q=c.config.capitalMarkets;
+ // Two desks draw on one bank: what the first signs for is not there for the second.
+ let taken=0;
+ for(const d of s.entityBooks?.underwriters??[]){
+  if(d.completed!==undefined)continue;
+  const {b,t,route,share}=agreement(s,d.id),prior=d.history.at(-1),o=d.pending,partner=route.mode==='partner';
+  delete d.pending;
+  if(o?.renew)d.expires=o.renew.expires;
+  const policy=o?.policy??d.policy;
+  if(!policy.override)d.policy=policy;
+  const {mode,override}=policy,automatic=mode!=='manual'&&!override;
+  const review=policy.review||automatic&&mode==='delegated';
+  const finding=!review||!s.compliance.strength.every(x=>x>=c.config.service.compliance)||!!s.incidents.tail||!!prior?.unpaid||!!prior?.failed;
+  if(b.status==='effective'&&(finding||month>=d.expires)){
+   b.status='suspended';log(s,b,'Intake suspended. Resolve monitoring, cash and term findings before explicit restart.',true);
+  }
+  if(!d.seats&&b.status==='effective'&&!decisionsOf(s).staffing.hiringFreeze){
+   d.hire??=month+(partner?0:c.config.staffing.hiring.producerMonths);
+   if(month>=d.hire)d.seats='producers' in route?route.producers:1;
+  }
+  const seats=d.seats,ramp='rampMonths' in route?Math.min(1,(month-d.paid)/route.rampMonths):1,book=bookOf(d),offers=offersOf(d);
+  const tech=Number(technologyEffects(c,s.technology).lenders[Number(c.loanFamily[c.loans.findIndex(l=>l.id==='ci_line')])]);
+  const physical=Math.floor(seats*q.slots*tech*ramp),live=d.exit===undefined||!!book.length;
+  const costs=costOf(c,partner,seats,review,book.length,live),child=childOf(s,d.id);
+  const well=!!s.bank.capital?.wellCapitalized,wanted=!!o?.takes||automatic&&policy.commitment>0&&!!offers.length;
+  const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!t.accepted||!t.approved?'Documentation':!seats?'Hiring':
+   s.runs.player.months?'Funding interruption':s.enforcement.held?'Supervisory hold':wanted&&!sound(c,s,month)?'Pre-action capital or supervision':'';
+  const evidence:Evidence={reason,well,capital:s.bank.capital?.totalCapital??0,
+   cash:Math.max(0,wanted&&!reason?freeCash(c,s,d.id)-costs.cost-(prior?.unpaid??0)-(child?0:taken):0),
+   equity:child?classTotal(c,child.ledger.balances,'equity')-costs.cost:null,slots:reason?0:Math.floor(physical*policy.utilization)};
+  const signed=choose(c,{line:b.terms.line,month,offers,book,order:o,policy,evidence,rates:prior?.rates,share});
+  const committed=signed.deals.reduce((n,x)=>n+x.allotment,0);
+  if(!child)taken+=committed+costs.cost;
+  d.plan={month,seats,policy,...(o?{order:o}:{}),review,finding,expires:d.expires,physical,...costs,paid:0,unpaid:0,evidence,...signed,
+   all:d.exit!==undefined,clears:o?.clear??[],noise:signed.deals.map(()=>0)};
+  if(!live)d.seats=0;
+  if(o||signed.deals.length||prior?.evidence.slots!==evidence.slots||mode!==prior?.policy.mode||prior?.finding!==finding){
+   s.changes.push({month,area:'corporate',mode:override?'manual':mode,kind:'action',control:'business.underwriting.'+d.id,
+    to:(reason||'Inside the player’s bounds')+'. Signed '+signed.deals.map(x=>'municipal issuer '+x.mandate.issuer+' for '+x.allotment+' cents ('+x.by+')').join(', ')+
+     (signed.refusals.length?'. Left '+signed.refusals.map(x=>x.issuer+': '+x.reason).join(', '):''),unit:'text'});
+  }
+ }
+}
+/** The month's rates are known: investors answer. Nothing is booked before 11a. */
+export function clearUnderwriting(s:GameState,draw:(()=>number)|null){
+ for(const d of s.entityBooks?.underwriters??[])if(d.plan)d.plan.noise=d.plan.deals.map(()=>draw?2*draw()-1:0);
+}
+function journal(c:Catalog,l:Ledger,id:number,month:number){
+ return (phase:'opex'|'corporate',source:string,items:[string,number][])=>{
+  const lines=items.filter(x=>x[1]);
+  if(lines.length)post(c.chart,l,{period:month,phase,source:'underwriting.'+source,
+   lines:lines.map(([code,n])=>(n>0?debit:credit)(code,cents(Math.abs(n)),{line:'business.'+id}))});
+ };
+}
+export function costUnderwriting(c:Catalog,s:GameState){
+ for(const d of s.entityBooks?.underwriters??[]){
+  const p=d.plan;
+  if(!p)continue;
+  const child=childOf(s,d.id),prior=d.history.at(-1)?.unpaid??0;
+  p.paid=child?Math.min(prior+p.cost,Math.max(0,deskCash(c,s,d)+prior)):p.cost;
+  p.unpaid=p.cost+prior-p.paid;
+  journal(c,(child??s.bank).ledger,d.id,p.month)('opex','office',[
+   ['8110',p.payroll],[c.config.authority.books.expense,p.cost-p.payroll],[c.roles.cash,-p.paid],[c.roles.accruedExpenses,p.paid-p.cost]]);
+ }
+}
+export const INVENTORY='1350',FEES='7188',GAINS='7189',EXEMPT='4227';
+function settleBooks(c:Catalog,l:Ledger,id:number,month:number,r:Result){
+ const j=journal(c,l,id,month),{cash}=c.roles,sum=<T>(xs:T[],f:(x:T)=>number)=>xs.reduce((n,x)=>n+f(x),0);
+ const basis=sum(r.sales,x=>x.basis),sold=sum(r.sales,x=>x.proceeds);
+ const placed=sum(r.placed,x=>x.sold+x.cleared),proceeds=sum(r.placed,x=>x.proceeds+x.dumped);
+ j('corporate','coupon',[[cash,r.interest],[EXEMPT,-r.interest]]);
+ j('corporate','sale',[[cash,sold],[INVENTORY,-basis],[GAINS,basis-sold]]);
+ j('corporate','purchase',[[INVENTORY,r.bought],[FEES,-r.fee],[cash,r.fee-r.bought]]);
+ j('corporate','distribution',[[cash,proceeds],[INVENTORY,-placed],[GAINS,placed-proceeds]]);
+ const mark=r.trading-(sold-basis)-(proceeds-placed);
+ j('corporate','mark',[[INVENTORY,mark],[GAINS,-mark]]);
+ j('corporate','execution',[[c.config.authority.books.expense,r.execution],['8110',r.payout],[cash,-r.execution-r.payout]]);
+}
+function published(s:GameState,month:number):BankInventory|undefined{
+ const own=(s.entityBooks?.underwriters??[]).filter(d=>!childOf(s,d.id));
+ if(!own.length)return;
+ const at=(m:number)=>own.flatMap(d=>d.history.findLast(h=>h.month===m)??[]);
+ const now=at(month);
+ return {month,positions:now.flatMap(h=>h.book),interest:now.reduce((n,h)=>n+h.interest,0),opening:exemptPar(at(month-1).flatMap(h=>h.book))};
+}
+/** Exempt coupons a subsidiary earned in a month: they leave its federal base and not its state's (17 §2). */
+export function exemptCoupons(books:GameState['entityBooks'],id:number,month:number){
+ return books?.underwriters?.find(d=>d.id===id)?.history.findLast(h=>h.month===month)?.interest??0;
+}
+const YEAR=12;
+function climate(c:Catalog,s:GameState){
+ if(!s.macro)return {rise:0,gap:0};
+ const {layout}=c.macro,row=layout.at.treasury10y;
+ return {rise:treasuryYield(s.rates,120)-past(layout,s.macro,row,YEAR),gap:Number(s.macro.values[layout.at.outputGap])};
+}
+/** Underwriting volume of the last twelve months: what the business has to sell besides its people. */
+const volume=(rows:Close[],month:number)=>rows.reduce((n,h)=>n+(h.month>month-YEAR?h.bought:0),0);
+
+export function settleUnderwriting(c:Catalog,s:GameState,draw:(()=>number)|null){
+ const ds=s.entityBooks?.underwriters;
+ if(!ds)return;
+ const month=s.meta.monthIndex;
+ let asked=1;
+ for(const d of ds){
+  const p=d.plan;
+  if(!p)continue;
+  delete d.plan;
+  const {b,route}=agreement(s,d.id),opening=bookOf(d),child=childOf(s,d.id),partner=route.mode==='partner';
+  const rates=s.rates,raw=child?deskCash(c,s,d):trustCash(c,s,0).cash,free=freeCash(c,s,d.id);
+  const work=(forced:boolean,deals=p.deals)=>close(c,{...p,deals,partner,rates,forced},opening);
+  // A funded pro forma on a copy: enough cash, and capital that still carries what was not sold.
+  const stands=(r:Result)=>{
+   if(r.cash<0&&free+r.cash<0)return false;
+   if(child){
+    const equity=classTotal(c,child.ledger.balances,'equity')-pretax(c,child.ledger)+r.fee+r.interest+r.trading-r.execution-r.payout;
+    return netCapital(c,equity,r.inventory,0).excess>=0;
+   }
+   const ledger=workingCopy(s.bank.ledger);
+   settleBooks(c,ledger,d.id,month,r);
+   const others=(s.bank.underwriting?.positions??[]).filter(x=>!opening.some(y=>y.issuer===x.issuer));
+   return sound(c,{...s,bank:{...s.bank,ledger,underwriting:{month,positions:[...others,...r.book],interest:0,opening:{qualified:0,other:0}}}},month);
+  };
+  let r=work(false),forced=false,failed='';
+  if(p.deals.length&&!stands(r)){forced=true;r=work(true);}
+  if(p.deals.length&&raw+r.cash<0){
+   // Not even a clearance covers the closing: the desk defaults on what it signed. No fee, no bonds.
+   failed='Closing failed for want of cash';forced=false;p.refusals.push(...p.deals.map(x=>({issuer:x.mandate.issuer,by:x.by,reason:failed})));
+   p.deals=[];p.noise=[];r=work(false);
+  }
+  settleBooks(c,(child??s.bank).ledger,d.id,month,r);
+  const busy=activity(c,rates,climate(c,s));
+  const offers=draw&&d.seats&&d.exit===undefined?solicit(c,rates,month,d.seats,busy,asked,draw):[];
+  asked+=offers.length;
+  const queue=p.refusals.reduce((n,x)=>n+(x.reason==='Team capacity'?1:0),0);
+  d.history.push({...p,...r,rates,forced,failed,queue,busy,offers,stock:volume(d.history,month)+r.bought});
+  if(failed||forced)log(s,b,failed||'Bonds left over were cleared at a concession: capital or cash would not carry them. Trading '+r.trading+' cents.',true);
+  else if(r.placed.length)log(s,b,'Closed '+r.placed.length+' issues for '+r.bought+' cents, fee '+r.fee+', kept '+r.inventory+'. Trading '+r.trading+' cents.');
+  if(failed&&b.status==='effective')b.status='suspended';
+  if(d.exit!==undefined&&!r.book.length&&!p.unpaid&&!p.cost)d.completed=month;
+ }
+ const own=published(s,month);
+ if(own)s.bank.underwriting=own;
+}
+/** What the open month's income accounts hold, credit-positive amounts as a debit: subtracting it adds the month's result to closed equity. */
+function pretax(c:Catalog,l:Ledger){
+ let n=0;
+ for(const a of c.chart.leaves)if(!['asset','liability','equity'].includes(a.class))n+=Number(l.balances[a.leaf]);
+ return n;
+}
+/** A subsidiary's net capital as it stands, for a screen. */
+export function underwriterCapital(c:Catalog,s:GameState,id:number){
+ const child=childOf(s,id),d=s.entityBooks?.underwriters?.find(x=>x.id===id);
+ return child&&d?{...netCapital(c,classTotal(c,child.ledger.balances,'equity'),held(bookOf(d)),0),cash:Number(child.ledger.balances[leafOf(c.chart,c.roles.cash)])}:null;
+}
+
+const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const whole=(...xs:number[])=>xs.every(n=>Number.isSafeInteger(n)&&n>=0);
+function invalidOffers(c:Catalog,h:Close,seen:Set<number>){
+ const q=c.config.capitalMarkets.flow;
+ return h.offers.length>q.draws||h.offers.some(x=>{
+  const bad=seen.has(x.issuer)||Math.floor(x.issuer/1000)!==h.month+1||x.kind!=='underwriting'||!q.issues.some(i=>i.security===x.security)||
+   !whole(x.par)||!x.par||x.par%q.denomination!==0||!q.months.includes(x.months)||!(x.spread>0)||x.spread>1||
+   x.qualified!==(x.security==='go'&&x.par<=c.config.capitalMarkets.qualifiedPar);
+  seen.add(x.issuer);
+  return bad;
+ });
+}
+/** Every close is worked again from what it recorded, and tied to the ledger of the entity that signed. A bounded packet starts at its first row. */
+export function invalidUnderwriting(c:Catalog,s:GameState,packet:boolean,tick:boolean){
+ const books=s.entityBooks,ds=books?.underwriters;
+ if(!books||!ds)return !!s.bank.underwriting;
+ const next=openPeriod(s.bank.ledger),seen=new Set<number>(),sums=new Map<string,number[]>();
+ if(!ds.length||new Set(ds.map(x=>x.id)).size!==ds.length)return true;
+ for(const d of ds){
+  const {b,t,route,share}=agreement(s,d.id),partner=route.mode==='partner',child=childOf(s,d.id),last=d.history.at(-1);
+  if(d.plan||!t.accepted||!t.approved||b.effective===null||d.paid<=b.effective||d.paid>=next||!underwriterPolicy.safeParse(d.policy).success||d.policy.override||
+    !whole(d.seats)||d.seats>('producers' in route?route.producers:1)||!packet&&d.history.length!==(d.completed??next-1)-d.paid||
+    (d.exit!==undefined)!==(b.status==='runoff')||d.completed!==undefined&&(d.exit===undefined||d.completed<d.exit||d.completed>=next||last?.book.length||last?.unpaid)||
+    d.expires!==(last?.expires??t.expires)||
+    d.pending&&submitUnderwriting(c,{...s,entityBooks:{...books,underwriters:ds.map(x=>x===d?{...d,pending:undefined}:x)}},d.pending))return true;
+  const rows=tick?d.history.slice(-2):d.history;
+  for(const [i,h] of rows.entries()){
+   const m=h.month,prev=rows[i-1],opening=prev?.book??[];
+   if(m!==(d.completed??next-1)+i+1-rows.length||!underwriterPolicy.safeParse(h.policy).success||h.order&&(!underwriterOrder.safeParse(h.order).success||h.order.id!==d.id||h.order.month!==m)||
+     !whole(h.seats,h.physical,h.payroll,h.cost,h.paid,h.unpaid,h.stock,h.queue,h.evidence.slots,h.evidence.cash)||h.noise.length!==h.deals.length||h.noise.some(x=>!(Math.abs(x)<=1))||
+     !(h.busy>=c.config.capitalMarkets.climate.least&&h.busy<=c.config.capitalMarkets.climate.most)||invalidOffers(c,h,seen))return true;
+   if(m===(d.completed??next-1)&&d.completed===undefined&&!same(h.rates,s.rates))return true;
+   const owner=child?.id??1,key=owner+':'+m,row=sums.get(key)??[0,0,0,0];
+   sums.set(key,[h.inventory,-h.fee,-h.trading,-h.interest].map((v,k)=>v+Number(row[k])));
+   if(!prev&&m!==d.paid+1)continue;
+   const live=d.exit===undefined||m<d.exit||!!opening.length,costs=costOf(c,partner,h.seats,h.review,opening.length,live);
+   if(h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+h.cost-h.paid||!child&&h.unpaid||
+     h.expires!==(h.order?.renew?.expires??prev?.expires??t.expires)||h.all!==(d.exit!==undefined&&m>=d.exit)||!same(h.clears,h.order?.clear??[])||
+     h.evidence.slots>h.physical||(h.evidence.equity===null)===!!child||h.stock!==(packet&&!tick&&i<YEAR?h.stock:volume(d.history.filter(x=>x.month<=m),m)))return true;
+   const known=packet?undefined:s.closes[m-1]?.bank.capital;
+   if(known&&(h.evidence.well!==known.wellCapitalized||h.evidence.capital!==known.totalCapital))return true;
+   const signed=choose(c,{line:b.terms.line,month:m,offers:d.exit!==undefined&&m>=d.exit?[]:prev?.offers??[],book:opening,order:h.order,policy:h.policy,evidence:h.evidence,rates:prev?.rates,share});
+   if(h.failed?h.deals.length||!same(h.refusals,[...signed.refusals,...signed.deals.map(x=>({issuer:x.mandate.issuer,by:x.by,reason:h.failed}))]):
+     !same({deals:h.deals,refusals:h.refusals},signed))return true;
+   const r=close(c,{...h,partner},opening);
+   if(Object.entries(r).some(([k,v])=>!same(h[k as keyof Result],v)))return true;
+  }
+  if(last&&d.seats!==(d.exit!==undefined&&!live(d,last)?0:last.seats))return true;
+ }
+ for(const [key,want] of sums){
+  const [owner,m]=key.split(':').map(Number) as [number,number];
+  const l=owner===1?s.bank.ledger:s.entityBooks?.children.find(x=>x.id===owner)?.ledger;
+  if(!l)return true;
+  if(m<(l.firstPeriod??0)||tick&&m!==next-1)continue;
+  const r=periodRecord(l,m);
+  if([INVENTORY,FEES,GAINS,EXEMPT].some((code,i)=>(i?r.activity:r.closing)[leafOf(c.chart,code)]!==want[i]+0))return true;
+ }
+ return !same(s.bank.underwriting,published(s,s.bank.underwriting?.month??next-1))||!!s.bank.underwriting&&s.bank.underwriting.month!==next-1;
+}
+/** Whether the desk's last close still had bonds to sell as it opened. */
+function live(d:Desk,h:Close){
+ return h.month<Number(d.exit)||!!d.history.at(-2)?.book.length;
+}
+
+/** A subsidiary's inventory for the group's risk weights, which know the securities and not only the account. */
+export function childInventory(c:Catalog,books:GameState['entityBooks'],month:number){
+ const own=(books?.underwriters??[]).filter(d=>books?.children.some(x=>x.scope===d.id));
+ return own.map(d=>{
+  const book=d.history.findLast(h=>h.month===month)?.book??[];
+  return {id:'underwriting:'+d.id,exposure:held(book),risk:rwaOf(c,book)};
+ }).filter(x=>x.exposure);
+}
