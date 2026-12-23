@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 534,
+  "sequence": 535,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T23:04:08.305Z"
+    "heartbeat": "2026-12-23T23:04:19.966Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "cdd6116de076c2679d0bc01f31e591242dab004a",
@@ -2916,8 +2916,8 @@
     "ciCheck": null,
     "nextAction": "Fresh re-review rA2 of unit A on this candidate, and builder b1 of unit B in side copy b (patches s28-b-side-*.txt against the candidate of this save). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "7844bf4dccd78500e23f19dea24b89ad57d4de5c",
+  "parent": "cc6dd486405b40280f8e97ed9ec18dd27a67bbbd",
   "event": "save",
-  "nonce": "4578ec9a-3fa8-4339-b245-e3573bb62ee2",
-  "recordedAt": "2026-12-23T23:04:08.305Z"
+  "nonce": "507d086b-49a3-4980-b0cb-83b20998d241",
+  "recordedAt": "2026-12-23T23:04:19.966Z"
 }
