@@ -353,12 +353,14 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
         continue;
       }
       const amount = row.order.amount;
+      // Tax it still owed as it borrowed was kept out of the pledge: the last close's, until a quarter's settlement pays it.
+      const owed = m % 3 === 0 ? 0 : (x.history.find((h) => h.period === m - 1)?.tax.payable ?? 0);
       if (
         (!packet && row.capital !== s.closes[m - 1]?.bank.capital.totalCapital) ||
         !(row.rate > 0) ||
         row.fee <= 0 ||
         row.fee !== roundHalfAway((amount * row.rate) / 12) ||
-        row.collateral !== Number(periodRecord(x.ledger, m).closing[at(roles.cash)]) - amount
+        row.collateral !== Number(periodRecord(x.ledger, m).closing[at(roles.cash)]) - amount - owed
       )
         return invalid;
       const item = coverage(c, x, amount, row.collateral);

@@ -987,9 +987,10 @@ export function managementProblem(c: Catalog, s: GameState, packet: boolean, tic
         const a=d.history[i-d.paid-1];
         if(!a)continue;
         const own=s.entityBooks?.children.find(x=>x.scope===d.id),f=rows.find(f=>f.entity===(own?.id??1)&&f.product==='business.'+d.id);
-        // The commitment that opened the desk was expensed the month before its first close.
+        // The commitment that opened the desk was expensed the month before its first close. A subsidiary also pays for an advance.
+        const fee=own?.history.find(h=>h.period===i)?.fee??0;
         if(!f||f.interestIncome!==a.interest||f.noninterestIncome!==a.fee+a.trading||f.balance!==a.inventory||f.payout!==a.payout||
-          f.noninterestExpense!==a.cost+a.execution+a.payout||!own&&f.cash!==a.cash-a.cost)return 'Invalid underwriting attribution';
+          f.noninterestExpense!==a.cost+a.execution+a.payout+fee||!own&&f.cash!==a.cash-a.cost)return 'Invalid underwriting attribution';
       }
       for(const d of s.entityBooks?.sba??[]){
         const a=d.history[i-d.paid-1];

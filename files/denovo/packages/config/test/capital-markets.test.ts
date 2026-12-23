@@ -24,10 +24,10 @@ describe('capital markets config',()=>{
    expect(x?.tax).toBe(name==='qualified'?'exemptQualified':'exempt');
   }
  });
- it('registers two lines apart from the broker-dealer and appends five accounts at the end of the chart',()=>{
+ it('registers two lines apart from the broker-dealer and puts five accounts just before the two of the syndication desk',()=>{
   expect(authority.profiles.filter(p=>municipalLines.includes(p.id)).map(p=>[p.id,p.entity,p.power,p.modes])).toEqual([
    ['muniDealer','bank','registered',['partner','build','liftout','buy']],['muniDealerCompany','bhc_sub','registered',['partner','build','liftout','buy']]]);
-  expect(coaConfig.accounts.slice(-5).map(a=>[a.code,a.callReport?.line,a.y9c?.line])).toEqual([
+  expect(coaConfig.accounts.slice(-7,-2).map(a=>[a.code,a.callReport?.line,a.y9c?.line])).toEqual([
    ['1350','RC 5','HC 5'],['4227','RI 1.e','HI 1.e'],['4228','RI 1.e','HI 1.e'],['7188','RI 5.d.(2)','HI 5.d.(2)'],['7189','RI 5.c','HI 5.c']]);
  });
  it('takes one instruction an order, whole cents and no presumed approval',()=>{

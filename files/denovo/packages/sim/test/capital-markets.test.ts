@@ -116,7 +116,7 @@ describe('what a desk may sign',()=>{
  const policy:UnderwriterPolicy={...bounds,mode:'manual'};
  const mandates:Mandate[]=[[1,'go',300000000,.006],[2,'revenue',300000000,.009],[3,'go',300000000,.004]].map(([issuer,security,par,spread])=>
   ({issuer,security,par,spread,kind:'underwriting',qualified:security==='go',months:120}) as Mandate);
- const evidence={reason:'',well:true,capital:3000000000,cash:1e12,equity:null,slots:3};
+ const evidence={reason:'',well:true,capital:3000000000,cash:1e12,slots:3};
  const order=(xs:Mandate[])=>({month:4,id:1,takes:xs.map(take)});
  const run=(o:Partial<Parameters<typeof choose>[1]>)=>choose(c,{line:'muniDealer',month:4,offers:mandates,book:[],order:undefined,policy,evidence,rates,share:1,...o});
  const reason=(o:Parameters<typeof run>[0])=>run(o).refusals.map(r=>r.reason);
@@ -130,15 +130,26 @@ describe('what a desk may sign',()=>{
   expect(reason({order:order(one),evidence:{...evidence,capital:1199999999}})).toEqual(['Capital limit for one issue']);
   // Held $1,000,000 and three issues: half of capital is reached by the second.
   expect(run({order:order(mandates),book,evidence:{...evidence,capital:1400000000}}).deals.map(d=>d.mandate.issuer)).toEqual([1,2]);
-  // A subsidiary: 7% of $1,000,000 held and $3,000,000 signed for, over $250,000.
-  const equity=28000000+25000000;
-  expect(netCapital(c,equity,100000000,300000000)).toEqual({equity,haircut:28000000,required:25000000,excess:0});
-  expect(run({line:'muniDealerCompany',order:order(one),book,evidence:{...evidence,equity}}).deals).toHaveLength(1);
-  expect(reason({line:'muniDealerCompany',order:order(one),book,evidence:{...evidence,equity:equity-1}})).toEqual(['Net capital']);
+  // The same shares of a subsidiary's own equity: $12,000,000 carries one issue of $3,000,000, and with $1,000,000 held a second one takes $14,000,000.
+  const own={line:'muniDealerCompany',book};
+  expect(run({...own,order:order(one),evidence:{...evidence,capital:1200000000}}).deals).toHaveLength(1);
+  expect(reason({...own,order:order(one),evidence:{...evidence,capital:1199999999}})).toEqual(['Capital limit for one issue']);
+  const two=mandates.slice(0,2);
+  expect(run({...own,order:order(two),evidence:{...evidence,capital:1400000000}}).deals).toHaveLength(2);
+  expect(reason({...own,order:order(two),evidence:{...evidence,capital:1399999999}})).toEqual(['Capital limit for all issues']);
+  expect(run({...own,order:order(one),evidence:{...evidence,cash:cost}}).deals).toHaveLength(1);
+  expect(reason({...own,order:order(one),evidence:{...evidence,cash:cost-1}})).toEqual(['Cash']);
   expect(reason({order:order(mandates),evidence:{...evidence,slots:2}})).toEqual(['Team capacity']);
   expect(reason({order:order(one),evidence:{...evidence,reason:'Hiring'}})).toEqual(['Hiring']);
   expect(reason({order:order([need(mandates[1])]),evidence:{...evidence,well:false}})).toEqual(['Revenue issue needs a well capitalized bank']);
   expect(reason({order:order([{...need(mandates[0]),spread:.007}])})).toEqual(['Mandate withdrawn or changed']);
+ });
+ it('reckons a broker-dealer’s net capital to the cent, for the line whose row asks for it',()=>{
+  // 7% of $1,000,000 held and $3,000,000 signed for, over $250,000.
+  const equity=28000000+25000000;
+  expect(netCapital(c,equity,100000000,300000000)).toEqual({equity,haircut:28000000,required:25000000,excess:0});
+  expect(netCapital(c,equity-1,100000000,300000000).excess).toBe(-1);
+  expect(netCapital(c,equity,100000001,300000000)).toMatchObject({haircut:28000001,excess:-1});
  });
  it('lets a policy sign inside the player’s bounds alone, best fee first, and a department head less',()=>{
   const by=(p:Partial<UnderwriterPolicy>,o={})=>run({policy:{...bounds,...p},...o}).deals.map(d=>[d.mandate.issuer,d.by]);

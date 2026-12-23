@@ -115,14 +115,56 @@ describe('inventory of the holding company’s dealer',()=>{
   const tax=need(child(s).history.at(-1)).tax;
   expect(h.interest).toBeGreaterThan(0);
   expect(tax.state.base-tax.federal.base).toBe(h.interest);
-  const net=need(engine.businesses(s).cases[0]?.underwriting?.netCapital),haircut=Math.ceil(h.inventory*.07);
-  const equity=['3110','3120','3210'].reduce((n,code)=>n-balance(engine,child(s).ledger,code),0);
-  expect(net).toMatchObject({equity,haircut,required:25000000,excess:equity-haircut-25000000});
-  // What its regulator asks is its capital here, over 12% or so of a few risk-weighted bonds.
+  // Its limits are shares of its own equity, and its economic capital the target on 20% of its bonds: no regulator's minimum.
+  const equity=['3110','3120','3210'].reduce((n,code)=>n-balance(engine,child(s).ledger,code),0),view=need(engine.businesses(s).cases[0]?.underwriting);
+  expect(view.capital).toBe(equity);
+  expect(view).not.toHaveProperty('netCapital');
   const x=need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='muniDealerCompany'));
-  expect(x.capital).toBe(25000000+haircut+x.operational);
-  for(const action of ['advance','distribute'] as const)expect(engine.submitDecisions(s,{entityOrders:[{id:1,month:s.meta.monthIndex,action,amount:1000000}]}).ok).toBe(false);
+  expect(x.rwa).toBeCloseTo(.2*h.inventory,0);
+  expect(x.capital).toBe(Math.round(x.rwa*s.settings.capitalTargets.cet1)+x.operational);
   engine.load(engine.save(s));
+ });
+ it('borrows from the bank for a month like any subsidiary, against the cash its closings leave it, and pays the fee once',()=>{
+  const s=b.working(company),[go]=ask(s,{security:'go',par:100000000}),month=s.meta.monthIndex;
+  sign(s,{underwriting:{id:1,month,takes:[take(need(go))]},entityOrders:[{id:1,month,action:'advance',amount:100000000}]});
+  play(s);
+  const row=need(child(s).history.at(-1));
+  expect(row.order).toMatchObject({action:'advance',amount:100000000});
+  expect(last(s).bought).toBe(100000000);
+  expect(row.fee).toBeGreaterThan(0);
+  expect(row.collateral).toBe(balance(engine,child(s).ledger,'1120')-100000000);
+  const x=need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='muniDealerCompany')),h=last(s);
+  expect(x.direct).toBe(h.cost+h.execution+h.payout+row.fee);
+  const copy=engine.load(engine.save(s));
+  play(s,2);play(copy,2);
+  expect(engine.hash(copy)).toBe(engine.hash(s));
+  expect(balance(engine,child(s).ledger,'2310')).toBe(0);
+ });
+ it('pays out what it has kept, after its closings and no paid-in capital, with tax owed or without',()=>{
+  // A desk that costs next to nothing earns from its first issue.
+  const q=bankConfig.capitalMarkets,x=bench({...bankConfig,capitalMarkets:{...q,platform:1000,review:1000,team:{...q.team,director:12,associate:12,analyst:12}}});
+  const s=x.working(company);
+  for(let i=0;i<6;i++)x.send(s,{takes:ask(s,{security:'go',par:200000000,spread:.02}).map(take)});
+  const view=()=>need(x.engine.businesses(s).cases[0]?.entity),kept=view().retained,owed=child(s).tax.payable;
+  expect(kept).toBeGreaterThan(0);
+  expect(owed).toBeGreaterThan(0);
+  expect(view().distributionCeiling).toBe(kept);
+  const order=(action:'distribute'|'advance',amount:number)=>({entityOrders:[{id:1,month:s.meta.monthIndex,action,amount}]});
+  const over=x.engine.load(x.engine.save(s)),lent=x.engine.load(x.engine.save(s));
+  x.sign(over,order('distribute',kept+1));x.play(over);
+  expect(need(child(over).history.at(-1)).order).toBeNull();
+  expect(over.businesses.events.at(-1)?.message).toContain('Trapped cash or deficit');
+  // The tax it still owes, between two quarters' payments, is no part of what it pledges.
+  expect(s.meta.monthIndex%3).not.toBe(0);
+  x.sign(lent,order('advance',10000000));x.play(lent);
+  expect(need(child(lent).history.at(-1)).collateral).toBe(balance(x.engine,child(lent).ledger,'1120')-10000000-owed);
+  // A closing and a distribution signed for the same month: the closing is paid first.
+  const [go]=ask(s,{security:'go',par:200000000}),before=x.engine.statements(s,{scope:'parent'}).cashFlow.closing;
+  x.sign(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(go))]},...order('distribute',kept)});x.play(s);
+  expect(last(s)).toMatchObject({bought:200000000,forced:false,failed:''});
+  expect(need(child(s).history.at(-1)).order).toMatchObject({action:'distribute',amount:kept});
+  expect(x.engine.statements(s,{scope:'parent'}).cashFlow.closing).toBeGreaterThan(before);
+  x.engine.load(x.engine.save(s));
  });
 });
 

@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 501,
+  "sequence": 502,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-23T19:20:58.101Z"
+    "heartbeat": "2026-12-23T19:23:01.019Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "000f2d30b4acb689dd5c3937b76995b79f0514cd",
+  "candidate": "9c7e04c2314c9209f8985645b6cff5921c6909ef",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -63,9 +63,9 @@
     {
       "path": "denovo/packages/config/test/capital-markets.test.ts",
       "mode": "100644",
-      "blob": "2d3c4e3484a8e947eb42f02116e4128e51a3b71e",
-      "bytes": 3501,
-      "sha256": "66ee8bb28c70ba757b2e071c20e14c2cd773bf17120b5ad1dfdf15121be70d37"
+      "blob": "9cda939724959f93f0ce1d42ed3445745c577c01",
+      "bytes": 3521,
+      "sha256": "3774a8e5cecf74ea3d8169ef683486642fb0534a128f16aeaa6a5f4978c5012a"
     },
     {
       "path": "denovo/packages/data-schema/src/save.ts",
@@ -161,9 +161,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/entity-validation.ts",
       "mode": "100644",
-      "blob": "4bb2ee80c20505809cda84968030277565b1072e",
-      "bytes": 17720,
-      "sha256": "2e5d079fd85ce3cd3eea36f5ca0668b68b56d6a1d87065bfd89ba9dc9d2cc3f1"
+      "blob": "248f2a94d5767048ad25660f6f8c8f65127570b5",
+      "bytes": 17953,
+      "sha256": "c0f46c02cd325a7c923b646958d0052958ed686a7b7f35cdb4553a640e56b717"
     },
     {
       "path": "denovo/packages/sim/src/businesses/health.ts",
@@ -189,9 +189,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
       "mode": "100644",
-      "blob": "6ccb2f59d6857dd399f8220ed951be91bd0dd5ad",
-      "bytes": 56643,
-      "sha256": "0f8def57e5197d62686d38885214cd3902c82b3c99405c3a690cf541f7615dbe"
+      "blob": "9aada141ef1e4ab1d890a3704b7d33f4ca9a15ad",
+      "bytes": 56748,
+      "sha256": "59a607f7da749014cab9dfd01a703e254d081d2fb819e3c109beff419aa6c3b2"
     },
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
@@ -266,23 +266,23 @@
     {
       "path": "denovo/packages/sim/test/capital-markets-authority.test.ts",
       "mode": "100644",
-      "blob": "1473caa03c9c3ad3844f909fd16627c68b7eebc3",
-      "bytes": 8214,
-      "sha256": "c52779d570d6ff54d3e554f1ca2c945855be05bc70075d8e5fcac5ff64fc8a47"
+      "blob": "df02f5638fbecfb2d9898b5296a3882dab4b54a2",
+      "bytes": 8371,
+      "sha256": "be3c4762e692cd6ebcedb32e50492d5a0ee2d5f322f8bf125eec85207c4c16ea"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets-books.test.ts",
       "mode": "100644",
-      "blob": "1bf82321a61e489eaf4670b39871d01c5a42b8fc",
-      "bytes": 9789,
-      "sha256": "7c7dac392fee62ef886a8592321a320c86ce66207bfdf799c4ed13aa20a4d9d1"
+      "blob": "7348bc98271a0791111052acc04acb6bff27a7b2",
+      "bytes": 12710,
+      "sha256": "8ba6d736c528ae1d4d039201618c9cde894b2e5a44e748453d84bdab404af720"
     },
     {
       "path": "denovo/packages/sim/test/capital-markets.test.ts",
       "mode": "100644",
-      "blob": "aa4ae8110309c10a104688ba63f909f0c232ca09",
-      "bytes": 21958,
-      "sha256": "49d798210c758467489e7ea5ac528d2d945a9d827799ceb41cf18b7595fabd9e"
+      "blob": "ce7426e0fb56e6bc026d72a40a36d3a054d5cb79",
+      "bytes": 22849,
+      "sha256": "70a904cf87503f042983057f4c3ea07ad783b2771b7edf881e7dcc640ec677ef"
     },
     {
       "path": "denovo/packages/sim/test/previous-books.ts",
@@ -2763,8 +2763,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder a2 applies s28-a-scope2.md to unit A, then an independent review of unit A"
   },
-  "parent": "372c3eb06057cbeea0297512e750c8adea51e32b",
+  "parent": "a9b184f1b9c289301aa1ad68ad56ea8508f2e50b",
   "event": "autosave",
-  "nonce": "dad0e23f-9510-47f3-9b9e-10f90161c693",
-  "recordedAt": "2026-12-23T19:20:58.101Z"
+  "nonce": "a500db2a-9985-4b71-9d30-f3965bf81f7f",
+  "recordedAt": "2026-12-23T19:23:01.019Z"
 }

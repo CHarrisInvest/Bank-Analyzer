@@ -28,15 +28,16 @@ describe('municipal dealer authority',()=>{
   expect(s.entityBooks).toBeUndefined();
   expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:bounds}}).ok).toBe(false);
  });
- it('makes the nonbank subsidiary a FINRA member as well, under a holding company that is no financial holding company',()=>{
+ it('asks the holding company’s subsidiary for the same registration and nothing more, and for no financial holding company',()=>{
   const s=b.launch(company),filed=need(line(s).filed);
-  expect(reviews(s)).toEqual([['plan',2,25000],['notice',2,0],['license',3,25000],['finra',6,5000]]);
-  expect(line(s).earliest).toBe(filed+6+6);
+  expect(reviews(s)).toEqual([['plan',2,25000],['notice',2,0],['license',3,25000]]);
+  expect(line(s).earliest).toBe(filed+3+6);
   expect(s.organization.fhcSince).toBeNull();
-  b.clear(s);
-  expect(need(line(s).effective)).toBeGreaterThanOrEqual(filed+12);
-  // One cent under the net capital floor and the setup is refused.
-  const least=bankConfig.dealer.minimum+route.platformCents,order=(amount:number)=>({entityOrders:[{id:1,month:s.meta.monthIndex,action:'capitalize' as const,amount}]});
+  while(s.meta.monthIndex<filed+9){expect(line(s).effective).toBeNull();play(s);}
+  sign(s,{business:{id:1,month:s.meta.monthIndex,action:'renew'}});play(s);
+  expect(line(s)).toMatchObject({status:'effective',effective:filed+9});
+  // Like any subsidiary of the holding company it is formed with its setup at least: one cent less is refused.
+  const least=route.platformCents,order=(amount:number)=>({entityOrders:[{id:1,month:s.meta.monthIndex,action:'capitalize' as const,amount}]});
   expect(engine.submitDecisions(s,order(least-1)).ok).toBe(false);
   expect(engine.submitDecisions(s,order(least)).ok).toBe(true);
  });
