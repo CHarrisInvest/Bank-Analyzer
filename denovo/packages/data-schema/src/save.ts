@@ -10,8 +10,8 @@ const identitySchema = z.strictObject({
 });
 export type SaveIdentity = z.infer<typeof identitySchema>;
 
-/** Layout 103 adds program offers, owner intervals, settlement tapes and county balances. */
-export const SAVE_VERSION = 109;
+/** Layout 110 adds the loan market: titles, listings, orders and the holdings behind them. */
+export const SAVE_VERSION = 110;
 export const SAVE_FORMAT = 'denovo-save';
 
 /**

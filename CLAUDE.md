@@ -592,6 +592,11 @@ are in `docs/spec/OWNER_DECISIONS.md`.
      (`customers/marketing.json`, `check`), its efficiency and costs over assets to its size's quartiles as filed from $100
      million and its fifth year, and a leased branch's break-even in a county at the median price of space (`costs/operations.json`,
      `check`): a change to marketing, to costs or to what draws deposits is checked there, its tables showing each year.
+   - The bank's ledger is never replaced by another object within a month: a step that works on a copy puts it
+     back with `adoptLedger` (`corporate/books.ts`). The month's loan trades hold on to the ledger and the desk they locked
+     (`game/loan-purchases.ts`), and a replaced one stops the game at the settlement.
+   - The other banks trade loans with one another in every game (`industry/loan-market.json`). To see whether a figure moved
+     because of it, set `smallestCents` above any slice: no bank then lists a loan, and Stage 26's figures return.
 8. **A stage's decisions are taken as recommended, and kept for reconsidering** (the owner,
    2026-12-06 and 2026-12-07). Where a stage meets a choice, it takes the course it would
    recommend, says so in its report, and adds a row to `docs/spec/OWNER_DECISIONS.md` in the

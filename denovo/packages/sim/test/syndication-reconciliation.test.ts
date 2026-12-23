@@ -374,9 +374,9 @@ describe('saves, interruptions and packets (C11)', () => {
     delete header.stateHash;
     const rest = header as Omit<ReturnType<typeof readSaveHeader>, 'stateHash'>;
     // The version before this stage's, and any older: refused by number, with no migration.
-    expect(SAVE_VERSION).toBe(109);
-    for (const saveVersion of [108, 107, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
-    expect(() => engine.load(packSave({ ...rest, saveVersion: 108 }, s))).toThrow(/made by an earlier build/);
+    expect(SAVE_VERSION).toBe(110);
+    for (const saveVersion of [109, 108, 1]) expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion }, s)))).toBe('olderVersion');
+    expect(() => engine.load(packSave({ ...rest, saveVersion: 109 }, s))).toThrow(/made by an earlier build/);
     expect(codeOf(() => engine.load(packSave({ ...rest, saveVersion: SAVE_VERSION + 1 }, s)))).toBe('newerVersion');
     // Damaged in transit.
     expect(codeOf(() => engine.load(bytes.subarray(0, bytes.length - 64)))).toBe('corrupt');

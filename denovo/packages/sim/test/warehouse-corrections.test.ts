@@ -145,11 +145,13 @@ it('rejects changed lock and capacity even with a refreshed input check and no c
   current(packet).input.leverage = 0;
   expect(() => engine.loadForecast(engine.forecastPacket(packet))).toThrow();
 });
+// 2026-12-23, 9.27: the other banks now sell loans to one another, which moves the desk's allocated costs by up to $0.60.
+// With their listings off, the pins before stand: [139903990, 142573247] and [113559007, 116378106].
 it.each([
   { replace: false, competing: false, retain: true, stock: 13, peak: 1320664230, losses: [135291412, 138249825] },
   { replace: false, competing: false, retain: false, stock: 0, peak: 51555981, losses: [134830931, 134830931] },
-  { replace: true, competing: false, retain: true, stock: 12, peak: 1219644026, losses: [139903990, 142573247] },
-  { replace: true, competing: true, retain: true, stock: 12, peak: 1219123723, losses: [113559007, 116378106] }
+  { replace: true, competing: false, retain: true, stock: 12, peak: 1219644026, losses: [139903930, 142573188] },
+  { replace: true, competing: true, retain: true, stock: 12, peak: 1219123723, losses: [113558954, 116378052] }
 ])('ties actual installation, replacement $replace, competing $competing, retain $retain', args => {
   const x = installed(args.replace, args.competing, args.retain);
   expect(x.peak).toBe(args.peak);

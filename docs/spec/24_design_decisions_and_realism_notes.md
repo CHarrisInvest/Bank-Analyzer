@@ -13437,3 +13437,72 @@ paces are conditional offers. Kept for Stage 36 and Phase 12.
 
 Final review and [verification](../../denovo/README.md#stage-26-final-verification) passed. All 195 focused and 10 Corporate cases passed. W13 +2.19% / +5.56%.
 Chain 14/14, 2,935 unit and 88 browser cases exactly once. See STATUS for diagnostics and the separate stage CI receipt.
+
+### 2026-12-23 — Phase 9 Stage 27 — Loan market
+
+Row 27 of 9.P1, after 8, 19, 24 and 26, in the
+[Phase 9 run](STATUS.md#phase-9-run-stages-2636). A market inside the
+routes there are: no new business, licence, screen or account. Base
+c5c44b2d. [Decisions 9.27.1–32](OWNER_DECISIONS.md#phase-9-stage-27--loan-market).
+[Worked example and evidence](../../denovo/README.md#loan-market).
+Judgment figures are in `config/data/industry/loan-market.json`.
+
+**Built.** The other banks sell loans to one another and to the
+player, on their real books. Each quarter a bank compares its mix with
+the one it filed and plans what to sell and buy. Slices of its books go
+on the month's tape; every bank and the player may take them. The
+month is settled at 11a, after payments and losses and before funding,
+tax and capital. A trade that cannot be paid for is refused and the
+market cleared again from the same opening.
+
+A loan traded has one record: one history of payments, arrears and
+losses, its owners' shares and what each paid. A share follows a bank
+into a takeover. Real banks stand behind the player's syndications,
+pay from their own cash and can fail to, and a piece kept can be sold
+down. The player's paying pools and loans go to the banks first and to
+investors after. Nothing trades in a forecast or on a given economy;
+what is held goes on being paid.
+
+**Rounds.** The plan allowed two correction rounds. The checkpoint
+came with five spent, and the owner approved a sixth to an eleventh
+one at a time (22–23 December), each after a failed independent
+review. They mended player's sales lost beside other business, terms
+of eased loans, orders that could not be done, saves of the banks'
+orders, a desk suspended in the month it leads a credit, and ledgers
+replaced within a month by the holding company or a newly funded
+business. Fresh reviews of both sides passed at 773438d5, over about
+22,000 random months on invented banks.
+
+**Deviations and what is left.** No spec requirement changed. The
+inherited tests that changed, with the owner's approval, are named in
+9.27.29. Four checks written in the stage were loosened, each approved
+(9.27.20, 24–26). The review also found that a closed correspondent
+desk stops the game when the policy rate moves. Stage 26 has the same
+fault and it is left for the owner (STATUS 24). Screens: Stage 35. The
+price of later recoveries and the market's volumes beside the filings:
+Stage 34 and Phase 12 (STATUS 27).
+
+**Worked example.** The bank orders $2,127,895.36 of a slice of Fir
+Commercial Bank's business loans after a $6,000 look. Its cash pays
+for $1,911,988.29 at 99.06, or $1,893,962.41. Forty months later the
+last of it is repaid, $2,118,900.27 in all, and both books agree to
+the cent every month.
+
+| Measure | Result |
+|---|---|
+| Save 110, rule 53; ordered ten years | d4e85be4d48a7fac (1eaf2d0de9a80fc6 before). Save 25.4 → 26.5 MB of 40 |
+| Re-pin, one | `warehouse-corrections`, two rows: 139,903,990 / 142,573,247 → 139,903,930 / 142,573,188 cents and 113,559,007 / 116,378,106 → 113,558,954 / 116,378,052. With the other banks' listings off, the old figures return. `save` and `economy-game` pins held |
+| Inherited examples | 31 of 37 byte for byte. `abl`, `batch-a`, `ndfi`, `trust`, `warehouse-corrections` and `wealth` move, and all six return byte for byte with the listings off. Largest seen: the ABL bank's CET1, $13.05M → $12.40M |
+| Default game, ten years | NI $9,100,942.66 → $9,215,924.10; assets $383,329,667.81 → $383,685,392.32; CET1 $37,600,942.66 → $37,715,924.10; quarter to month 36 $83,967.34 → $83,920.47; month-45 release $418,219.50 → $417,758.22. With the listings off, every printed figure is Stage 26’s to the cent |
+| Speed, three pairs alone | Mean month 241 → 803 ms of 1,500; slowest quarter 448 → 1,104 of 3,000. Forecast 141.3 → 147.8 ms (+4.6%), preview 176.6 → 170.9 (−3.2%). One run of three on each side passed 150 ms by under 2 ms |
+| Titles over fifty invented years | None kept once spent, the oldest under five years; the save 2.6 MB |
+| Checks | The chain passed 11 of 12 steps: 3,529 unit tests in 261 files, both backtests and all eight layers. It stopped at the ten-year game, whose two ordered pins (24 / 120 months) the market moves: 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6 → e5b95f701d1799dd / d4e85be4d48a7fac. They wait for the owner. The build and all 88 browser tests, run by themselves after, passed |
+
+**Over the limit on games.** §8.3 allows a stage six games on the
+supplied data. This one played one opening, the default bank (once
+buying parts of loans), about 30 times for 24 to 120 months, Stage
+26's side of the comparisons and the timing runs included. Most were
+to find what made the month slow. No figure was changed once set. The
+least slice of the player's pools and the way property is sold were
+first set after some of these games, from the reasons in the file and
+not from results.
