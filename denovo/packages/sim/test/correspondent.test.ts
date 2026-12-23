@@ -295,6 +295,27 @@ it('retains credit after accepted service transfer, discharges after maturity an
   statement(s).mirror.cash++;
   expect(() => engine.load(engine.save(s))).toThrow();
 });
+it('keeps a discharged desk in step with the policy rate, posting nothing', () => {
+  const s = start(12);
+  sign(s, { business: { id: 1, action: 'runoff', month: 24 } });
+  play(s);
+  notices(s, { recall: true, notices: [], successor: { name: 'survivor', accepted: true } });
+  play(s, 32);
+  expect(desk(s)?.completed).toBeLessThan(s.meta.monthIndex);
+  for (const target of [0.02, 0.055]) {
+    const before = statement(s).lending,
+      cash = s.bank.ledger.balances[leafOf(c.chart, cfg.correspondent.asset)];
+    // This economy is frozen, so the rates stay where the test puts them.
+    s.rates = { ...s.rates, fedFunds: target };
+    play(s, 2);
+    const x = statement(s);
+    expect(Math.sign(x.lending - before)).toBe(Math.sign(target - 0.0363));
+    expect(s.bank.loans.grid.interbank).toMatchObject({ rate: x.lending, placement: x.placement, balance: 0, unused: 0, dueFrom: 0 });
+    expect(s.bank.ledger.balances[leafOf(c.chart, cfg.correspondent.asset)]).toBe(cash);
+    expect(s.bank.deposits.balance[j]).toBe(0);
+    expect(engine.hash(engine.load(engine.save(s)))).toBe(engine.hash(s));
+  }
+});
 it('compares actual overhead, four reporting windows and independent sustained paybacks through every price', () => {
   const x = example();
   expect(x.reports).toHaveLength(2);

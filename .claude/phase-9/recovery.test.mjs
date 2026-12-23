@@ -406,3 +406,85 @@ test('fresh checkout restores the approved tree after loss of an unpublished loc
   assert.equal(result.candidate,g('rev-parse','HEAD^{tree}'));
   reject(/Stale tip/,'publish',s,ready.tip);
 });
+
+test('reconciles an owner-approved stage published outside the utility, and nothing less', t => {
+  const {run,reject,begin,edit,file,origin,git,g,base,clone,cmd,root} = fixture(t);
+  const {s,tip} = begin();
+  put(join(s,'evidence','before.md'),'kept\n');
+  edit(s,{reviewFindings:['first finding'],checks:[{id:'1',command:'sample',result:'running'}]});
+  const {tip:open,lock} = run('save',s,tip);
+  const d = clone('outside');
+  const commit = (title,path,text) => {
+    put(join(d,path),text);
+    git(d,'add',path);
+    git(d,'commit','-m',title);
+    git(d,'push','origin','HEAD:phase-9');
+    return git(d,'rev-parse','HEAD');
+  };
+  const dir = join(origin,'..','record');
+  put(join(dir,'evidence','after.md'),'receipt\n');
+  const done = {...run('verify',open).progress,status:'DONE',lastApprovedStage:26,completedUnits:['fake'],
+    wholeStagePass:true,localGatesPass:true,ciRun:'123',ciCheck:'456',reviewFindings:['first finding','PASS'],
+    checks:[{id:'1',command:'sample',result:'interrupted'},{id:'2',command:'sample',result:'passed',exit:0,evidence:'after.md'}]};
+  const attempt = (err,fields = {},late = true) => {
+    put(join(dir,'record.json'),JSON.stringify({...done,...fields}));
+    return cmd(d,['reconcile',dir,open,'--takeover',lock.id],err,late);
+  };
+  attempt(/Branches agree/);
+  commit('Phase 9, Stage 26: outside',source,'outside\n');
+  attempt(/Missing STATUS receipt/);
+  commit('Phase 9, Stage 26 correction: no receipt',source,'corrected\n');
+  attempt(/Missing committed STATUS receipt/);
+  commit('Phase 9, Stage 26 correction: pending',status,'| 26 Fixture | DONE | PENDING |\n');
+  attempt(/Missing committed STATUS receipt/);
+  const official = commit('Phase 9, Stage 26 correction: outside',status,'| 26 Fixture | DONE | 6/6 |\n');
+  attempt(/Lease held/,{},false);
+  reject(/disagree/,'status');
+  cmd(d,['reconcile',dir,root,'--takeover',lock.id],/Stale tip/,true);
+  attempt(/Invalid stage sequence/,{lastApprovedStage:25});
+  attempt(/Missing CI receipt/,{ciRun:null});
+  attempt(/Missing review or gate/,{localGatesPass:false});
+  attempt(/Missing review or gate/,{checks:[done.checks[1],{id:'1',command:'sample',result:'running'}]});
+  attempt(/Preserve prior commands/,{checks:[done.checks[1]]});
+  attempt(/without erasing history/,{reviewFindings:['PASS']});
+  attempt(/Invalid reconciliation/,{status:'PENDING_CI',lastApprovedStage:25});
+  put(join(d,source),'unsaved\n');
+  attempt(/clean matching/);
+  put(join(d,source),'corrected\n');
+  assert.equal(git(origin,'rev-parse',cp),open);
+  const result = attempt();
+  assert.equal(result.status,'DONE');
+  assert.equal(result.lock,null);
+  assert.equal(git(origin,'rev-parse','phase-9'),official);
+  const state = cmd(d,['status']);
+  assert.equal(state.parent,open);
+  assert.deepEqual(state.evidence.map(f => f.path),['after.md','before.md']);
+  // The next stage starts from the correction, with no pending receipt.
+  const n = cmd(d,['acquire',result.tip]);
+  cmd(d,['restore',n.sessionDir,n.tip]);
+  edit(n.sessionDir,{...run2(open),stageBase:official,stage:27,lastApprovedStage:26,status:'PLANNED'});
+  assert.equal(cmd(d,['save',n.sessionDir,n.tip]).status,'PLANNED');
+  assert.equal(git(origin,'rev-list','--count',base + '..phase-9'),'4');
+  function run2(id) { return {...cmd(d,['verify',id]).progress,checks:[],reviewFindings:[]}; }
+});
+
+test('refuses to reconcile official commits that do not belong to the stage', t => {
+  const {run,begin,origin,git,clone,cmd} = fixture(t);
+  const {s,tip} = begin();
+  const {lock} = run('heartbeat',s,tip);
+  const open = git(origin,'rev-parse',cp);
+  const d = clone('outside');
+  const dir = join(origin,'..','record');
+  put(join(dir,'evidence','after.md'),'receipt\n');
+  put(join(dir,'record.json'),JSON.stringify({...run('verify',open).progress,status:'DONE',lastApprovedStage:26,
+    completedUnits:['fake'],wholeStagePass:true,localGatesPass:true,ciRun:'123',ciCheck:'456',reviewFindings:['PASS'],
+    checks:[{id:'1',command:'sample',result:'passed',exit:0,evidence:'after.md'}]}));
+  for (const title of ['Phase 9, Stage 26: outside','unrelated change']) {
+    put(join(d,status),title + '\n');
+    git(d,'add',status);
+    git(d,'commit','-m',title);
+    git(d,'push','origin','HEAD:phase-9');
+  }
+  cmd(d,['reconcile',dir,open,'--takeover',lock.id],/Unexpected official commit: unrelated/,true);
+  assert.equal(git(origin,'rev-parse',cp),open);
+});

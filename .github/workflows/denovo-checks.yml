@@ -13,7 +13,7 @@ on:
       - 'denovo/**'
       - '.github/workflows/denovo-checks.yml'
   push:
-    branches: [main, de-novo]
+    branches: [main, de-novo, phase-9]
     paths:
       - 'denovo/**'
       - '.github/workflows/denovo-checks.yml'

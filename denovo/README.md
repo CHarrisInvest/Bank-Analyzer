@@ -7899,3 +7899,16 @@ backtests, all eight layers and the ordered replay. Mean month 841 ms, slowest q
 152 ms) and within the stage's 225 ms. Batch A took 14.0 s and the outlook fan 11.1 s of 20. The exactly-once
 count then refused five cases of `sale-delivery.test.ts` that shared two names; they are numbered now, and
 nothing else in them changed.
+
+### Stage 27 correction
+
+23 December 2026, over `94f8b437`. From `denovo/` with Node 24:
+
+```sh
+pnpm exec vitest run packages/sim/test/correspondent.test.ts packages/sim/test/equipment.test.ts
+node --test ../.claude/phase-9/recovery.test.mjs
+```
+
+Batch A's three cases are consecutive parts of one game. Run by itself with `-t`, a later part first
+plays the months before it. The chain passed 14 of 14 on its first run: 3,532 unit and 88 browser cases
+exactly once, the ten-year game's hash unchanged, Batch A 4.6, 6.8 and 5.6 s and the outlook fan 13.1 s of 20.

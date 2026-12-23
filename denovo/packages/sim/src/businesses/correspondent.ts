@@ -603,12 +603,14 @@ export function settleBanks(c: Catalog, s: GameState) {
   for (const d of s.entityBooks?.services?.desks ?? []) {
     const h = d.history.at(-1),
       x = h?.interbank;
-    if (!h || !x || d.completed) continue;
+    if (!h || !x) continue;
     const { bank } = s,
       q = c.config.correspondent,
       p = c.loans[loanIndex(c)];
     if (!p) throw Error('Missing institutional credit');
     bank.loans.grid.interbank = position(c, x);
+    // A discharged desk has nothing left to post, but its quoted rates still follow the market.
+    if (d.completed !== undefined) continue;
     const entry = (dr: string, cr: string, n: number, source: string) => {
       if (!n) return;
       const dims = { line: 'business.' + d.id };
