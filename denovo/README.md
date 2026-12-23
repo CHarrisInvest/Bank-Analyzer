@@ -7805,3 +7805,97 @@ rows and the hashes of each CLI comparison. Keep the following observations for 
   four annual rows. The calibration gates passed without changing the bands.
 - npm reported install scripts for pnpm. Vite warned about chunks above 1,200 kB.
   The production index bundle was 2,118.54 kB before compression. Stage 26 adds no screen.
+
+## Loan market
+
+`pnpm sim:run --loan-market-example` follows one loan bought from another invented bank, from the
+tape to its discharge: the orders signed and what became of each, the trade on both books, then the
+principal and cash of every month until nothing is owed. Cents, months from zero; every invariant
+is checked and `ties` says that the bank's books agreed with the title every month.
+`pnpm sim:run --loan-market-history 50` plays the same banks for fifty years (about half a minute)
+and prints how many titles there are and their bytes in the save. `--industry` ends with the
+market's titles, the last month's trades and what became of the bank's own orders in it.
+
+### Stage 27 verification
+
+Phase 9 Stage 27, 23 December 2026. Reproduce from `denovo/` with Node 24 and pnpm 12.26.0:
+
+```sh
+pnpm sim:run --loan-market-example
+pnpm exec vitest run packages/sim/test/loan- packages/sim/test/matched- packages/sim/test/retained- \
+  packages/sim/test/led- packages/sim/test/primary-loans packages/sim/test/sale- packages/sim/test/syndication
+pnpm sim:run --months 120 --industry --planning --profitability --span trailing --checkpoints
+```
+
+**Independent reviews.** At `773438d5` a fresh reviewer passed each side with no finding of the
+stage's own. The other banks: over 6,000 random months, 82 closures in the main games and 254 in the
+edge cases, over 440 settlements after a refusal, 2,746 altered saves. The player's bank: 376 games and
+15,964 months, 6,982 purchases and 52,595 sales filled, and about 3,750 variants of months in which the
+bank led a credit. All used invented banks. Neither tried swaps on a loan being sold, or a credit led
+during a run on deposits (the bank leads none then).
+
+**Inherited examples.** All 37 ran beside a clean worktree of `c5c44b2d`, every exit zero. 31 match byte
+for byte. `abl-example` (14 figures), `batch-a` (1,134), `ndfi-example` (14), `trust-example` (47),
+`warehouse-corrections` (16) and `wealth-example` (19) differ. With `smallestCents` in
+`industry/loan-market.json` set above any slice, so that no bank lists a loan, all six are byte for byte
+Stage 26's again. In the trust, warehouse and wealth examples nothing moves by more than $10. In the ABL
+example the bank's CET1 at the end is $12,398,986.33 against $13,047,659.33.
+
+**W13.** Three alternating pairs of `--months 120 --budgets --strict` ran alone on a cloud machine
+(Linux x64, Intel Xeon 2.10 GHz, four CPUs, Node 24.22.3). B is `c5c44b2d`, C this stage. Hashes
+`1eaf2d0de9a80fc6` and `d4e85be4d48a7fac` in every run. The median of the three medians rose from 141.26
+to 147.78 ms for the forecast (+4.6%) and fell from 176.55 to 170.89 ms for the preview (−3.2%). B2 and
+C2 ended with exit 1, over the strict 150 ms by 0.87 and 1.86 ms; a stage is allowed 225 ms.
+
+| Run | Mean month (ms) | Max quarter (ms) | Forecast (ms) | Preview (ms) | Save (MB) |
+|---|---:|---:|---:|---:|---:|
+| B1 | 239 | 456 | 135.12 | 164.23 | 25.4 |
+| C1 | 778 | 1,104 | 147.78 | 178.94 | 26.5 |
+| B2 | 241 | 448 | 150.87 | 176.55 | 25.4 |
+| C2 | 826 | 1,204 | 151.86 | 170.89 | 26.5 |
+| B3 | 248 | 428 | 141.26 | 185.32 | 25.4 |
+| C3 | 803 | 1,058 | 144.88 | 164.28 | 26.5 |
+
+The month takes 3.3 times as long, because some 4,250 banks now have a loan market to clear and every
+title is serviced and checked. It is 54% of its budget.
+
+All fifteen samples per measurement in milliseconds
+
+```text
+B1 forecast 150.71, 127.39, 124.18, 142.22, 147.33, 135.12, 139.90, 139.19, 137.85, 136.53, 124.82, 119.32, 124.21, 127.28, 119.41
+B1 preview 172.25, 169.01, 162.10, 164.28, 169.12, 161.28, 164.84, 167.46, 162.73, 164.23, 160.50, 163.42, 159.78, 159.04, 167.63
+C1 forecast 173.97, 182.54, 156.53, 145.92, 151.27, 151.28, 148.11, 147.40, 145.07, 150.66, 144.30, 147.78, 141.77, 142.00, 139.26
+C1 preview 178.94, 182.85, 182.09, 168.31, 176.02, 164.23, 192.72, 170.31, 197.53, 167.43, 182.25, 177.29, 229.84, 211.73, 167.36
+B2 forecast 170.89, 170.11, 167.48, 159.67, 200.14, 227.02, 139.64, 137.49, 163.73, 139.81, 136.83, 132.20, 132.98, 150.87, 142.41
+B2 preview 184.10, 165.84, 174.77, 178.18, 191.23, 213.53, 176.19, 195.80, 201.47, 149.23, 171.45, 176.56, 149.92, 163.93, 176.55
+C2 forecast 174.68, 160.41, 152.48, 152.37, 163.99, 150.65, 146.89, 151.86, 147.39, 152.02, 131.95, 137.86, 145.77, 146.05, 153.80
+C2 preview 183.09, 187.13, 219.46, 185.22, 181.61, 176.28, 167.71, 163.73, 156.73, 171.57, 170.89, 169.33, 166.21, 167.23, 164.50
+B3 forecast 181.12, 168.06, 150.28, 155.47, 161.26, 135.55, 128.70, 133.74, 130.44, 138.95, 143.42, 141.26, 136.10, 146.80, 138.65
+B3 preview 172.67, 195.68, 185.32, 178.58, 195.33, 171.96, 167.12, 173.71, 188.39, 172.40, 189.60, 212.91, 231.61, 247.28, 170.45
+C3 forecast 173.01, 166.72, 150.44, 156.99, 155.24, 153.04, 147.47, 143.52, 140.45, 143.67, 139.39, 143.48, 136.12, 144.06, 144.88
+C3 preview 164.74, 168.39, 174.25, 175.95, 173.13, 166.85, 160.54, 150.34, 160.44, 151.85, 153.85, 166.16, 164.28, 137.17, 149.13
+```
+
+**Full chain, first run.** `VITEST_MAX_WORKERS=2 pnpm verify` passed 11 of 12 steps in 1,196 s and stopped.
+Lint, types, 3,529 Vitest cases in 261 files, both backtests and all eight layers passed. The ten-year game
+kept every invariant and budget (mean month 796 ms, forecast 159 ms and preview 188 ms over five runs, held to
+225 and 450 ms at a stage, 26,517,167 bytes) but not the two ordered pins of `tools/verification/pins.ts`:
+
+| | 24 months | 120 months |
+|---|---|---|
+| Pinned at Stage 26 | `5d1e9fd025c5efcc` | `1eaf2d0de9a80fc6` |
+| Stage 27 | `e5b95f701d1799dd` | `d4e85be4d48a7fac` |
+| Stage 27, no bank listing a loan | `ae444d67185f7a31` | `43ee9c086387acd4` |
+
+With no bank listing a loan, every financial figure the game prints is Stage 26's to the cent; the hash still
+differs, since the state holds the market's records and one ratio differs in its last digit. The owner
+approved the two pins and a second run. The steps after the stop were run by themselves: `pnpm web:build` passed (index bundle
+2,122.75 kB) and all 88 Playwright cases passed in 5.5 minutes. Diagnostics: two industry rows, six
+failure-panel rows and four operations rows, no layer failing.
+
+**Second run.** 14 of 14 steps passed in 1,393.7 s: 3,529 Vitest cases in 261 files, 88 Playwright cases, both
+backtests, all eight layers and the ordered replay. Mean month 841 ms, slowest quarter 1,276 ms, forecast
+191 ms and preview 196 ms over five runs. The forecast is slower here than in the three W13 pairs (145 to
+152 ms) and within the stage's 225 ms. Batch A took 14.0 s and the outlook fan 11.1 s of 20. The exactly-once
+count then refused five cases of `sale-delivery.test.ts` that shared two names; they are numbered now, and
+nothing else in them changed.

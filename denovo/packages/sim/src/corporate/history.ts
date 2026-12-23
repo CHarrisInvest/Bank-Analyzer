@@ -2,6 +2,7 @@
 import { isBalanceSheetClass, leafOf } from '../accounting/coa';
 import { entriesBetween, openPeriod, periodRecord, type Ledger } from '../accounting/ledger';
 import { securityLadder, type Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { hedgeTotals } from '../bank/hedges';
 import type { ReturnSchedule } from '../bank/tax';
 import { createCalendar, MONTHS_PER_QUARTER } from '../core/time';
@@ -13,7 +14,7 @@ import { LATE, LATE_SLOTS } from '../kernels/loan-grid';
 import { parentCatalog } from './books';
 
 const loanInvestment = new Set(['trust.sale','trust.principal','equipment.invest','loans.matured', 'loans.originated', 'loans.drawn', 'loans.principalRepaid',
-  'loans.sold', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
+  'loans.sold', 'loans.matchedPurchase', 'loans.recovered', 'loans.collateralSold', 'loans.poolSold', 'loans.soldInDefault', 'property.sold']);
 const investments = new Set(['trust.distribution','correspondent.placement', 'securities.purchased', 'securities.sold', 'securities.matured', 'securities.principalRepaid',
   'fedFundsSold.lent', 'fedFundsSold.returned', 'homeLoanBank.joined', 'homeLoanBank.stockBought',
   'homeLoanBank.stockRedeemed', 'reserveBank.stockBought', 'reserveBank.stockRedeemed']);
@@ -62,6 +63,13 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     if (source === 'agent.to.authority') f.agencyPaid -= money;
     if (source === 'agent.from.authority') f.agencyRefunded += money;
 
+    if (source === 'loans.matchedService') {
+      // One receipt of a title held: what was earned is operating, and the rest of the cash is the loan's coming back.
+      const earned = lines.reduce((n, x) => x.dims?.kind === 'interest' || x.dims?.kind === 'servicing' ? n - x.amount : n, 0);
+      investing.loans += money - earned;
+      adj.other += operating - (money - earned);
+      continue;
+    }
     if (source==='dealer.principal'||loanInvestment.has(source)) investing.loans += money;
     else if (investments.has(source)) investing.securitiesAndPlacements += money;
     else if (facilities.has(source)) {
@@ -74,7 +82,7 @@ export function cashMovements(catalog: Catalog, ledger: Ledger, period: number) 
     } else if (funding.has(source) || source.endsWith('.borrowed') || source.endsWith('.repaid')) financing.borrowings += money;
     else if (equity.has(source) || source === 'entity.equity') financing.capitalAndDistributions += money;
     else {
-      if (source === 'loans.provision' || source === 'equipment.provision'||source==='trust.provision') adj.provision += operating;
+      if (source === 'loans.provision' || source === 'loans.matchedProvision' || source === 'equipment.provision'||source==='trust.provision') adj.provision += operating;
       else if (source === 'operations.paid') adj.depreciation += operating;
       else if (source === 'tax.deferred') adj.deferred += operating;
       else if (source === 'parent.equityMethod' || source === 'entity.pickup') adj.equityMethod += operating;
@@ -120,6 +128,7 @@ function bankDetail(catalog: Catalog, state: GameState) {
         const k=r.nonaccrual?LATE.liquidation:r.late>=3?LATE.days90:r.late===2?LATE.days60:r.late?LATE.missed:-1;
         if(k>=0)stages[k]=Number(stages[k])+r.amount;
       }
+    stages[LATE.days90] = (stages[LATE.days90] as number) + titledLoans(loans, i).late;
     const stops = catalog.credit.nonaccrualAt90[i] === 1;
     const late = stages[LATE.days90] as number;
     return { id: p.id, days30: (stages[LATE.missed] as number) + (stages[LATE.troubled] as number),

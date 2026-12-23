@@ -8,7 +8,7 @@ import { seven } from '../../businesses/sba-economics';
  * The month's credit: what the bank's loans meet, draws on commitments, sales out of the
  * portfolio, property held and sold, charge-offs, and the allowance.
  */
-import { assessLoans, chargeOffLoans, holdPropertyTaken, drawOnCommitments, provideForLoans, sellFromPortfolio } from '../../bank/loan-book';
+import { assessLoans, chargeOffLoans, holdPropertyTaken, drawOnCommitments, provideForLoans, sellFromPortfolio, titledLoans } from '../../bank/loan-book';
 import { saleMarketOf } from '../sales';
 import { LATE, LATE_SLOTS } from '../../kernels/loan-grid';
 import { createLossRates } from '../../credit/losses';
@@ -27,7 +27,7 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         const lossRates = (work.lossRates ??= createLossRates(state.bank.loans.grid));
         const conditions = playerConditions(catalog, regional, franchise, state, conditionsWork, ctx.mode === 'stochastic');
         // Borrowers draw on their lines, harder in a downturn, and construction loans take the month's part.
-        drawOnCommitments(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions.stress);
+        drawOnCommitments(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions.stress, work.loans.retained?.act?.traced);
         const ndfi=state.bank.loans.grid.ndfi;
         if(ndfi)state.bank.loans.drawn[ndfi.product]=ndfi.draw;
         const abl=state.bank.loans.grid.abl;
@@ -42,7 +42,7 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(state.entityBooks?.leases)serviceEquipment(catalog,state,conditions);
         assessLoans(catalog, state.bank.loans, conditions, lossRates);
         // Loans the bank decided to sell out of its portfolio go at what the month's market pays for them (07 §11).
-        const sales = decisionsOf(state).poolSales;
+        const sales = decisionsOf(state).poolSales.filter(x => !work.loans.sales?.pool(x));
         if (sales.length > 0) {
           const book = state.bank.loans.sales.month;
           sellFromPortfolio(catalog, state.bank.loans, state.bank.ledger, ctx.month, sales, lossRates, state.rates, saleMarketOf(catalog, state.macro));
@@ -68,7 +68,11 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           if (property) state.changes.push({ month: ctx.month, area: 'creditAdministration', mode: 'manual', kind: 'action', control: `property.${entry.disposition === -1 ? 'asProduct' : (config.workouts.dispositions[entry.disposition]?.id ?? '')}`, to: property.name, unit: 'text' });
         }
         holdPropertyTaken(catalog, state.bank.loans, state.bank.ledger, ctx.month, conditions, chosen.workouts, chosen.propertyActions, drawn ? ctx.rngFor('credit', PROPERTY_SALES) : null);
-        chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, drawn ? ctx.rngFor('credit', MATERIAL_MONTH) : null, { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state) });
+        const draws = drawn ? ctx.rngFor('credit', MATERIAL_MONTH) : null;
+        const plan = { settings: chosen.workouts, pace: playerPace(catalog, processes, franchise, state) };
+        const { retained } = work.loans;
+        if (retained?.act) retained.close = retained.act.credit(lossRates, draws, plan);
+        else chargeOffLoans(catalog, state.bank.loans, state.bank.ledger, ctx.month, lossRates, draws, plan);
         // A property taken from a large borrower, or sold, is news of its own.
         if (workouts.news.taken > 0) state.alerts.push({ kind: 'propertyTaken', severity: 'amber', month: ctx.month, amount: workouts.news.taken });
         if (workouts.news.sold > 0) state.alerts.push({ kind: 'propertySold', severity: 'amber', month: ctx.month, amount: workouts.news.sold });
@@ -86,6 +90,12 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
             if (held === 0) continue;
             owed += held;
             bad += (grid.late[cell * LATE_SLOTS + LATE.days90] as number) + (grid.late[cell * LATE_SLOTS + LATE.liquidation] as number);
+          }
+          // What is held by title settles at the month's end: read as the last month left it.
+          for (let i = 0; i < catalog.loans.length; i++) {
+            const titled = titledLoans(state.bank.loans, i);
+            owed += titled.owed;
+            bad += titled.late;
           }
           if(ndfi){
             owed+=ndfi.balance;
@@ -110,6 +120,8 @@ export function creditSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if (prior || state.entityBooks?.sba) serviceSba(catalog, state, prior);
         if(state.bank.loans.grid.securedLine)closeLine(catalog,state);
         const basis=allowanceBasis(catalog,state,conditions,work.driven,ctx.month,(calendar.monthOfYear(ctx.month)%MONTHS_PER_YEAR)+1,conditionsWork);
+        // What the player holds by title is settled at the month's end on the same economy. The buffers behind it are the month's, and are read into again.
+        if (work.loans.titles) work.loans.own = structuredClone({ conditions, basis });
         const book=state.bank.loans;
         provideForLoans(catalog,book,state.bank.ledger,ctx.month,lossRates,basis);
         const deskNdfi=ndfi&&state.entityBooks?.services?.desks.findLast(d=>d.pool==='ndfi'&&!d.completed)?.history.at(-1);

@@ -1,3 +1,4 @@
+import { lockPrimary, prepareLoanMonth } from './loans';
 import {supervisedPrograms} from '../compliance';
 import { placements } from '../../industry/placement';
 import { lockMandates } from '../../governance/consent';
@@ -38,19 +39,27 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
   return {
     lockDecisions: [
       (state, ctx) => {
+        prepareLoanMonth(parts, work, state, ctx);
         if (state.settings.filings.length || state.settings.offices.length) lockMandates(catalog, markets, state);
-        // The other banks decide on what they knew at the end of last month, as the player does.
-        // Where deposits are cleared among banks, a bank's rates also answer to its need for funding.
-        if (state.industry && industryMonth) {
-          const read = (name: string) => (state.macro ? ((state.macro.values[catalog.macro.layout.index[name] ?? -1] as number | undefined) ?? 0) : 0);
-          const tightening = state.macro ? { consumer: read('tighteningConsumer'), business: read('tighteningBusiness'), commercialRealEstate: read('tighteningCommercialRealEstate') } : null;
-          // Their costs follow consumer prices and January's raise, as the bank's own do.
-          const january = calendar.monthOfYear(ctx.month) === config.staffing.raises.monthOfYear;
-          const economy = { priceIndex: state.macro ? read('consumerPriceIndex') : 0, raise: january ? januaryRaise(catalog, state) : 0 };
-          // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold, and their costs are as filed.
-          industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null, economy);
-          if(work.driven===null && parts.industry && industryMonth.runs) placements(parts.industry,state.industry,industryMonth.runs.capital,ctx.month,tightening?.business??0);
-        }
+        const decideIndustry = () => {
+          // The other banks decide on what they knew at the end of last month, as the player does.
+          // Where deposits are cleared among banks, a bank's rates also answer to its need for funding.
+          if (state.industry && industryMonth) {
+            const read = (name: string) => (state.macro ? ((state.macro.values[catalog.macro.layout.index[name] ?? -1] as number | undefined) ?? 0) : 0);
+            const tightening = state.macro ? { consumer: read('tighteningConsumer'), business: read('tighteningBusiness'), commercialRealEstate: read('tighteningCommercialRealEstate') } : null;
+            // Their costs follow consumer prices and January's raise, as the bank's own do.
+            const january = calendar.monthOfYear(ctx.month) === config.staffing.raises.monthOfYear;
+            const economy = { priceIndex: state.macro ? read('consumerPriceIndex') : 0, raise: january ? januaryRaise(catalog, state) : 0 };
+            // A replay of the banks' past leaves what they did about their size to the record (6.7.8): none slows under a threshold, and their costs are as filed.
+            industryMonth.decide(state.industry, state.rates, state.markets && markets ? fundingNeed : undefined, tightening, work.driven === null, economy);
+            if(work.driven===null && parts.industry && industryMonth.runs) placements(parts.industry,state.industry,industryMonth.runs.capital,ctx.month,tightening?.business??0);
+          }
+        };
+        // Keep historical and idle timing. A primary lock must also
+        // capture the assembled queues before either party acts. Banks that
+        // only trade with each other lock on the prior close either way.
+        const desk = work.loans.trade && !work.loans.bystander;
+        if (!desk) decideIndustry();
         work.depositFactors = null;
         work.loanOriginations = null;
         // Before the bank's first month nothing has been decided: what it asks for then comes with its charter.
@@ -128,6 +137,8 @@ export function decideSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         // What Phase 7's department heads and policies flag and do not do (26 §2): a score near the floor on fees, branches that contribute too little. In the game alone.
         if (ctx.mode === 'stochastic') flagOperations(catalog, markets, state, ctx.month);
         state.decisions = next;
+        lockPrimary(parts, work, state, ctx);
+        if (desk) decideIndustry();
         // Settings follow what was decided, and what was queued for the month is emptied.
         settleSettings(state.settings, next);
         // Applications whose day has come are decided on the bank as the last month left it, the game drawing on their odds; then this month's are filed (10 §7). Offices are filed as they are started, below.

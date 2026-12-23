@@ -200,6 +200,11 @@
     "relationship": { "perPurchase": 0.15, "most": 0.75 },
     "leads": { "largest": 30, "nearby": 40 },
     "leadLabels": { "largest": "Large bank", "nearby": "Nearby bank" },
+    "pool": {
+      "borrower": "many borrowers",
+      "business": "Many lines of business",
+      "what": "Part of a block of loans of one kind and grade that another bank is selling. Every bank may bid for it."
+    },
     "diligence": [
       { "id": "none", "label": "None", "what": "The bank takes the selling bank's file as it is.", "cost": 0, "catches": 0 },
       { "id": "standard", "label": "Standard", "what": "The bank's own lenders go through the file and the borrower's figures.", "cost": 6000, "catches": 0.5 },

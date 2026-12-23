@@ -7,7 +7,7 @@ import type { Catalog } from '../bank/catalog';
 import { collateralGrowth, concentrationMultiple, countyDrivers, createBookConditions, createDrivers, cycleOf, macroSource, nationalDrivers, ordinaryConditions, stressOf, type BookConditions, type CreditState, type Drivers } from '../credit/conditions';
 import { createAllowanceForecast, ordinaryForecast, readForecast, type AllowanceForecast } from '../credit/allowance';
 import { pathSources } from '../credit/conditions';
-import type { AllowanceBasis } from '../bank/loan-book';
+import { titledLoans, type AllowanceBasis } from '../bank/loan-book';
 import { consensusPath } from '../macro/outlook';
 import type { MacroPath } from '../macro/path';
 import { scenarioPath } from '../macro/scenarios';
@@ -103,6 +103,7 @@ export function bankConcentration(catalog: Catalog, state: GameState): { readonl
     if (model.inConstruction[p] !== 1 && model.inCommercialRealEstate[p] !== 1) continue;
     let held = 0;
     for (let i = p * perProduct, end = i + perProduct; i < end; i++) held += grid.balance[i] as number;
+    held += titledLoans(state.bank.loans, p).owed;
     if (model.inConstruction[p] === 1) construction += held;
     if (model.inCommercialRealEstate[p] === 1) property += held;
   }

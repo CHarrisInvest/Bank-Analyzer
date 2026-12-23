@@ -402,7 +402,7 @@
         "Gains and losses on sales of loans",
         "Allowance for credit losses"
       ],
-      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans."
+      "risks": "Loans made at rates below today’s sell at a loss, and in a downturn buyers take off more than the losses the bank itself expects. Loans kept one by one are sold from Material loans. Other banks bid for the pool, and what none of them takes may stay with the bank. A forecast has no other banks in it and sells the pool at an estimated price."
     },
     "noteSales": {
       "what": "Sells this product’s loans in default when the month is played: those 90 days late, and those written down and waiting for their collateral.",
@@ -480,7 +480,7 @@
         "Charge-offs",
         "Legal, audit and consulting fees"
       ],
-      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy."
+      "risks": "The selling bank manages the loan: the bank can sell its part and nothing else. A purchase counts against the limit on one borrower. Each purchase from the same bank makes what it offers next a little more trustworthy. Other banks may bid more and take it first. A forecast has no other banks in it: it buys no part of their loans, and has those already held pay on their terms."
     },
     "riskAppetite": {
       "what": "How readily the bank tightens credit standards when lenders everywhere tighten or its own loans fall behind, and how much it takes of the weaker credit tiers.",

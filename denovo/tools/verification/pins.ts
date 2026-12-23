@@ -1,3 +1,6 @@
+// 2026-12-23 9.27 v110, approved by the owner. The other banks trade loans: ten-year NI $9,100,942.66 to $9,215,924.10.
+// With no bank listing a loan every figure printed is that of 5d1e9fd025c5efcc / 1eaf2d0de9a80fc6 to the cent, though the
+// hash is not (ae444d67185f7a31 / 43ee9c086387acd4): the state holds the market's records and a ratio differs in its last digit.
 // 2026-12-21 9.26 v109. Removing the two zero syndication leaves (2377, 7187) restores e43cf81c3f408aa1 / 16f33bb978fb6977.
 // 2026-12-21 9.25 v107. Removing four zero leaves restores 7452c2fef6fe42fe / db257385cb492268.
 // 2026-12-20 9.24 v105. Three zero leaves removed reproduce 8632f71f0c34a778 and bd36ea912616414e.
@@ -29,7 +32,7 @@
 // 243 funded attempts raised $15,266,201,546 net. 4,230 survivors and $9,100,942.66 NI.
 export const pinned = {
   seed: 'DE-NOVO', data: '2026-06-30-ba8e91da0b', months: 120,
-  early: '5d1e9fd025c5efcc', final: '1eaf2d0de9a80fc6',
+  early: 'e5b95f701d1799dd', final: 'd4e85be4d48a7fac',
 };
 
 export function inspectRun(output: string) {

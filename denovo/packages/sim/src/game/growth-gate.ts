@@ -13,7 +13,7 @@
  */
 import { capitalRoom, type CapitalPosition, type CapitalTarget } from '../bank/capital';
 import type { Catalog } from '../bank/catalog';
-import type { Closings } from '../bank/loan-book';
+import { titledLoans, type Closings, type LoanBook } from '../bank/loan-book';
 import type { LoanGrid } from '../kernels/loan-grid';
 import type { GrowthGate } from './decisions/lending';
 
@@ -28,12 +28,12 @@ export interface GateResult {
   readonly by: GateHold | null;
 }
 
-/** By loan product: what the bank holds, cents. */
-function owedByProduct(catalog: Catalog, grid: LoanGrid): Float64Array {
+/** By loan product: what the bank holds, its titles to other banks' loans among it, cents. */
+function owedByProduct(catalog: Catalog, grid: LoanGrid, matched: LoanBook['matched']): Float64Array {
   const perProduct = grid.tiers * grid.buckets;
   const owed = new Float64Array(catalog.loans.length);
   for (let i = 0; i < catalog.loans.length; i++) {
-    let sum = 0;
+    let sum = titledLoans({ matched }, i).owed;
     for (let cell = i * perProduct, end = cell + perProduct; cell < end; cell++) sum += grid.balance[cell] as number;
     owed[i] = sum;
   }
@@ -43,9 +43,9 @@ function owedByProduct(catalog: Catalog, grid: LoanGrid): Float64Array {
 /**
  * Holds the month's closings (product × tier, cents) to the gate, scaling down the rows it holds
  * alike. `position` is the bank's capital as last measured: before it is first measured nothing is
- * held. `takenOver` marks the products the player runs by hand.
+ * held. `takenOver` marks the products the player runs by hand, and `matched` is what the bank holds by title, off the grid.
  */
-export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPosition | null, targets: Readonly<Record<CapitalTarget, number>>, gate: GrowthGate, takenOver: readonly boolean[], closing: Closings, creditHold=false, reservedRwa=0): GateResult {
+export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPosition | null, targets: Readonly<Record<CapitalTarget, number>>, gate: GrowthGate, takenOver: readonly boolean[], closing: Closings, creditHold=false, reservedRwa=0, matched?: LoanBook['matched']): GateResult {
   if (!position) return { held: 0, by: null };
   const T = catalog.tiers;
   const { volume } = closing;
@@ -88,7 +88,7 @@ export function holdToGate(catalog: Catalog, grid: LoanGrid, position: CapitalPo
   if (creditHold) note('creditQuality',holdRows(()=>true, once, 0));
 
   // ---- Construction and commercial real estate, at most the cap's multiple of the guidance on total capital ----
-  const owed = owedByProduct(catalog, grid);
+  const owed = owedByProduct(catalog, grid, matched);
   let construction = 0;
   let property = 0;
   for (let i = 0; i < catalog.loans.length; i++) {

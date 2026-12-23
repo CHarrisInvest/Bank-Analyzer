@@ -1,3 +1,4 @@
+import type { LoanWork } from './loans';
 import type {ProgramClose} from '../../businesses/baas';
 import type {Replacement} from '../../businesses/demand';
 import type { ReturnSchedule } from '../../bank/tax';
@@ -28,6 +29,7 @@ import type { Calendar } from '../../core/time';
 import { createBookConditions, createDrivers, type BookConditions, type Drivers } from '../../credit/conditions';
 import type { LossRates } from '../../credit/losses';
 import type { IndustryModel } from '../../industry/model';
+import type { createMatchedCredit } from '../../industry/matched-credit';
 import type { FundingNeed, IndustryMonth } from '../../industry/month';
 import type { MacroPath } from '../../macro/path';
 import type { DepositClearing, LoanClearing } from '../../markets/clearing';
@@ -57,6 +59,8 @@ export interface EngineParts {
   /** The other banks' fixed parts, and their month; null when the engine was given no starting data for them. */
   readonly industry: IndustryModel | null;
   readonly industryMonth: IndustryMonth | null;
+  /** The credit of the loans the other banks trade; without it nothing is listed. */
+  readonly matchedCredit?: ReturnType<typeof createMatchedCredit> | null;
   /** The county markets' fixed layout, and how they clear; null when the engine was given no market data, or no banks to put in them. */
   readonly markets: MarketModel | null;
   readonly depositClearing: DepositClearing | null;
@@ -84,6 +88,7 @@ export interface EngineParts {
 }
 
 export interface MonthWork {
+  loans: LoanWork;
   clearPrograms?:(remaining:number)=>void;
   programs?:Map<number,ProgramClose>;
   profitReport?: ((close: ProfitClose) => void) | undefined;
@@ -148,7 +153,7 @@ export interface MonthWork {
 export function createMonthWork(parts: EngineParts): MonthWork {
   const { catalog, industry, regional, markets, franchise } = parts;
   return {
-    bankReturn: null, parentReturn: null, groupBooks: null,
+    loans: {}, bankReturn: null, parentReturn: null, groupBooks: null,
     loanPlan: createLoanPlan(catalog),
     depositPlan: createDepositPlan(catalog),
     params: null,

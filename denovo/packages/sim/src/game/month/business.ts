@@ -1,5 +1,7 @@
+import { settleLoanMonth } from './loans';
+import { clearPrimaryLoans } from '../primary-loans';
 import {clearSwaps,lockSwaps,costSwaps,settleSwaps} from '../../businesses/swaps';
-import {clearSyndications,lockSyndications,costSyndications,settleSyndications} from '../../businesses/syndications';
+import {clearSyndications,lockSyndications,costSyndications} from '../../businesses/syndications';
 import {lockTrusts,costTrusts,settleTrusts} from '../../businesses/securitization';
 import {linkAccounts} from '../../businesses/merchant';
 import {clearPrograms,closePrograms} from '../../businesses/baas';
@@ -41,7 +43,7 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           ctx.mode === 'stochastic' ? ctx.rngFor('regulation', APPLICATION_DRAWS + 1) : null,
         );
         check(state);
-        if(state.entityBooks?.syndications)lockSyndications(catalog,state);
+        if(state.entityBooks?.syndications)lockSyndications(catalog,state,ctx.mode==='stochastic'&&!work.driven);
         if(state.entityBooks?.swaps)lockSwaps(catalog,state);
         if(state.entityBooks?.trusts)lockTrusts(catalog,state);
         if(state.entityBooks?.leases)lockEquipment(catalog,state);
@@ -60,7 +62,11 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
     ],
     clearing: [
       (s,ctx) => {
-        if(s.entityBooks?.syndications)clearSyndications(catalog,s);
+        if (work.loans.trade) {
+          work.loans.bids = work.loans.trade.attempt.clear(ctx);
+        }
+        if (work.loans.bids && !work.loans.bystander) clearPrimaryLoans(catalog, s, work.loans.bids);
+        else if(s.entityBooks?.syndications)clearSyndications(catalog,s);
         if(s.entityBooks?.swaps)clearSwaps(catalog,s);
         const book = s.entityBooks?.services;
         if (book?.desks.length) compete(parts, work, s, book, plans,
@@ -95,12 +101,19 @@ export function businessSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         if(s.entityBooks?.sba)costSba(catalog,s);
         if(s.mortgages)mortgageCosts(catalog,s);
         if (s.entityBooks?.services) postService(catalog, s, ctx.month, 'opex');
+        if (work.loans.trade) work.loans.trade.attempt.accrue(ctx);
+        else if (work.loans.driven && s.industry) {
+          const tick = work.loans.driven;
+          delete work.loans.driven;
+          tick.accrue(s.industry);
+          work.loans.driven = tick;
+        }
       },
     ],
     corporate: [
       (s, ctx) => {
         settleEntities(catalog, regional, s, ctx);
-        if(s.entityBooks?.syndications)settleSyndications(catalog,s);
+        settleLoanMonth(catalog, work, s, ctx);
         if(s.entityBooks?.swaps){
           const rng=ctx.mode==='stochastic'&&!work.driven?ctx.rngFor('credit',NDFI+4):null;
           const borrower=rng?ctx.rngFor('credit',NDFI+5):null;

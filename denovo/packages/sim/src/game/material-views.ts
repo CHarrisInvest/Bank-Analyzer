@@ -5,6 +5,7 @@
  */
 import type { LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { cellOf, lendingLimits, materialThreshold, PAYING, type LoanActionKind, type MaterialLoan } from '../bank/material';
 import { leadName, type LeadBanks } from './programs';
 import { netAssets } from '../bank/measures';
@@ -104,7 +105,8 @@ function actionsFor(loan: MaterialLoan): LoanActionKind[] {
   if (loan.lead !== '') return loan.stage !== LATE.liquidation ? [...out, 'sell'] : out;
   if (!loan.secured && loan.stage !== LATE.liquidation) out.push('secure');
   if (loan.stage !== PAYING && loan.stage !== LATE.liquidation) out.push('restructure');
-  if (loan.stage !== LATE.liquidation) out.push('sell');
+  // The bank keeps its piece of a credit it leads for others.
+  if (loan.stage !== LATE.liquidation && loan.agent === undefined) out.push('sell');
   return out;
 }
 
@@ -176,6 +178,7 @@ export function materialLoansView(catalog: Catalog, calendar: Calendar, markets:
   });
   let allLoans = 0;
   for (let cell = 0; cell < grid.cells; cell++) allLoans += grid.balance[cell] as number;
+  for (let p = 0; p < catalog.loans.length; p++) allLoans += titledLoans(state.bank.loans, p).owed;
   const programs = config.review.programs;
   return {
     loans,

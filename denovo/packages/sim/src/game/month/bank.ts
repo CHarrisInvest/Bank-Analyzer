@@ -24,6 +24,8 @@ import { recordDepositDecay } from '../../bank/rate-risk';
 import { shiftedLines } from '../../bank/deposit-behavior';
 import { accrueDepositInterest, applyDepositFlows, beginDepositMonth, recordDepositCosts, shiftDeposits } from '../../bank/deposit-book';
 import { cardEconomy, collectFees, stepInterchangeCoverage } from '../../bank/fees';
+import { openFollowed } from '../../industry/followed-parts';
+import { primaryOpening } from '../primary-loans';
 import { accrueLoanInterest, beginLoanMonth, closeLoanQuarter, settleLoanFees, type BankLoanParams } from '../../bank/loan-book';
 import { accrueHeldForSale, markHeldForSale } from '../../bank/sales';
 import { fundingStandingOf, saleMarketOf } from '../sales';
@@ -49,6 +51,7 @@ import { primaryBySegment, primaryCardSpending } from '../customers';
 import { depositAccountCount } from '../staffing';
 import { priceLevel } from '../compliance';
 import { type Alert, type GameState, type MonthSummary } from '../state';
+import { openSelldowns } from './loans';
 import { decisionsOf, type EngineParts, type MonthSteps, type MonthWork } from './parts';
 
 export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
@@ -174,7 +177,13 @@ export function bankSteps(parts: EngineParts, work: MonthWork): MonthSteps {
         stepInterchangeCoverage(catalog, bank.fees, calendar.monthOfYear(ctx.month));
         if (bank.fees.covered && !covered) state.alerts.push({ kind: 'interchangeCapped', severity: 'amber', month: ctx.month, amount: bank.fees.yearEndAssets });
         // A balloon refinanced with the bank takes the rate the bank quotes this month.
-        beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        if (!openSelldowns(catalog, work, state, ctx, quarterStart(ctx.month)))
+          beginLoanMonth(catalog, bank.loans, bank.ledger, ctx.month, quarterStart(ctx.month), work.params as BankLoanParams, loanPlan);
+        // What is sold off the market this month is followed from here to its delivery.
+        work.loans.trade?.attempt.rollSales(ctx);
+        work.loans.followed = openFollowed(state);
+        if (work.loans.trade || work.loans.driven || (!state.industry && state.entityBooks?.syndications))
+          work.loans.opening = primaryOpening(state);
         beginDepositMonth(catalog, bank.deposits, bank.ledger, ctx.month, depositPlan.renewalShare, { rateRenewalShare: depositPlan.rateRenewalShare, breakRate: depositPlan.breakRate, breakStays: depositPlan.renewalShare },state.entityBooks?.services?.desks.findLast(d=>d.pool==='correspondent'&&!d.completed)?.history.at(-1)?.interbank?.paidExpense);
         beginSecuritiesMonth(catalog, bank.securities, bank.ledger, ctx.month, { rates: state.rates, economy: state.macro?.values ?? null, monthOfYear: calendar.monthOfYear(ctx.month) });
         const terms = decisionsOf(state).depositTerms;

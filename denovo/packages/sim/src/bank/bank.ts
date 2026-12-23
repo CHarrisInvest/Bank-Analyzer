@@ -141,10 +141,8 @@ export function accrueCashInterest(catalog: Catalog, bank: PlayerBank, period: n
   });
 }
 
-/** Messages for every way a bank's books disagree with its ledger; empty when they tie. */
-export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false): string[] {
-  const failures = checkLedger(catalog.chart, bank.name, bank.ledger,projection);
-  const { ledger, loans, deposits, securities } = bank;
+function ledgerChecks(catalog: Catalog, bank: PlayerBank, failures: string[]) {
+  const { ledger } = bank;
   const tie = (what: string, books: number, accountCode: string, sign: 1 | -1) => {
     const inLedger = sign * ledgerBalance(catalog, ledger, accountCode);
     if (books !== inLedger) failures.push(`${bank.name}: ${what} is ${books} cents in the books but ${inLedger} in account ${accountCode}`);
@@ -154,6 +152,20 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     for (let i = 0; i < values.length; i++) t += values[i] as number;
     return t;
   };
+
+  return { tie, total };
+}
+
+/** Also checked at 11a, while income accounts and the other books are still open. */
+export function checkLoanLedger(catalog: Catalog, bank: PlayerBank): string[] {
+  const failures: string[] = [];
+  const { loans } = bank;
+  const { tie, total } = ledgerChecks(catalog, bank, failures);
+  const matched = loans.matched;
+  let discounts = 0, premiums = 0;
+  if (matched && (!Number.isSafeInteger(matched.month) || matched.month < 0 ||
+    !Number.isSafeInteger(matched.rights) || matched.rights < 0 || matched.products.length !== catalog.loans.length))
+    failures.push(`${bank.name}: invalid matched loan summary`);
 
   // Loan cohorts by ledger account; allowance by product.
   const { grid } = loans;
@@ -172,6 +184,23 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
     if(grid.warehouse?.product===product)balance+=grid.warehouse.balance;
     if(grid.interbank?.product===product)balance+=grid.interbank.balance;
     if(p.id==="equipment_lease")balance+=loans.equipment?.investment??0;
+    if (matched) {
+      const m = matched.products[product];
+      if (!m || ![m.face, m.premium, m.discount, m.pastDue, m.acl, m.loss].every(n => Number.isSafeInteger(n) && n >= 0)
+        || !Number.isSafeInteger(m.lateBasis) || m.lateBasis > m.premium || -m.lateBasis > m.discount
+        || !Number.isSafeInteger(m.face + m.premium) || m.pastDue > m.face || m.discount > m.face
+        || m.pastDue + m.lateBasis < 0
+        || m.face - m.pastDue + m.premium - m.discount - m.lateBasis < 0
+        || (!m.pastDue && m.lateBasis) || (m.pastDue === m.face && m.lateBasis !== m.premium - m.discount)
+        || (!m.face && (m.premium || m.acl)) || (!matched.rights && m.face)
+        || m.acl > Number(loans.allowance[product]) || m.loss > Number(loans.chargedOff[product]))
+        failures.push(`${bank.name}: invalid matched holding for ${p.id}`);
+      if (m) {
+        balance += m.face;
+        discounts += m.discount;
+        premiums += m.premium;
+      }
+    }
     loanAccounts.set(p.ledger.balance, (loanAccounts.get(p.ledger.balance) ?? 0) + balance);
     if ((loans.allowance[product] as number) < 0) failures.push(`${bank.name}: allowance for ${p.id} is negative (${loans.allowance[product]} cents)`);
   });
@@ -217,11 +246,21 @@ export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false):
   catalog.loans.forEach((p, product) => {
     if ((loans.deferredFees[product] as number) < 0) failures.push(`${bank.name}: fees not yet earned on ${p.id} are negative (${loans.deferredFees[product]} cents)`);
   });
-  tie('loan fees not yet earned', total(loans.deferredFees), catalog.roles.deferredLoanFees, -1);
+  tie('loan fees not yet earned', total(loans.deferredFees) + discounts, catalog.roles.deferredLoanFees, -1);
   // Loans held for sale are carried at no more than they cost, and only where the product is one made for sale; fees paid to partners are carried until they are expensed.
   const { sales } = loans;
   tie('loans held for sale', heldForSale(sales), catalog.roles.loansHeldForSale, 1);
-  tie('fees paid to partners and not yet expensed', total(sales.deferredCosts), catalog.roles.deferredLoanCosts, 1);
+  tie('fees paid to partners and not yet expensed', total(sales.deferredCosts) + premiums, catalog.roles.deferredLoanCosts, 1);
+  return failures;
+}
+
+/** Messages for every way a bank's books disagree with its ledger; empty when they tie. */
+export function checkBank(catalog: Catalog, bank: PlayerBank, projection=false): string[] {
+  const failures = checkLedger(catalog.chart, bank.name, bank.ledger,projection);
+  const { loans, deposits, securities } = bank;
+  const { grid, sales } = loans;
+  const { tie, total } = ledgerChecks(catalog, bank, failures);
+  failures.push(...checkLoanLedger(catalog, bank));
   catalog.loans.forEach((p, product) => {
     const par = sales.par[product] as number;
     const cost = sales.cost[product] as number;

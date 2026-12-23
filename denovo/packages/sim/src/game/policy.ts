@@ -22,6 +22,7 @@ import { familiesLentIn } from './staffing';
 import { partnerYear } from './compliance';
 import { advanceLimit, advancesOwed, homeLoanBankOpen } from '../bank/borrowing';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { hedgeTotals, hedgingOpen, isSwap } from '../bank/hedges';
 import { limitMeasure, liquidityMeasures, survivalShortfall } from '../bank/liquidity';
 import { totalAssets } from '../bank/measures';
@@ -226,6 +227,9 @@ export function lateShares(catalog: Catalog, state: GameState): { readonly byFam
       owed[f] = (owed[f] as number) + held;
       if (late) behind[f] = (behind[f] as number) + lateIn(late, cell);
     }
+    const titled = titledLoans(state.bank.loans, i);
+    owed[f] = (owed[f] as number) + titled.owed;
+    behind[f] = (behind[f] as number) + titled.late;
   });
   for(const x of [grid.interbank,grid.warehouse,grid.abl,grid.ndfi])if (x) {
     const family = Number(catalog.loanFamily[x.product]);

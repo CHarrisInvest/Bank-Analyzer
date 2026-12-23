@@ -214,7 +214,7 @@ export function programCosts(catalog: Catalog, programs: ProgramsState, developm
   return Object.keys(annual).length + Object.keys(oneTime).length > 0 ? { annual, oneTime } : undefined;
 }
 
-function pick(rng: Rng, weights: ArrayLike<number>): number {
+export function pick(rng: Rng, weights: ArrayLike<number>): number {
   let total = 0;
   for (let i = 0; i < weights.length; i++) total += weights[i] as number;
   if (!(total > 0)) return 0;
@@ -227,7 +227,7 @@ function pick(rng: Rng, weights: ArrayLike<number>): number {
 }
 
 /** How many offers arrive where `mean` arrive on average: the whole part, and one more with the chance of the rest. */
-function arrivals(rng: Rng, mean: number): number {
+export function arrivals(rng: Rng, mean: number): number {
   const whole = Math.floor(mean);
   return whole + (rng.chance(mean - whole) ? 1 : 0);
 }
@@ -366,7 +366,13 @@ export function partnerLending(catalog: Catalog, programs: ProgramsState, month:
 export interface LeadBanks {
   readonly largest: readonly string[];
   readonly nearby: readonly string[];
+  /** Every bank by its number, where the game has them. */
+  readonly all?: readonly string[];
 }
+
+/** Who owes what is on offer: a slice of another bank's book has no one borrower. */
+export const offeredBorrower = (catalog: Catalog, borrower: string) =>
+  borrower.startsWith('pool:') ? catalog.config.programs.participations.pool.borrower : borrower;
 
 /** The selling banks for a bank whose home is `homeState`; where the game has no other banks, the config's label and a number each. */
 export function leadBanks(catalog: Catalog, industry: IndustryModel | null, markets: MarketModel | null, homeState: string): LeadBanks {
@@ -380,12 +386,13 @@ export function leadBanks(catalog: Catalog, industry: IndustryModel | null, mark
   const states = markets?.assets.states?.states;
   const counties = markets?.assets.geo.counties;
   const near = states && counties ? bySize.filter((entry) => states[counties[entry.bank.hqCounty]?.state ?? -1]?.abbr === homeState).slice(0, config.leads.nearby).map((entry) => entry.bank.name) : [];
-  return { largest, nearby: near.length > 0 ? near : largest };
+  return { largest, nearby: near.length > 0 ? near : largest, all: industry.banks.map((bank) => bank.name) };
 }
 
 /** The name of a selling bank, from how an offer or a loan bought names it. */
 export function leadName(leads: LeadBanks, lead: string): string {
   const [kind = '', place = '0'] = lead.split(':');
+  if (kind === 'bank') return leads.all?.[Number(place)] ?? lead;
   const banks = kind === 'largest' ? leads.largest : leads.nearby;
   return banks.length > 0 ? (banks[Number(place) % banks.length] ?? lead) : lead;
 }
@@ -484,7 +491,7 @@ export function buyParticipations(
   settings: MaterialSettings,
   spare: number,
   month: number,
-  rng: Rng | null,
+  rng: Pick<Rng, 'chance' | 'normal'> | null,
   changes: ChangeEntry[],
   out: PurchaseResults,
 ): number {
@@ -499,7 +506,8 @@ export function buyParticipations(
     const offer = book.offers.find((entry) => entry.id === order.offer);
     const level = config.diligence[order.diligence];
     const product = offer ? catalog.loans[offer.product] : undefined;
-    if (!offer || !level || !product || offer.expires < month) continue;
+    // A priced right can only be delivered by the matched-loan book.
+    if (!offer || 'listing' in offer || offer.lead.startsWith('bank:') || !level || !product || offer.expires < month) continue;
     const wanted = Math.min(offer.amount, Math.max(0, Math.floor(order.amount)));
     if (!(wanted > 0)) continue;
     out.diligence += roundHalfAway(level.cost * CENTS);

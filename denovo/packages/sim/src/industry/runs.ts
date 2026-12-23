@@ -19,6 +19,7 @@ import { RATING_SLOTS } from '../bank/camels';
 import { createIndustryCapital, type IndustryCapital } from './capital';
 import { runScore, stepRun, type RunTraits } from '../bank/runs';
 import type { Rng } from '../core/rng';
+import type { PropertySale } from './loan-market';
 import type { IndustryModel } from './model';
 import { RESULT_AT, RESULT_LINES, RESULT_MONTHS, type IndustryState } from './state';
 
@@ -38,6 +39,8 @@ export interface IndustryFundingParts {
   readonly concentration?: { readonly guidance: CreditConfig['concentration']; readonly books: ExamsConfig['otherBanks'] };
   /** How the banks' costs are built in a game (`industry/costs.ts`). Every bank's costs keep their share of its assets as filed where left out. */
   readonly costs?: IndustryCostsConfig;
+  /** How property taken on loans held by title is sold (`propertySale`). It is kept where left out. */
+  readonly property?: PropertySale;
 }
 
 /** What a bank could borrow, dollars, as `IndustryRuns.room` reckons it. */

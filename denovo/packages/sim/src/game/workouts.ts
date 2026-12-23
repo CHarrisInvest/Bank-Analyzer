@@ -5,6 +5,7 @@
  */
 import type { ForeclosureProcess, LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { completionRate, foreclosurePace, inForeclosure, modifiedLoans, propertyCarried, type ForeclosurePace } from '../bank/workouts';
 import { monthIndex } from '../core/ids';
 import type { Calendar } from '../core/time';
@@ -189,9 +190,11 @@ export function workoutsView(catalog: Catalog, calendar: Calendar, markets: Mark
   let worth = 0;
   const rows: WorkoutProductView[] = [];
   catalog.loans.forEach((product, p) => {
-    let balance = 0;
-    let late = 0;
-    let past90 = 0;
+    // What is held by title is the other bank's to work out, and the bank's own nonperforming loan where it is behind.
+    const titled = titledLoans(state.bank.loans, p);
+    let balance = titled.owed;
+    let late = titled.late;
+    let past90 = titled.late;
     for (let cell = p * perProduct, end = cell + perProduct; cell < end; cell++) {
       balance += grid.balance[cell] as number;
       if (!grid.late) continue;

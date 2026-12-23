@@ -6,6 +6,8 @@
  * replay of the banks' past closes none unless it asks to (`playAlong`'s `failures`: the severe
  * recession does, the backtests of the years since 2022 do not), and keeps no fund.
  */
+import { assumeSyndications } from '../../businesses/syndications';
+import { instId } from '../../core/ids';
 import { playerUninsured } from '../assessments';
 import { MONTHS_PER_QUARTER } from '../../core/time';
 import { SPECIAL_AT } from '../../industry/state';
@@ -36,6 +38,15 @@ export function failureSteps(parts: EngineParts, work: MonthWork): MonthSteps {
           quarterEnd: calendar.isQuarterEnd(ctx.month),
           playerUninsured: playerUninsured(catalog, state),
         });
+        // A title the failures left with no bank and no player is the
+        // receiver's: where its borrowers are is kept no longer.
+        if (result.closed.length > 0 && state.participantPairs) {
+          const serviced = new Set(state.industry.matched?.rights.map((right) => right.loan.id));
+          const pairs = state.participantPairs.filter((pair) => serviced.has(pair.id));
+          if (pairs.length > 0) state.participantPairs = pairs;
+          else delete state.participantPairs;
+        }
+        assumeSyndications(state, result.closed.map((entry) => ({ from: instId(entry.bank), to: entry.kind === 'wholeBank' ? instId(entry.buyer) : 'outside' })));
         // The IDI already closed. A receiver keeps subordinated claims
         // even in a whole-bank transfer. Record the news now so private
         // forecasts also write it off at the next open corporate slot.

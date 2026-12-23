@@ -20,6 +20,7 @@ import {
   type IndustryModel,
   industryResults,
   industryStartChecks,
+  type GameState,
   type IndustryState,
   industryStateProblem,
   industryTotals,
@@ -826,7 +827,11 @@ describe('a game with other banks', () => {
     expect(game.valuation.history.map(v => v.through)).toEqual([null, null, null, 2, 2, 2]);
     expect(plain.valuation.history.every(v => v.through === null)).toBe(true);
     const valuation = { ...game.valuation, reports: [], history: game.valuation.history.map(v => ({ ...v, through: null })) };
-    expect(alone.hash(plain)).toBe(engine.hash({ ...game, valuation, industry: null, insurance: { ...game.insurance, reserveRatio: plain.insurance.reserveRatio } }));
+    // The owner, 2026-12-22 (9.27): the loans offered are now the other banks' own, so the two shelves, and the count that numbers them, differ.
+    // Nothing was bought from either: every other record of the player's is compared.
+    expect([game, plain].map((s) => s.programs.participations.bought)).toEqual([[], []]);
+    const unoffered = (s: GameState) => ({ ...s, programs: { ...s.programs, participations: { ...s.programs.participations, offers: [], nextId: 1 } } });
+    expect(alone.hash(unoffered(plain))).toBe(engine.hash({ ...unoffered(game), valuation, industry: null, insurance: { ...game.insurance, reserveRatio: plain.insurance.reserveRatio } }));
     // A bank knocked out of balance stops the month.
     (game.industry as IndustryState).sheet[0] = 1;
     expect(() => engine.advanceMonth(game)).toThrow(/industry\.every-bank-ties/);

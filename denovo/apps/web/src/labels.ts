@@ -703,13 +703,19 @@ const SETTING_NAMES: Record<string, string> = {
   'loan.sell': 'Sold the loan to',
   'loan.exitAtMaturity': 'Will not renew the loan to',
   'loan.renewAtMaturity': 'Will renew the loan to',
-  'loan.participate': 'Sold part to other banks of the loan to',
+  'loan.participate': 'Offered to other banks part of the loan to',
+  'loan.lapsed': 'The borrower paid it off before the sale, so none was sold of the loan to',
+  'loan.unsold': 'No bank took what was offered of the loan to',
   'partners.development': 'Spending on finding partners',
   'partner.accepted': 'Took on the partner',
   'partner.changed': 'Changed what the bank takes from',
   'partner.ended': 'Ended the program with',
   'participation.bought': 'Bought part of the loan to',
   'participation.declined': 'Looked into and walked away from the loan to',
+  'participation.outbid': 'Outbid by another bank for the loan to',
+  'participation.overLimit': 'Over the bank’s limit on one borrower: did not buy the loan to',
+  'participation.unfunded': 'Short of the cash to buy the loan to',
+  'participation.withdrawn': 'Withdrawn by its seller: the loan to',
   'allowance.overlay': 'Management overlay on the allowance',
   'allowance.adverseWeight': 'Weight of the adverse scenario in the allowance',
   'allowance.severelyAdverseWeight': 'Weight of the severely adverse scenario in the allowance',
@@ -984,7 +990,7 @@ export function changeLine(change: ChangeEntry, nameOf: (id: string) => string, 
   else if (change.control === 'loanSales.forwardShare') what = 'Share of mortgages made for sale that is sold forward';
   else if (head === 'hedges') what = `${rest[0] === 'closed' ? 'Closed' : 'Struck'}: ${(hedgesConfig.instruments[rest[1] as keyof typeof hedgesConfig.instruments]?.name ?? rest[1] ?? '').toLowerCase()}`;
   else if (head === 'loanSales') what = `${nameOf(rest.slice(1).join('.'))}: share made to be sold`;
-  else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
+  else if (head === 'sale') what = rest[0] === 'defaulted' ? `Sold ${nameOf(rest.slice(1).join('.'))} in default` : rest[0] === 'tooSmall' ? `Not put on sale, ${nameOf(rest.slice(1).join('.'))}: no slice came to` : rest[0] === 'unsold' ? `No buyer for ${nameOf(rest.slice(1).join('.'))}` : `Sold ${nameOf(rest.slice(1).join('.'))} from the portfolio`;
   else if (head === 'approval') what = `${rest[0] === 'applied' ? 'Applied to be' : rest[0] === 'granted' ? 'Approved as' : rest[0] === 'lost' ? 'No longer approved as' : 'Refused as'} ${APPROVAL_NAMES.get(rest.slice(1).join('.')) ?? rest.slice(1).join('.')}`;
   else if (head === 'application') what = `${rest[0] === 'applied' ? 'Applied for' : rest[0] === 'granted' ? 'Granted' : rest[0] === 'lapsed' ? 'Lapsed' : 'Refused'}: ${APPLICATION_NAMES[rest[1] as ApplicationKind] ?? rest[1] ?? ''}`;
   else if (head === 'property') what = `${PROPERTY_WAYS.get(id) ?? 'As its kind of property is sold'}: the property taken from`;
@@ -1119,6 +1125,13 @@ export function refusalText(issues: ValidationResult['issues']): string | null {
     const head = issue.control.split('.')[0] ?? '';
     if (issue.code === 'restricted') return `While the bank is undercapitalized or under a formal agreement or consent order, it may not ${BARRED_WHAT[head] ?? 'do that'} without the regulator’s approval. What holds it is under Risk, Regulatory status.`;
     if (issue.code === 'notInPlan') return `The bank’s de novo business plan does not cover ${head === 'partnerActions' ? 'lending through partners' : 'that kind of lending'}. It needs the regulator’s non-objection to an amended plan, asked for under Risk, Applications.`;
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.again')) return 'A loan is sold once a month: that loan already has an order to sell it, or a part of it, this month.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.led')) return 'The bank leads that loan for the banks that share it. It may sell them more of its own piece while the borrower pays on the original terms, and never the whole of it.';
+    if (head === 'loanActions' && issue.code === 'unknown' && (issue.control.endsWith('.title') || issue.control.endsWith('.loan'))) return 'The bank no longer holds that loan, or no one buys loans of its kind.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.asItStands')) return 'A loan is sold as it stands. Sell it, or ask its borrower for more collateral or give new terms, but not both in one month.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.afterSale')) return 'A loan that is sold cannot be given new terms or asked for collateral afterwards. Put that before the sale, or leave it out.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.nothing')) return 'That share leaves less than a cent on one side of the sale. Offer another share, or sell the whole loan.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.part')) return 'Other banks buy a part of a loan the bank made only while it pays, and another part of one they already share only on its original terms.';
     if (issue.code === 'notAllowed' && WAITS[head]) return WAITS[head] ?? null;
     if (issue.code === 'undercapitalized' && (head === 'approvals' || head === 'offices' || head === 'filings')) return 'The bank is too short of capital for the regulator to approve it.';
   }

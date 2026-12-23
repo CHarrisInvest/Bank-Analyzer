@@ -9,7 +9,7 @@ import { payIncomeTax } from '../bank/tax';
 import { cents, type Cents } from '../core/money';
 import type { TickCtx } from '../core/tick';
 import { MONTHS_PER_QUARTER, MONTHS_PER_YEAR } from '../core/time';
-import { workingCopy, type Parent } from './books';
+import { adoptLedger, workingCopy, type Parent } from './books';
 
 import { checkCovered, type Covered } from './affiliates';
 
@@ -216,7 +216,7 @@ export function settle(group: Group, ctx: Context, orders: readonly Instruction[
     }
   }
   parent.settledThrough = month;
-  group.bank.ledger = bank.ledger;
+  adoptLedger(group.bank.ledger, bank.ledger);
   group.bank.tax = bank.tax;
   group.parent = parent;
   return { issued: parent.shares - priorShares, dilution: (parent.shares - priorShares) / parent.shares, declared, distributed };

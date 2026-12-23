@@ -66,6 +66,11 @@ export function openingParent(catalog: Catalog, bank: Ledger, shares: number): P
   return { ledger, tax: createTaxState(catalog), unpaidSince: null, shares, settledThrough: prior, dividendMonth: null, affiliates: [], review: null };
 }
 
+/** Takes over what was posted on a working copy. The bank keeps the ledger it opened the month with, which the month's
+ * witnesses hold it to (game/loan-purchases.ts, bank/retained-runoff.ts). Never put another in its place. */
+export function adoptLedger(ledger: Ledger, copy: Ledger): void {
+  Object.assign(ledger, copy);
+}
 /** Use independent arrays for tentative entries. Closed records and prior entries are immutable. */
 export function workingCopy(ledger: Ledger): Ledger {
   return { ...ledger, balances: ledger.balances.slice(), periods: ledger.periods.slice(), journal: ledger.journal.slice() };

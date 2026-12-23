@@ -190,6 +190,8 @@ const USAGE = [
   "  --dealer-corrections compares marked deliveries, lien sales, exhaustion and conditional payback.",
   "  --correspondent-corrections reconciles pending settlements and funded operating paths.",
   "  --warehouse-corrections reconciles installed and replacement warehouse books.",
+  "  --loan-market-example follows one loan bought from another invented bank from the tape to its discharge, both books side by side.",
+  "  --loan-market-history <years> plays the same banks for years: how many titles there are, and their share of the save.",
   "  --syndications-example leads, services, buys and winds down an invented agent desk, with its break-even study.",
   "  --customer-derivatives-corrections checks participations, joint limits, defaults and replacement.",
   "  --customer-derivatives-example reconciles paired commercial swaps, margin and dealer exposure.",
@@ -396,6 +398,8 @@ const { values: args } = parseArgs({
     "dealer-corrections":{type:"boolean",default:false},
     "correspondent-corrections":{type:"boolean",default:false},
     "warehouse-corrections":{type:"boolean",default:false},
+    "loan-market-example":{type:"boolean",default:false},
+    "loan-market-history":{type:"string"},
     "syndications-example":{type:"boolean",default:false},
     "customer-derivatives-corrections":{type:"boolean",default:false},
     "customer-derivatives-example":{type:"boolean",default:false},
@@ -478,6 +482,11 @@ if(args["brokerage-corrections"]){const {brokerageCorrections}=await import("./b
 if(args["dealer-corrections"]){const {dealerCorrections}=await import("./dealer-corrections");console.log(JSON.stringify(dealerCorrections()));process.exit(0);}
 if(args["correspondent-corrections"]){const {corrections,attainable}=await import("./correspondent-corrections");console.log(JSON.stringify({evidence:corrections(),study:attainable()}));process.exit(0);}
 if(args["warehouse-corrections"]){const {corrections}=await import("./warehouse-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
+if(args["loan-market-example"]||args["loan-market-history"]!==undefined){
+  const {example,history}=await import("./loan-market"),years=Number(args["loan-market-history"]??0);
+  if(!args["loan-market-example"]&&!(Number.isInteger(years)&&years>0&&years<=100))throw Error("--loan-market-history takes a whole number of years, 1 to 100");
+  console.log(JSON.stringify(args["loan-market-example"]?example():history(years),null,1));process.exit(0);
+}
 if(args["syndications-example"]){const {example}=await import("./syndications");console.log(JSON.stringify(example()));process.exit(0);}
 if(args["customer-derivatives-corrections"]){const {corrections}=await import("./swap-corrections");console.log(JSON.stringify(corrections()));process.exit(0);}
 if(args["customer-derivatives-example"]){const {example}=await import("./customer-derivatives");console.log(JSON.stringify(example()));process.exit(0);}
@@ -1510,6 +1519,13 @@ if (state.industry && engine.industry) {
     denied:offers.filter(x=>!x.gross).map(x=>x.reason),initial:offers.filter(x=>x.filed===12).map(x=>[x.bank,x.gross]),
     failedIssuers:offers.filter(x=>x.gross&&Number(state.industry?.closed[x.bank])>=0).map(x=>x.bank)}));
   console.log("Industry placements (dollars)",JSON.stringify({attempts:offers.length,filled:offers.filter(o=>o.gross).length,partial:offers.filter(o=>o.gross&&o.gross<o.requested).length,gross:offers.reduce((n,o)=>n+o.gross,0),fees:offers.reduce((n,o)=>n+o.fee,0),issuers:new Set(offers.filter(o=>o.gross).map(o=>o.bank)).size,largest:offers.toSorted((a,b)=>b.gross-a.gross)[0]}));
+  const market = args.industry ? engine.loanMarket(state) : null;
+  if (market) {
+    const m = (dollars: number) => `$${(dollars / 1e6).toFixed(1)}M`;
+    const sum = (rows: typeof market.held) => rows.reduce((n, x) => n + x.own, 0);
+    console.log(`The loan market: ${market.outstanding.titles} loans held by title with ${m(market.outstanding.balance)} owed on them; last month's trades: ${market.trades.map((x) => `${x.count} of ${x.book} (${m(x.face)} at ${(x.price * 100).toFixed(2)})`).join(', ') || 'none'}; ${market.listed.count} on offer to the bank (${m(market.listed.amount)}); it holds ${market.held.length} it bought (${m(sum(market.held))}) and has sold ${market.sold.length} other banks still hold.`);
+    for (const x of market.results) console.log(`  ${x.side === 'buy' ? 'to buy' : 'to sell'} ${x.borrower} (${x.productName}): ${m(x.asked)} asked, ${m(x.filled)} filled${x.price === null ? '' : ` at ${(x.price * 100).toFixed(2)}`}, ${x.reason}`);
+  }
   const totals = industryTotals(engine.industry, state.industry);
   console.log(`${totals.banks} other banks with $${(totals.assets / 1e12).toFixed(2)} trillion of assets, each checked every month.`);
 }

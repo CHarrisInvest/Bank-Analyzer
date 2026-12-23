@@ -76,6 +76,7 @@ import { runsView, type RunsView } from './run-views';
 import type { HedgeOrder } from './decisions';
 import { fundingStandingOf } from './sales';
 import { brokeredAllowed } from '../bank/wholesale';
+import { loanMarketView, type LoanMarketView } from './loan-results';
 import { participationsView, programsView, type ParticipationsView, type ProgramsView } from './programs-views';
 import { creditQualityView, vintagesView, type CreditQualityView, type VintagesView } from './credit-views';
 import { lendingView, type LendingView } from './lending-views';
@@ -100,6 +101,7 @@ import { fanPath, scenarioPath, type Scenario } from '../macro/scenarios';
 import { parseSeed } from '../core/rng';
 import { monthIndex } from '../core/ids';
 import { buildIndustryModel, industryCreditParts, type IndustryModel } from '../industry/model';
+import { propertySale } from '../industry/loan-market';
 import { createIndustryMonth, depositAnchors, type IndustryAccrual } from '../industry/month';
 import { industryFailures } from '../industry/state';
 import { createDepositClearing, createLoanClearing, scoutCounty, surveyLags, surveysAhead } from '../markets/clearing';
@@ -115,6 +117,11 @@ import { marketFailures } from '../markets/state';
 import { buildRegionalModel, type RegionalModel } from '../regional/model';
 import { GROWTH_AT } from '../regional/state';
 import { monthSteps } from './month';
+import { advanceLoanMonth } from './loan-attempt';
+import { createMatchedCredit } from '../industry/matched-credit';
+import { followedProblem } from '../industry/followed-parts';
+import { loanOrderIssue } from './loan-sales';
+import { canTrade, hasLoanDesk, hasLoanOrders, loanPlans, type LoanJournal } from './month/loans';
 import { createMonthWork, type EngineParts } from './month/parts';
 import { buildPlan, businessPlanView, planCoverage, type BusinessPlanView } from './plan';
 import { enforcementView, restrictionsOf, type EnforcementView } from './enforcement';
@@ -207,6 +214,8 @@ export type FanFigure = (typeof FAN_FIGURES)[number];
 
 export interface EngineOptions {
   /** Calibration only. Receives no simulation references and is absent in a forecast. */
+  /** Accepted AI loan entries in integer cents, detached from the panel. */
+  readonly observeLoanJournal?: (journal: LoanJournal) => void;
   readonly observeIndustry?: (line: IndustryAccrual) => void;
   /** Assert every invariant at each month end: on in dev and test builds. */
   readonly checkInvariants: boolean;
@@ -315,6 +324,8 @@ export interface Engine {
   programs(state: GameState): ProgramsView;
   /** Lending > Participations: parts of loans sold to other banks, and parts of theirs on offer and bought. */
   participations(state: GameState): ParticipationsView;
+  /** The loan market: what is on offer, what became of each order the bank signed and why, the loans it holds and has sold by title, and what the banks traded. Null without the other banks. */
+  loanMarket(state: GameState): LoanMarketView | null;
   /** Risk > Exams and findings: the bank's ratings, its exam cycle and reports, what an exam today would make of it, and the problem banks. */
   supervision(state: GameState): SupervisionView;
   /** Risk > Compliance programs and Concentrations: each program's posture, standing, cost and odds of a finding; lending through partners against what third-party risk oversees; the guidance on commercial real estate; property held past the limit; the allowance and capital all in as examiners read them; civil money penalties. */
@@ -413,7 +424,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   const regional = options.assets?.regional ? buildRegionalModel(config.regional, options.assets.regional, catalog.macro) : null;
   const industry = options.assets?.industry ? buildIndustryModel(config.industry, config.tiers, config.cohorts.aiSeasoningBucketMonths, options.assets.industry, industryCreditParts(config), config.cohorts.aiTiersMerged, config.depositBehavior.mixShift) : null;
   const markets = industry && options.assets?.markets ? buildMarketModel(config.markets, config.marketDynamics, industry, options.assets.markets) : null;
-  const industryMonth = industry ? createIndustryMonth(industry, { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts }, options.observeIndustry) : null;
+  const industryFunding = { runs: config.runs, borrowing: config.borrowing, capital: config.capital, loans: config.loanProducts, enforcement: config.enforcement, thresholds: catalog.thresholds, resolution: config.resolution, concentration: { guidance: config.credit.concentration, books: config.exams.otherBanks }, costs: config.industryCosts, property: propertySale(config) };
+  /** A month still to be accepted holds its lines back until it is. */
+  let observeLine = options.observeIndustry;
+  const industryMonth = industry ? createIndustryMonth(industry, industryFunding, observeLine && (line => observeLine?.(line))) : null;
+  const matchedCredit = industry && industryMonth ? createMatchedCredit(catalog, industry, industryMonth.concentration) : null;
   const depositClearing = industry && markets ? createDepositClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   const loanClearing = industry && markets ? createLoanClearing(config.marketDynamics, markets, industry, config.satisfaction, config.marketing) : null;
   /** The media markets marketing is bought in, and the other banks' budgets (11 §4.2, §5). */
@@ -431,7 +446,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   /** The other banks' deposit insurance and size thresholds, and the Deposit Insurance Fund. */
   const industryResolution = industry && industryMonth?.runs ? createIndustryResolution(industry, markets, { config: config.resolution, capital: industryMonth.runs.capital, loans: config.loanProducts, costs: config.industryCosts, ...(supervision ? { peerLosses: (state: IndustryState) => supervision.peerLosses(state) } : {}) }) : null;
   const industryAssessments = industry && industryMonth?.runs ? createIndustryAssessments(industry, industryMonth.runs.capital, config.assessments, catalog.thresholds, config.exams, config.credit.concentration, config.loanProducts) : null;
-  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing };
+  const parts: EngineParts = { config, catalog, calendar, regional, industry, industryMonth, matchedCredit, markets, depositClearing, loanClearing, fundingNeed, franchise, processes, supervision, incomeAreas, industryCra, craProducts: craProducts(catalog), industryAssessments, industryResolution, media, industryMarketing };
   const marketingParts: MarketingParts = { catalog, media, markets, franchise, incomeAreas };
   const sellers = new Map<string, LeadBanks>();
   const sellersFor = (homeState: string): LeadBanks => {
@@ -477,6 +492,13 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
       check: (state) => (state.industry && industry ? industryFailures(industry, state.industry) : []),
     },
     {
+      id: 'loans.parts-sold-follow-their-files',
+      check: (state) => {
+        const problem = followedProblem(state.industry?.matched?.rights ?? [], state.bank.loans.material.loans);
+        return problem ? [problem] : [];
+      },
+    },
+    {
       id: 'markets.holders-add-up-and-tie-to-the-banks',
       check: (state) => (state.markets && state.industry && markets && industry ? marketFailures(markets, industry, state.markets, state.industry, undefined, state.franchise) : []),
     },
@@ -489,9 +511,38 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   function buildRunner(mode: TickMode, checkInvariants: boolean) {
     const work = createMonthWork(parts);
     const steps = monthSteps(parts, work);
-    const runner = createTickRunner<GameState, BankConfig>({ calendar, config, steps, invariants, checkInvariants, mode, ...(options.clock ? { clock: options.clock } : {}) });
+    const tick = { calendar, config, steps, invariants, checkInvariants, mode, ...(options.clock ? { clock: options.clock } : {}) };
+    const runner = createTickRunner<GameState, BankConfig>(tick);
     return {
-      advanceMonth: (state: GameState) => runner.advanceMonth(state),
+      advanceMonth(state: GameState) {
+        const runs = industryMonth?.runs, publish = options.observeLoanJournal;
+        const live = mode === 'stochastic' && !work.driven && state.industry && industry && runs ? { model: industry, runs } : null;
+        const plans = live ? loanPlans(parts, state) : undefined;
+        const leads = hasLoanDesk(state), signs = !!live && hasLoanOrders(catalog, state);
+        if (live && plans && (leads || signs || canTrade(catalog, plans))) {
+          const observe = options.observeIndustry;
+          try {
+            return advanceLoanMonth(state, runner, { catalog, ...live, alone: !leads && !signs, build(attempt) {
+              if (observe) observeLine = line => attempt.defer(() => observe(line));
+              const next = createMonthWork(parts);
+              next.loans.trade = { attempt, prior: { ...state, industry: attempt.opening }, ...(publish && { publish }) };
+              const report = work.profitReport;
+              if (report) next.profitReport = close => attempt.defer(() => report(close));
+              return { ...tick, steps: monthSteps(parts, next) };
+            } });
+          } finally {
+            observeLine = observe;
+          }
+        }
+        work.loans = { ...(plans && { plans }), ...(live && publish && { publish }) };
+        try {
+          return runner.advanceMonth(state);
+        } finally {
+          // Interrupted driven service must release the shared panel.
+          work.loans.driven?.discard();
+          work.loans = {};
+        }
+      },
       /** Makes the economy follow `path` for the months that follow, or simulates it again when null. With `runs`, depositors' runs are drawn along it as in a game; with `failures`, the other banks are closed and resolved along it. */
       drive(path: MacroPath | null, runs = false, failures = false, profitReport?: (close: ProfitClose) => void) {
         work.profitReport = profitReport;
@@ -555,7 +606,11 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
   function forecastState(state: GameState): GameState {
     // A projection plays the bank against its counties as they last cleared, and carries no counties, other banks or markets: they are most of the state.
     // What the bank's counties add to its credit conditions, their areas' factors with it, is already in `credit.local`.
-    const copy = structuredClone({ ...state, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
+    const detached = { ...state };
+    delete detached.loanMandates;
+    delete detached.participantPairs;
+    delete detached.loanResults;
+    const copy = structuredClone({ ...detached, bank:{...state.bank,finance:compactFinance(state.bank.finance,state.meta.monthIndex)}, regional: null, industry: null, markets: null, credit: { ...state.credit, area: null } });
     // Pending service commitments need the same frozen competitors as an
     // operating desk. Keep only the player's footprint in either projection.
     if(copy.entityBooks&&!copy.entityBooks.services&&copy.entityBooks.pending.some(o=>{
@@ -732,6 +787,8 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
         return {ok:false,issues:[{control:'sba.retained',code:'notAllowed'}]};
       if(settings.poolSales.some(o=>[patch.securitization?.issue?.product,...(state.entityBooks?.trusts??[]).map(d=>d.pending?.issue?.product)].includes(catalog.loans[o.product]?.id)))
         return {ok:false,issues:[{control:'securitization',code:'notAllowed'}]};
+      const barred = patch.loanActions && loanOrderIssue(catalog, state, settings.loanActions);
+      if (barred) return { ok: false, issues: [barred] };
       startFromLastDecided(catalog, state.settings, settings, patch, state.decisions);
       const draft = { ...state };
       if(draft.entityBooks?.syndications&&(patch.style||patch.modes?.staffing)){
@@ -988,6 +1045,7 @@ export function createEngine(config: BankConfig, options: EngineOptions): Engine
     insurance: (state) => insuranceView(catalog, state.industry && industryAssessments ? { state: state.industry, assessments: industryAssessments } : null, state),
     thresholds: (state) => thresholdsView(catalog, state, priceLevel(catalog, state.meta.monthIndex), state.industry && industryAssessments ? industryAssessments.bunching(state.industry) : null),
     programs: (state) => programsView(catalog, state),
+    loanMarket: (state) => loanMarketView(catalog, industry, state),
     participations: (state) => participationsView(catalog, sellersFor(state.setup.homeState), state),
     advanceMonth: (state) => turn(runner, state),
     advance(state, request) {

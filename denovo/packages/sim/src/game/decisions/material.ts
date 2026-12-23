@@ -59,7 +59,10 @@ export const materialControls: ControlSet<MaterialLoanSettings, MaterialLoanDeci
     if (patch.loanActions) {
       next.loanActions = [];
       patch.loanActions.forEach((entry, i) => {
-        if (!Number.isInteger(entry.loan) || entry.loan < 1) issues.push({ control: `loanActions.${i}.loan`, code: 'unknown' });
+        if (entry.title !== undefined) {
+          if (typeof entry.title !== 'string' || !entry.title || entry.loan !== 0 || entry.action !== 'sell' || entry.share !== undefined || entry.program !== undefined) issues.push({ control: `loanActions.${i}.title`, code: 'unknown' });
+          else next.loanActions.push({ loan: 0, action: 'sell', title: entry.title });
+        } else if (!Number.isInteger(entry.loan) || entry.loan < 1) issues.push({ control: `loanActions.${i}.loan`, code: 'unknown' });
         else if (!(LOAN_ACTIONS as readonly string[]).includes(entry.action)) issues.push({ control: `loanActions.${i}.action`, code: 'unknown' });
         else if (entry.action === 'participate' ? !(typeof entry.share === 'number' && entry.share > 0 && entry.share < 1) : entry.share !== undefined) issues.push({ control: `loanActions.${i}.share`, code: 'outOfRange', min: 0, max: 1 });
         else if (entry.action === 'participate') next.loanActions.push({ loan: entry.loan, action: entry.action, share: entry.share as number });

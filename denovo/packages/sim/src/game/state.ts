@@ -1,3 +1,6 @@
+import type { LoanMandates } from './loan-mandates';
+import type { LoanResults } from './loan-results';
+import type { ParticipantPair } from '../markets/loan-transfers';
 import type {Management} from '../businesses/profit';
 import type { EntityBooks } from '../businesses/books';
 import type { BusinessBook, MortgageDesk } from '@denovo/config';
@@ -278,6 +281,11 @@ export interface GameState {
   regional: RegionalState | null;
   /** The other banks; null in a game without them (no starting data for them). */
   industry: IndustryState | null;
+  /** Remaining AI limits and county links, never the month's provisional orders. */
+  loanMandates?: LoanMandates;
+  participantPairs?: ParticipantPair[];
+  /** What became of what the player signed for the last month; absent where it signed nothing. */
+  loanResults?: LoanResults;
   /** The county markets; null in a game without the other banks or without market data. */
   markets: MarketState | null;
   /** The bank's own place in the county markets: its offices, and what it holds and faces in each of its counties. Null where it is not in them. */

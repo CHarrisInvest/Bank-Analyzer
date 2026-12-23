@@ -14,6 +14,7 @@ import { industryFixture } from './industry-fixture';
 import { leafOf } from '../src/accounting/coa';
 import { periodRecord } from '../src/accounting/ledger';
 import { setup } from '../bin/servicing';
+import { lockTermPipeline, participantIndustry } from './syndication-funding';
 import { ask, commitment, desk, engine, last, launch, mandate, need, openDesk, play, sign, terms } from './syndication-fixture';
 
 const c = engine.catalog, q = c.config.syndications;
@@ -414,9 +415,9 @@ describe('the desk’s life: idle, overloaded, in a strained market (C6)', () =>
     small.load(small.save(s));
   });
 
-  it('adverse: a strained credit market cuts what the panel will take, and a credit it cannot take whole is not led', () => {
-    // A bank in a simulated economy (the invented macro, industry and market fixtures), its desk opened with a partner.
-    const assets = { ...fixtureAssets(), industry: industryFixture(), markets };
+  /** A bank in a simulated economy (the invented macro, industry and market fixtures), its desk opened with a partner. */
+  function economyOf(industry: ReturnType<typeof industryFixture>) {
+    const assets = { ...fixtureAssets(), industry, markets };
     const live = createEngine(bankConfig, { assets, checkInvariants: true });
     const s = live.newGame(national);
     const submit = (o: object) => expect(live.submitDecisions(s, o as never).ok).toBe(true);
@@ -434,6 +435,26 @@ describe('the desk’s life: idle, overloaded, in a strained market (C6)', () =>
     const at = month(s), legal = legalOf(s), asked = 4 * legal, kept = Number(BigInt(legal) / 2n), placed = asked - kept;
     // An invented panel that takes twice this credit's placement a month in ordinary markets.
     const panel = createEngine({ ...bankConfig, syndications: { ...q, panel: { ...q.panel, monthly: 2 * placed } } }, { assets, checkInvariants: true });
+    return { live, panel, s, at, legal, asked, kept, placed };
+  }
+
+  // The owner, 2026-12-22 (9.27): other banks fund a new credit in full or it is not led. The original
+  // four small banks cannot, whatever the panel's room, so the desk leads nothing and earns nothing.
+  it('leads nothing in a calm market whose banks cannot fund the credit', () => {
+    const { live, panel, s, at, asked, placed } = economyOf(industryFixture());
+    const calm = live.load(live.save(s));
+    ask(calm, 'ci_term', asked);
+    panel.advance(calm, { target: { months: 1 }, stopOn: [] });
+    expect(last(calm)).toMatchObject({ month: at, stress: 1, room: 2 * placed, led: [], placed: 0, fee: 0 });
+    expect(calm.bank.loans.material.loans.some((x) => x.agent !== undefined)).toBe(false);
+    expect(calm.industry?.matched?.rights.some((r) => r.loan.primary) ?? false).toBe(false);
+    expect(Number(periodRecord(calm.bank.ledger, at).activity[FEES])).toBe(0);
+  });
+
+  it('adverse: a strained credit market cuts what the panel will take, and a credit it cannot take whole is not led', () => {
+    // Banks with the room to fund it, and coupons they accept at par.
+    const { live, panel, s, at, legal, asked, kept, placed } = economyOf(participantIndustry());
+    lockTermPipeline(panel.catalog, s, panel.catalog.loans.findIndex((p) => p.id === 'ci_term'));
     const calm = live.load(live.save(s));
     ask(calm, 'ci_term', asked);
     panel.advance(calm, { target: { months: 1 }, stopOn: [] });

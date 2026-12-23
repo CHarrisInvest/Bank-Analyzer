@@ -5,6 +5,8 @@
  */
 import type { BenchmarkId, CreditConfig, DepositBehaviorConfig, IndustryConfig, LoanProduct, MacroModelConfig, TiersConfig } from '@denovo/config';
 import type { BankSeedsMeta, BanksFile, ColumnArray, ColumnTable } from '@denovo/data-schema';
+import { pow } from '../core/dmath';
+import { MONTHS_PER_YEAR } from '../core/time';
 import { buildCreditModel, seasoningAges, type CreditModel } from '../credit/model';
 
 /** What the banks' credit model is built from: the credit config, the loan catalog its books name products of, and the economy's property types. */
@@ -87,6 +89,11 @@ export interface BookModel {
   readonly nonaccrual: ColumnArray;
   /** By seasoning bucket, by bank: share of the starting balance. */
   readonly seasoning: readonly ColumnArray[];
+}
+
+/** The share of a book that leaves in a month beyond scheduled payments: the book's yearly turnover, less a straight-line payment. */
+export function monthlyPrepayment(book: Pick<BookModel, 'runoff' | 'termMonths'>): number {
+  return Math.max(0, 1 - pow(1 - Math.min(0.999, book.runoff), 1 / MONTHS_PER_YEAR) - 1 / book.termMonths);
 }
 
 export interface IndustryModel {

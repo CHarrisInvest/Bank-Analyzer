@@ -8,6 +8,7 @@
 import { annualized, ratio } from '../accounting/period';
 import { CREDIT_DRIVERS, type CreditDriver, type LoanFamily } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
+import { titledLoans } from '../bank/loan-book';
 import { benchmarkRate } from '../bank/market-rates';
 import { cprOf, prepaySpeeds } from '../bank/prepayment';
 import { exp, pow } from '../core/dmath';
@@ -155,6 +156,18 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
         if(k>=0)stage[k]=Number(stage[k])+r.amount;
       }
     }
+    // Age and terms are known of the bank's own cohorts alone.
+    const own = owed;
+    // Held by title: what pays is read off its share of the reserve, as the desks' lines are above.
+    const titled = titledLoans(book, i);
+    if (titled.owed > 0) {
+      owed += titled.owed;
+      stage[LATE.days90] = (stage[LATE.days90] as number) + titled.late;
+      const year = (book.matched?.products[i]?.acl ?? 0) * (1 - titled.late / titled.owed);
+      lost += year / MONTHS_PER_YEAR;
+      probability += year / p.credit.lgd;
+      lossGivenDefault += titled.owed * p.credit.lgd;
+    }
     if (!(owed > 0) && !(x?.product===i&&x.unused) && !book.chargedOff[i] && !book.recovered[i]) return;
     // A loan 90 days late is carried as accruing or not by its kind; what is left of a written-down loan never accrues.
     const stops = model.nonaccrualAt90[i] === 1;
@@ -190,8 +203,8 @@ export function creditQualityView(catalog: Catalog, regional: RegionalModel | nu
       lossGivenDefault: ratio(lossGivenDefault, owed),
       ordinaryLoss: p.credit.lgd,
       economy: exp((model.scale[i] as number) * (conditions.amplify[i] as number) * (conditions.cycle[i] as number)),
-      age: ratio(age, owed),
-      terms: ratio(terms, owed),
+      age: ratio(age, own),
+      terms: ratio(terms, own),
       exposure: exposureMultiple(model, i, conditions.stress),
     });
   });
