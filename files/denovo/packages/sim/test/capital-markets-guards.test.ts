@@ -126,6 +126,16 @@ describe('an order and what is signed after it in the same month',()=>{
   survives(s);
   expect(last(s).expires).toBe(300);
  });
+ it('goes on forecasting years after a department has wound down, when the worker’s copy no longer holds the months it worked in',()=>{
+  const s=b.working(terms);
+  b.send(s,{takes:ask(s,{security:'go',par:150000000}).map(take)});
+  sign(s,{business:instructions.runoff(s.meta.monthIndex)});
+  play(s,40);
+  const packet=engine.loadForecast(engine.forecastPacket(s)),closed=need(desk(packet).completed);
+  expect(packet.bank.ledger.periods[closed+1]).toBeUndefined();
+  expect(desk(packet).history).toEqual(desk(s).history);
+  survives(s,1);
+ });
  it('goes with an offer to sell the desk and the runoff that follows',()=>{
   const s=engine.load(ready(terms)),month=s.meta.monthIndex;
   sign(s,under(s,need(orders.takes)(s)));
