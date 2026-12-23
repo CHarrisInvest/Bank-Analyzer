@@ -151,6 +151,9 @@ describe('what the player is told of a sale', () => {
     const alone = need(s.bank.loans.material.loans.find(f => f.share === 1 && f.stage === -1)), stage = alone.stage;
     alone.stage = 2;
     expect(orders([{ loan: alone.id, action: 'secure' }, { loan: alone.id, action: 'sell' }])).toBe(true);
+    // In turn: asked while the loan is behind, it stays, and has given what it could by the time its new terms are agreed.
+    expect(orders([{ loan: alone.id, action: 'secure' }, { loan: alone.id, action: 'restructure' }, { loan: alone.id, action: 'sell' }])).toBe(true);
+    refused([{ loan: alone.id, action: 'sell' }, { loan: alone.id, action: 'secure' }], 'loanActions.0.afterSale');
     refused([{ loan: alone.id, action: 'restructure' }, { loan: alone.id, action: 'secure' }, { loan: alone.id, action: 'sell' }], 'loanActions.2.asItStands');
     // Written down and in liquidation, it takes no new terms to be shared on.
     alone.stage = 4;
@@ -162,6 +165,10 @@ describe('what the player is told of a sale', () => {
     alone.stage = stage;
     // A share of less than a cent is no part of a loan.
     refused([{ loan: alone.id, action: 'participate', share: 1e-12 }], 'loanActions.0.nothing');
+    const { balance } = alone;
+    alone.balance = 1;
+    refused([{ loan: alone.id, action: 'participate', share: 0.6 }], 'loanActions.0.nothing');
+    alone.balance = balance;
     refused([{ loan: id, action: 'sell' }, { loan: id, action: 'restructure' }], 'loanActions.0.asItStands');
     const share = { loan: id, action: 'participate', share: 0.2 } as const;
     expect(engine.submitDecisions(s, { loanActions: [share] }).ok).toBe(true);

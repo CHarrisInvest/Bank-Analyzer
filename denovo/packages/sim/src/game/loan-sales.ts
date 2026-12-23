@@ -67,12 +67,18 @@ export function loanOrderIssue(c: Catalog, s: GameState, orders: readonly LoanAc
     if (!file) return { control: `loanActions.${i}.loan`, code: 'unknown' };
     if (file.agent !== undefined && !on.file(x)) return { control: `loanActions.${i}.led`, code: 'notAllowed' };
     const eased = orders.some(y => y.loan === x.loan && y.action === 'restructure');
-    // Only a borrower who pays can take the loan to another lender (actOnLoans).
-    const leaves = !file.secured && file.lead === '' && (file.stage === PAYING || eased) && orders.some(y => y.loan === x.loan && y.action === 'secure');
-    if (x.action === 'participate' && !roundHalfAway(file.balance * Number(x.share))) return { control: `loanActions.${i}.nothing`, code: 'notAllowed' };
+    // Only a borrower who pays can take the loan to another lender (actOnLoans), and the orders are carried out in turn.
+    let { stage, secured } = file, leaves = false;
+    for (const y of orders) if (y.loan === x.loan) {
+      if (canRestructure(c, { stage, product: file.product }, y)) stage = PAYING;
+      if (y.action !== 'secure' || secured || file.lead !== '') continue;
+      if (stage === PAYING) leaves = true;
+      secured = true;
+    }
+    if (x.action === 'participate' && !(Math.min(file.balance - 1, roundHalfAway(file.balance * Number(x.share))) > 0)) return { control: `loanActions.${i}.nothing`, code: 'notAllowed' };
     if (x.action === 'sell' && (leaves || (file.titled && eased))) return { control: `loanActions.${i}.asItStands`, code: 'notAllowed' };
-    // Orders are carried out in turn: nothing is left to restructure once the loan is sold.
-    if (x.action === 'sell' && orders.slice(i + 1).some(y => y.loan === x.loan && y.action === 'restructure')) return { control: `loanActions.${i}.afterSale`, code: 'notAllowed' };
+    // Orders are carried out in turn: nothing is left to restructure or to secure once the loan is sold.
+    if (x.action === 'sell' && orders.slice(i + 1).some(y => y.loan === x.loan && (y.action === 'restructure' || y.action === 'secure'))) return { control: `loanActions.${i}.afterSale`, code: 'notAllowed' };
     // Another part of a loan already shared goes through the market alone. A loan that is behind is shared only once it is restructured.
     const pays = file.stage === PAYING || orders.slice(0, i).some(y => y.loan === x.loan && canRestructure(c, file, y));
     if (x.action === 'participate' && (file.lead !== '' || (file.titled ? !on.file(x) : !pays))) return { control: `loanActions.${i}.part`, code: 'notAllowed' };

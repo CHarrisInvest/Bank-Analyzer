@@ -340,6 +340,25 @@ describe('traded slices in the county markets', () => {
     expect(p.remote(0, m)).toBeCloseTo(p.away(ELM, m), 6);
   });
 
+  it('takes a share of the whole pool for one within a rounding, and no more', () => {
+    for (const [over, taken] of [[0, true], [Number.EPSILON, true], [1e-12, false]] as const) {
+      const p = panel(), t = p.open(), { m } = p.at('creOffice'), M = p.model.loanMarkets.length;
+      t.settle([t.sale(t.lot(ALDER, office), [[ELM, 4000000, 1.05]])]).finish();
+      // One bank has taken over every other that lent there from away.
+      for (let b = 0; b * M < p.markets.remoteShare.length; b++) p.markets.remoteShare[b * M + m] = b === ELM ? 1 + over : 0;
+      if (taken) expect(() => p.open()).not.toThrow();
+      else expect(() => p.open()).toThrow('Invalid participant geography');
+    }
+  });
+
+  it('refuses titles that do not come to what their owner holds', () => {
+    const p = panel(), t = p.open(), { book } = p.at('creOffice');
+    t.settle([t.sale(t.lot(ALDER, office), [[ELM, 4000000, 1.05]])]).finish();
+    const { positions } = need(p.banks.matched), at = ELM * books.length + book, held = need(positions[at]);
+    (positions as Record<number, typeof held>)[at] = { ...held, face: held.face + 1 };
+    expect(() => p.open()).toThrow('Invalid participant geography');
+  });
+
   it('leaves every county as it was for a book that is no county market', () => {
     const p = panel({ without: 'ci' }), twin = panel({ without: 'ci' });
     const t = p.open(), z = twin.open();

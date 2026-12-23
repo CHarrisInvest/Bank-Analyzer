@@ -34,7 +34,7 @@ import { saleMarketOf } from '../game/sales';
 import type { GameState } from '../game/state';
 import { technologyEffects } from '../game/technology';
 import type { PurchaseResults } from '../game/programs';
-import { log } from './lifecycle';
+import { log, suspendedIn } from './lifecycle';
 import { recoveryDue } from '../credit/delinquency';
 import { executeLed, prepareLedSettlement, validateLedSettlement, type LedSources, type LedSettlement, type LedTape, type LedTitle } from './led-settlement';
 import { allocate, alongside, held, others, service, type AgentEvent, type Credit, type Serviced } from './syndication-book';
@@ -522,13 +522,16 @@ function postDesks(c: Catalog, s: GameState, proofs?: ReadonlyMap<number, LedTap
       servicingFee: c.config.sales.participations.servicingFee,
       share: b.terms.route.mode === 'partner' ? b.terms.route.bankShare : 1,
     };
-    if (proofs && (!primary || (p.led.length && (b.status !== 'effective' || !documented(agreement(s, d).t) ||
+    // The month's credits were committed under the authority in force as it locked. Where the regulators suspend
+    // the desk later in that month they close as agreed, and no other is led.
+    const held = p.led.length > 0 && !p.reason && p.month === s.meta.monthIndex && suspendedIn(s, b, p.month);
+    if (proofs && (!primary || (p.led.length && ((b.status !== 'effective' && !held) || !documented(agreement(s, d).t) ||
       d.exit !== undefined || d.expires !== p.expires || d.seats !== p.seats)))) throw Error('Missing funded desk authority');
     const h: Close = { ...p, ...execute(c, p, tape, d.book, result) };
-    return [{ d, b, p, h: proofs ? structuredClone(h) : h }];
+    return [{ d, b, p, held, h: proofs ? structuredClone(h) : h }];
   });
   delete material.agentEvents;
-  for (const { d, b, p, h } of pending) {
+  for (const { d, b, p, held, h } of pending) {
     delete d.plan;
     d.history.push(h);
     d.book = h.book;
@@ -542,6 +545,7 @@ function postDesks(c: Catalog, s: GameState, proofs?: ReadonlyMap<number, LedTap
     post2('syndications.servicing', [[CUSTODY, h.skim], [c.roles.loanServicingFees, -h.skim]]);
     if (h.placed || h.loss || h.inKind)
       log(s, b, 'Led ' + h.opened.length + ' credits, placed ' + h.placed + ' cents for a fee of ' + (h.fee - h.partner) + '. Participants lost ' + h.loss + ' and took ' + h.inKind + ' in kind.', h.loss > 0);
+    if (held) log(s, b, 'What it had committed to lead before the suspension closed as agreed. It leads no other until it is restarted.', true);
     const noted = h.rows.reduce((n, r) => n + r.noted, 0);
     if (noted) log(s, b, 'A workout wrote ' + noted + ' cents off the participants’ parts that is still to be collected. Their share of each collection is remitted as it comes in.', true);
     if (d.exit !== undefined && !d.book.credits.length && !h.cost) d.completed = p.month;

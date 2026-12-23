@@ -75,6 +75,10 @@ function change(held: number, delta: number, terms: number) {
 /** Half a cent, in dollars: the most that rounding is allowed to leave in a pool a receiver has thinned, whoever's it is. */
 const HALF_CENT = 0.005;
 
+/** Whether a share of a pool is one: no less than nothing, and over the whole only by the rounding of `n` shares added up, as
+ * where one bank has taken over every other in the pool (resolution.ts). */
+const isShare = (share: number, n: number) => share >= 0 && share <= 1 + Number.EPSILON * n;
+
 /** Adds pieces to the county markets, or takes them out. `thinned` in the month after a bank closes. */
 export function move(model: MarketModel, s: MarketState, pieces: readonly Piece[], sign: 1 | -1, thinned = false) {
   const M = model.loanMarkets.length, C = model.counties, n = s.owner.length;
@@ -121,7 +125,7 @@ export function move(model: MarketModel, s: MarketState, pieces: readonly Piece[
     }
     for (let b = 0; b < n; b++) {
       const share = Number(s.remoteShare[b * M + m]);
-      check(share >= 0 && (share <= 1 || (total > 0 && share <= 1 + dust / total)));
+      check(isShare(share, n) || (share >= 0 && (total > 0 && share <= 1 + dust / total)));
       const held = share * total, delta = sign * Number(byBank[b]) / 100;
       const rounding = dust && delta && Math.abs(held + delta) <= dust;
       if (rounding) residue += Math.abs(held + delta);
@@ -279,7 +283,7 @@ function shift(model: MarketModel, s: MarketState, { local, remote, terms }: Lay
     const dollars = new Float64Array(n);
     for (let b = 0; b < n; b++) {
       const share = Number(s.remoteShare[b * M + m]);
-      check(share >= 0 && share <= 1);
+      check(isShare(share, n));
       dollars[b] = change(share * total, sign * Number(bank[b]), terms);
       owned += Number(dollars[b]);
     }

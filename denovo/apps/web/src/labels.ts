@@ -1128,8 +1128,8 @@ export function refusalText(issues: ValidationResult['issues']): string | null {
     if (issue.code === 'notAllowed' && issue.control.endsWith('.led')) return 'The bank leads that loan for the banks that share it. It may sell them more of its own piece while the borrower pays on the original terms, and never the whole of it.';
     if (head === 'loanActions' && issue.code === 'unknown' && (issue.control.endsWith('.title') || issue.control.endsWith('.loan'))) return 'The bank no longer holds that loan, or no one buys loans of its kind.';
     if (issue.code === 'notAllowed' && issue.control.endsWith('.asItStands')) return 'A loan is sold as it stands. Sell it, or ask its borrower for more collateral or give new terms, but not both in one month.';
-    if (issue.code === 'notAllowed' && issue.control.endsWith('.afterSale')) return 'A loan that is sold cannot be given new terms afterwards. Put the new terms before the sale, or leave them out.';
-    if (issue.code === 'notAllowed' && issue.control.endsWith('.nothing')) return 'That share of the loan comes to less than a cent. Offer a larger share.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.afterSale')) return 'A loan that is sold cannot be given new terms or asked for collateral afterwards. Put that before the sale, or leave it out.';
+    if (issue.code === 'notAllowed' && issue.control.endsWith('.nothing')) return 'That share leaves less than a cent on one side of the sale. Offer another share, or sell the whole loan.';
     if (issue.code === 'notAllowed' && issue.control.endsWith('.part')) return 'Other banks buy a part of a loan the bank made only while it pays, and another part of one they already share only on its original terms.';
     if (issue.code === 'notAllowed' && WAITS[head]) return WAITS[head] ?? null;
     if (issue.code === 'undercapitalized' && (head === 'approvals' || head === 'offices' || head === 'filings')) return 'The bank is too short of capital for the regulator to approve it.';

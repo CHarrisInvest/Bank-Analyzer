@@ -312,6 +312,10 @@ function merchantBar(s:GameState,b:BusinessCase,month:number){
   const last=s.entityBooks?.services?.desks.find(d=>d.id===b.id)?.history.at(-1)?.merchant;
   return last?.carry.held||month>=(last?.carry.expires??b.terms.merchant?.expires??Infinity);
 }
+/** Whether the examiners' news or the close suspended a business in the month, by its own log. */
+export function suspendedIn(state: GameState, c: BusinessCase, month: number) {
+  return c.status === 'suspended' && state.businesses.events.some(e => e.id === c.id && e.month === month && e.message.startsWith(c.terms.line + ' #' + c.id + ' suspended. '));
+}
 export function recheck(catalog: Catalog, regional: RegionalModel | null, state: GameState) {
   if (!state.businesses.cases.length) return;
   for (const c of state.businesses.cases) {
