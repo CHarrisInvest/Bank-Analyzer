@@ -76,7 +76,7 @@ export function bench(config:BankConfig=bankConfig,moving=false){
  }
  return {engine,play,sign,send,opening,launch,clear,open,working};
 }
-/** Puts exactly these clients before the desk for the coming month, numbered as the market would number them. */
+/** Puts exactly these clients before the desk for the coming month, numbered as the market would number them. They must be ones it could send: a save refuses others. */
 export function ask(s:GameState,...xs:(Pick<Mandate,'security'|'par'>&Partial<Mandate>)[]){
  const at=s.meta.monthIndex*1000;
  last(s).offers=xs.map((x,i)=>({issuer:at+i+1,kind:'underwriting',qualified:x.security==='go'&&x.par<=bankConfig.capitalMarkets.qualifiedPar,
@@ -91,7 +91,7 @@ export function example(){
  return [terms,company].map(t=>{
   const b=bench(bankConfig,true),s=b.working(t);
   // A subsidiary signs for a quarter of its own equity at most: a smaller issue.
-  const [first]=ask(s,{security:'go',par:t===company?100000000:300000000});
+  const [first]=ask(s,{security:'go',par:t===company?150000000:300000000});
   const signed=b.send(s,{takes:[take(need(first))]});
   b.sign(s,{underwriting:{id:desk(s).id,month:s.meta.monthIndex,policy:bounds}});
   b.play(s,24);

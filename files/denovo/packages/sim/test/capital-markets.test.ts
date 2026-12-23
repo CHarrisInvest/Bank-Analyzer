@@ -81,10 +81,10 @@ describe('a signed issue',()=>{
   expect(balance(engine,s.bank.ledger,'1350')).toBe(h.inventory);
  });
  it('is carried by the subsidiary that signed it, out of its own cash, and never by the bank',()=>{
-  const s=b.working(company),[x]=ask(s,{security:'go',par:100000000}),l=()=>child(s).ledger;
+  const s=b.working(company),[x]=ask(s,{security:'go',par:150000000}),l=()=>child(s).ledger;
   const cash=balance(engine,l(),'1120'),month=s.meta.monthIndex;
   const h=b.send(s,{takes:[take(need(x))]});
-  expect(h.placed[0]).toMatchObject({allotment:100000000,fee:600000,execution:800000});
+  expect(h.placed[0]).toMatchObject({allotment:150000000,fee:900000,execution:825000});
   expect(posted(s,month)).toEqual({});
   expect(posted(s,month,l())['1350']).toBe(h.inventory);
   expect(balance(engine,l(),'1350')).toBe(h.inventory);
@@ -100,7 +100,7 @@ describe('what a desk may sign',()=>{
   sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:bounds}});play(s);
   for(const mode of ['manual','policy','delegated'] as const){
    sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:{...bounds,mode}}});play(s);
-   const [x]=ask(s,{security:'conduit',par:200000000,spread:.02});
+   const [x]=ask(s,{security:'conduit',par:200000000,spread:.01});
    expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(x))]}}).ok).toBe(false);
    play(s);
    expect(last(s).deals).toEqual([]);
@@ -194,8 +194,8 @@ describe('what a desk may sign',()=>{
   sign(s,{modes:{staffing:'policy'}});play(s);
   ask(s,{security:'go',par:300000000});play(s);
   expect(last(s)).toMatchObject({policy:{mode:'policy',commitment:0},deals:[]});
-  sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:{...bounds,spread:.005}}});play(s);
-  const [x,y]=ask(s,{security:'go',par:300000000},{security:'go',par:300000000,spread:.004});play(s);
+  sign(s,{underwriting:{id:1,month:s.meta.monthIndex,policy:{...bounds,spread:.0055}}});play(s);
+  const [x,y]=ask(s,{security:'go',par:300000000},{security:'go',par:300000000,spread:.0052});play(s);
   expect(last(s).deals.map(d=>[d.mandate.issuer,d.by])).toEqual([[need(x).issuer,'policy']]);
   const line=s.changes.findLast(x=>x.control==='business.underwriting.1');
   expect(line).toMatchObject({month:last(s).month,mode:'policy'});
@@ -221,7 +221,7 @@ describe('what a desk may sign',()=>{
 describe('a closing the entity cannot carry',()=>{
  /** Signs, then loses all but `left` cents of the subsidiary's cash before 11a: the desk's own steps of a month. */
  function short(left:number){
-  const s=b.working(company),[x]=ask(s,{security:'go',par:100000000});
+  const s=b.working(company),[x]=ask(s,{security:'go',par:150000000});
   sign(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(x))]}});
   lockUnderwriting(c,s);clearUnderwriting(s,null);costUnderwriting(c,s);
   const l=child(s).ledger,gone=balance(engine,l,'1120')-left;
@@ -230,14 +230,14 @@ describe('a closing the entity cannot carry',()=>{
   return {s,h:last(s),cash:balance(engine,l,'1120')};
  }
  it('clears every bond left at the deeper concession when cash runs short after the signature',()=>{
-  // Investors take 85%. The rest needs $150,000 and there is $100,000: it goes at a point under the market.
-  const {s,h,cash}=short(40000000);
+  // Investors take 85%. The rest needs $225,000 and there is $100,000: it goes at a point under the market.
+  const {s,h,cash}=short(50000000);
   expect(h).toMatchObject({forced:false});
-  expect(cash).toBe(40000000-100000000+85000000+600000-800000-120000);
+  expect(cash).toBe(50000000-150000000+127500000+900000-825000-180000);
   const thin=short(10000000);
-  expect(thin.h).toMatchObject({forced:true,failed:'',inventory:0,trading:-150000});
-  expect(thin.h.placed[0]).toMatchObject({sold:85000000,cleared:15000000,dumped:14850000});
-  expect(thin.cash).toBe(10000000+600000-150000-800000-120000);
+  expect(thin.h).toMatchObject({forced:true,failed:'',inventory:0,trading:-225000});
+  expect(thin.h.placed[0]).toMatchObject({sold:127500000,cleared:22500000,dumped:22275000});
+  expect(thin.cash).toBe(10000000+900000-225000-825000-180000);
   expect(thin.s.businesses.events.at(-1)?.message).toContain('cleared at a concession');
   expect(s.businesses.cases[0]?.status).toBe('effective');
  });

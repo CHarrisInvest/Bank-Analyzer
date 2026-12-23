@@ -107,7 +107,7 @@ describe('inventory in the books of the bank that signed',()=>{
 
 describe('inventory of the holding company’s dealer',()=>{
  it('stays off the bank, is weighed by class at the group and taxed on its own return',()=>{
-  const s=b.working(company),[go]=ask(s,{security:'go',par:100000000});
+  const s=b.working(company),[go]=ask(s,{security:'go',par:150000000});
   b.send(s,{takes:[take(need(go))]});play(s);
   const h=last(s),group=need(s.organization.parent?.review).capital;
   expect(need(s.bank.capital).items.some(x=>x.id.startsWith('underwriting:'))).toBe(false);
@@ -125,12 +125,12 @@ describe('inventory of the holding company’s dealer',()=>{
   engine.load(engine.save(s));
  });
  it('borrows from the bank for a month like any subsidiary, against the cash its closings leave it, and pays the fee once',()=>{
-  const s=b.working(company),[go]=ask(s,{security:'go',par:100000000}),month=s.meta.monthIndex;
+  const s=b.working(company),[go]=ask(s,{security:'go',par:150000000}),month=s.meta.monthIndex;
   sign(s,{underwriting:{id:1,month,takes:[take(need(go))]},entityOrders:[{id:1,month,action:'advance',amount:100000000}]});
   play(s);
   const row=need(child(s).history.at(-1));
   expect(row.order).toMatchObject({action:'advance',amount:100000000});
-  expect(last(s).bought).toBe(100000000);
+  expect(last(s).bought).toBe(150000000);
   expect(row.fee).toBeGreaterThan(0);
   expect(row.collateral).toBe(balance(engine,child(s).ledger,'1120')-100000000);
   const x=need(engine.profitability(s,{method:'revenue',span:'month'}).health.find(x=>x.name==='muniDealerCompany')),h=last(s);
@@ -141,8 +141,9 @@ describe('inventory of the holding company’s dealer',()=>{
   expect(balance(engine,child(s).ledger,c.roles.accruedExpenses)).toBe(0);
  });
  it('pays out what it has kept, after its closings and no paid-in capital, with tax owed or without',()=>{
-  // A desk that costs next to nothing earns from its first issue.
-  const q=bankConfig.capitalMarkets,x=bench({...bankConfig,capitalMarkets:{...q,platform:1000,review:1000,team:{...q.team,director:12,associate:12,analyst:12}}});
+  // A desk that costs next to nothing, in a market that pays it 2% an issue, earns from its first.
+  const q=bankConfig.capitalMarkets,x=bench({...bankConfig,capitalMarkets:{...q,platform:1000,review:1000,team:{...q.team,director:12,associate:12,analyst:12},
+   flow:{...q.flow,issues:q.flow.issues.map(i=>({...i,spread:.02}))}}});
   const s=x.working(company);
   for(let i=0;i<6;i++)x.send(s,{takes:ask(s,{security:'go',par:200000000,spread:.02}).map(take)});
   const view=()=>need(x.engine.businesses(s).cases[0]?.entity),kept=view().retained,owed=child(s).tax.payable;
@@ -159,7 +160,7 @@ describe('inventory of the holding company’s dealer',()=>{
   x.sign(lent,order('advance',10000000));x.play(lent);
   expect(need(child(lent).history.at(-1)).collateral).toBe(balance(x.engine,child(lent).ledger,'1120')-10000000-owed);
   // A closing and a distribution signed for the same month: the closing is paid first.
-  const [go]=ask(s,{security:'go',par:200000000}),before=x.engine.statements(s,{scope:'parent'}).cashFlow.closing;
+  const [go]=ask(s,{security:'go',par:200000000,spread:.02}),before=x.engine.statements(s,{scope:'parent'}).cashFlow.closing;
   x.sign(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(go))]},...order('distribute',kept)});x.play(s);
   expect(last(s)).toMatchObject({bought:200000000,forced:false,failed:''});
   expect(need(child(s).history.at(-1)).order).toMatchObject({action:'distribute',amount:kept});

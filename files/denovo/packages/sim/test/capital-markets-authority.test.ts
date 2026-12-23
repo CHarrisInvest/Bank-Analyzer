@@ -112,7 +112,7 @@ describe('municipal dealer authority',()=>{
  });
  for(const [t,grade,action] of [[terms,4,'formal'],[terms,5,'consent'],[company,4,'formal'],[company,5,'consent']] as const)
   it('closes in the month runner what it signed before the examiners’ report suspended it: '+t.line+', '+action,()=>{
-   const s=b.working(t),[x]=ask(s,{security:'go',par:100000000}),month=s.meta.monthIndex;
+   const s=b.working(t),[x]=ask(s,{security:'go',par:150000000}),month=s.meta.monthIndex;
    // The report of an exam two months ago is due this month: it comes after decisions are locked.
    s.supervision.reportDue=month;s.supervision.lastExam=month-2;s.supervision.found.fill(grade);
    sign(s,{underwriting:{id:1,month,takes:[take(need(x))]}});
@@ -122,12 +122,12 @@ describe('municipal dealer authority',()=>{
    expect(line(s).status).toBe('suspended');
    expect(s.businesses.events.some(e=>e.month===month&&e.message.includes('suspended. '+action))).toBe(true);
    const h=last(s);
-   expect(h).toMatchObject({fee:600000,bought:100000000,failed:'',evidence:{reason:''}});
+   expect(h).toMatchObject({fee:900000,bought:150000000,failed:'',evidence:{reason:''}});
    // A consent order makes the bank adequately capitalized at best. Its own department then keeps nothing it could not sell.
    const forced=t===terms&&grade===5;
    expect(h.forced).toBe(forced);
    expect(h.inventory>0).toBe(!forced);
-   const [y]=ask(s,{security:'go',par:100000000});
+   const [y]=ask(s,{security:'go',par:150000000});
    expect(engine.submitDecisions(s,{underwriting:{id:1,month:s.meta.monthIndex,takes:[take(need(y))]}}).ok).toBe(false);
    play(s);
    expect(last(s)).toMatchObject({deals:[],bought:0,fee:0,evidence:{reason:'suspended',slots:0}});
@@ -159,7 +159,7 @@ describe('municipal dealer authority',()=>{
   expect(engine.hash(copy)).toBe(engine.hash(s));
  }
  it('winds the subsidiary down to no bonds, staff or arrears, frees the line only then, and goes on the same after a reload',()=>{
-  const s=b.working(company),[x]=ask(s,{security:'go',par:100000000});
+  const s=b.working(company),[x]=ask(s,{security:'go',par:150000000});
   b.send(s,{takes:[take(need(x))]});
   const held=last(s).inventory,cash=()=>balance(engine,child(s).ledger,'1120'),wages=9350000;
   expect(held).toBeGreaterThan(0);
@@ -214,9 +214,9 @@ describe('municipal dealer authority',()=>{
   expect(engine.submitDecisions({...s},capitalize()).ok).toBe(true);
  });
  for(const t of [terms,company])it('converts to a partner’s account: the old desk winds down, the new one waits for its own reviews and signs its share, the same after every reload: '+t.line,()=>{
-  const s=b.open(t);
+  const s=b.open(t,250000000);
   play(s,4);
-  const [x]=ask(s,{security:'go',par:100000000});
+  const [x]=ask(s,{security:'go',par:150000000});
   b.send(s,{takes:[take(need(x))]});
   expect(last(s).inventory).toBeGreaterThan(0);
   sign(s,{business:{id:1,month:s.meta.monthIndex,action:'convert',counterparty:'lead',bankShare:.4,setupCents:1000000}});
@@ -234,16 +234,16 @@ describe('municipal dealer authority',()=>{
   // Three months of registration and three to open with a partner.
   expect(need(line(s).effective)).toBe(signed+3+3);
   const order=(action:'capitalize'|'commit',amount:number)=>({entityOrders:[{id:2,month:s.meta.monthIndex,action,amount}]});
-  if(t===company){sign(s,order('capitalize',200000000));play(s);}
+  if(t===company){sign(s,order('capitalize',300000000));play(s);}
   sign(s,order('commit',1000000));
   twins(s,3);
   const fresh=()=>desk(s,1),close=()=>need(fresh().history.at(-1));
   expect(fresh()).toMatchObject({id:2,seats:1});
-  close().offers=[{issuer:s.meta.monthIndex*1000+1,kind:'underwriting',security:'go',qualified:true,par:100000000,months:120,spread:.006}];
+  close().offers=[{issuer:s.meta.monthIndex*1000+1,kind:'underwriting',security:'go',qualified:true,par:150000000,months:120,spread:.006}];
   sign(s,{underwriting:{id:2,month:s.meta.monthIndex,takes:close().offers.map(take)}});
   twins(s,1);
-  // 40% of $1,000,000, and 60 bp of it less the lead's fifth.
-  expect(close()).toMatchObject({bought:40000000,fee:192000,payroll:Math.round(35000000*1.32/12)});
+  // 40% of $1,500,000, and 60 bp of it less the lead's fifth.
+  expect(close()).toMatchObject({bought:60000000,fee:288000,payroll:Math.round(35000000*1.32/12)});
   twins(s,3);
   expect(desk(s).history.at(-1)?.month).toBe(desk(s).completed);
  });
