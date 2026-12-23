@@ -11,8 +11,8 @@ owner confirmed [Phase 9](#next) and separately authorized Stages 1–25 and the
 
 **Phase 9 in Codex.** The Stage 25 stop is historical. The [run table and Stage 26 handoff](#phase-9-run-stages-2636) replace it.
 The owner requested completion through Stage 26 only and a merge to `de-novo` after verification.
-**Stage 27 is built, reviewed and verified** ([handoff](#stage-27-handoff)). A pull request from
-`claude/sleepy-hawking-yyss2c` runs its checks and publishes it to `phase-9`. Stage 28 waits for the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md)
+**Stage 27 is done** ([handoff](#stage-27-handoff), [correction](#stage-27-correction)) and is on `phase-9`,
+not on `de-novo`. Stage 28 waits for the owner's word. Use the [Codex mobile runbook](CODEX_PHASE_9.md)
 on `phase-9`. Check the live recovery receipt before interpreting a PENDING row.
 
 **As of 2026-12-15, Phases 0–7 are complete.** Phase 7 stage 11 passed its acceptance checks and merged into
@@ -658,7 +658,7 @@ Keep 122.80/131.71 ms strict medians alongside the [157.94 ms miss and isolated 
 
 - Stages 26–36 in sequence, each authorized only after the stage before it passes.
 - One coordinator with fresh, isolated builders and reviewers in place of separate top-level sessions.
-- One official commit and push for each stage on `phase-9`, with manual dispatch of the De Novo checks and a retry of failed jobs only after the failure is investigated.
+- One official commit and push for each stage on `phase-9`, with manual dispatch of the De Novo checks (since 23 December the push starts them, 9.27.35) and a retry of failed jobs only after the failure is investigated.
 - Recovery commits on the separate branch `phase-9-checkpoints` only. That history is never merged into the implementation, counted as stage work, dispatched for checks, overwritten or deleted without the owner's approval.
 - The unambiguous written exit tests of 9.P1 and the specs it names, used as predefined requirements even where their executable coverage is still to be written.
 - Sequential internal work units with fresh agents and independent reviews, followed by a final review and verification of each whole official stage.
@@ -672,7 +672,7 @@ The stage commit precedes CI. Its PENDING row is resolved by the verified DONE r
 | Stage | State | Commit | CI |
 |---|---|---|---|
 | 26 Syndications | DONE. Independent review and 14/14 steps passed after two correction rounds. [Evidence](../../denovo/README.md#stage-26-final-verification) | [c5c44b2d](https://github.com/CHarrisInvest/Bank-Analyzer/commit/c5c44b2dd960b032f30c1cddab0eb51599da1766) | [6/6, attempt 1](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251) · [2,935 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/50871374251/job/157022682903) |
-| 27 Loan market | Independent reviews of both sides passed at `773438d5` after eleven correction rounds, the last six each approved by the owner. The chain passed 14 of 14 steps on its second run, after the owner approved the default game’s two ordered pins. [Evidence](../../denovo/README.md#stage-27-verification) | On `claude/sleepy-hawking-yyss2c` | PENDING |
+| 27 Loan market | DONE, with a [correction](#stage-27-correction). Independent reviews of both sides passed after eleven correction rounds, the last six each approved by the owner. The chain passed 14 of 14 steps on its second run, after the owner approved the default game’s two ordered pins. [Evidence](../../denovo/README.md#stage-27-verification) | [94f8b437](https://github.com/CHarrisInvest/Bank-Analyzer/commit/94f8b4371481060c7e9ce55c1f3bba931d5c1e33) | [6/6, attempt 2](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51372215182), on the pull request at `942a4854`, the same tree · [3,529 Vitest and 88 Playwright exactly once](https://github.com/CHarrisInvest/Bank-Analyzer/actions/runs/51372215182/job/158738837972) |
 | 28 Capital markets | Not started | — | — |
 | 29 Underwriting | Not started | — | — |
 | 30 Community development | Not started | — | — |
@@ -692,7 +692,7 @@ Each is carried until verified closed where it lands, and says why carrying it i
 3. 463 fiduciary-income filings totaling $328,276,000 unresolved. Safe: the missing balances are kept unknown, no seed was changed, and syndications reads no fiduciary filing. The owner's machine, with the raw data. Closed by a rebuilt data set under `pnpm verify --data`.
 4. Both five-bank fee concentrations, 82.94% and 83.032%. Safe: both are diagnostics recorded as measured, and no gate reads them before Stage 34. Lands in Stage 34. Closed by its reconciliation of volume, cost and residual changes, with both figures in its record.
 5. Windows Edge references, accelerated Chrome and the forecast investigation. Safe: 8.15.11 moves them to Phase 12 with conditional software acceptance, and Stage 26 adds no screen. Phase 12, before release-candidate sign-off. Closed when the references are regenerated and compared on Windows Edge and the laptop checks and the investigation are in the Phase 12 record, as [Owed on the owner's machine](#owed-on-the-owners-machine) lists them.
-6. The strict-forecast timing history and the Batch A 20-second limit on the checks' machine. Safe: no timeout or budget is changed, and a timeout fails its job in plain sight and is investigated before any retry. Every stage's W13 and checks. Checked in each stage's record by the W13 medians and Batch A's time on GitHub; retired only by Stage 36's strict acceptance run.
+6. The strict-forecast timing history and the 20-second limit on a test on the checks' machine. Safe: no timeout or budget is changed, and a timeout fails its job in plain sight and is investigated before any retry. Since the Stage 27 correction Batch A is three cases of about 5 s alone, where one of about 12 s had timed out in 12 attempts over 9 runs. The outlook fan (`outlook.test.ts`) is now the slowest on that machine, 15.8 and 17.7 s in Stage 27's two attempts. Every stage's W13 and checks. Checked in each stage's record by the W13 medians and the slowest cases' times on GitHub; retired only by Stage 36's strict acceptance run.
 7. FDIC, SBA and paired source checks, 6.7.1 among them. Safe: each figure they concern is named under [Owed on the owner's machine](#owed-on-the-owners-machine) and is replaced in its own config file alone; Stage 26 changes none of them. The owner's. Closed by the owner's source reading, recorded against each decision.
 8. The four Phase 8 corrections (certificate dates through parent splits, duplicate live specials, shared growth room, split-adjusted consensus precision) stay green. Safe: their tests are in the chain and fail it. Every stage's chain. Checked by the chain's unit step and the exactly-once count of its cases.
 
@@ -719,7 +719,7 @@ Added by Stage 26's corrective round:
 
 Added by Stage 27:
 
-24. **A closed correspondent desk stops the game** when the policy rate next moves (`correspondent.ts:606`, `service-validation.ts:59`): it keeps its old rates and the check expects the new ones. All its balances are zero. Present in Stage 26, found by Stage 27's last review, and not mended here since it is another stage's code. Not safe to carry past Stage 28: a legal game ends in an error a few months after the desk's runoff. The owner's word is asked for a small corrective pass before Stage 28. Closed by a test that runs the desk off and plays through a rate change.
+24. Closed in the Stage 27 correction. A discharged correspondent desk keeps its quoted rates in step with the policy rate and posts nothing. Checked by the test in `correspondent.test.ts` that runs a desk off and plays through a fall and a rise in the rate.
 25. No screen sells a title the bank bought, and the reasons an order was not filled are seen only in the change list and `pnpm sim:run --industry`. Safe: the engine takes the orders and refuses the wrong ones. Stage 35. Closed by its browser tests.
 26. The month is slower with about 4,250 banks trading. Safe: within its budget; the figures are in the [measurements](../../denovo/README.md#stage-27-verification). Later stages have less room. Every stage's W13; Stage 36.
 27. What is recovered later on a title that was sold goes to its buyer and is not priced (9.27.22), and the other banks sometimes sell low-rate mortgages about 9% under face, which was seen and not assessed. Safe: every cent has one owner and the price is the buyer's own valuation. Stage 34's reconciliation, then Phase 12. Closed when its record sets the market's volume, prices and gains beside the filings.
@@ -728,9 +728,17 @@ Added by Stage 27:
 
 #### Stage 27 handoff
 
-**Stage 27 Loan market, 23 December 2026.** Built and reviewed on `claude/sleepy-hawking-yyss2c`, which holds the stage as several commits over `c5c44b2d`. The two ordered pins of the default game in `denovo/tools/verification/pins.ts` moved because the other banks trade (24 months to `e5b95f701d1799dd`, 120 to `d4e85be4d48a7fac`); the owner approved both, and a second run of the chain, on 23 December. The owner approved publishing it to `phase-9` once GitHub's checks pass, by a pull request, since this session may not start them by hand. `phase-9-checkpoints` was not written to and still ends in Stage 27's build: reconcile it before the recovery tool is used again. Nothing was merged into `de-novo` or `main`, or deployed. Stage 28 waits for the owner's word. [Decisions 9.27.1–32](OWNER_DECISIONS.md#phase-9-stage-27--loan-market), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-23--phase-9-stage-27--loan-market) and [measurements](../../denovo/README.md#stage-27-verification). Save 110, rule 53, no migration. Items 1, 12, 17, 18, 20 and 22 above are closed; 24–29 are new, and **24 stops a legal game** and should be mended before Stage 28.
+**Stage 27 Loan market, 23 December 2026.** Built and reviewed on `claude/sleepy-hawking-yyss2c`, which holds the stage as several commits over `c5c44b2d`. The two ordered pins of the default game in `denovo/tools/verification/pins.ts` moved because the other banks trade (24 months to `e5b95f701d1799dd`, 120 to `d4e85be4d48a7fac`); the owner approved both, and a second run of the chain, on 23 December. It was published to `phase-9` as `94f8b437` through [#401](https://github.com/CHarrisInvest/Bank-Analyzer/pull/401), with the owner's approval. Nothing was merged into `de-novo` or `main`, or deployed. Stage 28 waits for the owner's word. [Decisions 9.27.1–32](OWNER_DECISIONS.md#phase-9-stage-27--loan-market), the [log entry](24_design_decisions_and_realism_notes.md#2026-12-23--phase-9-stage-27--loan-market) and [measurements](../../denovo/README.md#stage-27-verification). Save 110, rule 53, no migration. Items 1, 12, 17, 18, 20 and 22 above are closed; 24–29 were new; the correction closed 24.
 
 Preserve: one record for each title (`industry.matched.rights`), each cent with one owner; settlement at 11a before funding, tax and capital; a month that may be played over until every trade in it is paid for; nothing traded in a forecast or on a given economy; the bank's ledger never replaced within a month (`adoptLedger` in `corporate/books.ts`).
+
+#### Stage 27 correction
+
+**23 December 2026, on the owner's word.** Three small matters before Stage 28, in one commit over `94f8b437` ([log](24_design_decisions_and_realism_notes.md#2026-12-23--phase-9-stage-27--correction), [decisions 9.27.33–35](OWNER_DECISIONS.md#phase-9-stage-27--loan-market)): the closed correspondent desk no longer stops the game (item 24); Batch A is checked in three consecutive cases (item 6); and the runner can record a stage published by pull request, with checks that start on a push to `phase-9`. No saved state, rule, pin or budget changed.
+
+The row above holds Stage 27's receipt, so no receipt is pending for the next stage's commit. This commit's own checks are in the DONE record on `phase-9-checkpoints`.
+
+**To start Stage 28**, open a new session on the branch `phase-9` (the command is not on `main`) and give `/run-phase 9`. It continues through Stage 36 unless told to stop.
 
 **For Stage 28 (capital markets).** Whatever buys or sells loans in a month goes through the locked plans of `game/loan-mandates.ts` and the attempt of `game/loan-attempt.ts`, not beside them. The month's budget has about 700 ms left on this machine for the stages to come.
 

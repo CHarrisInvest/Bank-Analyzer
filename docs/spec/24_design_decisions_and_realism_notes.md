@@ -13506,3 +13506,37 @@ to find what made the month slow. No figure was changed once set. The
 least slice of the player's pools and the way property is sold were
 first set after some of these games, from the reasons in the file and
 not from results.
+
+### 2026-12-23 — Phase 9 Stage 27 — Correction
+
+On the owner's word, before Stage 28. [Decisions 9.27.33–35](OWNER_DECISIONS.md#phase-9-stage-27--loan-market).
+
+- **A closed correspondent desk.** Once discharged, the desk's record
+  still took each month's rates while the bank's copy did not, so the
+  next move in the policy rate failed `serviceProblem`. The copy is now
+  set every month, and the postings stop at discharge as before. Stage 26
+  had the same fault.
+- **Batch A.** One case played 270 months and had timed out on GitHub
+  in 12 attempts over 9 runs (20.9 to 24.8 s of 20). `batchStages` yields the same game stage
+  by stage and three cases check it in order; any one can run alone.
+- **The runner.** `reconcile` records a stage the owner had published
+  outside the recovery tool: one commit for the stage, then corrections
+  that carry its receipt. It keeps every earlier finding and check,
+  asks for everything DONE asks for, the committed DONE row included,
+  and moves the checkpoint branch only. The checks start on a push to `phase-9`.
+
+| Measure | Result |
+|---|---|
+| Without the fix | The new test fails at month 58 with one invariant failure |
+| Batch A alone | One case of 12.1–13.0 s → 4.0, 5.0 and 4.5 s; the same 125 assertions in the file |
+| Examples | `batch-a`, `correspondent-example` and `correspondent-corrections` byte for byte as at `94f8b437` |
+| Recovery tool | 14 of 14 tests, 2 of them new |
+| Chain | 14/14 on the first run, 25.5 minutes; 3,532 unit and 88 browser cases exactly once; the ordered hash still d4e85be4d48a7fac; forecast 165 ms, preview 199 ms. Batch A 4.6, 6.8 and 5.6 s, outlook fan 13.1 s of 20 |
+
+An independent review passed the engine and the tests. It failed the
+recovery command, which took a correction with no DONE row in STATUS;
+that and the instructions that disagreed are corrected and tested.
+
+W13 was not run: the engine's change is one assignment a month, for a
+bank with a discharged correspondent desk. No game was played on the
+supplied data beyond the chain's.

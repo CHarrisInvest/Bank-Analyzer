@@ -6,7 +6,7 @@ import { it, expect } from 'vitest';
 import fc from 'fast-check';
 import { equipmentConfig as q, equipmentSchema, businessCommandSchema, DECISION_AREAS } from '@denovo/config';
 import { engine, lease, route, play, sign, openLease } from '../bin/equipment';
-import { batchA } from '../bin/batch-a';
+import { batchStages, type BatchStages } from '../bin/batch-a';
 import { payment, vintage, collectLease, flows, sellEquipment } from '../src/businesses/lease-book';
 import { leaseStudy, leaseCurves, installation } from '../src/businesses/lease-economics';
 import { setup } from '../bin/servicing';
@@ -170,8 +170,68 @@ it('protects long vintages, validates history, bounds packets and replays throug
   need(desk(s).history[4]).cash++;
   expect(() => engine.load(engine.save(s))).toThrow();
 });
-it('reconciles all Batch A lines under common capacity, interruption, exit and recovery', () => {
-  const x = batchA();
+// One Batch A game of 270 months, checked in three consecutive parts. Each part plays on from
+// where the last one stopped, and plays the earlier months itself when it is run alone.
+const batch = batchStages();
+const reached: Partial<BatchStages> = {};
+function batchTo(stage: keyof BatchStages): BatchStages {
+  while (!reached[stage]) {
+    const next = batch.next();
+    if (next.done) throw Error('Batch A stopped before ' + stage);
+    Object.assign(reached, next.value);
+  }
+  return reached as BatchStages;
+}
+type BatchStage = BatchStages[keyof BatchStages];
+function reconcileBatch(stage: BatchStage) {
+  expect(stage.status).toBe('active');
+  const { statement, facilities, spending, collateral } = stage;
+  expect(facilities.people).toBeCloseTo(facilities.counted, 8);
+  expect(facilities.occupied).toBeCloseTo(facilities.head, 8);
+  for (const p of stage.pools) expect(p.accounted).toBeCloseTo(p.available, 5);
+  for (const d of stage.duties) {
+    expect(d.won).toBeCloseTo(d.credited, 7);
+    if (d.payable !== null) expect(d.unpaid).toBeCloseTo(d.payable, 5);
+  }
+  expect(stage.duties.filter((x) => x.bank && x.shared)).toHaveLength(stage.month < 68 ? 1 : 0);
+  expect(spending.booked).toBe(spending.marketing);
+  const cashCosts = spending.operating.reduce(
+    (v, n, i) => v + (COST_PARTS[i] === 'depreciation' || COST_PARTS[i] === 'amortization' ? 0 : n),
+    0,
+  );
+  expect(spending.platforms).toBe(cashCosts);
+  expect(stage.leaseFunding).toBe(stage.loanInvestment);
+  expect(stage.leaseWeight).toBe(
+    need(stage.equipment).stock +
+      (stage.leaseDelinquent ?? 0) * (engine.catalog.config.capital.riskWeights.pastDue - 1),
+  );
+  expect(
+    collateral.spare +
+      collateral.required +
+      collateral.pledged.repurchase +
+      collateral.pledged.discountWindow +
+      collateral.pledged.advances,
+  ).toBe(collateral.availableForSale + collateral.heldToMaturity);
+  for (const r of stage.allocations)
+    expect(r).toMatchObject({
+      pretax: statement.pretaxIncome,
+      tax: statement.incomeTax,
+      fees: statement.noninterestIncome,
+      salaryAndExpenses: statement.noninterestExpense,
+      yield: statement.interestIncome,
+      funding: statement.interestExpense,
+      losses: statement.provision,
+      commissions: stage.compensation,
+      cash: stage.change,
+      net: statement.netIncome,
+      ftp: 0,
+      allocated: 0,
+      overhead: 0,
+      taxShare: 0,
+    });
+}
+it('reconciles all Batch A lines under common capacity and interruption', () => {
+  const x = batchTo('independent');
   expect(x.active.cases).toHaveLength(11);
   expect(x.active.cases.every(([, status]) => status === 'effective')).toBe(true);
   expect(x.active.shared.marketing).toBeGreaterThan(0);
@@ -204,58 +264,20 @@ it('reconciles all Batch A lines under common capacity, interruption, exit and r
   expect(x.interruption.equipment).toMatchObject({ opened: 0, reason: 'Service interruption' });
   expect(x.independent.equipment?.opened).toBe(0);
   expect(x.independent.servicing?.added).toBeGreaterThan(0);
-  for (const stage of Object.values(x)) {
-    expect(stage.status).toBe('active');
-    const { statement, facilities, spending, collateral } = stage;
-    expect(facilities.people).toBeCloseTo(facilities.counted, 8);
-    expect(facilities.occupied).toBeCloseTo(facilities.head, 8);
-    for (const p of stage.pools) expect(p.accounted).toBeCloseTo(p.available, 5);
-    for (const d of stage.duties) {
-      expect(d.won).toBeCloseTo(d.credited, 7);
-      if (d.payable !== null) expect(d.unpaid).toBeCloseTo(d.payable, 5);
-    }
-    expect(stage.duties.filter((x) => x.bank && x.shared)).toHaveLength(stage.month < 68 ? 1 : 0);
-    expect(spending.booked).toBe(spending.marketing);
-    const cashCosts = spending.operating.reduce(
-      (v, n, i) => v + (COST_PARTS[i] === 'depreciation' || COST_PARTS[i] === 'amortization' ? 0 : n),
-      0,
-    );
-    expect(spending.platforms).toBe(cashCosts);
-    expect(stage.leaseFunding).toBe(stage.loanInvestment);
-    expect(stage.leaseWeight).toBe(
-      need(stage.equipment).stock +
-        (stage.leaseDelinquent ?? 0) * (engine.catalog.config.capital.riskWeights.pastDue - 1),
-    );
-    expect(
-      collateral.spare +
-        collateral.required +
-        collateral.pledged.repurchase +
-        collateral.pledged.discountWindow +
-        collateral.pledged.advances,
-    ).toBe(collateral.availableForSale + collateral.heldToMaturity);
-    for (const r of stage.allocations)
-      expect(r).toMatchObject({
-        pretax: statement.pretaxIncome,
-        tax: statement.incomeTax,
-        fees: statement.noninterestIncome,
-        salaryAndExpenses: statement.noninterestExpense,
-        yield: statement.interestIncome,
-        funding: statement.interestExpense,
-        losses: statement.provision,
-        commissions: stage.compensation,
-        cash: stage.change,
-        net: statement.netIncome,
-        ftp: 0,
-        allocated: 0,
-        overhead: 0,
-        taxShare: 0,
-      });
-  }
+  for (const stage of [x.active, x.interruption, x.independent]) reconcileBatch(stage);
   expect(x.active.facilities.specialists).toBe(5);
+});
+it('reconciles Batch A through runoff, an unfunded obligation and its cure', () => {
+  const x = batchTo('cured');
+  for (const stage of [x.unfunded, x.cured]) reconcileBatch(stage);
   expect(x.unfunded.duties[0]).toMatchObject({ stock: 0, completed: null, unpaid: 25176231 });
   expect(x.unfunded.sba?.held).toBe(26224882);
   expect(x.cured.runoffEquity).toEqual([25176231]);
   expect(x.cured.duties[0]).toMatchObject({ completed: 152, unpaid: 0 });
+});
+it('reconciles Batch A to the last guaranteed loan and a full exit', () => {
+  const x = batchTo('exit');
+  reconcileBatch(x.exit);
   expect(x.exit.duties.every((d) => d.completed !== null && !d.unpaid && !d.stock && !d.queue)).toBe(true);
   expect(x.exit.equipment).toMatchObject({ stock: 0, acl: 0, unpaid: 0 });
   expect(x.exit.servicing?.stock).toBe(0);

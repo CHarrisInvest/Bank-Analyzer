@@ -184,6 +184,23 @@ const initial = () => ({
 });
 const nonempty = s => typeof s === 'string' && s.trim().length > 0;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// A stage is one official commit. The owner may approve corrections to it, each
+// its direct child, before the next stage starts. Returns the number of commits.
+function stageCommits(base, start, stage) {
+  let count = 0;
+  for (let at = base; at !== start;) {
+    const above = parents(at);
+    check(above.length === 1 && ++count <= 10, 'Stage base mismatch');
+    if (count > 1 || above[0] !== start) {
+      const title = run('show','-s','--format=%s',at);
+      check(title.startsWith('Phase 9, Stage ' + stage + (above[0] === start ? ': ' : ' correction: ')),
+        'Unexpected official commit: ' + title);
+    }
+    at = above[0];
+  }
+  check(count, 'Stage base mismatch');
+  return count;
+}
 function validateProgress(p, base) {
   check(p && same(Object.keys(p).sort(), Object.keys(initial()).sort()), 'Unexpected progress fields');
   check(statuses.includes(p.status) && nonempty(p.nextAction), 'Invalid status or next action');
@@ -209,7 +226,8 @@ function validateProgress(p, base) {
   check(Number.isInteger(p.stage) && p.stage >= 26 && p.stage <= 36 &&
     p.lastApprovedStage === p.stage - (p.status === 'DONE' ? 0 : 1), 'Invalid stage sequence');
   sha(p.stageBase);
-  check(postPush(p.status) ? same(parents(base), [p.stageBase]) : base === p.stageBase, 'Stage base mismatch');
+  if (postPush(p.status)) stageCommits(base, p.stageBase, p.stage);
+  else check(base === p.stageBase, 'Stage base mismatch');
   if (p.status === 'READY_TO_PUSH' || postPush(p.status)) {
     check(p.wholeStagePass && p.localGatesPass && p.reviewFindings.length && !p.blockers.length &&
       p.completedUnits.length && p.checks.some(c => c.result === 'passed') &&
@@ -227,6 +245,9 @@ function transition(old, p, base) {
   }
   check(p.stageBase === old.stageBase && postPush(p.status) === postPush(old.status) &&
     (old.status !== 'DONE' || same(old,p)), 'Publication requires publish. DONE is final');
+  history(old, p);
+}
+function history(old, p) {
   check(p.fixAttemptsUsed >= old.fixAttemptsUsed && p.fixAttemptsUsed <= old.fixAttemptsUsed + 1,
     'Correction count cannot reset or skip');
   for (const c of old.checks) {
@@ -264,6 +285,15 @@ function metadata(id) {
   check(Number(run('cat-file','-s',spec)) <= maxBytes, 'Oversized manifest');
   return JSON.parse(textOnly(git(['cat-file','blob',spec])));
 }
+// An approved correction carries the stage's DONE row in its own commit.
+function committedReceipt(m) {
+  const { stage, stageBase } = m.progress;
+  if (stageCommits(m.base,stageBase,stage) === 1) return false;
+  const row = ref => git(['show',ref + ':docs/spec/STATUS.md']).toString().split('\n')
+    .find(line => line.startsWith('| ' + stage + ' ')) ?? '';
+  check(/\| DONE\b/.test(row(m.base)) && !/\bPENDING\b/.test(row(m.base)), 'Missing committed STATUS receipt');
+  return true;
+}
 function validate(m) {
   check(m.schema === 1 && m.phase === 9 && /^[0-9a-f-]{36}$/.test(m.runId) &&
     Number.isSafeInteger(m.sequence) && m.sequence >= 0 && nonempty(m.event) &&
@@ -281,7 +311,8 @@ function validate(m) {
   if (m.progress.status === 'NOT_STARTED') check(!m.files.length, 'Unexpected initial changes');
   if (postPush(m.progress.status))
     check(m.files.every(f => f.path === 'docs/spec/STATUS.md' && !f.deleted), 'Only the CI receipt may change');
-  if (m.progress.status === 'DONE') check(m.files.length === 1, 'Missing STATUS receipt');
+  if (m.progress.status === 'DONE')
+    check(committedReceipt(m) ? !m.files.length : m.files.length === 1, 'Missing STATUS receipt');
   check(new Set(m.evidence.map(f => f.path)).size === m.evidence.length, 'Duplicate evidence');
   for (const f of m.evidence) {
     evidenceName(f.path);
@@ -298,7 +329,13 @@ function read(id) {
     check(prev.sequence + 1 === m.sequence && m.runId === prev.runId, 'Broken checkpoint sequence');
     if (m.event === 'publish') {
       check(prev.progress.status === 'READY_TO_PUSH' && m.progress.status === 'PENDING_CI' &&
-        m.progress.stageBase === prev.base && tree(m.base) === prev.candidate, 'Invalid publication');
+        m.progress.stageBase === prev.base && tree(m.base) === prev.candidate &&
+        same(parents(m.base),[prev.base]), 'Invalid publication');
+    } else if (m.event === 'reconcile') {
+      check(prev.progress.stage !== null && !postPush(prev.progress.status) && m.progress.status === 'DONE' &&
+        m.progress.stage === prev.progress.stage && m.progress.stageBase === prev.progress.stageBase &&
+        m.lock === null && !m.files.length && tree(m.base) === m.candidate, 'Invalid reconciliation');
+      history(prev.progress, m.progress);
     } else {
       check(m.base === prev.base, 'Unexpected base change');
       transition(prev.progress, m.progress,m.base);
@@ -344,9 +381,28 @@ function pendingCommit(m) {
     tree(head()) === m.candidate && !run('status','--porcelain','-uall'), 'Unexpected local HEAD or dirty commit');
   return true;
 }
-function acquire(ref,m,takeover) {
+function available(m,takeover) {
   if (m.lock) check(expired(m.lock) && m.lock.id === takeover, 'Lease held. Require expiry and explicit takeover ID');
   else check(takeover === undefined, 'No lease to take over');
+}
+// Record a stage the owner had finished and published outside this utility. Moves
+// the checkpoint branch only. History is kept and every DONE requirement applies.
+function reconcile(dir,tip,takeover) {
+  const ref = refs();
+  check(ref.tip && sha(tip) === ref.tip,'Stale tip. Inspect status before continuing');
+  fetchTip(ref.tip);
+  const m = read(ref.tip);
+  check(m.base !== ref.base, 'Branches agree. Nothing to reconcile');
+  available(m,takeover);
+  check(head() === ref.base && !run('status','--porcelain','-uall'), 'Require clean matching official HEAD');
+  const progress = JSON.parse(textOnly(regular(join(dir,'record.json'))));
+  const added = evidenceFiles(join(dir,'evidence'));
+  check(added.length, 'Require evidence for the reconciliation');
+  const evidence = [...m.evidence,...added].sort((a,b) => a.path < b.path ? -1 : 1);
+  return append(ref,m,'reconcile',{lock:null,base:ref.base,candidate:tree(ref.base),files:[],progress,evidence});
+}
+function acquire(ref,m,takeover) {
+  available(m,takeover);
   pendingCommit(m);
   const dir = mkdtempSync(join(realpathSync(tmpdir()),'phase9-'));
   const key = randomUUID();
@@ -426,7 +482,7 @@ function publish(dir,ref,m) {
   check(run('log','-1','--format=%s',base).startsWith('Phase 9, Stage ' + m.progress.stage + ': '),
     'Wrong stage commit title');
   const progress = { ...m.progress, status:'PENDING_CI', role:'coordinator',
-    nextAction:'Find exact-SHA CI before dispatch. Verify all six jobs and consolidated coverage' };
+    nextAction:'Find the exact-SHA CI run that the push started. Verify all six jobs and consolidated coverage' };
   const result = append(ref,m,'publish',{base,candidate:tree(base),files:[],progress});
   writeFileSync(join(dir,'record.json'),json(progress));
   return result;
@@ -463,6 +519,7 @@ async function capture(dir,ref,m,[id,cwd,separator,...argv]) {
 }
 const usage = 'From phase-9 repo root: node .claude/phase-9/recovery.mjs ' +
   'status | verify [SHA] | inspect | init | acquire TIP [--takeover LOCK_ID] | ' +
+  'reconcile DIR TIP [--takeover LOCK_ID] | ' +
   'restore|save|watch|pulse|heartbeat|publish|release SESSION_DIR TIP | adopt SESSION_DIR TIP CANDIDATE | ' +
   'capture SESSION_DIR TIP ID CWD -- COMMAND [ARGS...]';
 async function main([command,...args]) {
@@ -490,6 +547,8 @@ async function main([command,...args]) {
     const {ref,m} = loadCurrent(args[0]);
     return print(acquire(ref,m,args[2]));
   }
+  if (command === 'reconcile' && (args.length === 2 || (args.length === 4 && args[2] === '--takeover')))
+    return print(reconcile(args[0],args[1],args[3]));
   check(command === 'capture' ? args.length >= 6 : args.length === (command === 'adopt' ? 3 : 2),usage);
   const [dir,tip,adopt] = args;
   let {ref,m} = loadCurrent(tip);
