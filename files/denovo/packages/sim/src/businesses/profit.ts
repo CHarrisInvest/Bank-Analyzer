@@ -3,6 +3,7 @@ import {netCapitalOf,type Position} from './capital-markets-book';
 import {bankingLine,insurerLine,merchantLines} from '@denovo/config';
 import {insurerTeam} from './insurer';
 import {statutoryAt} from './insurer-capital';
+import {commissions} from './books';
 import {dealerExpense} from './brokerage-books';
 import {performing} from './lease-book';
 import {equipmentLines} from '@denovo/config';

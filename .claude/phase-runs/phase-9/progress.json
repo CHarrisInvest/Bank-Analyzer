@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 650,
+  "sequence": 651,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T11:03:13.063Z"
+    "heartbeat": "2026-12-24T11:06:17.915Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "29f2b11fd1880bb4df3f0ef078a39dbea70ce0b3",
+  "candidate": "10a9bd6d295db2d9d4683dd757c8da6a6108d685",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -133,9 +133,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/health.ts",
       "mode": "100644",
-      "blob": "c6c0625ab9137024939d131d9ea5f30638191b3c",
-      "bytes": 17861,
-      "sha256": "3f3fd6673949540d0521fd06778fbad0495fdfdde684c1e7a56149cef2ee7163"
+      "blob": "59d534affc571ca8f0a46b77114ccaedc9040838",
+      "bytes": 17920,
+      "sha256": "861d7ef4a7d87d84ab7e45e6b5cc1ddfc67b893d87926d43a96c25bae52a43b7"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-book.ts",
@@ -154,9 +154,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer-policies.ts",
       "mode": "100644",
-      "blob": "28d24ab7e3af95faf2dcdee1183c34843d2bd7c6",
-      "bytes": 22741,
-      "sha256": "7743b548c6da0a7bbcccd62212d90de9dfeca2c12db75cb95e0d86a449942841"
+      "blob": "a3cd9a2588221547e37fd084aea148f2e1d4b0f7",
+      "bytes": 23032,
+      "sha256": "b622ae975c79b6bd7959b6ebdfd9d0f90e15dc61ab23742fa4a0ed863839347e"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-validation.ts",
@@ -175,9 +175,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
       "mode": "100644",
-      "blob": "f823b893c8349b45cc91e45db2774a74b9ad11c7",
-      "bytes": 29147,
-      "sha256": "1e77280a56e3f94c58660898dd42db188bb78c141bba3cc21eb8df6d6bd8817f"
+      "blob": "ed511f342338f55c5d077260caa0abe837835bf9",
+      "bytes": 29254,
+      "sha256": "34ff40d469297b71ccdfdaa2e6e25c04f77c21a52ba2e9ec5ec29ac67f06f359"
     },
     {
       "path": "denovo/packages/sim/src/businesses/powers.ts",
@@ -189,16 +189,16 @@
     {
       "path": "denovo/packages/sim/src/businesses/profit.ts",
       "mode": "100644",
-      "blob": "4145202fe27310a636c8990c7ff2b9e22cd2cf7f",
-      "bytes": 59685,
-      "sha256": "8af6db8bb0ba203823e2976c30d9e086d57fb580940b3ff3cc0081e79b0ab4c3"
+      "blob": "64afb45d862b7f15aec3c2a996cb2a891e31c1ab",
+      "bytes": 59722,
+      "sha256": "679cf6302d4e265b1bf5c8417884e3036e40a43ebd4cda99dc394a89a9b7ed42"
     },
     {
       "path": "denovo/packages/sim/src/businesses/selectors.ts",
       "mode": "100644",
-      "blob": "c09b180fe28a7d547ca709319348a019c293a695",
-      "bytes": 55719,
-      "sha256": "d797ca3f29f3ee9371cb223f9ad14342c27d7d10cdc144e9bf824c5dec2159cb"
+      "blob": "925bd50f72b67b25b3b473425f0cac2d25158a27",
+      "bytes": 57710,
+      "sha256": "f67b518f86df86bb488588299520efcac7ff8ea29b394063a444cefde27785e2"
     },
     {
       "path": "denovo/packages/sim/src/businesses/settle.ts",
@@ -238,9 +238,9 @@
     {
       "path": "denovo/packages/sim/src/corporate/reporting.ts",
       "mode": "100644",
-      "blob": "de3ed09c02232210e1a900beb6f76e43da2ff5fc",
-      "bytes": 24850,
-      "sha256": "e0a5eafe408866bbabf01af5ca9bc8865e19713d8356b93f748c2de7ac93e362"
+      "blob": "4a61e811f914b47b21e18f02e060bb0fbf2753bb",
+      "bytes": 24863,
+      "sha256": "e8ebd7b1c8930743dae02f86fa2f05e2523645fb5ef0acd6b2869d2936c4f82b"
     },
     {
       "path": "denovo/packages/sim/src/game/decisions/index.ts",
@@ -3428,8 +3428,8 @@
     "ciCheck": null,
     "nextAction": "Review rA of unit A on the frozen copy r29a; builder b1 of unit B on the main tree (s29-b-brief.md); reviewer r1 of Stage 32 in side copy s32"
   },
-  "parent": "a0d3e0ff3881b37c18a61a614f516b31015b4a98",
+  "parent": "ad630be79dd45bb7d2e2a06e60dbdc2658f8119e",
   "event": "save",
-  "nonce": "bfb61ac2-11f9-491b-84cb-f93139df2137",
-  "recordedAt": "2026-12-24T11:03:13.063Z"
+  "nonce": "8ac27d4e-65ec-4ac5-b15f-37fedf957fc5",
+  "recordedAt": "2026-12-24T11:06:17.915Z"
 }

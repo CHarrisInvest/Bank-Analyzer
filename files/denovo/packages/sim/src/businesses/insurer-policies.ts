@@ -279,3 +279,9 @@ export function stillAppointed(s:GameState,d:Pick<Desk,'appointment'|'exit'>,age
  const a=d.appointment,desk=a&&deskFor(s,a.agency);
  return !!a&&(!!agency.length||!!w?.group.claim||a.share>0&&d.exit===undefined&&!!desk&&desk.exit===undefined);
 }
+/** A close as the company would report it: the luck of the month's claims and the error of their first estimate are not known to it. */
+export function asReported<T extends {work?:Work}>(h:T|undefined){
+ if(!h?.work)return h;
+ const {luck:_,error:_e,...work}=h.work;
+ return {...h,work};
+}

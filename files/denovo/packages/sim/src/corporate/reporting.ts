@@ -1,4 +1,4 @@
-import { details, eliminate, interests } from '../businesses/books';
+import { commissions, details, eliminate, interests } from '../businesses/books';
 import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';

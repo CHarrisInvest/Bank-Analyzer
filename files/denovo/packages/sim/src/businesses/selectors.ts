@@ -4,6 +4,8 @@ import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as
 import {closing,isBanking} from './investment-bank';
 import {insurerBars,insurerTeam,type Desk as InsurerDesk} from './insurer';
 import {heldForPolicyholders,standingOf} from './insurer-capital';
+import {estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
+import {appointable,asReported,ratios,type Book} from './insurer-policies';
 import {underwritingValuation} from './capital-markets-economics';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
@@ -137,12 +139,31 @@ function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: Underwri
 function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
   const q = c.config.insurer, partner = b.terms.route.mode === 'partner', deducted = s.organization.parent?.review?.capital.insurance;
   return {
-    current: d?.history.at(-1), policy: d?.policy, company: b.terms.insurer?.company, state: b.terms.insurer?.state,
+    current: asReported(d?.history.at(-1)), policy: d?.policy, company: b.terms.insurer?.company, state: b.terms.insurer?.state,
+    ...(d?.book ? { book: insurerBook(c, s, d, d.book) } : {}),
     license: { expires: licenseExpiry(b, s.meta.monthIndex), months: q.license.months, filing: q.license.filing, bars: insurerBars(c, s, b) },
     statutory: standingOf(c, s.entityBooks, b.id), levels: q.capital.levels, minimumSurplus: q.license.surplus,
     group: deducted ? { ...deducted, small: !!s.organization.parent?.review?.size.small } : null,
     team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0),
     advice: 'Very large groups only', guidance: INSURER,
+  };
+}
+/** Its policies and claims as the company sees them: nobody knows yet what the open claims will come to. */
+function insurerBook(c: Catalog, s: GameState, d: InsurerDesk, book: Book) {
+  const month = s.meta.monthIndex - 1, ticket = ticketOf(c.config), last = d.history.at(-1)?.work;
+  const market = book.pool.reduce((n, x) => n + x, 0), cohorts = [...book.outside, ...book.agency];
+  const base = sum(cohorts, (x) => x.base), named = (xs: typeof cohorts) => xs.map((x) => ({ month: x.month, policies: x.base / ticket, premium: x.premium, unearned: x.unearned }));
+  return {
+    policies: base / ticket, premium: sum(cohorts, (x) => x.premium), market, share: market ? sum(cohorts, (x) => x.premium) / market : 0,
+    counties: book.counties.map((county, k) => ({ county, market: Number(book.pool[k]), premium: Number(book.own[k]) })),
+    room: last ? { price: last.price, held: last.cause, ceiling: last.ceiling, room: last.room, offered: last.offered, waiting: last.waiting, refused: last.refused } : null,
+    outside: named(book.outside), agency: named(book.agency), appointment: d.appointment ?? null,
+    appointments: s.businesses.cases.filter((x) => x.terms.agency && appointable(s, d, { agency: x.id, share: 1 })).map((x) => x.id),
+    claims: book.accidents.map((a) => {
+      const now = estimate(c.config, a, month), first = estimate(c.config, a, a.month);
+      return { line: a.line, month: a.month, first, estimate: now, developed: now - first, paid: a.paid, reserve: now - a.paid };
+    }),
+    month: ratios(d.history.slice(-1)), year: ratios(d.history.slice(-12)),
   };
 }
 const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: it stays until the last claim is paid, pays its people three months’ severance once, and can then send home all it has left on a new order.';
@@ -152,7 +173,7 @@ export function projectedBusinesses(catalog: Catalog, s: GameState) {
     .map((c) => ({
       ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.underwriter?{underwriting:s.entityBooks?.underwriters?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
-      ...(c.terms.insurer?{insurer:s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1)??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
+      ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -299,9 +320,9 @@ export function businessView(
         constraints.funding=insurer?.paid!==undefined&&!h?.unpaid&&(standingOf(catalog,state.entityBooks,c.id)?.excess??-1)>=0;
         constraints.staffing=!!h?.seats;
         constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
-        // Nothing it could write yet: policies come with the premium book (unit B).
-        constraints.capacity=0;
-        constraints.intake=false;
+        // Premium it could still take on at the last lock, in policies.
+        constraints.capacity=h?.work?policiesOf(catalog.config,h.work.room/factorOf(catalog.config,h.work.price)):0;
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){

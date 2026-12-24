@@ -6,6 +6,7 @@ import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {bankerBars} from './capital-markets';
 import {insurerBars} from './insurer';
+import {nameTaken} from './insurer-policies';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
 import type { Catalog } from '../bank/catalog';
@@ -121,6 +122,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(transfer && (!book.cases.some(x=>x.id===transfer.agent&&x.status==='effective'&&!x.pending&&x.terms.cards?.issuer===transfer.issuer)||
       !state.entityBooks?.services?.desks.some(d=>d.id===transfer.agent&&d.history.at(-1)?.stock)))return reject();
     const insurance=terms.agency;
+    if(nameTaken(state,terms,priorDesk?.id))return reject();
     if(conversion&&insurance?.loans)return reject();
     if(insurance){
       const loans=insurance.loans??[];
