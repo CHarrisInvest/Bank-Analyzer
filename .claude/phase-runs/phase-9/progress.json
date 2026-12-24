@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 636,
+  "sequence": 637,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T09:58:39.003Z"
+    "heartbeat": "2026-12-24T09:58:59.193Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
   "candidate": "3c81fa3ce4e3bf9e25307743a0e7fa94aa42ff37",
@@ -3248,6 +3248,13 @@
       "sha256": "410ef94c62199717b75d591f76d577bb1657546a4695a6c8ebcdb329aa9cef88"
     },
     {
+      "path": "s29-design.md",
+      "mode": "100644",
+      "blob": "dc6add1af0480abd547318ed7c17cae0e6419cfe",
+      "bytes": 13350,
+      "sha256": "e401eb38d89c5dafe2c8b5c20f577efde1fb7449c9052fec20838e4dc62f46fc"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3260,6 +3267,13 @@
       "blob": "524c6f3d5aee967303ad047da2114bc3c25c6666",
       "bytes": 8779,
       "sha256": "54975bec6ed57337d8d41d1f198ef2871dec0a7fc27cd3fb9f077f91557fa03f"
+    },
+    {
+      "path": "s32-design.md",
+      "mode": "100644",
+      "blob": "b8f9bdd70883f0080ba1be3c0686730a91b26409",
+      "bytes": 7865,
+      "sha256": "34f1a2da678b022392a206b390e59117ff45a8d4469a86dc83930c7cfe15a6c1"
     },
     {
       "path": "s32-side-240912.txt",
@@ -3301,9 +3315,9 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "PLANNED",
+    "status": "BUILDING",
     "unit": "A insurer, license, statutory capital",
-    "role": "coordinator",
+    "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 0,
     "checks": [],
@@ -3326,10 +3340,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Unit A builder for Stage 29 on the main tree and the Stage 32 builder in side copy s32"
+    "nextAction": "Builder a1 of Stage 29 unit A on the main tree and builder b1 of Stage 32 in side copy s32 (patches s32-side-*.txt against tree 9b62d9ed). If interrupted, restore, recreate the copy and apply the last patch"
   },
-  "parent": "d9f6db9f23e6545810457561cd31fd761b225ef6",
+  "parent": "6b48b3932ef90dc73312cc0fabe38a1608fe23f9",
   "event": "save",
-  "nonce": "f47b55d0-3b18-4f80-8906-722809ead987",
-  "recordedAt": "2026-12-24T09:58:39.003Z"
+  "nonce": "fa494624-1290-4039-8bc7-ce744c90eeea",
+  "recordedAt": "2026-12-24T09:58:59.193Z"
 }
