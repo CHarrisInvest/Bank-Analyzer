@@ -56,7 +56,7 @@ export function marketBench(config=bankConfig,assets=marketAssets()){
 function year(rows:ReturnType<typeof last>[]){
  const all=rows.flatMap(h=>h.work?[h.work]:[]),total=(f:(w:(typeof all)[number])=>number)=>all.reduce((n,w)=>n+f(w),0),end=need(all.at(-1));
  return {from:need(rows[0]).month,prices:[...new Set(all.map(w=>w.price))],heldBy:[...new Set(all.map(w=>w.cause))],offered:total(w=>w.offered),won:total(w=>w.won),renewed:total(w=>w.renewed),fromTheGroupsAgency:total(w=>w.placed),
-  refused:total(w=>w.refused),cancelled:total(w=>w.cancelled),written:total(w=>w.written),earned:total(w=>w.earned),claims:total(w=>w.incurred[0]+w.incurred[1]),corrected:total(w=>w.developed[0]+w.developed[1]),paid:total(w=>w.paid[0]+w.paid[1]),
+  refused:total(w=>w.refused),cancelled:total(w=>w.cancelled),written:total(w=>w.written),claims:total(w=>w.incurred[0]+w.incurred[1]),corrected:total(w=>w.developed[0]+w.developed[1]),paid:total(w=>w.paid[0]+w.paid[1]),
   commissionInsideTheGroup:total(w=>w.group.commission),inForce:end.force,unearned:end.unearned,reserves:end.reserves,...ratios(rows)};
 }
 /** Three years of policies through outside agents and the group's own agency, the state's formula with them, what changed and why, and the way out to the last claim. */
