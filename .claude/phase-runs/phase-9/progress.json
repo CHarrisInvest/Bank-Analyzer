@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 546,
+  "sequence": 547,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T00:22:58.780Z"
+    "heartbeat": "2026-12-24T00:35:07.686Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "00631753b595924844d2e1354d2c557d56b8801f",
@@ -2940,6 +2940,13 @@
       "sha256": "d24316b0c11992af7ef93c7463e416a6428c17aa0527f05992fadb419a08fc3f"
     },
     {
+      "path": "s28-c-side-0035.txt",
+      "mode": "100644",
+      "blob": "896e4d68f1554b8c1ed23574d88b5107774cf95b",
+      "bytes": 189291,
+      "sha256": "9516a3d59b7d2a0f8a265cdba186e26bddee77ffe9c259b2f08366e85c9f073d"
+    },
+    {
       "path": "s28-c-side-2325.txt",
       "mode": "100644",
       "blob": "a3e8780712630eca9e57f17bc1363e004cfe7026",
@@ -3078,8 +3085,8 @@
     "ciCheck": null,
     "nextAction": "Builder c1 of unit C at work in side copy c (last patch s28-c-side-*.txt against candidate 00631753), with findings 1-3 of rB. Then land it, review unit C, integrate and review the whole stage"
   },
-  "parent": "8646a01de53e55aad6d3b03292b857456001fe18",
+  "parent": "e9e56c4a6eb39b21260f8e44fffda76a932e5907",
   "event": "save",
-  "nonce": "9b8aea4d-a06b-4dd0-a0b3-5ff58b778bcf",
-  "recordedAt": "2026-12-24T00:22:58.780Z"
+  "nonce": "6c74c94e-f60a-4b34-8404-659e91b89a89",
+  "recordedAt": "2026-12-24T00:35:07.686Z"
 }
