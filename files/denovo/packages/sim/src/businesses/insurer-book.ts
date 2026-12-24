@@ -12,7 +12,11 @@ import {MONTHS_PER_YEAR as YEAR} from '../core/time';
 /** Policies written in a month: their premium, the same cover at standard rates, and what is still to be earned. */
 export interface Cohort {month:number;premium:number;base:number;unearned:number}
 /** A month's claims of a line: what they will come to, what was booked for them at first, and what has been paid. Nobody at the company knows the first figure before the last claim is known. */
-export interface Accident {line:InsuredLine;month:number;ultimate:number;booked:number;paid:number}
+export interface Accident {line:InsuredLine;month:number;ultimate:number;booked:number;paid:number;/** One storm, apart from the month's other claims. */storm?:true;cover?:Held}
+/** The cover a storm fell under, and what its reinsurer has paid on it so far. */
+export interface Held {reinsurer:number;retention:number;limit:number;received:number}
+/** What a reinsurer bears of a storm: what is over the retention, up to the limit. */
+export const bears=(x:{retention:number;limit:number},loss:number)=>Math.max(0,Math.min(loss-x.retention,x.limit));
 /** Policies placed by outside agents and by the group's own agency, which keeps a register of its own. */
 export interface Policies {outside:Cohort[];agency:Cohort[];accidents:Accident[]}
 export type Pair=[number,number];
@@ -35,7 +39,7 @@ export const asSeen=(c:Config,xs:readonly Accident[],month:number)=>xs.map(a=>{c
 const dueOn=(c:Config,a:Accident,month:number)=>Math.max(0,Math.min(estimate(c,a,month),Math.round(a.ultimate*reached(c.insurer.claims[a.line].paid,month-a.month)))-a.paid);
 export const claimsDue=(c:Config,xs:readonly Accident[],month:number)=>sum(xs,a=>dueOn(c,a,month));
 const last=(xs:Curve)=>Number(xs.at(-1)?.[0]);
-/** Pays what is due, the oldest claims first, as far as the cash goes; closes a month's claims once all are known and paid. */
+/** Pays what is due, the oldest claims first, as far as the cash goes; closes a month's claims once all are known and paid, and all a reinsurer bears of them has come in. */
 export function payClaims(c:Config,xs:readonly Accident[],month:number,cash:number){
  const paid:Pair=[0,0];
  let left=cash;
@@ -43,7 +47,7 @@ export function payClaims(c:Config,xs:readonly Accident[],month:number,cash:numb
   const now=Math.min(left,dueOn(c,a,month)),i=INSURED_LINES.indexOf(a.line);
   left-=now;paid[i]=Number(paid[i])+now;
   return now?{...a,paid:a.paid+now}:a;
- }).filter(a=>a.paid!==a.ultimate||month-a.month<last(c.insurer.claims[a.line].paid));
+ }).filter(a=>a.paid!==a.ultimate||month-a.month<last(c.insurer.claims[a.line].paid)||a.cover&&bears(a.cover,a.ultimate)!==a.cover.received);
  return {paid,accidents:open};
 }
 export const reservesOf=(c:Config,xs:readonly Accident[],month:number)=>INSURED_LINES.map(line=>sum(xs,a=>a.line===line?estimate(c,a,month)-a.paid:0)) as Pair;
@@ -116,8 +120,8 @@ export function turn(c:Config,opening:Policies,month:number,x:Changes){
  const policies:Policies={outside:stays.cohorts.map(earn),agency:agency.map(earn),accidents:from.accidents};
  return {policies,cancelled,placed:placed?.premium??0,refunds:[left.refund+stays.refund,own.refund] as Pair,earned,covered:coveredBy(policies)};
 }
-/** The month's claims at their first estimate, and what has been learned of the older ones: each correction reaches income once, so that a month's claims end at what they came to. */
-export function claimsOf(c:Config,p:Policies,month:number,covered:number,luck:Pair,error:Pair){
+/** The month's claims at their first estimate, and what has been learned of the older ones: each correction reaches income once, so that a month's claims end at what they came to. Each storm is a claim on property of its own, under the cover in force. */
+export function claimsOf(c:Config,p:Policies,month:number,covered:number,luck:Pair,error:Pair,storms:readonly Pair[]=[],cover?:Omit<Held,'received'>){
  const {mix}=c.insurer.policies,incurred:Pair=[0,0],developed:Pair=[0,0],accidents=p.accidents.slice();
  for(const a of p.accidents){const i=INSURED_LINES.indexOf(a.line);developed[i]=Number(developed[i])+estimate(c,a,month)-estimate(c,a,month-1);}
  for(const [i,line] of INSURED_LINES.entries()){
@@ -125,6 +129,10 @@ export function claimsOf(c:Config,p:Policies,month:number,covered:number,luck:Pa
   if(!ultimate)continue;
   const a:Accident={line,month,ultimate,booked:Math.round(ultimate*Number(error[i])),paid:0};
   accidents.push(a);incurred[i]=estimate(c,a,month);
+ }
+ for(const [ultimate,booked] of storms){
+  const a:Accident={line:'property',month,ultimate,booked,paid:0,storm:true,...(cover?{cover:{reinsurer:cover.reinsurer,retention:cover.retention,limit:cover.limit,received:0}}:{})};
+  accidents.push(a);incurred[0]+=estimate(c,a,month);
  }
  return {accidents,incurred,developed};
 }

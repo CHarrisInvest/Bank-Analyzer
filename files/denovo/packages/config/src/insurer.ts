@@ -33,8 +33,10 @@ const people=z.tuple([pos,count,count]);
  * catalog's advice and has no number here. `capital` holds the statutory risk-based formula: its
  * factors, the share of the total that is the authorized control level, and the two levels above it
  * at which the state expects a plan. `policies`, `agents`, `rule` and `claims` are what it writes, who
- * brings it, when the price moves by itself, and what is claimed. Money is in cents, salaries by the year,
- * other costs by the month.
+ * brings it, when the price moves by itself, and what is claimed. `cover` holds the reinsurers: what each
+ * asks for the loss it expects, the least it takes for a limit, and its chance of failing in a year. `float`
+ * is how the company invests what it holds for policyholders. Money is in cents, salaries by the year, other
+ * costs by the month.
  */
 export const insurerSchema=versioned(1,{
  source:z.string().nonempty(),
@@ -50,6 +52,12 @@ export const insurerSchema=versioned(1,{
  agents:z.strictObject({share,volume:pos,carriers:pos,own:pos,partner:pos}),
  rule:z.strictObject({months:pos,dearer:z.number().positive(),dearest:z.number().positive()}).refine(q=>q.dearest>=q.dearer),
  claims:z.strictObject({property:claims,casualty:claims}),
+ cover:z.strictObject({delay:pos,basis:pos,reinsurers:z.array(z.strictObject({load:z.number().gt(1),least:share,default:share})).min(1)
+  .refine(xs=>xs.every((x,i)=>{const y=xs[i-1];return !y||x.load>y.load&&x.least>=y.least&&x.default<y.default;}))}),
+ /** Buildings behind a dollar of a county's property premium, and the part of the damage to them that insurers pay. */
+ catastrophe:z.strictObject({values:z.number().positive(),insured:share}),
+ float:z.strictObject({classes:z.strictObject({government:z.string().nonempty(),other:z.string().nonempty()}),lot:pos,
+  months:z.strictObject({least:pos,most:pos}).refine(q=>q.most>=q.least),cushion:count}),
 });
 export const insurerConfig=parseConfig('businesses/insurer',insurerSchema,raw);
 /** Catalog 31. */
@@ -64,13 +72,24 @@ const name=z.string().trim().min(1).max(80),yes=z.literal(true);
 export const insurerMandate=z.strictObject({company:name,state:z.string().regex(/^[A-Z]{2}$/),actuary:yes,expires:pos,accepted:z.boolean()});
 /** What the player lets it write: the least it may charge, the most premium in force (cents a year), and the part of its teams' time that policies may take. */
 export const insurerBounds=z.strictObject({price:z.enum(INSURANCE_PRICES),premium:count,utilization:z.number().min(0).max(1)});
-/** Standing terms. `margin` is how many times the required minimum the company keeps when it pays a dividend. Without `writing` it covers nobody. */
-export const insurerPolicy=z.strictObject({mode:z.enum(['manual','policy','delegated']),review:z.boolean(),margin:z.number().min(1).max(10),writing:insurerBounds.optional()});
+/** Where what it holds for policyholders goes: the share put in bonds, the part of them that may be companies' bonds, and the term they are bought at. */
+export const insurerInvestments=z.strictObject({share:z.number().min(0).max(1),other:z.number().min(0).max(1),months:z.int().min(insurerConfig.float.months.least).max(insurerConfig.float.months.most)});
+/** Standing terms. `margin` is how many times the required minimum the company keeps when it pays a dividend. Without `writing` it covers nobody, and without `invest` it buys no bond. */
+export const insurerPolicy=z.strictObject({mode:z.enum(['manual','policy','delegated']),review:z.boolean(),margin:z.number().min(1).max(10),writing:insurerBounds.optional(),invest:insurerInvestments.optional()});
 /** The group's own agency (its case) places this share of its new property and casualty premium with the company. A share of nothing ends the appointment. */
 export const insurerAppointment=z.strictObject({agency:pos,share:z.number().min(0).max(1)});
-export const insurerOrder=z.strictObject({month:count,id:pos,policy:insurerPolicy.optional(),appointment:insurerAppointment.optional()}).refine(o=>[o.policy,o.appointment].filter(Boolean).length===1);
+/**
+ * A year's cover against storms, signed by the player in every mode: the reinsurer's number, what the company
+ * bears of each storm, how much over that the reinsurer bears, the premium, and the property premium it was
+ * priced for, over which its price rises in proportion.
+ */
+export const insurerCover=z.strictObject({reinsurer:pos,retention:pos,limit:pos,premium:pos,basis:pos});
+export const insurerOrder=z.strictObject({month:count,id:pos,policy:insurerPolicy.optional(),appointment:insurerAppointment.optional(),cover:insurerCover.optional()})
+ .refine(o=>[o.policy,o.appointment,o.cover].filter(Boolean).length===1);
 export type InsurerMandate=z.infer<typeof insurerMandate>;
 export type InsurerPolicy=z.infer<typeof insurerPolicy>;
 export type InsurerBounds=z.infer<typeof insurerBounds>;
+export type InsurerInvestments=z.infer<typeof insurerInvestments>;
+export type InsurerCover=z.infer<typeof insurerCover>;
 export type InsurerAppointment=z.infer<typeof insurerAppointment>;
 export type InsurerOrder=z.infer<typeof insurerOrder>;
