@@ -13589,12 +13589,9 @@ load, and tax-equivalent income left out the exempt coupons. Correction
 round 1 of 2 mended both, and a third fault its builder found: a
 forecast refused years after a desk had closed. A second review passed.
 Unit B passed with five findings that block nothing, closed in unit C or
-in STATUS 33. Unit C passed with eight that block nothing: the study's
-causes and funding, 9.28.29's second case, three guards and a generator
-without a test, a partner's share that is now blank where none would
-match the desk, one generator for all desks' issuer failures (34) and
-two slow inherited tests (6). The whole stage: to be filled by the
-coordinator.
+in STATUS 33. Unit C passed with eight findings that block nothing,
+closed in integration or recorded (9.28.29; STATUS 6, 32 and 34). The
+whole stage: to be filled by the coordinator.
 
 **All lines together.** One group with both municipal desks, the
 investment bank, the broker-dealer of catalog 27 and a syndications
@@ -13625,7 +13622,7 @@ and then leaves $163,000 a year, which does not repay its ramp in ten.
 | Investment banking study | 486 of 486 break even within reach, 288 inside $3M–8M of fees; 108 paid back, 54 inside the band, and 36 can be funded, none at the advised $10B. No adverse case |
 | Two ways of reckoning | All 2,916 study cases agree with a worksheet typed by hand |
 | Random play on invented banks | Unit A's builder 440 bank-months, its reviewers 400 and 1,524; unit B's 420 and 950; unit C's builder 726 |
-| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and three of the other four since. Each other survivor is a check made twice, or a clause since removed |
+| Breaking the code on purpose | Unit A's second review 30 of 30 caught; unit B 46 of 48, its review 27 of 31 and the other four since; unit C 31 of 32, its review 27 of 31 and the other four since. Each other survivor is a check made twice, or a clause since removed |
 | W13, three pairs | to be filled by the coordinator |
 | Chain | to be filled by the coordinator |
 | CI | to be filled by the coordinator |
