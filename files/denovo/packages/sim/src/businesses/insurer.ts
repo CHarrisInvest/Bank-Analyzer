@@ -57,8 +57,8 @@ const childOf=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope==
 export const obliged=(h:Close|undefined)=>working(h?.work);
 /** Whether its state has taken an insurer over: it takes on nobody again, gets no money and sends none home. */
 export const seizedAt=(s:Pick<GameState,'entityBooks'>,id:number)=>s.entityBooks?.insurers?.find(d=>d.id===id)?.seized;
-/** A company that could not pay what was due, with no bond left to sell. */
-const broke=(h:Close|undefined)=>!!h&&(h.unpaid>0||!!h.work?.late)&&!holds(h.work?.float);
+/** A company that could not pay what was due, with no bond left to sell. Its people come after its claims, so that where a claim is unpaid they are too. */
+const broke=(h:Close|undefined)=>!!h?.unpaid&&!holds(h.work?.float);
 /** Its people have been paid off, once there was nothing left to do. */
 const paidOff=(exit:number|undefined,h:Close|undefined,before:Close|undefined)=>exit!==undefined&&!!h&&h.month>=exit&&!obliged(h)&&!obliged(before);
 

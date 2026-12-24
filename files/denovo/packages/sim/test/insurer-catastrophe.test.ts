@@ -5,7 +5,7 @@ import {consensusPath} from '../src/macro/outlook';
 import {incomeTotals} from '../src/accounting/selectors';
 import {periodRecord} from '../src/accounting/ledger';
 import {parentCatalog} from '../src/corporate/books';
-import {child,desk,last} from '../bin/insurer';
+import {child,desk} from '../bin/insurer';
 import {marketAssets,marketBench,need,stormAssets,work} from '../bin/insurer-market';
 import {INSURANCE,statutoryAt} from '../src/businesses/insurer-capital';
 import {derivedRng,parseSeed} from '../src/core/rng';

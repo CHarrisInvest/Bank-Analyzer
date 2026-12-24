@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 742,
+  "sequence": 743,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T18:04:06.926Z"
+    "heartbeat": "2026-12-24T18:07:10.453Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "123416d10f02a446a8ec1c93ab65226c9d1ee1e0",
+  "candidate": "f8cfbcbea8afedc4aa0f155634ea86e6eeab6c60",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -266,9 +266,9 @@
     {
       "path": "denovo/packages/sim/src/businesses/insurer.ts",
       "mode": "100644",
-      "blob": "e0e45a4e228db652c1cf79740f0829daef29eabc",
-      "bytes": 28178,
-      "sha256": "094ec3babeeffa347e52a8895a7d42e22de7c76dfd6c7a71a624061fc28a9472"
+      "blob": "255eb2d3255f3ffa17a7ddba5c6c9040d987b3f6",
+      "bytes": 28236,
+      "sha256": "0974ac9b8a1d9bc1da3b0fb6b96e05b381bf64d823ec9dde21768f560358bc42"
     },
     {
       "path": "denovo/packages/sim/src/businesses/lifecycle.ts",
@@ -420,9 +420,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-catastrophe.test.ts",
       "mode": "100644",
-      "blob": "de9ee401b1d6a31779e44b4f94a1c17f94c8a0d3",
-      "bytes": 12542,
-      "sha256": "fc923fc628d9ff800e973d25c4bbb053ec6f93c7451ee6ec2db528fadb0c8840"
+      "blob": "7903524fd94c70a16a7b7cddcf584f872e3623e0",
+      "bytes": 12537,
+      "sha256": "2149a2989a6a44e2d6e5936c803b29f378b01576ec55db33bce5e659b5693078"
     },
     {
       "path": "denovo/packages/sim/test/insurer-cover.test.ts",
@@ -469,16 +469,16 @@
     {
       "path": "denovo/packages/sim/test/insurer-storms.test.ts",
       "mode": "100644",
-      "blob": "d945d0e95a1fdd06f5f753a0b12ab5a171f9ca24",
-      "bytes": 9338,
-      "sha256": "038880da91ff31671220bc9a824b90587a19e00a1b0e909afa0bc18379de78c7"
+      "blob": "ce661aee04533438d90e75f0882e653d3a124741",
+      "bytes": 9317,
+      "sha256": "87f7260a7d67dfb4b58b89531a430809c6fde1bea600c03fd4c8aea6c4d8a2a3"
     },
     {
       "path": "denovo/packages/sim/test/insurer-stress.test.ts",
       "mode": "100644",
-      "blob": "84a97c251140019bdde403c017647f55d516cd39",
-      "bytes": 16634,
-      "sha256": "36aeb8f28afda25a9301ecea905393e2e4165b0d78eb2eff363f8da064a46a03"
+      "blob": "79c3215246cc20e3fef0eef4660c4c8dd8bf8c72",
+      "bytes": 16825,
+      "sha256": "23851e074fd0027087ba518d8ca0dbcadc91e0f2ddf3ef0a6f050fdf1ce0ac7d"
     },
     {
       "path": "denovo/packages/sim/test/insurer-study.test.ts",
@@ -4015,8 +4015,8 @@
     "ciCheck": null,
     "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "a14e31683a002eaeeb1451467b8041757a6fb322",
+  "parent": "a6bbbb2626832657a0c95e5b773e5f85bd2367f8",
   "event": "save",
-  "nonce": "76d99854-b50f-4772-9a62-c7a09d512322",
-  "recordedAt": "2026-12-24T18:04:06.926Z"
+  "nonce": "52a67171-7ca0-49c9-913f-77645c76f020",
+  "recordedAt": "2026-12-24T18:07:10.453Z"
 }

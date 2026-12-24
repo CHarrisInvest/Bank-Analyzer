@@ -58,6 +58,7 @@ describe('its state takes a company over (D2; the owner, 24 December 2026)',()=>
   const all:[string,DecisionPatch][]=[['restart',b.act(s,'restart')],['runoff',b.act(s,'runoff')],['capital',b.fund(s,'capitalize',M)],['one cent',b.fund(s,'capitalize',1)],['dividend',b.fund(s,'distribute',1)],['advance',b.fund(s,'advance',M)],['policy',b.bounds(s)],
    ['conversion',{business:{id:1,month:month(s),action:'convert',counterparty:'lead',bankShare:.4,setupCents:10000000}}],['sale',{business:{id:1,month:month(s),action:'offer',share:1,askingCents:M}}]];
   for(const [name,o] of all)expect(b.allowed(s,o),name).toBe(false);
+  expect(need(engine.businesses(s).cases[0]?.insurer)).toMatchObject({takenOver:m0,license:{bars:expect.arrayContaining(['Taken over by its state'])}});
   expect(engine.insurerCover(s,1,{retention:M,limit:M}).every(o=>!b.allowed(s,{insurer:{id:1,month:month(s),cover:o}}))).toBe(true);
   play(s);sound(s);
   expect(line(s).status).toBe('runoff');expect(desk(s).exit).toBe(m0+1);expect(last(s)).toMatchObject({reason:'runoff',unpaid:0});
@@ -172,7 +173,7 @@ describe('money for its policyholders while the holding company has lost its sta
   const m=month(s)-1,lack=cureOf(tiny.c,s.entityBooks,1,m),x=need(statutoryAt(tiny.c,s.entityBooks,1,m));
   expect(desk(s).seized!==undefined||x.required>M).toBe(true);
   // One cent less would not do.
-  const paid=(n:number)=>{const copy=structuredClone(s.entityBooks);const y=need(copy?.children[0]?.ledger.periods.at(-1));y.closing[c.chart.leafByCode.get('1120')!]!+=n;return need(statutoryAt(tiny.c,copy,1,m)).excess;};
+  const paid=(n:number)=>{const copy=structuredClone(s.entityBooks);const y=need(copy?.children[0]?.ledger.periods.at(-1));const i=c.chart.leafByCode.get('1120') as number;y.closing[i]=Number(y.closing[i])+n;return need(statutoryAt(tiny.c,copy,1,m)).excess;};
   expect(paid(lack)).toBeGreaterThanOrEqual(0);expect(paid(lack-1)).toBeLessThan(0);
  });
  it('not through a takeover: nothing goes in as a cure',()=>{

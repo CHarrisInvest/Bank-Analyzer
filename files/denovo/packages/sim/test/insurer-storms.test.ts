@@ -20,8 +20,8 @@ describe('what strikes a state (D1)',()=>{
  });
  it('strikes neighbors together and leaves every county its own odds: by hand, for three counties in a row',()=>{
   // Two events in five years in each. The first has two centers that may reach it, so half of its nine tenths come from each; the middle one three.
-  const xs=year(row),sets=Object.fromEntries(xs.map(x=>[x.hits.map(h=>h.county).sort().join(''),0]));
-  for(const x of xs)sets[x.hits.map(h=>h.county).sort().join('')]!+=x.rate;
+  const xs=year(row),sets:Record<string,number>={};
+  for(const x of xs){const key=x.hits.map(h=>h.county).sort().join('');sets[key]=(sets[key]??0)+x.rate;}
   // Around county 0: 0 at .18, 1 at .12. Around 1: 0 and 2 at .18, 1 at .12. Around 2: as around 0.
   expect(sets['01']).toBeCloseTo(.12,12);expect(sets['12']).toBeCloseTo(.12,12);expect(sets['012']).toBeCloseTo(.12,12);expect(sets['02']).toBeCloseTo(.06,12);
   expect(sets['0']).toBeCloseTo(.4-.12-.12-.06,12);expect(sets['1']).toBeCloseTo(.4-.36,12);
