@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 714,
+  "sequence": 715,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:06:22.852Z"
+    "heartbeat": "2026-12-24T16:15:26.365Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "07325153942ab3af9ee0392a5adb058677472abc",
+  "candidate": "0935a56c4abef1c8ea34efe27e5b8a2a155b9178",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -378,9 +378,9 @@
     {
       "path": "denovo/packages/sim/test/insurer-float.test.ts",
       "mode": "100644",
-      "blob": "e22012a9e847eaa0f04f6ea26fe24e788793b1c2",
-      "bytes": 23812,
-      "sha256": "862bba209a7abd300d20613ebd908e7361a5c50a2c5178f8153e9c3f0ec73b3d"
+      "blob": "22792350eb57146880a4cda97a16dd582bec423b",
+      "bytes": 24666,
+      "sha256": "09c5bb02bfcce0483417bab25bff78943e5cf3479fd804077ac70ba6bbb57920"
     },
     {
       "path": "denovo/packages/sim/test/insurer-guards.test.ts",
@@ -509,6 +509,13 @@
       "blob": "d4b77b121d3bc80a1fd691d3713bf77e4c4de0fa",
       "bytes": 1807,
       "sha256": "210535289f456e34774ae163c86eb60b18bbb5b16c13d33b2a5cc1e63989f398"
+    },
+    {
+      "path": "owner-approval-process3.md",
+      "mode": "100644",
+      "blob": "54e2b843e8be224e56131892d91919b57f6fb41d",
+      "bytes": 1205,
+      "sha256": "912678fc857f03f427b6cd2df91f83a19f166b8c2a4f964474d3db203544642e"
     },
     {
       "path": "owner-continue-s29.md",
@@ -3762,7 +3769,8 @@
       "Owner, 24 December 2026, \"Handle open questions as recommended\": the state takes over an insurer whose capital ends a month under 70% of the legal minimum (unit D); and in later stages a small, contained fix after a failed review is followed by a recheck of the changes and a fresh final verdict, not a whole-stage review. See owner-answers-takeover-rechecks.md.",
       "Owner, 24 December 2026: while the holding company standing is lost the parent may add capital to the insurer alone, up to its legal minimum; every other subsidiary keeps the rule there is. Unit D of Stage 29. See owner-answer-fhc-support.md.",
       "Correction round 1 of Stage 29 landed on unit B by a three-way merge, tested together (166 insurer and entity tests). Default to log: a capital payment too small to cure settles and the close suspends the insurer, as 9.28.19; unit C makes that change first.",
-      "Owner, 24 December 2026, \"I approve all three, with those limits, and the temporary branch\": re-review limited to a fix and what it touches unless it changes how money or capital is calculated or what is saved; records checked by script outside the review gate; full suites on GitHub from a temporary branch that is never merged (claude/festive-fermi-f6josb). The final chain, W13, unit reviews and the round limit stand. See owner-approval-process2.md."
+      "Owner, 24 December 2026, \"I approve all three, with those limits, and the temporary branch\": re-review limited to a fix and what it touches unless it changes how money or capital is calculated or what is saved; records checked by script outside the review gate; full suites on GitHub from a temporary branch that is never merged (claude/festive-fermi-f6josb). The final chain, W13, unit reviews and the round limit stand. See owner-approval-process2.md.",
+      "Owner, 24 December 2026, \"I approve this change, proceed as recommended\": one full independent review a stage once it is all built; an early unit review only where a unit sets how money, capital or saves work; the shared tools and the GitHub suite after every unit. From units C and D of Stage 29. See owner-approval-process3.md."
     ],
     "assumptions": [
       "W8 unused for Stage 29. Agents play no game on supplied data. Frozen: s29-checklist.md, s32-checklist.md.",
@@ -3785,10 +3793,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Review rB: recheck of correction round 1 and full review of unit B in frozen copy r29b; builder c1 of unit C on the main tree (s29-c-brief.md); Stage 32 correction round 1 in side copy s32"
+    "nextAction": "Review rB of unit B and round 1 finishes (frozen copy r29b). Builder c1 of unit C on the main tree; when it hands in: GitHub suite, then unit D, then the whole-stage review of 29. Stage 32: when its round 1 hands in, GitHub suite, then it waits in its side copy for its full review at landing"
   },
-  "parent": "83c231e4459b238e3f9cb3f7368c3e89ef2abbc6",
+  "parent": "89129cc85796f5c4c4a718b3526857415cb18ca8",
   "event": "save",
-  "nonce": "bab68ffd-1090-45ac-8897-26cbbbc69c69",
-  "recordedAt": "2026-12-24T16:06:22.852Z"
+  "nonce": "60a9a5eb-7c4e-4dbc-98dc-999f363a40f3",
+  "recordedAt": "2026-12-24T16:15:26.365Z"
 }

@@ -283,11 +283,20 @@ describe('saves with bonds (E8)',()=>{
    x=>{need(ladder(x)[0]).par++;},x=>{need(ladder(x)[0]).rate+=1e-5;},x=>{need(ladder(x)[0]).due++;},x=>{need(ladder(x)[0]).kind=need(ladder(x)[0]).kind==='other'?'government':'other';},x=>{ladder(x).pop();},x=>{ladder(x).push(G(month(x)+3,0));},
    x=>{delete last(x).work?.float;},x=>{delete need(desk(x).policy).invest;},x=>{need(desk(x).policy.invest).share=.9;},x=>{for(const h of desk(x).history)if(h.policy.invest)h.policy={...h.policy,invest:{...h.policy.invest,share:.7}};},
    x=>{child(x).tax.dtaUnrealizedLosses++;},
+   // Told alike in the totals: a cent of the Treasury's called a company's three months ago, a coupon out in its tenth digit, and a bill left unpaid with cash there to pay it.
+   x=>{F(x,3).held[0]--;F(x,3).held[1]++;},x=>{need(ladder(x)[0]).rate+=1e-10;},
+   x=>{const h=last(x),{ledger}=child(x),close=need(ledger.periods.at(-1)).closing,at=(k:string)=>c.chart.leafByCode.get(k) as number;h.paid--;h.unpaid++;for(const v of [ledger.balances,close]){v[at('1120')]=Number(v[at('1120')])+1;v[at('2320')]=Number(v[at('2320')])-1;}},
   ];
   const base=engine.load(engine.save(s));
   expect(invalidInsurers(c,structuredClone(base),false,false)).toBe(false);
   for(const f of changes){const x=structuredClone(base);f(x);if(!invalidInsurers(c,x,false,false))expect(()=>engine.load(engine.save(x)),f.toString()).toThrow();}
  },20000);
+ it('keeps a save of the month the group’s agency first places policies, with bonds held',()=>{
+  const s=b.withAgency(fresh());
+  sign(s,b.appoint(s,.5));twins(s,2);
+  expect(desk(s).history.slice(-2).map(h=>h.work?.placed??0).some(Boolean)).toBe(true);
+  expect(two(need(work(s).float).held)).toBeGreaterThan(0);
+ });
  it.each(['runoff','capitalize','distribute','advance','staffing'])('signs its terms and %s in one month, in either turn',name=>{
   const other=(s:GameState):DecisionPatch=>name==='runoff'?b.act(s,'runoff'):name==='staffing'?{modes:{staffing:'policy'}}:b.fund(s,name as 'capitalize',name==='distribute'?1000:50000000,1);
   for(const turn of [0,1]){
