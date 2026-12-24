@@ -2,21 +2,21 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 573,
+  "sequence": 574,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T02:54:04.620Z"
+    "heartbeat": "2026-12-24T02:56:07.965Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
-  "candidate": "7eca3b6e297f2ef8ef26921f9dfe74bd27450e9e",
+  "candidate": "036b3941c146303eeaf9670bf40897b4f45d378b",
   "files": [
     {
       "path": "denovo/README.md",
       "mode": "100644",
-      "blob": "382bbd8e1bb81f12fb18bc1d80a203011f8ba549",
-      "bytes": 534441,
-      "sha256": "2e11ed255abd036396076ad4020b2524303a91c8bac8fcda7fc9ab2d9673a113"
+      "blob": "022a6d360d92eec2dea2b7d2c578253bb148600f",
+      "bytes": 536663,
+      "sha256": "85124c84038243e96ecbed20f6dfa499c59f56f75278aebc862d9a42fda4ecbf"
     },
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -3330,8 +3330,8 @@
     "ciCheck": null,
     "nextAction": "Fresh builder f2 at work on round 2 of 2 (s28-fix2.md). Then fresh whole-stage re-review. If that fails, stop and report to the owner"
   },
-  "parent": "a547a40ec69a1491293bdd3e3f70b1f04a6bc76e",
+  "parent": "0c394ef12fdda63a884146852112dab4d2df1fac",
   "event": "autosave",
-  "nonce": "492afcba-5d17-466a-9a67-cea5f53488c9",
-  "recordedAt": "2026-12-24T02:54:04.620Z"
+  "nonce": "e12de314-fb10-4118-96f8-f368fc5e47bc",
+  "recordedAt": "2026-12-24T02:56:07.965Z"
 }
