@@ -1,0 +1,324 @@
+diff --git a/denovo/packages/sim/bin/capital-markets-group.ts b/denovo/packages/sim/bin/capital-markets-group.ts
+new file mode 100644
+index 00000000..db58fa4c
+--- /dev/null
++++ b/denovo/packages/sim/bin/capital-markets-group.ts
+@@ -0,0 +1,69 @@
++/**
++ * Every line that deals, places or leads in one group on an invented bank with other banks and
++ * counties around it: a municipal department and a syndications desk at the bank; a municipal
++ * company, an investment bank and a retail broker-dealer (catalog 27) under one financial holding
++ * company. No shipped data and no real company.
++ */
++import {bankConfig,CRA_RATINGS,PLATFORMS,PLATFORM_TIERS,type BusinessTerms} from '@denovo/config';
++import {createEngine,type DecisionPatch,type GameState} from '../src/index';
++import {exposure} from '../src/businesses/powers';
++import {company,need,terms as department} from './capital-markets';
++import {owned} from './dealer';
++import {terms as banker} from './investment-bank';
++import {legalOf,terms as syndications} from './syndications';
++import {markets,setup} from './treasury';
++import {team} from './wealth';
++import {fixtureAssets} from '../test/macro-fixture';
++import {lockTermPipeline,participantIndustry} from '../test/syndication-funding';
++
++/** Among the other banks are three with money for a part of a credit the desk leads. */
++export const engine=createEngine(bankConfig,{assets:{...fixtureAssets(),industry:participantIndustry(),markets},checkInvariants:true});
++export const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
++export function sign(s:GameState,o:DecisionPatch){
++ const r=engine.submitDecisions(s,o);
++ if(!r.ok)throw Error(JSON.stringify([s.meta.monthIndex,o,r,s.businesses.cases.map(b=>[b.terms.line,b.status]),s.businesses.events.at(-1)]));
++}
++/** Case numbers, in the order the lines are filed. */
++export const IDS={department:1,company:2,banker:3,dealer:4,syndications:5} as const;
++const LINES:BusinessTerms[]=[department,company,banker,{line:'brokerDealer',wealth:owned,route:team},syndications];
++/** What each subsidiary is given in its months of funding, cents. */
++const FUNDS=[[IDS.company,300000000,3],[IDS.banker,800000000,4],[IDS.dealer,150000000,1]] as const;
++
++export function openGroup(seed=setup.seed){
++ const s=engine.newGame({...setup,seed,charter:'national'});
++ sign(s,{modes:{securities:'manual',funding:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},filings:{bhc:true}});
++ play(s,4);
++ // Two offerings: investors take only so much of a new holding company at once, and it has three subsidiaries to fund.
++ for(let i=0;i<2;i++){
++  const price=need(engine.common(s).prices.find(p=>p.action==='placement')?.quote).price;
++  sign(s,{common:{action:'placement',authorized:true,issuer:2,shares:45000000,price,minimum:1,settle:s.meta.monthIndex+2}});
++  play(s,4);
++ }
++ // Examiners find nothing wrong for as long as a test does not say otherwise.
++ s.supervision.ratings.fill(1);s.cra.ratings[0]=CRA_RATINGS.indexOf('outstanding')+1;
++ s.supervision.nextExam=400;s.supervision.reportDue=-1;
++ s.technology.tiers[PLATFORMS.indexOf('digital')]=PLATFORM_TIERS.indexOf('standard');
++ sign(s,{filings:{fhc:true}});play(s,2);
++ for(const t of LINES){sign(s,{business:{id:s.businesses.next,month:s.meta.monthIndex,action:'launch',terms:t}});play(s);}
++ const given=new Map<number,number>(),done=new Set<number>(),from=s.meta.monthIndex;
++ while(done.size<LINES.length){
++  const month=s.meta.monthIndex,spent=s.businesses.cases.find(b=>b.status==='expired');
++  if(month>from+40)throw Error(JSON.stringify([s.businesses.cases.map(b=>[b.terms.line,b.status]),s.businesses.events.slice(-4)]));
++  if(spent)sign(s,{business:{id:spent.id,month,action:'renew'}});
++  else for(const b of s.businesses.cases)if(b.status==='effective'&&!done.has(b.id)){
++   const fund=FUNDS.find(([id])=>id===b.id),n=given.get(b.id)??0;
++   if(fund&&n<fund[2]){sign(s,{entityOrders:[{id:b.id,month,action:'capitalize',amount:fund[1]}]});given.set(b.id,n+1);}
++   else{sign(s,{entityOrders:[{id:b.id,month,action:'commit',amount:exposure(b.terms.route)}]});done.add(b.id);}
++   break;
++  }
++  play(s);
++ }
++ play(s,5);
++ return s;
++}
++/** A borrower who asks the bank's lenders for so many legal limits in the coming month, at a rate the other banks will take a part at. */
++export function credit(s:GameState,limits:number){
++ const p=engine.catalog.loans.findIndex(l=>l.id==='ci_term'),{material}=s.bank.loans;
++ lockTermPipeline(engine.catalog,s,p);
++ material.forming[p]=material.pending[p]=Math.floor(legalOf(s)*limits);
++}
+diff --git a/denovo/packages/sim/bin/run.ts b/denovo/packages/sim/bin/run.ts
+index de02a293..e3e2a217 100644
+--- a/denovo/packages/sim/bin/run.ts
++++ b/denovo/packages/sim/bin/run.ts
+@@ -1195,8 +1195,10 @@ while (ran < months && state.status === 'active') {
+     const start = performance.now();
+     console.log(`Replay ${state.meta.seed} ${assets.dataVersion} ${ran} ${engine.hash(state)}`);
+     if(!state.businesses.cases.length) {
+-      const {beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
+-      const idle=beforeSyndications(state);
++      const {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust}=await import("../test/previous-books");
++      const prior=beforeUnderwriting(state);
++      console.log("Without underwriting accounts",ran,engine.hash(prior));
++      const idle=beforeSyndications(prior);
+       console.log("Without syndication accounts",ran,engine.hash(idle));
+       console.log("Without swap accounts",ran,engine.hash(beforeSwaps(idle)));
+       console.log("Without trust accounts",ran,engine.hash(beforeTrust(beforeSwaps(idle))));
+diff --git a/denovo/packages/sim/test/capital-markets-together.test.ts b/denovo/packages/sim/test/capital-markets-together.test.ts
+new file mode 100644
+index 00000000..34e4c0a4
+--- /dev/null
++++ b/denovo/packages/sim/test/capital-markets-together.test.ts
+@@ -0,0 +1,96 @@
++/**
++ * Every line that deals, places or leads, in one group at once (catalog 20, 27, 32 and 33; 9.28): each
++ * client, fee, cost and holding stands on the books of one of them, and is there once.
++ */
++import {beforeAll,describe,expect,it} from 'vitest';
++import {leafOf} from '../src/accounting/coa';
++import {spreadMultiple} from '../src/bank/securities-book';
++import type {GameState} from '../src/index';
++import {need,take as takeMunicipal} from '../bin/capital-markets';
++import {credit,engine,IDS,openGroup,play,sign} from '../bin/capital-markets-group';
++import {take} from '../bin/investment-bank';
++import {desk as syndicate,last as led} from '../bin/syndications';
++
++const c=engine.catalog,at=(code:string)=>leafOf(c.chart,code);
++let saved:Uint8Array;
++beforeAll(()=>{
++ const s=openGroup();
++ sign(s,{modes:{staffing:'manual'},syndications:{month:s.meta.monthIndex,id:IDS.syndications,policy:{mode:'manual',lead:true,hold:c.config.syndications.hold.standard,fee:c.config.syndications.fees[1]}}});
++ saved=engine.save(s);
++},20000);
++const open=()=>engine.load(saved);
++const desks=(s:GameState)=>need(s.entityBooks?.underwriters),child=(s:GameState,id:number)=>s.entityBooks?.children.find(x=>x.scope===id);
++const close=(s:GameState,id:number)=>need(desks(s).find(d=>d.id===id)?.history.at(-1));
++const add=<T>(xs:readonly T[],f:(x:T)=>number)=>xs.reduce((n,x)=>n+f(x),0);
++/** Clients the flow could send at the month's spreads, one or two a desk, numbered through as the market numbers them. */
++function clients(s:GameState,i:number){
++ const wide=(id:number,spread:number,by:number)=>Math.round(1e6*spread*(1+by*(spreadMultiple(c,close(s,id).rates)-1)))/1e6,month=s.meta.monthIndex,first=month*1000+1;
++ const {department,company,banker}=IDS;
++ close(s,company).offers=[{issuer:first,kind:'underwriting',security:'go',qualified:true,par:150000000,months:120,spread:wide(company,.006,.25)}];
++ close(s,banker).offers=[i%2?{issuer:first+1,kind:'placement',security:'corporate',qualified:false,par:3000000000,months:84,spread:wide(banker,.015,.25)}
++   :{issuer:first+1,kind:'underwriting',security:'corporate',qualified:false,par:600000000,months:120,spread:wide(banker,.01,.25)},
++  {issuer:first+2,kind:'advice',security:'company',qualified:false,par:2500000000,months:6,spread:.026}];
++ close(s,department).offers=[{issuer:first+3,kind:'underwriting',security:'go',qualified:true,par:300000000,months:120,spread:wide(department,.006,.25)}];
++}
++function order(s:GameState,ids:readonly number[]){
++ for(const id of ids)sign(s,{underwriting:{id,month:s.meta.monthIndex,takes:close(s,id).offers.map(x=>id===IDS.banker?take(x):takeMunicipal(x))}});
++}
++
++describe('a department, a municipal company, an investment bank, a broker-dealer and a syndications desk of one group',()=>{
++ it('book each client, fee, cost and holding once, on the books that signed, and go on the same after every reload',()=>{
++  let s=open(),leads=0,signed=0;
++  const seen=new Map<number,number>(),ids=[IDS.department,IDS.company,IDS.banker];
++  for(let i=0;i<8;i++){
++   clients(s,i);order(s,ids);if(i%3===0)credit(s,2);
++   const month=s.meta.monthIndex,copy=engine.load(engine.save(s)),packet=engine.loadForecast(engine.forecastPacket(s));
++   if(i===4)expect(engine.forecast(packet,{months:3})).toEqual(engine.forecast(s,{months:3}));
++   play(s);play(copy);
++   expect(engine.hash(copy)).toBe(engine.hash(s));
++   s=copy;
++   const record=(l:GameState['bank']['ledger'])=>need(l.periods[month-(l.firstPeriod??-1)]),own=(id:number)=>child(s,id)?.ledger??s.bank.ledger;
++   for(const id of ids){
++    const h=close(s,id),r=record(own(id)),x=child(s,id);
++    for(const d of h.deals){expect(seen.has(d.mandate.issuer)).toBe(false);seen.set(d.mandate.issuer,id);}
++    expect([r.closing[at('1350')],-Number(r.activity[at('7188')]),-Number(r.activity[at('7189')]),-Number(r.activity[at('4227')])-Number(r.activity[at('4228')])].map(v=>Number(v)+0)).toEqual([h.inventory,h.fee,h.trading,h.interest]);
++    // A subsidiary's whole bill is its own desk's.
++    if(x)expect(Number(r.activity[at('8110')])+Number(r.activity[at('8390')])).toBe(h.cost+h.execution+h.payout);
++    signed+=h.deals.length;
++   }
++   // The broker-dealer of catalog 27 has customers and no mandate, no holding and no fee of these.
++   const retail=record(own(IDS.dealer));
++   expect(['1350','7187','7188','7189'].map(code=>Number(retail.activity[at(code)])+0)).toEqual([0,0,0,0]);
++   // The agent's fee is the syndications desk's alone, and what it leads is lent by the bank and by no other line.
++   expect(-Number(record(s.bank.ledger).activity[at('7187')])+0).toBe(led(s).fee);
++   leads+=led(s).led.length;
++   // The group weighs each subsidiary's holdings beside the department's, once.
++   const items=(xs:readonly {id:string;exposure:number}[])=>add(xs.filter(x=>x.id.startsWith('underwriting:')),x=>x.exposure);
++   expect(items(need(s.bank.capital).items)).toBe(close(s,IDS.department).inventory);
++   const group=need(s.organization.parent?.review).capital;
++   expect([group.period,items(group.items)]).toEqual([month,add(ids,id=>close(s,id).inventory)]);
++   const totals=(scope:'bank'|'consolidated')=>engine.statements(s,{scope,span:'month'}).income.totals,outside=add(need(s.entityBooks).children,x=>-add([...record(x.ledger).activity.entries()].filter(([k])=>c.chart.leaves[k]?.code.startsWith('7')),([,v])=>v));
++   expect(totals('consolidated').noninterestIncome-totals('bank').noninterestIncome).toBe(outside);
++  }
++  expect(signed).toBeGreaterThan(20);
++  expect(leads).toBeGreaterThan(0);
++  expect(ids.every(id=>close(s,id).inventory>0)).toBe(true);
++  // The accounts by line: each has its own fees and its own people, and the lines add up to the group.
++  const view=engine.profitability(s,{method:'revenue',span:'month'});
++  expect(add(view.health,x=>x.net)).toBe(view.statement.income.totals.netIncome);
++  for(const [id,line] of [[IDS.department,'muniDealer'],[IDS.company,'muniDealerCompany'],[IDS.banker,'investmentBank']] as const){
++   const h=close(s,id),x=child(s,id),row=need(engine.profitability(s,{method:'revenue',span:'month',...(x?{entity:x.id}:{})}).health.find(r=>r.name===line));
++   expect([row.fees,row.direct]).toEqual([h.fee+h.trading,h.cost+h.execution+h.payout]);
++  }
++ });
++ it('leave the broker-dealer, the syndications desk and the bank as they are, whatever the subsidiaries’ clients do',()=>{
++  const s=open(),quiet=open();
++  for(let i=0;i<5;i++){
++   for(const x of [s,quiet]){clients(x,i);if(i%2===0)credit(x,2);}
++   order(s,[IDS.company,IDS.banker]);
++   play(s);play(quiet);
++  }
++  expect(close(s,IDS.banker).inventory).toBeGreaterThan(0);
++  expect(add(need(desks(s).find(d=>d.id===IDS.banker)).history,h=>h.fee)).toBeGreaterThan(0);
++  const same=(f:(x:GameState)=>unknown)=>expect(f(s)).toEqual(f(quiet));
++  same(x=>x.bank);same(syndicate);same(x=>x.entityBooks?.services);same(x=>child(x,IDS.dealer));same(x=>desks(x).find(d=>d.id===IDS.department));same(x=>x.credit);same(x=>x.industry);
++ });
++});
+diff --git a/denovo/packages/sim/test/economy-game.test.ts b/denovo/packages/sim/test/economy-game.test.ts
+index 10c653bc..364e8a19 100644
+--- a/denovo/packages/sim/test/economy-game.test.ts
++++ b/denovo/packages/sim/test/economy-game.test.ts
+@@ -1,5 +1,5 @@
+ import {beforeCards} from './pre-card-layout';
+-import {beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
++import {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+ import { bankConfig, macroModelConfig, standinConfig } from '@denovo/config';
+ import { describe, expect, it } from 'vitest';
+ import { credit, debit, post, impactBetween, createEngine, cycleEffects, marketDepositRate, marketRatesFromMacro, marketRatesOf, money, NO_CYCLE, readSaveHeader, type GameState, type NewGameSetup } from '../src/index';
+@@ -299,8 +299,8 @@ describe('golden hashes, with an economy', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('443c4ac310a51528');
+-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('443c4ac310a51528');
++    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at24)).toBe('ac55b6b3e9439ff5');
+     const v65at24 = beforeCards(v95at24);
+     expect(engine.hash(v65at24)).toBe('697710a90a4f77f2');
+@@ -335,10 +335,12 @@ describe('golden hashes, with an economy', () => {
+     Reflect.deleteProperty(prior24, 'organization');
+     expect(engine.hash(prior24)).toBe('ee05e50148507a99');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('29f46ab9a9e11f49');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('29f46ab9a9e11f49');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('af493b8d9fe27a7f');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"fc170f0174f421b5"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('af493b8d9fe27a7f');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('fc170f0174f421b5');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"babd537e526ea01c"`);
+     engine.advance(state, { target: { months: 96 }, stopOn: [] });
+     expect(state.meta.monthIndex).toBe(120);
+     // 2026-12-17, v65. Empty schedules and seven unused leaves only.
+@@ -347,8 +349,8 @@ describe('golden hashes, with an economy', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('6c666d5cec736fb9');
+-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('6c666d5cec736fb9');
++    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at120)).toBe('4ae6e0022eca71d5');
+     const v65at120 = beforeCards(v95at120);
+     expect(engine.hash(v65at120)).toBe('7ab1e770a601a958');
+@@ -383,10 +385,12 @@ describe('golden hashes, with an economy', () => {
+     Reflect.deleteProperty(prior120, 'organization');
+     expect(engine.hash(prior120)).toBe('9db34d538795c85d');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('59be3dbec5abde9a');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('59be3dbec5abde9a');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('4081e8d364565b8f');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"cd4a03b81043b99f"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('4081e8d364565b8f');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('cd4a03b81043b99f');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"53a984cba11f6664"`);
+   });
+ });
+ 
+diff --git a/denovo/packages/sim/test/save.test.ts b/denovo/packages/sim/test/save.test.ts
+index 3b6cb4d8..a1ab7bc2 100644
+--- a/denovo/packages/sim/test/save.test.ts
++++ b/denovo/packages/sim/test/save.test.ts
+@@ -1,5 +1,5 @@
+ import {beforeCards} from './pre-card-layout';
+-import {beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
++import {beforeUnderwriting,beforeSyndications,beforeSwaps,beforeTrust,beforeCorrespondent,previousBooks} from './previous-books';
+ import { bankConfig, cohortsConfig, depositProducts, securitiesConfig } from '@denovo/config';
+ import fc from 'fast-check';
+ import { describe, expect, it } from 'vitest';
+@@ -450,8 +450,8 @@ describe('golden hashes', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('df0a2cec108db559');
+-    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('df0a2cec108db559');
++    const v95at24=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at24)).toBe('96bc19998ee0f6bb');
+     const v65at24 = beforeCards(v95at24);
+     expect(engine.hash(v65at24)).toBe('c2f6e439113aeb78');
+@@ -486,10 +486,12 @@ describe('golden hashes', () => {
+     Reflect.deleteProperty(prior24, 'organization');
+     expect(engine.hash(prior24)).toBe('d030e302c0d4d34c');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('1859e0e9bad264aa');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('1859e0e9bad264aa');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('6d0fc3979c11bd26');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"0276bf8ed27ce625"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('6d0fc3979c11bd26');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('0276bf8ed27ce625');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"c62f3c57eb6ef05e"`);
+     engine.submitDecisions(state, { orders: [{ kind: 'sell', classIndex: 1, share: 0.25 }], securitiesPolicy: { maturityMonths: 60 } });
+     engine.advance(state, { target: { months: 96 }, stopOn: [] });
+     expect(state.meta.monthIndex).toBe(120);
+@@ -500,8 +502,8 @@ describe('golden hashes', () => {
+     // 2026-12-19 9.10, v81. Only appended marketing and holding positions.
+     // 2026-12-20 v96, 9.18. Remove just the unused settlement leaves to recover v95.
+     // 2026-12-20 9.24, exact prior payload without three unused leaves.
+-    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(state))))).toBe('5ad4498416c04987');
+-    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(state))));
++    expect(engine.hash(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))))).toBe('5ad4498416c04987');
++    const v95at120=beforeCorrespondent(beforeTrust(beforeSwaps(beforeSyndications(beforeUnderwriting(state)))));
+     expect(engine.hash(v95at120)).toBe('56858e13e6a262dc');
+     const v65at120 = beforeCards(v95at120);
+     expect(engine.hash(v65at120)).toBe('0b22f28b99c8ee7a');
+@@ -539,10 +541,12 @@ describe('golden hashes', () => {
+     Reflect.deleteProperty(prior120, 'organization');
+     expect(engine.hash(prior120)).toBe('85336a890ab000fb');
+     // 2026-12-21. Before the four empty customer trading columns, retain the Stage 24 pin.
+-    expect(engine.hash(beforeSwaps(beforeSyndications(state)))).toBe('7162424a807fe19b');
++    expect(engine.hash(beforeSwaps(beforeSyndications(beforeUnderwriting(state))))).toBe('7162424a807fe19b');
+     // 2026-12-21 9.26. Before the two empty syndication columns (2377, 7187), retain the Stage 25 pin.
+-    expect(engine.hash(beforeSyndications(state))).toBe('6390585f5865f438');
+-    expect(engine.hash(state)).toMatchInlineSnapshot(`"577a22e89655d60d"`);
++    expect(engine.hash(beforeSyndications(beforeUnderwriting(state)))).toBe('6390585f5865f438');
++    // 2026-12-24 9.28. Before the five empty underwriting columns (1350, 4227, 4228, 7188, 7189), retain the Stage 26 pin.
++    expect(engine.hash(beforeUnderwriting(state))).toBe('577a22e89655d60d');
++    expect(engine.hash(state)).toMatchInlineSnapshot(`"a6519f3edd973694"`);
+   });
+ });
+ 
