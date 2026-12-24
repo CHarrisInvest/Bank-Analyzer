@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 616,
+  "sequence": 617,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T08:03:10.707Z"
+    "heartbeat": "2026-12-24T08:16:36.935Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "c0d15a7722203d1806c622b3cafa32c445094c94",
@@ -3486,6 +3486,13 @@
       "sha256": "415de02c5f4408ee9434e93a363a2e8979e4c018f7917f91acdb30859c9d9601"
     },
     {
+      "path": "s28-w13.json",
+      "mode": "100644",
+      "blob": "8f8272678302974e7777686dacf7e864c182d15c",
+      "bytes": 5634,
+      "sha256": "d0eaaf421a7871a0530a272c91f9eb402c068e41f8f553259602e8fe8f0a4fe5"
+    },
+    {
       "path": "s29-unit0-brief.md",
       "mode": "100644",
       "blob": "bbd0504aa7311b2ab1d59e6700e7d624eafbfe93",
@@ -3517,6 +3524,13 @@
       {
         "id": "s28-w13",
         "command": "three alternating pairs of pnpm sim:run --months 120 --budgets --strict",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s28-w13.json"
+      },
+      {
+        "id": "s28-verify-1",
+        "command": "pnpm verify",
         "result": "running"
       }
     ],
@@ -3577,10 +3591,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "W13 running alone (scratch w13-28). Then the chain once, records, READY_TO_PUSH, commit, publish"
+    "nextAction": "The one full chain is running through capture (checks/s28-verify-1 in the session directory). Inspect its end.json before anything else"
   },
-  "parent": "7d651ba5af9ea4b5ac491928bf17e7de7cc7dd97",
+  "parent": "f784cc02352af24e2a35f696b78a5a393241c366",
   "event": "save",
-  "nonce": "2b86ae10-e7fb-4677-a8b1-2cc52df31686",
-  "recordedAt": "2026-12-24T08:03:10.707Z"
+  "nonce": "796a11e8-51a5-47f4-a995-eaec91ac1cd9",
+  "recordedAt": "2026-12-24T08:16:36.935Z"
 }
