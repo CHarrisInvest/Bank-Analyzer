@@ -130,7 +130,7 @@ describe('the last records of a company that has ended (E8)',()=>{
  it.each([['with outside agents alone',false],['with an agency of the group beside them',true]] as const)('proves the storm it last faced by where the policies its state handed over lie, %s',(_name,agent)=>{
   let s=x.writer(terms,750_000_000,{premium:30*M},{mode:'manual'});on(s,5);
   if(agent){s=x.withAgency(s);on(s);calm(s);x.sign(s,x.appoint(s,.5));on(s,3);expect(work(s).placed).toBeGreaterThan(0);}
-  storms={[month(s)]:[[120*M,120*M]]};on(s);
+  storms={[month(s)]:[[60*M,60*M]]};on(s);
   const {force}=work(s);expect(desk(s).seized).toBe(month(s)-1);expect(last(s).unpaid).toBeGreaterThan(0);expect(force).toBeGreaterThan(0);
   on(s);
   const {places,estate}=last(s),before=(y:GameState)=>need(need(desk(y).history.at(-2)).work);
