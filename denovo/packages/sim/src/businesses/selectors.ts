@@ -2,10 +2,9 @@ import {inventory as swapInventory,registration} from './swap-book';
 import {volumes} from './swaps';
 import {bankerStanding,bookOf,engagementsOf,offersOf,team,capitalOf,type Desk as UnderwritingDesk} from './capital-markets';
 import {closing,isBanking} from './investment-bank';
-import {insurerBars,insurerTeam,type Desk as InsurerDesk} from './insurer';
-import {heldForPolicyholders,standingOf} from './insurer-capital';
-import {estimate,factorOf,policiesOf,sum,ticketOf} from './insurer-book';
-import {appointable,asReported,premiumByCounty,ratios,type Book} from './insurer-policies';
+import {processingLine} from '@denovo/config';
+import {servicesBehind,servicesOwed} from './data-services';
+import {servicesQuote,servicesView} from './data-services-economics';
 import {underwritingValuation} from './capital-markets-economics';
 import {discharged} from './agency-license';
 import {allotment,feeOf,permits} from './capital-markets-book';
@@ -79,19 +78,17 @@ function subsidiary(c: Catalog, s: GameState, id: number) {
   const cash = Number(x.ledger.balances[leafOf(c.chart, c.roles.cash)]);
   const due = row?.order?.action === 'advance' ? row.order.amount : 0;
   const retained = -Number(x.ledger.balances[c.chart.retainedEarnings]);
-  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.insurers?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
-  const available = Math.max(0, cash - x.tax.payable - due - unpaid - (row?.collateral ?? 0) - heldForPolicyholders(c, x.ledger.balances));
-  const company = standingOf(c, s.entityBooks, id), margin = s.entityBooks?.insurers?.find((d) => d.id === id)?.policy.margin ?? 1;
-  // An insurer pays out only what is over the player's own margin on its required minimum.
-  const spare = company?.required ? Math.max(0, company.surplus - Math.ceil(margin * company.required)) : Infinity;
+  const unpaid = s.entityBooks?.services?.desks.find((d) => d.id === id)?.history.at(-1)?.unpaid ?? s.entityBooks?.servicing?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? s.entityBooks?.underwriters?.find(d=>d.id===id)?.history.at(-1)?.unpaid ?? 0;
+  const processing = servicesOwed(s.entityBooks, id, s.meta.monthIndex - 1);
+  const available = Math.max(0, cash - x.tax.payable - due - unpaid - processing - (row?.collateral ?? 0));
   return {
     cash,
     available,
     due,
     retained,
-    // A capital markets subsidiary or an insurer that has wound down gives back all it has; a broker-dealer at work, nothing.
-    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.insurer)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
-      s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained, spare)),
+    // A capital markets subsidiary that has wound down gives back all it has; a broker-dealer at work, nothing.
+    distributionCeiling: s.businesses.cases.some(b=>b.id===id&&(b.terms.underwriter||b.terms.dataServices)&&b.status==='runoff'&&discharged(s,b,s.meta.monthIndex))?available:
+      s.businesses.cases.some(b=>b.id===id&&isDealer(b.terms))?0:Math.max(0, Math.min(available, retained)),
     id: x.id,
     owner: x.owner,
     since: x.since,
@@ -135,52 +132,13 @@ function underwritingView(c: Catalog, s: GameState, b: BusinessCase, d: Underwri
     guidance: 'Clients ask each month and wait one month for an answer. Taking a mandate is a firm commitment: the desk buys the whole issue at the coupon fixed when it signs and sells what investors take. Bonds left over stay on the books of the entity that signed, at market, and lose value when rates or spreads rise. Rarely, an issuer fails while the desk still holds its bonds, which are then worth 60 cents on the dollar. General obligations are always allowed, revenue issues only while the bank is well capitalized, and nothing else. The spread is earned once, at closing. The team is paid with a mandate or without one. A lift-out brings a signed team and no clients: it joins after the usual hiring lag, hears of the same market as a team the bank hires, and the portable clients, disputes and attrition of its terms add nothing here. A policy or a department head signs only inside the largest commitment, the inventory limit and the least spread set here, and nothing while they are zero. One issue may take a quarter of the capital of the entity that signs, and all of them half: the bank’s total capital, or a subsidiary’s own equity. Size advice locks nothing. Renew the clearing agreement separately and restart after a suspension. To close the business, stop its intake: what is held is sold and the team is paid three months’ severance once. What a subsidiary has left can then be sent back to the holding company on a new order. Forecasts bring no new clients and no failures.',
   };
 }
-/** The board weighs one payment against the holding company's equity (`governance/consent.ts`): at its limit it also needs confidence to spare. */
-function firstPayment(c: Catalog, b: BusinessCase) {
-  if (b.terms.route.mode === 'buy') return '';
-  const { costLimit, concern, remove } = c.config.governance, amount = c.config.insurer.license.surplus + exposure(b.terms.route);
-  const millions = (cents: number) => '$' + (Math.ceil(cents / 1e7) / 10).toFixed(1) + ' million';
-  return ' The board turns down any one payment over ' + Math.round(100 * costLimit) + '% of the holding company’s equity, and the first may not be split: on these terms it is ' + millions(amount) + ', so a group needs at least ' + millions(amount / costLimit) + ' of equity to form the company, and more while the board’s confidence is under ' + (concern + remove) + '. This is the board’s own rule, not a condition of the license.';
-}
-/** Catalog 31 as the player sees it: the license, the capital a state asks of the company itself, and what the group's own capital gives up for it. */
-function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk | undefined) {
-  const q = c.config.insurer, partner = b.terms.route.mode === 'partner', deducted = s.organization.parent?.review?.capital.insurance;
-  return {
-    current: asReported(d?.history.at(-1)), policy: d?.policy, company: b.terms.insurer?.company, state: b.terms.insurer?.state,
-    ...(d?.book ? { book: insurerBook(c, s, d, d.book) } : {}),
-    license: { expires: licenseExpiry(b, s.meta.monthIndex), months: q.license.months, filing: q.license.filing, bars: insurerBars(c, s, b) },
-    statutory: standingOf(c, s.entityBooks, b.id), levels: q.capital.levels, minimumSurplus: q.license.surplus,
-    group: deducted ? { ...deducted, small: !!s.organization.parent?.review?.size.small } : null,
-    team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0),
-    advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b),
-  };
-}
-/** Its policies and claims as the company sees them: nobody knows yet what the open claims will come to. */
-function insurerBook(c: Catalog, s: GameState, d: InsurerDesk, book: Book) {
-  const month = s.meta.monthIndex - 1, ticket = ticketOf(c.config), last = d.history.at(-1)?.work;
-  const own = premiumByCounty(s, d, book, month), market = book.pool.reduce((n, x) => n + x, 0), cohorts = [...book.outside, ...book.agency];
-  const base = sum(cohorts, (x) => x.base), named = (xs: typeof cohorts) => xs.map((x) => ({ month: x.month, policies: x.base / ticket, premium: x.premium, unearned: x.unearned }));
-  return {
-    policies: base / ticket, premium: sum(cohorts, (x) => x.premium), market, share: market ? sum(cohorts, (x) => x.premium) / market : 0,
-    counties: book.counties.map((county, k) => ({ county, market: Number(book.pool[k]), premium: Number(own[k]) })),
-    room: last ? { price: last.price, held: last.cause, ceiling: last.ceiling, room: last.room, offered: last.offered, waiting: last.waiting, refused: last.refused } : null,
-    outside: named(book.outside), agency: named(book.agency), appointment: d.appointment ?? null,
-    appointments: s.businesses.cases.filter((x) => x.terms.agency && appointable(s, d, { agency: x.id, share: 1 })).map((x) => x.id),
-    claims: book.accidents.map((a) => {
-      const now = estimate(c.config, a, month), first = estimate(c.config, a, a.month);
-      return { line: a.line, month: a.month, first, estimate: now, developed: now - first, paid: a.paid, reserve: now - a.paid };
-    }),
-    month: ratios(d.history.slice(-1)), year: ratios(d.history.slice(-12)),
-  };
-}
-const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, three times its surplus, the 5,000 policies each team can look after, and what the state’s formula still allows. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: it stays until the last claim is paid, pays its people three months’ severance once, and can then send home all it has left on a new order.';
 export function projectedBusinesses(catalog: Catalog, s: GameState) {
   return s.businesses.cases
     .filter((c) => !['cancelled', 'refused'].includes(c.status))
     .map((c) => ({
       ...(c.terms.syndication?{syndications:s.entityBooks?.syndications?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.underwriter?{underwriting:s.entityBooks?.underwriters?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
-      ...(c.terms.insurer?{insurer:asReported(s.entityBooks?.insurers?.find(d=>d.id===c.id)?.history.at(-1))??null,statutory:standingOf(catalog,s.entityBooks,c.id)}:{}),
+      ...(c.terms.dataServices?{dataServices:s.entityBooks?.dataServices?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.swap?{swaps:s.entityBooks?.swaps?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       ...(c.terms.arranger?{securitization:s.entityBooks?.trusts?.find(d=>d.id===c.id)?.history.at(-1)??null}:{}),
       interbank:s.entityBooks?.services?.desks.find(d=>d.id===c.id)?.history.at(-1)?.interbank??null,
@@ -276,7 +234,7 @@ export function businessView(
             ? catalog.config.authority.shortMonths
             : catalog.config.authority.newMonths,
       })),
-      breakEven: equipmentLines.includes(p.id)?leaseCurves(catalog,installation(catalog)):p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
+      breakEven: p.id===processingLine?servicesQuote({catalog,markets},state):equipmentLines.includes(p.id)?leaseCurves(catalog,installation(catalog)):p.id==="sba"?sweep(catalog):p.id==="servicing"?servicingQuote(catalog.config.servicing):templateQuote(catalog, state, p, markets),
       basis:
         'If available, minimum team at local pay or reference partner, including a dedicated platform. Signed price, ramp, overhead and payback belong to the funded desk.',
     })),
@@ -285,7 +243,7 @@ export function businessView(
       const p = profile(catalog, c.terms.line);
       const cash = liquidity(catalog, state, p);
       const bars = powers(catalog, regional, state, p, c.terms.route.mode);
-      bars.push(...agencyBars(state,c),...insurerBars(catalog,state,c),...wealthBars(catalog,state,c));
+      bars.push(...agencyBars(state,c),...wealthBars(catalog,state,c));
       if (providerDue(state,c)) bars.push('Outside provider will terminate at the next lock');
       const entity = subsidiary(catalog, state, c.id);
 
@@ -321,15 +279,14 @@ export function businessView(
         constraints.capacity=h?.evidence.slots??0;
         constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
       }
-      const insurer=state.entityBooks?.insurers?.find(d=>d.id===c.id);
-      if(c.terms.insurer){
-        const h=insurer?.history.at(-1);
-        constraints.funding=insurer?.paid!==undefined&&!h?.unpaid&&(standingOf(catalog,state.entityBooks,c.id)?.excess??-1)>=0;
-        constraints.staffing=!!h?.seats;
-        constraints.operational=!!h&&!h.reason&&!state.incidents.tail;
-        // Premium it could still take on at the last lock, in policies.
-        constraints.capacity=h?.work?policiesOf(catalog.config,h.work.room/factorOf(catalog.config,h.work.price)):0;
-        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.capacity>0;
+      const processor=state.entityBooks?.dataServices?.find(d=>d.id===c.id),service=c.terms.dataServices?servicesView({catalog,markets},state,c,processor):null;
+      if(service){
+        const h=processor?.history.at(-1);
+        constraints.funding=!!processor&&!servicesBehind(state,c.id);
+        constraints.staffing=!!h?.book.people;
+        constraints.operational=!!h&&!h.input.reason;
+        constraints.capacity=Math.max(0,service.capacity.accounts-service.capacity.spoken);
+        constraints.intake=constraints.authority&&constraints.operational&&constraints.funding&&constraints.staffing&&constraints.capacity>0;
       }
       const trust=state.entityBooks?.trusts?.find(d=>d.id===c.id);
       if(c.terms.arranger){
@@ -453,9 +410,9 @@ export function businessView(
             signed:(state.settings.participationOrders??[]).map(x=>({...x})),month:agent.history.at(-1)?.purchase??null,
             authority:'The rule advises. It orders nothing: each purchase needs the player’s own order for that part in that month, in every mode. It refuses nothing: an order the player signs outside the rule is carried out as signed, and the rule says which limit it lies outside.'}:null,
           guidance:'The desk leads a credit larger than the bank will hold. The bank keeps its hold out of the legal lending limit and the panel takes the rest at closing. The agent fee is earned once on what is placed. The piece kept stays a loan of the bank, with its allowance and capital. The desk collects for the participants and remits each month less the servicing fee. Losses are shared in proportion. A smaller hold places more and earns more fees on less balance sheet. Size advice and the customer derivatives link lock nothing. Renew the agreement separately and restart after a suspension. The purchase rule proposes terms for parts of other banks’ loans on offer, inside its limits: how much of one part, how weak a credit, how hard a look and how much in all. It proposes nothing while the desk is suspended or running off. Nothing is bought without an order for that part in that month, in any mode. The order is the player’s own: one outside the rule is carried out as signed, and the rule says which limit it lies outside. Forecasts lead no new credit and buy only what is already signed. A led credit that pays is projected repaid with its cohort. One that is behind is held where it stands: a forecast projects neither its cure nor its loss, and sells only collateral already awaiting sale. A forecast has no other banks in it: a part of another bank’s loan is bought only as the month is played, and one already held is projected to pay on its terms.'}}:{}),
+        ...(service?{dataServices:service}:{}),
         ...(c.terms.underwriter&&!isBanking(c.terms.line)?{underwriting:underwritingView(catalog,state,c,underwriter)}:{}),
         ...(isBanking(c.terms.line)?{banking:bankingView(catalog,state,c,underwriter)}:{}),
-        ...(c.terms.insurer?{insurer:insurerView(catalog,state,c,insurer)}:{}),
         ...(c.terms.swap?{swaps:{current:swaps?.history.at(-1),valuation:swapValue(),
           recommended:totalAssets(catalog,state.bank.ledger.balances)>=catalog.config.swaps.advice,policy:swaps?.policy,book:swaps?.book,
           inventory:swapInventory(catalog,state),advice:catalog.config.swaps.advice,

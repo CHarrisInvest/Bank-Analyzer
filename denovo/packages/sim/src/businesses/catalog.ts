@@ -2,7 +2,6 @@ import { parseConfig, type AccountClass, type BankConfig } from '@denovo/config'
 import { businessLineSchema, type BusinessLine, type LaunchMode } from '@denovo/config/businesses';
 import type { ChartOfAccounts } from '../accounting/coa';
 import { businessId } from '../core/ids';
-import { INSURANCE } from './insurer-capital';
 
 /** The family owns the permitted combinations. A route here never implies legal clearance. */
 export interface BusinessEngine {
@@ -519,27 +518,5 @@ function investmentBank(bank:BankConfig,chart:ChartOfAccounts){
    const x=bank.securities.classes.find(x=>x.id===q.bond),at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.callReport?.line;
    if(at(String(line.accounts.fees))!=='RI 5.d.(2)'||at(String(line.accounts.coupons))!=='RI 1.e')throw Error('Expected RI 5.d.(2) and RI 1.e');
    if(!x||x.sector!=='corporate'||x.tax!=='taxable'||q.flow.kinds.some(k=>k.kind==='underwriting'&&k.security==='corporate'&&k.months.some(n=>n<x.minMaturityMonths||n>x.maxMaturityMonths)))throw Error('Unsupported corporate class '+q.bond);
-  }}]])});
-}
-import {insurerLine} from '@denovo/config';
-/** Catalog 31. An insurer of a financial holding company, licensed by its home state and held to statutory capital. Its scale is advice in words: no number is invented for it. */
-export function registerInsurers(bank:BankConfig,chart:ChartOfAccounts){
- const q=bank.insurer,p=bank.authority.profiles.find(p=>p.id===insurerLine),kpis=['policies','earned','lossRatio','expenseRatio','combinedRatio','surplus','statutory'];
- if(!p||p.power!=='insurance'||p.entity!=='fhc_sub')throw Error('Missing insurer authority');
- const accounts={cash:bank.coa.roles.cash,unearned:INSURANCE.unearned,reserves:INSURANCE.reserves,earned:INSURANCE.earned,claims:INSURANCE.claims,commissions:INSURANCE.commissions};
- return businessCatalog([{schemaVersion:1,id:p.id,name:'Insurance underwriting',family:'insurer',entity:p.entity,
-  legalGates:[{kind:'structure',value:'fhc',message:'Financial holding company required'},{kind:'license',value:'insurance',message:'State insurance license and statutory capital required'}],approvals:[],
-  licenses:[{name:'insurance',cost:q.license.filing/100,delayMonths:q.license.months}],
-  recommendation:{note:p.note},launchModes:Object.fromEntries(p.modes.map(mode=>[mode,{oneTimeCost:0,
-  delayMonths:mode==='partner'?bank.authority.shortMonths:bank.authority.newMonths,rampMonths:0}])),
-  products:[],accounts,volumeMetric:'policies',revenueModel:{engine:'insurer',params:{}},
-  staffing:{templateId:'insurer'},costs:{fixed:{platform:q.platform.own/100},perUnit:{},steps:[]},capital:{method:'statutory'},
-  macroFactors:[],synergies:[],addons:[],kpis,exit:{valuationBasis:'book',cycleSensitivity:bank.profit.cycleDiscount}}],bank,chart,{
-  templates:new Map([['insurer',['riskOfficer','opsSpecialist']]]),approvals:[],macro:[],engines:new Map([['insurer',{family:'insurer',entities:['fhc_sub'],
-  modes:['partner','build','liftout','buy'],metric:'policies',products:[],
-  accounts:{cash:'asset',unearned:'liability',reserves:'liability',earned:'noninterestIncome',claims:'noninterestExpense',commissions:'noninterestExpense'},
-  effects:[],kpis,validate(line){
-   const at=(code:string)=>bank.coa.accounts.find(a=>a.code===code)?.y9c?.line;
-   if(at(String(line.accounts.earned))!=='HI 5.d.(4)'||at(String(line.accounts.claims))!=='HI 7.d')throw Error('Expected HI 5.d.(4) and HI 7.d');
   }}]])});
 }

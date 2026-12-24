@@ -17,10 +17,10 @@ export function appointments(t: AgencyContract, m: number) {
     ...(backup ? [{ carrier: backup.carrier, share: primary ? backup.share : 1 }] : []),
   ];
 }
-export function licenseExpiry(b: Pick<BusinessCase, 'terms' | 'relicensing'>, month: number) {
+export function licenseExpiry(b: BusinessCase, month: number) {
   return (
     b.relicensing?.findLast((r) => r.granted && r.due <= month)?.evidence.expires ??
-    (b.terms.agency ?? b.terms.insurer)?.expires ??
+    b.terms.agency?.expires ??
     0
   );
 }
@@ -116,9 +116,6 @@ export interface InsuranceInput {
   interrupted: boolean;
   media: number;
   leads: number;
-  // The group's own insurer, once it has appointed this agency: its share of the
-  // new property and casualty premium, and how much more it can cover this month.
-  company?: { name: string; share: number; room: number };
   annuity: {
     source: number;
     premium: number;
@@ -223,19 +220,7 @@ type Prior = {
   annuityClaim: number;
   primaryAnnuityClaim: number;
   primaryClaim: number;
-  company?: Bill;
 };
-/** What the group's own insurer pays this agency and its partner for the policies it holds with it, cents. Part of the agency's own figures, never beside them. */
-export interface Bill {
-  gross: number;
-  billed: number;
-  immediate: number;
-  claim: number;
-  collected: number;
-  reversal: number;
-  clawback: number;
-  returned: number;
-}
 export function insuranceClose(
   c: BankConfig,
   t: AgencyContract,
@@ -267,24 +252,16 @@ export function insuranceClose(
     cancelledPremium = 0,
     transferredPremium = 0;
   const received = new Map<string, number>();
-  const own = x.company;
-  let left = own?.room ?? 0,
-    ownBase = 0,
-    ownClawback = 0,
-    ownReturned = 0;
-  const place = (r: Policy, units: number, renew: boolean, premium = round(units * unit)) => {
+  const place = (r: Policy, units: number, renew: boolean) => {
     if (units <= 0) return;
-    const commission = splitCents(premium, r.rate);
+    const premium = round(units * unit),
+      commission = splitCents(premium, r.rate);
     const count = premium / r.ticket;
     if (renew) renewals += count;
     else admitted += count;
     placed += premium;
     base += commission;
     if (r.carrier === t.carrier) primary += commission;
-    if (own && r.carrier === own.name) {
-      ownBase += commission;
-      left -= premium;
-    }
     received.set(r.carrier, (received.get(r.carrier) ?? 0) + premium);
     rows.push({ ...r, units, premium, commission, effective: h.month });
   };
@@ -312,13 +289,9 @@ export function insuranceClose(
         else eligible += r.premium / r.ticket;
         lapsed += (r.premium - premium) / r.ticket;
         const carrier = carriers.find((v) => v.carrier === r.carrier) ?? carriers[0];
-        // The group's insurer renews what it still has room for. The rest go to another carrier.
-        const kept = own && own.share && r.carrier === own.name ? Math.min(remaining, left / unit) : 0;
-        const rest = round(remaining * unit) - round(kept * unit);
-        if (kept) place(r, kept, true);
-        if (carrier && remaining > kept) {
-          if (r.carrier !== carrier.carrier) replaced += (kept ? rest : premium) / r.ticket;
-          place({ ...r, carrier: carrier.carrier }, remaining - kept, true, rest);
+        if (carrier && remaining) {
+          if (r.carrier !== carrier.carrier) replaced += premium / r.ticket;
+          place({ ...r, carrier: carrier.carrier }, remaining, true);
         }
       } else {
         const removed = r.premium - premium;
@@ -328,12 +301,7 @@ export function insuranceClose(
         if (ended) terminatedLoans += removed / r.ticket;
         const unexpired = (r.effective + 12 - h.month) / 12;
         refund += round(removed * unexpired);
-        const returned = round((r.commission - commission) * unexpired);
-        clawback += splitCents(returned, r.share);
-        if (own && r.carrier === own.name) {
-          ownClawback += returned;
-          ownReturned += splitCents(returned, r.share);
-        }
+        clawback += splitCents(round((r.commission - commission) * unexpired), r.share);
         if (remaining) rows.push({ ...r, units: remaining, premium, commission });
       }
     }
@@ -341,10 +309,7 @@ export function insuranceClose(
     for (const part of t.mix) {
       const product = q.products[part.product],
         ticket = round(product.premium * price);
-      const casualty = product.license === 'casualty';
-      const taken = own && own.share && casualty ? Math.min(k.won * part.share * own.share, left / unit) : 0;
-      const sellers = taken ? [{ carrier: own?.name ?? '', share: 0 }, ...carriers] : carriers;
-      for (const v of sellers) {
+      for (const v of carriers) {
         const make = (units: number, loan: number | null) =>
           place(
             {
@@ -363,11 +328,7 @@ export function insuranceClose(
             units,
             false,
           );
-        const amount = !taken
-          ? k.won * part.share * v.share
-          : v.share
-            ? (k.won * part.share - taken) * v.share
-            : taken;
+        const amount = k.won * part.share * v.share;
         if (!t.loans) make(amount, null);
         else for (const loan of available) make(amount / available.length, loan.id);
       }
@@ -378,7 +339,6 @@ export function insuranceClose(
       const add = splitCents(premiums, q.contingency);
       bonus += add;
       if (carrier === t.carrier) primary += add;
-      if (own && carrier === own.name) ownBase += add;
     }
   const premium = rows.reduce((n, r) => n + r.premium, 0);
   const accounts = rows.reduce((n, r) => n + r.premium / r.ticket, 0);
@@ -435,24 +395,6 @@ export function insuranceClose(
   const collected = due - reversal;
   const income = billed - reversal - clawback;
   const payout = splitCents(collected + immediate, q.payout);
-  // The insurer's part of each figure above, so that both books say the same.
-  const company = own && bill();
-  function bill(): Bill {
-    const due = prior?.company?.claim ?? 0;
-    const invoiced = splitCents(ownBase, share);
-    const paid = splitCents(invoiced, q.collection);
-    const back = x.interrupted ? due : splitCents(due, q.dispute);
-    return {
-      gross: ownBase,
-      billed: invoiced,
-      immediate: paid,
-      claim: invoiced - paid,
-      collected: due - back,
-      reversal: back,
-      clawback: ownClawback,
-      returned: ownReturned,
-    };
-  }
   const business = rows.reduce(
     (n, r) =>
       n + (['commercial', 'benefits', 'credit', 'debt'].includes(r.product) ? r.premium / r.ticket : 0),
@@ -523,7 +465,6 @@ export function insuranceClose(
     annuityIncome: annuityBill - annuityCredit,
     income,
     payout,
-    ...(company ? { company } : {}),
     cash: collected + immediate - clawback,
     acquisition,
     ltv,

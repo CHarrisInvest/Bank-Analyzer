@@ -63,16 +63,6 @@ export function requirements(catalog: Catalog, window: Window) {
   return sizeRules(catalog, window.december, window.quarters, average);
 }
 
-/**
- * The capital the states require of the group's insurers covers policyholders and nobody else, so the
- * group does not count it (the owner, 23 December 2026: 9.29). Half comes out of Tier 1, all of it common
- * equity, and half out of Tier 2; what Tier 2 cannot give comes out of Tier 1. An odd cent is Tier 1's.
- */
-export function insuranceDeduction(required: number, tier2: number) {
-  const second = Math.max(0, Math.min(Math.floor(required / 2), tier2));
-  return { required, tier1: required - second, tier2: second };
-}
-
 export function consolidatedCapital(catalog: Catalog, books: Books, bank: CapitalPosition, basis: CapitalBasis,
   parentDta: CapitalBasis['dta'], averageAssets: number, targets: Targets) {
   const rules = catalog.config.capital;
@@ -92,11 +82,8 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     if (item.id === 'otherAssets') return { ...item, exposure: item.exposure + other - held };
     return item;
   }), ...unsold],books.preferred,books.subordinated,catalog.config.instruments.aggregate);
-  const { items, riskWeightedAssets: rwa, deducted, deductedTimingDta } = base;
-  const insurance = insuranceDeduction(books.insurance ?? 0, base.tier2);
-  const cet1 = base.cet1 - insurance.tier1, tier1 = base.tier1 - insurance.tier1, tier2 = base.tier2 - insurance.tier2, totalCapital = tier1 + tier2;
-  // The insurers' own assets stay in the exposures and are weighed like any others. What leaves Tier 1 leaves the leverage ratio's assets too.
-  const leverageAssets = averageAssets - deducted - insurance.tier1;
+  const { items, riskWeightedAssets: rwa, tier1, cet1, tier2, totalCapital, deducted, deductedTimingDta } = base;
+  const leverageAssets = averageAssets - deducted;
   const exposures = items.reduce((sum,i) => sum + (i.offBalance ? 0 : i.exposure),0);
   if (exposures !== group.assets + basis.allowance - basis.excludedFromAssets - deducted ||
       group.equity !== books.parent.equity+(books.bankPreferred??0) || advance < 0) throw new Error('HC-R does not reconcile');
@@ -112,7 +99,7 @@ export function consolidatedCapital(catalog: Catalog, books: Books, bank: Capita
     (id === 'leverage' ? leverageRatio : id === 'cet1' ? cet1Ratio ?? Infinity : totalRatio ?? Infinity) < targets[id]);
   return { period: bank.period, totalAssets: group.assets, tangibleEquity: group.equity,
     tangibleEquityRatio: group.assets > 0 ? group.equity / group.assets : null, common, accumulatedOciIncluded: bank.accumulatedOciIncluded,
-    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), ...(insurance.required?{insurance}:{}), allowance: basis.allowance,
+    deductedLossCarryforwardDta: dta.lossCarryforward, deductedTimingDta, ...(base.deductedInvestments?{deductedInvestments:base.deductedInvestments}:{}), allowance: basis.allowance,
     cet1, tier1, tier2, totalCapital, items, riskWeightedAssets: rwa, leverageAssets, cet1Ratio, tier1Ratio, totalRatio, leverageRatio,
     buffer, minimumMet: (buffer === null || buffer >= 0) && leverageRatio >= minimum.leverage, targets, missed };
 }

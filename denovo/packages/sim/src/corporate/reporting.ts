@@ -1,4 +1,4 @@
-import { commissions, details, eliminate, interests } from '../businesses/books';
+import { details, eliminate, interests } from '../businesses/books';
 import { adjustedShares,dividendScale } from './register';
 import {preferredCost} from './terms';
 import { shares } from './dividends';
@@ -209,8 +209,7 @@ function schedules(state:GameState,catalog: Catalog, ledger: Ledger, rows: Close
    .flatMap(d=>d.history.filter(h=>h.agency&&h.month>=first.period&&h.month<=last.period));
   if(insurance.length){
     const prefix=consolidated?'HI':'RI';
-    // What the group's own insurer paid its agencies left both sides on consolidation.
-    const total=insurance.reduce((n,h)=>n+h.revenue,0)-(combined?rows.reduce((n,r)=>n+commissions(state.entityBooks,r.period).commission,0):0);
+    const total=insurance.reduce((n,h)=>n+h.revenue,0);
     const direct=insurance.reduce((n,h)=>n+(h.agency?.annuityIncome??0),0);
     const move=(line:string,amount:number)=>{
       const i=lines.findIndex(r=>r.line===prefix+' '+line);

@@ -223,12 +223,11 @@ export const BANK_ORDERS = 20;
 export const BANK_MANDATES = 21;
 /** Whether an issuer whose securities a capital markets desk still holds fails. */
 export const ISSUER_FAILURES = 22;
-/**
- * Entities 3 to 6 of the events stream (5 is a reinsurer's failure): the claims of an insurer's month, how
- * far its first estimate of them misses, and whether a hired team's old company keeps their customers.
- */
-export const INSURED_CLAIMS = 3;
-export const INSURER_ESTIMATES = 4;
-export const INSURER_DISPUTE = 6;
+/** A processor for other banks (catalog 40), on the events stream: who asks for bids, conversions that slip, outages of its own, what its clients do and which pay late. */
+export const SERVICE_REQUESTS = 8;
+export const CONVERSIONS = 9;
+export const SERVICE_OUTAGES = 10;
+export const SERVICE_CLIENTS = 11;
+export const LATE_CLIENTS = 12;
 export const PARTNER_MONTH = 10_000;
 export const PARTNER_RECORD = 20_000_000;

@@ -3,7 +3,7 @@ import {syndications} from './syndications';
 import {swaps} from './swaps';
 import {capitalMarkets} from './capital-markets';
 import {investmentBank} from './investment-bank';
-import {insurerConfig} from './insurer';
+import {dataServices} from './data-services';
 import {securitization} from './securitization';
 import {merchant} from './merchant';
 import {baas} from './baas';
@@ -145,8 +145,8 @@ export interface BankConfig {
   readonly capitalMarkets:typeof capitalMarkets;
   /** Catalog 32's own figures: all securities, placements and advice. */
   readonly investmentBank:typeof investmentBank;
-  /** Catalog 31: an insurer of a financial holding company, its license, statutory capital and team. */
-  readonly insurer:typeof insurerConfig;
+  /** Catalog 40: a subsidiary that keeps other banks' books. */
+  readonly dataServices:typeof dataServices;
   readonly syndications:typeof syndications;
   readonly securitization:typeof securitization;
   readonly equipment:typeof equipmentConfig;
@@ -262,7 +262,7 @@ export const bankConfig: BankConfig = {
   swaps,
   capitalMarkets,
   investmentBank,
-  insurer:insurerConfig,
+  dataServices,
   syndications,
   securitization,
   equipment:equipmentConfig,

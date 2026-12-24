@@ -1,6 +1,5 @@
 import { loanRecordsProblem } from './loan-records';
 import { businessProblem } from '../businesses/validation';
-import { outsideMarket } from '../businesses/insurer-policies';
 import { commonProblem } from '../corporate/common-validation';
 import { valuationProblem } from '../corporate/valuation-validation';
 import {financeProblem} from '../corporate/instrument-validation';
@@ -307,7 +306,6 @@ function stateProblem(catalog: Catalog, header: SaveHeader, state: GameState, re
     const untied = marketFailures(markets, industry, state.markets, state.industry, 1, state.franchise);
     if (untied.length > 0) return { code: 'corrupt', message: `the save does not tie out: ${untied[0]}` };
   }
-  if (!header.projection && outsideMarket(markets?.assets, state)) return { code: 'corrupt', message: 'the insurer of the save covers another market' };
   const loansWrong = loanRecordsProblem(catalog, state, industry, markets, !!header.projection);
   if (loansWrong) return { code: 'corrupt', message: loansWrong };
   if (state.franchise) {

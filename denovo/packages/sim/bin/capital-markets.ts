@@ -3,7 +3,7 @@
  * the holding company, each opened through the month runner. No shipped data and no real issuer.
  */
 import {bankConfig,CRA_RATINGS,type BankConfig,type BusinessTerms,type UnderwriterOrder,type UnderwriterPolicy} from '@denovo/config';
-import {createEngine,type DecisionPatch,type EngineAssets,type GameState} from '../src/index';
+import {createEngine,type DecisionPatch,type GameState} from '../src/index';
 import {ledgerBalance} from '../src/bank/bank';
 import type {Mandate} from '../src/businesses/capital-markets-book';
 import {exposure} from '../src/businesses/powers';
@@ -24,8 +24,8 @@ export const desk=(s:GameState,i=0)=>need(s.entityBooks?.underwriters?.[i]);
 export const last=(s:GameState)=>need(desk(s).history.at(-1));
 export const child=(s:GameState)=>need(s.entityBooks?.children.find(x=>x.scope===desk(s).id));
 
-export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAssets=fixtureAssets()){
- const engine=createEngine(config,{...(moving?{assets}:{}),checkInvariants:true});
+export function bench(config:BankConfig=bankConfig,moving=false){
+ const engine=createEngine(config,{...(moving?{assets:fixtureAssets()}:{}),checkInvariants:true});
  const play=(s:GameState,months=1)=>engine.advance(s,{target:{months},stopOn:[]});
  function sign(s:GameState,o:DecisionPatch){
   const r=engine.submitDecisions(s,o);
@@ -35,7 +35,7 @@ export function bench(config:BankConfig=bankConfig,moving=false,assets:EngineAss
  /** A bank that keeps a quarter of its assets in cash, with a holding company and an offering behind it where the line needs one. */
  function opening(parent=false,seed=setup.seed){
   const {rates,...rest}=setup;
-  const s=engine.newGame({...rest,...(moving?{}:{rates}),...(moving&&assets.markets?{homeCounty:0}:{}),seed,charter:'national'});
+  const s=engine.newGame({...rest,...(moving?{}:{rates}),seed,charter:'national'});
   sign(s,{modes:{securities:'manual',funding:'manual'},spareCash:'reserves',securitiesPolicy:{targetCashShareOfAssets:.25},...(parent?{filings:{bhc:true}}:{})});
   if(!parent){play(s);return s;}
   play(s,4);

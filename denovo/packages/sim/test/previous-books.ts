@@ -87,19 +87,3 @@ export function beforeUnderwriting(s: GameState) {
   return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
     periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
 }
-
-// 24 December 2026, 9.29. Prove all eleven insurance columns idle: what agents, reinsurers and prepaid cover owe, premiums not earned,
-// reserves, what reinsurers are owed, premiums earned and ceded, claims and what reinsurers bear of them, commissions.
-// They stand just before the five of the capital markets desks.
-export function beforeInsurance(s: GameState) {
-  const shrink=(v:Float64Array)=>{
-    const at=v.length-18,out=new Float64Array(v.length-11);
-    if(v.slice(at,at+11).some(n=>n!==0))throw Error('Nonzero insurance ledger');
-    out.set(v.slice(0,at));out.set(v.slice(at+11),at);
-    return out;
-  };
-  if(s.entityBooks?.insurers)throw Error('Unexpected insurer');
-  const {ledger}=s.bank;
-  return {...s,bank:{...s.bank,ledger:{...ledger,balances:shrink(ledger.balances),
-    periods:ledger.periods.map(p=>({...p,activity:shrink(p.activity),closing:shrink(p.closing)}))}}};
-}
