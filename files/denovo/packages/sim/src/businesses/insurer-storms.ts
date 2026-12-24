@@ -1,6 +1,7 @@
 import type {BankConfig} from '@denovo/config';
 import {exp,log,pow} from '../core/dmath';
 import type {Rng} from '../core/rng';
+import type {EngineParts} from '../game/month/parts';
 import type {MarketModel} from '../markets/model';
 import type {RegionalModel} from '../regional/model';
 
@@ -59,6 +60,15 @@ export function strikesOf(c:Config,regional:RegionalModel|null,counties:readonly
   }
   return [...struck.flatMap(({county,alone,least})=>alone>0?[{hazard:h.id,rate:alone,shape,hits:[{county,least}]}]:[]),...together];
  });
+}
+const known=new WeakMap<object,Map<string,Strike[]>>();
+/** The same, worked out once for an engine: neither the map nor the law ever changes. */
+export function strikesFor(parts:Pick<EngineParts,'config'|'regional'|'markets'>,counties:readonly number[],month?:number):Strike[]{
+ const all=known.get(parts)??new Map<string,Strike[]>(),key=(month??0)+':'+counties.join();
+ known.set(parts,all);
+ const found=all.get(key)??strikesOf(parts.config,parts.regional,counties,nearOf(parts.markets),month);
+ all.set(key,found);
+ return found;
 }
 /** What happens in a month in these counties: how many events, which, and how bad. */
 export function eventsOf(strikes:readonly Strike[],draw:Rng):Event[]{
@@ -136,14 +146,26 @@ function often(xs:readonly {x:Peril;p:ReturnType<typeof pieces>}[],loss:number){
  }
  return all;
 }
-/** The storm so bad that a worse one comes only in so many years out of all: `odds` of a hundredth is once in a hundred. Found by halving, with no draw. */
+/**
+ * The storm so bad that a worse one comes only in so many years out of all: `odds` of a hundredth is once in a
+ * hundred. No draw: the figure is closed in on from both sides, by the straight line between them on the scale
+ * where such a tail is straight and every third time by halves, to a billionth of itself.
+ */
 export function worstOf(perils:readonly Peril[],odds:number){
- const rare=-log(1-odds),xs=perils.map(x=>({x,p:pieces(x)}));
- let low=0,high=xs.reduce((n,{p})=>Math.max(n,p.most),0);
+ const rare=-log(1-odds),xs=perils.map(x=>({x,p:pieces(x)})),off=(loss:number)=>log(Math.max(often(xs,loss),1e-300)/rare);
+ let high=xs.reduce((n,{p})=>Math.max(n,p.most),0),low=xs.reduce((n,{x})=>Math.min(n,x.least),high);
  if(often(xs,0)<=rare)return 0;
- // Forty halvings leave less than a trillionth of the most there is to lose.
- for(let i=0;i<40;i++){const mid=(low+high)/2;if(often(xs,mid)>rare)low=mid;else high=mid;}
+ for(let i=0,a=off(low),z=off(high);high-low>1e-9*high&&i<200;i++){
+  const x=log(low),y=log(high),line=exp(x+(y-x)*a/(a-z)),mid=i%3===2||!(line>low&&line<high)?(low+high)/2:line,at=off(mid);
+  if(at>0){low=mid;a=at;}else{high=mid;z=at;}
+ }
  return high;
+}
+/** The storm of so many years as a share of property premium, where the premium lies as these weights do. */
+export function worstShare(parts:Pick<EngineParts,'config'|'regional'|'markets'>,counties:readonly number[],weights:ArrayLike<number>){
+ let all=0;
+ for(let k=0;k<weights.length;k++)all+=Number(weights[k]);
+ return all>0?worstOf(perilsFrom(parts.config,strikesFor(parts,counties),counties,Array.from(weights,w=>w/all)),parts.config.insurer.catastrophe.odds):0;
 }
 /** Mean one, by the lognormal: how far a storm's first estimate misses. */
 export const missOf=(c:Config,z:number)=>{const {error}=c.insurer.catastrophe;return exp(error*z-error*error/2);};

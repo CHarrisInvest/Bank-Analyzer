@@ -1,8 +1,9 @@
 import type {BankConfig,InsurerCover} from '@denovo/config';
-import {pow} from '../core/dmath';
 import {MONTHS_PER_QUARTER as QUARTER,MONTHS_PER_YEAR as YEAR} from '../core/time';
 import type {RegionalModel} from '../regional/model';
 import {bears,estimate,sum,type Accident} from './insurer-book';
+import {layerOf,perilsFrom,strikesOf,type Near,type Peril} from './insurer-storms';
+export {layerOf,type Peril} from './insurer-storms';
 
 /**
  * An insurer's cover against storms (12 §4.5; 9.29), pure: it draws nothing and posts nothing. The player
@@ -17,30 +18,8 @@ export const inForce=(x:Cover|undefined,month:number)=>!!x&&month>=x.from&&month
 /** What the company bears itself of a storm. */
 export const keeps=(x:Cover|undefined,loss:number)=>loss-(x?bears(x,loss):0);
 
-/** Storms of one kind that may strike one county where the company has policies: how many a year, what the least and the most of them would cost it, and the tail between. */
-export interface Peril {hazard:string;county:number;rate:number;least:number;most:number;shape:number}
-/** Every storm that could cost the company something, by the shipped events a year and their law (`regional/model.ts`). `property` is a year's property premium by county. */
-export function perilsOf(c:Config,regional:RegionalModel|null,counties:readonly number[],property:ArrayLike<number>):Peril[]{
- if(!regional)return [];
- const {values,insured}=c.insurer.catastrophe,{damagingLossShare,tailShape}=regional.config.hazards;
- return counties.flatMap((county,k)=>{
-  const most=Number(property[k])*values*insured;
-  return !(most>0)?[]:regional.hazards.flatMap(h=>{
-   const rate=Number(h.damagingPerYear[county]??0),shape=Number(tailShape[h.id]);
-   if(!(rate>0))return [];
-   const smallest=Number(h.lossRate[county])/Number(h.frequency[county])*(shape-1)/shape;
-   return [{hazard:h.id,county,rate,least:most*Math.min(1,Math.max(damagingLossShare,smallest)),most,shape}];
-  });
- });
-}
-/** What storms are expected to cost in a year between two amounts of each. */
-export function layerOf(xs:readonly Peril[],from:number,to:number){
- return sum(xs,x=>{
-  const top=Math.min(to,x.most),start=Math.max(from,x.least),q=x.shape-1;
-  const tail=(at:number)=>pow(x.least/at,q);
-  return x.rate*(Math.max(0,Math.min(top,x.least)-from)+(top>start?x.least/q*(tail(start)-tail(top)):0));
- });
-}
+/** Every storm that could cost the company something in a year, by the shipped events a year and their law. `property` is a year's property premium by county. */
+export const perilsOf=(c:Config,regional:RegionalModel|null,counties:readonly number[],property:ArrayLike<number>,near:Near=()=>[]):Peril[]=>perilsFrom(c,strikesOf(c,regional,counties,near),counties,property);
 const kindOf=(c:Config,number:number)=>(number-1)%c.insurer.cover.reinsurers.length;
 /** The reinsurers at work: one of each kind, under a new number when the last one failed. */
 export function reinsurers(c:Config,failed:readonly number[]){
@@ -48,11 +27,11 @@ export function reinsurers(c:Config,failed:readonly number[]){
  return all.map((_,i)=>i+1+all.length*new Set(failed.filter(n=>kindOf(c,n)===i)).size);
 }
 export const labelOf=(number:number)=>'Reinsurer '+number;
-export interface Terms {counties:readonly number[];/** A year's property premium of the company, and of the whole market, by county. */property:ArrayLike<number>;market:ArrayLike<number>;/** The property premium the year is priced for. */basis:number;failed:readonly number[];retention:number;limit:number}
+export interface Terms {counties:readonly number[];/** A year's property premium of the company, and of the whole market, by county. */property:ArrayLike<number>;market:ArrayLike<number>;/** The property premium the year is priced for. */basis:number;/** The same cover at standard rates, over that premium: a cheaper policy covers as many buildings. */rate?:number;/** What lies beside each county: a storm may strike both. */near?:Near;failed:readonly number[];retention:number;limit:number}
 /** What each reinsurer asks for a year of this cover. One that would ask as much as it could lose offers nothing. */
 export function offersOf(c:Config,regional:RegionalModel|null,x:Terms):InsurerCover[]{
  const q=c.insurer.cover,{retention,limit,basis}=x,own=sum(Array.from(x.property),Number),weights=own>0?x.property:x.market,all=sum(Array.from(weights),Number);
- const expected=layerOf(perilsOf(c,regional,x.counties,Array.from(weights,w=>all?w*basis/all:0)),retention,retention+limit);
+ const expected=layerOf(perilsOf(c,regional,x.counties,Array.from(weights,w=>all?w*basis*(x.rate??1)/all:0),x.near),retention,retention+limit);
  return reinsurers(c,x.failed).flatMap((reinsurer,i)=>{
   const r=q.reinsurers[i],premium=r?Math.ceil(Math.max(r.least*limit,r.load*expected)):limit;
   return premium<limit?[{reinsurer,retention,limit,premium,basis}]:[];
