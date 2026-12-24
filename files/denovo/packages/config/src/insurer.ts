@@ -43,7 +43,7 @@ export const insurerSchema=versioned(1,{
  license:z.strictObject({months:pos,filing:pos,surplus:pos}),
  capital:z.strictObject({cash:charge,bonds:z.strictObject({government:charge,other:charge}),receivables:charge,recoverables:charge,
   reserves:byLine,premiums:byLine,catastrophe:share,authorized:share,
-  levels:z.strictObject({company:z.number(),regulatory:z.number()}).refine(q=>q.company>q.regulatory&&q.regulatory>1),margin:z.number().min(1)}),
+  levels:z.strictObject({company:z.number(),regulatory:z.number()}).refine(q=>q.company>q.regulatory&&q.regulatory>1),/** The share of the authorized control level under which the state takes the company over. */takeover:share.lt(1),margin:z.number().min(1)}),
  team:z.strictObject({officer:pos,underwriter:pos,adjuster:pos,own:people,partner:people}),
  platform:z.strictObject({own:pos,partner:pos}),review:pos,
  policies:z.strictObject({mix:z.strictObject({property:share,casualty:share}).refine(q=>Math.abs(q.property+q.casualty-1)<1e-12),leverage:z.number().positive(),team:pos,
@@ -54,8 +54,8 @@ export const insurerSchema=versioned(1,{
  claims:z.strictObject({property:claims,casualty:claims}),
  cover:z.strictObject({delay:pos,basis:pos,reinsurers:z.array(z.strictObject({load:z.number().gt(1),least:share,default:share})).min(1)
   .refine(xs=>xs.every((x,i)=>{const y=xs[i-1];return !y||x.load>y.load&&x.least>=y.least&&x.default<y.default;}))}),
- /** Buildings behind a dollar of a county's property premium, and the part of the damage to them that insurers pay. */
- catastrophe:z.strictObject({values:z.number().positive(),insured:share}),
+ /** Buildings behind a dollar of a county's property premium, and the part of the damage to them that insurers pay; the share of a county's damaging events, by kind, that strike its neighbors too; how far a storm's first estimate misses; and how rare the storm is that the state's formula asks for. */
+ catastrophe:z.strictObject({values:z.number().positive(),insured:share,reach:z.record(z.string(),share),error:charge,odds:charge.gt(0)}),
  float:z.strictObject({classes:z.strictObject({government:z.string().nonempty(),other:z.string().nonempty()}),lot:pos,
   months:z.strictObject({least:pos,most:pos}).refine(q=>q.most>=q.least),cushion:count}),
 });

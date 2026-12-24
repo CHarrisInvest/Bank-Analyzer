@@ -12,6 +12,7 @@
   "catastrophe": 1,
   "authorized": 0.5,
   "levels": { "company": 2, "regulatory": 1.5 },
+  "takeover": 0.7,
   "margin": 2
  },
  "team": { "officer": 22000000, "underwriter": 10500000, "adjuster": 6500000, "own": [3, 1, 1], "partner": [1, 0, 1] },
@@ -25,6 +26,6 @@
   "casualty": {"ratio": 0.74, "frequency": 0.05, "spread": 3, "shared": 0.08, "error": 0.15, "known": [[0, 0.25], [5, 0.52], [11, 0.72], [23, 0.93], [31, 1]], "paid": [[0, 0.05], [5, 0.22], [11, 0.42], [15, 0.5], [23, 0.75], [35, 1]]}
  },
  "cover": {"delay": 3, "basis": 100000000, "reinsurers": [{"load": 1.5, "least": 0.015, "default": 0.02}, {"load": 1.75, "least": 0.02, "default": 0.005}, {"load": 2, "least": 0.025, "default": 0.001}]},
- "catastrophe": {"values": 140, "insured": 0.6},
+ "catastrophe": {"values": 140, "insured": 0.6, "reach": {"hurricane": 0.9, "coastalFlood": 0.75, "inlandFlood": 0.5, "tornado": 0.25, "hail": 0.25, "wildfire": 0.25, "earthquake": 0.75, "winterWeather": 0.75}, "error": 0.25, "odds": 0.01},
  "float": {"classes": {"government": "ust_note", "other": "corp_ig"}, "lot": 1000000, "months": {"least": 12, "most": 36}, "cushion": 3}
 }

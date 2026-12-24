@@ -2,14 +2,14 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 721,
+  "sequence": 722,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T16:50:30.406Z"
+    "heartbeat": "2026-12-24T16:59:30.476Z"
   },
   "base": "cff85516bb486de277ca68ca6dad3b2e50778869",
-  "candidate": "b61b3bca90e9f5d1b1b161050f7b3f3185a98be2",
+  "candidate": "5c53cfa533636f3362be1e85e2e4db705063d892",
   "files": [
     {
       "path": "denovo/packages/config/data/accounting/coa.json",
@@ -28,9 +28,9 @@
     {
       "path": "denovo/packages/config/data/businesses/insurer.json",
       "mode": "100644",
-      "blob": "c80799ebbf4fa851a3665da51a775c90364abcf2",
-      "bytes": 10661,
-      "sha256": "8f6bca882c4842c0462d8d5839986e38695e1ee180b6ea4063e1a7375f7ea84c"
+      "blob": "e9c9242005acc6315291f265ba68c7106638f206",
+      "bytes": 10872,
+      "sha256": "eb2728ae87319ff6b888dfafcf1a529ebac1cd078440442f43fc2bf586cb8c61"
     },
     {
       "path": "denovo/packages/config/src/authority.ts",
@@ -56,9 +56,9 @@
     {
       "path": "denovo/packages/config/src/insurer.ts",
       "mode": "100644",
-      "blob": "88d30add8295c7d038cd3df816c092b3987f7356",
-      "bytes": 7952,
-      "sha256": "addd48f50d82e14d8da8a9b273f0a27c0c36a35dc0bcc4648983165a09812124"
+      "blob": "a2f36dc69b16a30191e6a4d95e7d8159c94fa2ff",
+      "bytes": 8314,
+      "sha256": "0649ef45b6603a7e5c77f3554d96594654f387dd4f6ea66076233a7447b294b9"
     },
     {
       "path": "denovo/packages/config/test/insurer-cover.test.ts",
@@ -213,6 +213,13 @@
       "blob": "d9b5f905a7a9e11c9b3a10a29640ca2e1e8e40a9",
       "bytes": 32261,
       "sha256": "33016212562e49deda6cc65f94f32e97dff58e1ddeaf7d92480d45bac18d5e6c"
+    },
+    {
+      "path": "denovo/packages/sim/src/businesses/insurer-storms.ts",
+      "mode": "100644",
+      "blob": "0e4fe57916f9faa3a2d4d9db460fedfed2eff00d",
+      "bytes": 9008,
+      "sha256": "f14f1667cf22ed9525cebf628d6b5ac704e39487708f6b73547217852d73ade8"
     },
     {
       "path": "denovo/packages/sim/src/businesses/insurer-validation.ts",
@@ -3584,6 +3591,13 @@
       "sha256": "355d1d023b9754a20127f1edf4d7641a4c193b626cfb1911ffe5cb7069ab1a80"
     },
     {
+      "path": "s29-f2-side-241659.txt",
+      "mode": "100644",
+      "blob": "44d5b70eab0d94b5c0fb4ce50ac463a4f5fcc4ba",
+      "bytes": 49955,
+      "sha256": "73f846bb3eb75d3e57cb0cc12209631ce803779fd8dc3ae89a38ea7abdfe1d38"
+    },
+    {
       "path": "s29-fix1.md",
       "mode": "100644",
       "blob": "7f617c2eda263c4a245cf3afa6d2d9bf66a9104b",
@@ -3617,6 +3631,13 @@
       "blob": "b8695805420567a06acd3a8deeff198f0a8072dc",
       "bytes": 683,
       "sha256": "56f26a130850db927f51b0145bc190495f046c74d294e091beffc2801b622105"
+    },
+    {
+      "path": "s29-suite-c.md",
+      "mode": "100644",
+      "blob": "c5bd612a08334a39eb966393d2df51613569bc8b",
+      "bytes": 2256,
+      "sha256": "bfd2d6c277a5a75373bdd63eaa0dacc7283843c78d6d365ac9ef07210e025965"
     },
     {
       "path": "s29-unit0-brief.md",
@@ -3847,8 +3868,8 @@
     "stage": 29,
     "stageBase": "cff85516bb486de277ca68ca6dad3b2e50778869",
     "lastApprovedStage": 28,
-    "status": "FIXING",
-    "unit": "B correction in side copy r29b; C on the main tree",
+    "status": "BUILDING",
+    "unit": "D catastrophe, takeover, exits, study (main tree); B correction in side copy r29b",
     "role": "builder",
     "completedUnits": [],
     "fixAttemptsUsed": 2,
@@ -3859,6 +3880,13 @@
         "result": "passed",
         "exit": 0,
         "evidence": "s29-suite-73a00478.md"
+      },
+      {
+        "id": "s29-suite-c",
+        "command": "temporary branch, full suite on units A to C",
+        "result": "passed",
+        "exit": 0,
+        "evidence": "s29-suite-c.md"
       }
     ],
     "decisions": [
@@ -3894,10 +3922,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "GitHub suite on unit C; land early-review round 2 from side copy r29b when it hands in; then unit D (d-notes.md)"
+    "nextAction": "Builder d1 of unit D on the main tree (s29-d-brief.md); early-review round 2 in side copy r29b lands on it by a three-way merge; GitHub suite; whole-stage review"
   },
-  "parent": "4e2a45e2ae6033359c5dbd9d241c999222d00969",
+  "parent": "20bc6090477189cea61f28fb5b9d22c20ef1843e",
   "event": "save",
-  "nonce": "b2e04a53-7512-4372-966e-8a374dbaa512",
-  "recordedAt": "2026-12-24T16:50:30.406Z"
+  "nonce": "370567ad-35b7-4b7f-aaec-bdf1e0432816",
+  "recordedAt": "2026-12-24T16:59:30.476Z"
 }

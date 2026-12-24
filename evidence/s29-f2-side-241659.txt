@@ -1,0 +1,542 @@
+diff --git a/denovo/packages/config/src/insurer.ts b/denovo/packages/config/src/insurer.ts
+index e1cbf230..52ec27e2 100644
+--- a/denovo/packages/config/src/insurer.ts
++++ b/denovo/packages/config/src/insurer.ts
+@@ -57,8 +57,8 @@ export const insurerLine='insurer';
+ 
+ const name=z.string().trim().min(1).max(80),yes=z.literal(true);
+ /**
+- * What is signed for a certificate of authority: the company's own name, which an agency's contract may
+- * give as its carrier; the home state; and an actuary's opinion. `accepted` says whether the officers, or
++ * What is signed for a certificate of authority: the company's own name, which no agency's outside carrier
++ * may have; the home state; and an actuary's opinion. `accepted` says whether the officers, or
+  * the lead company of a partnership, took the post. No approval is presumed: the state's review grants it.
+  */
+ export const insurerMandate=z.strictObject({company:name,state:z.string().regex(/^[A-Z]{2}$/),actuary:yes,expires:pos,accepted:z.boolean()});
+diff --git a/denovo/packages/sim/src/businesses/insurer-policies.ts b/denovo/packages/sim/src/businesses/insurer-policies.ts
+index 75a5cb1d..f20ee9cd 100644
+--- a/denovo/packages/sim/src/businesses/insurer-policies.ts
++++ b/denovo/packages/sim/src/businesses/insurer-policies.ts
+@@ -68,11 +68,13 @@ function marketOf(assets:MarketAssets|undefined,s:GameState,state:string){
+  // Where the map does not say which state a county is in, the bank's own is the only one known.
+  return {counties:assets.geo.counties.flatMap((_,k)=>(abbr(k)??(k===s.setup.homeCounty?state:''))===state?[k]:[]),column:assets.loanTam.table.columns[fee.poolColumn],rate:fee.switchRate/YEAR};
+ }
+-/** A save whose company works in other counties than its state's, or at another pace, was not made in this market. */
++/** A save whose company works in other counties than its state's, at another pace, or in counties of another size where no regional economy moves them, was not made in this market. */
+ export function outsideMarket(assets:MarketAssets|undefined,s:GameState){
+  return !!s.entityBooks?.insurers?.some(d=>{
+   const m=marketOf(assets,s,caseOf(s,d.id)?.terms.insurer?.state??''),open=d.paid!==undefined&&d.completed===undefined;
+-  return !!d.book!==(!!m&&open)||!!d.book&&(m?.rate!==d.book.rate||JSON.stringify(m.counties)!==JSON.stringify(d.book.counties));
++  return !!d.book!==(!!m&&open)||!!d.book&&(m?.rate!==d.book.rate||JSON.stringify(m.counties)!==JSON.stringify(d.book.counties)||
++   !s.regional&&d.book.counties.some((k,i)=>!s.entityBooks?.services?.markets.some(p=>p.pool==='insurance'&&p.county===k)&&
++    Math.abs(Number(d.book?.pool[i])-Number(m.column?.[k])*100)>1));
+  });
+ }
+ export function openBook(parts:EngineParts,s:GameState,state:string):Book|undefined{
+@@ -102,16 +104,18 @@ export function priceOf(c:Catalog,policy:InsurerPolicy,rows:readonly Row[]):Insu
+  return INSURANCE_PRICES[Math.min(top,INSURANCE_PRICES.indexOf(own)+step)]??own;
+ }
+ /**
+- * The most premium it may have in force: the player's own bound, three times its surplus, the hours of its
+- * teams, and what its surplus still carries in the state's formula once new policies have cost their
+- * commission and tax. A department head also keeps it over the level at which the state would ask for a plan.
++ * The most premium it may have in force: the player's own bound, the hours of its teams, and what its surplus
++ * still carries in the state's formula once new policies have cost their commission and tax. Not run by hand, it
++ * also stays within three times its surplus, a mark that states' examiners watch and no law; by hand the player is
++ * told instead (`reviewInsurers`). A department head also keeps it over the level at which the state would ask for a
++ * plan.
+  */
+ export function quoteOf(c:Catalog,x:{policy:InsurerPolicy;price:InsurancePrice;reason:string;seats:number;cost:number;kept:number;renewals:number;balances:ArrayLike<number>;prior:Close|undefined}):Quote{
+  const {policy,price,kept,prior}=x,q=c.config.insurer,w=policy.writing,shut=(cause:string):Quote=>({price,cause,ceiling:0,room:0,agency:0});
+  if(x.reason)return shut(x.reason);
+  if(!w?.premium)return shut('Nothing may be written');
+  const surplus=surplusOf(c,x.balances),risks=risksOf(c,x.balances,prior),{mix}=q.policies,strain=c.config.agency.blended+q.policies.tax;
+- const bounds:[string,number][]=[['the player’s bound',w.premium],['its surplus',Math.floor(q.policies.leverage*Math.max(0,surplus))],
++ const bounds:[string,number][]=[['the player’s bound',w.premium],['its surplus',policy.mode==='manual'?Infinity:Math.floor(q.policies.leverage*Math.max(0,surplus))],
+   ['its teams',Math.floor(x.seats*q.policies.team*ticketOf(c.config)*factorOf(c.config,price)*w.utilization)]];
+  let [cause,ceiling]=bounds.reduce((a,b)=>b[1]<a[1]?b:a);
+  const carries=(premium:number)=>{
+@@ -164,13 +168,16 @@ export function companyFor(s:GameState,agency:number){
+  const d=s.entityBooks?.insurers?.find(x=>x.appointment?.agency===agency&&x.plan?.quote);
+  return d?.appointment&&d.plan?.quote?{name:companyName(s,d.id),share:openTo(d.plan)?d.appointment.share:0,room:d.plan.quote.agency}:undefined;
+ }
+-/** Whether the player may appoint the group's agency, or end its appointment. An order already signed stands when the agency's own end is signed after it in the same month. */
++/**
++ * Whether the player may appoint the group's agency, or end its appointment. Not an agency of the bank itself (a small
++ * place's): the part of its commission that waits a month would be the bank's unsecured credit to an affiliate, and 06
++ * §4.4 asks collateral for one. An order already signed stands when the agency's own end is signed after it in the same month. */
+ export function appointable(s:GameState,d:Desk,a:InsurerAppointment,signing=true){
+  if(!d.book||d.appointment&&d.appointment.agency!==a.agency)return false;
+  if(!a.share)return !!d.appointment;
+  const b=caseOf(s,a.agency),t=b?.terms.agency,name=companyName(s,d.id);
+  return !!b&&!!t&&b.status==='effective'&&(!signing||!b.pending)&&!t.loans&&t.state===caseOf(s,d.id)?.terms.insurer?.state&&t.mix.some(x=>insures(x.product))&&
+-  deskFor(s,b.id)?.exit===undefined&&!!deskFor(s,b.id)&&!!appointments(t,s.meta.monthIndex).length&&t.carrier!==name&&t.alternate?.carrier!==name&&
++  deskFor(s,b.id)?.exit===undefined&&deskFor(s,b.id)?.bank===false&&!!appointments(t,s.meta.monthIndex).length&&t.carrier!==name&&t.alternate?.carrier!==name&&
+   !s.entityBooks?.insurers?.some(x=>x!==d&&x.id!==d.id&&[x.appointment,x.pending?.appointment].some(y=>y?.agency===a.agency));
+ }
+ /** A name stands for one company: an agency's outside carrier may not have the insurer's, nor the reverse. */
+@@ -292,7 +299,9 @@ export function bookInsurers(c:Catalog,s:GameState){
+ export function tell(s:GameState,d:Desk,h:Close,before:Work|undefined){
+  const w=h.work,b=caseOf(s,d.id);
+  if(!w||!b)return;
+- if(w.late&&!before?.late)log(s,b,'Claims of '+w.late+' cents are due and not paid. New policies stop until capital is added.',true);
++ // Winding down, nothing more will come in to pay them: what the parent may do is said once.
++ const ends=h.reason==='runoff';
++ if(w.late&&(!before?.late||h.month===d.exit))log(s,b,'Claims of '+w.late+' cents are due and not paid. '+(ends?'The company has no cash left and is winding down: it stays open and what it owes grows each month, until the holding company adds what it owes or what its capital lacks.':'New policies stop until capital is added.'),true);
+  if(!!w.waiting!==!!before?.waiting||!!w.refused!==!!before?.refused)log(s,b,w.waiting||w.refused?'Offered '+w.offered+' cents of premium, room for '+w.room+' held by '+w.cause+'. '+w.waiting+' wait a month, '+w.refused+' refused.':'Nobody waits for cover any more.');
+ }
+ export const working=(w:Work|undefined)=>!!w&&(w.force>0||w.due!==0||w.reserves[0]+w.reserves[1]>0||w.late>0);
+diff --git a/denovo/packages/sim/src/businesses/insurer-validation.ts b/denovo/packages/sim/src/businesses/insurer-validation.ts
+index 28367a90..af5e4a8b 100644
+--- a/denovo/packages/sim/src/businesses/insurer-validation.ts
++++ b/denovo/packages/sim/src/businesses/insurer-validation.ts
+@@ -7,7 +7,7 @@ import type {GameState} from '../game/state';
+ import {cancelling,claimsDue,claimsOf,ending,factorOf,handedOver,payClaims,policiesOf,premiumOf,renewable,reservesOf,sum,ticketOf,turn,type Policies} from './insurer-book';
+ import {INSURANCE} from './insurer-capital';
+ import type {Close,Desk} from './insurer';
+-import {agencySoldIn,billOf,followers,money,openTo,priceOf,quoteOf,reachOf,registerOf,stillAppointed,take,type Work} from './insurer-policies';
++import {agencySoldIn,billOf,followers,money,openTo,priceOf,quoteOf,reachOf,registerOf,stillAppointed,take,type Book,type Work} from './insurer-policies';
+ 
+ /** What a save says of an insurer's policies and claims, worked again from what each close recorded and tied to its ledger. */
+ const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+@@ -25,13 +25,32 @@ function malformed(w:Work){
+   !whole(w.ceiling,w.room,w.offered,w.portable,w.waiting,w.refused,w.renewed,w.won,w.placed,w.cancelled,w.moved,w.written,w.force,w.base,w.unearned,w.earned,w.covered,w.late,w.due,w.short,w.group.claim)||
+   !pair(w.refunds,whole)||!pair(w.incurred,whole)||!pair(w.developed,signed)||!pair(w.paid,whole)||!pair(w.reserves,whole)||!pair(w.luck,positive)||!pair(w.error,positive);
+ }
++/**
++ * A market of another size than the one its last close was offered customers in, in all the state's counties together:
++ * what outside agents and a hired team's customers brought follows from it to the cent. `before` is what outside agents
++ * looked after as that month opened, `ended` what of it left, `most` what a hired team's customers could bring. Where the
++ * group's agency had come to sell so much of a county that the company's own policies no longer fitted in, what they were
++ * there is known only within bounds.
++ */
++function otherSize(c:Catalog,s:GameState,d:Desk,book:Book,route:BusinessCase['terms']['route'],h:Close,w:Work,before:number,ended:number,most:number){
++ const q=c.config.insurer,ticket=ticketOf(c.config),markets=s.entityBooks?.services?.markets.filter(p=>p.pool==='insurance')??[];
++ const left=Array.from(book.counties,(county,k)=>Math.max(0,Number(book.pool[k])-ticket*sum(markets.find(p=>p.county===county)?.awards??[],x=>x.stock)-
++  sum(s.entityBooks?.insurers??[],x=>x===d?0:Number(x.book?.own[x.book.counties.indexOf(county)]??0))));
++ const reach=sum(left,n=>n),agents=q.agents.share*reach/q.agents.volume,stay=before?(before-ended+w.renewed)/before:1;
++ const over=left.map((x,k)=>{const now=Number(book.own[k]),had=now+(now>=Math.floor(x)?w.moved:0)+2;return Math.max(0,Math.min(before,stay>0?had/stay:before)-x);});
++ const share=agents?book.rate*q.agents.share*Math.min(1,reachOf(c,d,route,h.seats,h.month)/agents)/q.agents.carriers*q.policies.offers[w.price]*factorOf(c.config,w.price):0;
++ const others=[Math.max(0,reach-before),Math.max(0,reach-before+sum(over,n=>n))] as const,[few,many]=others;
++ return w.offered-w.portable<few*share-1||w.offered-w.portable>many*share+1||w.portable<Math.min(most,few/YEAR)-1||w.portable>Math.min(most,many/YEAR)+1;
++}
+ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,packet:boolean,tick:boolean){
+  const child=s.entityBooks?.children.find(x=>x.scope===d.id),{route}=b.terms,name=b.terms.insurer?.company??'',{history}=d,book=d.book,last=history.at(-1),q=c.config.insurer;
+  if(!child)return true;
+  const {ledger}=child,first=ledger.firstPeriod??OPENING_PERIOD,written=history.length?!!history[0]?.work:!!book;
+  if(d.completed!==undefined?!!book:written!==!!book)return true;
+  if(!written)return d.moves!==undefined||d.appointment!==undefined||history.some(h=>h.work||h.stock||h.queue);
+- const free=route.mode==='liftout'?1-route.disputeRisk:0,arrived=history.some(h=>h.seats);
++ const free=route.mode==='liftout'?1-route.disputeRisk:0,came=history.find(h=>h.seats),arrived=!!came;
++ // An end that is signed takes the month of hiring off the record: the months themselves say when the team came.
++ const team=d.hire===undefined&&came?{...d,hire:came.month}:d;
+  if(!whole(d.moves??0)&&d.moves!==free||Number(d.moves??0)>1||(d.moves!==undefined)!==(route.mode==='liftout'&&(arrived||packet&&d.moves!==undefined)))return true;
+  // From the first month on record every policy and claim is worked again; a bounded copy starts in the middle, and a month's own check reads what it has just written.
+  const replay=!packet&&!tick,from=tick?Math.max(0,history.length-2):0;
+@@ -47,8 +66,9 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
+   if(!prev&&m!==Number(d.paid)+1)continue;
+   if(w.unearned!==(before?.unearned??0)+w.written-refunds-w.earned||w.reserves.some((x,k)=>x!==(before?.reserves[k]??0)+Number(w.incurred[k])+Number(w.developed[k])-Number(w.paid[k])))return true;
+   // Who came, against the room there was; those who waited come first and nobody waits twice.
+-  const sales=take(w.offered,before?.waiting??0,Math.max(0,w.room-w.renewed-w.placed));
+-  if(!same(sales.won,w.won)||w.refused!==sales.refused||w.waiting!==(open?sales.waiting:0)||w.portable>w.offered||w.portable>Math.round(followers(c,d,route,w.price,m)))return true;
++  const brings=followers(c,team,route,w.price,m),sales=take(w.offered,before?.waiting??0,Math.max(0,w.room-w.renewed-w.placed));
++  if(!same(sales.won,w.won)||w.refused!==sales.refused||w.waiting!==(open?sales.waiting:0)||w.portable>w.offered||w.portable>Math.round(brings)||
++    open&&d.hire!==undefined&&brings>=1&&w.offered&&!w.portable)return true;
+   // No more was offered than its agents could bring of a full market.
+   const most=reachOf(c,d,route,h.seats,m)*q.agents.volume*(book?.rate??1)/q.agents.carriers*q.policies.offers[w.price]*factor;
+   if(w.offered-w.portable>most+1)return true;
+@@ -73,9 +93,10 @@ export function invalidPolicies(c:Catalog,s:GameState,d:Desk,b:BusinessCase,pack
+   const policies=register?now:handedOver(now),renewed=open?Math.min(w.room,renewable(c.config,policies,m,price)):0;
+   if(w.renewed!==renewed||w.cancelled!==cancelling(c.config,policies,m))return true;
+   const done=turn(c.config,now,m,{price,renewed,won:w.won,moved:w.moved,agency:register}),all=[...done.policies.outside,...done.policies.agency];
+-  if(done.placed!==w.placed||!same(done.refunds,w.refunds)||done.earned!==w.earned||done.covered!==w.covered||premiumOf(all)!==w.force||sum(all,x=>x.base)!==w.base)return true;
++  if(w.moved>premiumOf(policies.outside)+w.renewed+w.won||done.placed!==w.placed||!same(done.refunds,w.refunds)||done.earned!==w.earned||done.covered!==w.covered||premiumOf(all)!==w.force||sum(all,x=>x.base)!==w.base)return true;
+   const claims=claimsOf(c.config,done.policies,m,done.covered,w.luck,w.error),due=claimsDue(c.config,claims.accidents,m),settled=payClaims(c.config,claims.accidents,m,w.paid[0]+w.paid[1]);
+   if(!same([claims.incurred,claims.developed,settled.paid],[w.incurred,w.developed,w.paid])||w.late!==due-w.paid[0]-w.paid[1])return true;
++  if(open&&book&&i===history.length-1&&otherSize(c,s,d,book,route,h,w,premiumOf(policies.outside),ending(policies.outside,m)+w.cancelled,brings))return true;
+   now={...done.policies,accidents:settled.accidents};
+  }
+  if(!book)return d.appointment!==undefined;
+diff --git a/denovo/packages/sim/src/businesses/insurer.ts b/denovo/packages/sim/src/businesses/insurer.ts
+index 3d665732..cbe85712 100644
+--- a/denovo/packages/sim/src/businesses/insurer.ts
++++ b/denovo/packages/sim/src/businesses/insurer.ts
+@@ -99,17 +99,22 @@ export function submitInsurer(s:GameState,order:InsurerOrder):ValidationResult|n
+  return null;
+ }
+ const staffOf=(route:BusinessCase['terms']['route'])=>'producers' in route?route.producers:1;
+-/** Officers, underwriters and claims adjusters. */
+-export function insurerTeam(c:Catalog,partner:boolean,officers:number,seats:number){
++/** Officers, underwriters and claims adjusters. The underwriters are gone once intake has ended for good; the adjusters stay with the claims. */
++export function insurerTeam(c:Catalog,partner:boolean,officers:number,seats:number,ended=false){
+  const [,underwriters,adjusters]=partner?c.config.insurer.team.partner:c.config.insurer.team.own;
+- return [officers,underwriters*seats,adjusters*seats] as const;
++ return [officers,ended?0:underwriters*seats,adjusters*seats] as const;
+ }
+ const officersOf=(c:Catalog,partner:boolean)=>(partner?c.config.insurer.team.partner:c.config.insurer.team.own)[0];
+-/** The month's people, systems and outside review, owed with a policy written or without one; and, once a company winding down has nothing left to do, notice to its people and to its vendor. */
+-function costOf(c:Catalog,partner:boolean,officers:number,seats:number,review:boolean,live:boolean){
+- const q=c.config.insurer,[officer,underwriter,adjuster]=insurerTeam(c,partner,officers,seats),platform=partner?q.platform.partner:q.platform.own;
+- const wages=Math.round((officer*q.team.officer+underwriter*q.team.underwriter+adjuster*q.team.adjuster)*c.config.staffing.pay.loading/YEAR);
+- const payroll=wages*(live?1:1+c.config.staffing.hiring.severanceMonths);
++/**
++ * The month's people, systems and outside review, owed with a policy written or without one. `since` counts the months
++ * from its end, once one is signed: its underwriters are given notice in the first and are gone after it; the rest of
++ * its people, and its vendor, once there is nothing left to do.
++ */
++function costOf(c:Catalog,partner:boolean,officers:number,seats:number,review:boolean,live:boolean,since:number|undefined){
++ const q=c.config.insurer,platform=partner?q.platform.partner:q.platform.own,notice=c.config.staffing.hiring.severanceMonths;
++ const pay=([officer,underwriter,adjuster]:readonly number[])=>Math.round((Number(officer)*q.team.officer+Number(underwriter)*q.team.underwriter+Number(adjuster)*q.team.adjuster)*c.config.staffing.pay.loading/YEAR);
++ const all=insurerTeam(c,partner,officers,seats,!!since),wages=pay(all);
++ const payroll=wages*(live?1:1+notice)+(live&&since===0?pay([0,all[1],0])*notice:0);
+  return {payroll,cost:payroll+(live?platform+(review?q.review:0):officers?platform*c.config.profit.terminationMonths:0)};
+ }
+ export function lockInsurers(c:Catalog,s:GameState){
+@@ -133,7 +138,7 @@ export function lockInsurers(c:Catalog,s:GameState){
+   }
+   const {officers,seats}=d,live=d.exit===undefined||obliged(prior);
+   const reason=d.exit!==undefined?'runoff':b.status!=='effective'?b.status:!seats?'Hiring':'';
+-  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live),paid:0,unpaid:0};
++  d.plan={month,policy,...(o?{order:o}:{}),review,finding,reason,officers,seats,...costOf(c,partner,officers,seats,review,live,d.exit===undefined?undefined:month-d.exit),paid:0,unpaid:0};
+   const quote=quoted(c,s,d,d.plan,prior);
+   if(quote)d.plan.quote=quote;
+   if(!live)d.officers=d.seats=0;
+@@ -200,10 +205,13 @@ export function closed(c:Catalog,h:Omit<Close,'stock'|'queue'>):Close{
+ const PLANS={company:'Company action level: under twice its authorized control level. Its plan: add capital, write less or buy cover. Nothing is locked',
+  regulatory:'Regulatory action level: under one and a half times its authorized control level. The state may order the plan. Nothing is locked',
+  authorized:'Under its required minimum. New policies stop until capital is added and the company restarted'};
+-/** After the close: a level crossed downward is news, with the plan the state would ask for. */
++/** After the close: a level crossed downward is news, with the plan the state would ask for; so is more premium in force than the mark on its surplus, which binds only what is not run by hand. */
+ export function reviewInsurers(c:Catalog,s:GameState,month:number){
+  for(const d of s.entityBooks?.insurers??[]){
+   const now=statutoryAt(c,s.entityBooks,d.id,month),before=statutoryAt(c,s.entityBooks,d.id,month-1);
++  const h=d.history.at(-1),last=d.history.at(-2),{leverage}=c.config.insurer.policies,over=(x:typeof now,w:Work|undefined)=>!!x&&!!w&&w.force>leverage*Math.max(0,x.surplus);
++  if(d.exit===undefined&&h?.month===month&&over(now,h.work)&&!over(before,last?.work))
++   log(s,agreement(s,d.id).b,'Premium in force is over '+leverage+' times its surplus, a mark states’ examiners watch. Nothing is locked. Add capital or write less.');
+   if(!now?.level||LEVELS.indexOf(now.level)<=LEVELS.indexOf(before?.level??''))continue;
+   log(s,agreement(s,d.id).b,PLANS[now.level]+'. Surplus '+now.surplus+' cents, required '+now.required+' cents.',now.level==='authorized');
+  }
+@@ -251,7 +259,7 @@ export function invalidInsurers(c:Catalog,s:GameState,packet:boolean,tick:boolea
+    if(!prev&&m!==d.paid+1)continue;
+    // Paid off in the first month with nothing left to do; nobody is there after it, nor ever was if it closed the month after its setup.
+    const live=!out||obliged(prev),gone=!live&&(!prev||prev.month>=Number(d.exit)&&!obliged(before));
+-   const costs=costOf(c,partner,h.officers,h.seats,h.review,live);
++   const costs=costOf(c,partner,h.officers,h.seats,h.review,live,out?m-Number(d.exit):undefined);
+    if((before||m<=d.paid+2)&&(h.officers!==(gone?0:officersOf(c,partner))||gone&&h.seats)||h.cost!==costs.cost||h.payroll!==costs.payroll||h.unpaid!==(prev?.unpaid??0)+(h.work?.short??0)+h.cost-h.paid)return true;
+   }
+   if(standing&&!same({...d.policy,mode:''},{...standing,mode:''})||last&&d.policy.mode!==last.policy.mode&&d.policy.mode!==s.settings.modes.staffing)return true;
+diff --git a/denovo/packages/sim/src/businesses/profit.ts b/denovo/packages/sim/src/businesses/profit.ts
+index 64afb45d..df0cbb59 100644
+--- a/denovo/packages/sim/src/businesses/profit.ts
++++ b/denovo/packages/sim/src/businesses/profit.ts
+@@ -731,11 +731,11 @@ export function capture(
+       f.payout=h.payout;f.platform=h.cost;f.balance=h.inventory;f.rwa=h.rwa;
+       if(f.line===bankingLine)f.deduction=statutory(c,h.book);
+     }
+-    const company=statutoryAt(c,s.entityBooks,x.scope,month),office=s.entityBooks?.insurers?.find(d=>d.id===x.scope)?.history.at(-1);
++    const company=statutoryAt(c,s.entityBooks,x.scope,month),insurer=s.entityBooks?.insurers?.find(d=>d.id===x.scope),office=insurer?.history.at(-1);
+     if(company){
+       f.deduction=company.required;
+       if(office?.month===month){
+-        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats).reduce((n,v)=>n+v,0);
++        f.fte=insurerTeam(c,s.businesses.cases.find(b=>b.id===x.scope)?.terms.route.mode==='partner',office.officers,office.seats,office.month>(insurer?.exit??Infinity)).reduce((n,v)=>n+v,0);
+         f.platform=office.cost;
+       }
+       // The agency's own row keeps what the insurer paid it; the group's total does not.
+diff --git a/denovo/packages/sim/src/businesses/selectors.ts b/denovo/packages/sim/src/businesses/selectors.ts
+index 0c11564d..2e7ce33e 100644
+--- a/denovo/packages/sim/src/businesses/selectors.ts
++++ b/denovo/packages/sim/src/businesses/selectors.ts
+@@ -151,7 +151,7 @@ function insurerView(c: Catalog, s: GameState, b: BusinessCase, d: InsurerDesk |
+     license: { expires: licenseExpiry(b, s.meta.monthIndex), months: q.license.months, filing: q.license.filing, bars: insurerBars(c, s, b) },
+     statutory: standingOf(c, s.entityBooks, b.id), levels: q.capital.levels, minimumSurplus: q.license.surplus,
+     group: deducted ? { ...deducted, small: !!s.organization.parent?.review?.size.small } : null,
+-    team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0),
++    team: insurerTeam(c, partner, d?.officers ?? 0, d?.seats ?? 0, d?.exit !== undefined),
+     advice: 'Very large groups only', guidance: INSURER + firstPayment(c, b),
+   };
+ }
+@@ -163,7 +163,7 @@ function insurerBook(c: Catalog, s: GameState, d: InsurerDesk, book: Book) {
+   return {
+     policies: base / ticket, premium: sum(cohorts, (x) => x.premium), market, share: market ? sum(cohorts, (x) => x.premium) / market : 0,
+     counties: book.counties.map((county, k) => ({ county, market: Number(book.pool[k]), premium: Number(own[k]) })),
+-    room: last ? { price: last.price, held: last.cause, ceiling: last.ceiling, room: last.room, offered: last.offered, waiting: last.waiting, refused: last.refused } : null,
++    room: last ? { price: last.price, held: last.cause, ceiling: last.ceiling, /* Read by examiners; it binds only what is not run by hand. */ watched: Math.floor(c.config.insurer.policies.leverage * Math.max(0, standingOf(c, s.entityBooks, d.id)?.surplus ?? 0)), room: last.room, offered: last.offered, waiting: last.waiting, refused: last.refused } : null,
+     outside: named(book.outside), agency: named(book.agency), appointment: d.appointment ?? null,
+     appointments: s.businesses.cases.filter((x) => x.terms.agency && appointable(s, d, { agency: x.id, share: 1 })).map((x) => x.id),
+     claims: book.accidents.map((a) => {
+@@ -173,7 +173,7 @@ function insurerBook(c: Catalog, s: GameState, d: InsurerDesk, book: Book) {
+     month: ratios(d.history.slice(-1)), year: ratios(d.history.slice(-12)),
+   };
+ }
+-const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, three times its surplus, the 5,000 policies each team can look after, and what the state’s formula still allows. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: it stays until the last claim is paid, pays its people three months’ severance once, and can then send home all it has left on a new order.';
++const INSURER = 'A company of its own that covers homes, cars and small businesses in the bank’s home state. Only a financial holding company may own one, and an insurance agency’s license does not allow it. Life and health cover need another license and money set aside for decades, and are not offered. Launch: the board’s consent, notice to the Federal Reserve, a business plan review while the bank is new, and a state license that takes six months; then six months to build the company or hire a competitor’s team, or three with a lead insurer. A purchase is a proposal only. The holding company funds it with cash it already has: the first payment must cover the minimum surplus the license asks for and the setup. Its money is kept apart from the bank’s: premiums and reserves are never deposits, never count as the bank’s liquidity, and the bank pays none of its claims. An advance from the bank is a secured loan inside the limits on dealings with affiliates, and adds nothing to the company’s capital. It writes nothing until you give it a bound on premium. Its customers are already insured with somebody: the counties’ premium is one market, and outside agents bring it a small part of those who change companies each month. You may appoint your own agency to place a share of its new home, car and business policies with it; the commission between the two is then no income of the group’s, and what the agency places is sold at the agency’s own price, not at the one set here. An agency that belongs to the bank itself cannot be appointed: the company would owe the bank commission without security. Premium is earned a twelfth a month over the year, commission and premium tax are paid as a policy is sold, and claims are booked at an estimate that is corrected as they come in, for up to a year on property and three on casualty. What it may cover is the least of your bound, the 5,000 policies each team can look after, and what the state’s formula still allows. Examiners also watch premium over three times a company’s surplus. That is a mark and no law: by hand you may pass it and are told when you do; a policy or a department head stays within it. Customers over that wait one month and are then turned away. A lower price brings more customers for the same claims. By hand your price stands; a policy charges a step more after a year in which claims, commissions and tax took over 90% of premium; a department head charges the dearest price over 100%, and keeps the company over the level at which the state asks for a plan. Neither goes under your price or over your bound. The state asks for statutory capital reckoned from the company’s own assets, reserves, premiums and the storm it could face, and never less than the minimum surplus. Under that required minimum it takes on no new policies until capital is added and you restart it. The two levels above it are warnings with a plan and lock nothing. Losing the license or the holding company’s standing stops new policies too; those in force and their claims go on. A dividend may use only what is over your own margin on the minimum. The group does not count the required minimum as its own regulatory capital: half comes out of Tier 1 and half out of Tier 2, shown on a line of its own. A holding company under $3 billion is still judged by its debt and not by those ratios; owning an insurer does not end that exemption here. To close the company, stop its intake: its underwriters leave at once, the officers and the claims adjusters stay until the last claim is paid, each paid three months’ severance once, and it can then send home all it has left on a new order. If its cash runs out first it stays open and what it owes grows, until the holding company adds what it owes or what its capital lacks.';
+ export function projectedBusinesses(catalog: Catalog, s: GameState) {
+   return s.businesses.cases
+     .filter((c) => !['cancelled', 'refused'].includes(c.status))
+diff --git a/denovo/packages/sim/test/insurer-ends.test.ts b/denovo/packages/sim/test/insurer-ends.test.ts
+new file mode 100644
+index 00000000..0629960f
+--- /dev/null
++++ b/denovo/packages/sim/test/insurer-ends.test.ts
+@@ -0,0 +1,260 @@
++import {beforeAll,describe,expect,it} from 'vitest';
++import {bankConfig,insurerConfig as q,type BusinessTerms,type InsurerPolicy} from '@denovo/config';
++import type {GameState} from '../src/index';
++import {child,desk,last,liftout,line,partner,terms} from '../bin/insurer';
++import {agency,agencyDesk,marketAssets,marketBench,need,work} from '../bin/insurer-market';
++import {exposure} from '../src/businesses/powers';
++import {unpack} from '../src/businesses/profit';
++import {quoteOf} from '../src/businesses/insurer-policies';
++import {regionalFixture} from './regional-fixture';
++
++const b=marketBench(),{engine,play,sign,c}=b,month=(s:GameState)=>s.meta.monthIndex;
++type Bench=typeof b;
++const convert=(s:GameState)=>({business:{id:1,month:month(s),action:'convert' as const,counterparty:'lead',bankShare:.4,setupCents:10000000}});
++/** The game and a copy reloaded now, played on alike, each month saved and loaded, with the worker's packet seeing what the game sees. */
++function twins(s:GameState,months=1,x:Bench=b){
++ const copy=x.engine.load(x.engine.save(s));
++ expect(x.engine.forecast(x.engine.loadForecast(x.engine.forecastPacket(s)),{months:2})).toEqual(x.engine.forecast(s,{months:2}));
++ for(let i=0;i<months;i++){x.play(s);x.play(copy);expect(x.engine.hash(copy)).toBe(x.engine.hash(s));x.engine.load(x.engine.save(s));}
++}
++/** Keeps a company open whatever its examiners say, so that a test sees the months it means to. */
++function steady(s:GameState,months=1,x:Bench=b){
++ for(let i=0;i<months;i++){
++  s.compliance.strength.fill(.95);s.supervision.ratings.fill(1);
++  if(line(s,1).status==='suspended')x.engine.submitDecisions(s,x.act(s,'restart',1));
++  x.play(s);
++ }
++ return s;
++}
++
++describe('an end signed once a hired team is there (E3, E8)',()=>{
++ const saves=new Map<number,Uint8Array>();
++ beforeAll(()=>{
++  const s=b.open({...terms,route:liftout});
++  sign(s,b.bounds(s));
++  for(const n of [1,2,3,4,5,6,17]){steady(s,n-(month(s)-Number(desk(s).paid)));saves.set(n,engine.save(s));}
++ },60000);
++ for(const [way,act] of [['runoff',(s:GameState)=>b.act(s,'runoff',1)],['conversion',convert]] as const)
++  it.each([1,2,3,4,5,6,17])(way+' in month %i plays, saves and loads, with the customers the team brought on record',n=>{
++   const s=engine.load(need(saves.get(n))),brought=desk(s).history.reduce((x,h)=>x+Number(h.work?.portable),0);
++   expect(month(s)).toBe(Number(desk(s).paid)+n);
++   // Its team came in the fourth month, and its customers with it from then on.
++   expect(brought>0).toBe(n>4);
++   sign(s,act(s));twins(s,4);
++   expect(line(s,1).status).toBe('runoff');expect(desk(s).hire).toBeUndefined();
++   expect(desk(s).history.reduce((x,h)=>x+Number(h.work?.portable),0)).toBe(brought);
++  });
++ it('refuses a save whose team’s customers came before the team, after a year of them, or not at all',()=>{
++  const s=engine.load(need(saves.get(6))),d=desk(s),came=need(d.history.find(h=>h.seats)).month;
++  expect(work(s).portable).toBe(5333333);expect(d.hire).toBe(came);
++  for(const f of [(x:GameState)=>{desk(x).moves=0;},(x:GameState)=>{desk(x).moves=.5;},(x:GameState)=>{const w=work(x);w.portable--;},
++   // A claim that they may not follow it, made for the months before, says nothing of those who did.
++   (x:GameState)=>{for(const h of desk(x).history)if(h.work)h.work.portable=0;}]){
++   const x=structuredClone(s);f(x);expect(()=>engine.load(engine.save(x)),f.toString()).toThrow();
++  }
++  // Their old company won: nobody followed, and a save may not say that they are free to.
++  const lost=marketBench(),t=lost.open({...terms,route:{...liftout,disputeRisk:1}});
++  sign(t,lost.bounds(t));steady(t,5,lost);
++  expect(desk(t).moves).toBe(0);expect(work(t).offered).toBeGreaterThan(0);
++  for(const stop of [false,true]){
++   if(stop){sign(t,lost.policy(t,{review:false,mode:'manual'}));lost.play(t);expect(line(t,1).status).toBe('suspended');}
++   lost.engine.load(lost.engine.save(t));
++   const x=structuredClone(t);desk(x).moves=1;
++   expect(()=>lost.engine.load(lost.engine.save(x))).toThrow('Invalid insurer close');
++  }
++ });
++ it('takes a team’s customers out of other companies’ anniversaries, and no more than those',()=>{
++  // $400,000 of premium in the state: less than $33,334 comes up in a month, and the team's customers would bring $53,333.
++  const x=marketBench(undefined,marketAssets([3e5,1e5,5e6])),s=x.open({...terms,route:liftout});
++  x.sign(s,x.bounds(s));steady(s,3,x);
++  const {pool,own}=need(desk(s).book);
++  expect(own.every(n=>!n)).toBe(true);
++  steady(s,1,x);
++  const market=need(desk(s).book).pool.reduce((n,p)=>n+p,0);
++  expect(pool.length).toBe(2);
++  expect(work(s).portable).toBe(Math.round(market/12));expect(work(s).portable).toBeLessThan(5333333);
++  x.engine.load(x.engine.save(s));
++ });
++});
++
++describe('the size of the market in a save (B4, E8)',()=>{
++ const small=marketAssets([9e6,3e6,5e6]),plain=marketBench(undefined,small),regional=marketBench(undefined,{...small,regional:regionalFixture({counties:3})});
++ const forge=(x:Bench,s:GameState,by:number,k:number)=>{const y=structuredClone(s),{pool}=need(desk(y,desk(y).completed===undefined?0:1).book);pool[k]=Number(pool[k])*by;return ()=>x.engine.load(x.engine.save(y));};
++ it('is what the last month’s customers came out of, whatever the counties have grown by, where no agency was ever cleared',()=>{
++  for(const x of [plain,regional]){
++   const s=x.writer();
++   steady(s,4,x);
++   for(let i=0;i<14;i++){
++    steady(s,1,x);
++    expect(work(s).offered).toBeGreaterThan(0);
++    x.engine.load(x.engine.save(s));
++   }
++   expect(s.entityBooks?.services).toBeUndefined();
++   // By hand: what others cover of a market of so much, a tenth of it moving in a year, 60% through agents, all of them reached, each with eight companies to show.
++   const own=need(desk(s).book).own.reduce((n,v)=>n+v,0),w=work(s),others=need(desk(s).book).pool.reduce((n,v)=>n+v,0)-own-w.moved+w.won+w.renewed-w.cancelled-(need(desk(s).history.at(-2)?.work).force-w.force+w.written-w.cancelled);
++   expect(Math.abs(w.offered-others*.1/12*.6/8*({discount:1.26,standard:1,premium:.66})[w.price])).toBeLessThanOrEqual(1);
++   for(const by of [100,1.5,1.001,.999,.7])for(const k of [0,1])expect(forge(x,s,by,k),by+' times county '+k).toThrow();
++  }
++ });
++ it('holds in the month the group’s agency takes a county over, and beside an older company of the group',()=>{
++  const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,months:1}}},{...small,regional:regionalFixture({counties:3})}),s=x.withAgency(x.writer());
++  steady(s,6,x);
++  const p=need(s.entityBooks?.services?.markets.find(m=>m.pool==='insurance'&&m.county===0)),before=Number(need(desk(s).book).own[0]);
++  p.tam-=p.ai+p.outside+p.unserved;p.ai=p.outside=p.unserved=0;p.providers.forEach(o=>{o.stock=0;});
++  steady(s,1,x);
++  expect(work(s).moved).toBeGreaterThan(before*.5);expect(work(s).offered).toBeGreaterThan(0);
++  twins(s,2,x);
++  expect(forge(x,s,1.01,1)).toThrow();
++  x.sign(s,convert(s));x.play(s);x.clear(s);
++  const id=line(s).id;
++  x.sign(s,x.fund(s,'capitalize',600000000,id));x.play(s);x.sign(s,x.fund(s,'commit',exposure(line(s).terms.route),id));x.play(s);
++  x.sign(s,{insurer:{id,month:month(s),policy:{...desk(s,1).policy,writing:{price:'standard',premium:1000000000,utilization:1}}}});x.play(s,2);
++  expect(need(desk(s).book).own.some(n=>n>0)).toBe(true);expect(work(s,1).offered).toBeGreaterThan(0);
++  twins(s,2,x);
++ });
++ it('is the file’s in a game without a regional economy, open or closed to new policies',()=>{
++  const s=plain.writer();
++  steady(s,5,plain);
++  plain.sign(s,plain.act(s,'runoff',1));plain.play(s,2);
++  expect(work(s).offered).toBe(0);plain.engine.load(plain.engine.save(s));
++  expect(forge(plain,s,1.01,0)).toThrow('covers another market');
++  // The same premium between two counties: the state's total says nothing of it, the file does.
++  const y=structuredClone(steady(plain.writer(),5,plain)),{pool}=need(desk(y).book);
++  pool[0]=Number(pool[0])-1e6;pool[1]=Number(pool[1])+1e6;
++  expect(()=>plain.engine.load(plain.engine.save(y))).toThrow('covers another market');
++ });
++ it('refuses a county covered twice though the company’s total is right, and policies lost where there were none',()=>{
++  // $20,000 of premium in the second county: less than the company comes to cover in the first.
++  const x=marketBench(undefined,marketAssets([9e6,2e4,5e6])),s=x.writer(),first=structuredClone(s);
++  steady(s,12,x);
++  const y=structuredClone(s),{own,pool}=need(desk(y).book);
++  expect(own[0]).toBeGreaterThan(Number(pool[1]));
++  own[1]=Number(own[1])+Number(own[0]);own[0]=0;
++  expect(()=>x.engine.load(x.engine.save(y))).toThrow('Invalid insurer close');
++  x.engine.load(x.engine.save(first));
++  expect(work(first)).toMatchObject({force:0,moved:0});work(first).moved=1;
++  expect(()=>x.engine.load(x.engine.save(first))).toThrow('Invalid insurer close');
++ });
++});
++
++describe('what the company knows of its claims (E7)',()=>{
++ it('shows neither the luck of a month nor the error of its estimate, in the accounts of the group or a projection',()=>{
++  const s=steady(b.writer(),5);
++  expect(work(s).luck).not.toEqual([1,1]);expect(work(s).error).not.toEqual([1,1]);
++  for(const [name,shown] of [['profitability',engine.profitability(s,{method:'revenue',span:'month'}).insurers],['projection',engine.forecast(s,{months:2}).businesses.map(xs=>xs.find(x=>x.id===1)?.insurer)]] as const){
++   const text=JSON.stringify(shown);
++   expect([name,text.includes('"incurred"'),text.includes('"luck"'),text.includes('"error"')]).toEqual([name,true,false,false]);
++  }
++ });
++});
++
++describe('the bank’s own agency (B4, A5)',()=>{
++ it('may not be appointed: it would leave the bank an unsecured claim on a company of the group',()=>{
++  // A home county of 4,000 people, where a national bank may run an agency itself.
++  const assets={...marketAssets(),regional:regionalFixture({counties:3,columns:{population:[4000,120000,90000,110000,100000,95000,105000,40000]}})};
++  const x=marketBench(undefined,assets),s=x.writer(),local:BusinessTerms={...agency,line:'localAgency'},id=s.businesses.next;
++  steady(s,1,x);x.sign(s,x.launch(s,local));x.play(s);
++  for(let i=0;i<14&&line(s,id).status!=='effective';i++){if(line(s,id).status==='expired')x.sign(s,x.act(s,'renew',id));steady(s,1,x);}
++  x.sign(s,x.fund(s,'commit',exposure(local.route),id));steady(s,2,x);
++  expect(agencyDesk(s)).toMatchObject({id,bank:true});
++  expect(line(s,1).status).toBe('effective');
++  expect(x.allowed(s,x.appoint(s,.5,id))).toBe(false);
++  expect(need(x.engine.businesses(s).cases[0]?.insurer?.book).appointments).toEqual([]);
++  // The same agency in a subsidiary of the holding company may be.
++  const other=structuredClone(s);agencyDesk(other).bank=false;
++  expect(x.allowed(other,x.appoint(other,.5,id))).toBe(true);
++ });
++});
++
++describe('three times its surplus (B5, E6)',()=>{
++ const at=(surplus:number)=>{const x=new Float64Array(c.chart.leaves.length);x[c.chart.leafByCode.get('1120') as number]=surplus;return x;};
++ const quote=(mode:InsurerPolicy['mode'],surplus:number,cost=0)=>quoteOf(c,{policy:{mode,review:true,margin:2,writing:{price:'standard',premium:1e12,utilization:1}},price:'standard',reason:'',seats:20,cost,kept:0,renewals:0,balances:at(surplus),prior:undefined});
++ it('holds a rule or a department head, and by hand only the state’s formula does',()=>{
++  expect(quote('policy',2e9)).toMatchObject({cause:'its surplus',ceiling:6e9});
++  expect(quote('delegated',1e10).ceiling).toBeLessThanOrEqual(3e10);
++  const own=quote('manual',2e9),P=own.ceiling,needed=(p:number)=>Math.sqrt((.2225**2)*p**2*(((.25*.45+.2*.55)/.2225)**2)+(.003*2e9)**2)/2;
++  expect(own.cause).toBe('the capital its state requires');expect(P).toBeGreaterThan(6e9);
++  // Half the root of the squares, against what commission and tax on it leave of the surplus.
++  expect(Math.abs(needed(P)-(2e9-.16*P))).toBeLessThan(2);
++ });
++ it('is told once when it is passed by hand, stops nothing, and is shown beside the room',()=>{
++  // A company that needs only $200,000 of surplus, in a market that can bring it more than its capital carries.
++  const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,350000000);
++  x.sign(s,x.bounds(s,{},{mode:'manual'}));
++  const told=()=>s.businesses.events.filter(e=>e.message.includes('over 3 times its surplus'));
++  let n=0;
++  while(!told().length&&n++<40)steady(s,1,x);
++  const surplus=x.standing(s,1).surplus,seen=need(x.engine.businesses(s).cases[0]?.insurer?.book);
++  expect(told()).toHaveLength(1);expect(work(s).force).toBeGreaterThan(3*surplus);
++  expect(line(s,1).status).toBe('effective');expect(need(seen.room).watched).toBe(3*surplus);
++  // The next month sells on by hand; the same company under a rule only keeps what it has.
++  const rule=x.engine.load(x.engine.save(s));
++  x.sign(rule,x.policy(rule,{mode:'policy'}));x.play(rule);x.play(s);
++  expect(work(rule)).toMatchObject({cause:'its surplus',ceiling:3*surplus,won:0});
++  expect(work(s).won).toBeGreaterThan(0);expect(told()).toHaveLength(1);
++  x.engine.load(x.engine.save(s));x.engine.load(x.engine.save(rule));
++ });
++});
++
++describe('the people of a company that is winding down (E4)',()=>{
++ it('pays its underwriters off when intake ends and the rest when the last claim is paid, each once',()=>{
++  // By the month, with 32% on top: three officers $72,600, an underwriter $11,550, an adjuster $7,150. Systems $50,000, review $6,000.
++  const s=steady(b.writer(),8),team=()=>need(engine.businesses(s).cases[0]?.insurer).team;
++  expect(last(s)).toMatchObject({payroll:9130000,cost:14730000});expect(team()).toEqual([3,1,1]);
++  const fte=()=>need(unpack(c,need(s.management.history.at(-1))).find(f=>f.product==='business.1'&&f.fte)).fte;
++  expect(fte()).toBe(5);
++  sign(s,b.act(s,'runoff',1));twins(s);
++  const from=desk(s).exit;
++  expect(last(s)).toMatchObject({month:from,payroll:9130000+3*1155000,cost:9130000+3*1155000+5600000});
++  expect(team()).toEqual([3,0,1]);expect(fte()).toBe(5);
++  twins(s);
++  expect(last(s)).toMatchObject({officers:3,seats:1,payroll:7975000,cost:13575000});expect(fte()).toBe(4);
++  // A save may not pay them on, nor let the adjuster go with them.
++  for(const n of [1155000,-715000]){const x=structuredClone(s);last(x).payroll+=n;last(x).cost+=n;last(x).paid+=n;expect(()=>engine.load(engine.save(x))).toThrow();}
++  while(desk(s).completed===undefined)play(s);
++  const rows=desk(s).history.filter(h=>h.month>=Number(from)),paid=rows.reduce((n,h)=>n+h.payroll,0),working=rows.filter(h=>h.payroll).length;
++  expect(need(rows.findLast(h=>h.payroll))).toMatchObject({payroll:4*7975000,cost:4*7975000+5000000});
++  expect(paid).toBe(1155000*4+7975000*(working+3));
++  engine.load(engine.save(s));
++ });
++ it('says what becomes of one whose cash has run out, and closes once the holding company has paid in what it owes',()=>{
++  const x=marketBench({...bankConfig,insurer:{...q,license:{...q.license,surplus:20000000}}}),s=x.open(terms,160000000);
++  x.sign(s,x.bounds(s,{},{mode:'manual'}));steady(s,6,x);
++  const broke=x.engine.load(x.engine.save(s)),told=(y=s)=>y.businesses.events.filter(e=>e.message.includes('it stays open and what it owes grows each month'));
++  x.sign(s,x.act(s,'runoff',1));
++  let n=0;
++  while(!told().length&&n++<40)x.play(s);
++  expect(told()).toHaveLength(1);expect(work(s).late).toBeGreaterThan(0);
++  // Its surplus fell under a third of its premium on the way: nothing more is written, so nothing is said of that.
++  expect(desk(s).history.some(h=>h.month>=Number(desk(s).exit)&&Number(h.work?.force)>0)).toBe(true);
++  expect(s.businesses.events.some(e=>e.month>=Number(desk(s).exit)&&e.message.includes('times its surplus'))).toBe(false);
++  // One that could already not pay is told when its end is signed.
++  n=0;
++  while(!last(broke).work?.late&&n++<40)x.play(broke);
++  expect(told(broke)).toHaveLength(0);
++  x.sign(broke,x.act(broke,'runoff',1));x.play(broke);
++  expect(told(broke)).toHaveLength(1);
++  const owed=last(s).unpaid;
++  twins(s,2,x);
++  expect(last(s).unpaid).toBeGreaterThan(owed);expect(desk(s).completed).toBeUndefined();
++  // What it lacks may be paid in, as often as it lacks it; then it is closed like any other.
++  for(let i=0;i<60&&desk(s).completed===undefined;i++){
++   const lack=Math.max(last(s).unpaid,-x.standing(s,1).excess);
++   if(lack>0)x.engine.submitDecisions(s,x.fund(s,'capitalize',lack,1));
++   x.play(s);
++  }
++  expect(desk(s).completed).toBeDefined();expect(last(s).unpaid).toBe(0);
++  x.engine.load(x.engine.save(s));
++ });
++});
++
++describe('a conversion of a hired team’s company to its last claim (E3)',()=>{
++ it('saves and loads every month beside its successor',()=>{
++  const s=steady(b.open({...terms,route:liftout}),0);
++  sign(s,b.bounds(s));steady(s,6);
++  sign(s,convert(s));
++  while(desk(s).completed===undefined){play(s);engine.load(engine.save(s));}
++  expect(s.businesses.cases.map(x=>x.terms.route)).toEqual([liftout,partner]);
++  twins(s,2);
++ });
++});
