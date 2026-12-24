@@ -12,9 +12,9 @@ it('an insurer its state winds up in the very month the group’s investment ban
  const b=marketBench(),{engine,sign}=b,s=b.writer(undefined,0);
  const play=(n=1)=>{for(let i=0;i<n;i++){s.compliance.strength.fill(.95);s.supervision.ratings.fill(1);s.supervision.nextExam=400;s.supervision.reportDue=-1;s.cra.ratings[0]=1;b.play(s);}};
  sign(s,b.launch(s,banker));play();b.clear(s);
- for(let i=0;i<3;i++){sign(s,b.fund(s,'capitalize',400_000_000,2));play();}
+ for(let i=0;i<4;i++){sign(s,b.fund(s,'capitalize',700_000_000,2));play();}
  sign(s,b.fund(s,'commit',exposure(banker.route),2));play(5);
- const sold=()=>{b.send(s,{takes:ask(s,{ask:'corporate',par:200_000_000}).map(take)});};
+ const sold=()=>{b.send(s,{takes:ask(s,{ask:'corporate'}).map(take)});};
  storms={[s.meta.monthIndex]:[[4_000_000_000,4_000_000_000]]};
  // The issue is bought in the storm's month and again in the month the insurer is handed over, each after the group's capital is tried.
  for(let i=0;i<4&&desk(s).completed===undefined;i++){s.compliance.strength.fill(.95);s.cra.ratings[0]=1;sold();engine.load(engine.save(s));}
