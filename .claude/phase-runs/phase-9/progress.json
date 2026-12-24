@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 597,
+  "sequence": 598,
   "lock": {
     "id": "f89846e1362a142d94f284943ef6b57505f72304c953e9c419acf9c3f8c029a5",
     "started": "2026-12-23T18:29:25.200Z",
-    "heartbeat": "2026-12-24T05:19:44.000Z"
+    "heartbeat": "2026-12-24T05:19:59.302Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "9c9b9620a7b9206e105584d4bfaba1f4ac59d87f",
@@ -3220,6 +3220,13 @@
       "sha256": "f28f54ac8805c7079c0d6e86cf996dcb59b9e8e745e0c7da3745c7664e032654"
     },
     {
+      "path": "s28-g3-handoff.md",
+      "mode": "100644",
+      "blob": "b605c0afdc22f1912e632710a281a1b4513da6f8",
+      "bytes": 5840,
+      "sha256": "cc5e66728df03faee55722b7f99558fbcde81d292298d6854e8753faeb1b416f"
+    },
+    {
       "path": "s28-i-brief.md",
       "mode": "100644",
       "blob": "80fa8aa0f965f606b5cb175da1f6e0c8fcfceabc",
@@ -3372,7 +3379,7 @@
     "stageBase": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
     "lastApprovedStage": 27,
     "status": "FIXING",
-    "unit": "Whole stage; round 3 part 2 in side copy u0",
+    "unit": "Whole stage; round 3",
     "role": "builder",
     "completedUnits": [
       "A municipal dealer",
@@ -3439,10 +3446,10 @@
     "localGatesPass": false,
     "ciRun": null,
     "ciCheck": null,
-    "nextAction": "Round 3: builder g3 on the main tree (s28-fix3-records2.md) and builder u0 in side copy u0 (s28-fix3-faults.md, patches s28-u0-side-*.txt against candidate 356c3a7a). Then land u0, join the records, review the faults and the whole stage"
+    "nextAction": "Records part of round 3 built; reviewer rY2 reads it in the frozen side copy y while builder u0 finishes the inherited faults in side copy u0. Then land u0, join the records (g3-handoff points 1-3), review faults and engine (rY1), final verdict (rY3)"
   },
-  "parent": "38989ad6f02aa93bfa9b5e9b59e208761a66c96c",
+  "parent": "22ee37d82a46703b43708d6d9b487f6f26f3acfb",
   "event": "save",
-  "nonce": "8f2bcb0a-1b2e-42d9-bbce-f3f2ae9db641",
-  "recordedAt": "2026-12-24T05:19:44.000Z"
+  "nonce": "4eecfcca-6049-4f77-97af-a1b06793c034",
+  "recordedAt": "2026-12-24T05:19:59.302Z"
 }
