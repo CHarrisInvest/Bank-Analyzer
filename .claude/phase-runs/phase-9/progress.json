@@ -2,11 +2,11 @@
   "schema": 1,
   "phase": 9,
   "runId": "48711f5b-87a9-49e6-81d6-7c7f18374c84",
-  "sequence": 617,
+  "sequence": 618,
   "lock": {
     "id": "081d88ad3e4e634548ea48a6092abc26df19f82d5c9c3a6a9fdcb2b5e402c45f",
     "started": "2026-12-24T07:16:11.461Z",
-    "heartbeat": "2026-12-24T08:16:36.935Z"
+    "heartbeat": "2026-12-24T08:46:24.146Z"
   },
   "base": "5baa460491b7961dcd92d01a2ea6bdc185e86c17",
   "candidate": "c0d15a7722203d1806c622b3cafa32c445094c94",
@@ -3593,8 +3593,8 @@
     "ciCheck": null,
     "nextAction": "The one full chain is running through capture (checks/s28-verify-1 in the session directory). Inspect its end.json before anything else"
   },
-  "parent": "f784cc02352af24e2a35f696b78a5a393241c366",
-  "event": "save",
-  "nonce": "796a11e8-51a5-47f4-a995-eaec91ac1cd9",
-  "recordedAt": "2026-12-24T08:16:36.935Z"
+  "parent": "1ffc1bd7e4b37317786d5c548f40384cc4dd358b",
+  "event": "heartbeat",
+  "nonce": "71291d72-3577-4ce6-9e2d-7d6aae37b329",
+  "recordedAt": "2026-12-24T08:46:24.146Z"
 }
