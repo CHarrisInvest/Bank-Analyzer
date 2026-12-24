@@ -138,6 +138,11 @@ describe('the size of the market in a save (B4, E8)',()=>{
   x.engine.load(x.engine.save(first));
   expect(work(first)).toMatchObject({force:0,moved:0});work(first).moved=1;
   expect(()=>x.engine.load(x.engine.save(first))).toThrow('Invalid insurer close');
+  // Nor in the month the last policies end: those that reach their end that month were lost to nobody.
+  x.sign(s,x.act(s,'runoff',1));
+  let had=0;while(work(s).force){had=work(s).force;x.play(s);}
+  expect(had).toBeGreaterThan(0);expect(work(s).moved).toBe(0);x.engine.load(x.engine.save(s));
+  work(s).moved=1;expect(()=>x.engine.load(x.engine.save(s))).toThrow('Invalid insurer close');
  },60000);
 });
 
