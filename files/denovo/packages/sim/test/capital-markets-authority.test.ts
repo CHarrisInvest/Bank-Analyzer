@@ -229,6 +229,49 @@ describe('municipal dealer authority',()=>{
   expect(line(s).status).toBe('effective');
   expect(engine.submitDecisions({...s},capitalize()).ok).toBe(true);
  });
+ for(const t of [terms,company])it('carries a renewed clearing agreement to the partner’s application, whether renewed long before the conversion or in its month: '+t.line,()=>{
+  const opened=b.working(t,250000000),bytes=engine.save(opened),first=opened.meta.monthIndex+3,renewed=first+60;
+  const at=(s:GameState)=>s.meta.monthIndex,under=line;
+  /** The same game, its agreement signed for three months more only. */
+  const short=()=>{
+   const s=engine.load(bytes),x=need(s.businesses.cases[0]);
+   const text=JSON.stringify(x.terms),terms_={...x.terms,underwriter:{...need(x.terms.underwriter),expires:first}} as BusinessTerms;
+   x.terms=terms_;desk(s).expires=first;for(const h of desk(s).history)h.expires=first;
+   for(const m of s.governance.minutes)m.proposal.terms=m.proposal.terms.replace(text,JSON.stringify(terms_));
+   return engine.load(engine.save(s));
+  };
+  const renew=(s:GameState,expires=renewed)=>({underwriting:{id:1,month:at(s),renew:{clearing:mandate.clearing,expires,accepted:true as const}}});
+  const convert=(s:GameState)=>({business:{id:1,month:at(s),action:'convert' as const,counterparty:'lead',bankShare:.4,setupCents:1000000}});
+  for(const together of [false,true]){
+   const s=short();
+   if(together){play(s,2);sign(s,renew(s));}
+   else{sign(s,renew(s));play(s,4);expect(at(s)).toBeGreaterThan(first);expect(under(s).status).toBe('effective');}
+   sign(s,convert(s));
+   // On the application at once, in the board's minute and in a save made before the month is played.
+   expect(under(s)).toMatchObject({id:2,converts:1,terms:{underwriter:{...t.underwriter,expires:renewed}}});
+   const asked=(x:GameState,expires:number)=>{
+    const c=under(x),text=JSON.stringify(c.terms);
+    c.terms={...c.terms,underwriter:{...need(c.terms.underwriter),expires}} as BusinessTerms;
+    for(const m of x.governance.minutes)m.proposal.terms=m.proposal.terms.replace(text,JSON.stringify(c.terms));
+    return ()=>engine.load(engine.save(x));
+   };
+   // A save that gives the partner another date than the desk had, board's minute and all, is none of this game's.
+   for(const expires of [first,renewed-1,renewed+1])expect(asked(engine.load(engine.save(s)),expires)).toThrow();
+   expect(engine.hash(asked(engine.load(engine.save(s)),renewed)())).toBe(engine.hash(s));
+   twins(s,1);
+   expect(asked(engine.load(engine.save(s)),first-1)).toThrow();
+   if(!together)expect(asked(engine.load(engine.save(s)),first)).toThrow();
+   b.clear(s);
+   expect(at(s)).toBeGreaterThan(first);
+   expect(under(s)).toMatchObject({id:2,status:'effective'});
+   const order=(action:'capitalize'|'commit',amount:number)=>({entityOrders:[{id:2,month:at(s),action,amount}]});
+   if(t===company){sign(s,order('capitalize',300000000));play(s);}
+   sign(s,order('commit',1000000));
+   twins(s,3);
+   expect(desk(s,1)).toMatchObject({id:2,expires:renewed,seats:1});
+   expect(under(s).status).toBe('effective');
+  }
+ });
  for(const t of [terms,company])it('converts to a partner’s account: the old desk winds down, the new one waits for its own reviews and signs its share, the same after every reload: '+t.line,()=>{
   const s=b.open(t,250000000);
   play(s,4);

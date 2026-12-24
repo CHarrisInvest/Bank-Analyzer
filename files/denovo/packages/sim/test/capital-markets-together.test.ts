@@ -6,9 +6,16 @@ import {beforeAll,describe,expect,it} from 'vitest';
 import {leafOf} from '../src/accounting/coa';
 import {spreadMultiple} from '../src/bank/securities-book';
 import type {GameState} from '../src/index';
-import {need,take as takeMunicipal} from '../bin/capital-markets';
+import {CRA_RATINGS,type BusinessTerms} from '@denovo/config';
+import {company,need,take as takeMunicipal} from '../bin/capital-markets';
 import {credit,engine,IDS,openGroup,play,sign} from '../bin/capital-markets-group';
-import {take} from '../bin/investment-bank';
+import {bankBench,take} from '../bin/investment-bank';
+import {route as swapRoute,swap} from '../bin/customer-derivatives';
+import {arranger,ticket} from '../bin/securitization';
+import {funded,engine as lender,play as lend,sign as instruct} from '../bin/servicing';
+import {exposure} from '../src/businesses/powers';
+import {trustAssets} from '../src/businesses/books';
+import {clearUnderwriting,costUnderwriting,lockUnderwriting,settleUnderwriting} from '../src/businesses/capital-markets';
 import {desk as syndicate,last as led} from '../bin/syndications';
 
 const c=engine.catalog,at=(code:string)=>leafOf(c.chart,code);
@@ -92,5 +99,91 @@ describe('a department, a municipal company, an investment bank, a broker-dealer
   expect(add(need(desks(s).find(d=>d.id===IDS.banker)).history,h=>h.fee)).toBeGreaterThan(0);
   const same=(f:(x:GameState)=>unknown)=>expect(f(s)).toEqual(f(quiet));
   same(x=>x.bank);same(syndicate);same(x=>x.entityBooks?.services);same(x=>child(x,IDS.dealer));same(x=>desks(x).find(d=>d.id===IDS.department));same(x=>x.credit);same(x=>x.industry);
+ });
+});
+
+/**
+ * A subsidiary that keeps bonds has the group's capital tested at once (9.28.30), in the middle of the
+ * step: other desks have paid their month's costs by then and not closed their month.
+ */
+describe('a subsidiary’s closing, tested before the other desks of the group have closed',()=>{
+ const bonds=(s:GameState,id:number,x:{security:'go'|'corporate';par:number;spread:number})=>{
+  const offer={issuer:s.meta.monthIndex*1000+1,kind:'underwriting' as const,qualified:x.security==='go',months:120,...x};
+  for(const d of desks(s))need(d.history.at(-1)).offers=d.id===id?[offer]:[];
+  return {underwriting:{id,month:s.meta.monthIndex,takes:[x.security==='go'?takeMunicipal(offer):take(offer)]}};
+ };
+ it('weighs the shares the investment bank still holds at their own 300%, to the cent',()=>{
+  const s=open(),{company,banker}=IDS;
+  for(const d of desks(s))need(d.history.at(-1)).offers=[];
+  const shares={issuer:s.meta.monthIndex*1000+1,kind:'underwriting' as const,security:'equity' as const,qualified:false,par:600000000,months:0,spread:.06};
+  close(s,banker).offers=[shares];
+  sign(s,{underwriting:{id:banker,month:s.meta.monthIndex,takes:[take(shares)]}});
+  play(s);
+  expect(close(s,banker).book).toMatchObject([{security:'equity'}]);
+  sign(s,bonds(s,company,{security:'go',par:150000000,spread:.006}));
+  const bytes=engine.save(s),before=need(s.organization.parent?.review).capital;
+  // The holding company taken for a large one, whose capital is tested whole, against a least ratio of common equity.
+  const settle=(cet1?:number)=>{
+   const x=engine.load(bytes),k=cet1===undefined?c:{...c,thresholds:c.thresholds.map(t=>t.id==='midsize'?{...t,assets:1}:t),
+    config:{...c.config,capital:{...c.config.capital,pca:c.config.capital.pca.map(r=>r.category==='adequatelyCapitalized'?{...r,cet1}:r)}}} as typeof c;
+   lockUnderwriting(c,x);clearUnderwriting(x,null);costUnderwriting(c,x);
+   const costs=add(desks(x),d=>need(d.plan).cost);
+   settleUnderwriting(k,x,null,'subsidiary');
+   return {h:close(x,company),costs};
+  };
+  const {h,costs}=settle();
+  expect(h).toMatchObject({forced:false,failed:''});
+  expect(h.inventory).toBeGreaterThan(0);
+  // By hand: the last close's common equity, less the month's costs of all three desks and with what the closing earned; its risk-weighted assets, with the company's bonds at a fifth.
+  // The shares are in that figure at three times what they are worth, and nothing else has moved but cash, which weighs nothing.
+  const held=close(s,banker).inventory;
+  expect(before.items.filter(i=>i.id.startsWith('underwriting:'))).toEqual([{id:'underwriting:'+banker+':3',exposure:held,weight:3}]);
+  const equity=before.cet1-costs+h.fee+h.interest+h.trading-h.execution-h.payout,weighted=before.riskWeightedAssets+.2*h.inventory;
+  // Half a cent of risk weight either side of a least ratio that is met exactly.
+  expect([settle(equity/(weighted+.5)).h.forced,settle(equity/(weighted-.5)).h.forced]).toEqual([false,true]);
+ });
+ /** Files, funds and pays for a line, each in its months. */
+ function establish(b:Pick<ReturnType<typeof bankBench>,'sign'|'play'|'clear'>,s:GameState,t:BusinessTerms,amounts:number[]){
+  const id=s.businesses.next,order=(action:'capitalize'|'commit',amount:number)=>{b.sign(s,{entityOrders:[{id,month:s.meta.monthIndex,action,amount}]});b.play(s);};
+  b.sign(s,{business:{id,month:s.meta.monthIndex,action:'launch',terms:t}});b.play(s);b.clear(s);
+  for(const n of amounts)order('capitalize',n);
+  order('commit',exposure(t.route));
+  return id;
+ }
+ it('goes on while a municipal company or the swaps office that closes after it owes part of its month’s bill',()=>{
+  const b=bankBench(),s=b.working(),poor=establish(b,s,company,[45000000]),office=establish(b,s,{line:'swapOffice',swap,route:swapRoute},[swapRoute.platformCents]);
+  const owes=()=>[need(desks(s).find(d=>d.id===poor)?.history.at(-1)).unpaid,need(s.entityBooks?.swaps?.[0]?.history.at(-1)).unpaid];
+  b.play(s);
+  expect([poor,office]).toEqual([2,3]);
+  expect(Math.min(...owes())).toBeGreaterThan(0);
+  b.sign(s,bonds(s,1,{security:'corporate',par:600000000,spread:.01}));
+  const copy=b.engine.load(b.engine.save(s));
+  b.play(s);b.play(copy);
+  expect(b.engine.hash(copy)).toBe(b.engine.hash(s));
+  expect(close(s,1)).toMatchObject({forced:false,failed:'',deals:[{allotment:600000000}]});
+  expect(close(s,1).inventory).toBeGreaterThan(0);
+  expect(Math.min(...owes())).toBeGreaterThan(0);
+  // The group's close of the month counts each once, as the trial did.
+  expect(need(s.organization.parent?.review).capital.items.filter(i=>i.id.startsWith('underwriting:')).map(i=>i.exposure)).toEqual([close(s,1).inventory]);
+ });
+ it('goes on while the bank keeps the servicing rights of a trust it sold',()=>{
+  const s=funded(true),month=()=>s.meta.monthIndex,b={sign:instruct,play:lend,clear:(x:GameState)=>{const at=()=>need(x.businesses.cases.at(-1));while(at().status!=='effective'){if(month()>60||at().status==='refused')throw Error('Never effective');if(at().status==='expired')instruct(x,{business:{id:at().id,month:month(),action:'renew'}});lend(x);}return x;}};
+  instruct(s,{filings:{bhc:true},loanSales:{mortgageShare:{res_1st_fixed30:0}}});lend(s,4);
+  const price=need(lender.common(s).prices.find(p=>p.action==='placement')?.quote).price;
+  instruct(s,{common:{action:'placement',authorized:true,issuer:2,shares:4500000,price,minimum:1,settle:month()+2}});lend(s,4);
+  s.supervision.ratings.fill(1);s.cra.ratings[0]=CRA_RATINGS.indexOf('outstanding')+1;s.supervision.nextExam=200;s.supervision.reportDue=-1;
+  for(const x of s.businesses.cases)if(x.status==='expired')instruct(s,{business:{id:x.id,month:month(),action:'renew'}});
+  lend(s);
+  const trusts=establish(b,s,{line:'securitization',arranger,route:{mode:'partner',bankShare:.7,setupCents:10000,counterparty:'arranger'}},[]);
+  const dealer=establish(b,s,company,[300000000,300000000,300000000]);
+  lend(s,6);
+  instruct(s,{securitization:{month:month(),id:trusts,issue:{...ticket(s,'res_1st_fixed30'),servicing:'retained'}}});lend(s);
+  expect(trustAssets(need(s.entityBooks),month()-1)).toBeGreaterThan(0);
+  instruct(s,bonds(s,dealer,{security:'go',par:150000000,spread:.006}));
+  const copy=lender.load(lender.save(s));
+  lend(s);lend(copy);
+  expect(lender.hash(copy)).toBe(lender.hash(s));
+  expect(close(s,dealer)).toMatchObject({forced:false,failed:'',deals:[{allotment:150000000}]});
+  expect(close(s,dealer).inventory).toBeGreaterThan(0);
  });
 });
