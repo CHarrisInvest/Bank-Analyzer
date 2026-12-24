@@ -251,6 +251,25 @@ describe('support without the standing, whatever cost it (9.29.41; the owner, 24
   expect(told(s)).toContain('insurer #1 capitalize '+lack+' cents '+why);expect(at(s,'3120')).toBe(equity);
   expect(s.governance.minutes.at(-1)).toMatchObject({withdrawn:true,effective:null});
  });
+ it('is measured again as it settles, on the month’s own books: at the last cent of an adequately capitalized bank it goes in, a cent on and far beyond it does not',()=>{
+  const {s,lack}=after(x=>{x.cra.ratings[0]=3;});
+  expect(need(s.bank.capital).category).toBe('wellCapitalized');expect(against(s)).toEqual([]);
+  sign(s,b.fund(s,'capitalize',lack,1));
+  const signed=engine.save(s),settle=(n:number)=>{const x=engine.load(signed);x.compliance.strength.fill(.95);loss(x,n);b.play(x);
+   const went=told(x).includes('insurer #1 capitalize '+lack+' cents settled');
+   if(!went)expect(told(x)).toContain('insurer #1 capitalize '+lack+' cents Pre-action capital or supervisory restriction');
+   return {x,went,category:need(x.bank.capital).category};};
+  let fine=2_200_000_000,under=WEAK;
+  expect(settle(fine)).toMatchObject({went:true,category:'adequatelyCapitalized'});expect(settle(under)).toMatchObject({went:false,category:'undercapitalized'});
+  while(under-fine>1){const mid=Math.floor((fine+under)/2);if(settle(mid).went)fine=mid;else under=mid;}
+  const y=settle(fine),n=settle(under);
+  // The line is the 4% of assets an adequately capitalized bank must hold, as the books stand when the money would move: what the month still earns after that moves the close a few basis points.
+  expect([y.went,y.category,n.went]).toEqual([true,'adequatelyCapitalized',false]);
+  expect(Math.abs(need(n.x.bank.capital).leverageRatio-.04)).toBeLessThan(.001);expect(need(n.x.bank.capital).totalRatio).toBeGreaterThan(.085);
+  expect(at(s,'3120')-at(y.x,'3120')).toBe(lack);expect(at(n.x,'3120')).toBe(at(s,'3120'));expect(n.x.governance.minutes.at(-1)).toMatchObject({withdrawn:true,effective:null});
+  expect(settle(2_700_000_000)).toMatchObject({went:false,category:'criticallyUndercapitalized'});
+  engine.load(engine.save(n.x));
+ });
  it.each([['its record',(s:GameState)=>{s.cra.ratings[0]=3;}],['a formal agreement',(s:GameState)=>{s.enforcement.action=A('formal');}],['its bank slipping to adequately capitalized',(s:GameState)=>{loss(s,2_200_000_000);}],['its bank undercapitalized',(s:GameState)=>{loss(s,WEAK);}],
   ['a consent order',(s:GameState)=>{s.enforcement.action=A('consent');}]] as const)('stays out under a restriction on the parent beside %s',(name,f)=>{
   const {s,lack}=after(f),free=engine.load(engine.save(s)),own=name==='a consent order'?['consent']:name==='its bank undercapitalized'?['pca']:[];

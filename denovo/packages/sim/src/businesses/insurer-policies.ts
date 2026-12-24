@@ -361,11 +361,14 @@ export function tradeFor(c:Catalog,x:{month:number;policy:InsurerPolicy;reason:s
  * All that a company its state took over still owes and owns, taken off its books, and what that comes to: a
  * cost where it leaves something behind, less than nothing where the fund that stands behind every insurer of the
  * state pays more than it gets. Tax it owes stays behind with the cash for it, and so does an advance of the bank's.
- * Where its cash is less than the two, as when its last month's tax came after the cash was spent, what is lacking is paid too.
+ * A refund of income tax it has to come goes with the rest, and is counted before what follows. Where its cash is less
+ * than the tax, as when its last month's came after the cash was spent, what is lacking is paid too.
+ * (No advance can stand by then: none settles beside an unpaid bill, and each goes back a month later, before any
+ * hand-over. It is left in the sum so that this holds for whatever balances it is given.)
  */
 export function estateOf(c:Catalog,balances:ArrayLike<number>,tax:number,unpaid:number){
- const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
- const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]];
+ const at=(code:string)=>Number(balances[leafOf(c.chart,code)]),{cash,accruedExpenses,taxesReceivable}=c.roles,{due,recoverable,prepaid,unearned,reserves,payable}=INSURANCE;
+ const items:[string,number][]=[...[due,recoverable,prepaid,unearned,reserves,payable].map(code=>[code,0-at(code)] as [string,number]),[accruedExpenses,unpaid],[taxesReceivable,0-at(taxesReceivable)],[cash,0-(at(cash)-tax+at(accruedExpenses)+unpaid)]];
  return {items,net:0-sum(items,x=>x[1])};
 }
 /** Premium, commissions, cover and claims reach the company's own books, with what its bonds pay. Claims are paid before its people, with cash that is there or that bonds bring. */
@@ -375,6 +378,8 @@ export function bookInsurers(c:Catalog,s:GameState){
   if(p?.estate!==undefined&&child){
    const {items,net}=estateOf(c,child.ledger.balances,child.tax.payable,d.history.at(-1)?.unpaid??0);
    p.estate=net;
+   const {tax}=child;
+   tax.receivable=tax.refundDue=0;tax.federalUnpaid=Math.max(0,tax.federalUnpaid);tax.stateUnpaid=Math.max(0,tax.stateUnpaid);
    // Where the policies it hands over lie: the storm it could face at its last close is proved by them.
    if(d.book&&d.history.at(-1)?.work?.force)p.places=Array.from(premiumByCounty(s,d,d.book,p.month-1));
    enter(c,child.ledger,d.id,p.month,'feesAndCustomers','insurer.estate',[...items,[INSURANCE.claims,net]]);

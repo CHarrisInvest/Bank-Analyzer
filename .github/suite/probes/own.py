@@ -20,7 +20,7 @@ tax={'nolF':0,'nolS':0};covers=J['cover'];un=0;eq=cash;ytd=0;yn=(0,0);prev_ni=0;
 def ck(name,a,b,m):
     global nchecks; nchecks+=1; d=abs(a-b)
     if d>big.get(name,(0,0))[0]: big[name]=(d,m)
-unF=unS=0;curF=curS=0;refund=0;paidtax=0;nol=[0,0];open_=[0,0];Y=[0,0];un_=[0,0];cur=[0,0];rec=0
+unF=unS=0;curF=curS=0;refund=0;paidtax=0;nol=[0,0];open_=[0,0];Y=[0,0];un_=[0,0];cur=[0,0];rec=0;late_=[0,0]
 lastreq=None;warned=False
 for h in J['rows']:
     m=h['month'];E=h['engine'];cal=(6+m)%12+1
@@ -102,11 +102,13 @@ for h in J['rows']:
     o=h['order'];own=o['amount'] if o and o['action']=='capitalize' else 0
     pre=earned-ccost-sum(inc)-sum(dev)+borne-com-pt+coupon-cost+soldfor-soldpar
     if cal==1: open_=nol[:];Y=[0,0];un2=un_[:];rec=sum(-min(0,v) for v in un_);cur=[0,0];owed_prior=[max(0,v) for v in un_];un_=[max(0,v) for v in un_]
-    tpaid=0
-    if (cal-1)%3==0 and pay: tpaid=sum(pay)
-    if tpaid: un_=[v-p if p>0 else v for v,p in zip(un_,pay)]
     ref=0
     if cal==4: ref=rec;rec=0
+    # Tax past its date waits for cash, the federal part first.
+    dues=[p if (cal-1)%3==0 else min(l,p) for l,p in zip(late_,pay)] if pay else [0,0]
+    have=max(0,left+owing+ref);fed=min(dues[0],have);sta=min(dues[1],have-fed);tpaid=fed+sta
+    un_=[un_[0]-fed,un_[1]-sta];late_=[dues[0]-fed,dues[1]-sta]
+    ck('tax that waits',sum(late_),E.get('taxLate',0),m)
     exp=0
     for i,t in enumerate((.21,.06)):
         Y[i]+=pre;use=min(open_[i],away(max(0,Y[i])*.8));nol[i]=open_[i]-use-min(0,Y[i]);n=away(max(0,Y[i]-use)*t);un_[i]+=n-cur[i];exp+=n-cur[i];cur[i]=n

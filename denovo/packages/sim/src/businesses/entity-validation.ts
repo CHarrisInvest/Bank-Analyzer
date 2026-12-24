@@ -251,6 +251,7 @@ export function entityProblem(c: Catalog, s: GameState, packet = false, tick = f
     for (let m = tick ? next - 1 : Math.max(x.since, l.firstPeriod); m < next; m++) {
       const row = details(x, m);
       const o = row.order;
+      if (row.late !== undefined && !b.terms.insurer) return invalid;
       if (o) {
         if (
           !entityOrder.safeParse(o).success ||

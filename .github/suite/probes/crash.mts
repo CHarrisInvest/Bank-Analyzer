@@ -3,9 +3,12 @@
 const [,,tree,first='1',end='12',seed]=process.argv,R=tree+'/packages/sim/',{bankConfig}=await import(tree+'/packages/config/src/index.ts');
 const {desk,last,terms}=await import(R+'bin/insurer.ts'),{marketBench,stormAssets}=await import(R+'bin/insurer-market.ts'),{statutoryAt}=await import(R+'src/businesses/insurer-capital.ts');
 const M=1e8,mo=(s:any)=>s.meta.monthIndex;let hit=0,games=0;
+/** The game of the seed, or of the next one like it whose state grants the license. */
+const licensed=(b:any)=>{for(let i=0;i<8;i++)try{return b.writer(terms,700_000_000,{premium:30*M},{mode:'manual'},seed&&seed+(i||''));}catch(e:any){if(!seed)throw e;}return null;};
 const from=Number(first),to=Number(end);
 for(let k=from;k<=to;k++)for(const help of [false,true]){
- const b=marketBench(bankConfig,stormAssets(.3+.04*k,.06+.005*(k%7))),{engine,c}=b,s:any=b.writer(terms,700_000_000,{premium:30*M},{mode:'manual'},seed);
+ const b=marketBench(bankConfig,stormAssets(.3+.04*k,.06+.005*(k%7))),{engine,c}=b,s:any=licensed(b);
+ if(!s){hit++;console.log('BAD k',k,'help',help,'no seed like '+seed+' is licensed');continue;}
  const play=()=>{s.compliance.strength.fill(.95);b.play(s);};
  try{
   for(let i=0;i<4;i++)play();
@@ -20,4 +23,5 @@ for(let k=from;k<=to;k++)for(const help of [false,true]){
  }catch(e:any){hit++;const m=mo(s),h=desk(s).history,x=(n:number)=>statutoryAt(c,s.entityBooks,1,n);
   console.log('k',k,'help',help,'BAD stopped at month',m,'|',String(e.message).replace(/\s+/g,' ').slice(0,140),'| exit',desk(s).exit,'seized',desk(s).seized,'| close before: unpaid',h.at(-2)?.unpaid,'late',h.at(-2)?.work?.late,'surplus',x(m-1)?.surplus,'floor',x(m-1)?.floor,'| this close: surplus',x(m)?.surplus,'floor',x(m)?.floor,'authorized',x(m)?.authorized,'required',x(m)?.required);}
 }
+if(!games)console.log('BAD no game was played');
 console.log('games',games,'stopped',hit);process.exit(0);

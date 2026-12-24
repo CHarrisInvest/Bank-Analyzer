@@ -46,7 +46,7 @@ import {
 } from '../accounting/ledger';
 import type { Catalog } from '../bank/catalog';
 import { classTotal } from '../bank/measures';
-import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxState } from '../bank/tax';
+import { accrueEntityTax, createTaxState, type ReturnSchedule, type TaxDue, type TaxState } from '../bank/tax';
 import { cents, roundHalfAway } from '../core/money';
 import { MONTHS_PER_QUARTER, type Calendar } from '../core/time';
 import { monthIndex } from '../core/ids';
@@ -58,6 +58,8 @@ export interface EntityClose {
   period: number;
   tax: ReturnSchedule;
   settlement: Record<'federal' | 'state', { paid: number; refunded: number }>;
+  /** An insurer's tax that was due and has to wait for cash, where there is any. */
+  late?: TaxDue;
   flows: Flows;
   order: EntityOrder | null;
   rate: number;
@@ -167,6 +169,17 @@ export function details(x: Subsidiary, m: number) {
   return row;
 }
 
+/** The tax a subsidiary has to pay in month `m`: at the start of a quarter all it owes, in the other months what had to wait. */
+export function taxDue(x: Subsidiary, m: number, quarter = m % MONTHS_PER_QUARTER === 0): TaxDue {
+  const row = m > x.since ? x.history.find((h) => h.period === m - 1) : undefined;
+  const of = (key: 'federal' | 'state') => row ? Math.min(quarter ? Infinity : (row.late?.[key] ?? 0), Math.max(0, row.tax[key].unpaid)) : 0;
+  return { federal: of('federal'), state: of('state') };
+}
+/** Tax that stood unpaid past its due date at the close of `m`. */
+export const taxLate = (x: Subsidiary | undefined, m: number) => { const due = x && taxDue(x, m + 1, false); return due ? due.federal + due.state : 0; };
+/** Whether its state has ended this insurer: its refund went with all it had, and none comes any more. */
+const refundGone = (b: EntityBooks, scope: number) => b.insurers?.find((d) => d.id === scope)?.history.at(-1)?.estate !== undefined;
+
 export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: number) {
   if (!s.entityBooks) return;
   const { investment, pickup, mark } = c.config.authority.books;
@@ -176,12 +189,12 @@ export function closeEntities(c: Catalog, s: GameState, calendar: Calendar, m: n
     const month = monthIndex(m);
     const row = details(x, m);
     const n = calendar.monthOfYear(month);
+    const due = taxDue(x, m), gone = refundGone(s.entityBooks, x.scope);
     for (const key of ['federal', 'state'] as const) {
-      const prior = m > x.since ? details(x, m - 1).tax[key] : null;
       const december = m - n >= x.since ? details(x, m - n).tax[key] : null;
       row.settlement[key] = {
-        paid: prior && (n - 1) % MONTHS_PER_QUARTER === 0 ? Math.max(0, prior.unpaid) : 0,
-        refunded: december && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
+        paid: due[key] - (row.late?.[key] ?? 0),
+        refunded: december && !gone && n === c.config.tax.refundMonth ? Math.max(0, -december.unpaid) : 0,
       };
     }
     const balance = (code: string) => Number(x.ledger.balances[leafOf(c.chart, code)]);

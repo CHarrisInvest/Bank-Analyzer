@@ -5,7 +5,7 @@ import {agencyBars,creditFiles,terminated,annuityRoute,licenseExpiry} from './ag
 import {providerDue,wealthBars} from './wealth';
 import {officerReview,trustBars} from './trust-office';
 import {bankerBars} from './capital-markets';
-import {insurerBars,seizedAt} from './insurer';
+import {insurerBars,overdueTax,seizedAt} from './insurer';
 import {nameTaken} from './insurer-policies';
 import {issuerBars} from './mortgage';
 import { businessCommandSchema, type BusinessCase, type BusinessCommand } from '@denovo/config';
@@ -163,7 +163,7 @@ export function submitBusiness(catalog: Catalog, regional: RegionalModel | null,
     if(prior.terms.insurer&&request.action==='restart'){
       const d=state.entityBooks?.insurers?.find(x=>x.id===prior.id);
       // Its license and its capital are asked for below, as at a launch.
-      if(d?.history.at(-1)?.unpaid||state.incidents.tail)return reject();
+      if(d?.history.at(-1)?.unpaid||overdueTax(state,prior.id,month-1)||state.incidents.tail)return reject();
     }
     if(prior.terms.swap&&request.action==='restart'){
       const d=state.entityBooks?.swaps?.find(x=>x.id===prior.id);

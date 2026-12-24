@@ -14,7 +14,7 @@ for(let m=0;m<30;m++){{const v=desk(s).cover;if(m&&(!v||s.meta.monthIndex>=v.fro
 const d=desk(s),ch=child(s);const statutory=await import(R+'src/businesses/insurer-capital.ts');
 const rows=d.history.map((h:any)=>{const i=h.month-(ch.ledger.firstPeriod??-1),p=ch.ledger.periods.find((x:any)=>x.period===h.month)??ch.ledger.periods[i],w=h.work,x=statutory.statutoryAt(c,s.entityBooks,d.id,h.month),t=ch.history.find((y:any)=>y.period===h.month);
  return {month:h.month,seats:h.seats,officers:h.officers,review:h.review,policy:h.policy,reason:h.reason,order:t.order,base:w.base,force:w.force,won:w.won,renewed:w.renewed,cancelled:w.cancelled,refunds:w.refunds,luck:w.luck,error:w.error,storms:w.storms??[],worst:w.worst,price:w.price,market:w.float?.market,
-  engine:{incurred:w.incurred,developed:w.developed,paid:w.paid,reserves:w.reserves,cession:w.cession,float:w.float,commission:w.commission,tax:w.tax,due:w.due,unearned:w.unearned,earned:w.earned,unpaid:h.unpaid,hpaid:h.paid,surplus:x.surplus,authorized:x.authorized,required:x.required,
+  engine:{incurred:w.incurred,developed:w.developed,paid:w.paid,reserves:w.reserves,cession:w.cession,float:w.float,commission:w.commission,tax:w.tax,due:w.due,unearned:w.unearned,earned:w.earned,taxLate:(()=>{const l=s.entityBooks.children.find((q:any)=>q.scope===1).history.find((q:any)=>q.period===h.month)?.late;return l?l.federal+l.state:0;})(),unpaid:h.unpaid,hpaid:h.paid,surplus:x.surplus,authorized:x.authorized,required:x.required,
    cash:at(p.closing,'1120'),taxPaid:t.settlement,taxNow:t.tax,ni:p.netIncome}};});
 const cs=s.businesses.cases[0];
 const file=mkdtempSync(tmpdir()+'/year-')+'/year.json';
